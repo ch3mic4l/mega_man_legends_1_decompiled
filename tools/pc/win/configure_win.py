@@ -66,7 +66,7 @@ def win_sources(root):
     src = dict(zip(names, cp.pc_sources(root)))
     win = sorted(p.relative_to(root).as_posix() for p in (root / WIN_DIR).glob("*.c"))
     replacing = set(WIN_REPLACED.values())
-    src["runtime"] = [r for r in src["runtime"] if r not in WIN_REPLACED] + [w for w in win if w not in replacing] + \
+    src["runtime"] = [r for r in src["runtime"] if r not in WIN_REPLACED] + [w for w in win if w not in replacing and not w.endswith("_test_win.c")] + \
         [w for r, w in WIN_REPLACED.items() if r in src["runtime"]]
     src["pcgame"] = [r if r not in WIN_REPLACED else WIN_REPLACED[r] for r in src["pcgame"]]
     return src
@@ -121,7 +121,11 @@ def generate(root, b, mingw, linux_build, flags_of, elf, out, repo_root=DEFAULT_
                 for rel in sources]
 
     main_game, overlay_game = cp.split_overlays(src["game"])
-    game_objs = objects(main_game, lambda rel: cp.game_cflags(flags_of(rel), pc_flags))
+    # The pre-spike save-layout offset assertion casts a constant offset to long
+    # (LLP64 Windows). Keep the assertion and its warning; only this file's
+    # pointer-cast warning is nonfatal. The warning currently comes only from that offset assertion.
+    win_card_assert = {"src/main/game_80064060.c": ["-Wno-error=pointer-to-int-cast"]}
+    game_objs = objects(main_game, lambda rel: cp.game_cflags(flags_of(rel), pc_flags) + win_card_assert.get(rel, []))
     ovl_objs = []
     _, *ovl_elfs = cp.data_elfs(root, elf, src["game"])
     for oid, ovl_elf in zip(sorted(overlay_game), ovl_elfs):
@@ -157,6 +161,13 @@ def generate(root, b, mingw, linux_build, flags_of, elf, out, repo_root=DEFAULT_
     program(cp.THREADTEST_NAME, tht_objs, [libpcrt, libgame, libpcstubs])     # PE --gc-sections keeps more of game.o: its asm callees' stubs
     for key, name in WIN_RT_TESTS:
         program(name, objects(src[key], lambda rel: rt_flags), [libpcrt], with_syms=False)
+    # Native card-host tests replace the POSIX fork/signal harness only. The
+    # image, BIOS model and replay tests are exactly the Linux sources.
+    card_sources = [r for r in src["cardtest"] if not r.endswith("/host_test.c")]
+    card_sources.append("src/pc/win/card_host_test_win.c")
+    card_objs = objects(card_sources, lambda rel: rt_flags + [root_define] +
+                       (["-Dmain=pc_cardtest_main"] if rel.endswith("/cardtest.c") else []))
+    program(cp.CARDTEST_NAME, card_objs, [libpcrt], with_syms=False)
     pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1])
     program(cp.PCGAME_NAME, pcg_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs], with_sdl=True)
     n.build("all", "phony", progs)

@@ -71,7 +71,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 14 | glibc printf (`%zu`, `%p` with `0x`) | `-D__USE_MINGW_ANSI_STDIO=1`; `ps1_from_host` prints `%#llx` | `-Wno-format` hides format checks on Windows only: keep the Linux build's checks as the gate |
 | 15 | Psy-Q names clash with Win32 (`EnterCriticalSection`, `ExitCriticalSection`; `OpenEvent` in a TU that includes `windows.h`) | `-D` renames on Windows; no Psy-Q-facing TU includes `windows.h` | keep the rule; a lint for `windows.h` outside `src/pc/win` |
 | 16 | the medium code model's `.refptr` stubs break the overlay merge | `-mcmodel=small` | none |
-| 17 | memory card host (flock, signals) | `card_host_win.c` refuses card files (`--no-card1`) | port to `LockFileEx`; the atomic-replace rules of docs/pc-card.md map to `ReplaceFile` |
+| 17 | memory card host (flock, signals) | `card_host_win.c`: `LockFileEx` sidecar, `FlushFileBuffers`, same-directory `MoveFileEx(REPLACE_EXISTING\|WRITE_THROUGH)`; native `pc_cardtest` | file-backed cards and save/Continue parity; see Windows memory cards below; output-alias confinement still depends on rows 8/10 |
 | 18 | the Jev link (FIFOs, `poll`) | `jev_link_win.c` refuses `--jev-live` | named pipes, or leave Linux-only (a developer tool) |
 | 19 | player paths from `HOME`/XDG | works (Windows sets `HOME` for OpenSSH; the config went to `%USERPROFILE%/.config/mml-pc`) | `%APPDATA%\mml-pc` via `SHGetKnownFolderPath`, when `HOME` is unset |
 | 20 | `PC_REPO_ROOT` is a compile-time absolute Linux path | `--repo-root /mml` at configure time; `realpath` returns drive-less `/`-rooted paths on the current drive | find the data root at run time (beside the `.exe`, or the launcher's choice) |
@@ -106,10 +106,98 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 1 | Make the Windows configure standalone: read symbols with `nm` in gen_syms.py/closure.py (dependency 21); a `make win` target and a `make win-check` that only cross-compiles | M (1 day) |
 | 2 | Run `pc_game.exe` windowed on the PC: SDL video, WASAPI audio, a pad; the user's first look (dependency 24) | S (half a day + user check) |
 | 3 | The ImGui launcher in the Windows build (dependency 23) | S |
-| 4 | Memory cards on Windows: `card_host` with `LockFileEx`/`ReplaceFile` and the cardtest program (dependency 17) | M |
+| 4 | Windows card host and native `pc_cardtest` implemented (dependency 17); `card_run.py` validates the release card-attack New Game/save/Continue leg against Linux | implemented; validation in the wincard1 report |
 | 5 | Data root and player paths: find the disc and the data beside the `.exe`, `%APPDATA%` for the config (dependencies 19, 20) | S |
 | 6 | Symlink/reparse-point refusal and full file identity for the output path rules (dependencies 8, 10) | S |
 | 7 | Child-process test mode for the fork cases (dependency 7) and the remaining test programs (gputest, cardtest, xatest, ...) on Windows | M |
 | 8 | Release replay on Windows: `release_check` milestones through `run_remote.py`, comparing ramhash logs with Linux's | M |
 | 9 | `pc_functest` on Windows, or a recorded decision to keep it Linux-only (dependency 22) | M (or a ruling) |
 | 10 | Packaging: a zip with `pc_game.exe`, licences and a first-run notice; backtraces (dependency 6) | S |
+
+## Windows memory cards (m7-wincard1)
+
+`src/pc/win/card_host_win.c` implements the existing card-host API without Psy-Q
+headers. Its Win32 critical-section calls explicitly undo the game's compile-time
+`EnterCriticalSection` rename. Windows-only sources and the native host-test harness
+are selected by `configure_win.py`; Linux still uses `card_host.c` and `host_test.c`.
+The image-core and BIOS-model tests are shared unchanged.
+
+A nonblocking exclusive `LockFileEx` lock covers byte zero of `<card>.lock` for the
+whole session, including image replacements. Read-only planning never creates a
+sidecar, directory or card. Commit pins any missing directories, takes all locks,
+then rechecks both images before creating either missing card. Existing images
+must be plain 131072-byte files; writable hardlinks and reparse points are refused.
+Existing parent paths are canonicalized through `GetFinalPathNameByHandleA`.
+Directory handles omit delete sharing and remain open through the session, so
+an ancestor cannot be renamed or replaced by a junction after validation. Paths
+use ordinary local drives: UNC/device/ADS paths, DOS devices, short-name `~` aliases,
+and trailing dots/spaces are refused. Blank/file-backed scratch cards never write.
+The default card is `%LOCALAPPDATA%/mml-port/cards/card1.mcd`; explicit paths work
+when that variable is unavailable.
+
+Each changed BIOS call writes an exclusively created same-directory `.tmp`, flushes
+its handle with `FlushFileBuffers`, closes it, then publishes with
+`MoveFileExA(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`. Initial creation
+omits replacement so an intervening file is refused. `MOVEFILE_COPY_ALLOWED` is
+absent: no fallback can copy half an image to a different volume. This also supports
+the initial creation case that `ReplaceFile` does not. Windows has no corresponding
+supported user directory-handle fsync; write-through move is the Windows durability
+request, not a claim about power-loss guarantees of every disk/controller. Failed
+publication preserves the old card and retries the dirty image at the next call
+and exit. Stale temporary hardlinks are unlinked, never truncated.
+See Microsoft's [LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex),
+[FlushFileBuffers](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers)
+and [MoveFileExA](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexa) contracts.
+
+The exit finalizer and deliberate missing-call abort finalizer flush dirty cards.
+CRT SIGINT/SIGTERM handlers only record a pending signal and reinstall themselves;
+the next completed card call or explicit flush saves and exits in normal control
+flow. Ignored CRT dispositions remain ignored. SIGTERM is not generated by Windows
+(it can be raised explicitly), and Windows Ctrl events use the native handler
+instead. See Microsoft's [CRT signal restrictions](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/signal).
+No file I/O or mutex acquisition runs inside the CRT signal handler. A console-control handler handles Ctrl+C,
+Ctrl+Break, close/logoff/shutdown on its OS thread, waiting for the same recursive
+mutex before finalizing. Windows has no SIGHUP. Forced process termination has no
+finalizer (as with kill -9); native tests terminate a child at all six publication
+boundaries and check old-or-new bytes. Windows can forcibly end a console-close
+handler after its OS timeout, so this is a best effort shutdown flush.
+
+Reproduce on the assigned PC, confined to `C:\MML1\mml-wincard1`:
+
+```sh
+.venv/bin/python tools/pc/win/configure_win.py --repo-root /MML1/mml-wincard1
+nice ninja -f build/win/build.ninja -j16
+.venv/bin/python tools/pc/win/card_run.py --dir 'C:\MML1\mml-wincard1' --tests
+.venv/bin/python tools/pc/win/card_run.py --dir 'C:\MML1\mml-wincard1' --route
+```
+
+The route uses `config/pc_play_attack.press`, `--save-at pass:87281 0`, then exits
+and reopens that card with `config/pc_play_attack_card.press` through pass 6000.
+There are no save-stage/entry/position overrides. The script compares all 131072
+bytes with Linux and prints both SHA256s; Continue must reach stage 5 and leave
+both images unchanged. Its logs/images remain ignored under `build/wincard1`.
+Reruns require removing only this task's previous `wincard1-parity.mcd` and sidecar
+on both machines; generated cards are deliberately never overwritten.
+
+Integration still requires the separate m7-winpaths1 output-confinement work
+(rows 8/10): the inherited common output-name comparison is case sensitive and
+its stat identity is folded. The card host itself checks full 64-bit file indexes
+and case-insensitive reserved names between slots; that does not repair the
+program's cross-subsystem output comparisons. Do not treat this task as evidence
+that every Windows output alias is safe. Native host tests cover file size,
+read-only images, junction refusal, hardlinks, locked second openers, scratch,
+write failure/retry, interruption boundaries and deferred/ignored CRT signals.
+
+A build blocker inherited after the spike is handled only in the Windows
+configuration: `game_80064060.c`'s offset assertion casts the constant offset to
+`long` (32 bits on Windows). Its pointer-cast warning remains visible but is
+nonfatal for that one source; the assertion still compiles. PS1 and Linux flags,
+sources and generated Linux ninja file are unchanged.
+
+Native measurement: `pc-cardtest: PASS (10139 checks: 2626 image core, 7405 operation model and HLE, 108 host side)`.
+The unmodified card-attack save route produced 131072 bytes on each platform,
+SHA256 `4753df3500b16206428f20642b49dcedbfe641ad19f70754b79e51d0f8482187`;
+Continue reached stage 5 on both and preserved the image. These are measured card
+bytes, not a claim that all runtime state or all routes are identical. The task
+report binds the final rerun to its tested commit. Native console-close/logoff
+injection was not exercised; the native signal controls exercise CRT raise only.

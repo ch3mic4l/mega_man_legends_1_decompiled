@@ -468,3 +468,19 @@ No save screen is reached by these presses (`func_80067174`, sub-state 5, needs 
 - The vblank-granular delivery means delivery times are a function of the clock, which is the premise of study B.3 ([M] for the vblank phase dependence, 0.43-2.01 vblanks for `_card_info`).
 
 Open ("Measured record, T1" settled the load durations, the `NEW` trigger as far as Redux gives it and the calls on a corrupted card): the exact rule of the `_card_info` refusal and what the game does with the 0; an `ERROR` delivery; a card swapped while Redux runs; `StopCARD`; every duration on a real console; the timing of Redux's own interrupt-driven calls against the game's polling code (the game's own waits are what the HLE must satisfy, to be measured in the game path, not in the stub).
+
+### Windows host
+
+The Windows build selects `src/pc/win/card_host_win.c`: `LockFileEx` on the
+lifetime sidecar, `FlushFileBuffers` on the new temporary image, then same-volume
+`MoveFileExA` with `REPLACE_EXISTING | WRITE_THROUGH` (initial creation omits
+replacement). It pins non-reparse directory handles without delete sharing,
+rejects writable image/sidecar hardlinks, and implements scratch, dirty retries,
+normal/abort finalization, CRT SIGINT/SIGTERM deferral and console-control
+shutdown. UNC/device/ADS, short-name aliases and trailing dots/spaces are refused;
+SIGHUP has no Windows counterpart. Directory fsync has no supported Win32 user
+handle equivalent; the write-through move is the durability request. Native
+`pc_cardtest` shares the image/model tests and substitutes a Windows host harness.
+See [Windows memory cards](pc-windows.md#windows-memory-cards-m7-wincard1) for
+commands, real save/Continue comparison and the separate rows 8/10 output-alias
+integration requirement; this port does not close that common confinement gap.
