@@ -184,7 +184,7 @@ extern u32 Flutter_talk_actor_state_handlers[];
 extern u32 Flutter_slot6_pair_10_scripts[], Flutter_slot6_pair_12_scripts[];
 extern u32 Flutter_walk_animation_mode_handlers[];
 extern u32 Flutter_route_and_facing_actor_kinds[];
-extern u32 Flutter_route_actor_handlers[];
+extern u32 St1b_route_actor_handlers[];
 extern u32 Flutter_route_actor_mode_handlers[];
 extern u32 St1b_facing_actor_handlers[];
 extern u8 St1b_route_points[];
