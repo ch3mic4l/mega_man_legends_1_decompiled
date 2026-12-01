@@ -1337,3 +1337,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `St1a_enemy_shot_states` -> `St1a_enemy_shot_handlers` (role `enemy_shot_handlers`; identifier-only).
 - `D_80131628` -> `St1a_turn_choice_weights` (role `turn_choice_weights`; identifier-only).
 - `St1a_wandering_actor_modes` -> `St1a_actor_mode_handlers` (role `actor_mode_handlers`; identifier-only).
+- `St1a_hoverer_states` -> `St1a_hoverer_handlers` (role `hoverer_handlers`; identifier-only).

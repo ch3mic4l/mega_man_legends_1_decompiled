@@ -2815,9 +2815,9 @@ void St14_defer_record_10C_free_1AE0(StgRec *rec) {
 }
 
 void Shadow_queue_at_ground(void *, s32, s32, s32);
-extern u32 St14_hoverer_states[];
+extern u32 St14_hoverer_handlers[];
 
-/* pos2 = pos, fix2 = fix, rot2 = rot; calls St14_hoverer_states[f08](rec); the StgPos at +0xAC = pos. v =
+/* pos2 = pos, fix2 = fix, rot2 = rot; calls St14_hoverer_handlers[f08](rec); the StgPos at +0xAC = pos. v =
  * the s16 at +0xE6. The matrix at +0x8C is set to the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0,
  * 0; the words at +0x100, +0xFC, +0xF8 = v; ScaleMatrix(matrix, VECTOR at +0xF8). A local matrix
  * is set the same way, RotMatrix(rot at +0x54, &local), MulMatrix(matrix, &local). When f00 has
@@ -2833,7 +2833,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    PS1_FN(StgFn, St14_hoverer_states[r->f08])(r);
+    PS1_FN(StgFn, St14_hoverer_handlers[r->f08])(r);
     *(StgPos *)((u8 *)r + 0xAC) /* PS1-layout */ = m->pos;
     mat = (MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */;
     v = *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */;

@@ -2277,7 +2277,7 @@ void St1a_defer_record_10C_free_0E50(StgRec *rec) {
 }
 
 /* Copies the 8 bytes at 0x14 to 0x2C, f1C to f28 to f34 to f40 and the 8 bytes at 0x54 to 0x5C,
- * calls the handler St1a_hoverer_states[f08], copies the 8 bytes at 0x14 to 0xAC, then builds the matrix
+ * calls the handler St1a_hoverer_handlers[f08], copies the 8 bytes at 0x14 to 0xAC, then builds the matrix
  * at 0x8C: diagonal entries 0x1000, scaled by the vector at 0xF8 (all three words set from the
  * halfword at 0xE6) and multiplied by a RotMatrix of the rotation at 0x54. When mask 0x02 of f00
  * is set it calls Shadow_queue_at_ground(the copy at 0xAC, 0x30, 0x200, f56). */
@@ -2301,7 +2301,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     *(s32 *)((u8 *)record + 0x3C) = fixed_z; /* PS1-layout */
     record->f40 = fixed_w;
     *(Bytes8 *)((u8 *)record + 0x5C) = *(Bytes8 *)((u8 *)record + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, St1a_hoverer_states[record->f08])(record);
+    PS1_FN(StgFn, St1a_hoverer_handlers[record->f08])(record);
     *(Bytes8 *)((u8 *)record + 0xAC) = *(Bytes8 *)((u8 *)record + 0x14); /* PS1-layout */
     matrix = (MATRIX *)((u8 *)record + 0x8C); /* PS1-layout */
     scale = *(s16 *)((u8 *)record + 0xE6); /* PS1-layout */
