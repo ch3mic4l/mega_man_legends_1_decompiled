@@ -3413,3 +3413,90 @@ def test_prelint1fix1_own_claimed_path_inside_later_scope(tree, scope, path, own
         assert _t_rules(p, tree, infos) == [], (scope, infos)
         assert infos == ["[T1-info] HEAD moved by later task(s): m7-later r1"]
         assert rp.later_task_moves(tree, tip, head, "m7-x r1", p) == ["m7-later r1"]
+
+# Retro 12-01: submitted revision and explicit keep-going retry boxes.
+def timed_retry(tree, duration=13, record=3):
+    base = git(tree, 'rev-parse', 'HEAD')
+    def commit(path, text, subject, minute):
+        p = tree / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+        git(tree, 'add', path)
+        date = f'2026-01-01T{minute//60:02}:{minute%60:02}:00Z'
+        git(tree, 'commit', '-qm', subject, env={'GIT_AUTHOR_DATE': date, 'GIT_COMMITTER_DATE': date})
+    commit('docs/claims.md', '| lane | F048 | LIVE |\n', '[claims] claim F048', 2)
+    commit('docs/hard/retry.md', '| ID | Min | Result |\n|---|---|---|\n| F048 | 3 | stopped FUNCTIONAL |\n', '[docs] record retry', 2 + record)
+    commit('docs/claims.md', '| lane | F048 | released |\n', '[claims] release retry', 2 + duration)
+    return base, git(tree, 'rev-parse', 'HEAD')
+
+
+RETRY_BOX = 'Do (time box about 3.5 h; keep going inside it). Spend at most ~25 min a row. docs/hard/retry.md'
+
+
+def retry_report(base, tip, minutes=3, lever=''):
+    return (f'Review range: {base}..{tip}\n| Row | Minutes | Result |\n|---|---|---|\n'
+            f'| F048 | {minutes} | stopped FUNCTIONAL; {lever} |\nTested: {tip}\nSTATUS: DONE\n')
+
+
+def time_findings(tree, base, tip, text, brief=RETRY_BOX):
+    import reporttime
+    return reporttime.check(text, brief, tree, base, tip, rp.git)
+
+
+@pytest.mark.parametrize('duration,expected', [(13, True), (180, False), (210, False)])
+def test_keepgoing_task_commit_clock(tree, duration, expected):
+    base, tip = timed_retry(tree, duration)
+    f = time_findings(tree, base, tip, retry_report(base, tip))
+    assert bool(f) == expected
+    if expected:
+        assert f[0][0] == 'W1' and '13.00/210' in f[0][2]
+
+
+@pytest.mark.parametrize('lever,expected', [('', True), ('no more ideas', True),
+    ('exhausted the timer address forms', False),
+    ('No tested overlap-safe copy removed the spill and held the x pointer across calls.', False)])
+def test_keepgoing_narrow_exhausted_lever(tree, lever, expected):
+    base, tip = timed_retry(tree)
+    assert bool(time_findings(tree, base, tip, retry_report(base, tip, lever=lever))) == expected
+
+
+def test_keepgoing_row_record_clock_caps_claimed_minutes(tree):
+    base, tip = timed_retry(tree, 90, 3)
+    found = time_findings(tree, base, tip, retry_report(base, tip, 40))
+    assert found and 'claim-to-record bound 3.00' in found[0][2]
+    assert not time_findings(tree, base, tip, retry_report(base, tip), 'time box about 3.5 h')
+
+
+def test_keepgoing_used_row_allowance(tree):
+    base, tip = timed_retry(tree, 90, 26)
+    assert not time_findings(tree, base, tip, retry_report(base, tip, 25))
+
+
+@pytest.mark.parametrize('outcome,credit,expected', [
+    ('job 4kaz5izj cancelled while queued', 'counted as a search', True),
+    ('job 4pba6y1t exited 2 on --queue-wait 300', 'bounded search is complete', True),
+    ('job 4kaz5izj expired in queue', 'counted toward row minutes', True),
+    ('job 4kaz5izj cancelled while queued', 'never searched; consume no searched minutes', False),
+    ('job 4kaz5izj searched for 600 s, 1200 iterations, no hit', 'bounded search is complete', False),
+])
+def test_keepgoing_job_outcomes_offline(tree, outcome, credit, expected):
+    base, tip = timed_retry(tree, 210)
+    text = retry_report(base, tip) + f'\nFarm permuter {outcome}; {credit}.\n'
+    found = time_findings(tree, base, tip, text)
+    assert any(tag == 'W2' for tag, _, _ in found) == expected
+
+
+
+@pytest.mark.parametrize('score,required', [('79 -> 4', 40), ('65 -> 65', 25)])
+def test_keepgoing_closing_row_allowance(tree, score, required):
+    import reporttime
+    assert reporttime.allowance(RETRY_BOX + ' (closing may go to ~40 min)', 'F048', score) == required
+    assert reporttime.allowance('1. F048: +12 min more', 'F048', score) == 12
+
+
+@pytest.mark.parametrize('heading,expected', [('Search minutes', True), ('Client wall minutes including queue', False)])
+def test_keepgoing_queue_job_minutes_in_separate_outcome(tree, heading, expected):
+    base, tip = timed_retry(tree, 210)
+    text = retry_report(base, tip).replace('Minutes', heading).replace('stopped FUNCTIONAL;', 'stopped FUNCTIONAL; job 4kaz5izj;')
+    text += '\nFarm job 4kaz5izj cancelled while queued.\n'
+    assert any(t == 'W2' for t, _, _ in time_findings(tree, base, tip, text)) == expected

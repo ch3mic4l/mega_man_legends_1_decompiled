@@ -172,6 +172,7 @@ import namepreflight  # noqa: E402
 import recipelint  # noqa: E402
 import retrypool  # noqa: E402
 import reportaudit  # noqa: E402
+import reporttime  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
 
@@ -3232,6 +3233,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                                             if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))
         rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
         rtip = git(tree, "rev-parse", "--verify", "--quiet", rng[1] + "^{commit}")
+        out += reporttime.check(text, brief or "", tree, rbase, rtip, git)
         if rtip and head and rtip != head:
             moved = later_task_moves(tree, rtip, head, own_task, report_path)
             if moved is not None:
