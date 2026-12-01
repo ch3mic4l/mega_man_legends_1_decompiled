@@ -1977,3 +1977,16 @@ def test_bytes8_view_initializer_checks_the_actual_copy_contract(tmp_path, mutat
     fakematch.split_initializers.cache_clear()
     accepted = fakematch.split_initializers(str(inc))
     assert ("PS1_COPY_BYTES8_VIEW" in accepted) == (mutation is None)
+
+
+def test_history_keeps_promotion_anchor_when_multiline_marker_and_body_change(tmp_path):
+    multiline = EDITED_MARK.replace(" */", "\n * measured at promotion */")
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), multiline + FUNC_A)
+    assert r.returncode == 1 and "marker must be on one line" in r.stdout, r.stdout + r.stderr
+    promoted = git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(EDITED_MARK + FUNC_A.replace("u8 sel", "u32 sel"))
+    _commit(tmp_path, "rewrite marker and widen local after promotion")
+    r = _range(tmp_path)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "body differs from the body promoted in " + promoted[:12] in r.stdout

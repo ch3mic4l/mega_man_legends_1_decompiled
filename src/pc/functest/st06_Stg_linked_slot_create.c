@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and field values derived by hand from the asm. */
-/* Retained assembly-derived equivalence test of MATCHING `Stg_linked_slot_create` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_linked_slot_create): it takes a record from the pool
+/* Retained assembly-derived equivalence test of FAKEMATCH `Stg_linked_slot_create` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_linked_slot_create): it takes a record from the pool
  * allocator Pool_take_class20_actor (pool D_8009F108, 16 slots of 0x3C0 bytes, in-use word D_800987E8) and links it to the record `arg0` of a stage object. The expectation comes from the original asm, read
  * instruction by instruction (func_80119B78.s of the matching build's split, 276 bytes). With o = the allocator's result (a full pool gives 0, and the asm then does nothing else), idx = (s16)arg1:
  *   - D_8012BAAC[idx] = o (the PS1 address); D_8012BAA0 (a u16) |= 1 << idx; the word at o + 0x328 = arg0;
@@ -42,7 +42,8 @@ static void wr16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 
 /* the asm on the image; flaw 0 is the asm, 1.. the model-only controls */
 static void sp_model(u8 *img, u32 off, u32 arg1, u32 arg2, unsigned flaw) {
-    u32 w = rd32(img + INUSE_OFF), i, so, idx = arg1 & 0xFFFFu;
+    u32 w = rd32(img + INUSE_OFF), i, so;
+    s32 idx = (s16)arg1;
     u8 *o, *a = img + off;
     u16 m;
 
@@ -65,10 +66,10 @@ static void sp_model(u8 *img, u32 off, u32 arg1, u32 arg2, unsigned flaw) {
     o[6] = 3; /* PS1-layout */
     wr32(o + 0x74, 0); /* PS1-layout */
     /* the function */
-    wr32(img + TAB_OFF + 4 * (flaw == 12 ? idx + 1 : idx), PS1_KSEG0_BASE + so);
+    wr32(img + (TAB_OFF + 4 * (flaw == 12 ? idx + 1 : idx)), PS1_KSEG0_BASE + so);
     if (flaw != 1) {
         m = rd16(img + MASK_OFF);
-        m = (u16)(m | (1u << (flaw == 2 ? idx + 1 : idx)));
+        m = (u16)(m | (1u << ((flaw == 2 ? idx + 1 : idx) & 31)));
         wr16(img + MASK_OFF, m);
     }
     if (flaw != 3)
@@ -143,7 +144,7 @@ static int run_case(const char *what, u32 seed, u32 free_at, u32 idx, u32 junk, 
     } else {
         u8 *o = ps1ram + POOL_OFF + free_at * SLOT, *a = ps1ram + off;
 
-        if (rd32(ps1ram + TAB_OFF + 4 * idx) != PS1_KSEG0_BASE + POOL_OFF + free_at * SLOT || (rd32(ps1ram + INUSE_OFF) & ((u32)PS1_KSEG0_BASE >> free_at)) == 0 ||
+        if (rd32(ps1ram + (TAB_OFF + 4 * (s16)idx)) != PS1_KSEG0_BASE + POOL_OFF + free_at * SLOT || (rd32(ps1ram + INUSE_OFF) & ((u32)PS1_KSEG0_BASE >> free_at)) == 0 ||
             rd32(o + 0x328) != PS1_KSEG0_BASE + off || rd32(a + 0x328) != PS1_KSEG0_BASE + POOL_OFF + free_at * SLOT || o[0] != 1 || o[3] != (u8)arg2 || o[0xC] != 2) { /* PS1-layout */
             fprintf(stderr, "st06 func_80119B78 (%s): by construction: slot %u\n", what, free_at);
             ok = 0;
@@ -167,6 +168,12 @@ void functest_st06_Stg_linked_slot_create(void) {
 
     FT_CHECK(old_ram != NULL);
     memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
+    /* The real caller uses slots 3..6 and kind 0 or 1. Also exercise both ends
+     * of the sign-extended index and byte kind against the translated RAM address. */
+    FT_CHECK(run_case("first caller slot", 1, 2, 3, 0, 0, 0, NULL));
+    FT_CHECK(run_case("last caller slot", 2, 2, 6, 0, 1, 0, NULL));
+    FT_CHECK(run_case("negative index extreme", 3, 2, 0x8000, 0, 0, 0, NULL));
+    FT_CHECK(run_case("positive index extreme", 4, 2, 0x7FFF, 0, 0xFF, 0, NULL));
     for (i = 0; i < 600; i++) {
         u32 seed, free_at, idx, junk, arg2, k;
         char name[32];
