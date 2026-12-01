@@ -3922,7 +3922,7 @@ is the one commit 95387a62ac committed.
 ```diff
 --- BASE/src/main/game_80047318.c
 +++ esf-pre-include/src/main/game_80047318.c
-@@ -2,6 +2,7 @@
+@@ -2,5 +2,6 @@
  #include "nearobj.h"
  #include "psyq/libgte.h"
  #include "ps1ptr.h"
