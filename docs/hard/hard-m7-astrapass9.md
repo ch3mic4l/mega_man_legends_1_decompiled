@@ -31,7 +31,8 @@ Apply this diff to the FUNCTIONAL body at `12647b6583`. A normal main link with 
 +    s32 first_offset;
 +    s32 second_offset;
      u8 *obj;
- 
+-
++
      if (D_80098824[0] != 0) {
          return;
      }
