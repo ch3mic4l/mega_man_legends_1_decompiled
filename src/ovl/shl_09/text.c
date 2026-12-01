@@ -342,7 +342,7 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     PS1_RESIDUE(vector.pad);
     /* matching: the byte through an address formed from the symbol (a plain `pl->` field read would use the constant address and make the call
      * below load the record address again instead of deriving it from the one in a register) */
-    level = PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f53C); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
+    level = PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.attachment_level); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
     contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
     player_matrix = ((PL_WORK *)D_800B51B0)->f248;
     attachment_pos = ((PL_WORK *)D_800B51B0)->f3C8;

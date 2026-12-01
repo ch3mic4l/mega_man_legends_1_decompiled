@@ -23,3 +23,7 @@ all existing comments remain unchanged; no names-table row was added.
 
 ## m7-namepass12 r1
 - `Support_open_step` uses `Support_player_start_by_stage`. The signed stage byte indexes the entry passed to Support_set_player_start. Support_roll_car_leave uses the same lookup at line 1964.
+
+## m7-namepass16 r1
+
+PlTail: name the homing radius/render level, homing launch-speed level and SHL09 attachment level from their table consumers and the buster level rebuilder. Keep the signed types, table indices, offsets and body forms. The attachment level still has the existing unresolved range ruling; naming it does not promote the FUNCTIONAL updater. Other stat bytes remain placeholders where their consumers do not establish a role.

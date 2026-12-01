@@ -1275,9 +1275,9 @@ void Buster_levels_rebuild(void) {
     s32 part_count = Sce_flag_test(0x526) != 0 ? 3 : 2;
     s32 part_slot;
 
-    ((PL_WORK *)D_800B51B0)->f4F4.f4FC = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.homing_radius_level = 0;
     ((PL_WORK *)D_800B51B0)->f4F4.f4FD = 0;
-    ((PL_WORK *)D_800B51B0)->f4F4.f4FE = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.homing_speed_level = 0;
     ((PL_WORK *)D_800B51B0)->f4F4.f4FF = 0;
     for (part_slot = 0; part_slot < part_count; part_slot++) {
         s32 part = ((u8 *)player + part_slot)[0x450]; /* PS1-layout: the picked part of player part_slot */
@@ -1285,20 +1285,20 @@ void Buster_levels_rebuild(void) {
         if (part != 0) {
             s32 part_offset = (part - 1) * 8;
 
-            player->f4F4.f4FC += ((u8 *)D_8008FE64)[part_offset];
+            player->f4F4.homing_radius_level += ((u8 *)D_8008FE64)[part_offset];
             player->f4F4.f4FD += ((u8 *)D_8008FE65)[part_offset];
-            player->f4F4.f4FE += ((u8 *)D_8008FE66)[part_offset];
+            player->f4F4.homing_speed_level += ((u8 *)D_8008FE66)[part_offset];
             player->f4F4.f4FF += ((u8 *)D_8008FE67)[part_offset];
         }
     }
-    if (player->f4F4.f4FC >= 8) {
-        player->f4F4.f4FC = 7;
+    if (player->f4F4.homing_radius_level >= 8) {
+        player->f4F4.homing_radius_level = 7;
     }
     if (player->f4F4.f4FD >= 8) {
         player->f4F4.f4FD = 7;
     }
-    if (player->f4F4.f4FE >= 8) {
-        player->f4F4.f4FE = 7;
+    if (player->f4F4.homing_speed_level >= 8) {
+        player->f4F4.homing_speed_level = 7;
     }
     if (player->f4F4.f4FF >= 8) {
         player->f4F4.f4FF = 7;

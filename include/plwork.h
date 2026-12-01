@@ -9,12 +9,12 @@
 /* The last 0x100 bytes of the player's record (0x4F4..0x5F3), one sub-record because the save image copies all of it (eight 32-byte blocks). */
 typedef struct {
     u8 words[0x8];  /* 0x4F4, the per-player words (8 bytes per slot, actorhelpers.h) */
-    s8 f4FC;        /* 0x4FC, signed: indexes tables (Projectile_homing_texture_words, Projectile_homing_radius_table) */
+    s8 homing_radius_level;        /* 0x4FC, signed: indexes tables (Projectile_homing_texture_words, Projectile_homing_radius_table) */
     s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by Buster_levels_rebuild */
-    s8 f4FE;        /* 0x4FE, signed: indexes Projectile_homing_speed_table */
+    s8 homing_speed_level;        /* 0x4FE, signed: indexes Projectile_homing_speed_table */
     s8 f4FF;        /* 0x4FF */
     u8 pad500[0x3C];
-    s8 f53C;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */
+    s8 attachment_level;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */
     u8 pad53D[0xB7];
 } PlTail;
 PS1_LAYOUT(PlTail, 0x100);
@@ -211,8 +211,8 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f44F) == 0x44F, plwork_off_f44F);
 STATIC_ASSERT(STG_OFF(PL_WORK, f454) == 0x454, plwork_off_f454);
 STATIC_ASSERT(STG_OFF(PL_WORK, f474) == 0x474, plwork_off_f474);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4F4) == 0x4F4, plwork_off_f4F4);
-STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FC) == 0x4FC, plwork_off_f4FC);
-STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FE) == 0x4FE, plwork_off_f4FE);
+STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.homing_radius_level) == 0x4FC, plwork_off_f4FC);
+STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.homing_speed_level) == 0x4FE, plwork_off_f4FE);
 #endif
 
 extern u8 D_800B51B0[];
