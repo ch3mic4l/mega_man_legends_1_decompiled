@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, the camera block's field offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Camera_scene_step` (src/main/game_80037534.c, 2,616 bytes): the scene camera's step. The asm is Camera_scene_step.s of the matching build's split; no argument.
+/* Equivalence test of the FAKEMATCH `Camera_scene_step` (src/main/game_80037534.c, 2,616 bytes): the scene camera's step. The asm is Camera_scene_step.s of the matching build's split; no argument.
  * The camera block D_800A3958 is s0 throughout (its bytes +1..+0xA, its words +0xC..+0xA0, the target object's address +0xE0); in the asm's order:
  *
  *   - Camera_run_queued_command(); the mode byte +4 (lbu) not 1: Camera_build_eye(), the word D_80098668 = 0, return;
@@ -744,4 +744,6 @@ void functest_Camera_scene_step(void) {
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
     fm_load(&saved);
+    FT_CHECK(memcmp(ps1ram, saved.ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, saved.scr, PS1_SCRATCH_SIZE) == 0);
 }

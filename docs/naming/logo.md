@@ -20,3 +20,16 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `logo 0x8001D2C8` | `Logo_SpuGetVoiceEnvelope` (was `func_8001D2C8`) | func | m7-maincopy2 r1 (28 B, asm): the LOGO copy of main's Psy-Q `SpuGetVoiceEnvelope` (`config/symbols.us.main.psyq.txt`, 0x80072D2C, size 0x1C; 7 words, 2 operand differences, the `lui`/`lw` pair of the SPU register base). User 2026-11-24 13:45: `Logo_` + the SDK name. |
 | `logo 0x8001D2E4` | `Logo_SsVmKeyOffNow` (was `func_8001D2E4`) | func | m7-maincopy2 r1 (208 B, asm): the LOGO copy of main's Psy-Q `_SsVmKeyOffNow` (0x800742C8, size 0xD0; 52 words, 26 operand differences, all relocated halves and branch targets). User 2026-11-24 13:45: `Logo_` + the SDK name without its leading underscore. |
+
+### m7-namepass16 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `logo D_80059BB4` | `Logo_cd_wait_frames` | data | `Logo_cd_set_mode` (`src/logo/main_80011A64.c:121-130`) sets a 0/2-frame mode delay; `Logo_cd_ready_cb` (`:67`) resets the read timeout to 128 and `Logo_movie_step` (`src/logo/main.c:415-419`) decrements the same frame counter. |
+| `logo D_80059B90` | `Logo_strip_wait_for_first_sector` | data | `Logo_cd_ready_cb` (`src/logo/main_80011A64.c:71-79`) skips sectors until sector_hdr[2] is zero after a full strip buffer, then clears the flag; `Logo_movie_read_start` (`src/logo/main_80011940.c:47`) clears it on a new read. |
+| `logo D_80059C78` | `Logo_fade_sprites` | data | `Logo_fade_setup` (`src/logo/main_80011A64.c:202-224`) initializes two banks of 80 textured sprite packets; `Logo_fade_draw` (`:250-263`) colors and submits the selected bank. |
+| `logo D_8005A8F8` | `Logo_fade_draw_modes` | data | `Logo_fade_setup` (`src/logo/main_80011A64.c:227-235`) initializes five SetDrawMode packets per buffer; `Logo_fade_draw` (`:251-263`) submits the selected row packets. |
+| `logo D_8001DFA4` | `Logo_fade_image_data` | data | `Logo_fade_setup` (`src/logo/main_80011A64.c:181-201`) supplies this resource at +0x14 and +0x220 to LoadImage for the logo fade CLUT and pixels; no assertion about the pictured artwork or full file format is needed. |
+| `logo D_800461C4` | `Logo_launch_image_data` | data | `Logo_scene_launch` (`src/logo/main_80011A64.c:353-370`) loads the launch scene CLUT and pixels from this resource at +0x14 and +0x40. |
+| `logo D_8005A970` | `Logo_launch_sprites` | data | `Logo_scene_launch` (`src/logo/main_80011A64.c:371-394,411`) initializes the two textured sprite packets and submits the current buffer packet. |
+| `logo D_80059B40` | `Logo_launch_draw_modes` | data | `Logo_scene_launch` (`src/logo/main_80011A64.c:395-396,412`) initializes both draw-mode packets (the second retains its existing interior label D_80059B4C), then submits the selected packet. |

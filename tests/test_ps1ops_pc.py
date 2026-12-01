@@ -318,3 +318,35 @@ def test_matrix_rot_words_pc_arm_stores_the_ps1_bytes(tmp_path):
     assert r.returncode == 0, r.stderr
     out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines()
     assert out == ["22 22 11 11 44 44 33 33 66 66 55 55 88 88 77 77 65 87 dc fe aa aa aa aa", "calls 1"]
+
+
+def test_camera_probe_one_object_and_scalar_ps1_stores(tmp_path):
+    """FM8-R R2: synthetic eight-byte input, untouched residue and adjacent guards."""
+    program = r'''
+#include <assert.h>
+#include <string.h>
+#include "common.h"
+#include "ps1ptr.h"
+#include "ps1ops.h"
+#include "psyq/libgte.h"
+int main(void) {
+    struct { u16 before; SVECTOR probe[1]; u16 after; } a;
+    int x = -32768, y = 32767, z = -1;
+    memset(&a, 0xAA, sizeof a);
+    PS1_SET_CAMERA_PROBE(a.probe, absent_y, absent_z, x++, y--, z++);
+    assert(sizeof a.probe == 8);
+    assert(a.probe[0].vx == -32768 && a.probe[0].vy == 32767 && a.probe[0].vz == -1);
+    assert(x == -32767 && y == 32766 && z == 0);
+    assert((u16)a.probe[0].pad == 0xAAAA && a.before == 0xAAAA && a.after == 0xAAAA);
+    return 0;
+}
+'''
+    src, exe = tmp_path / "probe.c", tmp_path / "probe"
+    src.write_text(program)
+    r = subprocess.run([CC, "-std=gnu17", "-Wall", "-Werror", "-DVERSION_PC", "-I", str(ROOT / "include"),
+                        str(src), "-o", str(exe)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    subprocess.run([str(exe)], check=True)
+    src.write_text('#include "ps1ops.h"\nvoid f(void) { PS1_SET_CAMERA_PROBE(px, py, pz, x, y, z); }\n')
+    r = subprocess.run([CC, "-E", "-P", "-I", str(ROOT / "include"), str(src)], capture_output=True, text=True, check=True)
+    assert '(*PS1_P(s16, PS1_A(&(px))) = (x), *PS1_P(s16, PS1_A(&(py))) = (y), *PS1_P(s16, PS1_A(&(pz))) = (z))' in r.stdout

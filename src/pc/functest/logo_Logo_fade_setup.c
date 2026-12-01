@@ -7,14 +7,14 @@
  *   - state: a word store of 2 at Logo_scene (bytes Logo_scene, Logo_scene_step, +2, +3) and of 0 at Logo_fade_level (Logo_fade_level,
  *     Logo_fade_hold, +6, +7). The C stores the four named bytes only; the +2/+3/+6/+7 bytes nothing reads are the acknowledged difference
  *     (the function's comment), so the test checks the four named bytes and leaves the other four out;
- *   - LoadImage(&rect, D_8001DFA4 + 0x14) with rect {0, 0xF0, 0x100, 1}, then LoadImage(&rect, D_8001DFA4 + 0x220) with rect
+ *   - LoadImage(&rect, Logo_fade_image_data + 0x14) with rect {0, 0xF0, 0x100, 1}, then LoadImage(&rect, Logo_fade_image_data + 0x220) with rect
  *     {0x280, 0, 0x140, 0x100} (the same stack rect, refilled);
- *   - 80 front records (D_80059C78, 0x14 bytes each) and the 80 back ones 0x640 bytes on, three unsigned loops (row 0..4, col 0..3,
+ *   - 80 front records (Logo_fade_sprites, 0x14 bytes each) and the 80 back ones 0x640 bytes on, three unsigned loops (row 0..4, col 0..3,
  *     cell 0..3); per record: +3 len 4, +7 code 0x64, +4/+5/+6 colour 0, +8 x0 = row * 128 + col * 32, +0xA y0 = cell * 64,
  *     +0xC u0 = col * 32, +0xD v0 = cell * 64 (low byte), +0xE clut 0x3C00, +0x10 w 0x20, +0x12 h 0x40; the tag's address bytes +0..+2
  *     are not written;
- *   - then for mode 0..4: SetDrawMode(D_8005A8F8 + mode * 0xC, 0, 0, (mode + 10) | 0x80, NULL) and
- *     SetDrawMode(D_8005A8F8 + 0x3C + mode * 0xC, 0, 0, (mode + 10) | 0x80, NULL), in that order; no other call.
+ *   - then for mode 0..4: SetDrawMode(Logo_fade_draw_modes + mode * 0xC, 0, 0, (mode + 10) | 0x80, NULL) and
+ *     SetDrawMode(Logo_fade_draw_modes + 0x3C + mode * 0xC, 0, 0, (mode + 10) | 0x80, NULL), in that order; no other call.
  *
  * `asm_model()` builds the expected record image from the asm's stores on a copy of the sentinel area; it does not call the C. The record
  * area (160 records plus 8 guard records) and the state bytes are random sentinels before each run; every call is logged in order with its
@@ -33,9 +33,9 @@
 #define Logo_scene_step ft_logo_scene_step
 #define Logo_fade_level ft_logo_fade_level
 #define Logo_fade_hold ft_logo_fade_hold
-#define D_80059C78 ft_logo_polys
-#define D_8005A8F8 ft_logo_modes
-#define D_8001DFA4 ft_logo_images
+#define Logo_fade_sprites ft_logo_polys
+#define Logo_fade_draw_modes ft_logo_modes
+#define Logo_fade_image_data ft_logo_images
 #define LoadImage ft_logo_LoadImage
 #define SetDrawMode ft_logo_SetDrawMode
 void ft_logo_LoadImage(RECT *rect, u8 *p);
