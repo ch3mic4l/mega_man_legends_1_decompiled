@@ -469,7 +469,7 @@ extern u32 St1a_kind_3B_vertical_actor_states[];
 extern u32 St1a_kind_3B_vertical_phases[];
 extern u32 St1a_sprite_fx_handlers[];
 extern u32 St1a_wandering_spark_subtypes[];
-extern u32 St1a_wandering_spark_states[];
+extern u32 St1a_wandering_spark_handlers[];
 extern u8 D_80138D08[];
 extern u8 D_80138D0A[];
 extern u8 D_80138D0C[];

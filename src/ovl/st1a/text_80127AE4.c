@@ -626,9 +626,9 @@ void Stg_dispatch_subtype_g(ObjHdr *h) {
     PS1_FN(StgFxFn, St1a_wandering_spark_subtypes[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-/* Runs the state handler of a stage record: calls the function that the table St1a_wandering_spark_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_wandering_spark_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_wandering_spark(StgFx *hdr) {
-    PS1_FN(StgFn, St1a_wandering_spark_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_wandering_spark_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as the spark initialiser fills it in. */
