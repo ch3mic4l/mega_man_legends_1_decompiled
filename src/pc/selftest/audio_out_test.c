@@ -21,9 +21,13 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <sys/resource.h>
+#endif
 #include <sys/stat.h>
+#ifndef _WIN32
 #include <sys/wait.h>
+#endif
 #include <unistd.h>
 
 #ifndef PC_REPO_ROOT
@@ -239,6 +243,7 @@ static void test_patch_on_close(void) {
  * the canonical one of its size, the size is whole frames and no more than the file holds past the header. */
 enum { END_TERM_AFTER, END_TERM_BEFORE, END_FATAL_AFTER };
 
+#ifndef _WIN32   /* the end cases fork a child: Windows has no fork (docs/pc-windows.md, M11: a child process) */
 static int end_case;
 
 static void end_hook(int phase) {
@@ -311,6 +316,11 @@ static void test_signal_end(void) {
     end_case_run(END_TERM_BEFORE, TEST_DIR "/term_before.wav", SIGTERM, 3000u * 4u);
     end_case_run(END_FATAL_AFTER, TEST_DIR "/fatal_after.wav", SIGABRT, (3000u + 1024u) * 4u);
 }
+#else
+static void test_signal_end(void) {
+    printf("pc_selftest: the WAV signal-end cases are skipped on Windows (no fork)\n");
+}
+#endif
 
 /* A write error (a full disk, injected) stops the WAV with one message and keeps what the header counts; the sink, so the game,
  * runs on. The size limit: the frames that fit, one message, then nothing. */
@@ -385,6 +395,11 @@ static void test_path_rule(void) {
     CHECK(!resolves("x.wav"));
     CHECK(!resolves("/tmp/x.wav"));
     CHECK(!resolves(TEST_DIR "/"));
+#ifdef _WIN32   /* no symbolic links in the Windows build yet (src/pc/win/posix_compat.h; docs/pc-windows.md, M11) */
+    (void)abs_link;
+    (void)w;
+    printf("pc_selftest: the WAV path rule's symbolic-link case is skipped on Windows\n");
+#else
     snprintf(abs_link, sizeof(abs_link), "%s/%s/out", PC_REPO_ROOT, TEST_DIR);
     unlink(abs_link);
     CHECK(symlink("/tmp", abs_link) == 0);
@@ -393,6 +408,7 @@ static void test_path_rule(void) {
     CHECK(w == NULL);
     pc_wav_close(w);
     unlink(abs_link);
+#endif
 }
 
 /* The device queue on SDL's dummy driver, paused so nothing drains: puts return at once, the queue never passes the cap, and
