@@ -225,3 +225,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | D_80109904 | Ending_slot6_pair_10_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1528. same address spelling in st11 (cross-overlay proposal). |
 | D_80109908 | Ending_slot6_pair_12_script_cursor | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1538. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
 | D_8010990C | Ending_slot6_pair_12_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1546. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1e 0x80105C34` | `St1e_texture_handlers` (was `Ending_texture_kind_handlers`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `texture_handlers` from `St17_texture_handlers` (docs/naming/st17.md:584); stem choice: namepass11 st00..st05; evidence: slots. Old row: docs/naming/st1e.md:177. |

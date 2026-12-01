@@ -593,7 +593,7 @@ s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 0 updates four even bytes
+ * St1e_texture_handlers slot 0 updates four even bytes
  * in table row 0 of node sublist 0, pair 4; mask 0x18 of f0C selects their base.
  * Uses the pair/row helpers Stage_node_pair_read, Table_copy_row8 and Table_set_row8. */
 void Stg_texture_cycle_pair4(StgRec *r) {
@@ -618,7 +618,7 @@ extern u8 Ending_texture_frame_cells[][2];
 extern u8 Ending_texture_pair4_durations[][2];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 1 uses the fourteen-frame
+ * St1e_texture_handlers slot 1 uses the fourteen-frame
  * Ending_texture_frame_cells/BE1 cell/tick sequence to update four even bytes of table row 0,
  * node sublist 0, pair 4, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair4(StgRec *rec) {
@@ -647,7 +647,7 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
 extern u8 Ending_texture_pair5_durations[][2];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 2 uses Ending_texture_pair5_durations
+ * St1e_texture_handlers slot 2 uses Ending_texture_pair5_durations
  * durations and Ending_texture_frame_cells cells for a five-frame update of four even bytes in row 0,
  * node sublist 0, pair 5, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair5(StgRec *rec) {
@@ -675,7 +675,7 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
 
 extern u8 Ending_texture_pair6_durations[];
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 3 uses Ending_texture_pair6_durations
+ * St1e_texture_handlers slot 3 uses Ending_texture_pair6_durations
  * durations and Ending_texture_frame_cells cells for a nine-frame update of four even bytes in row 0,
  * node sublist 0, pair 6, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair6(StgRec *r) {
@@ -706,7 +706,7 @@ void Stg_texture_sequence_pair6(StgRec *r) {
 extern u8 Ending_texture_pair7_durations[];
 extern u8 Ending_texture_pair7_cells[];
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 4 steps twelve frames
+ * St1e_texture_handlers slot 4 steps twelve frames
  * from Ending_texture_pair7_cells/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
  * node sublist 0, pair 7, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair7(StgRec *r) {
@@ -754,16 +754,16 @@ void Stg_texture_sequence_pair7(StgRec *r) {
 void func_80103D34(void) {}
 
 void Stg_texture_spawn_set(StgRec *arg0);
-extern u32 Ending_texture_kind_handlers[];
+extern u32 St1e_texture_handlers[];
 
 /* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
  * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
  * and then frees itself; otherwise it calls the
- * subtype's handler Ending_texture_kind_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+ * subtype's handler St1e_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0F == 0) {
         Stg_texture_spawn_set((StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, Ending_texture_kind_handlers[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St1e_texture_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
