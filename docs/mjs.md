@@ -87,8 +87,9 @@ available for cache measurements, never writable job outputs.
 ## Phase 4 needs
 
 MJS now supplies `-e NAME=VALUE`, `-n LABEL`, map groups, `cancel --wait`,
-`--post` and `ls --active` (orchestrator update, mjs-core 6390b68). Pass these
-through the helper as ordinary run options. The entry sets MML_TMPDIR, worker
+`--post` and `ls --active` (orchestrator update, mjs-core 6390b68). Pass
+`-e`, `-n` and `--post` through the helper as ordinary run options; use the MJS CLI
+for groups, cancellation and history. The entry sets MML_TMPDIR, worker
 limits and MAKEFLAGS; scheduler cwd inheritance is immaterial because it changes into
 the fresh checkout. Phase 4 needs MML adapters for terminal states, suite group
 aggregation and retained logs. A durable completion notification to Servbot
