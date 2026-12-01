@@ -64,6 +64,7 @@ ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "config/release_milestones.yaml"
+CHARGED = "config/release_charged.yaml"     # --charged (m7-cdcharge2): the opt-in stage set-up charge overlay, entries replace by id
 FORGE = ("stage", "entry", "pos", "car", "chapter", "set_flags", "clear_flags", "equipment", "player_bytes")   # tools/pc/forge_census.py FORGE
 LINE_RE = re.compile(r"^# Inherited forges:\s*(.*?)\s*$")
 PASS_RE = re.compile(r"^pass:(\d+)\s")
@@ -162,10 +163,10 @@ def prose_findings(where, line_of, claims, forges):
     return out
 
 
-def manifest_line(entry_id, field, root):
+def manifest_line(entry_id, field, root, manifest=MANIFEST):
     """The manifest line number of `field:` inside entry `entry_id` (1 when not found)."""
     try:
-        lines = (root / MANIFEST).read_text(encoding="utf-8").splitlines()
+        lines = (root / manifest).read_text(encoding="utf-8").splitlines()
     except OSError:
         return 1
     start = next((i for i, x in enumerate(lines) if re.match(rf"^- id: ['\"]?{re.escape(entry_id)}['\"]?\s*$", x)), None)
@@ -197,12 +198,14 @@ def fix_header(text, want):
     return "\n".join(lines[:n] + [want] + lines[n:])
 
 
-def lint(entries, chosen, root=ROOT, fix=False, docs=(), logs_root=None):
+def lint(entries, chosen, root=ROOT, fix=False, docs=(), logs_root=None, where=None):
     """-> [(rule, file, line, text)] for the entries whose ids are in `chosen`, and [V1] over the `docs` (paths in the tree).
     Press files and docs are read from `root`; the evidence logs they cite resolve against `logs_root` (default `root`): logs are
     build output, never committed, so a lint of a commit's snapshot still reads them from the worktree that made them. A press
-    file or doc that cannot be read or decoded (strict UTF-8) is a finding, never skipped (m7-retrolint4fix review, finding 1)."""
+    file or doc that cannot be read or decoded (strict UTF-8) is a finding, never skipped (m7-retrolint4fix review, finding 1).
+    `where` maps an entry id to the manifest file that holds it (--charged: the overlay's ids to CHARGED; default MANIFEST)."""
     logs_root = root if logs_root is None else logs_root
+    where = where or {}
     forges_of = file_forges(entries)
     want = {f: forge_line(v) for f, v in forges_of.items()}
     by_id = {e["id"]: e for e in entries}
@@ -244,19 +247,19 @@ def lint(entries, chosen, root=ROOT, fix=False, docs=(), logs_root=None):
                 top, line = max(passes)
                 out.append(("B1", f, line, f"press at pass {top} is beyond the frames of every entry that plays the file (the longest: {max(frames)}): "
                             "it never fires (raise that entry's frames or cut the press)"))
-        note = e.get("evidence")
+        note, man = e.get("evidence"), where.get(e["id"], MANIFEST)
         if isinstance(note, str) and (claims := forge_claims([(1, note)])):
-            line = manifest_line(e["id"], "evidence", root)
-            out += [(r, f, n, f"entry {e['id']}: {x}") for r, f, n, x in prose_findings(MANIFEST, lambda n: line, claims, inherited(e, by_id))]
+            line = manifest_line(e["id"], "evidence", root, man)
+            out += [(r, f, n, f"entry {e['id']}: {x}") for r, f, n, x in prose_findings(man, lambda n: line, claims, inherited(e, by_id))]
         if isinstance(note, str):
-            out += [("V1", MANIFEST, manifest_line(e["id"], "evidence", root), f"entry {e['id']}: {x}") for _, x in evidence.check(note, logs_root, logs)]
+            out += [("V1", man, manifest_line(e["id"], "evidence", root, man), f"entry {e['id']}: {x}") for _, x in evidence.check(note, logs_root, logs)]
         if not route_files(e):
             continue
         frames = e.get("frames") if isinstance(e.get("frames"), int) else None
         played = [(p, line, f) for f in route_files(e) for p, line in press_passes(texts.get(f, "")) if frames is None or p <= frames]
         checks = [c.get("pass", 0) for c in e.get("checks") or [] if isinstance(c, dict)]
         if not checks:
-            out.append(("E1", MANIFEST, 1, f"entry {e['id']} has press files and no check: add one at its end"
+            out.append(("E1", man, 1, f"entry {e['id']} has press files and no check: add one at its end"
                         + (f" (pass {max(played)[0]} or later)" if played else "")))
         elif played and max(checks) < max(played)[0] - END_SLACK:
             top, line, f = max(played)
@@ -304,11 +307,16 @@ def names(root, *args):
     return [n for n in git(root, *args[:1], "-z", *args[1:]).split("\0") if n]
 
 
-def changed_ids(entries, root, base, head):
-    """The ids whose manifest entry or press files differ between BASE and HEAD (None: the working tree)."""
+def changed_ids(entries, root, base, head, manifest=MANIFEST, ids=None):
+    """The ids whose manifest entry or press files differ between BASE and HEAD (None: the working tree). `manifest`: the file the
+    entries come from; `ids`: only these entries come from it (--charged: the overlay's; an overlay new since BASE reads as empty)."""
     names_ = set(names(root, "diff", "--name-only", base, *([head] if head else [])))
-    old = {e["id"]: e for e in (yaml.safe_load(git(root, "show", f"{base}:{MANIFEST}")) or {}).get("milestones", [])} if MANIFEST in names_ else None
-    return {e["id"] for e in entries if route_files(e) and (set(route_files(e)) & names_ or (old is not None and old.get(e["id"]) != e))}
+    old = None
+    if manifest in names_:
+        exists = subprocess.run(["git", "cat-file", "-e", f"{base}:{manifest}"], cwd=root, capture_output=True).returncode == 0
+        old = {e["id"]: e for e in ((yaml.safe_load(git(root, "show", f"{base}:{manifest}")) if exists else None) or {}).get("milestones", [])}
+    return {e["id"] for e in entries if route_files(e) and (ids is None or e["id"] in ids)
+            and (set(route_files(e)) & names_ or (old is not None and old.get(e["id"]) != e))}
 
 
 RANGE_RE = re.compile(r"([0-9A-Za-z_./^~-]+)\.\.([0-9A-Za-z_./^~-]+)")
@@ -420,6 +428,8 @@ def main(argv=None, root=ROOT, logs_root=None):
     g.add_argument("--entry", action="append", metavar="ID")
     ap.add_argument("--fix", action="store_true", help="write the [F1] header lines")
     ap.add_argument("--report", metavar="FILE", help="with --range: [R1], the range must cover the report's review range")
+    ap.add_argument("--charged", action="store_true", help=f"lint the manifest with {CHARGED}'s entries in place of the same ids "
+                    "(the opt-in stage set-up charge's routes, tools/pc/release_check.py --stage-setup-charge)")
     a = ap.parse_args(argv)
     print(f"routelint: {ADVISORY}")
     root = Path(root)
@@ -432,6 +442,16 @@ def main(argv=None, root=ROOT, logs_root=None):
         entries = (yaml.safe_load(text) or {}).get("milestones")
         if not isinstance(entries, list) or not all(isinstance(e, dict) and "id" in e for e in entries):
             raise ValueError(f"{MANIFEST}: no `milestones` list of entries with ids")
+        where = {}
+        if a.charged:
+            over = (yaml.safe_load((root / CHARGED).read_text(encoding="utf-8")) or {}).get("milestones")
+            if not isinstance(over, list) or not all(isinstance(e, dict) and "id" in e for e in over):
+                raise ValueError(f"{CHARGED}: no `milestones` list of entries with ids")
+            by = {e["id"]: e for e in over}
+            if len(by) != len(over) or set(by) - {e["id"] for e in entries}:
+                raise ValueError(f"{CHARGED}: an id repeated or not in {MANIFEST}")
+            entries = [by.get(e["id"], e) for e in entries]
+            where = dict.fromkeys(by, CHARGED)
     except (OSError, ValueError, yaml.YAMLError) as e:
         print(f"routelint: {e}", file=sys.stderr)
         return 2
@@ -444,16 +464,18 @@ def main(argv=None, root=ROOT, logs_root=None):
             print(f"routelint: no such entry: {', '.join(sorted(unknown))}", file=sys.stderr)
             return 2
     else:
-        chosen = changed_ids(entries, root, a.range[0], a.range[1] if len(a.range) == 2 else None)
+        chosen = changed_ids(entries, root, a.range[0], a.range[1] if len(a.range) == 2 else None, ids={e["id"] for e in entries} - set(where) if where else None)
+        if where:
+            chosen |= changed_ids(entries, root, a.range[0], a.range[1] if len(a.range) == 2 else None, CHARGED, set(where))
     head = a.range[1] if a.range and len(a.range) == 2 else None
     docs = range_docs(root, a.range[0], head) if a.range else []
-    found = lint(entries, chosen, root, a.fix, docs, logs_root)
+    found = lint(entries, chosen, root, a.fix, docs, logs_root, where)
     if a.range:
         found = tag_imported(found, root, a.range[0], head, owners(root, a.range[0], head, entries))
     if a.report:
         more, notes = range_check(root, a.report, a.range[0], head)
         found += more
-        linted = {MANIFEST, *docs, *(f for e in entries if e["id"] in chosen for f in route_files(e))}
+        linted = {MANIFEST, *([CHARGED] if a.charged else []), *docs, *(f for e in entries if e["id"] in chosen for f in route_files(e))}
         found += tip_check(root, a.report, linted, head)
         for n in notes:
             print(f"routelint: note: {n}")
