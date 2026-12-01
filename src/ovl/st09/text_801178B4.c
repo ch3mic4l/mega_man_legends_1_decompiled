@@ -646,29 +646,31 @@ void Stg_tile_trigger_init(StgRec *r) {
 extern u32 D_800BE6D8[];
 extern u8 D_8011E4B0[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_tile_trigger_wait.c). Same function as st00 Stg_tile_trigger_wait (docs/hard-ptrorder.md; its
- * table here is D_8011E4B0): the C is 376 bytes against the asm's 372. The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue
- * in the original; here it is 0. */
-/* A state handler of a stage-object record (the door). Event 0x7B1 set, the tile of the player's point equal to the word +0x44 and the flag 0x7E0 + (signed byte +0xD)
- * clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the signed byte +0xD equal to 4, the byte +3
- * non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and queued in D_800BE6D8 (count D_800988FC): its word +4
- * is D_8011E4B0[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the vector (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14
- * 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The asm's order of memory accesses is kept. */
+/* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
+ * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
+ * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
+ * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is D_8011E4B0[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
+ * corner (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The upper half of the
+ * word at +0x10 (bytes +0x12 and +0x13) is stack residue in the original, which never writes the corner's fourth halfword; it is 0 on the host. Same function as st00 Stg_tile_trigger_wait. */
 typedef struct {
     u32 w0, w4, w8, wC, w10, w14, w18, w1C, w20, w24;
 } Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
 STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
 
+/* FAKEMATCH(ps1-split, frame-pad, carry-temp, edited body): the corner's x/y pair is read as one word (PS1_GET_HALF_PAIR_WORD) and its z halfword is stored into a word whose upper half the original leaves unset (PS1_SET_WORD_HALF, PS1_RESIDUE; R1/R2, user 2026-11-19); the frame is 48 bytes larger than the C needs (pad local, refused for MATCHING 2026-11-07); z_word loads corner.vz_word early, is held across the six packet-field stores (wC, w1C, w24, w14, w18, w20) and is used only for the final p->w10 store (a carry temp, [M15]/[M39], refused 2026-11-02; [P3] carry-temp class). Functest: st09_Stg_tile_trigger_wait. */
 void Stg_tile_trigger_wait(StgRec *rec) {
-    /* PS1-layout: the word at 0x44 of the record */
-    s16 v[0x1C];
+    struct {
+        s16 vx, vy; /* s16: as s32 fields the function is 13 lines off */
+        u32 vz_word; /* vz in the low half */
+    } corner;
+    s32 pad[12]; /* unused: the original's frame is 48 bytes larger than the C needs */
     Fx28 *p;
-    u8 t;
+    u8 t; /* u8: as u32 or s32 the function is 5 lines off and 368 B */
     u32 x;
+    u32 z_word;
     if (Sce_flag_test(0x7B1U) != 0) {
-        s32 tile = Map_cell_tile((s16 *)D_800B51C4);
-        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
+        s32 tile = Map_cell_tile(D_800B51C4);
+        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
             func_8001DA8C(0x7B2U);
@@ -688,23 +690,21 @@ void Stg_tile_trigger_wait(StgRec *rec) {
         x = D_8011E4B0[t];
         rec->f09 = (t + 1) & 0xF;
         p->w4 = x | 0x2E000000;
-        v[0] = 0x4F80;
-        v[1] = -0x216;
-        v[2] = 0x2BF0;
-        v[3] = 0;
-        p->w8 = *(u32 *)&v[0];
+        corner.vx = 0x4F80;
+        corner.vy = -0x216;
+        PS1_RESIDUE(corner.vz_word);
+        PS1_SET_WORD_HALF(corner.vz_word, 0, 0x2BF0);
+        p->w8 = PS1_GET_HALF_PAIR_WORD(corner.vx, corner.vy);
+        z_word = corner.vz_word;
+        p->wC = 0x3EC0E0E0;
         p->w1C = 0xFFE0;
         p->w24 = 0xFFFF;
-        p->wC = 0x3EC0E0E0;
         p->w14 = 0x25E0FF;
         p->w18 = 0x20;
         p->w20 = 0;
-        p->w10 = *(u32 *)&v[2];
+        p->w10 = z_word;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_tile_trigger_wait);
-#endif
 
 /* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, Sound_queue_command(0x185, 0, 0), Sce_flag_clear(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */
 void Stg_tile_trigger_open(StgRec *door) {
