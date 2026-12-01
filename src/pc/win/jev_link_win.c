@@ -37,6 +37,6 @@ void pc_jev_top(const PcPassEvent *ev) {
 
 void pc_jev_state_text(char *buf, size_t size) {
     if (size != 0) {
-        buf[0] = '\0';
+        *buf = '\0';                     /* the empty string: no Jev state on Windows yet */
     }
 }
