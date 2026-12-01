@@ -351,7 +351,7 @@ void Stg_hopper_init(StgRec *obj) {
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
-extern u32 St06_shadow_handlers[];
+extern u32 St06_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state. */
@@ -367,7 +367,7 @@ void Stg_actor_shadow_step(StgRec *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         Stg_actor_shadow_take_hit(actor);
-    PS1_FN(StgFn, St06_shadow_handlers[actor->f09])(actor);
+    PS1_FN(StgFn, St06_shadow_actor_mode_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
@@ -410,7 +410,7 @@ void Stg_actor_shadow_release(StgRec *rec) {
 
 /* Switch on state. Case 0: state = 1, fAC = 0, falls into case 1. Case 1: sets the sub flags mask
  * 0x01 when (flags & 0x10) is set or the word at sub + 0x14 has any of the mask 0x00FFFFFF set.
- * Mode 0 of the hopping actor's mode table St06_shadow_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
+ * Mode 0 of the hopping actor's mode table St06_shadow_actor_mode_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
 void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
@@ -436,7 +436,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
  * 19) >> 12, 0) and hit = func_8004B414(obj); when hit is nonzero, hit & 0xF00 sets f44 to 0, and
  * hit & 0x1000 with sub f4 <= 0 sets sub f4 = 0x12, fAC = 0x23 and state++. Case 3: decrements sub
  * f4; when it is below 0 (s16) sets f110 = 6 and ORs the flags with 0x109.
- * Mode 1 of the hopping actor's five-entry mode table St06_shadow_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
+ * Mode 1 of the hopping actor's five-entry mode table St06_shadow_actor_mode_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
 void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
@@ -592,7 +592,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
  * halfword at sub + 0x34 is below 3, adds 1 to that halfword and calls Stage_pickup_drop_row(rec, pos, 1)), then
  * always calls func_8001A050(0xDA, pos) and sets f44 = 0x60, f46 = -0x200, state++ (all only when
  * hit & 0x1000 is nonzero). Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++.
- * Mode 3 of the hopping actor's mode table St06_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
+ * Mode 3 of the hopping actor's mode table St06_shadow_actor_mode_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *rec) {
     StgTail348 *sub;
     StgFx *fx;
@@ -697,7 +697,7 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
 }
 
 /* The steering actor's live and saved motion in kind 0's 0x3C0-byte slots.
- * Scratchpad +0x58 selects D_80121BD8[0][1], then St06_hopper_handlers[1] and St06_shadow_handlers[4]. */
+ * Scratchpad +0x58 selects D_80121BD8[0][1], then St06_hopper_handlers[1] and St06_shadow_actor_mode_handlers[4]. */
 typedef struct {
     STG_REC_HEAD_PREFIX
     u8 f0F;
@@ -716,7 +716,7 @@ STATIC_ASSERT(STG_OFF(St06ShadowActorRec, fix2) == 0x34, st06_shadow_actor_fix2)
 /* Steers toward the player and updates the ground height. On wall
  * contact or a height step, restores the saved position and reverses
  * heading. The sub-record timer controls when the steering step ends.
- * Mode 4 of the hopping actor's mode table St06_shadow_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
+ * Mode 4 of the hopping actor's mode table St06_shadow_actor_mode_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
 /* FAKEMATCH(D7, edited body): hold the sub-record pointer across the steering and collision calls (R2 scope 2026-11-11). */
 void Stg_hopper_chase_player(StgRec *rec) {
     StgSub *s2 = &rec->sub;

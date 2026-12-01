@@ -1000,7 +1000,7 @@ void Stg_hopper_init(u8 *hdr) {
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
-extern u32 St0c_shadow_handlers[];
+extern u32 St0c_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state.
@@ -1017,7 +1017,7 @@ void Stg_actor_shadow_step(u8 *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         Stg_actor_shadow_take_hit(actor);
-    PS1_FN(StgFn, St0c_shadow_handlers[actor->f09])(actor);
+    PS1_FN(StgFn, St0c_shadow_actor_mode_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
