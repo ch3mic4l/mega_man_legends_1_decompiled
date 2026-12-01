@@ -629,7 +629,7 @@ void St0e_free_actor_drop_selection(StgRec *h, s32 unused1, s32 unused2) {
 }
 
 /* Per-frame handler: the position at 0x2C = pos; fix2 = fix; rot2 = rot; f15E = 0x4210; f1DA = rand(). When f03 is 2 and f08 is non-zero: f00 |= 2.
- * Calls D_801102F8[f08](rec). When f03 is 2: for non-zero f08, the byte at 0x67 selects func_8001A050(0x190, &pos) (when it is non-zero and the byte at 0x64 is 0, then it is set to 0) or func_8001A050(0x191, &pos) (when it is 0 and the byte at 0x64 is above 0, then it is set to 1);
+ * Calls St0e_variant_actor_states[f08](rec). When f03 is 2: for non-zero f08, the byte at 0x67 selects func_8001A050(0x190, &pos) (when it is non-zero and the byte at 0x64 is 0, then it is set to 0) or func_8001A050(0x191, &pos) (when it is 0 and the byte at 0x64 is above 0, then it is set to 1);
  * and when f15E has mask 0x8000 and the byte at 0x66 is 0: f00 &= 0xFD. Then, when the word at 0x350 has any bit of PSX_TAG_ADDR_MASK: f15E = 0x7FFF. The word at 0x350 = 0 at the end. */
 void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -647,7 +647,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
     if (rec->f03 == 2 && rec->f08 != 0) {
         rec->f00 |= 2;
     }
-    PS1_FN(StgFn, D_801102F8[rec->f08])(rec);
+    PS1_FN(StgFn, St0e_variant_actor_states[rec->f08])(rec);
     if (rec->f03 == 2) {
         if (rec->f08 != 0) {
             if (colour_bytes[3] != 0 && colour_bytes[0] == 0) { /* PS1-layout: record +0x67: a byte inside f66; record +0x64: the byte at the start of f64 */
@@ -735,7 +735,7 @@ void Stg_actor_ground_follow(StgRec *arg0);
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and Bearing_in_opposed_windows_vec, then runs
  * D_80110308[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
- * Slot 1 of the actor variant's state table (D_801102F8), after Stg_actor_variant_init: the per-frame step. */
+ * Slot 1 of the actor variant's state table (St0e_variant_actor_states), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(StgRec *rec) {
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */

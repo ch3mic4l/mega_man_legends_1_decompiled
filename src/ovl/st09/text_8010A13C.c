@@ -510,9 +510,9 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     return spawned != NULL;
 }
 
-extern u32 D_8011DFFC[];
+extern u32 St09_variant_actor_states[];
 
-/* Per-frame update: saves pos to +0x2C, f1C..f28 to +0x34..+0x40 and the position at +0x54 to +0x5C; f15E = 0x4210; f1DA = rand(). With f03 == 2 and f08 nonzero, f00 |= 2 before the dispatch. Calls the handler D_8011DFFC[f08]. With f03 == 2 and f08 nonzero afterwards: when the byte at +0x67 is nonzero and the byte at +0x64 is 0, sound 0x190 at pos and +0x67 = 0; when +0x67 is 0 and +0x64 is above 0, sound 0x191 and +0x67 = 1; when f15E is negative as a halfword and the byte at +0x66 is 0, f00 &= 0xFD. With f03 == 2, the word at +0x350 having the address mask sets f15E = 0x7FFF. The word at +0x350 is cleared. */
+/* Per-frame update: saves pos to +0x2C, f1C..f28 to +0x34..+0x40 and the position at +0x54 to +0x5C; f15E = 0x4210; f1DA = rand(). With f03 == 2 and f08 nonzero, f00 |= 2 before the dispatch. Calls the handler St09_variant_actor_states[f08]. With f03 == 2 and f08 nonzero afterwards: when the byte at +0x67 is nonzero and the byte at +0x64 is 0, sound 0x190 at pos and +0x67 = 0; when +0x67 is 0 and +0x64 is above 0, sound 0x191 and +0x67 = 1; when f15E is negative as a halfword and the byte at +0x66 is 0, f00 &= 0xFD. With f03 == 2, the word at +0x350 having the address mask sets f15E = 0x7FFF. The word at +0x350 is cleared. */
 void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *p348;
@@ -533,7 +533,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
             rec->f00 |= 2;
         }
     }
-    PS1_FN(StgU8Fn, D_8011DFFC[rec->f08])((u8 *)rec);
+    PS1_FN(StgU8Fn, St09_variant_actor_states[rec->f08])((u8 *)rec);
     if (rec->f03 == 2) {
         if (rec->f08 != 0) {
             if (*(s8 *)(p64 + 3) != 0) { /* PS1-layout */
@@ -625,7 +625,7 @@ extern u32 D_8011E00C[];
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
  * the word at +0x350 to f6E (f09 = 7 at 0 or less, else hit sound and f09 / animation), otherwise picks f09 and the state, then runs
  * D_8011E00C[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
- * Slot 1 of the actor variant's state table (D_8011DFFC), after Stg_actor_variant_init: the per-frame step. */
+ * Slot 1 of the actor variant's state table (St09_variant_actor_states), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(u8 *h) {
     StgRec *actor = (StgRec *)h;
     s16 local_off[4];

@@ -4219,11 +4219,11 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     return obj != NULL;
 }
 
-extern u32 D_80118480[];
+extern u32 St13_variant_actor_states[];
 
-/* Per-frame step of a stage object of this overlay (an entry of the object table, mode table D_80118480): the position, fixed-point position
+/* Per-frame step of a stage object of this overlay (an entry of the object table, mode table St13_variant_actor_states): the position, fixed-point position
  * and rotation are copied to their "previous" slots (pos2, fix2, rot2), the colour halfword f15E is set to 0x4210 and f1DA to a random
- * number. A record of type 2 (byte +3) in a nonzero mode gets bit 1 of its flag byte set before the mode handler D_80118480[mode] runs
+ * number. A record of type 2 (byte +3) in a nonzero mode gets bit 1 of its flag byte set before the mode handler St13_variant_actor_states[mode] runs
  * (byte +8) and may have it cleared afterwards. For such a record the signed byte at +0x64 (`flash[0]`) drives two sounds: 0x191 at the
  * record's position when it turns positive and 0x190 when it is back to zero, the byte at +0x67 remembering which one was played. If the colour has bit 15
  * set and the byte at +0x66 is zero, the flag bit is cleared again. For a record of type 2 (any mode) a nonzero low 24 bits of the word at +0x350 force the colour to 0x7FFF. The word
@@ -4245,7 +4245,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
             obj->f00 |= 2;
         }
     }
-    PS1_FN(StgFn, D_80118480[obj->f08])(obj);
+    PS1_FN(StgFn, St13_variant_actor_states[obj->f08])(obj);
     if (obj->f03 == 2) {
         if (obj->f08 != 0) {
             if (flash[3] != 0) { /* PS1-layout */
@@ -4359,7 +4359,7 @@ PS1_LAYOUT(St13Grp1D8, 8);
  * when it is not hit, runs the mode handler from D_80118490, then plays the hit sounds, starts the 0x348 effect (and, with bit 2 of fCA, the two at the matrices
  * 0x228 and 0x268). The groups at 0xC4, 0x1D8 and 0x348 are reached through pointers the compiler keeps in registers; where the asm uses the record register
  * instead, the code names the record's field.
- * Slot 1 of the actor variant's state table (D_80118480), after Stg_actor_variant_init: the per-frame step. */
+ * Slot 1 of the actor variant's state table (St13_variant_actor_states), after Stg_actor_variant_init: the per-frame step. */
 #ifdef NON_MATCHING
 void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR ofs;
