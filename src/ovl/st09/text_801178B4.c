@@ -172,7 +172,7 @@ extern u32 St09_watch_handlers[];
 void St09_dispatch_watch(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
 extern u32 D_8011E430[];
-extern u8 D_8011E9E0[];
+extern u8 St09_watch_spawn_pairs[];
 extern u8 D_8011E9E1;
 
 /* Game_stage seen as a member of a one-byte record (PS1-layout): a member access is reloaded after the stores below, a plain read of the scalar is kept
@@ -181,7 +181,7 @@ typedef struct { s8 v; } Stage1;
 PS1_LAYOUT(Stage1, 1);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
-/* Init: f00 = 1, bytes +0x1C and +0x1D = -1, pos word = D_8011E430[Game_stage.v] indexed by D_800C1B61[0], word +0x18 = 0, byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF. Then calls Sce_flag_clear by stage (0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; other stages none), sets f08 = 1 and calls Stg_watch_update. */
+/* Init: f00 = 1, bytes +0x1C and +0x1D = -1, pos word = D_8011E430[Game_stage.v] indexed by D_800C1B61[0], word +0x18 = 0, byte pair St09_watch_spawn_pairs/D_8011E9E1 = -1/0xFF. Then calls Sce_flag_clear by stage (0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; other stages none), sets f08 = 1 and calls Stg_watch_update. */
 void Stg_watch_init(StgRec *r) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
     r->f00 = 1;
@@ -189,7 +189,7 @@ void Stg_watch_init(StgRec *r) {
     *((s8 *)r + 0x1C) = -1;
     *(u32 *)&r->pos = PS1_P(u32, D_8011E430[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0, 0);
-    *(s8 *)D_8011E9E0 = -1;
+    *(s8 *)St09_watch_spawn_pairs = -1;
     D_8011E9E1 = 0xFF;
     switch (((Stage1 *)&Game_stage)->v) {
     case 0:
@@ -224,7 +224,7 @@ extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[];
 extern u32 D_8011E9D0, D_8011E9D4, D_8011E9D8, D_8011E9DC;
 
-/* The same function as st00's Stg_watch_update, st13's Stg_watch_update and st1d's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8011E9E0
+/* The same function as st00's Stg_watch_update, st13's Stg_watch_update and st1d's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St09_watch_spawn_pairs
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8011E9E1, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
@@ -247,7 +247,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_8011E9E0, D_8011E9E1 != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St09_watch_spawn_pairs, D_8011E9E1 != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -302,7 +302,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = D_8011E9E0, D_8011E9E1 != 0xFF) {
+            } else if (slot = St09_watch_spawn_pairs, D_8011E9E1 != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -427,13 +427,13 @@ u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair St09_watch_spawn_pairs/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
 void Stg_watch_spawn_list(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)r + 0x18)); /* PS1-layout */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
-    u8 *pair = D_8011E9E0;
+    u8 *pair = St09_watch_spawn_pairs;
     u8 *w = (u8 *)r + 0x14;
 
     if (e->id != -1) {

@@ -108,11 +108,11 @@ void Stg_watch_update(StgRec *);
 extern s8 D_800C1B61[];
 extern u32 D_8011767C[];
 extern s8 Game_stage[];
-extern u8 D_80118C9C[];
+extern u8 St13_watch_spawn_pairs[];
 extern u8 D_80118C9D;
 
 /* Sets f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = an entry of
- * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair D_80118C9C =
+ * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair St13_watch_spawn_pairs =
  * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls Sce_flag_clear
  * with a different code each, sets f08 = 1 and calls Stg_watch_update(record).
  * Slot 0 of the watch record's state table St13_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
@@ -127,7 +127,7 @@ void Stg_watch_init(StgRec *rec) {
     first = PS1_P(u32, D_8011767C[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
     STG_SET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y, first);
-    *(s8 *)D_80118C9C = -1;
+    *(s8 *)St13_watch_spawn_pairs = -1;
     D_80118C9D = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
@@ -163,7 +163,7 @@ extern u32 D_80098B20[]; /* declared again below */
 extern u32 D_80118C8C, D_80118C90, D_80118C94, D_80118C98;
 void func_8001DA8C(u32);
 
-/* The same function as st00's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_80118C9C
+/* The same function as st00's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St13_watch_spawn_pairs
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_80118C9D, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
@@ -186,7 +186,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_80118C9C, D_80118C9D != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St13_watch_spawn_pairs, D_80118C9D != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -241,7 +241,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = D_80118C9C, D_80118C9D != 0xFF) {
+            } else if (slot = St13_watch_spawn_pairs, D_80118C9D != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -369,7 +369,7 @@ u8 *Pool_take_classE0_object(void);
 /* Walks the StgSpawnEnt list of the header at the word +0x18 until id == -1; for each entry whose
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
  * Pool_take_class20_actor/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
- * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
+ * the entry and appends (code, index) to the St13_watch_spawn_pairs pair list. After the loop writes the pair
  * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
  * Slot 2 of the watch record's state table St13_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
@@ -377,7 +377,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18 /* PS1-layout */));
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
-    u8 *pair = D_80118C9C;
+    u8 *pair = St13_watch_spawn_pairs;
     u8 *w = (u8 *)rec + 0x14;
 
     if (e->id != -1) {

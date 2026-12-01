@@ -374,7 +374,7 @@ extern u32 St00_watch_handlers[];
 void St00_dispatch_watch(ObjHdr *hdr);
 void Stg_watch_init(StgRec *obj);
 void Stg_watch_update(StgRec *rec);
-extern u8 D_801224EC[];
+extern u8 St00_watch_spawn_pairs[];
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *Pool_take_classE0_object(void);
@@ -450,7 +450,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
- * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
+ * (the entry's index in the list, the record's byte 1) is appended to St00_watch_spawn_pairs, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
  * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
 void Stg_watch_spawn_list(StgRec *rec);
 void Stg_tile_trigger_update(ObjHdr *h);

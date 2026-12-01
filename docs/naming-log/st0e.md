@@ -380,3 +380,4 @@ Unit-prefix 13 family data names for the shared PC symbol set. Function names an
 One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0e.md](../naming/st0e.md#m7-namepass15-r1).
 
 - `D_8010FF04` -> `St0e_area_handler_rows` (role `area_handler_rows`; identifier-only).
+- `D_80110CD8` -> `St0e_watch_spawn_pairs` (role `watch_spawn_pairs`; identifier-only).

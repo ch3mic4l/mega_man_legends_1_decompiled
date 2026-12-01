@@ -513,3 +513,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0e 0x8010FF04` | `St0e_area_handler_rows` (was `D_8010FF04`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `area_handler_rows` from `St14_area_handler_rows` (docs/naming/st14.md:469); stem choice: one stem; evidence: identical bytes. Old row: none (was an address name). |
+| `st0e 0x80110CD8` | `St0e_watch_spawn_pairs` (was `D_80110CD8`) | data | Unit prefix (m7-namepass15 r1): family copy of `watch_spawn_pairs`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
