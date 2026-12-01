@@ -155,7 +155,7 @@ extern u32 St1b_near_mode4_step_handlers[];
 extern u32 St1b_near_mode5_step_handlers[];
 extern u32 St1b_near_mode6_step_handlers[];
 extern u32 St1b_near_mode7_step_handlers[];
-extern u32 Flutter_near_mode8_step_handlers[];
+extern u32 St1b_near_mode8_step_handlers[];
 extern u32 Flutter_group_actor_handlers[];
 extern u32 Flutter_group_actor_mode_handlers[];
 extern u32 D_8010E700[];
