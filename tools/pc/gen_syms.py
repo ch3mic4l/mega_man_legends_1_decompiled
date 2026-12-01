@@ -2,10 +2,11 @@
 """Data symbols of the PC build: `build/pc/syms.ld`, the linker input that gives every main-EXE data symbol that is not
 yet C its place in the PS1 RAM image (docs/PLAN.md section 2.7, item 2; docs/pc-port.md, "Data symbols").
 
-    .venv/bin/python tools/pc/gen_syms.py --elf build/us/main.elf --out build/pc/syms.ld [--overlay-elf build/us/ovl/st01.elf ...] [OBJECT.o ...]
+    .venv/bin/python tools/pc/gen_syms.py --elf build/us/main.elf --out build/pc/syms.ld [--overlay-elf build/us/ovl/st01.elf ...] [--nm NM] [OBJECT.o ...]
 
 Input: the symbol table of the matching build's main ELF (names and addresses only; no section contents are read) and
-the PC objects (`OBJECT.o`, host ELF). Output: one linker-script line per symbol
+the PC objects (`OBJECT.o`: host ELF, read directly; or, with `--nm NM`, any format NM reads: the Windows build's COFF objects through
+MinGW's nm). Output: one linker-script line per symbol
 
     PROVIDE(D_800C3560 = ps1ram + 0xC3560);          /* RAM: ps1ram + (address & 0x1FFFFF) */
     PROVIDE(D_1F800048 = g_scratch + 0x48);          /* scratchpad: g_scratch + offset */
@@ -212,6 +213,68 @@ def bss_bounds(elf_path):
     return start, end
 
 
+# --- the PC objects through binutils (m7-wincfg1) -------------------------------------------------------------------------------------
+# The PC objects of the Windows build are COFF, which the ELF reader above cannot read. With `--nm TOOL` the objects' symbols are read
+# from TOOL's System V listing (`nm -f sysv`: name|value|class|type|size|line|section) instead: MinGW's `x86_64-w64-mingw32-nm` for COFF,
+# the host `nm` for ELF (the same result as the ELF reader; tests/test_gen_syms.py and docs/pc-windows.md, dependency 21). The PS1 ELFs
+# (`--elf`, `--overlay-elf`) are always read directly. closure.py uses the same listing, and objdump's section and relocation listings.
+
+def run_listing(cmd, paths, cwd=None):
+    """stdout of `cmd` + the paths (passed in an @file, so a thousand objects fit one command line); GenError when the tool fails."""
+    import subprocess
+    import tempfile
+    if not paths:
+        return ""
+    with tempfile.NamedTemporaryFile("w", suffix=".rsp", delete=False) as rsp:
+        rsp.write("\n".join(f'"{p}"' for p in paths) + "\n")
+    try:
+        p = subprocess.run([*cmd, f"@{rsp.name}"], capture_output=True, text=True, cwd=cwd)
+    except OSError as e:
+        raise GenError(f"{cmd[0]}: {e.strerror}", 2) from None
+    finally:
+        Path(rsp.name).unlink()
+    # nm exits 1 for an object without symbols ("no symbols" on stderr) but lists the others
+    errs = [ln for ln in p.stderr.splitlines() if ln.strip() and not ln.rstrip().endswith("no symbols")]
+    if p.returncode not in (0, 1) or errs:
+        raise GenError(f"{' '.join(cmd)}: exit {p.returncode}: {' '.join(errs)[:400]}")
+    return p.stdout
+
+
+def nm_listing(nm, paths, cwd=None):
+    """{path: [(name, class letter, section)]} of every symbol (local ones too) of each object, from `nm -f sysv`. An object without
+    symbols has an empty list. The class letters are nm's: `U` undefined, `w`/`v` weak undefined, `C` common, `A` absolute, upper case a
+    global (or a defined weak `W`/`V`), lower case a local."""
+    out = {p: [] for p in paths}
+    current = None
+    for line in run_listing([nm, "-f", "sysv"], paths, cwd).splitlines():
+        if line.startswith("Symbols from ") and line.endswith(":"):
+            current = line[len("Symbols from "):-1]
+            if current not in out:
+                raise GenError(f"{nm}: a listing of {current}, which was not asked for")
+            continue
+        f = line.split("|")
+        if current is None or len(f) != 7:
+            continue
+        name, letter, section = f[0].strip(), f[2].strip(), f[6].strip()
+        if name and len(letter) == 1:
+            out[current].append((name, letter, section))
+    return out
+
+
+def nm_defines(letter):
+    """True for an nm class letter of a defined global or weak symbol (what the ELF reader's `defined_by` takes): upper case but `U`
+    (undefined) and `N` (debugging), or `u` (a unique global)."""
+    return (letter.isupper() and letter not in "UN") or letter == "u"
+
+
+def defined_by_nm(object_paths, nm):
+    """`defined_by` through nm (`--nm`): the names the objects define, read from nm's listing (COFF or ELF)."""
+    names = set()
+    for rows in nm_listing(nm, [str(p) for p in object_paths]).values():
+        names.update(name for name, letter, _ in rows if nm_defines(letter))
+    return names
+
+
 def defined_by(object_paths):
     """The names the PC objects define: a global, weak or common symbol that is not undefined."""
     names = set()
@@ -288,13 +351,15 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="the linker input file to write (build/pc/syms.ld)")
     ap.add_argument("--overlay-elf", action="append", default=[], help="an overlay's ELF (build/us/ovl/<id>.elf), repeatable: its data symbols")
     ap.add_argument("--aliases", help="second link names, `ALIAS = TARGET;` lines (config/link_aliases.us.txt): ALIAS gets TARGET's slot")
+    ap.add_argument("--nm", help="read the PC objects' symbols through this nm (`x86_64-w64-mingw32-nm` for the Windows build's COFF "
+                    "objects, `nm` for ELF) instead of the ELF reader")
     ap.add_argument("objects", nargs="*", help="the PC objects: a symbol one of them defines is not emitted")
     args = ap.parse_args(argv)
     try:
         named = named_data()
         syms, skipped = data_symbols(args.elf, named)
         from_overlays = add_overlay_symbols(syms, args.overlay_elf, named)
-        c_defined = defined_by(args.objects)
+        c_defined = defined_by_nm(args.objects, args.nm) if args.nm else defined_by(args.objects)
         dropped = sorted(n for n in syms if n in c_defined)
         for n in dropped:
             del syms[n]
