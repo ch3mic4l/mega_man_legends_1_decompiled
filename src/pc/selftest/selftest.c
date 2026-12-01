@@ -12,8 +12,10 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <sys/resource.h>
 #include <sys/wait.h>
+#endif
 #include <unistd.h>
 #include "stage_id.h"
 
@@ -222,6 +224,7 @@ static void test_errors(void) {
 
 /* the default path (no hook) must abort, with the message on stderr: run it in a child (WHICH 0: ps1_to_host of a bad
  * address, 1: a call through PS1_FN) */
+#ifndef _WIN32   /* the abort cases fork a child: Windows has no fork (docs/pc-windows.md, M11: a child process) */
 static void abort_case(int which, const char *needle) {
     int fds[2];
     pid_t pid;
@@ -262,6 +265,11 @@ static void test_abort(void) {
     abort_case(0, "0xdeadbeef");
     abort_case(1, "R4: no native function registered for PS1 address 0x80017618");
 }
+#else
+static void test_abort(void) {
+    printf("pc_selftest: the abort cases are skipped on Windows (no fork)\n");
+}
+#endif
 
 static void test_symbols(void) {
     /* the gen_syms symbols are the same bytes the translation reaches */

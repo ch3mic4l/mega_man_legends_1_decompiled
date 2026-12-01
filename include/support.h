@@ -55,7 +55,11 @@ Support_step_fn Support_roll_car_menu;
 Support_step_fn Support_roll_car_leave; /* step 2 of Support_roll_car_menu ("Support Car"): after the stage word is set */
 
 #ifndef STG_OFF
+#if defined(VERSION_PC) && !defined(PS1_NO_GENERIC)   /* no pointer-to-integer cast: long is 32 bits on Windows (LLP64; docs/pc-windows.md); pc_check's C99 parse pass keeps the cast form */
+#define STG_OFF(T, f) ((long)__builtin_offsetof(T, f))
+#else
 #define STG_OFF(T, f) ((long)&((T *)0)->f)
+#endif
 #endif
 
 /* Main's globals the SUPPORT draw reads (sized to their real extent, main's game.c):

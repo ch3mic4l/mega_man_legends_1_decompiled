@@ -93,19 +93,25 @@ def scratch(kind, root=None):
     root = temp_root() if root is None else root
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = Path(tempfile.mkdtemp(dir=root, prefix=f"mml-{kind}-"))
+    keep = False
     try:
         with lock(path / ".lease"):
             try:
                 yield path
             finally:
-                if kind != "pytest" or not (path / FAILED_MARKER).is_file():
-                    with suppress(FileNotFoundError):
-                        remove_tree(path)
+                keep = kind == "pytest" and (path / FAILED_MARKER).is_file()
     except OSError:
         # If lease creation failed, the freshly allocated directory is empty.
         with suppress(OSError):
             path.rmdir()
         raise
+    finally:
+        # Removed only after the lease is closed: on NFS (the farm's home) unlinking the still-open .lease leaves a
+        # .nfsXXXX file behind and the rmdir fails with ENOTEMPTY (m7-winspike1fix1). sweep() takes only dirs older
+        # than two days, so the unlocked moment cannot race it.
+        if not keep:
+            with suppress(FileNotFoundError):
+                remove_tree(path)
 
 
 def warn_if_low(root, label, system_tmp=Path("/tmp")):

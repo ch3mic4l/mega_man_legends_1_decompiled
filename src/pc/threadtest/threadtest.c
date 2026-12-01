@@ -27,7 +27,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
 #include <sys/wait.h>
+#endif
 #include <unistd.h>
 
 static int n_checks, n_failed;
@@ -721,7 +723,9 @@ static void test_critical_sections(void) {
 /* ---- 6. the coroutine layer itself: a stack that is really there, and the loud failures ---- */
 
 static u32 big_ok;
-static PcCoro *g_c;
+#ifndef _WIN32
+static PcCoro *g_c;     /* the guard-page cases' coroutine (section 7, Linux only) */
+#endif
 
 static void big_stack(void) {
     volatile u8 buf[128 * 1024];
@@ -754,6 +758,12 @@ static void test_coro_api(void) {
  * every restart (review r1, finding 1: 400 restarts left 400 fake stacks mapped). The bound is far below one leaked fake stack per
  * 10 restarts and far above the allocator's own bookkeeping. ---- */
 
+#ifdef _WIN32
+/* Windows: the process's reserved and committed regions (src/pc/win/posix_compat.c; docs/pc-windows.md) */
+static size_t mapped_bytes(void) {
+    return pc_win_mapped_bytes();
+}
+#else
 static size_t mapped_bytes(void) {
     FILE *f = fopen("/proc/self/maps", "r");
     char line[512];
@@ -772,6 +782,7 @@ static size_t mapped_bytes(void) {
     fclose(f);
     return total;
 }
+#endif
 
 /* abandoned mid-function with a live address-taken local (under ASan: a frame on the coroutine's fake stack) */
 static void abandoned(void) {
@@ -846,6 +857,7 @@ static void test_release_all(void) {
 
 /* ---- 7. the guard page and the entry that returns, in a child process (a fatal signal ends the child) ---- */
 
+#ifndef _WIN32   /* the cases run in a forked child: Windows has no fork (docs/pc-windows.md, M11: a child process) */
 static void overrun_guard(void) {
     volatile u8 *p = (volatile u8 *)pc_coro_stack_low(g_c) - 1;     /* the byte right below the stack: the guard page */
 
@@ -941,6 +953,11 @@ static void test_guard_page(void) {
     CHECK(timed_out && st == -1);
     CHECK(waitpid(-1, &st, WNOHANG) < 0 && errno == ECHILD);
 }
+#else
+static void test_guard_page(void) {
+    printf("pc_threadtest: the guard-page cases are skipped on Windows (no fork)\n");
+}
+#endif
 
 /* a thread left suspended at the end: the atexit walk frees it (no leak report under LeakSanitizer) */
 static void idle(void) {

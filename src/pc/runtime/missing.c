@@ -17,7 +17,11 @@
 #define BACKTRACE_DEPTH 12
 
 /* the bounds of the section `pc_missing` (GNU ld defines them for a section whose name is a C identifier) */
+#ifdef _WIN32   /* PE ld defines no section bounds; the Windows backtrace returns no frames (src/pc/win/include/execinfo.h), so none is compared */
+static const char __start_pc_missing[1], __stop_pc_missing[1];
+#else
 extern const char __start_pc_missing[], __stop_pc_missing[];
+#endif
 
 typedef enum { MODE_UNSET, MODE_ABORT, MODE_LOG } Mode;
 
