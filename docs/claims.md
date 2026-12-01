@@ -313,4 +313,4 @@ The user lifted the M11 hold on 2026-12-01; several Windows tasks run at once on
 with the note `shared M11`, and edits them additively: a new program, test or option goes in as its own block next to the existing
 ones; no reformatting, renaming or moving of code another task may be editing. Only m7-wincfg1 restructures `configure_win.py` (its
 standalone configure); the program table keeps its shape so the others' blocks merge. In `docs/pc-windows.md` each task updates its
-own rows of the dependency table and the task list, nothing else. Each task uses its own folder on the Windows PC (`--dir C:\mml-<task>`).
+own rows of the dependency table and the task list, nothing else. Each task uses its own folder on the Windows PC, under `C:\MML1` (user 2026-12-01: `--dir C:\MML1\mml-<task>`; nothing new at the top of C:).
