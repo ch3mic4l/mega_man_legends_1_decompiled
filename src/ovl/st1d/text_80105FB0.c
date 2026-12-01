@@ -1897,13 +1897,13 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table Subcity_close_range_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1d_close_range_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *obj) {
-    PS1_FN(StgFn, Subcity_close_range_states[obj->state])(obj);
+    PS1_FN(StgFn, St1d_close_range_states[obj->state])(obj);
 }
 
-/* State 0 of the foe's close-range mode (slot 0 of Subcity_close_range_states).
+/* State 0 of the foe's close-range mode (slot 0 of St1d_close_range_states).
  * Steps f56 towards the player: f56 = (f56 + func_80031BEC(pos, the player pos, f56, f382)) & 0xFFF. When that step is 0 (as a halfword): fAC = 3, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), reads descriptor byte [0xB] of D_80098844[f02], sets state = 1 and stores the byte in the halfword at +0xC8. */
 void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1950,7 +1950,7 @@ void Stg_actor_close_ramp_down(StgRec *rec) {
     }
 }
 
-/* State 4 of the foe's close-range mode (slot 4 of Subcity_close_range_states).
+/* State 4 of the foe's close-range mode (slot 4 of St1d_close_range_states).
  * When fA7 is -1: the byte at +0x386 = 0x3C; if f03 is not 2 then f09 = 0 and state = 6, else f09 = 8 and state = 0. If the byte at +0xCA has mask 0x80 the byte at +0xCB = 0 (and the mask is set again in +0xCA). Then the halfword at +0x382 = 0x10, fAC = 1 and func_800322A8(rec, 1, 0). */
 void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */

@@ -80,7 +80,7 @@ void St09_defer_record_3C0_free_A9B0(u8 *arg0);
 void St09_defer_record_3C0_free_B998(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
-extern u32 D_8011E060[];
+extern u32 St09_close_range_states[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);

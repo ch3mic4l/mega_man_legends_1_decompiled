@@ -384,3 +384,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_80110348` -> `St0e_approach_states` (role `approach_states`; identifier-only).
 - `D_801102F8` -> `St0e_variant_actor_states` (role `variant_actor_states`; identifier-only).
 - `D_8011032C` -> `St0e_actor_patrol_handlers` (role `actor_patrol_handlers`; identifier-only).
+- `D_8011035C` -> `St0e_close_range_states` (role `close_range_states`; identifier-only).

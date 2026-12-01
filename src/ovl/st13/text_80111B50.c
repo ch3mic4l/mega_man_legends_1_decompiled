@@ -202,7 +202,7 @@ void St13_defer_record_3C0_free_C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
-extern u32 D_801184E4[];
+extern u32 St13_close_range_states[];
 void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);

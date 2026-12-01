@@ -5044,15 +5044,15 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
 }
 
-extern u32 D_801184E4[];
+extern u32 St13_close_range_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801184E4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St13_close_range_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_b(StgRec *obj) {
-    PS1_FN(StgFn, D_801184E4[obj->state])(obj);
+    PS1_FN(StgFn, St13_close_range_states[obj->state])(obj);
 }
 
-/* State 0 of the foe's close-range mode (slot 0 of D_801184E4).
+/* State 0 of the foe's close-range mode (slot 0 of St13_close_range_states).
  * Adds step = func_80031BEC(pos, player pos, f56, f382) to f56 (& 0xFFF); when the low halfword of
  * step is 0: fAC = 3, mask 0x02 set in fCA, func_800322A8(r, fAC, 0), state = 1, and the halfword
  * at +0xC8 = byte 0xB of the record D_80098844[f02] points to. */
@@ -5104,7 +5104,7 @@ void Stg_actor_close_ramp_down(StgRec *rec) {
 /* Only when fA7 == -1: byte +0x386 = 0x3C; f03 != 2 gives f09 = 0, state = 6, else f09 = 8, state
  * = 0; when mask 0x80 of the byte +0xCA is set, the byte +0xCB = 0 (and +0xCA keeps the mask);
  * then the halfword at +0x382 = 0x10, fAC = 1, func_800322A8(r, 1, 0). */
-/* State 4 of the foe's close-range mode (slot 4 of D_801184E4). */
+/* State 4 of the foe's close-range mode (slot 4 of St13_close_range_states). */
 void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */

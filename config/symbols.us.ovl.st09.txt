@@ -358,3 +358,4 @@ St09_approach_states = 0x8011E04C;
 St09_turn_choice_weights = 0x8011DEA4;
 St09_variant_actor_states = 0x8011DFFC;
 St09_actor_patrol_handlers = 0x8011E030;
+St09_close_range_states = 0x8011E060;
