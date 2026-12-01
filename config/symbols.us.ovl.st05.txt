@@ -745,3 +745,4 @@ St05_tile_vertex_0_v_offsets = 0x80137634;
 St05_route_segment_origins = 0x801321E8;
 St05_route_points = 0x801321F0;
 St05_route_segment_targets = 0x801321F8;
+St05_second_talk_camera_target = 0x80137F68;

@@ -387,3 +387,4 @@ St03_tile_vertex_0_v_offsets = 0x8011747C;
 St03_route_segment_origins = 0x80117380;
 St03_route_points = 0x80117388;
 St03_route_segment_targets = 0x80117390;
+St03_second_talk_camera_target = 0x8011CAE8;

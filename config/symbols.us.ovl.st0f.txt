@@ -140,3 +140,4 @@ St0f_near_walk_speeds = 0x80105E40;
 St0f_idle_wait_delays = 0x80105EFC;
 St0f_near_mode7_step_handlers = 0x801060D4;
 St0f_talk_camera_target = 0x801061A0;
+St0f_second_talk_camera_target = 0x801061B0;

@@ -520,10 +520,10 @@ void St05_init_talk_npc_on_ground(StgRec *rec) {
     rec->f09 = 0;
 }
 
-extern s32 D_80137F68[4];
+extern s32 St05_second_talk_camera_target[4];
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st06, st08, st0a, st0c, st10, st11, st12, st1b and st05's own Stg_talk_npc_wait_select. The second copy in st05 (the suffix rule, docs/naming.md), with its own camera target D_80137F68. */
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st06, st08, st0a, st0c, st10, st11, st12, st1b and st05's own Stg_talk_npc_wait_select. The second copy in st05 (the suffix rule, docs/naming.md), with its own camera target St05_second_talk_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* Starts the scene hold only for the actor identified by D_800B5334. Uses the player and
  * actor positions to record a turn amount and sets player fields before handing the actor's
@@ -546,10 +546,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_80137F68[0] = obj->f180[0].vx;
-        D_80137F68[1] = obj->f180[0].vy - 0x20;
-        D_80137F68[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80137F68, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St05_second_talk_camera_target[0] = obj->f180[0].vx;
+        St05_second_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St05_second_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St05_second_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

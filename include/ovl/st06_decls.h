@@ -787,7 +787,7 @@ extern u8 D_80124978[]; /* data whose address goes to +0x78 */
 void Stg_actor_shadow_step(StgRec *obj);
 extern u8 D_80125178[];
 extern s32 St06_talk_camera_target[4];
-extern s32 D_8012BA20[4];
+extern s32 St06_second_talk_camera_target[4];
 extern s32 D_8012BA60[4];
 
 #endif
