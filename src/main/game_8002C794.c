@@ -41,45 +41,34 @@ extern s16 D_800ACE02[], D_800ACE04[], D_800ACE06[], D_800ACE0A[];
 extern u16 D_800ACE08[]; /* the fields of D_800ACE00[n], as the asm names them */
 s32 func_80048E6C(u8 *arg0);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-#ifdef NON_MATCHING
-/* The FUNCTIONAL queue-one-record steps below read the count through an unsized view of D_800987D8: through the scalar, gcc may assume that the halfword at
- * +0x16 of the actor record (read after the count is read and before it is stored) is not the count word, and move the store above that read; the asm does not,
- * and the test lays the record over the count to pin that order. The label makes both names one symbol. */
-extern s32 D_800987D8_view[] __asm__("D_800987D8");
-
-/* Queues one record (up to 0x40; D_800987D8 is the count) for Shadow_draw_queue, like func_8002C8CC but the height is the probe's result as it is (no floor
- * at the halfword +0x16) unless the byte +0x76 is set, then that halfword: actor's halfword +0x14, the height, +0x18, flags8 with top2 in bits 14.., the
- * low 12 bits of (+0x56 - +0x116) with div64 / 64 above them, and the height's difference from +0x16. Not matched (docs/hard.md): 63 differing lines, 316
- * bytes against 312; the target keeps n and n * 12 live across the probe call. */
+/* Queue one shadow and advance the count. Use the actor's height when +0x76 is set,
+ * otherwise probe the ground. The actor may overlap the queue or its count. */
 void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
-    u32 n = D_800987D8_view[0];
-    s32 h, cnt;
-    u32 w56, w116, w16;
+    u32 slot = D_800987D8;
+    s32 height;
+    u32 count, upper, lower, actor_y;
 
-    if (n < 0x40) {
-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
+    if (slot < 0x40) {
+        D_800ACE00[slot].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
         if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
-            h = *(s16 *)(actor + 0x16); /* PS1-layout */
+            height = *(s16 *)(actor + 0x16); /* PS1-layout */
+            D_800ACE00[slot].f2 = height;
         } else {
-            h = func_80048E6C(actor);
+            height = func_80048E6C(actor);
+            D_800ACE00[slot].f2 = height;
         }
-        D_800ACE02[n * 6] = h;
-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-        /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
-         * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
-        w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
-        w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-        cnt = D_800987D8_view[0];
-        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
-        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-        D_800987D8_view[0] = cnt + 1;
-        D_800ACE0A[n * 6] = h - w16;
+        D_800ACE00[slot].f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
+        upper = *(u16 *)(actor + 0x56); /* PS1-layout */
+        lower = *(u16 *)(actor + 0x116); /* PS1-layout */
+        D_800ACE00[slot].f8 = flags8 | ((u32)top2 << 14);
+        count = D_800987D8;
+        D_800ACE00[slot].f6 = ((upper - lower) & 0xFFF) | ((u32)(div64 >> 6) << 12);
+        actor_y = *(u16 *)(actor + 0x16); /* PS1-layout */
+        PS1_ORDER(); /* Read the overlapping actor halfword before updating the count. */
+        D_800987D8 = count + 1;
+        D_800ACE00[slot].fA = height - actor_y;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", Shadow_queue_actor_unclamped);
-#endif
 
 /* Queues one record (up to 0x40 of them; D_800987D8 is the count) for Shadow_draw_queue to draw: from the actor `actor`: its halfword +0x14, its height
  * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe func_80048E6C finds), +0x18, the low 12 bits of +0x56 with
