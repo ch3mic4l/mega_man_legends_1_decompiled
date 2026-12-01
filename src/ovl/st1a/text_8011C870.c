@@ -2243,7 +2243,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
 
 /* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to Math_heading_xz(0, 0,
  * the halfwords at fF0 and fF4); mask 0x02000000 sets f09 to 2; mask 0x08000000 together with a
- * nonzero low 24 bits sets f09 to 2. Then calls the handler St1a_hoverer_modes[f09] and
+ * nonzero low 24 bits sets f09 to 2. Then calls the handler St1a_hoverer_mode_handlers[f09] and
  * func_800341BC(&pos, 0x20, 0, 0x8000, f01, the word at offset 0xE8, 0x04080000, 0x800000, 0),
  * and clears that word at 0xE8. */
 void Stg_hoverer_step(StgRec *record) {
@@ -2266,7 +2266,7 @@ void Stg_hoverer_step(StgRec *record) {
             record->f09 = 2;
         }
     }
-    PS1_FN(StgFn, St1a_hoverer_modes[record->f09])(record);
+    PS1_FN(StgFn, St1a_hoverer_mode_handlers[record->f09])(record);
     func_800341BC((u8 *)record + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_800341BC as a byte pointer */, 0x20, 0, 0x8000, record->f01, (u8 *)sub + 0x1C /* PS1-layout: the address of +0x1C of the sub-record at +0xCC (fE8) passed to func_800341BC as a byte pointer */, 0x04080000, 0x800000, 0);
     sub->f1C = 0;
 }

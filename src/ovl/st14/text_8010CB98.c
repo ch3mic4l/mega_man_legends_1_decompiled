@@ -2778,11 +2778,11 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
 }
 
 s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1);
-extern u32 St14_hoverer_modes[];
+extern u32 St14_hoverer_mode_handlers[];
 
 /* When fE8 != 0: with mask 0x20000000 in fE8: f0C = 1, f09 = 2, f66 = Math_heading_xz(0, 0,
  * (s16)fF0, (s16)fF4); when fE8 has mask 0x02000000: f09 = 2; when fE8 has mask 0x08000000 and any
- * of mask 0x00FFFFFF: f09 = 2. Then, always: St14_hoverer_modes[f09](rec), func_800341BC(rec + 0x14, 0x20,
+ * of mask 0x00FFFFFF: f09 = 2. Then, always: St14_hoverer_mode_handlers[f09](rec), func_800341BC(rec + 0x14, 0x20,
  * 0, 0x8000, f01, rec + 0xCC + 0x1C, 0x04080000, 0x800000, 0), and the word at rec + 0xCC + 0x1C =
  * 0. */
 void Stg_hoverer_step(StgRec *rec) {
@@ -2804,7 +2804,7 @@ void Stg_hoverer_step(StgRec *rec) {
             rec->f09 = 2;
         }
     }
-    PS1_FN(StgFn, St14_hoverer_modes[rec->f09])(rec);
+    PS1_FN(StgFn, St14_hoverer_mode_handlers[rec->f09])(rec);
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, 0x20, 0, 0x8000, rec->f01, (u8 *)sub + 0x1C /* PS1-layout */, 0x04080000, 0x800000, 0);
     sub->f1C = 0;
 }
