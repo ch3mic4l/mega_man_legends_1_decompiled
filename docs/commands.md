@@ -218,3 +218,15 @@ rows are unchanged. Run project Python as `.venv/bin/python` (see `CLAUDE.md`, "
 `tools/devicelint.py --all` aliases `--tree src/main src/ovl src/logo`. Both devicelint D17 and fakematch ps1-split body scans report a pointer call argument reconstructed from `(T *)((u8 *)obj + K)` as C7 / P-Q2 (use the typed member); a PS1-layout comment does not exempt it. The existing member-only sub-record view rules still apply.
 
 `tools/devicelint.py --split-includes [DIR...]` (also in `make hygiene`) preprocesses every game unit in PS1 and PC views and fails if a function-like macro from `include/ps1ops.h` remains unexpanded. It follows transitive includes, wrappers, conditional branches and `#undef`, including FUNCTIONAL C on PC; comments and strings are ignored. Exit 0 clean, 1 missing macro definition, 2 preprocessing/setup error. No compiler flag or game code changes. Synthetic controls: `tests/test_devicelint.py`.
+
+## MJS phase 2
+
+| Command | Behavior |
+|---|---|
+| `tools/mjs/sync_data.sh [--check]` | Copy the disc, selected build tools, extract and expected to `/mjs/data/mml`, checksum-verify and remove write bits. Idempotent; existing differing copies fail closed. `--check` reads only; exit 0 identical/read-only, 1 mismatch, 2 usage. Run outside sandbox. |
+| `.venv/bin/python tools/mjs/run.py REV [mjs run options] -- CMD ...` / `--image-tag` | Publish commit and pinned recursive submodules to private refs in `/mjs/repos`; submit MJS with hash-derived image and baked entry. Builds locally inside the container, offline. Exit MJS status, 2 setup error. Run outside sandbox. |
+| `tools/mjs/entry.sh SHA CMD ...` | Image-internal entry: clone share mirror to local scratch, initialize submodules offline, apply maspsx patches, link read-only inputs and image venv, export make job limits (1..16); run CMD, clean scratch on exit. |
+| `docker build -f tools/mjs/Containerfile -t TAG CONTEXT` | Build Ubuntu 24.04 MML image. Minimal context contains Containerfile, requirements.txt and entry.sh only; see docs/mjs.md. Run outside sandbox; no game inputs in context. |
+| `docker save TAG -o /mjs/images/FILE.tar` / `ssh HOST podman load -i /mjs/images/FILE.tar` | Transfer image to second host without a registry or sudo; exit runtime status. |
+| `mjs hosts` / `mjs status ID` / `mjs logs ID` / `mjs ls -a --json` | Read scheduler hosts and retained job evidence; run outside sandbox. |
+| `mjs run [-c N] [--host HOST] [--image TAG] [--timeout S] -- CMD` / `mjs wait ID --timeout S` | Submit container job, or wait once for terminal result (0 done, 1 failure, 124 still running). Jobs do not inherit cwd; use submit helper for MML. Run outside sandbox. |

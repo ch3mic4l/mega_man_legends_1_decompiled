@@ -1,0 +1,30 @@
+FROM ubuntu:24.04
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update -qq && apt-get install -y --no-install-recommends \
+    build-essential ninja-build cmake pkg-config mame-tools binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu \
+    gdb-multiarch libfuse2t64 rsync git curl ca-certificates xz-utils texinfo bison flex \
+    libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libncurses-dev \
+    tk-dev libgdbm-dev uuid-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev \
+    libxfixes-dev libxkbcommon-dev libwayland-dev wayland-protocols libdrm-dev libgbm-dev libasound2-dev \
+    libpulse-dev libudev-dev libdbus-1-dev libegl-dev libgl-dev coreutils && rm -rf /var/lib/apt/lists/*
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+RUN curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.28.3/cmake-3.28.3-linux-x86_64.tar.gz -o /tmp/cmake.tar.gz \
+    && echo '804d231460ab3c8b556a42d2660af4ac7a0e21c98a7f8ee3318a74b4a9a187a6  /tmp/cmake.tar.gz' | sha256sum -c - \
+    && tar -C /opt -xf /tmp/cmake.tar.gz && rm /tmp/cmake.tar.gz
+RUN curl -fsSL https://ftp.gnu.org/gnu/binutils/binutils-2.42.tar.xz -o /tmp/binutils.tar.xz \
+    && echo 'f6e4d41fd5fc778b06b7891457b3620da5ecea1006c6a4a41ae998109f85a800  /tmp/binutils.tar.xz' | sha256sum -c - \
+    && tar -C /tmp -xf /tmp/binutils.tar.xz && mkdir /tmp/bu-build \
+    && cd /tmp/bu-build && ../binutils-2.42/configure --target=mipsel-linux-gnu --prefix=/opt/mml-binutils-2.42 \
+       --disable-nls --disable-gdb --disable-gdbserver --disable-sim --disable-werror --disable-gprofng --with-system-zlib \
+    && nice make -j8 && make install && rm -rf /tmp/binutils* /tmp/bu-build
+RUN curl -fsSL https://www.python.org/ftp/python/3.14.3/Python-3.14.3.tar.xz -o /tmp/python.tar.xz \
+    && echo 'a97d5549e9ad81fe17159ed02c68774ad5d266c72f8d9a0b5a9c371fe85d902b  /tmp/python.tar.xz' | sha256sum -c - \
+    && tar -C /tmp -xf /tmp/python.tar.xz && cd /tmp/Python-3.14.3 \
+    && ./configure --prefix=/opt/python && nice make -j8 && make install \
+    && /opt/python/bin/python3.14 -m venv /opt/venv && rm -rf /tmp/python.tar.xz /tmp/Python-3.14.3
+ENV PATH="/opt/venv/bin:/opt/mml-binutils-2.42/bin:/opt/cmake-3.28.3-linux-x86_64/bin:${PATH}"
+COPY requirements.txt /opt/mml/requirements.txt
+RUN pip install --no-cache-dir -r /opt/mml/requirements.txt
+COPY entry.sh /opt/mml/entry.sh
+RUN chmod 755 /opt/mml/entry.sh && chmod -R a+rX /opt/mml /opt/venv
+# MJS supplies the uid and its own wrapper command; no ENTRYPOINT overrides it.
