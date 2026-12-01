@@ -8382,12 +8382,12 @@ void Moji_frame_step(MojiSlot *slot) {
         slot->hB4 = half;
         slot->w6C += 3;
         D_80098A58 |= 0x200000;
-        slot->quad[0] = -slot->hB4;
-        slot->quad[1] = -slot->hB6;
-        slot->quad[2] = slot->hB4 + slot->wcells * 0xC;
+        slot->quad[0] = -slot->hB4; /* hB4 is reread at each use, as the asm loads it: cached in a local 53 lines off, 288 B */
+        slot->quad[1] = -slot->hB6; /* hB6 reread too: cached 51 lines off, 288 B */
+        slot->quad[2] = slot->hB4 + slot->wcells * 0xC; /* wcells reread: cached 35 lines off, 288 B */
         slot->quad[3] = -slot->hB6;
         slot->quad[4] = -slot->hB4;
-        slot->quad[5] = slot->hB6 + slot->hcells * 0xC;
+        slot->quad[5] = slot->hB6 + slot->hcells * 0xC; /* hcells reread: cached 45 lines off, 288 B */
         slot->quad[6] = slot->hB4 + slot->wcells * 0xC;
         slot->quad[7] = slot->hB6 + slot->hcells * 0xC;
         return;
