@@ -217,7 +217,7 @@ extern u8 D_80114EE5[];
 extern u8 D_80114EF0[];
 extern u8 D_80114EF1[];
 extern u32 St1d_sprite_drop_states[];
-extern u32 D_80114F08[];
+extern u32 St1d_enemy_shot_handlers[];
 extern u8 D_80114F1C[];
 extern u8 D_80114F1D[];
 extern u32 St1d_watch_handlers[];

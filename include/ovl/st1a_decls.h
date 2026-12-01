@@ -440,7 +440,7 @@ extern u8 D_8013306C[12];
 extern u8 D_8013306D[11];
 extern u32 St1a_sprite_drop_states[];
 extern u32 St1a_spark_emitter_states[];
-extern u32 St1a_enemy_shot_states[];
+extern u32 St1a_enemy_shot_handlers[];
 extern u8 D_801330AC[];
 extern u32 St1a_hoverer_modes[];
 extern u32 St1a_hoverer_states[];

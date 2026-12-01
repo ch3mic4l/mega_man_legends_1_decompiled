@@ -373,3 +373,4 @@ St14_pool_60_handlers = 0x80114694;
 St14_pool_C0_handlers = 0x801147D4;
 St14_pool_E0_handlers = 0x8011485C;
 St14_watch_spawn_pairs = 0x80116260;
+St14_enemy_shot_handlers = 0x80115E74;

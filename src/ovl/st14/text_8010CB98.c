@@ -2289,12 +2289,12 @@ void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
     effect->f38 = rec->pos;
 }
 
-extern u32 D_80115E74[];
+extern u32 St14_enemy_shot_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115E74 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_enemy_shot_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_enemy_shot(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80115E74[obj->f08])(obj);
+    PS1_FN(StgFn, St14_enemy_shot_handlers[obj->f08])(obj);
 }
 
 s32 Contact_probe_actor(u8 *);
@@ -2309,7 +2309,7 @@ s32 Contact_probe_actor(u8 *);
  * (u16)f64. Case 2: f08 = 3, f0B = 0x3C, f09, state, f0E = 0, f46, f48, f4C, f4E, f50, f54, f58 =
  * 0, f44 = (s32)((u32)(u8)f0C << 24) >> 20, f56 = (u16)f64. After the switch: when
  * Contact_probe_actor(rec) != 0, func_800318D8(rec); then f9C = 0 and func_8001A050(0x1AF, &pos).
- * Slot 0 of the enemy shot's state table (by f08) D_80115E74. */
+ * Slot 0 of the enemy shot's state table (by f08) St14_enemy_shot_handlers. */
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
     s32 mode;
@@ -2405,7 +2405,7 @@ extern u8 D_80115E89[];
  * previous position. When Contact_probe_actor reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
  * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
  * The same function as st09's Stg_enemy_shot_fly_aimed (identical asm: tools/families.py).
- * Slot 1 of the enemy shot's state table (by f08) D_80115E74. */
+ * Slot 1 of the enemy shot's state table (by f08) St14_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *trail; /* the trail effect (kind 1) dropped every second frame */
     s32 step; /* the next phase of the 0,2,4,6 cycle */
@@ -2466,7 +2466,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
  * in both cases: when Contact_probe_actor(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
  * +0x96 = 0, +0x97 = 0x40; else when f00 has mask 0x01: func_800341BC(&pos, halfword at +0x98 +
  * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0.
- * Slot 2 of the enemy shot's state table (by f08) D_80115E74. */
+ * Slot 2 of the enemy shot's state table (by f08) St14_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *fx;
     u32 v;
@@ -2527,7 +2527,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
  * in both cases: when Contact_probe_actor(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
  * +0x96 = 0, +0x97 = 0x40; else when f00 has mask 0x01: func_800341BC(&pos, halfword at +0x98 +
  * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0.
- * Slot 3 of the enemy shot's state table (by f08) D_80115E74. */
+ * Slot 3 of the enemy shot's state table (by f08) St14_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *fx;
     u32 v;
@@ -2580,7 +2580,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
- * Slot 4 of the enemy shot's state table (by f08) D_80115E74. */
+ * Slot 4 of the enemy shot's state table (by f08) St14_enemy_shot_handlers. */
 void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
