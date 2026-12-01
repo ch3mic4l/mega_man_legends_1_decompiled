@@ -141,7 +141,7 @@ extern u8 St1b_near_walk_speeds[];
 extern u8 D_8010E4A8[];
 extern u32 D_8010E4B4[];
 extern u32 D_8010E4C0[];
-extern u32 Flutter_idle_state_handlers[];
+extern u32 St1b_idle_state_handlers[];
 extern u8 St1b_idle_wait_delays[][16];
 extern u32 Flutter_near_mode1_state_handlers[];
 extern u8 Flutter_near_mode1_action_choices[];

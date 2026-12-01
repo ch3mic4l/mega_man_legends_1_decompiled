@@ -114,3 +114,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st1c 0x801041AC` | `St1c_near_walk_speeds` (was `Museum_near_walk_speeds`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1c.md:92. |
 | `st1c 0x80104268` | `St1c_idle_wait_delays` (was `Museum_idle_wait_delays`) | data | Unit prefix (m7-namepass15 r1): family copy of `idle_wait_delays`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1c.md:75. |
+| `st1c 0x80104258` | `St1c_idle_state_handlers` (was `Museum_idle_state_handlers`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `idle_state_handlers` from `St03_idle_state_handlers` (docs/naming/st03.md:629); stem choice: namepass11 st00..st05; evidence: slots. Old row: docs/naming/st1c.md:74. |

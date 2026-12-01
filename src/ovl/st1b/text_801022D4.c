@@ -233,9 +233,9 @@ void Stg_near_actor_release(StgRec *rec) {
 }
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table Flutter_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St1b_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, Flutter_idle_state_handlers[obj->state])(obj);
+    PS1_FN(StgFn, St1b_idle_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.

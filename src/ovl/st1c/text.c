@@ -319,12 +319,12 @@ void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 Museum_idle_state_handlers[];
+extern u32 St1c_idle_state_handlers[];
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table Museum_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St1c_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, Museum_idle_state_handlers[obj->state])(obj);
+    PS1_FN(StgFn, St1c_idle_state_handlers[obj->state])(obj);
 }
 
 extern u8 St1c_idle_wait_delays[][16];
