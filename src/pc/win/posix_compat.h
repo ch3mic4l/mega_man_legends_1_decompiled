@@ -26,10 +26,20 @@
 #define O_DIRECTORY 0
 #define S_ISLNK(m) 0        /* weaker: lstat is stat, a link is never seen (M11) */
 #define lstat stat
-/* stat: the CRT's, with a regular file's size read through an open handle: NTFS updates the directory entry, which the CRT's stat reads,
- * lazily while another handle writes the file (a WAV being written, read back by its test) */
+/* stat and fstat: the CRT's, with a regular file's size and identity read through a handle. NTFS updates the directory entry, which the
+ * CRT's stat reads, lazily while another handle writes the file (a WAV being written, read back by its test); and the CRT gives no file
+ * identity (st_ino 0; fstat's st_dev is the fd). Here st_dev is the volume serial and st_ino the file index folded to the CRT's 16 bits
+ * (weaker than POSIX: two files can share it; M11: compare full file ids) */
 int pc_win_stat(const char *path, struct stat *st);
+int pc_win_fstat(int fd, struct stat *st);
 #define stat(path, st) pc_win_stat((path), (st))
+#define fstat(fd, st) pc_win_fstat((fd), (st))
+/* rename: POSIX replaces an existing target (the CRT's rename fails with EEXIST) */
+int pc_win_rename(const char *from, const char *to);
+#define rename(from, to) pc_win_rename((from), (to))
+/* fopen: msvcrt's has no C11 exclusive mode ("wx" fails with EINVAL); the stand-in opens those with O_CREAT|O_EXCL */
+FILE *pc_win_fopen(const char *path, const char *mode);
+#define fopen(path, mode) pc_win_fopen((path), (mode))
 #define fsync(fd) _commit(fd)
 #define fchmod(fd, mode) ((void)(fd), (void)(mode), 0)
 

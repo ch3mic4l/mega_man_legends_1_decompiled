@@ -5,18 +5,79 @@
 #include <string.h>
 #include <windows.h>
 
+FILE *pc_win_fopen(const char *path, const char *mode) {
+    char plain[8];
+    size_t i, n = 0;
+    int fd, flags;
+
+    if (strchr(mode, 'x') == NULL) {
+        return (fopen)(path, mode);
+    }
+    for (i = 0; mode[i] != '\0' && n + 1 < sizeof(plain); i++) {
+        if (mode[i] != 'x') {
+            plain[n++] = mode[i];
+        }
+    }
+    plain[n] = '\0';
+    flags = _O_CREAT | _O_EXCL | _O_BINARY | (strchr(plain, '+') != NULL ? _O_RDWR : _O_WRONLY);
+    if (plain[0] != 'w' || (fd = _open(path, flags, _S_IREAD | _S_IWRITE)) < 0) {
+        if (plain[0] != 'w') {
+            errno = EINVAL;
+        }
+        return NULL;
+    }
+    FILE *f = _fdopen(fd, plain);
+    if (f == NULL) {
+        _close(fd);
+    }
+    return f;
+}
+
+/* a regular file's size, volume serial and file index, from its handle */
+static void handle_identity(HANDLE h, struct stat *st) {
+    BY_HANDLE_FILE_INFORMATION info;
+
+    if (h != INVALID_HANDLE_VALUE && GetFileInformationByHandle(h, &info)) {
+        unsigned long long index = ((unsigned long long)info.nFileIndexHigh << 32) | info.nFileIndexLow;
+
+        st->st_size = (off_t)(((unsigned long long)info.nFileSizeHigh << 32) | info.nFileSizeLow);
+        st->st_dev = info.dwVolumeSerialNumber;
+        st->st_rdev = info.dwVolumeSerialNumber;
+        st->st_ino = (_ino_t)(index ^ (index >> 16) ^ (index >> 32) ^ (index >> 48));
+        st->st_nlink = (short)info.nNumberOfLinks;
+    }
+}
+
 int pc_win_stat(const char *path, struct stat *st) {
-    struct stat fst;
-    int fd;
+    HANDLE h;
 
     if ((stat)(path, st) != 0) {
         return -1;
     }
-    if (S_ISREG(st->st_mode) && (fd = _open(path, _O_RDONLY | _O_BINARY)) >= 0) {
-        if (fstat(fd, &fst) == 0) {
-            st->st_size = fst.st_size;
+    if (S_ISREG(st->st_mode)) {
+        h = CreateFileA(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        handle_identity(h, st);
+        if (h != INVALID_HANDLE_VALUE) {
+            CloseHandle(h);
         }
-        _close(fd);
+    }
+    return 0;
+}
+
+int pc_win_fstat(int fd, struct stat *st) {
+    if ((fstat)(fd, st) != 0) {
+        return -1;
+    }
+    if (S_ISREG(st->st_mode)) {
+        handle_identity((HANDLE)_get_osfhandle(fd), st);
+    }
+    return 0;
+}
+
+int pc_win_rename(const char *from, const char *to) {
+    if (!MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING)) {
+        errno = GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND ? ENOENT : EACCES;
+        return -1;
     }
     return 0;
 }
