@@ -4293,21 +4293,18 @@ void Stg_track_actor_turn_corner(StgRec *rec) {
     }
 }
 
-/* Checks whether the actor has reached its route entry and prepares the next turn.
- * The cell sub-record receives the corner position, direction and turn distance.
- * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
- * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
-#ifdef NON_MATCHING
+/* Checks whether the actor has reached its route entry and prepares the next turn. */
 s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
-    u8 direction;
-    u8 turn_bit;
-    s16 cell_z;
-    s16 cell_x;
+    u8 direction; /* A word changes 24 lines, 456 -> 452 B. */
+    u8 turn_bit; /* A word changes 22 lines, 456 -> 452 B. */
+    s16 cell_z; /* s32 changes 20 lines at 456 B. */
+    s16 cell_x; /* s32 changes 10 lines, 456 -> 452 B. */
     s32 cell_offset_sum;
     s32 at_corner;
-    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
+    u32 cell_table;
+    u32 entry_index;
 
     if ((sub->flags & 0xE0) == 0x40) {
         Stg_cell_select_next(obj);
@@ -4317,6 +4314,7 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
     at_corner = 0;
     direction = obj->f56 >> 10;
     sub->dir = direction;
+    /* Caching x changes 39 lines and caching z changes 28 (456 -> 452 B each). */
     cell_x = (obj->pos.x >> 9) + 0x40;
     cell_z = (obj->pos.z >> 9) + 0x40;
     if (direction == 0) {
@@ -4324,20 +4322,25 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
     } else if (direction == 1) {
         cell_x += 1;
     }
-    if (cell_x == PS1_P(u8, sub->tbl)[sub->idx * 8] && cell_z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
-        turn_bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+    cell_table = sub->tbl;
+    entry_index = sub->idx;
+    if (cell_x == PS1_P(u8, cell_table)[entry_index * 8] && cell_z == PS1_P(u8, cell_table)[entry_index * 8 + 1]) {
+        turn_bit = (PS1_P(u8, cell_table)[entry_index * 8 + 2] & 0x10) >> 4;
         cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
         sub->f12 = cell_offset_sum;
+        /* Caching the stored direction changes 25 lines, 456 -> 444 B. */
         if (sub->dir < 2) {
             sub->f12 = 0x200 - cell_offset_sum;
         }
         sub->f16 = cell_x - 0x40;
         sub->f18 = cell_z - 0x40;
         if (sub->dir & 1) {
-            step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
-            sub->f18 = sub->f18 + (step - 1);
+            s32 axis = (sub->dir >> 1) & 1;
+            cell_z -= 0x41;
+            sub->f18 = cell_z + (((turn_bit + axis + 1) & 1) * 2);
         } else {
-            sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+            s32 turn_axis = turn_bit + ((sub->dir >> 1) & 1);
+            sub->f16 += ((turn_axis & 1) * 2) - 1;
         }
         sub->f16 = (u32)(s32)sub->f16 << 9;
         sub->f18 = (u32)(s32)sub->f18 << 9;
@@ -4350,9 +4353,6 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
     }
     return at_corner;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_entry);
-#endif
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150. */
 /* FAKEMATCH(volatile, edited body): reload the stored Z centre for the turn (volatile ruling 2026-11-03). */
