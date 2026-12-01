@@ -660,8 +660,8 @@ STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
 /* FAKEMATCH(ps1-split, frame-pad, edited body): the corner's x/y pair is read as one word (PS1_GET_HALF_PAIR_WORD) and its z halfword is stored into a word whose upper half the original leaves unset (PS1_SET_WORD_HALF, PS1_RESIDUE; R1/R2, user 2026-11-19); the frame is 48 bytes larger than the C needs (pad local, refused for MATCHING 2026-11-07). Functest: st09_Stg_tile_trigger_wait. */
 void Stg_tile_trigger_wait(StgRec *rec) {
     struct {
-        s16 x, y; /* s16: as s32 fields the function is 13 lines off */
-        u32 z_word; /* z in the low half */
+        s16 vx, vy; /* s16: as s32 fields the function is 13 lines off */
+        u32 vz_word; /* vz in the low half */
     } corner;
     s32 pad[12]; /* unused: the original's frame is 48 bytes larger than the C needs */
     Fx28 *p;
@@ -669,7 +669,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
     u32 x;
     u32 z_word;
     if (Sce_flag_test(0x7B1U) != 0) {
-        s32 tile = Map_cell_tile((s16 *)D_800B51C4);
+        s32 tile = Map_cell_tile(D_800B51C4);
         if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
@@ -690,12 +690,12 @@ void Stg_tile_trigger_wait(StgRec *rec) {
         x = D_8011E4B0[t];
         rec->f09 = (t + 1) & 0xF;
         p->w4 = x | 0x2E000000;
-        corner.x = 0x4F80;
-        corner.y = -0x216;
-        PS1_RESIDUE(corner.z_word);
-        PS1_SET_WORD_HALF(corner.z_word, 0, 0x2BF0);
-        p->w8 = PS1_GET_HALF_PAIR_WORD(corner.x, corner.y);
-        z_word = corner.z_word;
+        corner.vx = 0x4F80;
+        corner.vy = -0x216;
+        PS1_RESIDUE(corner.vz_word);
+        PS1_SET_WORD_HALF(corner.vz_word, 0, 0x2BF0);
+        p->w8 = PS1_GET_HALF_PAIR_WORD(corner.vx, corner.vy);
+        z_word = corner.vz_word;
         p->wC = 0x3EC0E0E0;
         p->w1C = 0xFFE0;
         p->w24 = 0xFFFF;
