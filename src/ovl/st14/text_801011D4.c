@@ -2557,10 +2557,10 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_800322A8(u8 *, s32, s32);
-extern u32 St14_wandering_actor_states[];
+extern u32 St14_actor_frame_handlers[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
- * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st14 St14_wandering_actor_states[f08] (init, modes, ...), then restarts
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st14 St14_actor_frame_handlers[f08] (init, modes, ...), then restarts
  * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
@@ -2574,7 +2574,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->f32A = rand();
-    PS1_FN(StgU8Fn, St14_wandering_actor_states[rec->f08])((u8 *)rec);
+    PS1_FN(StgU8Fn, St14_actor_frame_handlers[rec->f08])((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
@@ -2599,7 +2599,7 @@ s32 func_80048E6C(u8 *);
  * (f6E, fB0, fB2) from the descriptor table D_80098844. With f03 mask 0x40 it starts 0x20 lower (pos.y += 0x20, negative Y is up) with f09 = 8,
  * animation 0xC; else on the ground (func_80048E6C) with f09 = 0, animation 0. Slot 0 of the outer handler table. */
 void Stg_actor_setup(u8 *h) {
-    StgRec *rec = (StgRec *)h; /* PS1-layout: St14_wandering_actor_states calls its handlers with a u8 * */
+    StgRec *rec = (StgRec *)h; /* PS1-layout: St14_actor_frame_handlers calls its handlers with a u8 * */
     StgGrp328 *group;
     s32 life;
     s32 height;

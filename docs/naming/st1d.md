@@ -433,3 +433,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | D_8011A6D0 | Subcity_watch_previous_pool_60_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:124. extent preflight: LINT src/ovl/st1d/text_801108AC.c: line 124: `if (STG_EDGE(D_800987CC, Subcity_watch_previous_pool_60_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
 | D_8011A6D4 | Subcity_watch_previous_pool_E0_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:133. extent preflight: LINT src/ovl/st1d/text_801108AC.c: line 133: `if (STG_EDGE(D_800989CC, Subcity_watch_previous_pool_E0_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
 | D_80114C64 | Subcity_short_forward_hop_steps | Stg_actor_hops_forward at src/ovl/st1d/text_80105FB0.c:432. same address spelling in st14 (cross-overlay proposal). |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80114C08` | `St1d_actor_frame_handlers` (was `Subcity_wandering_actor_states`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `actor_frame_handlers` from `St00_actor_frame_handlers` (docs/naming/st00.md:927); stem choice: namepass11 st00..st05; evidence: slots. Old row: docs/naming/st1d.md:337. |

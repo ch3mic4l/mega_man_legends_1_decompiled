@@ -1025,3 +1025,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1a 0x801396BC` | `St1a_anim_handlers` (was `D_801396BC`) | data | `St1a_dispatch_animation` (src/ovl/st1a/text_80127AE4.c:1905). Indexed indirect call (index `((StgRec *)hdr)->f08`); slots Stg_anim_start, Stg_anim_update. Same role as `Stg_anim_handlers` in the st02..st17 copies (slots Stg_anim_start, Stg_anim_update). The unit prefix keeps overlay data names unique for the PC symbol closure (tools/pc/gen_syms.py refuses one name at two addresses). |
 | `st1a 0x801396C4` | `St1a_trigger_states` (was `D_801396C4`) | data | `St1a_dispatch_subtype_i` (src/ovl/st1a/text_80127AE4.c:2041). Indexed indirect call (index `((StgRec *)hdr)->f08`); slots Stg_dispatch_subtype_i, St1a_defer_record_24_free_B95C. |
 | `st1a 0x801396CC` | `St1a_trigger_subtypes` (was `D_801396CC`) | data | `Stg_dispatch_subtype_i` (src/ovl/st1a/text_80127AE4.c:2046). Indexed indirect call (index `((StgFx *)h)->f3`); slots MainGate_step_south_terminal, MainGate_step_flag_35_or_bounds_trigger, MainGate_show_message_1B_in_bounds, Stg_set_mode_1 .... |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x801315C0` | `St1a_actor_frame_handlers` (was `St1a_wandering_actor_states`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `actor_frame_handlers` from `St00_actor_frame_handlers` (docs/naming/st00.md:927); stem choice: namepass11 st00..st05; evidence: slots. Old row: docs/naming/st1a.md:943. |
