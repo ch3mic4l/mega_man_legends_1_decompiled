@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane3 | m7-fnlmain10fix1 r1 (mml-m7-fnlmain10fix1-r1): `docs/claims.md` (own row), `src/main/game_8003BE40.c` (Actor_aim_turn_step held width), `src/main/game_8005ECE0.c` (Start_down_menu_step pad width), `src/pc/functest/Actor_aim_turn_step.c`, `src/pc/functest/Start_down_menu_step.c`, `src/pc/functest/Table_copy_row8.c`, `docs/hard/hard-m7-fnlmain10.md`, `tools/orch/README.md` | LIVE; review fixes; farm test: lane tip (orchestrator) |
+| lane3 | m7-fnlmain10fix1 r1 (mml-m7-fnlmain10fix1-r1): `docs/claims.md` (own row), `src/main/game_8003BE40.c` (Actor_aim_turn_step held width), `src/main/game_8005ECE0.c` (Start_down_menu_step pad width), `src/pc/functest/Actor_aim_turn_step.c`, `src/pc/functest/Start_down_menu_step.c`, `src/pc/functest/Table_copy_row8.c`, `docs/hard/hard-m7-fnlmain10.md`, `tools/orch/README.md` | released; review fixes committed; farm test: lane tip (orchestrator) |
 | decomp | m7-retrotool13fix2 r1 (mml-m7-retrotool13fix2-r1): `tools/reportaudit.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released: unchanged appendix audit scope repaired with synthetic regressions; no farm item per brief |
 | decomp | m7-retrotool13fix1 r1 (mml-m7-retrotool13fix1-r1): `tools/reportaudit.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released; all three review repairs; tooling and synthetic tests; farm check explicitly waived by brief |
 | decomp | m7-hygpy1 r2 (mml-m7-hygpy1-r2): `docs/claims.md` (own row), `Makefile` (hygiene Python recipes), `docs/commands.md` (make hygiene row) | released; venv recipes with bootstrap fallbacks; no farm run required (tooling only) |

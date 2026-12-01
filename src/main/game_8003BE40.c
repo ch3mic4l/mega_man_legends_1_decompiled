@@ -2958,7 +2958,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     /* PS1-layout: the record's raw byte offsets */
     s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
     s32 kind_b = D_80089A88[*(s8 *)(rec + 0x171)].b0;
-    u32 held = *(u16 *)(rec + 0x11C);
+    u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
     s16 req = request; /* NEEDED: s16 (as s32: 13 differing lines, 660 B) */
 
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
