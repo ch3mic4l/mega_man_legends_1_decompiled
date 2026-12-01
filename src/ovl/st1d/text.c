@@ -1364,13 +1364,12 @@ typedef struct {
 PS1_LAYOUT(St1dFxRow, 0x0A);
 extern St1dFxRow Subcity_linked_actor_effect_point_offsets[8];
 
-/* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[Subcity_linked_actor_effect_point_offsets[+0x432 & 7].idx] plus the row
- * offset. Then Hud_row_remove_object, a screen-fade request Fade_start_task(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
- * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of Subcity_damage_phase_handlers. */
-#ifdef NON_MATCHING
+/* Entry 2 of Subcity_damage_phase_handlers. Spawn an effect every fourth tick,
+ * then remove the HUD row and wait for each of the two fades. */
+/* FAKEMATCH(narrow-latch, edited body): the register-only row selector is bounded by & 7 (P-Q1). */
 void St1d_step_burst_then_fade(StgRec *rec) {
     St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
-    u32 row_index;
+    u8 position_row; /* Widening this 0..7 register copy changes 24 lines and removes 12 bytes. */
     s32 point_index;
     StgFx *fx;
     SVECTOR *point;
@@ -1379,16 +1378,17 @@ void St1d_step_burst_then_fade(StgRec *rec) {
     case 0:
         if (sub->f4C != 0) {
             if ((sub->f4C & 3) == 0) {
-                row_index = sub->f52 & 7;
-                point_index = Subcity_linked_actor_effect_point_offsets[row_index].idx;
-                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
+                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
+                position_row = sub->f52 & 7;
+                sub->f38 = Subcity_linked_actor_effect_point_offsets[position_row].pos;
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
                     fx->f0D = sub->f52 & 3;
-                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
+                    /* PS1-layout: the byte index can reach 255, past the eleven named f180 vectors. */
+                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * sizeof(SVECTOR) + 0x180u);
                     fx->f38.x = point->vx + sub->f38.x;
                     fx->f38.y = point->vy + sub->f38.y;
                     fx->f38.z = point->vz + sub->f38.z;
@@ -1406,8 +1406,8 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         break;
     case 2:
         if (D_80098A72 == 0) {
-            rec->state = rec->state + 1;
-            rec->f00 = rec->f00 & 0xFD;
+            rec->f00 &= 0xFD;
+            rec->state++;
         }
         break;
     case 3:
@@ -1421,9 +1421,6 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_burst_then_fade);
-#endif
 
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
