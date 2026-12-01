@@ -27,3 +27,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Museum_near_actor_handlers` -> `St1c_near_actor_handlers` (role `near_actor_handlers`; identifier-only).
 - `Museum_near_mode1_state_handlers` -> `St1c_near_mode1_state_handlers` (role `near_mode1_state_handlers`; identifier-only).
 - `Museum_near_mode2_state_handlers` -> `St1c_near_mode2_state_handlers` (role `near_mode2_state_handlers`; identifier-only).
+- `D_8010440C` -> `St1c_near_mode4_step_handlers` (role `near_mode4_step_handlers`; identifier-only).
