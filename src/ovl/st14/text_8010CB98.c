@@ -3240,15 +3240,15 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-extern u32 St14_vram_strip_states[];
+extern u32 St14_vram_strip_scroll_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table St14_vram_strip_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_vram_strip_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_vram_strip_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St14_vram_strip_states[obj->f08])(obj);
+    PS1_FN(StgFn, St14_vram_strip_scroll_handlers[obj->f08])(obj);
 }
 
-/* Slot 0 of the VRAM strip scroller's state table St14_vram_strip_states (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08 += 1. */
+/* Slot 0 of the VRAM strip scroller's state table St14_vram_strip_scroll_handlers (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08 += 1. */
 void Stg_vram_strip_scroll_init(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
@@ -3269,7 +3269,7 @@ extern St14ScrollRow D_801161B0[];
 extern u32 D_80098934[];
 
 /* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
- * Slot 1 of the scroll record's two-entry table St14_vram_strip_states: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+ * Slot 1 of the scroll record's two-entry table St14_vram_strip_scroll_handlers: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
 void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
