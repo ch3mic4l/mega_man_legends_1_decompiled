@@ -3666,7 +3666,7 @@ s32 Actor_turn_accel_from_input(u8 *actor, s32 turn_step, s32 turn_limit) {
 s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     PL_WORK *pl = (PL_WORK *)rec;
     u32 right = pl->f12A | pl->f12E;
-    u16 held = *(u16 *)(rec + 0x11C);
+    u32 held = *(u16 *)(rec + 0x11C);
     u32 bits_right = held & right;
     u32 left = pl->f128 | pl->f12C;
     s32 result = 0;

@@ -847,7 +847,7 @@ extern u8 D_80098B2D;
 s32 Start_down_menu_step(u32 *state_word) {
     u32 list_pos;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 pad = D_800C0C2A[0];
+    u32 pad = D_800C0C2A[0];
     s32 flags;
 
     switch ((s8)ST(1)) {
