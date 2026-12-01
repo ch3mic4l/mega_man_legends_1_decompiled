@@ -267,6 +267,7 @@ hygiene:
 # units must agree with the function's real signature on x86-64 (tools/xdeclcheck.py --all --no-pc; the known sites, each
 # with its reason, in config/xdecl_allow.txt); not part of make check
 pc-check:
+	$(PYTHON) tools/pc/windows_lint.py
 	$(PYTHON) tools/pc/pc_check.py
 	$(PYTHON) tools/xdeclcheck.py --all --no-pc --allow config/xdecl_allow.txt
 	$(PYTHON) tools/pc/signidx.py

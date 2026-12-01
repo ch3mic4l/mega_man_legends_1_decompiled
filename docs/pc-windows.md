@@ -55,12 +55,12 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 
 | # | Linux-only dependency | Fix landed in the spike | Plan (M11) |
 |---|---|---|---|
-| 1 | `long` is 64 bits (`STG_OFF`'s pointer-to-`long` cast; 4,805 errors under LLP64) | `STG_OFF` PC arm: `__builtin_offsetof` (stgrec.h, plwork.h, support.h; PS1 tokens unchanged) | audit other `long` uses with a lint (none failed to compile) |
+| 1 | `long` is 64 bits (`STG_OFF`'s pointer-to-`long` cast; 4,805 errors under LLP64) | `STG_OFF` PC arm: `__builtin_offsetof` (stgrec.h, plwork.h, support.h; PS1 tokens unchanged) | `make pc-check` runs `tools/pc/windows_lint.py`: every single-long cast is audited; callmap host addresses use `PRIxPTR` |
 | 2 | ELF section syntax `@nobits` (`ps1ram`, `PRIM_BUF`) | `PC_NOBITS_SECTION` in ps1ptr.h (`"bw"` on PE/COFF); `arena.ld`'s INSERT AFTER works unchanged | none |
 | 3 | `ucontext` + `mmap` coroutines | coro.c Windows backend: a hand-written x86-64 context switch (Win64 callee-saved registers, xmm6-15, MXCSR, x87 control word) on a VirtualAlloc'd stack with a guard page; the TEB's stack bounds are swapped with the stack | SEH unwinding across coroutine stacks is not needed today; a crash handler would need it |
 | 4 | weak symbols pull archive members (the missing-function stubs) | the stubs are plain definitions on Windows (`PC_MISSING_STUB`) | none while no test overrides one (see 22) |
 | 5 | `__start_`/`__stop_` section bounds (missing-function attribution) | placeholders; the attribution check compares nothing on Windows | a linker-script symbol pair or a registry table |
-| 6 | `execinfo.h` backtrace | a stub returning no frames | `CaptureStackBackTrace` + `SymFromAddr` |
+| 6 | `execinfo.h` backtrace | `CaptureStackBackTrace` captures frames; serialized DbgHelp `SymFromAddr` names native frames after the existing game R4 lookup | native `pc_backtracetest.exe`; symbols remain best effort |
 | 7 | `fork` (abort, guard-page, WAV signal-end test cases) | those cases are skipped on Windows with a printed line | a child-process mode: the test re-runs itself with `CreateProcess` and an argument naming the case |
 | 8 | symbolic links, `lstat`, `O_NOFOLLOW` (output path rules) | links are refused (EPERM), `lstat` is `stat`; the WAV path rule's symlink case is skipped | refuse reparse points (`GetFileAttributes` + `FILE_ATTRIBUTE_REPARSE_POINT`, `GetFinalPathNameByHandle`) |
 | 9 | files are binary | `O_NOFOLLOW`/`O_CLOEXEC` carry `_O_BINARY` (every runtime `open` names one), `binmode.o` for stdio | none |
@@ -69,7 +69,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 12 | `pwrite`, `getline`, `setenv`, `mkdir(path, mode)`, `fsync`, `fchmod`, `realpath`, `NAME_MAX`, `geteuid` | stand-ins in `src/pc/win/posix_compat.{h,c}` | `pwrite` as `WriteFile` with an OVERLAPPED offset (thread-safe) |
 | 13 | `/proc/self/maps` (threadtest's leak check) | `pc_win_mapped_bytes`: a VirtualQuery walk | none |
 | 14 | glibc printf (`%zu`, `%p` with `0x`) | `-D__USE_MINGW_ANSI_STDIO=1`; `ps1_from_host` prints `%#llx` | `-Wno-format` hides format checks on Windows only: keep the Linux build's checks as the gate |
-| 15 | Psy-Q names clash with Win32 (`EnterCriticalSection`, `ExitCriticalSection`; `OpenEvent` in a TU that includes `windows.h`) | `-D` renames on Windows; no Psy-Q-facing TU includes `windows.h` | keep the rule; a lint for `windows.h` outside `src/pc/win` |
+| 15 | Psy-Q names clash with Win32 (`EnterCriticalSection`, `ExitCriticalSection`; `OpenEvent` in a TU that includes `windows.h`) | `-D` renames on Windows; no Psy-Q-facing TU includes `windows.h` | `make pc-check` runs the `windows-header` lint; coroutine stack mapping goes through `src/pc/win/stack_map_win.c` |
 | 16 | the medium code model's `.refptr` stubs break the overlay merge | `-mcmodel=small` | none |
 | 17 | memory card host (flock, signals) | `card_host_win.c`: `LockFileEx` sidecar, `FlushFileBuffers`, same-directory `MoveFileEx(REPLACE_EXISTING\|WRITE_THROUGH)`; native `pc_cardtest` | file-backed cards and save/Continue parity; see Windows memory cards below; output-alias confinement still depends on rows 8/10 |
 | 18 | the Jev link (FIFOs, `poll`) | `jev_link_win.c` refuses `--jev-live` | named pipes, or leave Linux-only (a developer tool) |
@@ -112,7 +112,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 7 | Child-process test mode for the fork cases (dependency 7) and the remaining test programs (gputest, cardtest, xatest, ...) on Windows | M |
 | 8 | Release replay on Windows: `release_check` milestones through `run_remote.py`, comparing ramhash logs with Linux's | M |
 | 9 | `pc_functest` on Windows, or a recorded decision to keep it Linux-only (dependency 22) | M (or a ruling) |
-| 10 | Packaging: a zip with `pc_game.exe`, licences and a first-run notice; backtraces (dependency 6) | S |
+| 10 | Backtraces and Windows portability audit implemented (m7-winpack1); zip packaging awaits the relpack1 shared packager and wave 1 launcher/data-root dependencies on master | integration pending |
 
 ## Windows memory cards (m7-wincard1)
 
@@ -210,3 +210,34 @@ Continue reached stage 5 on both and preserved the image. These are measured car
 bytes, not a claim that all runtime state or all routes are identical. The task
 report binds the final rerun to its tested commit. Native console-close/logoff
 injection was not exercised; the native signal controls exercise CRT raise only.
+
+## Backtraces and LLP64 source audit (m7-winpack1)
+
+The Windows `execinfo.h` exposes the existing `backtrace` API without including
+Win32 headers in its callers. `backtrace_win.c` uses
+[CaptureStackBackTrace](https://learn.microsoft.com/en-us/windows/win32/debug/capturestackbacktrace)
+and [SymFromAddr](https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/nf-dbghelp-symfromaddr).
+All DbgHelp initialization and lookup calls share an SRW lock, as required by
+Microsoft's single-threaded DbgHelp contract. Lookup uses the current process
+and an empty search path; it requests no symbol server. A missing symbol leaves
+the raw address available. The missing-function diagnostic first uses its game
+R4 table, then tries DbgHelp for native frames. The synthetic exported caller in
+`pc_backtracetest.exe` proves capture and an actual name lookup without a disc.
+The Windows build links `dbghelp` (the Windows system DLL).
+Unwinding across the hand-written coroutine switch still has the limitation
+recorded in dependency 3; this does not claim SEH coverage across stacks.
+
+`make pc-check` runs both checks in `tools/pc/windows_lint.py` over `src/` and
+`include/`. Direct `windows.h` includes belong only in `src/pc/win`. Each cast to
+single `long` or `unsigned long`, including a local typedef of those types,
+requires an exact reviewed line, occurrence count and reason in the script.
+The audit includes inactive PS1 branches. Existing null-record offset assertions
+are bounded constant offsets, not live pointer conversions; their inherited
+Windows compiler warning is retained. Scalar sizes, indices and PS1 offsets are
+explicitly reviewed. New or changed casts fail until reviewed; host addresses
+must use `intptr_t`/`uintptr_t`, and address formatting uses `PRIxPTR`.
+This is a conservative textual audit, not type inference: implicit conversions
+and typedef chains across headers still require compiler and reviewer checks.
+The separate Linux GPU test's `long far`/`k << 32` remains test-portability debt
+for the Windows test work; its audited cast is only an arena-relative offset.
+Synthetic regression controls live in `tests/test_windows_lint.py`.

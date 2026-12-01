@@ -106,7 +106,7 @@ def generate(root, b, mingw, linux_build, flags_of, elf, out, repo_root=DEFAULT_
     binmode = f"$$({tc}gcc -print-file-name=binmode.o)"
     base = f"{tc}gcc {' '.join(LINK_FLAGS)} {binmode}"
     n.rule("link", command=f"{base} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr $syms "
-                           f"-T {cp.ARENA_LD} $sdl -lm -mconsole", description="LINK $out")
+                           f"-T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole", description="LINK $out")
     n.newline()
 
     def edge(o, rule, inputs, **kw):
@@ -170,6 +170,12 @@ def generate(root, b, mingw, linux_build, flags_of, elf, out, repo_root=DEFAULT_
     program(cp.CARDTEST_NAME, card_objs, [libpcrt], with_syms=False)
     pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1])
     program(cp.PCGAME_NAME, pcg_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs], with_sdl=True)
+    # Synthetic backtrace probe has no game, SDL, arena or disc dependency.
+    n.rule("link_backtrace", command=f"{base} -Wl,--gc-sections -o $out $in -ldbghelp -mconsole",
+           description="LINK $out")
+    bt_sources = ["src/pc/win/backtrace_test_win.c"]
+    bt_objs = objects(bt_sources, lambda rel: rt_flags) + [f"{b}/obj/src/pc/win/backtrace_win.o"]
+    progs.append(edge(f"{b}/pc_backtracetest.exe", "link_backtrace", bt_objs))
     n.build("all", "phony", progs)
     n.default("all")
     return progs
