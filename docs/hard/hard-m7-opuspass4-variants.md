@@ -20,7 +20,7 @@ Measured normal-unit linked 8 differing lines; scratch seed `F126-final/f1-curso
      u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
      s16 t;
      u16 n;
- 
+
 -    n = D_8012247C + 1;
 -    D_8012247C = n;
 +    counter = &D_8012247C;
@@ -81,7 +81,7 @@ Measured normal-unit linked 8 differing lines; scratch seed `F127-final/f1-curso
      u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
      s16 t;
      u16 n;
- 
+
 -    n = D_80122494 + 1;
 -    D_80122494 = n;
 +    counter = &D_80122494;
@@ -313,7 +313,7 @@ Measured normal-unit linked 28 differing lines; scratch seed `F088-schedule/all-
 -    s32 ret;
 +    u16 ret;
      u8 cur;
- 
+
  #define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
 @@ -21,8 +21,8 @@
          for (i = 0; i < (s8)slot->b72; i++)
@@ -332,7 +332,7 @@ Measured normal-unit linked 28 differing lines; scratch seed `F088-schedule/all-
      if ((u16)ret == 0) {
 -        u8 step;
 +        u8 step, blink;
- 
+
          for (i = 0; i < (s8)slot->b72; i++)
              NAME_CELL(i)[1] = 0x50;
          NAME_CELL((s8)slot->b71)[2] = D_8008D0AC[slot->h86];
@@ -377,7 +377,7 @@ Measured normal-unit linked 34 differing lines; scratch seed `F082-f1-combinatio
      MATRIX m;
 -    u32 *mw = (u32 *)&m; /* PS1-layout: the identity is set a word at a time, as the asm does (the pad halfword after m[2][2] cleared with it) */
      s32 n;
- 
+
      mov = *(SVECTOR *)(rec + 0x14); /* PS1-layout */
      pos = mov;
      n = Map_cells_around_point(&pos, 0);
