@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the Windows programs, copy them to a Windows PC over ssh and run them there natively (docs/pc-windows.md).
 
-    .venv/bin/python tools/pc/win/run_remote.py [--no-build] [--tests] [--game] [--frames N] [--dir C:\\mml]
+    .venv/bin/python tools/pc/win/run_remote.py [--no-build] [--tests] [--game] [--frames N] [--dir C:\\MML1\\mml]
 
 The PC is `user@host` from the environment variable MML_WIN_HOST, else `host:` (and optional `user:`, `dir:`) in
 config/local/win.local.yaml (gitignored): the address is never written into a tracked file. The PC needs Windows' OpenSSH server
@@ -32,7 +32,7 @@ LOCAL_CONFIG = ROOT / "config" / "local" / "win.local.yaml"
 BUILD = ROOT / "build" / "win"
 DISC = ROOT / "disks" / "us" / "MEGAMAN_LEGENDS.chd"
 TESTS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest"]
-DEFAULT_DIR = "C:\\mml"
+DEFAULT_DIR = "C:\\MML1\\mml"
 DEFAULT_FRAMES = 3000
 SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
 RESULT = re.compile(r"^pc-\w+: (PASS|FAIL)")

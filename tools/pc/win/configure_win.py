@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Windows build's ninja file: `build/win/build.ninja` (M11 D5 spike, docs/pc-windows.md).
 
-    .venv/bin/python tools/pc/win/configure_win.py [--mingw PREFIX] [--build-dir build/win] [--elf build/us/main.elf] [--repo-root /mml]
+    .venv/bin/python tools/pc/win/configure_win.py [--mingw PREFIX] [--build-dir build/win] [--elf build/us/main.elf] [--repo-root /MML1/mml]
     ninja -f build/win/build.ninja             # pc_selftest.exe, pc_threadtest.exe, pc_game.exe, ...
 
 Cross-compiles the PC port for Windows x86-64 with MinGW-w64 (GCC 13, `x86_64-w64-mingw32-gcc`; tools/pc/win/mingw_install.sh installs it
@@ -43,9 +43,9 @@ import pc_check  # noqa: E402
 
 TRIPLE = "x86_64-w64-mingw32"
 DEFAULT_MINGW = "bin/mingw-w64"
-# PC_REPO_ROOT of the Windows programs: the folder they run in on the Windows PC, as a drive-less path on the current drive (C:\\mml; the
+# PC_REPO_ROOT of the Windows programs: the folder they run in on the Windows PC, as a drive-less path on the current drive (C:\\MML1\\mml; the
 # runtime's output rules take '/'-rooted paths: src/pc/win/posix_compat.c, pc_win_realpath)
-DEFAULT_REPO_ROOT = "/mml"
+DEFAULT_REPO_ROOT = "/MML1/mml"
 WIN_DIR = "src/pc/win/"
 # runtime sources that have a Windows stand-in in src/pc/win/ (the Linux file is left out of the Windows archive)
 WIN_REPLACED = {"src/pc/card/card_host.c": "src/pc/win/card_host_win.c", "src/pc/game/jev_link.c": "src/pc/win/jev_link_win.c"}
@@ -181,7 +181,7 @@ def main(argv=None):
                     help=f"the toolchain prefix (tools/pc/win/mingw_install.sh's PREFIX; default $MML_MINGW or {DEFAULT_MINGW})")
     ap.add_argument("--build-dir", default="build/win")
     ap.add_argument("--elf", default="build/us/main.elf")
-    ap.add_argument("--repo-root", default=DEFAULT_REPO_ROOT, help=f"PC_REPO_ROOT on the Windows PC (default {DEFAULT_REPO_ROOT}: C:\\mml)")
+    ap.add_argument("--repo-root", default=DEFAULT_REPO_ROOT, help=f"PC_REPO_ROOT on the Windows PC (default {DEFAULT_REPO_ROOT}: C:\\MML1\\mml)")
     args = ap.parse_args(argv)
     try:
         if not (ROOT / args.mingw / "usr/bin" / f"{TRIPLE}-gcc").exists():
@@ -197,6 +197,9 @@ def main(argv=None):
         return 2
     path = ROOT / args.build_dir / "build.ninja"
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file() and path.read_text() == text.getvalue():          # up to date: not rewritten (make win, m7-wincfg1)
+        print(f"configure_win: {args.build_dir}/build.ninja is up to date")
+        return 0
     path.write_text(text.getvalue())
     print(f"configure_win: wrote {args.build_dir}/build.ninja")
     return 0
