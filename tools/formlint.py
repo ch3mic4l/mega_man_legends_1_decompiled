@@ -1267,7 +1267,7 @@ def main(argv=None, root=ROOT):
         if args.range:
             print(f"formlint: {len(jlist)} function{'s' if len(jlist) != 1 else ''} in the range: "
                   + ("clean" if not status else "findings" if status == 1 else "error")
-                  + (f"; {baseline.skipped} baseline finding(s) skipped" if baseline is not None else ""))
+                  + (lint_accepted.skipped_note(baseline.skipped) if baseline is not None else ""))
     return status
 
 

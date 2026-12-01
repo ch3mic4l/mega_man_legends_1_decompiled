@@ -363,6 +363,24 @@ def run(root, capsys, *args):
     return rc, out.out, out.err
 
 
+def test_range_summary_includes_zero_baseline_skips(tmp_path, capsys):
+    """Pin the visible shared baseline note, including its comma separator."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=tmp_path, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q")
+    (tmp_path / "objdiff.json").write_text('{"units": []}\n')
+    (tmp_path / "config/lint_baseline").mkdir(parents=True)
+    git("add", "objdiff.json")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    rc, out, err = run(tmp_path, capsys, "--range", base, base)
+    assert rc == 0, out + err
+    assert out == "formlint: 0 functions in the range: clean, 0 baseline finding(s) skipped\n"
+    assert not err
+
+
 @pytest.fixture(scope="module")
 def syn_root(tmp_path_factory):
     return make_root(tmp_path_factory.mktemp("formlint"), SYN)

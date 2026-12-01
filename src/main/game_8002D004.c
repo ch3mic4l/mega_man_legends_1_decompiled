@@ -6,6 +6,7 @@
 #include "objhdr.h"
 #include "memmap.h"
 #include "psyq/libgpu.h"
+#include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
@@ -459,30 +460,21 @@ s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair) {
     return out;
 }
 
-typedef struct { u8 b[8]; } Bytes8; /* byte-aligned: copied with two lwl/lwr pairs */
 typedef struct { u32 w[2]; } Row8;
 
-/* Copies row `i` of the 8-byte-row table at the PS1 address `table` to `dst` (which need not be word-aligned) and returns `dst`: Table_copy_row16_first_word's twin for two words (that one takes the first word of 16-byte rows).
- * The overlay callers pass the table address as they read it from a record (a stored PS1 address, an s32 there), so it is translated here (PS1_P, rule C1).
- * The two words are read first, then stored to a stack struct and copied from there as bytes, as the asm does; with the struct assignment `Row8 t = tbl[i]` the stack frame is allocated before the loads (2 differing lines, score 60). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. It matched at commit 359cd9866 and has a native regression test in src/pc/functest/Table_copy_row8.c. */
-/* Copies the 8-byte row `i` of the table at the PS1 address `table` to `dst` (any alignment) and returns `dst`; the overlays'
- * packet builders (st00, st13, st17, st1b, st1e) copy a texture-coordinate row with it. */
+/* Copies one aligned texture-coordinate row to a possibly unaligned packet buffer.
+ * Stage callers pass the table as a stored PS1 address. */
+/* FAKEMATCH(carry-temp, edited body): the second word is carried across the store of the first (refused 2026-11-02). */
 u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
     Row8 *tbl = PS1_P(Row8, table);
-    u32 t0 = tbl[i].w[0];
-    u32 t1 = tbl[i].w[1];
-    struct { u32 a, b; } t;
+    Row8 row;
+    u32 second = tbl[i].w[1];
 
-    t.a = t0;
-    t.b = t1;
-    *(Bytes8 *)dst = *(Bytes8 *)&t;
+    row.w[0] = tbl[i].w[0];
+    row.w[1] = second;
+    memcpy(dst, &row, sizeof(row));
     return dst;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Table_copy_row8);
-#endif
 
 typedef struct { u8 b[4]; } Bytes4; /* byte-aligned: copied with lwl/lwr/swl/swr */
 typedef struct { u32 w; u8 pad[12]; } Row16;

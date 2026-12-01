@@ -6,7 +6,11 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | m7-nearpass2 r1 (mml-m7-nearpass2-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-nearpass2.md`, `docs/hard/hard-m7-nearpass2-variants.md`, `src/ovl/st1a/text_80113460.c`, `src/ovl/shl_0d/text.c`, `src/ovl/st14/text_8010CB98.c`, `src/ovl/st1d/text.c`, `src/ovl/st03/text_8010CD68.c`, `config/symbols.us.ovl.st03.txt` (joint boundary only) | released: retries and joint dual-entry evidence documented; no promotion, C/config/fixture changes; st14 sweep hits left to permhits; farm test: lane tip (orchestrator) |
+| lane3 | m7-nearpass1 r1 (mml-m7-nearpass1-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-nearpass1.md`, `docs/hard/hard-m7-nearpass1-variants.md`, `src/ovl/st03/text_8010CD68.c`, `src/main/game_800203A8.c`, `src/ovl/st05/text_8011A194.c`, `src/ovl/st06/text_80117290.c`, `src/ovl/st09/text_80111650.c`, `src/ovl/st0b/text_80101270.c` (only nine brief functions) | RELEASED; nine retries and validated appendix format; farm test: lane tip (orchestrator) |
+| lane3 | m7-fnlmain10fix1 r1 (mml-m7-fnlmain10fix1-r1): `docs/claims.md` (own row), `src/main/game_8003BE40.c` (Actor_aim_turn_step held width), `src/main/game_8005ECE0.c` (Start_down_menu_step pad width), `src/pc/functest/Actor_aim_turn_step.c`, `src/pc/functest/Start_down_menu_step.c`, `src/pc/functest/Table_copy_row8.c`, `docs/hard/hard-m7-fnlmain10.md`, `tools/orch/README.md` | released; final layout-comment correction committed; farm test: lane tip (orchestrator) |
 | lane4 | m7-fnlstage10fix1 r1 (mml-m7-fnlstage10fix1-r1): `src/ovl/st06/text_80117290.c` Stg_linked_slot_create; `src/ovl/st08/text_801077AC.c` Stg_track_place_record; `src/ovl/st0b/text_80116A88.c` Stg_lake_trigger_row_reached; `docs/hard/hard-m7-fnlstage10.md`; `tools/fakematch.py`; `tests/test_fakematch.py` | released: six review findings repaired; own final-tip sanitizer farm required |
+| swfix | m7-fnlstage11fix1 r1 (mml-m7-fnlstage11fix1-r1): `src/ovl/st19/text.c` (P146 only), `src/pc/functest/st19_St19_step_point_fx_then_flag.c`, `docs/hard/hard-m7-fnlstage11.md`, `docs/claims.md` (own row) | released: P146 restored FUNCTIONAL; review documentation repaired; own fix-tip sanitizer farm required |
 | decomp | m7-retrotool13fix2 r1 (mml-m7-retrotool13fix2-r1): `tools/reportaudit.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released: unchanged appendix audit scope repaired with synthetic regressions; no farm item per brief |
 | decomp | m7-retrotool13fix1 r1 (mml-m7-retrotool13fix1-r1): `tools/reportaudit.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released; all three review repairs; tooling and synthetic tests; farm check explicitly waived by brief |
 | decomp | m7-hygpy1 r2 (mml-m7-hygpy1-r2): `docs/claims.md` (own row), `Makefile` (hygiene Python recipes), `docs/commands.md` (make hygiene row) | released; venv recipes with bootstrap fallbacks; no farm run required (tooling only) |
@@ -259,6 +263,17 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `src/ovl/st0b/text_80116A88.c` | released: 66-row census, 184 measured forms and four linked matches; see docs/hard/hard-m7-fnlstage10.md and the task report for the st08 history finding and farm result |
 | lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `docs/hard/hard-m7-fnlstage10-variants.md` | released: 66-row census, 184 measured forms and four linked matches; see docs/hard/hard-m7-fnlstage10.md and the task report for the st08 history finding and farm result |
 | lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `docs/hard/hard-m7-fnlstage10.md` | released: 66-row census, 184 measured forms and four linked matches; see docs/hard/hard-m7-fnlstage10.md and the task report for the st08 history finding and farm result |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/claims.md` (own row), `src/main/game_8002D004.c` (Table_copy_row8 only) | released: linked row-copy retry |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Table_copy_row8.c` | released: fixture comment and shared RAM restore |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `config/splat.us.main.yaml` (four trailing bytes of the START-DOWN table only) | released: place the proven alignment word in its own input |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8005ECE0.c` | released: promote Start_down_menu_step |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Start_down_menu_step.c` | released: verify full RAM and scratchpad restoration |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8003BE40.c` | released: promote Actor_aim_turn_step after exact private linked comparison |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Actor_aim_turn_step.c` | released: verify restored aim-turn fixture memory and observers |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10-variants.md` | released: retain measured C patches and linked figures |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10.md` | released: record the 64-row census and merge dispositions |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8005ECE0.c` | released: document final formlint measurements on menu assignments |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10.md` | released: record the two P19 and P2 width conflicts for merge |
 | decomp | m7-fmsummary1 r1 (mml-m7-fmsummary1-r1): `docs/claims.md` (own row), `tools/lint_accepted.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `tests/test_checksummary.py` | released; shared suffix parser and synthetic regression tests; farm test: lane tip (orchestrator) |
 | lane4 | m7-ftcover3 r1 (mml-m7-ftcover3-r1): `docs/claims.md` (own row), `src/pc/functest/{st04_St04_step_player_message_scene.c,st13_Stg_actor_variant_step.c,ftcover3_model.h,functest.h,main.c,wraps.c,wraps.h}`, `tools/pc/configure_pc.py`, `docs/pc-functests.md` (sup_ld8 exemption) | released: asm-derived fixtures and sup_ld8 exemption committed; live queue checked with servbot ls; farm test: own final-tip sanitizer run (see m7-ftcover3-r1 report) |
 | lane4 | m7-fm8r1 r1 (mml-m7-fm8r1-r1): `docs/claims.md` (own row), `docs/lane-rules-promotion.md`, `docs/hard/hard-m7-fnlmain8.md`, `src/main/game_8002D004.c` (Table_lookup_entry), `src/main/game_80037534.c` (Camera_scene_step), `include/memmap.h`, `include/ps1ops.h`, `tools/formlint.py`, `tests/test_formlint.py`, `tests/test_devicelint.py`, `tests/test_ps1ops_pc.py`, `tools/functriage.py`, `tests/test_functriage.py`, `src/pc/functest/Camera_scene_step.c`, `src/pc/functest/Table_lookup_entry.c` | released: FM8-R rulings, registered camera probe and two promotions; own final-tip sanitizer farm test (see m7-fm8r1-r1 report) |
@@ -272,6 +287,11 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain11-variants.md` | released: 108 linked C trials and four unlinked inputs; farm test: lane tip (orchestrator) |
 | lane6 | m7-cdcharge1 r1 (mml-m7-cdcharge1-r1): `docs/claims.md` (own row), `include/pc_hooks.h`, `src/main/game_80017618.c`, `src/main/game_80037534.c` (PC_HOOK sites only), `src/pc/runtime/cpu_time.h`, `src/pc/runtime/cpu_time.c`, `src/pc/runtime/hooks.c`, `src/pc/cdtest/cdtest.c`, `src/pc/game/pc_main.c`, `tools/pc/release_check.py`, `tests/test_release_check.py`, `config/release_charged.yaml` (new), `config/release_inputs/charged/` (new), `docs/commands.md`, `docs/pc-p9.md`, `docs/pc-reduxchain.md`, `docs/playthrough/README.md`; opt-in stage set-up charge, charged route overlay, cost-model trials | released: opt-in switch and 44-route charged overlay committed (charged release check 351/373, 35/38 chain legs); maingate-entry re-root and train cost model carried; T1 refused; default unchanged; farm test: lane tip (orchestrator) |
 | lane4 | m7-namepass16fix1 r1 (mml-m7-namepass16fix1-r1): `docs/claims.md` (own row), `include/plwork.h` (restore f4FC/f4FE), `src/main/game_800426F8.c` (Projectile_init_homing member tokens), `src/main/game_8005ECE0.c` (Buster_levels_rebuild member tokens), `src/ovl/support/text.c` (Support_model_a_init comment), `docs/naming/main-80040000.md`, `docs/naming-log/support.md` (review evidence) | released: two field names reverted, three documentation findings corrected; exact-tip sanitizer farm pending |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `docs/claims.md` (own rows), `docs/hard/hard-m7-fnlstage11.md` | released |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `docs/hard/hard-m7-fnlstage11-variants.md` | released |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/ovl/st19/text.c` (P146 only) | released |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/pc/functest/st19_St19_step_point_fx_then_flag.c` | released |
+| swfix | m7-fnlcensus1 r1: `tools/formlint.py`, `tools/orch/README.md`, `docs/hard/hard-m7-fnlcensus1.md`; read-only FUNCTIONAL ruling census | released |
 
 ## Coordination point: `game_80037534.c`
 
@@ -280,3 +300,13 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-07 (m7-card-t7 r2): all three are C in
 `src/main/game_80037534.c`, MATCHING (byte-identical by `make check`), so the decomp lane has nothing left there. Nothing in
 `game_80037534.c` is claimed any more.
+
+## Coordination point: M11 Windows shared files (2026-12-01)
+
+The user lifted the M11 hold on 2026-12-01; several Windows tasks run at once on different lanes, all on top of m7-winspike1
+(farmhits `73a9832057`). Three files are shared by every M11 task and are not claimed exclusively by any of them:
+`tools/pc/win/configure_win.py`, `tools/pc/win/run_remote.py` and `docs/pc-windows.md`. Each M11 task lists them in its own claim row
+with the note `shared M11`, and edits them additively: a new program, test or option goes in as its own block next to the existing
+ones; no reformatting, renaming or moving of code another task may be editing. Only m7-wincfg1 restructures `configure_win.py` (its
+standalone configure); the program table keeps its shape so the others' blocks merge. In `docs/pc-windows.md` each task updates its
+own rows of the dependency table and the task list, nothing else. Each task uses its own folder on the Windows PC (`--dir C:\mml-<task>`).

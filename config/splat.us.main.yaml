@@ -58,7 +58,8 @@ segments:
       - [0x1514, .rodata, game_80043F34]
       - [0x1530, .rodata, game_80047318]
       - [0x156c, .rodata, game_800485E4]
-      - [0x1a4c, .rodata, game_8005ECE0]   # jtbl_8001124C..jtbl_8001134C (0x8001124C..0x8001136C): the block's tables
+      - [0x1a4c, .rodata, game_8005ECE0]   # jtbl_8001124C..jtbl_8001134C (0x8001124C..0x80011368): the block's tables
+      - [0x1b68, rodata, start_down_rodata_pad] # Four trailing bytes after the seven START-DOWN case destinations
       - [0x1b6c, .rodata, game_8006259C]   # the tables of the rest (jtbl_8001136C) up to 0x800113D8
       - [0x1bd8, .rodata, game_80064060]
       - [0x1ca0, .rodata, game_envelope]   # one 0x18-byte jump table
