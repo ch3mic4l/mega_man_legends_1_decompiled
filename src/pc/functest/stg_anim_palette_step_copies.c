@@ -478,9 +478,9 @@ void functest_st1a_Stg_anim_palette_step(void) {
 }
 
 void functest_st1d_Stg_anim_palette_step(void) {
-    run_copy("st1d", 0x001154D8u, st1d__Stg_anim_palette_step); /* Subcity_anim_palette_bases */
+    run_copy("st1d", 0x001154D8u, st1d__Stg_anim_palette_step); /* St1d_anim_palette_bases */
 }
 
 void functest_st1e_Stg_anim_palette_step(void) {
-    run_copy("st1e", 0x00105B0Cu, st1e__Stg_anim_palette_step); /* Ending_anim_palette_bases */
+    run_copy("st1e", 0x00105B0Cu, st1e__Stg_anim_palette_step); /* St1e_anim_palette_bases */
 }
