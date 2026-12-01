@@ -203,7 +203,7 @@ void Support_call_handler_a(void) {
 
 void func_8002F9C4(u8 *, u8 *);
 
-/* Handler 0 of Support_model_a_handlers (the table read in the split's data; Support_call_handler_a runs it with SUPPORT_CMD_A): sets up the record: two view rectangles' values (-0x30, -0x48, 0x22 in both the halfword and its 16-bit-shifted word copy), the three halfwords at 0x54..0x58 (0, -0x150, 0),
+/* Handler 0 of Support_model_a_handlers (the table read in the split's data; Support_call_handler_a runs it with SUPPORT_CMD_A): sets up the record: both positions (halfword XYZ at +0x14 and +0x2C) and their 16.16 copies (-0x30, -0x48, 0x22), the three halfwords at 0x54..0x58 (0, -0x150, 0),
  * the words 0x158 and 0x15C, calls func_8002F9C4 (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
 void Support_model_a_init(void *ptr) {
     SupCmd *rec = ptr;

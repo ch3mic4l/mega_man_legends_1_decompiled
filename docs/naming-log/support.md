@@ -47,3 +47,5 @@ Held after the ordered header/SHL survey: GameWork/SceneRec and TitleCtl/TitleSc
 ## m7-namepass16fix1 r1
 
 Restore `PlTail.f4FC` and `PlTail.f4FE` in the shared header, offset assertions, `Projectile_init_homing` and `Buster_levels_rebuild`. These are player-wide Buster levels, not homing-only properties. The rebuild, jev_link raw-grid record and Moji D1 text reader support that wider role; `buster_attack_level` / `buster_range_level` remain held until their exact column mapping is independently proved. Types, offsets, assertions, expressions and FAKEMATCH devices are unchanged. No symbol, prototype, PC entry or fixture spells either withdrawn member identifier.
+
+Correct `Support_model_a_init` to describe both XYZ positions and their 16.16 copies. Expand the `buster_part_order` evidence with all four raw-symbol users; keep the existing identifier, hold `owned_buster_parts` and the raw-symbol/field link for a later coordinated pass. Record `attachment_level` as bank 8 of the per-weapon 8-byte level grid.
