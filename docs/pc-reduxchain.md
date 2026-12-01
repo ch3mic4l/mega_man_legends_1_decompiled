@@ -409,3 +409,60 @@ check replays 35 of this chain's 38 legs to their checks (farm
 after it fail ([docs/pc-p9.md](pc-p9.md#opt-in-charge-charged-chain-and-a-cost-model-trial-m7-cdcharge1-r1-2026-11-30)).
 `tools/pc/redux_chain.py` does not pass the switch yet, so no charge-on PC/Redux
 endpoint comparison of these legs has been made.
+
+## The five CD-count-first legs: the stage set-up's CPU time (`m7-padedge1`)
+
+The five CD-first legs (`mb-clozer-area9`, `mb-key1`, `mb-boss-won`, `mb-gate`,
+`machine-buster`) all split on completed CD request 12. It is the first read
+after the stage set-up that follows finish 11. This is the request that
+[m7-cdphase1](pc-p9.md#clozers-cd-finish-12-the-stage-set-ups-cpu-time-m7-cdphase1)
+traced on the Clozer card. **Class: timing-model phase (the Q-RD1 kind), not a
+PC bug.** The default PC clock charges no CPU time for that set-up pass, so the
+read starts early and its last sector falls one pass before Redux's.
+
+**PC timeline** (gdb on `pc_game` at the revision below: `pc_hook_frame`,
+`pc_hook_pads_update`, `CdControl`, `CdControlB`, `Cd_ready_cb_ring`,
+`Cd_sync_cb`, `Cd_request_finish`, each with the CD model's tick `g.now`; one
+tick = 1/9000 s, a vblank 150 ticks). Off = default, on = `--stage-setup-charge`:
+
+| Leg | Finish 11 (pass, tick) | Set-up pass length off / on | ReadN after finish 11 off / on | Last sector (pass, ticks before the next top) off / on | Finish 12 counted at top, PC off / PC on / Redux |
+|---|---|---:|---:|---|---|
+| `mb-clozer-area9` | 5078, 1616853 | 300 / 2473 | +600 / +2476 | 5090, 63 / 5091, 282 | 5092 / 5093 / 5093 |
+| `mb-key1` | 5097, 1622553 | 300 / 2650 | +601 / +2653 | 5109, 63 / 5110, 255 | 5111 / 5112 / 5112 |
+| `mb-boss-won` | 5094, 1621653 | 300 / 2648 | +600 / +2652 | 5106, 63 / 5107, 256 | 5108 / 5109 / 5109 |
+| `mb-gate` | 5097, 1622553 | 300 / 2650 | +601 / +2653 | 5109, 63 / 5110, 255 | 5111 / 5112 / 5112 |
+| `machine-buster` | 5057, 1610553 | 301 / 1131 | +600 / +1134 | 5069, 64 / 5070, 274 | 5071 / 5072 / 5072 |
+
+Read 12 takes the same 2,942 ticks from ReadN to the last sector on both
+settings. Only its start moves. `Cd_request_finish` runs at the wake of the
+next loop top (on that top's tick). With the charge, every leg counts finish 12 at Redux's loop
+top. The Redux side is the kept per-pass trace (`T` rows, `since` 1 at that
+top).
+
+**Controls** (PC replays from the kept start cards and press files against the
+`m7-padphase2` Redux traces under `build/pc/padphase2-r1/` in lane4: the 12
+loop-top fields above plus `step`; end diffs count the 12 fields at the end
+pass):
+
+| Leg | End pass | Off: first CD / gp split, end diffs | Pad-phase on | Charge on | Pad-phase + charge |
+|---|---:|---|---|---|---|
+| `mb-clozer-area9` | 8293 | 5092 / 5093, 8 | 5092 / 5093, 8 | none / none, 0 | none / none, 0 |
+| `mb-key1` | 13000 | 5111 / 5112, 5 | 5111 / 5112, 5 | 10887 / 8020, 0 | 10887 / 10888, 0 |
+| `mb-boss-won` | 22000 | 5108 / 5109, 0 | 5108 / 5109, 0 | none / none, 0 | none / none, 0 |
+| `mb-gate` | 24114 | 5111 / 5112, 2 | 5111 / 5112, 3 | none / 9207, 2 | none / none, 0 |
+| `machine-buster` | 28346 | 5071 / 5072, 5 | 5071 / 5072, 0 | 11315 / 10111, 5 | none / none, 0 |
+
+The off and pad-phase-on columns reproduce `m7-padphase2`'s figures. With
+both opt-in controls, four legs have no CD or gameplay split at any loop top
+and all five reach 0 endpoint differences. `mb-key1` keeps one later split:
+read 20 (ReadN in pass 10847) ends 3 ticks before the top of pass 10886 on
+the PC. Its finish therefore counts at 10887 against Redux's 10888. That is a
+3-tick near tie of the kind acknowledged for Clozer's finish 11
+([vblank period](pc-port.md), "Clozer's finish 11: the vblank period"). The
+charge-only `gp` splits at 8020, 9207 and 10111 are pad edges that the
+pad-phase option removes.
+
+The charge does not fit every stage. On `card-attack-unforged-win` it moves
+the first CD split from 14449 (71 / 72) to 5123 (11 / 12, the PC now a pass
+**late**). Neither control is a default: the stage set-up charge stays opt-in
+until a whole charged release chain passes ([Stage-setup CD charge](#stage-setup-cd-charge)).
