@@ -439,3 +439,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1d 0x80114C08` | `St1d_actor_frame_handlers` (was `Subcity_wandering_actor_states`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `actor_frame_handlers` from `St00_actor_frame_handlers` (docs/naming/st00.md:927); stem choice: namepass11 st00..st05; evidence: slots. Old row: docs/naming/st1d.md:337. |
+| `st1d 0x80114DE4` | `St1d_gunner_attack_pickers` (was `Subcity_gunner_attack_handlers`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `gunner_attack_pickers` from `St1a_gunner_attack_pickers` (docs/naming/st1a.md:969); stem choice: tie: gunner_attack_pickers/gunner_attack_handlers; evidence: slots. Old row: docs/naming/st1d.md:353. |

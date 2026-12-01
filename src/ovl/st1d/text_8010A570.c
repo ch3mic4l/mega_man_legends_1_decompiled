@@ -905,7 +905,7 @@ void Stg_gunner_turn_home(StgRec *rec) {
     }
 }
 
-extern u32 Subcity_gunner_attack_handlers[];
+extern u32 St1d_gunner_attack_pickers[];
 void Stg_gunner_fire_shot(StgRec *rec, s32 mode);
 
 /* The gunner's attack state (entry 2 of its f09 table): turns to the player and walks (f0B 0), runs the pattern pick
@@ -934,7 +934,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
         }
         tm = rec->f1D8;
         if (tm == 0) {
-            PS1_FN(StgFn, Subcity_gunner_attack_handlers[rec->f03 & 0xF])(rec);
+            PS1_FN(StgFn, St1d_gunner_attack_pickers[rec->f03 & 0xF])(rec);
             if (rec->f0B == 1) {
                 if (rec->fA6 & 1) {
                     rec->f0E = 1;
@@ -1097,7 +1097,7 @@ void Stg_gunner_pick_attack(StgRec *rec) {
     }
 }
 
-/* Entry 1 of the gunner's attack-pattern table (by f03; st1d Subcity_gunner_attack_handlers, called by Stg_gunner_attack_step): with f0B 0, picks the
+/* Entry 1 of the gunner's attack-pattern table (by f03; st1d St1d_gunner_attack_pickers, called by Stg_gunner_attack_step): with f0B 0, picks the
  * single (f0B 1, animation 2) or burst (f0B 2, animation 3) pattern from f3B2's low nibble (below 5: single). Its volley arm is
  * unreachable (a (f3B2 & 7) < 0xA test). */
 void Stg_gunner_pick_attack_no_volley(StgRec *rec) {
@@ -1127,7 +1127,7 @@ void Stg_gunner_pick_attack_no_volley(StgRec *rec) {
     }
 }
 
-/* Entry 2 of the gunner's attack-pattern table (by f03; st1d Subcity_gunner_attack_handlers, called by Stg_gunner_attack_step): with f0B 0, picks from
+/* Entry 2 of the gunner's attack-pattern table (by f03; st1d St1d_gunner_attack_pickers, called by Stg_gunner_attack_step): with f0B 0, picks from
  * f3B2 & 7 the single (0-3: f0B 1, animation 2), burst (4-5: f0B 2, animation 3) or volley (6-7: f0B 3, animation 6) pattern. */
 void Stg_gunner_pick_attack_mostly_single(StgRec *rec) {
     u32 k;

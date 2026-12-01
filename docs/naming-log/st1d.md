@@ -504,3 +504,4 @@ from the two findings introduced by that incomplete transition. No history was r
 One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1d.md](../naming/st1d.md#m7-namepass15-r1).
 
 - `Subcity_wandering_actor_states` -> `St1d_actor_frame_handlers` (role `actor_frame_handlers`; identifier-only).
+- `Subcity_gunner_attack_handlers` -> `St1d_gunner_attack_pickers` (role `gunner_attack_pickers`; identifier-only).
