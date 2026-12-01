@@ -1672,10 +1672,10 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *record, StgFx *effect) {
     effect->f20 = record->pos.z;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table St1a_spark_emitter_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_spark_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_spark_emitter(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St1a_spark_emitter_states[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_spark_emitter_handlers[obj->f08])(obj);
 }
 
 /* Sets f08 to 1, f09, state, f0B, f0C and f0D to 0 and f0E to 0x18. Sets pos to the high

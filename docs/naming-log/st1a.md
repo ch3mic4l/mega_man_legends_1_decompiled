@@ -1339,3 +1339,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `St1a_wandering_actor_modes` -> `St1a_actor_mode_handlers` (role `actor_mode_handlers`; identifier-only).
 - `St1a_hoverer_states` -> `St1a_hoverer_handlers` (role `hoverer_handlers`; identifier-only).
 - `St1a_hoverer_modes` -> `St1a_hoverer_mode_handlers` (role `hoverer_mode_handlers`; identifier-only).
+- `St1a_spark_emitter_states` -> `St1a_spark_emitter_handlers` (role `spark_emitter_handlers`; identifier-only).
