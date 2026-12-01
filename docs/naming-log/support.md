@@ -39,3 +39,5 @@ SUPPORT start view: name the six saved focus/orbit values used as the starting e
 SUPPORT target view: name the six focus/orbit target values loaded by Support_start_view_move and set directly by the talk/weapon handlers. The interpolation weights and signed arithmetic remain unchanged. D_801DC212 also drives signed list scrolling, so it keeps its placeholder rather than acquiring a camera-only name.
 
 SUPPORT view rows: name the six halfword column labels read by Support_start_view_move. Keep the separate u8-array declarations and row * 0xC addressing: no record, alias, extent or layout change is needed.
+
+LOGO: name the CD wait frame counter, first-sector resynchronization flag, fade image/sprite/draw-mode resources and launch-scene image/sprite/draw-mode resources from their setup and draw consumers. Keep all arrays, packet forms, sizes, interior labels and byte stores. The fade setup remains FUNCTIONAL under its existing word-store ruling. Historical hard-report and pc-ordering mentions remain historical; current source and fixture comments use the new identifiers.
