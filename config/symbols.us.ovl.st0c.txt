@@ -245,3 +245,4 @@ St0c_sprite_drop_states = 0x8010D6F0;
 St0c_route_segment_origins = 0x8010D730;
 St0c_route_points = 0x8010D738;
 St0c_route_segment_targets = 0x8010D740;
+St0c_route_actor_mode_handlers = 0x8010D714;

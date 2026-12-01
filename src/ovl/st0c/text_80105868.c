@@ -1983,7 +1983,7 @@ void Stg_route_actor_init(StgRec *rec) {
     Stg_route_actor_step(rec);
 }
 
-/* Everything below runs only when f0C is 0: Stg_route_actor_check_links(rec); D_8010D714[f09](rec). When the byte fF0 is 0, the player's halfword at 0x6E is below fB0 / 2 and mask 0x08000000 of D_80098A58 is clear: func_80053A08(0, 0x15), fF0 = 1.
+/* Everything below runs only when f0C is 0: Stg_route_actor_check_links(rec); St0c_route_actor_mode_handlers[f09](rec). When the byte fF0 is 0, the player's halfword at 0x6E is below fB0 / 2 and mask 0x08000000 of D_80098A58 is clear: func_80053A08(0, 0x15), fF0 = 1.
  * With sub = the record at 0xCC: when sub f25 is non-zero and the player's f71 >= 0, sub f25 = 0. When the player's f71 < 0, sub f25 is 0 and the mask is clear: func_80053A08(0, D_8010D7A8[sub f26]), sub f25 = 1, sub f26++ unless it was 2.
  * When the player's f184 is this record: f184 = 0; and with the mask clear: the player's fBD |= 0x40, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table St0c_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
@@ -1995,7 +1995,7 @@ void Stg_route_actor_step(StgRec *rec) {
 
     if (rec->f0C == 0) {
         Stg_route_actor_check_links(rec);
-        PS1_FN(StgFn, D_8010D714[rec->f09])(rec);
+        PS1_FN(StgFn, St0c_route_actor_mode_handlers[rec->f09])(rec);
         if ((u8)rec->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&rec->fF0 = 1;
@@ -2067,7 +2067,7 @@ void Stg_route_actor_request_stage_change(StgRec *rec) {
 }
 
 /* idx = the byte at 0xEC. f56 = Bearing_between_svec(the position at 0x14, St0c_route_points + idx * 8) & 0xFFF; f09 = 1; the words at 0xDC and 0xE0 = func_800302E4(St0c_route_points + idx * 8 - 8, St0c_route_points + idx * 8).
- * Slot 0 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 0 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *rec) {
     s32 off;
     s32 d;
@@ -2083,7 +2083,7 @@ void Stg_route_aim_point(StgRec *rec) {
 /* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, St0c_route_points + idx * 8).
  * When the new word at 0xDC is larger than the word at 0xE0: idx++; at idx == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, the position at 0x14), return.
  * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = Bearing_between_svec(the position at 0x14, St0c_route_points + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change.
- * Slot 1 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 1 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *rec) {
     s32 ang;
     s16 f44v; /* NEEDED: widening differs by 12 lines, 352 -> 352 B. */

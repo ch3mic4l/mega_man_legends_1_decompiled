@@ -158,7 +158,7 @@ extern u8 D_8010D6E5[11]; /* PS1-layout: the same for the table D_8010D6E4 */
 extern u32 St0c_sprite_drop_states[];
 extern u32 D_8010D6FC[];
 extern u32 St0c_route_actor_handlers[];
-extern u32 D_8010D714[];
+extern u32 St0c_route_actor_mode_handlers[];
 extern u32 St0c_facing_actor_handlers[];
 extern u8 St0c_route_segment_origins[];
 extern u8 St0c_route_points[];
