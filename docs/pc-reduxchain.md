@@ -418,15 +418,22 @@ report them).
 
 The switch exists since m7-cdcharge1: `pc_game --stage-setup-charge` (off by
 default) and `tools/pc/release_check.py --stage-setup-charge`, which also swaps in
-the 53 charged routes of `config/release_charged.yaml` (44 from m7-cdcharge1, 9
-from m7-cdcharge2). With it, the release check replays all 38 of this chain's
-legs to their checks (farm `farm-lvzja6z7`, 360/373; m7-cdcharge2 re-rooted
-`card-lake-earned-mb-maingate-entry` and its descendants on the charged train
-controller, [docs/pc-p9.md](pc-p9.md#main-gate-re-root-and-a-per-draw-path-trial-m7-cdcharge2-r1-2026-11-30)).
-The 13 failing milestones are the six train-family entries and seven entries
-that start from them, all siblings of the chain.
-`tools/pc/redux_chain.py` does not pass the switch yet, so no charge-on PC/Redux
-endpoint comparison of these legs has been made.
+the 66 charged routes of `config/release_charged.yaml` (44 from m7-cdcharge1, 9
+from m7-cdcharge2, 13 from m7-cdcharge3). With it the release check passes
+373/373 (farm `farm-yqnqja_c`, revision `bcdbcc4750`). m7-cdcharge3 re-rooted the
+six train-family entries on the charged train controller and kept the committed
+presses of the seven entries that start from them
+([docs/pc-p9.md](pc-p9.md#train-family-re-root-and-the-charge-on-redux-pass-through-m7-cdcharge3-r1-2026-12-01)).
+
+`tools/pc/redux_chain.py --stage-setup-charge` passes the switch to the PC side
+only. It reads the charged overlay and makes and replays its release cards
+charged. Redux runs unchanged, because the original game has no switch. The one
+charge-on comparison so far is `card-lake-earned-mb-maingate-entry`, the
+re-rooted entry (revision `0b52740eec`, endpoint pass 75721, 24 of 27 fields
+differ). Its first CD split is 6767 (12+1688 / 13+1) and its stage split 8161
+(29 / 7), both the same as in the uncharged row above. Both splits lie in the
+presses the two entries share, so the charge brings no new divergence there.
+Redux leaves the route early in both comparisons and ends on the title.
 
 ## The five CD-count-first legs: the stage set-up's CPU time (`m7-padedge1`)
 
