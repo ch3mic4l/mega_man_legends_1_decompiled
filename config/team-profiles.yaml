@@ -3,7 +3,7 @@
 # setting `active` in the overlay and the pane models in config/servbot.yaml's overlay, then restarting
 # the panes and the dispatcher: docs/team.md, "Model profiles".
 #
-# Pane groups: coders = mml-coder, mml-coder2, mml-coder3, mml-coder4; hard_coders = mml-coder5, mml-coder6;
+# Pane groups: coders = mml-coder, mml-coder2, mml-coder3, mml-coder4, mml-coder7, mml-coder8; hard_coders = mml-coder5, mml-coder6;
 # reviewers = mml-reviewer .. mml-reviewer6.
 
 # Per-day choices (m7-cfgsplit1, speedup 2026-11-26 item 4.3): `active` and a profile's per-pane picks live in the untracked, gitignored overlay
@@ -103,6 +103,8 @@ profiles:
         mml-coder2: opus.coders
         mml-coder3: cross.coders        # user 2026-11-10 (was opus.coders)
         mml-coder4: cross.coders
+        mml-coder7: cross.coders
+        mml-coder8: cross.coders
     hard_coders: opus.hard_coders
     reviewers:
       per_pane:
@@ -160,6 +162,8 @@ profiles:
         mml-coder2: lean.opus_medium
         mml-coder3: lean.sol_medium
         mml-coder4: lean.opus_medium  # team.sh starts it as Claude; agy Neon is started by .team/orch/lane4-switch.sh neon
+        mml-coder7: lean.sol_medium   # lanes 7-8 (user 2026-12-01): started by hand, team.sh does not start them yet
+        mml-coder8: lean.sol_medium
     hard_coders:
       per_pane:
         mml-coder5: lean.sol_medium

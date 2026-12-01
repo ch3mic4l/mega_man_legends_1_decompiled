@@ -109,6 +109,10 @@ panes:
     {model: gpt-6.1-sol, effort: medium, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder rules], roles: [code]}
   mml-coder6:
     {model: gpt-6.1-sol, effort: medium, lane: lane6, branch: lane6, worktree: ~/MML1-lane6, sections: [Coder rules], roles: [code]}
+  mml-coder7:  # lane 7 (user 2026-12-01: more lanes while the banked resets last); started by hand, team.sh does not start it yet
+    {model: gpt-6.1-sol, effort: medium, lane: lane7, branch: lane7, worktree: ~/MML1-lane7, sections: [Coder rules], roles: [code]}
+  mml-coder8:  # lane 8 (user 2026-12-01), as lane 7
+    {model: gpt-6.1-sol, effort: medium, lane: lane8, branch: lane8, worktree: ~/MML1-lane8, sections: [Coder rules], roles: [code]}
   mml-neon:  # Antigravity CLI, Gemini 4 Neon medium; started by hand in the "MML Lane 6" tab, not by team.sh
     {model: gemini-4-neon, effort: medium, lane: neon, branch: neon, worktree: ~/MML1-neon, sections: [Coder rules], enabled: false, roles: [code]}
   mml-reviewer:
