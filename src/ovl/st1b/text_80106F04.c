@@ -115,13 +115,13 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     return 0;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_leash_obj_handlers[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0xC, 0x200, 0). If f0B != 0: func_80032488(rec); else f0B++.
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_leash_obj_handlers[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0xC, 0x200, 0). If f0B != 0: func_80032488(rec); else f0B++.
  * The leashed object's per-frame wrapper (entry of Flutter_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, Flutter_leash_obj_handlers[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St1b_leash_obj_handlers[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
@@ -164,7 +164,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 }
 
 /* f56 = (f56 + f66) & 0xFFF; if --sub.f4 == 0: f08 = 3, f09 = 0. Then Stg_leash_obj_hover(rec).
- * Slot 1 of the leashed object's state table Flutter_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+ * Slot 1 of the leashed object's state table St1b_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *obj) {
     obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
     if (--obj->sub.f4 == 0) {
@@ -178,7 +178,7 @@ void Stg_leash_obj_wander(StgRec *obj) {
  0: if d >= f0D (unsigned compare) and f0D != 0: f09++; otherwise reset.
  1: f56 = (f56 + func_80031BEC(rec pos, the point at +0x364, f56, f64)) & 0xFFF; if d >= 2 (unsigned) stay; otherwise reset.
  Reset: Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Then Stg_leash_obj_hover(rec).
- * Slot 3 of the leashed object's state table Flutter_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+ * Slot 3 of the leashed object's state table St1b_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance;
     s32 threshold;

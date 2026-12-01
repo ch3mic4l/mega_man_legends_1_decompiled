@@ -93,3 +93,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Flutter_tile_vertex_0_v_offsets` -> `St1b_tile_vertex_0_v_offsets` (role `tile_vertex_0_v_offsets`; identifier-only).
 - `Flutter_npc_rise_away_handlers` -> `St1b_npc_rise_away_handlers` (role `npc_rise_away_handlers`; identifier-only).
 - `Flutter_tile_cube_handlers` -> `St1b_tile_cube_handlers` (role `tile_cube_handlers`; identifier-only).
+- `Flutter_leash_obj_handlers` -> `St1b_leash_obj_handlers` (role `leash_obj_handlers`; identifier-only).
