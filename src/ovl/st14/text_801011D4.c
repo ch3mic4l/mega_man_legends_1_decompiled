@@ -407,12 +407,12 @@ void Stg_watch_spawn_list(StgRec *rec) {
     rec->f08 = 1;
 }
 
-extern u32 St14_spinning_object_states[];
+extern u32 St14_spinning_object_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table St14_spinning_object_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_spinning_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_spinning_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St14_spinning_object_states[obj->f08])(obj);
+    PS1_FN(StgFn, St14_spinning_object_handlers[obj->f08])(obj);
 }
 
 extern u32 D_801162E0[];
