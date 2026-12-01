@@ -93,7 +93,7 @@ elif kind == "env":
     print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
 elif kind == "grandchild":
     import subprocess
-    subprocess.Popen(["sleep", "600.77"])
+    subprocess.Popen(["sleep", cfg.get("gc_marker", "600.77")])
     time.sleep(600)
 elif kind == "slowonce":           # m7-localload1: the first run sleeps past a short cap, every later one passes at once
     mark = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".ran")
@@ -177,20 +177,26 @@ def test_exit_zero_without_pass_line_is_a_failure(tmp_path, capsys):
 
 
 def test_hang_times_out_and_is_killed(tmp_path, capsys):
-    exe = make_fake(tmp_path, ["a", "h"], {"h": {"kind": "grandchild"}})
+    exe = make_fake(tmp_path, ["a", "h"], {"h": {"kind": "grandchild"}}, gc_marker=_gc_marker(tmp_path))
     t0 = time.monotonic()
     code, out, _ = run_main(tmp_path, exe, "--timeout", "1", capsys=capsys)
     assert time.monotonic() - t0 < 30
     assert code == 1 and "h (timeout after" in out.splitlines()[-1]
     # the group was killed, grandchild included: no `sleep 600` left from this test
     time.sleep(0.2)
-    leftovers = [p for p in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(p)]
+    leftovers = [p for p in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(p, _gc_marker(tmp_path))]
     assert not leftovers
 
 
-def _is_sleep600(p):
+def _gc_marker(tmp_path):
+    """The grandchild's `sleep` argument, unique to this test: the /proc scan must not see another test's sleeper (xdist workers, other lanes)."""
+    import zlib
+    return f"600.77{zlib.crc32(str(tmp_path).encode()):010d}"
+
+
+def _is_sleep600(p, marker):
     try:
-        return p.read_bytes() == b"sleep\x00600.77\x00"
+        return p.read_bytes() == b"sleep\x00" + marker.encode() + b"\x00"
     except OSError:
         return False
 
@@ -344,7 +350,7 @@ def test_signal_during_list_kills_the_list_group(tmp_path, sig):
 @pytest.mark.parametrize("sig", ["SIGTERM", "SIGINT"])
 def test_signal_during_run_kills_every_group(tmp_path, sig):
     import signal as sg
-    exe = make_fake(tmp_path, ["a", "b"], {"a": {"kind": "grandchild"}, "b": {"kind": "grandchild"}})
+    exe = make_fake(tmp_path, ["a", "b"], {"a": {"kind": "grandchild"}, "b": {"kind": "grandchild"}}, gc_marker=_gc_marker(tmp_path))
     p = _spawn_runner(tmp_path, exe)
     t0 = time.monotonic()
     while len((exe.parent / "started.log").read_text().splitlines() if (exe.parent / "started.log").exists() else []) < 2:
@@ -355,7 +361,7 @@ def test_signal_during_run_kills_every_group(tmp_path, sig):
     _, err = p.communicate(timeout=30)
     assert p.returncode == 130
     time.sleep(0.2)
-    assert not [q for q in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(q)]
+    assert not [q for q in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(q, _gc_marker(tmp_path))]
 
 
 def test_grandchild_left_by_a_passing_child_is_killed(tmp_path, capsys):
