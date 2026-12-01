@@ -24,7 +24,9 @@ __attribute__((noinline, dllexport)) int pc_backtrace_probe(void) {
     return !named;
 }
 
-int main(void) {
+int main(int argc, char *argv[]) {
+    (void)argc;
+    (void)argv;
     int failed = pc_backtrace_probe();
     printf("pc-backtracetest: %s (capture, exported caller symbol, invalid arguments)\n", failed ? "FAIL" : "PASS");
     return failed;

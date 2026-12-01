@@ -30,7 +30,7 @@ int pc_win_backtrace_name(void *frame, char *name, size_t size) {
     if (name == NULL || size == 0) {
         return 0;
     }
-    name[0] = '\0';
+    *name = '\0';
     AcquireSRWLockExclusive(&symbol_lock);
     if (!initialized) {
         SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_FAIL_CRITICAL_ERRORS);
