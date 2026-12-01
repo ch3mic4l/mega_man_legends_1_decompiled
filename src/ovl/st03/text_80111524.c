@@ -1394,19 +1394,19 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-extern u32 D_8011C8E4[];
+extern u32 St03_tile_variant_state_rows[];
 
-/* Calls the handler at index f08 of the word table that D_8011C8E4[f03] points to, with the record. */
+/* Calls the handler at index f08 of the word table that St03_tile_variant_state_rows[f03] points to, with the record. */
 void Stg_variant_state_dispatch(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, PS1_P(u32, D_8011C8E4[rec->f03])[rec->f08])(rec);
+    PS1_FN(StgFn, PS1_P(u32, St03_tile_variant_state_rows[rec->f03])[rec->f08])(rec);
 }
 
 extern u32 D_8011C804[];
 extern u32 St03_tile_scripts[];
 s32 func_8003AC24(s32);
 
-/* The first-state handler of the D_8011C8E4 dispatcher's state tables: look up the HED node D_8011C804[f03] names; none: free the slot;
+/* The first-state handler of the St03_tile_variant_state_rows dispatcher's state tables: look up the HED node D_8011C804[f03] names; none: free the slot;
  * else pick the frame row (0, 3 or 1 by the script number), the first row byte, and advance the state. */
 void Stg_tile_script_init(StgRec *rec) {
     rec->f20 = func_8003AC24(D_8011C804[rec->f03]);

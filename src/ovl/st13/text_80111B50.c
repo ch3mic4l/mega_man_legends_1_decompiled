@@ -1496,20 +1496,20 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-extern u32 D_80118ABC[];
+extern u32 St13_tile_variant_state_rows[];
 
-/* Calls the function whose address is word f08 of the table D_80118ABC[f03] (a PS1 address),
+/* Calls the function whose address is word f08 of the table St13_tile_variant_state_rows[f03] (a PS1 address),
  * with the record. */
 void Stg_variant_state_dispatch(ObjHdr *o) {
     StgRec *r = (StgRec *)o;
 
-    PS1_FN(StgFn, PS1_P(u32, D_80118ABC[r->f03])[r->f08])(r);
+    PS1_FN(StgFn, PS1_P(u32, St13_tile_variant_state_rows[r->f03])[r->f08])(r);
 }
 
 extern s32 D_801189DC[];
 extern u32 St13_tile_scripts[];
 
-/* Initial phase of an st13 object (reached through the table D_80118ABC[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
+/* Initial phase of an st13 object (reached through the table St13_tile_variant_state_rows[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
  * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of St13_tile_scripts[f0C] and moves to the next phase (f08++).
  * Argument: the object record. No return value. */
 void Stg_tile_script_init(StgRec *obj) {

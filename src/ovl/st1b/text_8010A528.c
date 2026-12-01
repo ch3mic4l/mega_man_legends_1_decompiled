@@ -613,12 +613,12 @@ void Stg_idle_tile_cube_5(StgRec *unused) {}
  * St1b_tile_cube_handlers word 6. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-/* Calls (the table at the address in Flutter_tile_variant_state_rows[f03])[f08](rec). */
+/* Calls (the table at the address in St1b_tile_variant_state_rows[f03])[f08](rec). */
 void Stg_variant_state_dispatch(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u32 *handlers;
 
-    handlers = PS1_P(u32, Flutter_tile_variant_state_rows[obj->f03]);
+    handlers = PS1_P(u32, St1b_tile_variant_state_rows[obj->f03]);
     PS1_FN(StgFn, handlers[obj->f08])(obj);
 }
 

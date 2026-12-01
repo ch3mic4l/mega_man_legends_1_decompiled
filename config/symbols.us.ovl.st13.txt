@@ -421,3 +421,4 @@ St13_close_range_states = 0x801184E4;
 St13_actor_hop_handlers = 0x80118500;
 St13_actor_reaction_handlers = 0x8011850C;
 St13_tile_scripts = 0x80118A98;
+St13_tile_variant_state_rows = 0x80118ABC;
