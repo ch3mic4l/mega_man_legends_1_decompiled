@@ -1,9 +1,9 @@
 /* Equivalence test of `Load_screen_quads_init` (MATCHING since m7-swfix20; src/main/game_80017618.c): fills in the texture coordinates and texture pages of the two sets of
- * ten textured quads (POLY_FT4, 0x28 bytes each) at D_80098E70. Stage-load rung of `build/pc/fncov/default.json`.
+ * ten textured quads (POLY_FT4, 0x28 bytes each) at Load_screen_quads. Stage-load rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Load_screen_quads_init.s of the matching build's split):
  *
  *   - two sets (outer counter 0..1, the set base advancing 0x190 bytes), ten quads each (inner counter 0..9, the quad advancing 0x28 bytes): the
- *     packet of quad (set, i) is at D_80098E70 + 0x190 * set + 0x28 * i;
+ *     packet of quad (set, i) is at Load_screen_quads + 0x190 * set + 0x28 * i;
  *   - quad i of a set shows strip s = i for i < 5 (v start 0), s = i - 5 for i >= 5 (v start 0x77); the compare is signed, "i < 5";
  *   - the halfword at +0x16 (the texture page field) is stored as s (so byte +0x16 = s, byte +0x17 = 0), in the delay slot of the branch on s == 4,
  *     i.e. for every quad whatever the branch does;
@@ -28,7 +28,7 @@
 
 void Load_screen_quads_init(void);
 
-#define PKT_OFF 0x00098E70u /* D_80098E70 */
+#define PKT_OFF 0x00098E70u /* Load_screen_quads */
 #define PKT_SIZE 0x28u
 #define NQUAD 20u
 #define MARGIN 0x40u

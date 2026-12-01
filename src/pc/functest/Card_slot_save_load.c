@@ -11,18 +11,18 @@
  *   - step 0: Moji_work_stop_all(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from D_8008CB20;
  *     the wait (+0x10) := 0x1E; step + 1; return 1;
  *   - step 1: with bit 29 or 30 of D_80098A58 (0x60000000): the byte D_80098A04 := the low byte of D_80098A58; a choice of 5: sub := 0, the halfword +6 := 0 (step and flag
- *     byte), the sound (0x83, 1, 0), return 1; else the record R = D_800BAF38 + 0x180 * choice: state 2 needs byte R[0x109] == 0, state 1 needs it below 3 (unsigned), any
- *     other state fails; a failure is the sound (0x83, 1, 0), return 1; else the 13 bytes of the row 13 * R[0x100] of D_8008CE94 go to the buffer D_8008D17C, the 8 bytes
+ *     byte), the sound (0x83, 1, 0), return 1; else the record R = Save_slot_records + 0x180 * choice: state 2 needs byte R[0x109] == 0, state 1 needs it below 3 (unsigned), any
+ *     other state fails; a failure is the sound (0x83, 1, 0), return 1; else the 13 bytes of the row 13 * R[0x100] of Save_location_labels go to the buffer D_8008D17C, the 8 bytes
  *     R[0x101..8] to D_8008D198, the byte D_8008D029[D_80098A04] to the byte two before D_8008D17C, text 2 from D_8008CB24, text 3 from D_8008CB28 (state 1) or
  *     D_8008CB4C, step + 1, the sound (0x82, 1, 0), return 1. Without them: the wait: nonzero is counted down (store the old - 1), return 1; at 0 the wait := 0x1E and
  *     Card_probe(D_80098A48) (present?): nonzero return 1, zero sub := 2, the halfword +6 := 0, return 1;
  *   - step 2: bit 30 of D_80098A58 set: a nonzero low byte: sub := 5, the halfword +6 := 0, return 1; zero: state 1 text 3 from D_8008CB2C and step + 1, else text 3
  *     from D_8008CB50 and step := 10; the timer (+0xC) := 0xF; return 1; bit 30 clear: the wait and the poll as step 1's;
- *   - step 3: the timer - 1 stored; nonzero return 1; else Save_image_build(), Save_image_seal(), then Card_file_write(D_80098A48, D_800980AC[D_80098A04], the ring, 0x1F00) + 1
+ *   - step 3: the timer - 1 stored; nonzero return 1; else Save_image_build(), Save_image_seal(), then Card_file_write(D_80098A48, Save_file_names[D_80098A04], the ring, 0x1F00) + 1
  *     truncated to 16 bits, unsigned < 6: 1 the buffers from the ring (13 bytes of the row 13 * ring[0x100], 8 of ring[0x101..]), step + 1, text 3 from D_8008CB30,
  *     return 1; 2 sub := 2 and 3 sub := 3 and 5 sub := 4 (each with the halfword +6 := 0), return 0; anything else (0, 4, above 5) text 3 from D_8008CB34, step + 1, return 1;
  *   - step 4: bit 19 of D_80098A58: sub := 0, the halfword +6 := 0; return 1;
- *   - step 10: the timer - 1 stored; nonzero return 1; else Card_file_read(D_80098A48, D_800980AC[D_80098A04], the ring, 0x1F00) = t: when its low 16 bits are zero the
+ *   - step 10: the timer - 1 stored; nonzero return 1; else Card_file_read(D_80098A48, Save_file_names[D_80098A04], the ring, 0x1F00) = t: when its low 16 bits are zero the
  *     result is Save_image_check() + 1 else t + 1 (16 bits, unsigned < 6): 1 step + 1, text 3 from D_8008CB54, return 1; 2 sub := 2 and 5 sub := 4 (as above), return 0;
  *     anything else: text 3 from D_8008CB58, step := 4, return 1;
  *   - step 11: D_80098A58 negative: state := 3 and bit 0 of the byte D_800C1B92 set; return 1.
@@ -109,7 +109,7 @@ static void buffers(const u8 *rec) {
     }
 }
 
-/* The packer (Save_image_build) copies its fields from the player work (D_800B51B0, 0x5F4 bytes), the game work (D_800C1B10, 0x210), eight bytes D_80097FD4 and three
+/* The packer (Save_image_build) copies its fields from the player work (D_800B51B0, 0x5F4 bytes), the game work (D_800C1B10, 0x210), eight bytes Play_time_glyphs and three
  * blocks (Sce_flag 0x100, D_800BD3B8 0xE00, D_800BC9B8 0xA00); build_world leaves them zero, where a wrong source offset or a wrong count would copy the same zeros.
  * Here each byte is a formula of its address, nonzero, so every field of the saved image has a distinct value and a shifted or short copy shows. */
 static void fill_packer_sources(void) {
@@ -520,8 +520,8 @@ static const struct {
  *   - the packed ring: the packer's 0x1F00 bytes pinned by PK_HASH (the production packer is run on the pre-image for them and for nothing else), then the 28 literal
  *     checksum words over it;
  *   - the packer's OFF-ring effects, each an explicit delta written from the asm and checked against the pre-image, never taken from what the production packer did:
- *       Save_encode_title_glyphs (Save_encode_title_glyphs.s) stores seven halfwords of the title: D_8008FA84 := the table D_80098124's entry [D_80098A04 + 1], D_8008FA88 := [D_80098800],
- *       D_8008FA8A := [D_80098801], D_8008FA8E := [D_80098802], D_8008FA90 := [D_80098803], D_8008FA94 := [D_80098804], D_8008FA96 := [D_80098805] (the bytes index
+ *       Save_encode_title_glyphs (Save_encode_title_glyphs.s) stores seven halfwords of the title: D_8008FA84 := the table D_80098124's entry [D_80098A04 + 1], D_8008FA88 := [Play_time_digit_hours_tens],
+ *       D_8008FA8A := [Play_time_digit_hours_ones], D_8008FA8E := [Play_time_digit_minutes_tens], D_8008FA90 := [Play_time_digit_minutes_ones], D_8008FA94 := [Play_time_digit_seconds_tens], D_8008FA96 := [Play_time_digit_seconds_ones] (the bytes index
  *       the halfword table; the pre-image holds the table and the bytes);
  *       Stage_idx_save_choices (the group walk): with Game_stage not 5 or 6 (Stage_prepare_downtown_city_hall does nothing) and a non-negative group byte it stores 1 in the word of the first record
  *       (D_8015C008), and stops at the second record whose address word is 0 (pre-image: zero): the word stays 1 and the group words are not stored.

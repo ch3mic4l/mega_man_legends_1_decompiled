@@ -185,7 +185,7 @@ static void run_title(u32 cur_yaw_word) {
 }
 
 /* st0d's Stg_near_mode7_camera_begin: the object looks at the player. Target = the object's position with y - 0x30, distance 0x100, yaw = the bearing from the object to the player (0x800: the player is
- * ahead in z, dx = 0), pitch = D_800A396C + 0x6C. Camera_move_start_scene_hold first saves the scene bytes (D_800C4C49 to D_80098674, D_800C4C48 to D_80098670), sets D_800C4C49 = 0xFF and D_800C4C48 = 1. */
+ * ahead in z, dx = 0), pitch = D_800A396C + 0x6C. Camera_move_start_scene_hold first saves the scene bytes (Scene_mode to D_80098674, D_800C4C48 to D_80098670), sets Scene_mode = 0xFF and D_800C4C48 = 1. */
 static void run_stg_anim(u32 cur_yaw_word) {
     s32 cur = (s32)(cur_yaw_word & 0xFFF);
 

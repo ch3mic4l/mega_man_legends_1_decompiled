@@ -1921,7 +1921,7 @@ typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
 extern u32 St05_scene_0C_0E_state_handlers[];
 
-/* Scene 0x0E of main's scene table D_80089024 (the title screen's per-frame step): the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of D_80137E18 (called with the
+/* Scene 0x0E of main's scene table Scene_mode_handlers (the title screen's per-frame step): the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c) {
     ObjSlot *s;
@@ -2854,7 +2854,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
     }
 }
 
-/* Scene 0x0C of main's scene table D_80089024, the same code as St05_run_scene_0E_with_slots. Per-frame function: calls the handler St05_scene_0C_0E_state_handlers[c->state] with c, then calls the function of every slot of the 8 slots at
+/* Scene 0x0C of main's scene table Scene_mode_handlers, the same code as St05_run_scene_0E_with_slots. Per-frame function: calls the handler St05_scene_0C_0E_state_handlers[c->state] with c, then calls the function of every slot of the 8 slots at
    D_80137E18 whose flags mask 0x01 is set, then Sce_flag_clear on 0x619, 0x61A, 0x61B and 0x61C. */
 void St05_run_scene_0C_with_slots(TitleCtl *c) {
     ObjSlot *s;
