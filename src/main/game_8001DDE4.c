@@ -98,10 +98,10 @@ void Scene_clear_spawned_actor_tracking(void) {
     } while (slot_index >= 0);
 }
 
-extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u32 Scene_slot_actors[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with Scene_spawn_record and, for each, copies the slot's actor address (the record's
- * byte 0 picks the slot) from D_800C4C6C to Scene_spawned_actor_addresses, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
+ * byte 0 picks the slot) from Scene_slot_actors to Scene_spawned_actor_addresses, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
 void Scene_spawn_list(void *data) {
     u32 *list = data;
@@ -119,7 +119,7 @@ void Scene_spawn_list(void *data) {
             slot = rec[0]; /* PS1-layout */
             Scene_spawn_record(rec);
             i++;
-            word = Scene_spawned_actor_addresses[slot] = D_800C4C6C[slot];
+            word = Scene_spawned_actor_addresses[slot] = Scene_slot_actors[slot];
             PS1_P(u8, word)[6] &= 0xDF;
             Scene_spawned_actor_mask |= (1U << 31) >> slot;
         } while ((u32)i < list[zero = 0]);
@@ -134,7 +134,7 @@ void Scene_spawn_list_entry(u32 *list, s32 index) {
     u32 actor_addr;
 
     Scene_spawn_record(records + index * 0x14);
-    actor_addr = D_800C4C6C[slot];
+    actor_addr = Scene_slot_actors[slot];
     Scene_spawned_actor_mask |= (1U << 31) >> slot;
     Scene_spawned_actor_addresses[slot] = actor_addr;
 }
@@ -301,7 +301,7 @@ void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record (PS1-layout) */
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
 void Camera_aim_scene_at_point(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
@@ -324,7 +324,7 @@ void Camera_build_eye(void) {
         eye[1] = y >> 16;
         eye_z_fixed = D_800BC748 + D_800BC7D8;
     } else {
-        u8 *t = PS1_P(u8, D_800C4C6C[D_800BC739]);
+        u8 *t = PS1_P(u8, Scene_slot_actors[D_800BC739]);
 
         D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
         D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;
@@ -468,7 +468,7 @@ u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d) {
             *(s32 *)(p + 0x38) = *(s32 *)d;
             *(s32 *)(p + 0x3C) = *(s32 *)(d + 4);
             act = p;
-            D_800C4C6C[a] = PS1_A(act);
+            Scene_slot_actors[a] = PS1_A(act);
         }
         return act;
     case 0x60:
@@ -493,7 +493,7 @@ u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d) {
             *(s32 *)(p + 0x20) = (u32)(s32)*(s16 *)(d + 2) << 16;
             *(s32 *)(p + 0x24) = (u32)(s32)*(s16 *)(d + 4) << 16;
             act = p;
-            D_800C4C6C[a] = PS1_A(act);
+            Scene_slot_actors[a] = PS1_A(act);
         }
     } while (0);
     return act;
@@ -531,11 +531,11 @@ u8 *Scene_spawn_record(u8 *spawn_record) {
  * Restores the previous saved actor address for the slot in the record's
  * first byte and returns the new actor. */
 u8 *Scene_spawn_preserving_slot(u8 *spawn_record) {
-    u32 saved_actor_addr = D_800C4C6C[*spawn_record];
+    u32 saved_actor_addr = Scene_slot_actors[*spawn_record];
     u8 *actor = Scene_spawn_record(spawn_record);
 
     actor[6] &= 0xDF; /* PS1-layout */
-    D_800C4C6C[*spawn_record] = saved_actor_addr;
+    Scene_slot_actors[*spawn_record] = saved_actor_addr;
     return actor;
 }
 

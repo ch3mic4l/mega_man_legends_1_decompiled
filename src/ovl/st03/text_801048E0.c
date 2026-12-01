@@ -243,7 +243,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
 void St03_idle_flag_52A_scene_cue(StgHdlRec *scene) {}
 
 void func_8001F158(void);
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 extern u32 D_800C4C70;
 extern u32 D_80098A58;
 
@@ -280,7 +280,7 @@ void Stg_step_forest_dialog_player(StgRec *rec) {
         break;
     case 4:
         if (scene[9] == 5) {
-            player->savedRot.y = (player->savedRot.y + func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgMove, D_800C4C6C[0])->pos, player->rot.y, 0x800)) & 0xFFF;
+            player->savedRot.y = (player->savedRot.y + func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgMove, Scene_slot_actors[0])->pos, player->rot.y, 0x800)) & 0xFFF;
             player->f0D++;
         }
         break;

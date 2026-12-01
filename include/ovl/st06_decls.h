@@ -179,7 +179,7 @@ extern u8 D_800C3571;
 extern u8 D_800C4C48[];
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 extern u32 D_800C4C70;
 extern VECTOR D_80100474;
 extern u8 D_80121BD8[];

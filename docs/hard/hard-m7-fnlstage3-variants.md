@@ -399,8 +399,8 @@ The private link used the BASE C body.
 @@ -301 +300,0 @@
 -    ObjHdr *actor;
 @@ -374 +373 @@
--            actor = PS1_P(ObjHdr, D_800C4C6C[0]);
-+            ObjHdr *actor = PS1_P(ObjHdr, D_800C4C6C[0]);
+-            actor = PS1_P(ObjHdr, Scene_slot_actors[0]);
++            ObjHdr *actor = PS1_P(ObjHdr, Scene_slot_actors[0]);
 ```
 
 ## P020 `St03_step_idle`

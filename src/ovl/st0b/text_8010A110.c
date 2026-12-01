@@ -765,7 +765,7 @@ void St0b_step_phase_and_animate_a(ObjHdr *h) {
 /* FAKEMATCH(ps1-split, D7, edited body): the object address word at scene + 0x24 read through PS1_GET_BYTE_QUAD_WORD (R1, user 2026-11-19); the scene address held in s1 across two calls for that one read (D7, refused 2026-11-02/11-09). Functest st0b_func_8010B118. */
 void St0b_init_scene_variant_actor(StgRec *rec) {
     /* device: the scene address is held in s1 across two calls for one read at +0x24 (D7 one-use pointer,
-     * refused 2026-11-02/11-09); D_800C4C6C[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
+     * refused 2026-11-02/11-09); Scene_slot_actors[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
     u8 *scene = D_800C4C48;
     StgMove *o;
 
@@ -816,15 +816,15 @@ void St0b_start_anim_3_once(StgRec *rec) {
     }
 }
 
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 
-/* f0D = 0; copies pos and fix from the object whose address is D_800C4C6C[0], then adds 0x39A to
+/* f0D = 0; copies pos and fix from the object whose address is Scene_slot_actors[0], then adds 0x39A to
  * the halfword at +0x16 (pos.y) and to fix.y. */
 void St0b_place_below_first_spawned_actor(StgRec *rec) {
     StgMove *src;
 
     rec->f0D = 0;
-    src = PS1_P(StgMove, D_800C4C6C[0]);
+    src = PS1_P(StgMove, Scene_slot_actors[0]);
     ((StgMove *)rec)->pos = src->pos;
     *(u16 *)((u8 *)rec + 0x16) += 0x39A;
     ((StgMove *)rec)->fix = src->fix;
@@ -3885,12 +3885,12 @@ void St0b_dispatch_slot0_follower(ObjHdr *hdr) {
 
 extern VECTOR D_8011B778[1];
 
-/* Copies pos and fix from the record at D_800C4C6C[0]; f00 |= 6; func_8002F9C4(rec, NULL); fB4 =
+/* Copies pos and fix from the record at Scene_slot_actors[0]; f00 |= 6; func_8002F9C4(rec, NULL); fB4 =
  * 0x808080; f78 = 0; f8C, f90, f94, f98, f9C, fA0 = 0x1000, 0, 0x1000, 0, 0x1000, 0, and the
  * word at +0xA4 (fA4..fA7) and fA8 = 0; f08++; ScaleMatrix(matrix at +0x8C, D_8011B778); pos
  * copied to +0xAC. */
 void Stg_follow_slot0_init(StgRec *rec) {
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
 
     ((StgMove *)rec)->pos = src->pos;
     ((StgMove *)rec)->fix = src->fix;
@@ -3913,9 +3913,9 @@ void Stg_follow_slot0_init(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
 }
 
-/* Copies pos and fix from the record at D_800C4C6C[0], sets rot.z = 0, and copies pos to +0xAC. */
+/* Copies pos and fix from the record at Scene_slot_actors[0], sets rot.z = 0, and copies pos to +0xAC. */
 void Stg_follow_slot0_step(StgRec *rec) {
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
     ((StgMove *)rec)->pos = src->pos;
     ((StgMove *)rec)->fix = src->fix;
     ((StgMove *)rec)->rot.z = 0;
@@ -3928,11 +3928,11 @@ typedef struct {
 } StgQuad;
 PS1_LAYOUT(StgQuad, 0x10);
 
-/* Copies pos from the record at D_800C4C6C[0] and the StgQuad at +0x1C from the source's +0x1C;
+/* Copies pos from the record at Scene_slot_actors[0] and the StgQuad at +0x1C from the source's +0x1C;
  * f0C ^= 1; pos copied to +0xAC, then the halfword at +0xAC (pos.x) is changed by +8 when f0C
  * mask 0x01 is set, by -8 otherwise. */
 void Stg_follow_slot0_jitter_step(StgRec *rec) {
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
     u8 *s = (u8 *)src;
     u32 v;
 

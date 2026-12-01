@@ -1031,9 +1031,9 @@ extern StgEnt8 D_8010C010[];
 extern s32 D_8010AFBC;
 u8 *Scene_spawn_record(u8 *arg0);
 extern u32 D_80111D98[];
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 /* Sets D_8010AFBC to 0. With e = &D_8010C010[(s8)list_index], when e->f0 != 0 loops e->f0 times over the 20-byte entries
- * at e->f4: for each one reads its first byte idx, calls Scene_spawn_record on the entry, copies D_800C4C6C[idx] into
+ * at e->f4: for each one reads its first byte idx, calls Scene_spawn_record on the entry, copies Scene_slot_actors[idx] into
  * D_80111D98[idx], clears mask 0x20 in byte 6 of that record, and ORs (0x80000000 >> idx) into D_8010AFBC. */
 void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
@@ -1050,7 +1050,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
             idx = *p;
             Scene_spawn_record(p);
             i++;
-            rec = D_80111D98[idx] = D_800C4C6C[idx];
+            rec = D_80111D98[idx] = Scene_slot_actors[idx];
             PS1_P(u8, rec)[6] &= 0xDF;
             D_8010AFBC |= (1u << 31) >> idx;
         } while ((u32)i < e->f0);

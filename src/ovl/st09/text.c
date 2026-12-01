@@ -334,7 +334,7 @@ void Stg_step_camera_and_scene_scripts(void) {
     Scene_step_script_record();
 }
 
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
 typedef struct {
     u8 slot;
     u8 pad1[0x13];
@@ -344,7 +344,7 @@ extern DispEnt D_8011DD68[];
 u8 *Scene_spawn_record(u8 *arg0);
 extern s32 D_8011DD60;
 
-/* Clears D_8011DD60; if mode is 0, for the one entry D_8011DD68[0]: calls Scene_spawn_record on it, sets D_8011EA60[slot] = D_800C4C6C[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in D_8011DD60. */
+/* Clears D_8011DD60; if mode is 0, for the one entry D_8011DD68[0]: calls Scene_spawn_record on it, sets D_8011EA60[slot] = Scene_slot_actors[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in D_8011DD60. */
 void St09_load_entry_actor_slots(s8 mode) {
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 slot;
@@ -357,7 +357,7 @@ void St09_load_entry_actor_slots(s8 mode) {
             slot = D_8011DD68[i].slot;
             Scene_spawn_record((u8 *)&D_8011DD68[i]);
             i++;
-            addr = D_8011EA60[slot] = D_800C4C6C[slot];
+            addr = D_8011EA60[slot] = Scene_slot_actors[slot];
             PS1_P(StgRec, addr)->f06 &= 0xDF;
             D_8011DD60 |= (1U << 31) >> slot;
         } while (i <= 0);

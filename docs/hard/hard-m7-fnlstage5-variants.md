@@ -4290,10 +4290,10 @@ Read player position after copying the three owner coordinates, reducing overlap
 --- src/ovl/st1a/text_80127AE4.c
 +++ src/ovl/st1a/text_80127AE4.c
 @@ -1271 +1271 @@
--    player = PS1_P(StgRec, D_800C4C6C[0]);
+-    player = PS1_P(StgRec, Scene_slot_actors[0]);
 +
 @@ -1274,0 +1275 @@
-+    player = PS1_P(StgRec, D_800C4C6C[0]);
++    player = PS1_P(StgRec, Scene_slot_actors[0]);
 ```
 
 ### P171-two-scene-reads

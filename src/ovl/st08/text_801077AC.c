@@ -629,7 +629,7 @@ void Stg_init_animated_object(StgRec *object) {
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 extern u32 D_800C4C70;
 
 /* Cycles the painter's idle animations and handles talk. Gives her follow-up line while the
@@ -648,7 +648,7 @@ void Stg_step_painter_talk(StgRec *painter) {
         }
         if (Sce_flag_test(0x549U) != 0) {
             Scene_start_transition(0x57);
-            D_800C4C6C[0] = PS1_A(painter);
+            Scene_slot_actors[0] = PS1_A(painter);
             D_800C4C70 = PS1_A(St08_find_actor_kind_50());
             painter->f09 = 2;
             return;

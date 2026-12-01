@@ -1182,7 +1182,7 @@ void St00_step_spin_matrix_about_y(StgRec *rec) {
     RotMatrixY(rec->f46, (MATRIX *)&w[6]);
 }
 
-extern u32 D_800C4C6C[32]; /* 32 address words, 0x800C4C6C..0x800C4CEB; only slot 0 read here */
+extern u32 Scene_slot_actors[32]; /* 32 address words, 0x800C4C6C..0x800C4CEB; only slot 0 read here */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 
 /* Rebuilds the attachment matrix from actor slot 0, with a fixed
@@ -1201,7 +1201,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
     if (rec->f0C != 0) {
         func_80031988((u8 *)rec);
     }
-    actor = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
+    actor = PS1_P(u8, Scene_slot_actors[0]); /* PS1-layout: the actor at slot 0 */
     angles.vx = 0x400;
     angles.vy = 0;
     angles.vz = 0;
@@ -1236,7 +1236,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 
-/* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor D_800C4C6C[0]
+/* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor Scene_slot_actors[0]
  * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
  * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
 void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
@@ -1250,7 +1250,7 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
     MATRIX rotation;
     MATRIX product; /* the sibling St00_step_slot0_offset_attachment's slot */
 
-    actor = PS1_P(u8, D_800C4C6C[0]);
+    actor = PS1_P(u8, Scene_slot_actors[0]);
     angle.vx = 0x400;
     angle.vy = 0;
     angle.vz = 0;
@@ -1287,7 +1287,7 @@ STATIC_ASSERT(STG_OFF(St00PointActorRec, colour) == 0x40, st00_point_colour);
 /* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix word-store macros (2026-11-19); same-file sibling St00_step_slot0_offset_attachment frame slots retained. Per-kind member casts use form 2 (2026-11-18). */
 void St00_place_at_actor_point(StgRec *rec) {
     MATRIX *matrix = &((St00PointActorRec *)rec)->matrix; /* PS1-layout: the record's MATRIX at 0x18..0x37 (St00_set_matrix_at_slot0_actor_midpoint builds it with MulMatrix0) */
-    StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
+    StgRec *actor = PS1_P(StgRec, Scene_slot_actors[0]);
     /* sc, res, rot and mul are unused: frame slots of the same-file sibling St00_step_slot0_offset_attachment, whose asm frame holds its sc, res, rot and mul at
      * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
     VECTOR scale;
@@ -1376,7 +1376,7 @@ void St00_reset_identity_matrix(StgRec *rec) {
     w[13] = 0;
 }
 
-/* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f38.y = the halfword at +0x1BA of the record whose address is D_800C4C6C[0]; state++. */
+/* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f38.y = the halfword at +0x1BA of the record whose address is Scene_slot_actors[0]; state++. */
 void St00_init_identity_matrix_at_actor_height(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w = (s32 *)rec;
@@ -1388,16 +1388,16 @@ void St00_init_identity_matrix_at_actor_height(StgRec *rec) {
     w[11] = 0;
     w[12] = 0;
     w[13] = 0;
-    rec->f38.y = *(u16 *)(PS1_P(u8, D_800C4C6C[0]) + 0x1BA); /* PS1-layout: a halfword of the actor at slot 0 */
+    rec->f38.y = *(u16 *)(PS1_P(u8, Scene_slot_actors[0]) + 0x1BA); /* PS1-layout: a halfword of the actor at slot 0 */
     rec->state++;
 }
 
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
 
-/* With a = the record at D_800C4C6C[0], k = its signed byte f0E, h = its halfword at 0x1BA and d = the byte at address D_8011C9FC[k] + (the byte a->f98 points to):
+/* With a = the record at Scene_slot_actors[0], k = its signed byte f0E, h = its halfword at 0x1BA and d = the byte at address D_8011C9FC[k] + (the byte a->f98 points to):
  * if f38.y is not below h - d, f38.y = h - d and, when rand() % 6 == 0, it calls St00_spawn_effect_random_x(rec). */
 void St00_clamp_point_to_actor_height(StgRec *rec) {
-    StgRec *a = PS1_P(StgRec, D_800C4C6C[0]);
+    StgRec *a = PS1_P(StgRec, Scene_slot_actors[0]);
     s8 k = a->f0E; /* formlint: local `k`: s8 -> s32 would give 1 differing line */
     u32 l = a->f98;
     s16 h = *(s16 *)((u8 *)a + 0x1BA); /* PS1-layout: a halfword of the actor */ /* formlint: local `h`: s16 -> s32 would give 12 differing lines, 168 -> 164 B */

@@ -468,7 +468,7 @@ void Stg_init_or_step_object_f(ObjHdr *h);
 void St00_init_spin_angle(StgRec *rec);
 void St00_step_spin_angle(StgRec *rec);
 void St00_step_spin_matrix_about_y(StgRec *rec);
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 void St00_step_slot0_offset_attachment(StgRec *rec);
 void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec);

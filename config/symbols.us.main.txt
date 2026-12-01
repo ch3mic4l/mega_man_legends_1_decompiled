@@ -1421,3 +1421,6 @@ Hit_target_queue_tail = 0x80098898;
 Game_play_frames = 0x800C1B1C;
 Camera_init_scene_motion = 0x8001E6C0; // type:func
 Card_screen_step = 0x800665FC; // type:func
+Scene_slot_actors = 0x800C4C6C;
+Load_screen_ring_sincos = 0x80099AD8;
+Load_screen_ring_quads = 0x800991D8;

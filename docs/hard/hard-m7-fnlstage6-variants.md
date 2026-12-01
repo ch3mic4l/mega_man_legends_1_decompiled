@@ -6235,10 +6235,10 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -            }
 -            Stg_spawn_list_by_index(6);
 @@ change 6 near line 374 @@
--            actor = PS1_P(ObjHdr, D_800C4C6C[0]);
+-            actor = PS1_P(ObjHdr, Scene_slot_actors[0]);
 -            if (actor->flag != 0) {
 -                func_80031824((u8 *)actor);
-+            val = D_800C4C6C[0];
++            val = Scene_slot_actors[0];
 +            actor = PS1_P(ObjHdr, val);
 +            if (PS1_P(ObjHdr, val)->flag != 0) {
 +                func_80031824(PS1_P(u8, val));
@@ -6246,14 +6246,14 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -    u32 val;
 @@ change 8 near line 366 @@
 -    case 4:
--        val = D_800C4C6C[0];
+-        val = Scene_slot_actors[0];
 +    case 4: {
-+        u32 val = D_800C4C6C[0];
++        u32 val = Scene_slot_actors[0];
 @@ change 9 near line 372 @@
 +    }
 @@ change 10 near line 374 @@
--            actor = PS1_P(ObjHdr, D_800C4C6C[0]);
-+            val = D_800C4C6C[0];
+-            actor = PS1_P(ObjHdr, Scene_slot_actors[0]);
++            val = Scene_slot_actors[0];
 +            actor = PS1_P(ObjHdr, val);
 @@ change 11 near line 383 @@
 -    case 0xFF:

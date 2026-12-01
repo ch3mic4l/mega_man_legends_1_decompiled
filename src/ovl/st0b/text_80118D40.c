@@ -272,7 +272,7 @@ extern u32 D_8011B3EC[];
 void St0b_step_phase_and_animate_a(ObjHdr *h);
 void Stg_start_animation_2(StgRec *arg0);
 void St0b_start_anim_3_once(StgRec *arg0);
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 void St0b_place_below_first_spawned_actor(StgRec *arg0);
 extern u32 D_8011B3FC[];
 void St0b_step_phase_and_animate_b(ObjHdr *h);

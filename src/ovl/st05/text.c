@@ -3233,10 +3233,10 @@ void Stg_step_camera_and_scene_scripts(TitleCtl *ctl) {
 
 extern StgEnt8 D_80130668[];
 extern u32 D_8012F454;
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 /* Loads the entry list_index (low byte, as s8) of the table D_80130668: entry f0 is a count and entry f4 the address of that many 20-byte
    records. Clears D_8012F454, then for each record: idx = its first byte, Scene_spawn_record on the record, D_80138038[idx] =
-   D_800C4C6C[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
+   Scene_slot_actors[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
 void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
     StgEnt8 *e = &D_80130668[(s8)list_index];
@@ -3252,7 +3252,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
             idx = *p;
             Scene_spawn_record(p);
             i++;
-            rec = D_80138038[idx] = D_800C4C6C[idx];
+            rec = D_80138038[idx] = Scene_slot_actors[idx];
             PS1_P(u8, rec)[6] &= 0xDF;
             D_8012F454 |= (1u << 31) >> idx;
         } while ((u32)i < e->f0);

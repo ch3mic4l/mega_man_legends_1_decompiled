@@ -507,11 +507,11 @@ void St06_step_bouncing_actor_rise(StgRec *r) {
     func_80032488(r);
 }
 
-/* Takes the record at D_800C4C6C[0]: copies its pos, fix.x and fix.z, sets fix.y = its fix.y + 0x02600000, calls
+/* Takes the record at Scene_slot_actors[0]: copies its pos, fix.x and fix.z, sets fix.y = its fix.y + 0x02600000, calls
  * func_80030150(&fix, &pos), then func_80032488(r). */
 void St06_step_follow_lead_actor(StgRec *r) {
     StgMove *m = (StgMove *)r;
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
 
     m->pos = src->pos;
     m->fix.x = src->fix.x;
@@ -521,13 +521,13 @@ void St06_step_follow_lead_actor(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
-/* Sets a stage object to the position words f1C and f24 of the record D_800C4C6C[0] points at, toggles its flag f0F (bit 0)
+/* Sets a stage object to the position words f1C and f24 of the record Scene_slot_actors[0] points at, toggles its flag f0F (bit 0)
  * and moves f1C by -0x80000 when the bit is now set, +0x80000 when clear (so the object alternates on either side of that
  * position, 8 units in the 16.16 position word), then calls func_80030150 with the words at +0x1C and the halfwords at +0x14
  * and finishes with func_80032488(obj). Argument: obj, the stage object record. No return value. What the record at
- * D_800C4C6C[0] is and what the two callees do is not read here, so the name stays func_. */
+ * Scene_slot_actors[0] is and what the two callees do is not read here, so the name stays func_. */
 void St06_step_jitter_at_lead_actor(StgRec *obj) {
-    StgRec *src = PS1_P(StgRec, D_800C4C6C[0]);
+    StgRec *src = PS1_P(StgRec, Scene_slot_actors[0]);
 
     obj->f1C = src->f1C;
     obj->f24 = src->f24;

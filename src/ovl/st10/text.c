@@ -433,7 +433,7 @@ void St10_idle_yass_scene_cue(StgHdlRec *unused) {}
 void func_8001F158(void);
 void func_800318D8(u8 *);
 extern s16 Fade_timer;
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
 
 /* First-visit Yass player cue. Restores the scripted position and heading, then opens
  * message entries 6, 7 and 8 in order and waits for the close flag after each.
@@ -444,7 +444,7 @@ void Stg_step_yass_player_cue_sequence(StgRec *record) {
     StgRec *scene_actor;
     StgFx *effect;
 
-    scene_actor = PS1_P(StgRec, D_800C4C6C[0]);
+    scene_actor = PS1_P(StgRec, Scene_slot_actors[0]);
     switch ((s8)player->f0D) { /* lb: the state byte is loaded signed */
     case 0:
         player->savedPos.x = -0x220C;

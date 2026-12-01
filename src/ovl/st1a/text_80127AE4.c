@@ -1252,7 +1252,7 @@ void MainGate_count_down_owner_orbit_sprite(StgRec *record) {
 #ifdef NON_MATCHING
 PS1_LAYOUT(StgFx, 0x48);
 extern u8 D_80138D6C[], D_80138D6D[];
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 extern u32 D_80138DC8[], D_80138DD8[];
 extern s16 D_80138DE8[], D_80138DEA[], D_80138DEC[];
 /* Places an orbit sprite relative to its owner and the active player.
@@ -1268,7 +1268,7 @@ void Stg_place_owner_orbit_sprite(u8 *record) {
     u32 shade;
     u16 scene;
 
-    player = PS1_P(StgRec, D_800C4C6C[0]);
+    player = PS1_P(StgRec, Scene_slot_actors[0]);
     sprite->f1C = owner->f38.x;
     sprite->f1E = owner->f38.y;
     sprite->f20 = owner->f38.z;

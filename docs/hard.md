@@ -572,7 +572,7 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 ### Stage-load FUNCTIONAL function: `func_80018BB8` (`game_80017618.c`, m7-load)
 `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else` (1624 bytes, a three-sub-state ring of 32 quads). about 115-120 differing lines at best after a
 20-minute attempt (size 1612-1632 vs 1624; the committed form, with field stores for the quad set-up, is 179 lines, 1692 bytes). What was learned: the cos/sin table is one `SinCos {s16 cos, sin}` array (a separate array per half gives the
-wrong `lui/addu` addressing; the relocation then names `D_80099AD8` where the target names `D_80099ADA`, which `tools/diff.py` counts as a
+wrong `lui/addu` addressing; the relocation then names `Load_screen_ring_sincos` where the target names `D_80099ADA`, which `tools/diff.py` counts as a
 difference); the inner radius of sub-states 1 and 2 must share one variable with the buffer counter of sub-state 0 (`k`), or cc1 picks other registers; the target
 shares the tail `D_80098A6C = n; D_80098A6B++` between sub-states 0 and 1 (a `goto` into the block did not reproduce it). What is left is register
 allocation of the quad pointer and the OT pointer and the tail.

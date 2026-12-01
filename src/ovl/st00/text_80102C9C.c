@@ -1059,11 +1059,11 @@ void St00_round_pos_from_fix_a(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
-extern u32 St00_carry_contact_state_handlers[], D_800C4C6C[]; /* D_800C4C6C: main's table of actor addresses */
+extern u32 St00_carry_contact_state_handlers[], Scene_slot_actors[]; /* Scene_slot_actors: main's table of actor addresses */
 void Contact_carry_actor_pose(u8 *, u8 *);
 /* Per-frame wrapper of an st00 actor record (installed through the object table; the caller is not visible in C): copies the fixed-point position
  * and the rotation of the record to their previous-frame copies (fix2, rot2), runs the state handler St00_carry_contact_state_handlers[state], then calls Contact_carry_actor_pose with the
- * first entry of main's actor address table D_800C4C6C and the record. Argument: the actor record. No return value. */
+ * first entry of main's actor address table Scene_slot_actors and the record. Argument: the actor record. No return value. */
 void St00_step_states_and_carry_contact(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
 
@@ -1074,7 +1074,7 @@ void St00_step_states_and_carry_contact(StgRec *obj) {
     ((u32 *)&m->rot2)[0] = ((u32 *)&m->rot)[0]; /* PS1-layout: the 8-byte block as two aligned words (a StgPos copy would be lwl/lwr) */
     ((u32 *)&m->rot2)[1] = ((u32 *)&m->rot)[1];
     PS1_FN(StgFn, St00_carry_contact_state_handlers[obj->state])(obj);
-    Contact_carry_actor_pose(PS1_P(u8, D_800C4C6C[0]), (u8 *)obj);
+    Contact_carry_actor_pose(PS1_P(u8, Scene_slot_actors[0]), (u8 *)obj);
 }
 
 extern u32 St00_actor_animation_mode_handlers[];

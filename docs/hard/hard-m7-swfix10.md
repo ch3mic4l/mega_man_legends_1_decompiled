@@ -15,7 +15,7 @@ What made the matches:
   (see below).
 - **`func_8001FC50` keeps the expanded test** `if (c != 0 && c >= 0) { if (c < 4) ... }` (the original's branch shape, measured): the outer test as `c > 0` gives 3 differing lines (80 B against 84),
   the range flattened to `c > 0 && c < 4` gives 7 differing lines (76 B against 84). The comment at the function says so.
-- **`func_8001DFEC`**: the record base is kept in a pointer variable (`recs`), the slot byte read through `(recs + idx * 0x14)[0]` and the call made with `recs + idx * 0x14` again, and the table word (`D_800C4C6C[slot]`) read
+- **`func_8001DFEC`**: the record base is kept in a pointer variable (`recs`), the slot byte read through `(recs + idx * 0x14)[0]` and the call made with `recs + idx * 0x14` again, and the table word (`Scene_slot_actors[slot]`) read
   *before* the `|=` on `Scene_spawned_actor_mask`. Every form with one `rec` pointer ends with a `move a0, v0` too few (size 120 against 124 B). Found by the permuter (score 0 after about 6 minutes at `-j 6`).
 - **`func_8006849C`** is `func_8006890C`'s sibling; the record tests the word at +0xC, not the one at +0x10 (a field `word0C` in `StateRec`).
 - **`Scene_start_takeoff_script`**: `D_800BC7F0` has to be declared as an incomplete array: as a scalar the store goes through `$gp` (the file is `-G32`).
@@ -24,7 +24,7 @@ What made the matches:
 
 The ones that stay `INCLUDE_ASM`:
 
-- **`func_8001EB98`** (`game_8001DDE4.c`, 116 B: spawns a record like `func_8001EAE8`, clears bit 0x20 of the actor's byte +6, puts the table word `D_800C4C6C[rec[0]]` back): best **3 differing lines, score 20**: the second read of
+- **`func_8001EB98`** (`game_8001DDE4.c`, 116 B: spawns a record like `func_8001EAE8`, clears bit 0x20 of the actor's byte +6, puts the table word `Scene_slot_actors[rec[0]]` back): best **3 differing lines, score 20**: the second read of
   `rec[0]` goes to `v0` (the actor pointer is dead by then), the original uses `v1`. `act[6] &= 0xDF`, `act[6] = act[6] & 0xDF`, a loaded byte in a temporary, `func_8001EAE8(rec)[6]` without a variable, `*rec` for the index,
   a `s32 *` view of the table and a pointer to the slot all give the same code. Two permuter runs (6 min at `-j 8`, 10 min at `-j 4`, about 40,000 iterations): nothing below 20.
 - **`func_8006888C`** (`game_envelope.c`, 48 B): `if (rec->word10 == 0xA) func_80101D94();`, a call of the **st18 overlay function** at its fixed address from main. Main's C has no way to call an overlay function by address (Done in m7-farmhits10: MATCHING behind `PC_HOOK(st18_pool_slot_make)`.)

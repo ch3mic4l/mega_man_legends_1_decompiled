@@ -7342,8 +7342,8 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 +        eye[1] = (s32)((u32)D_800BC744[0] + D_800BC7D4) >> 16;
          eye_z_fixed = D_800BC748 + D_800BC7D8;
      } else {
--        u8 *t = PS1_P(u8, D_800C4C6C[D_800BC739]);
-+        EyeActor *t = PS1_P(EyeActor, D_800C4C6C[D_800BC739]);
+-        u8 *t = PS1_P(u8, Scene_slot_actors[D_800BC739]);
++        EyeActor *t = PS1_P(EyeActor, Scene_slot_actors[D_800BC739]);
 
 -        D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
 -        D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;
@@ -7430,8 +7430,8 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 @@ -17,22 +30,22 @@
          eye_z_fixed = D_800BC748 + D_800BC7D8;
      } else {
--        u8 *t = PS1_P(u8, D_800C4C6C[D_800BC739]);
-+        EyeActor *t = PS1_P(EyeActor, D_800C4C6C[D_800BC739]);
+-        u8 *t = PS1_P(u8, Scene_slot_actors[D_800BC739]);
++        EyeActor *t = PS1_P(EyeActor, Scene_slot_actors[D_800BC739]);
 
 -        D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
 -        D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;
@@ -9657,8 +9657,8 @@ Linked comparison: 137/2735, 1624/1624. Normal ELF: 175/406 words, 1624/1624 B, 
          }
          for (k = 0; k < 2; k++) {
 -            for (i = 0; i < 32; i++) {
--                q = &D_800991D8[k][i];
-+            for (i = 0, q = D_800991D8[k]; i < 32; ++i, ++q) {
+-                q = &Load_screen_ring_quads[k][i];
++            for (i = 0, q = Load_screen_ring_quads[k]; i < 32; ++i, ++q) {
 
                  /* no link, 8 words; command 0x3A, inner colours 0, outer white */
 -                ((u32 *)q)[0] = 0x08000000;
@@ -9688,8 +9688,8 @@ Linked comparison: 199/3893, 1648/1624. Normal ELF: 6/412 words, 1648/1624 B, di
          }
          for (k = 0; k < 2; k++) {
 -            for (i = 0; i < 32; i++) {
--                q = &D_800991D8[k][i];
-+            for (q = D_800991D8[k]; q != D_800991D8[k] + 32; ++q) {
+-                q = &Load_screen_ring_quads[k][i];
++            for (q = Load_screen_ring_quads[k]; q != Load_screen_ring_quads[k] + 32; ++q) {
 
                  /* no link, 8 words; command 0x3A, inner colours 0, outer white */
 -                ((u32 *)q)[0] = 0x08000000;
