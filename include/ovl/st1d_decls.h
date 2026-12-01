@@ -206,7 +206,7 @@ extern u32 Subcity_gunner_handlers[];
 extern u32 Subcity_gunner_mode_handlers[];
 extern u8 St1d_gunner_burst_point_indices[];
 extern u8 Subcity_gunner_burst_effect_parameters[];
-extern u16 Subcity_burst_heading_offsets[];
+extern u16 St1d_burst_heading_offsets[];
 extern u32 Subcity_object_with_children_handlers[];
 extern u8 D_80114E38[];
 extern u32 Subcity_alt_variant_handlers[];

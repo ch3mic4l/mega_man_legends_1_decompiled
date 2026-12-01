@@ -392,7 +392,7 @@ extern u32 St1a_gunner_states[];
 extern u32 St1a_gunner_phases[];
 extern u8 St1a_gunner_burst_point_indices[16]; /* 8 pairs (u8, u8): D_80131F45 is the second byte of each pair */
 extern u8 D_80131F45[15];
-extern u16 D_80131F54[];
+extern u16 St1a_burst_heading_offsets[];
 extern u32 St1a_two_cursor_scene_actor_states[];
 extern u32 D_801320F0[];
 extern u32 D_80132100[];

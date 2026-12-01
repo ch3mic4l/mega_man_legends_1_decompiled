@@ -527,3 +527,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Subcity_actor_with_children_handlers` -> `St1d_actor_with_children_handlers` (role `actor_with_children_handlers`; identifier-only).
 - `Subcity_actor_with_children_modes` -> `St1d_actor_with_children_modes` (role `actor_with_children_modes`; identifier-only).
 - `Subcity_gunner_burst_point_indices` -> `St1d_gunner_burst_point_indices` (role `gunner_burst_point_indices`; identifier-only).
+- `Subcity_burst_heading_offsets` -> `St1d_burst_heading_offsets` (role `burst_heading_offsets`; identifier-only).

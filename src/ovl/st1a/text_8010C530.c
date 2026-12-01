@@ -2726,8 +2726,8 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
             value = rcos(obj->f56 + 0x800);
             sinv = rsin(obj->f56 + 0x800);
         } else {
-            value = rcos(obj->f56 + D_80131F54[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
-            sinv = rsin(obj->f56 + D_80131F54[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
+            value = rcos(obj->f56 + St1a_burst_heading_offsets[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
+            sinv = rsin(obj->f56 + St1a_burst_heading_offsets[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
         }
         if (o->fF == 0x10) {
             o->pos.x = obj->f180[0].vx;
