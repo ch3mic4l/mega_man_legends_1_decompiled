@@ -678,8 +678,8 @@ report (the review's brief names the commit range).
    (Servbot claudefresh1, m7-claudefresh1; user 2026-11-27 ~19:05) with `config/servbot.yaml`'s `claude.start`: the command
    `tools/team_profile.py --start-args NAME`, the active profile's line that team.sh uses; a failed relaunch skips the pane and leaves the task
    queued (event `relaunch-failed`). This replaces the stopgap `.team/orch/claude-refresh.sh` once that Servbot is installed.
-3. The worker works. For a long run it starts the job (its final tests as `job launch --kind command --type farmtest ...`, a farm job, or a
-   local process), records it with `servbot job add ... --task ID`, and **parks** its task: `servbot park ID --job J`. The pane is free again.
+3. The worker works. For a long run it starts and records the job with `servbot job launch --kind local ... --task ID`
+   (farm retired 12-01; nice, at most -j16), and **parks** its task: `servbot park ID --job J`. The pane is free again.
 4. `servbot watch` (zero-token: ssh `farm ls --json`, the runner's exit file via `tools/servbot_ci_remote_check.sh`, a local pid) marks the job done or
    failed when it finishes; the parked task becomes `ready` with a raised priority, and the dispatcher resumes **the same task** on the lane that ran
    it with a follow-up prompt (no new task). A lost connection is not a result: the job stays open and one `watch-error` line goes to the events log.
@@ -710,16 +710,16 @@ A fix round is never folded into the next large task, and `tools/orch_wake.py` n
 - Another project adds its own queue with `servbot queue add NAME --config FILE`; panes belong to one queue each.
 
 **Parking on the final tests (user 2026-10-24: lanes work on their next task while their tests run; every task goes through the queue).**
-A coder never waits on `make pc-test-farm` / `make pc-san-test-farm` in its pane. When every commit of the task is in and the per-function lints
+A coder never waits on local `make pc-test` / `make pc-san-test` (farm retired 12-01; nice, at most -j16) in its pane. When every commit of the task is in and the per-function lints
 and `make check` / `make pc-check` / `make hygiene` have their results:
 1. Write the report with everything except the final-test lines and the `STATUS:` line (a resumed task starts in a fresh session and reads it), and
    a line `Tested: <full sha of HEAD>`.
-2. `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --task ID` (prints `jN`; `tools/servbot_farmtest.sh` builds
-   that commit in a clean tree of its own, at most two such builds on this machine at once, and sends the function tests to the farm), then
+2. `servbot job launch --kind local --task ID --cwd "$PWD" -- nice make pc-check pc-test -j16` (prints `jN`; runs the brief
+   checks locally; use `make pc-san-test` only when the brief requires it), then
    `servbot park ID --job jN`, reply one line in the pane and stop. The dispatcher gives the pane its next queued task.
 3. The next task may run in the same worktree meanwhile: never reset, amend or rebase the tested commits.
 4. When the job ends, the watcher puts the task back as `ready` (ahead of new tasks) and it resumes in this lane with the result line (PASS, or the
-   failing step and the log folder). PASS: add the final-test lines (from the logs' `pc-test-farm.log` / `pc-san-test-farm.log` summary lines)
+   failing step and the log folder). PASS: add the final-test lines (from the job's retained `out.log` summary lines)
    and `STATUS: DONE`, then `servbot done ID --report PATH`. FAIL: read the logs, fix in new commits on top of whatever the lane has committed since
    (list the fix commits in the report), then launch and park again.
 The orchestrator queues each lane's next task before the current one ends, so a parked lane always has work, and adds review tasks to the
@@ -797,8 +797,8 @@ code still gets a Codex review.
 ## Remote check runner (`tools/ci_remote.sh`)
 
 **Not used directly since 2026-10-24 (user):** chris-compiler is now the farm node `chris-box` (22 threads, 58 GB; farm guide section 14), and
-every heavy run goes through the farm: final tests are `make pc-test-farm` and `make pc-san-test-farm`; builds and `make check` stay in the
-lane's own tree. The text below describes the script, kept for when the user asks for it again.
+the farm is retired 12-01: final tests are local `make pc-test` and `make pc-san-test` (nice, at most -j16),
+parked as `servbot job launch --kind local`; builds and `make check` stay in the lane's own tree. The text below describes the script, kept for when the user asks for it again.
 
 The user's 24-thread box on the LAN (`chris-compiler`, `config/runners.yaml`) runs the reproducibility check so that a review or a
 merge does not use the local CPU. **Reviewers and the orchestrator may use it in place of `tools/ci_local.sh`**:
