@@ -276,7 +276,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-fnlcensus1 r1: `tools/formlint.py`, `tools/orch/README.md`, `docs/hard/hard-m7-fnlcensus1.md`; read-only FUNCTIONAL ruling census | released |
 | lane6 | m7-prelint1 r1 (mml-m7-prelint1-r1): `docs/claims.md` (own row), `tools/reportlint.py` (later_task_moves, [T1]/[T2]/[U1] help), `tests/test_reportlint.py`, `docs/commands.md` (reportlint row) | released: later-task excuse by other reports' ranges, draft claim commits and briefed claims; farm test: lane tip (orchestrator) |
 | lane6 | m7-cdcharge2fix1 r1 (mml-m7-cdcharge2fix1-r1): `docs/claims.md` (own row), `docs/pc-p9.md` (the m7-cdcharge2 section only: provenance note) | released: cdcharge2 review fixes (figure provenance note, per-commit checks at 200b2d561b and 6ef0acea89); no code change; farm test: lane tip (orchestrator) |
-| lane6 | m7-prelint1fix1 r1 (mml-m7-prelint1fix1-r1): `docs/claims.md` (own row), `tools/reportlint.py` (later_task_moves only), `tests/test_reportlint.py` | LIVE: own-claimed-path veto inside later-task scopes |
+| lane6 | m7-prelint1fix1 r1 (mml-m7-prelint1fix1-r1): `docs/claims.md` (own row), `tools/reportlint.py` (later_task_moves only), `tests/test_reportlint.py` | released: own-claimed-path veto inside later report ranges and draft claim scopes, two real-repo regressions with controls; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
