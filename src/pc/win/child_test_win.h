@@ -9,7 +9,8 @@
 int pc_test_child_run(const char *args, unsigned limit_ms, uint32_t *code,
                       char *output, size_t output_size, int *timed_out);
 void pc_test_child_init(void);
-/* Binary, delete-on-close capture in MML_TMPDIR, else PC_REPO_ROOT/build (directory must exist). */
+/* Binary, delete-on-close capture in MML_TMPDIR (directory must exist). If unset, the cwd must
+ * be the repository root with an existing build/ directory. */
 FILE *pc_test_capture(void);
 /* One process-lifetime watchdog, used only by padtest. */
 int pc_test_watchdog(void (*callback)(int), unsigned ms);

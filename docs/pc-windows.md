@@ -178,6 +178,16 @@ device and alternate-stream output paths are refused. This is a fail-closed outp
 CRT mode bits and the remaining fork/locking/card limitations in the dependency table are unchanged.
 
 
+Fix-round native verification (m7-winpaths1fix1 r1, 2026-12-01), configured with
+`tools/pc/win/configure_win.py --repo-root C:/MML1/mml-winpaths1fix1` and run in that task's separate folder:
+`cd /d C:\MML1\mml-winpaths1fix1 && set MML_TMPDIR=C:\MML1\mml-winpaths1fix1\build&& bin\pc_videotest.exe`.
+The normal failures-only reporter completed all 236 checks: assertions `566`, `359` (both loop orders), and `412` had no failure.
+The remaining 14 failures are link/symlink creation and their dependent assertions (408–410, 420, 594, 598, 600 twice, 607, 610,
+619, 620 twice, 621); dependency 27 carries only those cases. The earlier frame-publication carry was a winpaths1 identity regression,
+now fixed, rather than a test-portability limitation. Selftest passed 1111 checks, threadtest 623, sndtest 2936, gpusoft 5133,
+and padtest 211611. Selftest and threadtest also passed from `bin/` with `MML_TMPDIR` set to the task's build directory.
+
+
 ## Native test coverage (m7-wintests1 r1)
 
 Configure the compile-time test root for the target PC, preserving the drive prefix:
@@ -202,9 +212,9 @@ cases run. `pc_threadtest` has no skips. The following failures remain measured 
   creation and link metadata (`exetest.c:661-693,761-767`), host-mode denial (`734-742`) and an output-open investigation (`718`).
   The POSIX shim deliberately refuses link creation and does not implement POSIX directory permissions. Repeated runs may also
   encounter a directory left by the permission control; the retained report lists the exact run's failure count.
-- Dependency 27: `pc_videotest` frame-target write/publication checks (`566,359,412`), hard-link preservation/refusal
-  (`408-410,607-621`), and symbolic-link controls (`420,594-600`) fail. Native filesystem controls must replace the unsupported
-  POSIX test setup; the frame-write failures still require investigation. Dummy SDL rendering and input checks execute in that run.
+- Dependency 27: `pc_videotest` hard-link preservation/refusal (`408-410,607-621`) and symbolic-link controls (`420,594-600`)
+  still fail because POSIX link creation is unsupported. Frame-target publication checks (`566,359,412`) pass after winpaths1fix1;
+  the measured correction is recorded above. Dummy SDL rendering and input checks execute in that run.
 
 `pc_functest` is an authorized Linux-only exclusion; `pc_santest` is the deliberate-fault Linux sanitizer control. The three diagnostic
 executables build but need explicit input-driven invocations; they are not automated test programs. `pc_cardtest` remains with wincard1.

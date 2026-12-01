@@ -18,8 +18,7 @@ FILE *pc_test_capture(void) {
 
     n = GetEnvironmentVariableW(L"MML_TMPDIR", root, 32768);
     if (n >= 32768) return NULL;
-    if (!n && !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
-                                    PC_REPO_ROOT "/build", -1, root, 32768)) return NULL;
+    if (!n) wcscpy(root, L"build");
     if (swprintf(path, 32768, L"%ls/child-capture-%lu-%u.tmp", root, GetCurrentProcessId(), serial++) < 0) return NULL;
     handle = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                          NULL, CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
