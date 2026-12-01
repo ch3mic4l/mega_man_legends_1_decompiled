@@ -29,3 +29,21 @@ The baseline column is the full NON_MATCHING unit. The next two columns show the
 | F056 | Math_steer_direction · main | 99 | 79 | 73 | 780 / 696 | 3 | FUNCTIONAL. Private baseline 96. The row cursor and a signed branch selecting the second vector on ties give 73. Walking the remaining matrix columns gives 90 privately, splitting the wrapping dot additions gives 108. Whole-vector pointers and a shared call tail also miss. The aggregate accesses still materialize interior addresses where the original uses gp-relative fields. No aggregate-preserving address form tested reproduces them. |
 
 Minutes are approximate active work in this round, apportioned once across the three spark copies. The remote searches ran concurrently with the manual probes and verification.
+
+## Fix round 2
+
+F194, F208 and F232 share the same by-value endpoint interface. Each construction below was compiled independently in st0e, st14 and st1a. Each private link used the normal overlay linker script, the candidate object with only the spark update switched to C, and all other normal objects. All three overlays gave the same measurements.
+
+| Endpoint construction | Differing lines | Bytes against 864 | Linked score |
+| --- | ---: | ---: | ---: |
+| Packed xy seed | 53 | 856 | 4100 |
+| Vector-copy seed | 65 | 860 | 3815 |
+| Copy each of the four halfwords separately into the argument | 69 | 884 | 3650 |
+| Initialize both arguments from the vector fields | 80 | 916 | 4403 |
+| Assign xy, z and pad individually from vector fields | 68 | 884 | 3254 |
+| Copy each half of xy separately, then assign z and pad | 69 | 876 | 3460 |
+| Zero-initialize the two vectors before projection and copy each whole endpoint | 86 | 924 | 5399 |
+| Initialize arguments from six scalar halfword coordinates | 109 | 868 | 7412 |
+| Assign argument members from six scalar halfword coordinates | 109 | 868 | 7412 |
+
+The original loads eight unsigned halfwords from the stack between storing brightness and calling Stg_fx_spark_line. Every candidate loaded four words in that interval. Even four explicit two-byte copies per endpoint changed only how the compiler populated the argument slots. It still reloaded each completed StgSparkPt by words. Both pads were defined in every trial.
