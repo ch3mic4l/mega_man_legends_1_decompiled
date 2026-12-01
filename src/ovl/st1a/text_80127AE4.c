@@ -1034,9 +1034,10 @@ void St1a_defer_record_48_free_96F4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+#ifdef NON_MATCHING
 /* Draws nine adjacent textured panels, 50 units apart, at the record's current y coordinate.
  * The four texture corners come from the named rectangle (0x40..0x5F, 0..0x1F). */
-/* FAKEMATCH(ps1-split, parked-const, edited body): each panel's point is copied into the primitive as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the four texture corners are constants parked in locals ahead of the loop (declared `const`, cc1 folds them: 35 lines; 2026-11-18 ruling). Functest: st1a_St1a_draw_packet_row. */
+/* FUNCTIONAL (m7-fablepass5fix1): the unsigned casts on the bottom corner came after the first promotion, so the body goes back behind the wrapper before it is promoted again (review P2 #2). */
 void St1a_draw_packet_row(void *record) {
     StgFx *rec = record;
     u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter. */
@@ -1067,6 +1068,9 @@ void St1a_draw_packet_row(void *record) {
         packet[8] = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", St1a_draw_packet_row);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table St1a_owner_sprite_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_owner_sprite(StgFx *hdr) {
