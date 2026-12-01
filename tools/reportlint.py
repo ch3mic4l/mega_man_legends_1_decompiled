@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Report lint: what reviews kept finding by reading in a coder's report, checked against the tree and the brief instead.
 
-  .venv/bin/python tools/reportlint.py REPORT [--brief BRIEF] [--tree DIR]
+  .venv/bin/python tools/reportlint.py REPORT [--brief BRIEF] [--tree DIR] [--rev SHA]
   .venv/bin/python tools/reportlint.py --brief BRIEF
   .venv/bin/python tools/reportlint.py --review-packet BRIEF REPORT [--tree DIR] [--review-rev REV]
   .venv/bin/python tools/reportlint.py REPORT --brief BRIEF --pre-review [--tree DIR]
@@ -14,6 +14,8 @@ finding's message, and whose rationale has at least 3 words. Each ack line cover
 needs its own; a raw pasted `reportlint: [D1] ...` diagnostic, or a tag named on the `- reportlint:` result line, acknowledges nothing. It
 prints the findings not accounted for, any malformed or unmatched ack line, and one summary line `reportlint: pre-review: N not accounted
 for (M accounted)`; exit 0 when N is 0, 1 otherwise, 2 usage.
+
+--rev SHA pins revision checks and committed evidence (including T1/T2/U1/F1) to the submitted commit; default HEAD.
 
 REPORT is the task's report (`.team/<task>-report.md`); the tree is the worktree it lies in unless --tree names one. One line per
 finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exit 0 clean, 1 findings, 2 usage.
@@ -3308,13 +3310,15 @@ def main(argv=None):
     ap.add_argument("report", nargs="?")
     ap.add_argument("--brief")
     ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
+    ap.add_argument("--rev", help="judge the submitted commit instead of the current lane HEAD")
     ap.add_argument("--review-packet", nargs=2, metavar=("BRIEF", "REPORT"))
     ap.add_argument("--review-rev", help="require this exact dispatch revision in --review-packet mode")
     ap.add_argument("--pre-review", action="store_true",
                     help="with REPORT: only findings the report does not acknowledge one by one (`reportlint ack [RULE] `<subject>`: <why>`) count; "
                          "short output, exit 0/1 (Servbot's pre_review check)")
     a = ap.parse_args(argv)
-    if (a.review_packet and (a.report or a.brief)
+    if (a.rev and (not a.report or a.review_packet)
+            or a.review_packet and (a.report or a.brief)
             or a.review_rev and not a.review_packet
             or not (a.report or a.brief or a.review_packet)
             or a.pre_review and (a.review_packet or not a.report)):
@@ -3339,6 +3343,11 @@ def main(argv=None):
         print(f"reportlint: no git tree for {a.report} (give --tree DIR)", file=sys.stderr)
         return 2
     revision = head
+    if a.rev:
+        revision = git(tree, "rev-parse", "--verify", f"{a.rev}^{{commit}}")
+        if not revision:
+            print(f"reportlint: --rev {a.rev!r} does not name a commit", file=sys.stderr)
+            return 2
     if a.review_packet:
         revision, found = review_packet(inputs["brief"], inputs["report"], a.report, tree, head, a.review_rev)
         if found:

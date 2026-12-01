@@ -3169,3 +3169,62 @@ def test_fmsummary_retained_counts_ignore_baseline_suffix(tree, kind, noun, skip
     assert k_rules(tree, head, f"- {kind}: `{summary}` {cite}\n") == []
     found = k_rules(tree, head, f"- {kind}: 3 {noun}(s) {cite}\n")
     assert [r for r, _ in found] == ["K3"], found
+
+
+def test_audit_edited_functions_first_parent_merge_union(tree):
+    source = "int f1(void) { return 1; }\n\nint f2(void) { return 2; }\n\nint f3(void) { return 3; }\n"
+    base = audit_commit(tree, "src/main/a.c", source, "seed bodies")
+    git(tree, "branch", "upstream")
+    audit_commit(tree, "src/main/a.c", source.replace("return 1", "return 10"), "task edits f1")
+    task_branch = git(tree, "branch", "--show-current")
+    git(tree, "checkout", "upstream")
+    audit_commit(tree, "src/main/a.c", source.replace("return 2", "return 20"), "upstream edits f2")
+    # A merge-only file must never be parsed, including ambiguous definitions.
+    audit_commit(tree, "src/ovl/st00/merge_only.c",
+                 "#if X\nint ambiguous(void) { return 1; }\n#else\nint ambiguous(void) { return 2; }\n#endif\n",
+                 "upstream conditional bodies")
+    git(tree, "checkout", task_branch)
+    git(tree, "merge", "--no-edit", "upstream")
+    first_merge = git(tree, "rev-parse", "HEAD")
+    assert ra.edited_functions(tree, base, first_merge) == {"main:f1"}
+    path = tree / "src/main/a.c"
+    audit_commit(tree, "src/main/a.c", path.read_text().replace("return 3", "return 30"), "task edits f3")
+    git(tree, "checkout", "upstream")
+    audit_commit(tree, "src/main/a.c", path.read_text().replace("return 3", "return 300"), "upstream edits f3")
+    git(tree, "checkout", task_branch)
+    conflict = subprocess.run(["git", "merge", "--no-commit", "upstream"], cwd=tree, capture_output=True)
+    assert conflict.returncode == 1
+    # Resolve by restoring f3 to BASE and editing f2 only in the merge commit.
+    audit_commit(tree, "src/main/a.c", source.replace("return 1", "return 10").replace("return 2", "return 200"),
+                 "merge resolution")
+    tip = git(tree, "rev-parse", "HEAD")
+    assert ra.edited_functions(tree, base, tip) == {"main:f1", "main:f3"}
+    rows = audit_rows("| main:f1 | synthetic task edit | PASS |\n| main:f3 | synthetic task edit | PASS |")
+    assert not ra.item_rows(tree, base, tip, "one obligation row per edited function", rows)
+
+
+def test_audit_edited_functions_caches_touched_revision_paths(tree, monkeypatch):
+    source = "int f1(void) { int value = 1; return value; }\n"
+    base = audit_commit(tree, "src/main/a.c", source, "seed")
+    audit_commit(tree, "src/main/a.c", source + "/* comment only */\n", "comment")
+    tip = audit_commit(tree, "src/main/a.c", source.replace("value", "renamed"), "identifier only")
+    real_git, reads = ra.git, []
+
+    def counted_git(tree, *args):
+        if args[0] == "show":
+            reads.append(args[1])
+        return real_git(tree, *args)
+
+    monkeypatch.setattr(ra, "git", counted_git)
+    assert ra.edited_functions(tree, base, tip) == {"main:f1"}
+    assert len(reads) == len(set(reads)) == 3
+    # Comment-only changes do not impose a row.
+    assert not ra.edited_functions(tree, base, git(tree, "rev-parse", f"{tip}^"))
+
+
+def test_audit_edited_functions_keeps_conditional_definition_error(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c",
+                       "#if X\nint f(void) { return 1; }\n#else\nint f(void) { return 2; }\n#endif\n", "ambiguous")
+    with pytest.raises(ValueError, match="a.c"):
+        ra.edited_functions(tree, base, tip)

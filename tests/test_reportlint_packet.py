@@ -328,3 +328,33 @@ def test_mkreview_stops_before_running_generator_on_bad_packet(tree, packet):
     bad = invoke()
     assert (bad.returncode, bad.stdout) == (1, "")
     assert "[Q2]" in bad.stderr
+
+
+def test_explicit_rev_pins_t1_t2_u1_f1_on_moving_lane(tree):
+    from test_reportlint import rec, farm_line
+    base = git(tree, "rev-parse", "HEAD^")
+    submitted = git(tree, "rev-parse", "HEAD")
+    report = tree / ".team/m7-x-r1-report.md"
+    brief = tree / "brief.md"
+    brief.write_text("Checks: `make check`, `make pc-test-farm`.\n")
+    rec(tree, "m7-x-r1-check.txt", "make check", "make check: all 251 files byte-identical", rev=submitted)
+    rec(tree, "m7-x-r1-farm.txt", "farm", farm_line(submitted), rev=submitted)
+    report.write_text(f"# m7-x r1\nReview range: `{base}..{submitted}`\n"
+                      "- make check: PASS\n- make pc-test-farm: see Tested\n"
+                      f"Tested: {submitted} ({farm_line(submitted)})\nSTATUS: DONE\n")
+    assert_result(lint(report, "--brief", brief), 0, "0 findings")
+    (tree / "a.txt").write_text("later task\n")
+    git(tree, "commit", "-qam", "lane advanced")
+    result = lint(report, "--brief", brief)
+    for rule in ("T1", "T2", "U1", "F1"):
+        assert f"[{rule}]" in result[1], result
+    assert_result(lint(report, "--brief", brief, "--rev", submitted[:12]), 0, "0 findings")
+    assert_result(lint(report, "--brief", brief, "--pre-review", "--rev", submitted), 0, "0 not accounted")
+
+
+def test_explicit_rev_rejects_invalid_commit_and_incompatible_modes(tree, packet):
+    brief, report, _ = packet
+    assert_result(lint(report, "--rev", "missing-revision"), 2, "does not name a commit")
+    assert_result(lint(report, "--rev", "HEAD:a.txt"), 2, "does not name a commit")
+    assert_result(lint("--brief", brief, "--rev", "HEAD"), 2, "use REPORT")
+    assert_result(lint("--review-packet", brief, report, "--rev", "HEAD"), 2, "use REPORT")
