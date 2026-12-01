@@ -41,7 +41,21 @@ static int child(const char *mode, int step) {
     if (!strcmp(mode, "scratch")) return open_card("card.mcd", 1) == 0 ? 0 : 11;
     if (open_card("card.mcd", 0)) return 12;
     if (!strcmp(mode, "ignore")) signal(SIGTERM, SIG_IGN);
+    if (!strcmp(mode, "console-ignore")) signal(SIGINT, SIG_IGN);
     pc_cardhost_install();
+    if (!strncmp(mode, "console-", 8)) {
+        if (!strcmp(mode, "console-ignore")) raise(SIGINT);
+        HANDLE blocker = CreateFileA("card.mcd", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                      NULL, OPEN_EXISTING, 0, NULL);
+        if (blocker == INVALID_HANDLE_VALUE || format("bu00:") != 1 || !pc_cardhost_is_dirty(0)) return 15;
+        CloseHandle(blocker);
+        char name[80]; snprintf(name, sizeof(name), "Local\\MML1CardReady%d", step);
+        HANDLE ready = OpenEventA(EVENT_MODIFY_STATE, FALSE, name);
+        if (!ready || !SetEvent(ready)) return 16;
+        CloseHandle(ready);
+        Sleep(INFINITE); /* No card call/flush: only the console handler can save. */
+        return 17;
+    }
     if (!strcmp(mode, "kill")) { kill_step = step; pc_cardhost_set_step_hook(die_step); }
     if (!strncmp(mode, "signal-", 7)) {
         signal_point = mode + 7; pc_cardhost_set_point_hook(raise_point);
@@ -61,6 +75,32 @@ static DWORD run_child(const char *mode, int step) {
     if (WaitForSingleObject(pi.hProcess, 20000) == WAIT_OBJECT_0) GetExitCodeProcess(pi.hProcess, &rc);
     else TerminateProcess(pi.hProcess, 998);
     CloseHandle(pi.hThread); CloseHandle(pi.hProcess); return rc;
+}
+static void console_child(const char *mode) {
+    char cmd[MAX_PATH + 100], name[80]; STARTUPINFOA si = {0}; PROCESS_INFORMATION pi;
+    snprintf(name, sizeof(name), "Local\\MML1CardReady%lu", GetCurrentProcessId());
+    HANDLE ready = CreateEventA(NULL, TRUE, FALSE, name);
+    CHECK(ready != NULL);
+    si.cb = sizeof(si);
+    snprintf(cmd, sizeof(cmd), "\"%s\" --win-host-child %s %lu", exe, mode, GetCurrentProcessId());
+    int started = CreateProcessA(NULL, cmd, NULL, NULL, FALSE, CREATE_NEW_PROCESS_GROUP, NULL, NULL, &si, &pi);
+    CHECK(started);
+    if (started) {
+        DWORD wait = WaitForSingleObject(ready, 10000);
+        CHECK(wait == WAIT_OBJECT_0);
+        if (wait == WAIT_OBJECT_0) CHECK(GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pi.dwProcessId));
+        wait = WaitForSingleObject(pi.hProcess, 5000);
+        DWORD rc = 998;
+        CHECK(wait == WAIT_OBJECT_0);
+        if (wait == WAIT_OBJECT_0) CHECK(GetExitCodeProcess(pi.hProcess, &rc));
+        else { TerminateProcess(pi.hProcess, 998); WaitForSingleObject(pi.hProcess, 5000); }
+        CHECK(rc == 128 + CTRL_BREAK_EVENT);
+        int saved = is_img("card.mcd", blank);
+        CHECK(saved);
+        printf("win-cardhost: %s CTRL_BREAK outside card call: exit=%lu saved=%d (5000 ms bound)\n", mode, rc, saved);
+        CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+    }
+    if (ready) CloseHandle(ready);
 }
 void card_host_tests(int *count, int *failed) {
     char original[MAX_PATH];
@@ -96,6 +136,16 @@ void card_host_tests(int *count, int *failed) {
     CHECK(open_card("card.mcd", 0) == 0); reset();
     CHECK(CreateHardLinkA("alias.lock", "card.mcd.lock", NULL));
     CHECK(open_card("card.mcd", 0) == -1); reset(); DeleteFileA("alias.lock");
+    /* A competitor takes the lock between plan and commit: retain its reason. */
+    CHECK(pc_cardhost_plan(0, "card.mcd", 0, error_text, sizeof(error_text)) == 0);
+    HANDLE race_lock = CreateFileA("card.mcd.lock", GENERIC_READ | GENERIC_WRITE,
+                                  FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    OVERLAPPED ov = {0};
+    CHECK(race_lock != INVALID_HANDLE_VALUE);
+    CHECK(LockFileEx(race_lock, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &ov));
+    CHECK(pc_cardhost_commit(error_text, sizeof(error_text)) == -1);
+    CHECK(strstr(error_text, "lock is unsafe or card is already in use") != NULL);
+    CloseHandle(race_lock); reset();
     CHECK(open_card("card.mcd", 0) == 0); pc_cardhost_install();
     CHECK(run_child("lock", 0) == 0); CHECK(run_child("scratch", 0) == 0);
     /* Pins prevent renaming even an ancestor after planning/commit. */
@@ -128,6 +178,14 @@ void card_host_tests(int *count, int *failed) {
     }
     CHECK(write_img("card.mcd", changed) == 0);
     CHECK(run_child("ignore", 0) == 0); CHECK(is_img("card.mcd", blank));
+    /* OpenSSH need not provide a console; create our own when necessary. */
+    int allocated_console = AllocConsole() != 0;
+    const char *console_modes[] = {"console-break", "console-ignore"};
+    for (unsigned i = 0; i < sizeof(console_modes)/sizeof(*console_modes); i++) {
+        CHECK(write_img("card.mcd", changed) == 0);
+        console_child(console_modes[i]);
+    }
+    if (allocated_console) CHECK(FreeConsole());
     /* A sidecar or image hardlink is refused; a temporary hardlink is unlinked
      * rather than opened/truncated, preserving its independent original. */
     CHECK(CreateHardLinkA("alias.mcd", "card.mcd", NULL));

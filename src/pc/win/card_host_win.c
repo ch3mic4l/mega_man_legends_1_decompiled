@@ -33,7 +33,7 @@ static void (*point_hook)(const char *);
  * both the card call and its final generation poll/write-back. */
 static INIT_ONCE once = INIT_ONCE_STATIC_INIT;
 static CRITICAL_SECTION mutex;
-static int installed, finalized, in_call, guarded;
+static int installed, finalized, in_call, guarded, ignore_console_int;
 static volatile LONG in_handler;
 static volatile sig_atomic_t pending_signal;
 
@@ -222,7 +222,7 @@ static int check_tmp(Host *h, char *err, size_t size) {
 static HANDLE lock_open(Host *h, DWORD how, char *err, size_t size) {
     HANDLE f = CreateFileA(h->sidecar, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, how,
                            FILE_FLAG_OPEN_REPARSE_POINT, NULL);
-    if (f == INVALID_HANDLE_VALUE) return f;
+    if (f == INVALID_HANDLE_VALUE) { winerror(err, size, h->sidecar); return f; }
     BY_HANDLE_FILE_INFORMATION info; OVERLAPPED ov = {0};
     if (!GetFileInformationByHandle(f, &info) || info.nNumberOfLinks != 1 ||
         (info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) ||
@@ -342,7 +342,7 @@ int pc_cardhost_commit(char *err, size_t size) {
         if (pin_dirs(h, 1, err, size)) goto fail;
         point("dirs-made");
         h->lock = lock_open(h, OPEN_ALWAYS, err, size);
-        if (!valid_handle(h->lock)) { winerror(err, size, h->sidecar); goto fail; }
+        if (!valid_handle(h->lock)) goto fail;
     }
     point("locked");
     for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
@@ -418,6 +418,7 @@ void pc_cardhost_finalize(void) {
 }
 static BOOL WINAPI on_console(DWORD event) {
     if (event != CTRL_C_EVENT && event != CTRL_BREAK_EVENT && event != CTRL_CLOSE_EVENT && event != CTRL_LOGOFF_EVENT && event != CTRL_SHUTDOWN_EVENT) return FALSE;
+    if (event == CTRL_C_EVENT && ignore_console_int) return TRUE;
     InterlockedExchange(&in_handler, 1);
     pc_cardhost_finalize(); pc_runtime_signal_finalize();
     ExitProcess(128 + event);
@@ -435,9 +436,13 @@ void pc_cardhost_install(void) {
     pc_card_set_call_hooks(on_begin, on_end); pc_runtime_set_finalizer(pc_cardhost_finalize); finalized = 0;
     if (!installed) {
         installed = 1; atexit(pc_cardhost_finalize);
-        if (!SetConsoleCtrlHandler(on_console, TRUE)) fprintf(stderr, "pc_game: cannot install console card finalizer (Windows error %lu)\n", GetLastError());
         if (signal(SIGTERM, on_signal) == SIG_IGN) signal(SIGTERM, SIG_IGN);
-        if (signal(SIGINT, on_signal) == SIG_IGN) signal(SIGINT, SIG_IGN);
+        ignore_console_int = signal(SIGINT, on_signal) == SIG_IGN;
+        if (ignore_console_int) signal(SIGINT, SIG_IGN);
+        /* Win32 invokes handlers in reverse registration order. Register after
+         * the CRT's lazy handler so console events flush on this OS thread,
+         * even when no further card call will run. */
+        if (!SetConsoleCtrlHandler(on_console, TRUE)) fprintf(stderr, "pc_game: cannot install console card finalizer (Windows error %lu)\n", GetLastError());
     }
     leave();
 }
