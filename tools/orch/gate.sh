@@ -76,23 +76,11 @@ same_head() {
   head=$(git rev-parse --verify -q HEAD) || { echo "GATE: cannot verify HEAD after the gate: not green"; return 1; }
   [ "$head" = "$REV" ] || { echo "GATE: HEAD moved during the gate ($REV -> $head): not green"; return 1; }
 }
-# Farm first; local fallback for no verdict may run at any hour (user 2026-12-01).
-# Share the policy and clock hook with both farm runners and gate_pytest.sh; keep retries if the hook fails.
-in_window() { .venv/bin/python tools/local_window.py >/dev/null; }
-farm_tests() {
-  for try in 1 2 3 4 5 6; do
-    nice make pc-test-farm && return 0
-    if grep -q '^pc-functest FARM: ' $L; then return 1; fi
-    if in_window; then echo "GATE: farm gave no verdict, inside local window: local quick tier"; nice make pc-test-quick; return; fi
-    echo "GATE: farm gave no verdict, outside local window: retry farm in 30 min (try $try)"; sleep 1800
-  done
-  return 1
-}
-# Python tests (user 2026-11-13): gate_pytest.sh runs beside the farm steps; GREEN needs it too. Its farm-safe files go to the farm
-# (user 2026-11-16, config/gate_pytest.tsv), the local-only ones run here
+# Farm retired (user 2026-12-01): full suites run locally until MJS.
+# Python tests run locally beside the suites; GREEN needs them too (farm retired, user 2026-12-01).
 # generated trees (m7-retrolint3, gate128: expected/ predated a merged rename, progress.py read the old symbol): asm/ is re-split
 # (--force-splat) when the symbol files or splat yamls differ from the last gate's (.team/orch/splat-inputs.sha), and `ninja expected`
 # rebuilds expected/ (its splat edge depends on those files) before the tests read it
 SPI=$(cat config/symbols.*.txt config/splat*.yaml 2>/dev/null | sha1sum | cut -c1-40); FS=
 [ "$(cat .team/orch/splat-inputs.sha 2>/dev/null)" = "$SPI" ] || FS=--force-splat
-{ prepare_submodules && tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait_pytest && same_head && tree_at_rev; } >> "$L" 2>&1 && echo "GATE60 GREEN $SHORTREV" >> "$L" || echo "GATE60 FAILED" >> "$L"
+{ prepare_submodules && tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && nice make pc-test && nice make pc-san-test && wait_pytest && same_head && tree_at_rev; } >> "$L" 2>&1 && echo "GATE60 GREEN $SHORTREV" >> "$L" || echo "GATE60 FAILED" >> "$L"

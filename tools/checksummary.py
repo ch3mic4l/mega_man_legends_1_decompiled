@@ -41,6 +41,8 @@ import sys
 import time
 from pathlib import Path
 
+import farm_gate
+
 HEADER = "# checksummary: record v1"
 HEADER_END = "# ---"
 FIELD_RE = re.compile(r"^# ([a-z ]+): ?(.*)$")
@@ -200,6 +202,15 @@ def brief_required(brief_text):
     """[(kind, as the brief writes it)] for the brief's `Checks:` and `Also:` lines: each backticked command, and each bare lint
     name outside backticks; reportlint is always required (the report's last check)."""
     out = []
+    def required_kind(k, cmd, line):
+        # Preserve old records, but require local equivalents for old farm briefs.
+        # A refusal probe is separate from a passing suite, scoped to its Checks line.
+        if farm_gate.enabled() or k not in ("farm", "make pc-test-quick-farm"):
+            return k
+        if re.search(r"without MML_FARM", line):
+            return "farm retirement refusal"
+        return "make pc-san-test" if "san" in cmd else "make pc-test-quick" if "quick" in cmd else "make pc-test"
+
     for line in (brief_text or "").splitlines():
         if not re.match(r"\W*(Checks|Also):", line):
             continue
@@ -216,14 +227,14 @@ def brief_required(brief_text):
                 except ValueError:
                     continue
             if k and not re.fullmatch(r"[A-Z_]+|\.\.\.", k):
-                out.append((check_name(k), cmd))
+                out.append((required_kind(check_name(k), cmd, line), cmd))
         bare = re.sub(r"`[^`]*`", " ", line)
         # a farm run the brief names outside backticks (`one make pc-test-farm on the final tip`, `a farm test`), never a
         # negated one (`No farm test unless ...`): the same `farm` check (m7-retrotool4 r1)
         if re.search(r"(?<![\w-])(?:make )?pc-(?:san-)?test-farm\b", bare) or re.search(
                 r"(?<!no )\b(?:one|a|the)\s+(?:final[- ]tip\s+)?farm\s+(?:test|run|check)\b", bare, re.I):
             if not re.search(r"\bno\s+(?:\w+\s+)?farm\b", bare, re.I):
-                out.append(("farm", "farm"))
+                out.append((required_kind("farm", bare, line), "farm"))
         for name in KNOWN_LINTS:
             if re.search(rf"(?<![\w/.-]){name}(?![\w-])", bare):
                 out.append((name, name))

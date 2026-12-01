@@ -113,6 +113,13 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Refuse requested farm modes before creating a worktree or building anything.
+for s in "${PC_STEPS[@]}"; do
+  case "$s" in
+    pc-farm-build|*-farm) "$ROOT/.venv/bin/python" "$ROOT/tools/farm_gate.py" || exit 2 ;;
+  esac
+done
+
 # --- preconditions -----------------------------------------------------------------------------------------
 SHA="$(git rev-parse --verify --quiet "${REV}^{commit}")" || die "not a commit: $REV"
 SHORT="$(git rev-parse --short "$SHA")"

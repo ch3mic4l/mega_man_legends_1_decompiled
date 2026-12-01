@@ -2715,7 +2715,7 @@ def farm_revision_matches(tree, rev, tip, lines):
 
 
 def o_farm_rows(lines, brief, rows, runs, tip):
-    if not tip:
+    if not tip or not checksummary.farm_gate.enabled():
         return []
     data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
     required = {kind for kind, _ in checksummary.brief_required(brief or "")}

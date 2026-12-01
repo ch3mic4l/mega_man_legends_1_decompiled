@@ -1,13 +1,8 @@
 #!/bin/bash
-# The gate's Python tests (user 2026-11-13): every tests/test_*.py but the orchestration-script suites (test_team_sh.py runs
-# team.sh against a fake herdr for >10 min; test_session_cycle.py likewise), run beside the gate's farm steps, balanced on
-# .team/orch/pytest-times.tsv. Farm first (user 2026-11-16, task m7-gatefarm1): the files of class `farm` in config/gate_pytest.tsv
-# (they need only the repo's tracked files and the venv) go to the compute farm as a `git archive` of HEAD (tools/orch/gate_pytest_farm.py,
-# shards farmNN); every other file (class `local`, or a new file not yet classified) runs here in 4 local shards, plus shard S (the
-# non-san cases of test_pc_shutdown.py). Needs build/pc (make pc) first for the local ones. The pc-san cases of test_pc_shutdown.py need a
-# local build/pc-san, which the gate does not build (the farm runs the sanitizer suite).
-# No farm verdict (exit 2: unreachable, setup failed, lost twice): the farm files run here at any hour (user 2026-12-01, tools/local_window.py; shards farmlN).
-# If the window hook fails, retry the farm every 30 min, 6 tries in all, as gate.sh's farm_tests() does; still none = a failure.
+# The gate's Python tests: all classes run on this machine by default (farm retired, user 2026-12-01).
+# Excludes the long orchestration suites and runs the non-san shutdown cases separately.
+# Balanced on .team/orch/pytest-times.tsv, in 4 local shards plus shutdown shard S; needs build/pc first.
+# MML_FARM=1 retains the old tracked-file farm classification and bounded local fallback for explicit use.
 # Usage: gate_pytest.sh LOG; exit 0 when every shard passes. One line per shard: `gate-pytest <shard> (N files): rc R: <pytest's last
 # line>`. A failing shard's whole log is kept as .team/orch/gate-pytest-SHARD-DATE.log, and the shard runs once more where it ran (the
 # farm for farmNN, here for the rest; not `none`): `FLAKY: SHARD IDS failed once, passed on retry` (the gate passes, the flaky test stays
@@ -32,6 +27,11 @@ FARM=${GATE_PYTEST_FARM:-.venv/bin/python tools/orch/gate_pytest_farm.py}
 ls tests/test_*.py | grep -v 'tests/test_team_sh.py\|tests/test_session_cycle.py\|tests/test_pc_shutdown.py' > "$D/all"
 awk -F'\t' '$2=="farm"{print $1}' $C 2>/dev/null | sort > "$D/farmlist"
 grep -Fxf "$D/farmlist" "$D/all" > "$D/farmfiles"; grep -vFxf "$D/farmlist" "$D/all" > "$D/localfiles"
+# Default: every class runs locally. The old farm path is explicitly opt-in.
+if [[ ${MML_FARM:-} != 1 ]]; then
+  cp "$D/all" "$D/localfiles"
+  : > "$D/farmfiles"
+fi
 shard() {  # shard LIST N PREFIX: LIST's files into N shards $D/PREFIX0..N-1, longest first on T
   while read f; do t=$(awk -F'\t' -v f="$f" '$2==f{print $1}' $T 2>/dev/null); echo "${t:-10} $f"; done < "$1" | sort -rn | D="$D" awk -v n=$2 -v p=$3 '
     { best=0; for (i=1;i<n;i++) if (load[i]<load[best]) best=i; load[best]+=$1; print $2 > (ENVIRON["D"] "/" p best) }'
