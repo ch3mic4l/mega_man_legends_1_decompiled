@@ -2707,7 +2707,6 @@ void St0b_init_turret_sweep(StgRec *rec) {
 /* Steps the selected turret entry through a random delay and sweep.
  * When its aim and cooldown checks allow, allocates and places a projectile,
  * initializes motion and plays sound 0x145. */
-#ifdef NON_MATCHING
 /* The selected eight-byte turret entry begins at the owner's +0x424. */
 typedef struct {
     u8 unused, state, cooldown, delay;
@@ -2723,7 +2722,8 @@ typedef struct {
 } St0bTurretBlock;
 PS1_LAYOUT(St0bTurretBlock, 0xA4 + 9 * 8);
 extern u8 D_8011ABC4[8];
-extern s16 D_8011ABCC, D_8011ABCE, D_8011ABD0;
+/* The shot's muzzle offset (x, y, z), one array: as three scalar externs cc1 hoists their loads above the fix stores (31 lines off). */
+extern s16 D_8011ABCC[3];
 s32 Math_horizontal_distance(s16 *, s16 *);
 
 void St0b_step_turret_sweep_fire(StgRec *rec) {
@@ -2746,10 +2746,11 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
         if (entry->delay == 0) {
             if (((entry->angle + entry->turn + 0x190) & 0xFFF) < 0x320) {
                 entry->angle = (entry->angle + entry->turn) & 0xFFF;
-                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
+                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (u32)(rec->f56 + entry->angle + 0x800) % 0x1000, 0x800); /* unsigned %: with `& 0xFFF` cc1 narrows the f56 load to lhu where the asm has lh (1 line off) */
                 if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
                     shot = (StgMove *)func_80031518();
                     if (shot != NULL) {
+                        entry->cooldown = 0x14;
                         ((StgRec *)shot)->f00 = 3;
                         ((StgRec *)shot)->f02 = 6;
                         ((StgRec *)shot)->f03 = 0x80;
@@ -2758,8 +2759,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                         shot->fix.y = (u32)(s32)shot->pos.y << 16;
                         shot->fix.z = (u32)(s32)shot->pos.z << 16;
                         ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
-                        entry->cooldown = 0x14;
-                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
+                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC[0] * 16, D_8011ABCC[1] * 16, D_8011ABCC[2] * 16);
                         ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
                         ((StgRec *)shot)->fA0 = ((pl->pos.y - rec->pos.y) < 0 ? -(pl->pos.y - rec->pos.y) : (pl->pos.y - rec->pos.y)) / 20;
                         func_8001A050(0x145, &shot->pos);
@@ -2774,9 +2774,6 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_turret_sweep_fire);
-#endif
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */
 void St0b_init_child_spawn_bursts(StgRec *r) {
