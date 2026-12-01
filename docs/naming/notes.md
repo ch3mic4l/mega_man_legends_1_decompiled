@@ -1496,3 +1496,14 @@ The stage 03 forest actor proposal remains in [st03.md](st03.md#m7-namepass1-r1)
 ### m7-namepass3 r1
 
 In st00 the cue selectors and state-table indices distinguish empty handlers with identical code. In main the assignment to scene +0xA4 identifies the door handler table and its single callback.
+
+### m7-namepass15 r1
+
+One name stem per stage-shared data role across st00..st1e. A family is a table whose named slot handlers match in every copy (each
+unit's own `St<NN>_defer_record_*_free_*` slot counts as the same slot), or data that the same role-specific reader reads in each unit.
+The stem is namepass11's (st00..st05) when it names the role, else the one most units use. On a tie it is the `_handlers` form that
+namepass11 uses for slot tables (`actor_hop_handlers`, `homing_orb_handlers`, `gunner_mode_handlers`), except `gunner_attack_pickers`,
+whose slots each pick an attack. Each copy reads `St<NN>_<stem>` with its own unit number. The unit-descriptive data prefixes
+(`Flutter_`, `Museum_`, `Subcity_`, `Ending_`) and the last bare `Stg_` data names gave way to `St<NN>_` on family copies only.
+Per-kind subhandler tables (`*_pool_20_kind_NN_subhandlers`) are not a family: the kind id is their role. The per-unit rows cite the
+kept stem's source row.
