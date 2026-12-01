@@ -3320,3 +3320,39 @@ def test_prelint1_d_draft_later_report_known_by_its_claim_commit(tree):
     assert _t_rules(p, tree) == ["T1", "T2", "U1"]
     draft.write_text(f"Worktree: {tree}, branch lane3\nReview range: `{base}..HEAD`\nSTATUS: DONE\n")
     assert _t_rules(p, tree) == ["T1", "T2", "U1"]
+
+
+# --- m7-prelint1fix1 r1: a path the own task's claim rows name is never another task's work, inside its scope too ---
+
+
+@pytest.mark.parametrize("scope", ["finished-later-range", "draft-claim-scope"])
+@pytest.mark.parametrize("path,owned", [("a.txt", True), ("c.txt", False)])
+def test_prelint1fix1_own_claimed_path_inside_later_scope(tree, scope, path, owned):
+    """An anonymous commit on `a.txt` (a path the own claim row names) inside a finished later report's sha range, or inside a
+    draft task's claim scope, is the own task's correction: T1/T2/U1 stay and later_task_moves gives None. Control: the same
+    commit on `c.txt` (not in the own claim) is still excused as the later task's."""
+    git(tree, "checkout", "-qb", "lane4")
+    base = git(tree, "rev-parse", "HEAD")
+    tip = _lane_commit(tree, "[docs] own work", {"docs/claims.md": _claims(OWN_ROW), "a.txt": "three\n"})
+    rec(tree, "m7-x-r1-make-check-tip.txt", "make check", "make check: all 251 files byte-identical", rev=tip, refs="")
+    p = tree / ".team/m7-x-r1-report.md"
+    p.write_text(f"Worktree: {tree}, branch lane4, tip {tip}\n# m7-x r1 report\nReview range: `{base}..{tip}`\n"
+                 f"- make check: all 251 files byte-identical\nTested: {tip} (make check)\nSTATUS: DONE\n")
+    later_base = git(tree, "rev-parse", "HEAD")
+    _lane_commit(tree, "[claim] lane4: reserve", {"docs/claims.md": _claims(OWN_ROW, LATER_ROW)})
+    _lane_commit(tree, "[docs] stray tweak", {path: "four\n"})
+    head = _lane_commit(tree, "[sym] name six globals", {"b.txt": "named\n"})
+    later = tree / ".team/m7-later-r1-report.md"
+    if scope == "finished-later-range":
+        later.write_text(f"Worktree: {tree}, branch lane4, tip {head}\n# m7-later r1\n"
+                         f"Review range: `{later_base}..{head}`\nTested: {head}\nSTATUS: DONE\n")
+    else:
+        later.write_text(f"Worktree: {tree}, branch lane4, tip {head}\n# m7-later r1 report (draft)\n- six globals named\n")
+    infos = []
+    if owned:
+        assert _t_rules(p, tree, infos) == ["T1", "T2", "U1"], (scope, infos)
+        assert rp.later_task_moves(tree, tip, head, "m7-x r1", p) is None
+    else:
+        assert _t_rules(p, tree, infos) == [], (scope, infos)
+        assert infos == ["[T1-info] HEAD moved by later task(s): m7-later r1"]
+        assert rp.later_task_moves(tree, tip, head, "m7-x r1", p) == ["m7-later r1"]

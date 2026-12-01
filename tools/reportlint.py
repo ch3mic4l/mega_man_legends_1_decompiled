@@ -1940,6 +1940,14 @@ def report_scopes(tree, chain, reports, branch, claims):
     return owner
 
 
+def _touches(tree, sha, paths):
+    """True when commit SHA changes a file at or under one of PATHS."""
+    if not paths:
+        return False
+    files = (git(tree, "show", "--name-only", "--format=", sha) or "").split()
+    return any(f == p or f.startswith(p + "/") for f in files for p in paths)
+
+
 def later_task_moves(tree, tip, head, own_task, report_path=None):
     """[T1]/[T2] (m7-retrotool5 r1, m7-retrotool5fix r1, m7-prelint1 r1): when TIP is an ancestor of HEAD on HEAD's
     first-parent chain and every commit on that chain in TIP..HEAD belongs to another task, return the ordered unique list
@@ -1950,7 +1958,9 @@ def later_task_moves(tree, tip, head, own_task, report_path=None):
     task with a brief and no report yet (`briefed_claims`), the chain from the commit adding its claim row on this lane),
     or when it is a non-merge commit that comes before a commit so owned and touches no path the own task's claim rows
     name (a gap before a later task's BASE). A commit whose subject names OWN_TASK, or that adds or removes a
-    docs/claims.md line naming it, always gives None, as does any commit after the last owned one."""
+    docs/claims.md line naming it, always gives None, as does any commit after the last owned one, and so does a commit
+    that `report_scopes` would give another task but that touches a path the own task's claim rows name (m7-prelint1fix1
+    r1: own-claimed paths are vetoed inside later report ranges and claim scopes too, not only in gaps)."""
     if not (tree and tip and head and tip != head):
         return None
     if subprocess.run(["git", "merge-base", "--is-ancestor", tip, head], cwd=tree, capture_output=True).returncode != 0:
@@ -1971,7 +1981,7 @@ def later_task_moves(tree, tip, head, own_task, report_path=None):
     claims = _claims_diffs(tree, tip, head)
     if any(_names_task(x, own_task) for c in chain for _s, x in claims.get(c, ())):
         return None
-    owner = master_fp = None
+    owner = master_fp = own_paths = None
     ids, gaps, last_owned = [], [], -1
     for i, (sha, parents, subj) in enumerate(rows):
         if _names_task(subj, own_task):
@@ -1993,6 +2003,12 @@ def later_task_moves(tree, tip, head, own_task, report_path=None):
                 reports += briefed_claims(chain, claims, branch, own_task, dirs, {r[0] for r in reports})
                 owner = report_scopes(tree, chain, reports, branch, claims) if reports else {}
             if sha in owner:
+                # m7-prelint1fix1 r1: a commit touching a path the own task's claim rows name is the own task's work,
+                # whatever later report range or claim scope it sits in: never excuse it as another task's.
+                if own_paths is None:
+                    own_paths = _own_claim_paths(tree, tip, own_task)
+                if _touches(tree, sha, own_paths):
+                    return None
                 found = [owner[sha]]
         if found:
             for tid in found:
@@ -2006,11 +2022,10 @@ def later_task_moves(tree, tip, head, own_task, report_path=None):
     if gaps:
         if max(gaps) > last_owned:
             return None
-        own_paths = _own_claim_paths(tree, tip, own_task)
-        for i in gaps:
-            files = (git(tree, "show", "--name-only", "--format=", chain[i]) or "").split()
-            if any(f == p or f.startswith(p + "/") for f in files for p in own_paths):
-                return None
+        if own_paths is None:
+            own_paths = _own_claim_paths(tree, tip, own_task)
+        if any(_touches(tree, chain[i], own_paths) for i in gaps):
+            return None
     return ids or ["master merge"]
 
 
