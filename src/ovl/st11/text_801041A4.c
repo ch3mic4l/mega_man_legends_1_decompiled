@@ -1586,20 +1586,23 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
+/* FAKEMATCH(D7, edited body): the +0x308 sub-record address is set at the top and used once, for the last store, after the step calls (D7, refused 2026-10-26). */
 void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
-    /* The two angle arguments of the step calls, in call order (the asm keeps each in one saved register through both branches):
-     * `first` is the target pitch (f368) in the unchanged branch and the old pitch in the changed one; `second` is the current
-     * pitch (f328) in the unchanged branch and the new target in the changed one. */
+    /* The two angle arguments of the step calls, in call order, shared by both branches: `first` is the target pitch (f368) in the
+     * unchanged branch and the old pitch in the changed one; `second` is the current pitch (f328) in the unchanged branch and the
+     * new target in the changed one. NEEDED: as u32 or s32 either one changes 29 to 54 lines. */
     u16 first, second;
-    u32 old; /* the pitch before the new target is stored (a word in the asm: as u16 or s32 the saved registers come out in another order) */
+    u32 old; /* the pitch before the new target is stored. NEEDED: u16 changes 13 lines, s32 1 line; 456 B. */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
-        if ((s16)r->f368 != (s16)r->f328) {
+        u16 target = r->f368;
+
+        if ((s16)target != (s16)r->f328) {
             second = r->f328 & 0xfff;
-            /* the assignment inside the test: the asm tests the masked value before it copies it to the saved register */
-            if ((first = r->f368 & 0xfff) < 0x800) {
+            /* NEEDED: the assignment inside the test; as its own statement before the test it changes 5 lines. */
+            if ((first = target & 0xfff) < 0x800) {
                 if (second >= 0x800 && second < 0xfff) {
                     Stg_step_angle_away(r, first, second);
                 } else {
@@ -1618,7 +1621,7 @@ void Stg_track_player_pitch(StgRec *r) {
         old = r->f328 & 0xfff;
         first = old;
         pl->fC4 = pl->pos;
-        /* one chained assignment (the asm copies the masked pitch twice before the two stores) */
+        /* NEEDED: one chained assignment; `second` assigned first and stored twice changes 28 lines (452 B). */
         second = r->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
         r->f328 = second;
         if (old < 0x800) {
