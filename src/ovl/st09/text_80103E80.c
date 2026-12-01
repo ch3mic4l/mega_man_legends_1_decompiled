@@ -686,11 +686,11 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
     }
 }
 
-extern u8 D_8011DEA4[];
+extern u8 St09_turn_choice_weights[];
 
 /*
  * Picks one of four outcomes from a weighted table and puts the object into phase 2 with a turn step.
- * obj: the stage object; the low nibble of its byte +0x32A is the roll. D_8011DEA4 holds four weights: the pick is the first
+ * obj: the stage object; the low nibble of its byte +0x32A is the roll. St09_turn_choice_weights holds four weights: the pick is the first
  * index whose running total is above the roll (4 when the roll is not below the total of all four).
  * Picks 0, 1 and 2 set the step at +0x66 to 0, 0x10 and -0x10 and leave +9 at 2; any other pick sets +9 back to 0.
  * Clears the halfword at +0xA. Always returns 1. Called by Stg_actor_mode_update when a phase is done and flag 0x10 is clear.
@@ -702,7 +702,7 @@ s32 Stg_turn_pick_weighted(StgRec *obj) {
 
     total = 0;
     for (pick = 0; pick < 4; pick++) {
-        total += D_8011DEA4[pick];
+        total += St09_turn_choice_weights[pick];
         if ((obj->f32A & 0xF) < total) {
             break;
         }

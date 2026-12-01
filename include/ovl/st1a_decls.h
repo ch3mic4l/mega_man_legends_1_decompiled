@@ -1054,6 +1054,6 @@ extern u8 D_80131604[];
 extern u8 D_80131605[]; /* the asm reaches the second byte of the table through its own symbol */
 extern u32 D_80131634[][3];
 extern u32 St1a_near_actor_mode_handlers[];
-extern u8 D_80131628[];
+extern u8 St1a_turn_choice_weights[];
 
 #endif

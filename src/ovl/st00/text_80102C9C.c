@@ -803,9 +803,9 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
     }
 }
 
-extern u8 D_8011BF04[];
+extern u8 St00_turn_choice_weights[];
 
-/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_8011BF04 (6, 4, 4, 2);
+/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits St00_turn_choice_weights (6, 4, 4, 2);
  * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1. */
 s32 Stg_turn_pick_weighted(StgRec *rec) {
     s16 sum = 0; /* a halfword: the asm sign-extends the sum after each add (shift-left / shift-right-arithmetic by 16); formlint: s32 gives 9 differing lines, 204 -> 192 B */
@@ -813,7 +813,7 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
     s32 nib = rec->f32A & 0xF;
 
     for (; i < 4; i++) {
-        sum += D_8011BF04[i];
+        sum += St00_turn_choice_weights[i];
         if (nib < sum) {
             break;
         }

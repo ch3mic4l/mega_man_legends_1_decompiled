@@ -611,7 +611,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
     }
 }
 
-/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits Subcity_turn_choice_weights (6, 4, 4, 2);
+/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits St1d_turn_choice_weights (6, 4, 4, 2);
  * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1.
  * The same function as st00's Stg_turn_pick_weighted (identical asm: tools/families.py). */
 s32 Stg_turn_pick_weighted(StgRec *rec) {
@@ -620,7 +620,7 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
     s32 nib = rec->f32A & 0xF;
 
     for (; i < 4; i++) {
-        sum += Subcity_turn_choice_weights[i];
+        sum += St1d_turn_choice_weights[i];
         if (nib < sum) {
             break;
         }

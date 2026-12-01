@@ -671,9 +671,9 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
     }
 }
 
-extern u8 D_80115AE8[];
+extern u8 St14_turn_choice_weights[];
 
-/* Picks the next move of a stage object (returns 1): the running sum of D_80115AE8[0..3] is compared with a random nibble
+/* Picks the next move of a stage object (returns 1): the running sum of St14_turn_choice_weights[0..3] is compared with a random nibble
  * (f32A & 0xF) to pick a move 0..3; sets f09 to 2 and f66 to 0, 0x10 or -0x10 for moves 0, 1 and 2, f09 0 for move 3, and
  * clears the state/f0B halfword. */
 s32 Stg_turn_pick_weighted(StgRec *obj) {
@@ -685,7 +685,7 @@ s32 Stg_turn_pick_weighted(StgRec *obj) {
     roll = obj->f32A & 0xF;
     move = 0;
     while (1) {
-        sum += D_80115AE8[move];
+        sum += St14_turn_choice_weights[move];
         if (roll < sum) {
             break;
         }
