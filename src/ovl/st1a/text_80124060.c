@@ -264,7 +264,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_watch_update);
  * fields depends on the class) and the pair (entry index, the object's byte +1) is appended at
  * St1a_watch_spawn_pairs. After the loop: the next pair slot gets -1 and 0xFF, the byte at +0x1C =
  * (u8)hdr->h2, the byte at +0x1D = (u8)hdr->h0, f08 = 1.
- * Slot 2 of the watch record's state table St1a_watch_states (indexed by f08; slot 1 Stg_watch_update). */
+ * Slot 2 of the watch record's state table St1a_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *record) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;

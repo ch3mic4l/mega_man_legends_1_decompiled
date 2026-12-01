@@ -1333,3 +1333,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `St1a_sprite_fx_states` -> `St1a_sprite_fx_handlers` (role `sprite_fx_handlers`; identifier-only).
 - `D_8013975C` -> `St1a_watch_spawn_pairs` (role `watch_spawn_pairs`; identifier-only).
 - `St1a_interactive_object_states` -> `St1a_interactive_object_handlers` (role `interactive_object_handlers`; identifier-only).
+- `St1a_watch_states` -> `St1a_watch_handlers` (role `watch_handlers`; identifier-only).

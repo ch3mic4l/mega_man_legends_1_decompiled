@@ -48,7 +48,7 @@ extern u32 St14_scene_1B_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void St14_idle_scene_1B_cue_01(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
-extern u32 St14_watch_states[];
+extern u32 St14_watch_handlers[];
 void St14_dispatch_watch(ObjHdr *arg0);
 extern u32 St14_spinning_object_handlers[];
 void St14_dispatch_spinning_object(ObjHdr *arg0);

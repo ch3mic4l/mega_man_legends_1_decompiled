@@ -448,7 +448,7 @@ extern s32 D_801330D0[3];
 extern u32 St1a_owner_aimed_mover_states[];
 extern u32 St1a_velocity_trail_states[];
 extern u32 St1a_carried_shot_effect_states[];
-extern u32 St1a_watch_states[];
+extern u32 St1a_watch_handlers[];
 extern u32 St1a_kind_26_quad_actor_states[];
 extern u32 St1a_quad_actor_subtypes[];
 extern u16 D_80133264[];

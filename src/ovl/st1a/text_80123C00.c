@@ -155,8 +155,8 @@ void MainGate_update_scaled_actor_pose(ObjHdr *actor) {
     ((MainGateScaledPose *)actor)->render_pos = ((MainGateScaledPose *)actor)->pos;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table St1a_watch_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_watch_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St1a_watch_states[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_watch_handlers[obj->f08])(obj);
 }
