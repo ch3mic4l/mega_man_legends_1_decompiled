@@ -108,6 +108,20 @@ def test_old_briefs_require_local_suites(offline):
     assert kinds == ['farm retirement refusal', 'make pc-san-test', 'reportlint']
 
 
+@pytest.mark.parametrize('brief', [
+    'Checks: one farm test on the tip; sanitizer coverage is separate.',
+    'Checks: sanitizer notes; one make pc-test-farm on the tip.',
+    'Checks: one farm test and `make pc-san-test`.',
+])
+def test_bare_farm_requirement_ignores_sanitizer_elsewhere(offline, brief):
+    kinds = [k for k, _ in checksummary.brief_required(brief)]
+    assert 'make pc-test' in kinds
+    if '`make pc-san-test`' in brief:
+        assert 'make pc-san-test' in kinds
+    else:
+        assert 'make pc-san-test' not in kinds
+
+
 def test_report_lint_no_longer_requires_farm_evidence(offline):
     import reportlint
     brief = 'Checks: `make pc-test-farm` and `make pc-san-test-farm`'

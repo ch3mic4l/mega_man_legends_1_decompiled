@@ -231,10 +231,11 @@ def brief_required(brief_text):
         bare = re.sub(r"`[^`]*`", " ", line)
         # a farm run the brief names outside backticks (`one make pc-test-farm on the final tip`, `a farm test`), never a
         # negated one (`No farm test unless ...`): the same `farm` check (m7-retrotool4 r1)
-        if re.search(r"(?<![\w-])(?:make )?pc-(?:san-)?test-farm\b", bare) or re.search(
-                r"(?<!no )\b(?:one|a|the)\s+(?:final[- ]tip\s+)?farm\s+(?:test|run|check)\b", bare, re.I):
+        m = re.search(r"(?<![\w-])(?:make )?pc-(?:san-)?test-farm\b", bare) or re.search(
+                r"(?<!no )\b(?:one|a|the)\s+(?:final[- ]tip\s+)?farm\s+(?:test|run|check)\b", bare, re.I)
+        if m:
             if not re.search(r"\bno\s+(?:\w+\s+)?farm\b", bare, re.I):
-                out.append((required_kind("farm", bare, line), "farm"))
+                out.append((required_kind("farm", m.group(0), line), "farm"))
         for name in KNOWN_LINTS:
             if re.search(rf"(?<![\w/.-]){name}(?![\w-])", bare):
                 out.append((name, name))

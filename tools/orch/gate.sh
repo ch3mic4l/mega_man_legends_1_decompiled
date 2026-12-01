@@ -77,10 +77,10 @@ same_head() {
   [ "$head" = "$REV" ] || { echo "GATE: HEAD moved during the gate ($REV -> $head): not green"; return 1; }
 }
 # Farm retired (user 2026-12-01): full suites run locally until MJS.
-# Python tests run locally beside the suites; GREEN needs them too (farm retired, user 2026-12-01).
+# Finish local Python shards before PC suites to keep their combined job count within 16.
 # generated trees (m7-retrolint3, gate128: expected/ predated a merged rename, progress.py read the old symbol): asm/ is re-split
 # (--force-splat) when the symbol files or splat yamls differ from the last gate's (.team/orch/splat-inputs.sha), and `ninja expected`
 # rebuilds expected/ (its splat edge depends on those files) before the tests read it
 SPI=$(cat config/symbols.*.txt config/splat*.yaml 2>/dev/null | sha1sum | cut -c1-40); FS=
 [ "$(cat .team/orch/splat-inputs.sha 2>/dev/null)" = "$SPI" ] || FS=--force-splat
-{ prepare_submodules && tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && nice make pc-test && nice make pc-san-test && wait_pytest && same_head && tree_at_rev; } >> "$L" 2>&1 && echo "GATE60 GREEN $SHORTREV" >> "$L" || echo "GATE60 FAILED" >> "$L"
+{ prepare_submodules && tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && wait_pytest && nice make pc-test && nice make pc-san-test && same_head && tree_at_rev; } >> "$L" 2>&1 && echo "GATE60 GREEN $SHORTREV" >> "$L" || echo "GATE60 FAILED" >> "$L"
