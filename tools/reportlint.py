@@ -1498,14 +1498,15 @@ def unsupported_passes(lines, runs, in_fence, doc_lines=(), brief=None):
             # Historical gates explicitly name their revision on the same line.
             # Keep judging their actual result; attribution never masks a failure.
             at = runs
+            attributed_line = re.sub(r"\bBASE=`?[0-9a-f]{7,40}", "", x)
             revisions = {git(runs.tree, "rev-parse", "--verify", "--quiet", m + "^{commit}")
-                         for m in re.findall(r"\b[0-9a-f]{7,40}\b", x)} if runs.tree else set()
+                         for m in re.findall(r"\b[0-9a-f]{7,40}\b", attributed_line)} if runs.tree else set()
             revisions.discard(None)
             historical = len(revisions) == 1 and runs.head and next(iter(revisions)) != runs.head and is_ancestor(runs.tree, next(iter(revisions)), runs.head)
             if historical:
                 at = copy.copy(runs)
                 at.head = next(iter(revisions))
-            for kind, label, words in u_pass_claims(seg):
+            for kind, label, words in u_pass_claims(re.sub(r"\bBASE=`?[0-9a-f]{7,40}", "", seg)):
                 f, note = u_judge(at, kind, label, where + ("the line " if not where else "the committed line "), words,
                                   None if historical else required, u_cited(runs, kind, x))
                 line = i or len(lines) or 1

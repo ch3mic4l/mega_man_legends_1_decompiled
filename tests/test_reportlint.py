@@ -3585,3 +3585,12 @@ def test_keepgoing_unsearched_job_does_not_borrow_another_jobs_credit(tree):
     text = retry_report(base, tip) + ('\nFarm job 4kaz5izj cancelled while queued. '
         'Farm job 4pba6y1t searched for 600 s; bounded search is complete.\n')
     assert not any(tag == 'W2' for tag, _, _ in time_findings(tree, base, tip, text))
+
+
+def test_gate_base_argument_is_not_its_result_revision(tree):
+    old = git(tree, 'rev-parse', 'HEAD')
+    rec(tree, 'm7-x-r1-old.txt', 'make check', 'make check: all 251 files byte-identical', exit=1, rev=old)
+    tip = audit_commit(tree, 'a.txt', 'later', '[tools] own task')
+    rec(tree, 'm7-x-r1-tip.txt', 'make check', 'make check: all 251 files byte-identical', rev=tip)
+    text = f'# m7-x r1\n- make check BASE={old}: PASS\nTested: {tip}\nSTATUS: DONE\n'
+    assert 'U1' not in rules(rp.lint_text(text, 'Checks: `make check`.', tree))
