@@ -82,11 +82,11 @@ extern s8 D_800C1B61[];
 extern s8 D_800C1B64[];
 
 /* The scene record Scene_work (0x800C4C48, docs/key-facts.md), 0xA8 bytes: main's bss has it from D_800C4C48 up to the next object D_800C4CF0.
- * func_8001DDE4 (main's scene set-up) sets f00 = 1 and f01 = the mode, clears f04, f08..f0B, f0C, f10, f14, f18, f1C and fA4, and clears the 16
- * slot words f24..f60. Main keeps its scalar declarations above (and its own D_800C4C49 ... Scene_script_record_address); the overlays read the
+ * func_8001DDE4 (main's scene set-up) sets f00 = 1 and f01 = the mode (Scene_mode), clears f04, f08..f0B, f0C, f10, f14, f18, f1C and fA4, and clears the 16
+ * slot words f24..f60. Main keeps its scalar declarations above (and its own Scene_mode ... Scene_script_record_address); the overlays read the
  * record through their own `extern u8 D_800C4C48[]` (the byte-array declaration of each overlay unit) with a `(SceneRec *)D_800C4C48` view.
  * f04 is the state word (D_800C4C4C), f08 / f09 the two bytes at D_800C4C50 / D_800C4C51 (f0A / f0B: D_800C4C52 / D_800C4C53), f10 the scene
- * counter word (D_800C4C58), f14 / f18 Scene_script_total_frames / Scene_script_first_selector_frames, f1C a word the stage triggers read.
+ * counter word (D_800C4C58), f14 / f18 Scene_script_total_frames / Scene_script_first_selector_frames, f1C Scene_script_second_selector_frames (the stage triggers read it).
  * f24 and f28[] are the slot table D_800C4C6C (f24 is slot 0, the object address the stage triggers read; f28[6] is D_800C4C88, f28[14]
  * D_800C4CA8), f64 the record address st00 passes to func_80031988 (D_800C4CAC), fA0 the record St17_alloc_kind_effect makes for st17's
  * linked object, fA4 Scene_script_record_address. Every address word is C1 (a PS1 address, followed with PS1_P). The rest is padding. */

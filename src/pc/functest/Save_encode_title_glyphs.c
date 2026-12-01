@@ -1,7 +1,7 @@
 /* Equivalence test of `Save_encode_title_glyphs` (src/main/game_80064060.c, FAKEMATCH(frame-pad)). DATA-OK: synthetic tables and index bytes only.
  * The expectation comes from Save_encode_title_glyphs.s, read instruction by instruction: each index is a `lbu` (0..255, no sign), doubled, and
  * a `lhu` from the halfword table; seven `sh` stores: D_8008FA84 = D_80098126[D_80098A04] (entry n + 1 of D_80098124), then
- * D_8008FA96 / FA94 / FA90 / FA8E / FA8A / FA88 = D_80098124[the bytes D_80098805 / 804 / 803 / 802 / 801 / 800]. The 0x30-byte frame
+ * D_8008FA96 / FA94 / FA90 / FA8E / FA8A / FA88 = D_80098124[the bytes Play_time_digit_seconds_ones / _seconds_tens / _minutes_ones / _minutes_tens / _hours_ones / _hours_tens]. The 0x30-byte frame
  * holds nothing. No other byte of either window changes. Random tables and indices (0 and 0xFF forced in some rounds) so a wrong
  * index, table, width or sign reads a different value. */
 #include "functest.h"
@@ -14,7 +14,7 @@
 void Save_encode_title_glyphs(void);
 
 #define TAB 0x00098124u  /* D_80098124; D_80098126 is its entry 1 */
-#define IDX 0x00098800u  /* D_80098800..D_80098805 */
+#define IDX 0x00098800u  /* Play_time_digit_hours_tens..Play_time_digit_seconds_ones */
 #define SEL 0x00098A04u  /* D_80098A04 */
 #define SRC_LO 0x00098100u
 #define SRC_LEN 0x00920u /* the table (up to entry 256), the six digit bytes and D_80098A04 */

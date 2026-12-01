@@ -424,7 +424,7 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 
 void Stg_step_slot5_vertex_scripts(StgRec *r);
 extern u8 D_800C4C48[];
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 extern s32 St18_vertex5_scripts_10[];
 extern s32 St18_vertex5_scripts_12[];
 extern u32 Stg_vertex5_schedule_10;
@@ -432,7 +432,7 @@ extern u32 Stg_vertex5_schedule_12;
 
 /* For each of two 6-byte entry lists (cursors Stg_vertex5_schedule_10 and Stg_vertex5_schedule_12), when the entry's first
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
- * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
+ * halfword equals Scene_script_second_selector_frames (first list) or the word at +0x1C of D_800C4C48 (second list),
  * stores St18_vertex5_scripts_10[e[2]] in St18_vertex5_script_10 and calls Stg_apply_slot5_vertex_pair_10 (second list, St18_vertex5_scripts_12 into
  * St18_vertex5_script_12 and Stg_apply_slot5_vertex_pair_12) and adds 6 to the cursor. Always ends with Stg_step_slot5_vertex_scripts. */
 /* Matches two six-byte schedule entries against scene
@@ -443,7 +443,7 @@ void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
 
     e = PS1_P(u16, Stg_vertex5_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
-    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == D_800C4C64) { /* PS1-layout */
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == Scene_script_second_selector_frames) { /* PS1-layout */
         St18_vertex5_script_10 = St18_vertex5_scripts_10[e[2]];
         Stg_apply_slot5_vertex_pair_10(rec);
         Stg_vertex5_schedule_10 += 6;
@@ -851,7 +851,7 @@ extern u32 Stg_vertex6_schedule_12;
 
 /* For each of two 6-byte entry lists (cursors Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12), when the entry's first
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
- * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
+ * halfword equals Scene_script_second_selector_frames (first list) or the word at +0x1C of D_800C4C48 (second list),
  * stores St18_vertex6_scripts_10[e[2]] in St18_vertex6_script_10 and calls Stg_apply_slot6_vertex_pair_10 (second list, St18_vertex6_scripts_12 into
  * St18_vertex6_script_12 and Stg_apply_slot6_vertex_pair_12) and adds 6 to the cursor. Always ends with Stg_step_slot6_vertex_scripts. */
 /* Matches two six-byte schedule entries against scene
@@ -862,7 +862,7 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
 
     e = PS1_P(u16, Stg_vertex6_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
-    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == D_800C4C64) { /* PS1-layout */
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == Scene_script_second_selector_frames) { /* PS1-layout */
         St18_vertex6_script_10 = St18_vertex6_scripts_10[e[2]];
         Stg_apply_slot6_vertex_pair_10(rec);
         Stg_vertex6_schedule_10 += 6;

@@ -3,7 +3,7 @@
  * read from the original's asm (Game_over_state.s of the matching build's split), not taken from the C:
  *
  *   - the step byte is read with `lb` and compared as unsigned with 7 (`sltiu`): 7 and above, and every negative byte, leave the function at once, nothing called, nothing stored;
- *   - step 2, in order: the scratchpad byte 1 := 2 and the halfword D_80098A70 := 0 (both before the first call), then Moji_work_stop_all, Player_clear_request, Screen_fx_clear_slots, Cd_enqueue_2(0, 1, 0),
+ *   - step 2, in order: the scratchpad byte 1 := 2 and the halfword Fade_overlay_enable := 0 (both before the first call), then Moji_work_stop_all, Player_clear_request, Screen_fx_clear_slots, Cd_enqueue_2(0, 1, 0),
  *     Sound_stop_used_slots, Sound_key_off_voices_15_to_23, Cd_enqueue_6(0x19), Cd_wait_idle, then the halfword +6 := 0x96 and the step byte +1 += 1 (both done when the sound call starts: the `sb` is in its delay
  *     slot), the sound request Sound_queue_command with the command 0x41, and Fade_start_task(2); the record's other bytes are not touched.
  *
@@ -30,7 +30,7 @@
 #define QBASE 0x000BE4F8u /* D_800BE4F8: the first 0x14-byte record */
 #define QSENT 0x000BE6D8u /* D_800BE6D8: the sentinel, 24 records on */
 #define QLEN (QSENT - QBASE)
-#define D70 0x00098A70u   /* D_80098A70 */
+#define D70 0x00098A70u   /* Fade_overlay_enable */
 #define JUNK 0xA5
 
 typedef struct {

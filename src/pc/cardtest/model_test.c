@@ -1132,7 +1132,7 @@ static int g_free_blocks(int slot) {
 
 static const char *const prefix[2] = {"bu00:", "bu10:"};
 static void save_name(char *path, size_t n, int slot, int idx) {
-    snprintf(path, n, "%sBASLUS-00603-DASH%02d", prefix[slot], idx);        /* the table D_8008FA5C's prefix + one of the five names */
+    snprintf(path, n, "%sBASLUS-00603-DASH%02d", prefix[slot], idx);        /* the prefix from the table Card_device_prefixes + one of the five names */
 }
 
 /* Card_file_write(slot, name, buf, n): 0, -1, 2 card full, or ready's code */

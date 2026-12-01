@@ -127,7 +127,7 @@ void Stg_run_row_handler_c(StgHdlRec *h) {
     }
 }
 
-/* Scene mode 0x1A (main D_80089024[0x1A]), the City Hall license scene, stepped by the scene record's step byte +4.
+/* Scene mode 0x1A (main Scene_mode_handlers[0x1A]), the City Hall license scene, stepped by the scene record's step byte +4.
  * Waits for func_80042238 on the player, sets the scene up (St06_setup_scene_spawn_two_actors), then runs the script rows and the player's script
  * until the rows end (to step 11) or Scene_check_skip_request reports input (step 10: stops message 0, queues Cd_enqueue_2, sets flag
  * 0x52B). Step 11 restores the player and camera and calls Game_advance_pending_chapter (chapter 1 -> 2). */

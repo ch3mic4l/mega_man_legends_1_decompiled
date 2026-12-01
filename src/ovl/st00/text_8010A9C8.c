@@ -70,7 +70,7 @@ s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 void Stg_start_sequence_a(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
@@ -1221,12 +1221,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sequences_ab)
 #endif
 
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
- * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/Scene_script_second_selector_frames for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void Stg_step_sequence_triggers_ab(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_80122470);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
         Stg_start_sequence_a(a, t->f4);
         D_80122470 += 6;
     }
@@ -1797,13 +1797,13 @@ extern u32 D_8012248C;
 void Stg_step_sprite_sequences(StgRec *);
 void Stg_start_sprite_sequence_b(StgRec *, s32);
 /* The two cursors D_80122488 / D_8012248C walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
- * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/Scene_script_second_selector_frames for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
  * The same function as st00's Stg_step_sequence_triggers_ab (identical asm: tools/families.py). */
 void Stg_step_sequence_triggers_sprite(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_80122488);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
         Stg_start_sprite_sequence_a(a, t->f4);
         D_80122488 += 6;
     }
@@ -2202,13 +2202,13 @@ extern u32 D_801224A4;
 void Stg_step_sprite_sequences_alt(StgRec *);
 void Stg_start_sprite_alt_sequence_b(StgRec *, s32);
 /* The two cursors D_801224A0 / D_801224A4 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
- * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/Scene_script_second_selector_frames for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
  * The same function as st00's Stg_step_sequence_triggers_ab (identical asm: tools/families.py). */
 void Stg_step_sequence_triggers_sprite_alt(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_801224A0);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
         Stg_start_sprite_alt_sequence_a(a, t->f4);
         D_801224A0 += 6;
     }

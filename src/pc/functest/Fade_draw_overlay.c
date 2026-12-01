@@ -2,9 +2,9 @@
  * TILE and links the TILE and its draw-mode packet into the buffer's ordering table. Boot rung of `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (Fade_draw_overlay.s of the matching build's split):
  *
- *   - the halfword at D_80098A70 is loaded signed; zero returns with nothing written (the frame is 0x18 bytes, no store);
- *   - otherwise the buffer index b is the unsigned byte at scratchpad 0 and the TILE array is D_80098A28 (0x10 bytes per element), the draw-mode array
- *     D_80098A10 (0x0C bytes per element); the low byte of the halfword at D_80098A76 is stored three times, at TILE[b] + 4, + 5 and + 6 (r0, g0, b0; the
+ *   - the halfword at Fade_overlay_enable is loaded signed; zero returns with nothing written (the frame is 0x18 bytes, no store);
+ *   - otherwise the buffer index b is the unsigned byte at scratchpad 0 and the TILE array is Fade_overlay_tiles (0x10 bytes per element), the draw-mode array
+ *     Fade_overlay_draw_modes (0x0C bytes per element); the low byte of the halfword at Fade_overlay_colour is stored three times, at TILE[b] + 4, + 5 and + 6 (r0, g0, b0; the
  *     scratchpad byte and the colour are reloaded for each store);
  *   - D_80098934 holds the address of the display buffer; its word at +0x74 is the second ordering-table entry (the tag word: 24-bit link in the low bits,
  *     the length byte above). Linking the TILE: TILE[b].tag gets the entry's link (its length byte kept); the entry gets the address of the TILE as its link (its length byte kept);
@@ -39,11 +39,11 @@ static u32 tag_with_link(u32 w, u32 link) {
 
 void Fade_draw_overlay(void);
 
-#define OFF_ENABLE 0x00098A70u /* D_80098A70: s16 */
-#define OFF_COLOR 0x00098A76u  /* D_80098A76: u16 */
+#define OFF_ENABLE 0x00098A70u /* Fade_overlay_enable: s16 */
+#define OFF_COLOR 0x00098A76u  /* Fade_overlay_colour: u16 */
 #define OFF_PTR 0x00098934u    /* D_80098934: address of the display buffer */
-#define OFF_TILE 0x00098A28u   /* D_80098A28: TILE[], 0x10 each */
-#define OFF_DR 0x00098A10u     /* D_80098A10: DR_MODE[], 0x0C each */
+#define OFF_TILE 0x00098A28u   /* Fade_overlay_tiles: TILE[], 0x10 each */
+#define OFF_DR 0x00098A10u     /* Fade_overlay_draw_modes: DR_MODE[], 0x0C each */
 #define WIN_LO 0x00098900u     /* window: covers the variables and 256 elements of both arrays */
 #define WIN_LEN 0x1200u
 #define DB 0x00100000u /* the display buffer */

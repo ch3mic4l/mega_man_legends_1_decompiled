@@ -10,8 +10,8 @@
  *   - step 0: Moji_work_stop_all(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from
  *     D_8008CB00 (all func_8005382C(slot, word, -1)); the timer (+0xC) := 0xF; the step byte + 1 stored; Save_slots_init(); return 1;
  *   - step 1: the timer (a signed word) - 1 is stored; nonzero: return 1; else for each of the five records (0xBAF38 + 0x180 * i): the result of
- *     Card_file_read(D_80098A48, name D_800980AC[i], record, 0x180) + 1 selects (unsigned < 6): 0 byte +0x109 := 1, missing count++; 1 the 13-byte buffer of the slot
- *     (D_8008D168[i]) := the row 13 * record[0x100] of D_8008CE94, the 8-byte buffer (D_8008D184[i]) := record[0x101..8], +0x109 := 0; 2 sub := 2, halfword +6 := 0
+ *     Card_file_read(D_80098A48, name Save_file_names[i], record, 0x180) + 1 selects (unsigned < 6): 0 byte +0x109 := 1, missing count++; 1 the 13-byte buffer of the slot
+ *     (Save_slot_label_buffers[i]) := the row 13 * record[0x100] of Save_location_labels, the 8-byte buffer (Save_slot_time_buffers[i]) := record[0x101..8], +0x109 := 0; 2 sub := 2, halfword +6 := 0
  *     (step and flag byte), return 0; 3 bad count++, at 5 sub := 3 (as 2), else the 13 bytes from D_80097FAC and the 8 bytes of D_80097FFC to both the record's
  *     +0x101.. and the 8-byte buffer, +0x109 := 2, +0x100 := 0; 4 and anything else: the 13 bytes of D_80097FC0, the 8 of D_80097FFC to both, the flag byte
  *     +7 := 1, +0x109 := 3; 5 sub := 4 (as 2); after the loop: the signed state 2 with all five missing: sub := 6 (as 2); else step + 1, return 1;
@@ -314,8 +314,8 @@ static void lit_judge(const char *what) {
     FT_CHECK(ri_control(oc.ram) == 0);
 }
 
-/* Save_slots_init (with Save_header_build) on the five save records and buffers: Save_header_build: 53 43 11 01, the 0x40 bytes of D_8008FA64 at +4, 28 zeros from +0x44,
- * 0x20 bytes of D_8008FA3C at +0x60, 0x80 of D_8008F9BC at +0x80; then +0x109 and +0x100 cleared, the row 0 bytes to the 13-byte buffer, D_80097FFC to +0x101.. and
+/* Save_slots_init (with Save_header_build) on the five save records and buffers: Save_header_build: 53 43 11 01, the 0x40 bytes of Save_header_title at +4, 28 zeros from +0x44,
+ * 0x20 bytes of Save_header_palette at +0x60, 0x80 of Save_header_icon at +0x80; then +0x109 and +0x100 cleared, the row 0 bytes to the 13-byte buffer, D_80097FFC to +0x101.. and
  * the 8-byte buffer, D_8008D029[i] to the byte before the 13-byte buffer's pointer */
 static void d_setup_records(void) {
     u32 i, k;
@@ -326,16 +326,16 @@ static void d_setup_records(void) {
         ri_set8(REC(i) + 2, 0x11);
         ri_set8(REC(i) + 3, 0x01);
         for (k = 0; k < 0x40; k++) {
-            ri_set8(REC(i) + 4 + k, (u8)(0x21 + k)); /* D_8008FA64: put_screen_data's title bytes */
+            ri_set8(REC(i) + 4 + k, (u8)(0x21 + k)); /* Save_header_title: put_screen_data's title bytes */
         }
         for (k = 0; k < 0x1C; k++) {
             ri_set8(REC(i) + 0x44 + k, 0);
         }
         for (k = 0; k < 0x20; k++) {
-            ri_set8(REC(i) + 0x60 + k, ri_pre[0x8FA3Cu + k]); /* D_8008FA3C: not written by the world, whatever the pre-image holds (zero) */
+            ri_set8(REC(i) + 0x60 + k, ri_pre[0x8FA3Cu + k]); /* Save_header_palette: not written by the world, whatever the pre-image holds (zero) */
         }
         for (k = 0; k < 0x80; k++) {
-            ri_set8(REC(i) + 0x80 + k, ri_pre[0x8F9BCu + k]); /* D_8008F9BC */
+            ri_set8(REC(i) + 0x80 + k, ri_pre[0x8F9BCu + k]); /* Save_header_icon */
         }
         ri_set8(REC(i) + 0x100, 0);
         ri_set8(REC(i) + 0x109, 0);
@@ -463,8 +463,8 @@ static void literal_rows(void) {
     lit_judge("Card_load_slots literal 8b");
     FT_CHECK(oc.v[0] == 1 && oc.v[2] == 5 && oc.v[3] == 0 && oc.v[4] == 0);
     /* 9: step 0: Moji_work_stop_all clears the five text slots (halfword +0xC2 := 0xFF) and D_80098A58; texts 0 (state 1: D_8008CAEC), 1 (D_8008CAF8[D_80098A48 = 0]), 2
-     * (D_8008CB00) are started; the timer := 0xF, step 1; Save_slots_init sets the five save records up (Save_header_build: 53 43 11 01, the 0x40 bytes of D_8008FA64,
-     * 28 zeros from +0x44, 0x20 bytes of D_8008FA3C at +0x60, 0x80 of D_8008F9BC at +0x80; then +0x109 and +0x100 cleared, the row 0 bytes to the 13-byte buffer,
+     * (D_8008CB00) are started; the timer := 0xF, step 1; Save_slots_init sets the five save records up (Save_header_build: 53 43 11 01, the 0x40 bytes of Save_header_title,
+     * 28 zeros from +0x44, 0x20 bytes of Save_header_palette at +0x60, 0x80 of Save_header_icon at +0x80; then +0x109 and +0x100 cleared, the row 0 bytes to the 13-byte buffer,
      * D_80097FFC to +0x101.. and the 8-byte buffer, D_8008D029[i] to the byte before the 13-byte buffer's pointer), return 1 */
     p = base();
     p.step = 0;

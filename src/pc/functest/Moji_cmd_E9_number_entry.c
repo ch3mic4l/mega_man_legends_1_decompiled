@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Moji_cmd_E9_number_entry` (src/main/game_800485E4.c, 1828 bytes, the message command: the number entry, m7-mainbig2). The asm is Moji_cmd_E9_number_entry.s of the matching
  * build's split. With s = the slot (Moji_work, 0xC4 bytes per slot), W = the word s+0x6C (the command pointer; W[1] is the cell count), n = (s8) the byte s+0x72, the cell k = W - (n - k) * 3
- * (a three-byte record; [1] is the shade, [2] the character), D = D_8008D028 (the digits), E8 = D_800986E8 (the cursor shade), EC = D_800986EC (its step), E0 = D_800987E0 (the value),
+ * (a three-byte record; [1] is the shade, [2] the character), D = Moji_digit_glyphs (the digits), E8 = D_800986E8 (the cursor shade), EC = D_800986EC (its step), E0 = D_800987E0 (the value),
  * h = the halfword s+0x86 (signed), cnt = the halfword s+4 (signed):
  *
  *   1. if !(flags & 0x1000000): flags |= 0x1000000, hBC = 0, h = 0, the byte +0x71 = 4, cnt = 5, the byte +0x73 = 0, n = W[1], E8 = 0x60, EC = 2, then cell k [2] = D[0] for k < n.

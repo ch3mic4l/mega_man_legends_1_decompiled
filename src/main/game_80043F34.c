@@ -154,7 +154,7 @@ clear_state:
     }
 }
 
-extern u32 D_8008A214[]; /* per f09 of the record: PS1 code address of its handler */
+extern u32 StgFx_state_handlers[]; /* per f09 of the record: PS1 code address of its handler */
 extern u8 D_80097DDC[];  /* a byte per f0D */
 extern u32 D_800B5338[]; /* a word of flags and a count (the top byte, the low 24 bits) */
 extern s8 D_800B5224[];  /* a flag byte (outside the gp window) */
@@ -163,7 +163,7 @@ extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object rec
 #ifdef NON_MATCHING
 /* FUNCTIONAL: native test src/pc/functest/StgFx_step_effect.c.
  * The kind switch's compare order, the D_800B5338 addressing and the distance registers still differ (m7-cgen1a: 37 lines, 576 / 592 B, score 1300). */
-/* The per-step handler of the stage effect record (the one StgFx_init_effect sets up): runs the record's own handler D_8008A214[+9], then, by the kind +0xE and
+/* The per-step handler of the stage effect record (the one StgFx_init_effect sets up): runs the record's own handler StgFx_state_handlers[+9], then, by the kind +0xE and
  * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with func_800341BC (the half of the halfword +0x3E as
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
  * 1, 0xC000 otherwise, and for the kind-0 flags value 6 with +0xF zero the fixed word 0x31000000 instead of the table's), or, for the flags value 6 with +0xF
@@ -174,7 +174,7 @@ void StgFx_step_effect(u8 *rec) {
     s32 color_or_increment;
     s32 dx, dy, dz, radius;
 
-    PS1_FN(ObjFn, D_8008A214[fx->f09])(rec);
+    PS1_FN(ObjFn, StgFx_state_handlers[fx->f09])(rec);
     color_or_increment = D_80097DDC[fx->f0D];
     switch (fx->f0E) {
     case 0:
@@ -377,12 +377,12 @@ void Stage_fade_step(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_fade_step);
 #endif
 
-/* Row 1 of D_8008A214, the stage effect record's per-state handlers (index +9): an empty state.
+/* Row 1 of StgFx_state_handlers, the stage effect record's per-state handlers (index +9): an empty state.
  * The dispatcher passes the record through ObjFn; nothing is read. */
 void StgFx_idle_effect_substate_1(void) {
 }
 
-/* Row 2 of D_8008A214, the same handler table: an empty state like row 1. */
+/* Row 2 of StgFx_state_handlers, the same handler table: an empty state like row 1. */
 void StgFx_idle_effect_substate_2(void) {
 }
 
