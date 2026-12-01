@@ -6,7 +6,7 @@
  *   - the scratchpad halfwords 0x100 / 0x102 get rsin / rcos of the signed halfword rec[0x56] (the sine and the cosine of the facing, read by Actor_probe_reach_box).
  *   - when (rec[0x11C] & rec[0x136]) is nonzero (halfwords) and the signed byte rec[0x74] is 0, the pools are walked in this order, each entry in turn:
  *       pool 0: 16 entries of 0x3C0 bytes from D_8009F108;  pool 1: 4 of 0x5A4 from D_800C3580;
- *       pool 2: 32 of 0x10C from D_8009CF88 (only entries whose byte +2 is below 0x80);  pool 3: 32 of 0x50 from D_800BF118.
+ *       pool 2: 32 of 0x10C from D_8009CF88 (only entries whose byte +2 is below 0x80);  pool 3: 32 of 0x50 from Pool_classE0_records.
  *     An entry takes part when byte +0 & 3 == 3 and the word +0x10 (the owner, the address of a 12-byte reach box) is nonzero. d = Actor_probe_reach_box(rec, pos, ang, owner)
  *     with pos = the three halfwords at +0x14 and ang = the three at +0x54 (pools 0..2), or, for pool 3, ang = three zero halfwords and pos = the halfwords at +0x38 when
  *     byte +0 has bit 2 set, else at +0x1C. When d != 0 and d < best (unsigned, strict: the first of equal distances stays), best = d and found = the entry.

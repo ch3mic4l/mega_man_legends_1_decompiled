@@ -878,7 +878,7 @@ void Stg_shootable_object_frame_update(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_classE0_free_8D98(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }

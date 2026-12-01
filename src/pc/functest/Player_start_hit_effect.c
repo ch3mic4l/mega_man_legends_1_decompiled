@@ -43,7 +43,7 @@ extern u8 D_80089A8B[];  /* the 12-byte rows of D_80089A84, byte +7 */
 #define REC_A 0x00124000u   /* the actor, three placements */
 #define REC_B 0x00001000u
 #define REC_C 0x001FF000u
-#define ALLOC_IN_USE_OFF 0x000989F0u /* D_800989F0: the in-use bits Pool_take_child_effect_slot reads */
+#define ALLOC_IN_USE_OFF 0x000989F0u /* Pool_child_effect_in_use: the in-use bits Pool_take_child_effect_slot reads */
 #define REC_LEN 0xA00u /* the window: the slot counters reach +0x8F4, the idx bytes +0x171 */
 
 /* the deliberately flawed models */
@@ -599,7 +599,7 @@ static void entry_controls(void) {
         ct.ctl_ok += k < 2 ? ctl_fail == before + 1 : ctl_fail == before;
         fm_load(&im_entry);
     }
-    /* the allocation's own control: the input Pool_take_child_effect_slot reads (its in-use word D_800989F0) is changed in the live image after an independent copy of the starting image was saved (the allocation
+    /* the allocation's own control: the input Pool_take_child_effect_slot reads (its in-use word Pool_child_effect_in_use) is changed in the live image after an independent copy of the starting image was saved (the allocation
      * double compares with that copy), and the compiled caller runs (the C, then the model): the change must register as an allocation-entry failure (and, as the double does not put it back, as a
      * lookup-entry failure too); with the word restored first, the same runs must register neither */
     for (k = 0; k < 4; k++) {

@@ -4759,7 +4759,7 @@ void Stg_particle_start(StgRec *rec) {
     Stg_particle_fade_step(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_34D0(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -4947,7 +4947,7 @@ void Stg_colour_pulse_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_3A40(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -5518,7 +5518,7 @@ void St0b_step_fading_matrix_effect(StgRec *rec) {
     RotMatrixY((frame & 0xFF) << 7, (MATRIX *)((u8 *)fx + 0x18)); /* PS1-layout */
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_4B24(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -5655,7 +5655,7 @@ void St0b_step_grey_fade_out_effect(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_4E3C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -5742,7 +5742,7 @@ void Stg_effect_fade_step(u8 *fx) {
     *(u16 *)(fx + 0x20) = *(u16 *)(fx + 0x20) + *(u16 *)(fx + 0x2C);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_5048(u8 *rec) {
     func_80031988(rec);
 }
@@ -5989,7 +5989,7 @@ void Stg_slot_emitter_spiral_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_5760(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -6516,7 +6516,7 @@ void Stg_lake_step_run(StgRec *obj) {
     PS1_FN(StgFn, D_8011C178[obj->f09])(obj);
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_24_free_6A68(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }

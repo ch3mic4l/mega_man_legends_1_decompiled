@@ -18,7 +18,7 @@
  *     RotMatrixY(s8 s1[0xC] << 10, s1 + 0x18); sw s1[0x44] = cell; sw s1[0x2C] = the word D_8015C008[off]; sw s1[0x30] = func_8003AC24(the word at row + 0);
  *   - after the two objects: sp40 += 1 and D_800C1B8E = lbu D_800C1B8E + 1 (a byte store), whatever the number of objects made. Row step 0x10.
  * Nothing else is written but the stack. All four callees go through recording hooks (wraps.h) that log each call with its arguments in one ordered trace: Pool_take_classE0_object (ALLOC, its result) and
- * func_8002F9C4 (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (Pool_take_classE0_object: the first free record of the pool D_800BF118 and its in-use
+ * func_8002F9C4 (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (Pool_take_classE0_object: the first free record of the pool Pool_classE0_records and its in-use
  * word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one entry for each f03 value 0..15 so that a hit stores the entry's word at record + 0x88; RotMatrixY, the
  * library routine); func_8003AC24 is a double (LOOKUP: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far). The order per object comes from the asm (st13: jal Pool_take_classE0_object,
  * jal func_8002F9C4, jal RotMatrixY at 0x80108E40, jal func_8003AC24 at 0x80108E64): ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), ROTY((s8) r[0xC] << 10, r + 0x18), LOOKUP(key) with its result in r[0x30].
@@ -60,7 +60,7 @@ void func_8002F9C4(u8 *, u8 *);
 #define O_STAGE 0x000C1B60u /* Game_stage (the stage byte, then the entry byte) */
 #define O_CNT 0x000C1B8Eu   /* D_800C1B8E */
 #define O_USED 0x000989CCu  /* D_800989CC, the in-use word of the pool */
-#define O_POOL 0x000BF118u  /* D_800BF118: 32 records of 0x50 bytes */
+#define O_POOL 0x000BF118u  /* Pool_classE0_records: 32 records of 0x50 bytes */
 #define O_IDX 0x0015C000u   /* D_8015C000: the 12-byte tile records */
 #define O_NODE 0x00170000u  /* the nodes (0x10 bytes each; the first word is the key) */
 #define O_ROWS 0x00171000u  /* the spawn row lists (0x100 bytes each) */

@@ -34,14 +34,14 @@ void Shl07_initialize_attraction(StgRec *rec) {
 
 extern u8 D_80089ADA;
 extern u8 D_8008A310[];
-extern u8 D_800A3B40[];
+extern u8 Pool_class80_records[];
 extern s8 D_800B56E0;
 extern s16 Shl07_attraction_speeds[];
 s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 arg2, void *arg3);
 
 /* Per frame: f0B++. owner = the PL_WORK func_80036294(f0C) returns; owner_pos = its pos; radius =
  * Weapon_get_slot_range(D_800B51B0, 7); speed = Shl07_attraction_speeds[D_800B56E0]. Loops over the 0x40 entries of
- * D_800A3B40 (0x48 bytes apart); for an entry whose kind byte (read signed) is nonzero, f2 == 0x87
+ * Pool_class80_records (0x48 bytes apart); for an entry whose kind byte (read signed) is nonzero, f2 == 0x87
  * and f08 < 5, it skips the entry unless each axis of owner_pos - f38 lies in -radius..radius and the squared
  * distance is below radius * radius. For an entry that passes: dir = the normalised (owner_pos - f38)
  * (VectorNormalS); with speed > 0, f38.x and f38.z move by (dir * speed) >> 12 and f38 is then run
@@ -75,7 +75,7 @@ void Shl07_attract_effects(StgRec *rec) {
     radius = Weapon_get_slot_range(D_800B51B0, 7);
     speed = Shl07_attraction_speeds[D_800B56E0];
     for (i = 0; i < 0x40; i++) {
-        effect = (StgFx *)(D_800A3B40 + i * 0x48); /* PS1-layout */
+        effect = (StgFx *)(Pool_class80_records + i * 0x48); /* PS1-layout */
         if (*(s8 *)&effect->kind != 0 /* lb: kind is read signed here */ && effect->f2 == 0x87 && effect->f08 < 5) {
             dir = effect->f38;
             dx = owner_pos.x - dir.x;

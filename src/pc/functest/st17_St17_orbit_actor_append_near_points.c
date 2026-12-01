@@ -2,8 +2,8 @@
 /* Equivalence test of `St17_orbit_actor_append_near_points` (MATCHING since m7-stagesingle3 r4, FUNCTIONAL before) of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_orbit_actor_append_near_points). The expectation comes from the original
  * asm, read instruction by instruction: eight rounds i = 0..7. The word at D_80122AC8 + 8 * i is zeroed; the 8-byte vector rec[0x180 + 8 * D_8011BCF0[i]] (the byte is signed) is copied to D_80122A88 + 8 * i;
  * then func_800341BC(D_80122A88 + 8 * i, D_8011BCF8[i], 0, 0x8000, rec[1], D_80122AC8 + 8 * i, 0x04080000, 0, i == 0 ? 0 : 0x80). func_800341BC is C (the real one runs, with the near-object mask
- * D_80098798 set to 0): record n of the near-object table D_800A2F48 gets the copied vector (bytes 0..5), the flags halfword (b >> 2) | 0x8000 and the link word (rec[1] << 24) | the entry's address;
- * D_800A32E0[n] = 0x04080000; the word at entry + 4 becomes the argument i (0 for the first round, 0x80 for the rest); the count D_800988E0 ends at 8. */
+ * Nearobj_slot_mask set to 0): record n of the near-object table Nearobj_table gets the copied vector (bytes 0..5), the flags halfword (b >> 2) | 0x8000 and the link word (rec[1] << 24) | the entry's address;
+ * Nearobj_entry_value[n] = 0x04080000; the word at entry + 4 becomes the argument i (0 for the first round, 0x80 for the rest); the count Nearobj_count ends at 8. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -22,10 +22,10 @@ void st17__St17_orbit_actor_append_near_points(StgRec *r);
 #define ENT 0x00122AC8u  /* D_80122AC8: eight 8-byte entries */
 #define TIDX 0x0011BCF0u /* D_8011BCF0: eight signed index bytes */
 #define T16 0x0011BCF8u  /* D_8011BCF8: eight halfwords */
-#define COUNT 0x000988E0u /* D_800988E0 */
-#define MASK 0x00098798u  /* D_80098798 */
-#define TAB 0x000A2F48u   /* D_800A2F48: records of 12 bytes */
-#define GT 0x000A32E0u    /* D_800A32E0 */
+#define COUNT 0x000988E0u /* Nearobj_count */
+#define MASK 0x00098798u  /* Nearobj_slot_mask */
+#define TAB 0x000A2F48u   /* Nearobj_table: records of 12 bytes */
+#define GT 0x000A32E0u    /* Nearobj_entry_value */
 #define RECLEN 0x580u
 
 static u32 rd32(u32 off) {

@@ -467,7 +467,7 @@ asserted by this milestone.
 The area-2 westward probe encounters the first ramp's eastern wall at
 x=-2081..-2047, z=-9217..-8703, y=-2049..513; player x stops at -2015.
 A separate attempt around the south edge dies. The contact records are
-kind `0x17`, selector 4 in the 0x50-byte pool `D_800BF118`, at
+kind `0x17`, selector 4 in the 0x50-byte pool `Pool_classE0_records`, at
 `(-2056,-576,-8960)` and `(-5640,-960,-8960)`, both yaw 0.
 They must not be confused with the floating kind-`0x1b` object at
 `(134,-74,-8964)`. A passive read of the westward probe finds both contact

@@ -648,7 +648,7 @@ void Subcity_request_area_reentry(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_classE0_free_1D4C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
@@ -1089,7 +1089,7 @@ void Stg_dispatch_subtype(StgRec *h) {
     PS1_FN(StgFxFn, Subcity_street_controller_kinds[fx->f3])(fx);
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_24_free_2B90(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }

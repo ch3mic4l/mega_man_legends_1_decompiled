@@ -2,8 +2,8 @@
  * the effect burst that `St00_spawn_effect_rows_twice_then_advance` runs every fourth call. The expectation comes from the original asm, read instruction by instruction
  * (Stg_spawn_effect_rows.s of the matching build's split):
  *
- *   - the loop counter i (a halfword, 0..0x17) takes a record from `func_80031618` (the pool of 64 records of 0x48 bytes at D_800A3B40, in-use
- *     bits D_80098838[0..1], bit 31 - n = slot n of the bank) each pass; a missing record (v0 == 0) skips the pass before any rand() call;
+ *   - the loop counter i (a halfword, 0..0x17) takes a record from `func_80031618` (the pool of 64 records of 0x48 bytes at Pool_class80_records, in-use
+ *     bits Pool_class80_in_use[0..1], bit 31 - n = slot n of the bank) each pass; a missing record (v0 == 0) skips the pass before any rand() call;
  *   - a record gets byte 0 = 3, byte 2 = 4, byte 0xC = 4, byte 0xD = 1, byte 3 = 0, then (i < 12): rand A -> halfword 0x20 = lhu(a + 0x20) +
  *     ((A & 0xF) - 0x40) - 7 and rand B -> byte 0xE = 7 - (B & 0xF); (i >= 12): halfword 0x20 = lhu(a + 0x20) + (A & 0xF) + 0x40 - 7 and byte
  *     0xE = (B & 7) + 8 (the byte is stored in the delay slot of the next jal rand);
@@ -31,8 +31,8 @@
 
 void st00__Stg_spawn_effect_rows(void *a);
 
-#define POOL_OFF 0x000A3B40u /* the data symbol D_800A3B40: 64 records of 0x48 bytes */
-#define BITS_OFF 0x00098838u /* D_80098838: two in-use words */
+#define POOL_OFF 0x000A3B40u /* the data symbol Pool_class80_records: 64 records of 0x48 bytes */
+#define BITS_OFF 0x00098838u /* Pool_class80_in_use: two in-use words */
 #define TBL_OFF 0x0011CDCCu  /* D_8011CDCC: the byte table (the overlay window, as the symbol maps it) */
 #define EFF_OFF 0x001F0000u  /* the effect record `a`, outside any of these */
 #define REC 0x48u

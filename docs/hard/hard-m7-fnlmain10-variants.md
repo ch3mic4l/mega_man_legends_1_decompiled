@@ -6845,7 +6845,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    first_end.z = keep[2];
 +    first_end.w = keep[3];
      second_end.x = second_end.y = second_end.z = second_end.w = 0;
-     first_start = *(NearPt *)&D_800A2F48[*pi];
+     first_start = *(NearPt *)&Nearobj_table[*pi];
 ```
 
 ### first-second-flag-reads
@@ -6857,9 +6857,9 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8003450C.c
 @@ -98,6 +98,6 @@
      second_end.x = second_end.y = second_end.z = second_end.w = 0;
-     first_start = *(NearPt *)&D_800A2F48[*pi];
+     first_start = *(NearPt *)&Nearobj_table[*pi];
 +    first_flags = (u16)first_start.w;
-     second_start = *(NearPt *)&D_800A2F48[*pj];
+     second_start = *(NearPt *)&Nearobj_table[*pj];
 -    first_flags = (u16)first_start.w;
      second_flags = (u16)second_start.w;
      first_radius = first_flags & 0x1FF;
@@ -6877,7 +6877,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 
 -    memcpy(&first_end, keep, sizeof(first_end));
      second_end.x = second_end.y = second_end.z = second_end.w = 0;
-     first_start = *(NearPt *)&D_800A2F48[*pi];
+     first_start = *(NearPt *)&Nearobj_table[*pi];
 @@ -101,4 +100,5 @@
      first_flags = (u16)first_start.w;
      second_flags = (u16)second_start.w;

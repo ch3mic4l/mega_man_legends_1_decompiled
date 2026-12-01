@@ -87,7 +87,7 @@ void Game_check_soft_reset(void);
 extern s16 D_80098A72[];
 extern u8 D_80098788;
 extern u32 Actor_pool_20_cursor, Actor_pool_40_cursor, D_800988F8, D_800988F0, D_80098924, Effect_pool_cursor;
-extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_800A2D08[], D_800BF118[], D_8009CF88[], D_800A3B40[];
+extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], Pool_classC0_records[], Pool_classE0_records[], D_8009CF88[], Pool_class80_records[];
 extern u32 D_80089820[], D_80089858[];
 extern u32 D_800C1B1C[];
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
@@ -1151,8 +1151,8 @@ void Actor_step_pool_60(void) {
  * The table at scratchpad +0x64 dispatches by kind. Effect_step_main_pool
  * steps the remaining kinds in the same pool. */
 void Effect_step_stage_pool(void) {
-    /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor Effect_pool_cursor holds a slot's address */
-    for (Effect_pool_cursor = PS1_A(D_800A3B40); Effect_pool_cursor < PS1_A(D_800A3B40) + 0x1200; Effect_pool_cursor += 0x48) {
+    /* PS1-layout: Pool_class80_records is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor Effect_pool_cursor holds a slot's address */
+    for (Effect_pool_cursor = PS1_A(Pool_class80_records); Effect_pool_cursor < PS1_A(Pool_class80_records) + 0x1200; Effect_pool_cursor += 0x48) {
         ObjHdr *effect = PS1_P(ObjHdr, Effect_pool_cursor);
 
         if (effect->flag & effect->mask & 1) {
@@ -1169,8 +1169,8 @@ void Effect_step_stage_pool(void) {
  * (0x80 and up) with bit 0 in both flags and mask. The kind indexes
  * D_80089858, which contains the radial and timed-row effect dispatchers. */
 void Effect_step_main_pool(void) {
-    /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor Effect_pool_cursor holds a slot's address */
-    for (Effect_pool_cursor = PS1_A(D_800A3B40); Effect_pool_cursor < PS1_A(D_800A3B40) + 0x1200; Effect_pool_cursor += 0x48) {
+    /* PS1-layout: Pool_class80_records is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor Effect_pool_cursor holds a slot's address */
+    for (Effect_pool_cursor = PS1_A(Pool_class80_records); Effect_pool_cursor < PS1_A(Pool_class80_records) + 0x1200; Effect_pool_cursor += 0x48) {
         ObjHdr *slot = PS1_P(ObjHdr, Effect_pool_cursor);
 
         if (slot->flag & slot->mask & 1) {
@@ -1185,8 +1185,8 @@ void Effect_step_main_pool(void) {
  * Updates slots with bit 0 in both flags and mask. The stage table at
  * scratchpad +0x68 selects the handler by kind. */
 void Actor_step_pool_C0(void) {
-    /* PS1-layout: D_800A2D08 is 16 slots of 0x24 bytes, an ObjHdr at +0; the cursor D_800988F0 holds a slot's address */
-    for (D_800988F0 = PS1_A(D_800A2D08); D_800988F0 < PS1_A(D_800A2D08) + 0x240; D_800988F0 += 0x24) {
+    /* PS1-layout: Pool_classC0_records is 16 slots of 0x24 bytes, an ObjHdr at +0; the cursor D_800988F0 holds a slot's address */
+    for (D_800988F0 = PS1_A(Pool_classC0_records); D_800988F0 < PS1_A(Pool_classC0_records) + 0x240; D_800988F0 += 0x24) {
         ObjHdr *slot = PS1_P(ObjHdr, D_800988F0);
 
         if (slot->flag & slot->mask & 1) {
@@ -1199,8 +1199,8 @@ void Actor_step_pool_C0(void) {
  * Updates slots with bit 0 in both flags and mask. The stage table at
  * scratchpad +0x6C selects the handler by kind. */
 void Actor_step_pool_E0(void) {
-    /* PS1-layout: D_800BF118 is 32 slots of 0x50 bytes, an ObjHdr at +0; the cursor D_80098924 holds a slot's address */
-    for (D_80098924 = PS1_A(D_800BF118); D_80098924 < PS1_A(D_800BF118) + 0xA00; D_80098924 += 0x50) {
+    /* PS1-layout: Pool_classE0_records is 32 slots of 0x50 bytes, an ObjHdr at +0; the cursor D_80098924 holds a slot's address */
+    for (D_80098924 = PS1_A(Pool_classE0_records); D_80098924 < PS1_A(Pool_classE0_records) + 0xA00; D_80098924 += 0x50) {
         ObjHdr *slot = PS1_P(ObjHdr, D_80098924);
 
         if (slot->flag & slot->mask & 1) {

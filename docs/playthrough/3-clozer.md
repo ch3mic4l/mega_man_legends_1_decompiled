@@ -420,7 +420,7 @@ entry 0xC; x 192..320, z 320..384, y -97) and **area 8's generator** (0x8001, lo
 east along z 800 to (-33,817), CIRCLE facing 3072 (113814), then CROSS every 60 passes. 0x49 is set by 114200. (The walker's
 CROSS every 12 passes answers too early: 0x4A set, 0x49 not.)
 
-**What 0x49 does** (`func_80105F14`, st13 text_80104F90.c). A lift (kind 0x27, pool `D_800BF118`) starts when the player stands on
+**What 0x49 does** (`func_80105F14`, st13 text_80104F90.c). A lift (kind 0x27, pool `Pool_classE0_records`) starts when the player stands on
 it (`f184` bound, set by a CIRCLE), facing between its heading + 0x620 and + 0x9E0. Without 0x49 it posts entry 6, "There's no
 response...". With 0x49 it moves: `f05` low nibble 1 rises; 2 is a ride (player mode 3), and 0x12 (area 7's ledge lift) sets
 0x6B and posts entry 0x13 on its first ride. `f05` 0 posts entry 0x17, "Return to the surface?". Lifts on the chain:
@@ -633,10 +633,10 @@ need their `hp` facts raised by 16 when this card reaches them (79 -> 95, 69 -> 
 #### PS1 and PC agree in areas 6-8; the false panel and the ledge grab (m7-pcplay41)
 
 **PS1 vs PC from the same cards.** On the boss join card (Redux `--watch`, PC gdb dumps of the same ranges) I compared the contents of
-the six actor pools `D_8009F108`, `D_800C3580`, `D_800BFB20`, `D_8009CF88`, `D_800A3B40` and `D_800BF118` at 5400 (area 8's walk) and
+the six actor pools `D_8009F108`, `D_800C3580`, `D_800BFB20`, `D_8009CF88`, `Pool_class80_records` and `Pool_classE0_records` at 5400 (area 8's walk) and
 5600 (area 7's ground). That watch did not keep their in-use words, so on this card only the pool contents are compared. On a
 diagnostic card forged at area 6's entry 6, the state lines are SAME through 5700 (106 lines), and there the in-use words
-(`D_800987E8`, `D_80098B20`, `D_800989F0`, `D_800987CC`, `D_80098838`, `D_800989CC`) are equal at 5400 and 5600 too. Every byte that
+(`D_800987E8`, `D_80098B20`, `Pool_child_effect_in_use`, `D_800987CC`, `Pool_class80_in_use`, `D_800989CC`) are equal at 5400 and 5600 too. Every byte that
 differs (m7-pcplay42 r1, every offset listed) falls in one of two stack-residue fields:
 - +0x174..+0x17F of `D_800C3580` records (bytes from all twelve differ) and of `D_8009F108` records 0/1 (+0x17A and +0x17C..+0x17F
   differ; the others are equal by chance): the translation `t` of the root MATRIX that `Actor_joint_pose_build` stores at +0x160. Its callers build that matrix with

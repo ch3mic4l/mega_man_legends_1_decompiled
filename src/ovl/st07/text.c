@@ -399,11 +399,11 @@ void Title_load_record_group_1(StgHdlRec *h) {
     }
 }
 
-extern u8 D_800A3B40[];
+extern u8 Pool_class80_records[];
 extern u8 D_80105BDC[];
 
 /* A title controller handler: while the word at +0x10 is 0 return the three objects' slots at +0x24, +0x28, +0x2C to their pool
- * (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, call Scene_spawn_record on three 0x14-byte
+ * (func_80031824), return the 64 records of Pool_class80_records (0x48-byte stride) with func_80031988, call Scene_spawn_record on three 0x14-byte
  * entries from D_80105BDC and then Stg_request_stage_7_entry(2); at 0x82 spawn two effect records (kind 1, f2 8, f3 1, bit 5
  * of f06 set, f1E -0x4F, f20 0xC8; f1C -0x12 and f09 8, then f1C 0x1C and f09 4). */
 /* At counter zero releases linked objects and effect slots, loads D_80105BDC; frame 0x82 spawns two
@@ -419,7 +419,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
             func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
         }
         for (i = 0; i < 0x40; i++) {
-            func_80031988(&D_800A3B40[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
+            func_80031988(&Pool_class80_records[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
         }
         i = 4;
         p = D_80105BDC;
@@ -485,7 +485,7 @@ void Title_load_record_group_3(StgHdlRec *h) {
 extern u8 D_80105C7C[];
 
 /* A title controller handler (the sibling of Title_load_record_group_2): while the word at +0x10 is 0 return the five objects' slots at +0x24..+0x34
- * to their pool (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, set the byte D_800BBA90 to 3,
+ * to their pool (func_80031824), return the 64 records of Pool_class80_records (0x48-byte stride) with func_80031988, set the byte D_800BBA90 to 3,
  * call Scene_spawn_record on three 0x14-byte entries from D_80105C7C and then Stg_request_stage_7_entry(4). */
 /* At counter zero releases five linked objects and effect slots, loads D_80105C7C and resets entry control
  * to 4. */
@@ -499,7 +499,7 @@ void Title_load_record_group_4(StgHdlRec *h) {
             func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24..+0x34 */
         }
         for (i = 0; i < 0x40; i++) {
-            func_80031988(&D_800A3B40[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
+            func_80031988(&Pool_class80_records[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
         }
         D_800BBA90[0] = 3;
         i = 12;
@@ -2782,7 +2782,7 @@ void Stg_step_bobbing_effect(StgRec *r) {
     a->f26 = (s32)((u32)(u16)a->f38.z << 0x10) >> 0x18;
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
 void St07_defer_record_48_free_4CD4(StgRec *rec) {
     func_80031988((u8 *)rec);
@@ -2821,7 +2821,7 @@ void Stg_step_effect_emitter(StgRec *emitter) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
 void St07_defer_record_48_free_4DF0(StgRec *rec) {
     func_80031988((u8 *)rec);

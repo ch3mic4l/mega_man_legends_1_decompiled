@@ -13,7 +13,7 @@
 #include "plwork.h"
 #include "nearobj.h"
 
-extern s32 D_800988E0[]; /* [] as the asm reaches it by lui (outside the gp window) */
+extern s32 Nearobj_count[]; /* [] as the asm reaches it by lui (outside the gp window) */
 extern u8 D_80097D02, D_80097D03, D_8009A300[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
 s32 Chase_step_toward_object(u8 *blk);
 void Nearobj_list_add(u32 id, u32 addr);
@@ -41,7 +41,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
     /* PS1-layout: the record's raw byte offsets */
     nearest_d2 = 0x3D0900;
     actor_mode_byte = actor[1];
-    count = D_800988E0[0];
+    count = Nearobj_count[0];
     nearest_index = -1;
     if (actor_mode_byte != 0) {
         mask = D_80097D03;
@@ -50,23 +50,23 @@ u32 Nearobj_pick_nearest(u8 *actor) {
     }
     actor_pos = *(SVECTOR *)(actor + 0x14); /* PS1-layout */
     for (i = 0; i < count; i++) {
-        record_flags = &D_800A2F48[i].flags;
+        record_flags = &Nearobj_table[i].flags;
         if ((((u32)mask << (*record_flags >> 13)) & 0x80) == 0) {
             continue;
         }
-        id = D_800A2F48[i].link;
+        id = Nearobj_table[i].link;
         obj_word = PS1_KUSEG_P(u32, id & 0x7FFFFF)[1];
         id >>= 24;
         if ((obj_word & 0x80) != 0 || id >= 0x80) {
             continue;
         }
-        if ((D_800A2F48[i].flags & 0x600) != 0) {
-            record_pos.vx = (D_800A2F48[i].x + D_800A2F48[i + 1].x) >> 1;
-            record_pos.vy = (D_800A2F48[i].y + D_800A2F48[i + 1].y) >> 1;
-            record_pos.vz = (D_800A2F48[i].z + D_800A2F48[i + 1].z) >> 1;
+        if ((Nearobj_table[i].flags & 0x600) != 0) {
+            record_pos.vx = (Nearobj_table[i].x + Nearobj_table[i + 1].x) >> 1;
+            record_pos.vy = (Nearobj_table[i].y + Nearobj_table[i + 1].y) >> 1;
+            record_pos.vz = (Nearobj_table[i].z + Nearobj_table[i + 1].z) >> 1;
             i++;
         } else {
-            rec = &D_800A2F48[i];
+            rec = &Nearobj_table[i];
             record_pos = *(SVECTOR *)rec;
         }
         dx = actor_pos.vx - record_pos.vx;
@@ -86,7 +86,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
             continue;
         }
         if ((obj_word & (actor_mode_byte + 1)) == 0) {
-            Nearobj_list_add(D_800A2F48[i].link >> 24, D_800A2F48[i].link & 0x7FFFFF);
+            Nearobj_list_add(Nearobj_table[i].link >> 24, Nearobj_table[i].link & 0x7FFFFF);
             continue;
         }
         if (dist2 < nearest_d2) {
@@ -98,7 +98,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
         Nearobj_switch_cooldown--;
     }
     if (nearest_index >= 0) {
-        id = D_800A2F48[nearest_index].link >> 24;
+        id = Nearobj_table[nearest_index].link >> 24;
         if (id >= 0x80) {
             return 0;
         }
@@ -270,7 +270,7 @@ void Actor_pools_update_distances(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", Actor_pools_update_distances);
 #endif
 
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BFB20[];
+extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BFB20[];
 
 /* Resolve a near-object ID for the target search and stage handlers. Pool_class_of_id
  * chooses the pool, and the low bits choose a slot at that pool's record stride.
@@ -290,11 +290,11 @@ u8 *func_80036294(s32 object_id) {
     case 0x60:
         return D_8009CF88 + (id & 0x1F) * 0x10C;
     case 0x80:
-        return D_800A3B40 + (id & 0x3F) * 0x48;
+        return Pool_class80_records + (id & 0x3F) * 0x48;
     case 0xC0:
-        return D_800A2D08 + (id & 0x1F) * 0x24;
+        return Pool_classC0_records + (id & 0x1F) * 0x24;
     case 0xE0:
-        return D_800BF118 + (id & 0x1F) * 0x50;
+        return Pool_classE0_records + (id & 0x1F) * 0x50;
     }
     return 0;
 }
