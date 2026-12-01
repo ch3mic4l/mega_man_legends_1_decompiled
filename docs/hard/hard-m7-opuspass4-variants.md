@@ -5,7 +5,9 @@ Each diff changes only the named function relative to the task BASE body.
 F1, volatile and narrow-latch forms would need the appropriate FAKEMATCH marker and retained fixture evidence on an exact result.
 No assembly listings or game bytes are included.
 
-## F126 Stg_step_sprite_sequences
+## Stg_step_sprite_sequences (F126)
+
+### F126 retained best
 
 Measured normal-unit linked 8 differing lines; scratch seed `F126-final/f1-cursor.c`.
 
@@ -66,7 +68,9 @@ Measured normal-unit linked 8 differing lines; scratch seed `F126-final/f1-curso
  }
 ```
 
-## F127 Stg_step_sprite_sequences_alt
+## Stg_step_sprite_sequences_alt (F127)
+
+### F127 retained best
 
 Measured normal-unit linked 8 differing lines; scratch seed `F127-final/f1-cursor.c`.
 
@@ -127,7 +131,9 @@ Measured normal-unit linked 8 differing lines; scratch seed `F127-final/f1-curso
  }
 ```
 
-## F125 Stg_step_sequences_ab
+## Stg_step_sequences_ab (F125)
+
+### F125 retained best
 
 Measured normal-unit linked 12 differing lines; scratch seed `F125-register/direct-volatile.c`.
 
@@ -184,7 +190,9 @@ Measured normal-unit linked 12 differing lines; scratch seed `F125-register/dire
  }
 ```
 
-## F136 Stg_step_sequences_ab
+## Stg_step_sequences_ab (F136)
+
+### F136 retained best
 
 Measured normal-unit linked 12 differing lines; scratch seed `F136-register/direct-volatile.c`.
 
@@ -241,7 +249,9 @@ Measured normal-unit linked 12 differing lines; scratch seed `F136-register/dire
  }
 ```
 
-## F137 Stg_step_sequences_cd
+## Stg_step_sequences_cd (F137)
+
+### F137 retained best
 
 Measured normal-unit linked 12 differing lines; scratch seed `F137-register/direct-volatile-local-type.c`.
 
@@ -299,7 +309,9 @@ Measured normal-unit linked 12 differing lines; scratch seed `F137-register/dire
  }
 ```
 
-## F088 Moji_cmd_CE_name_entry
+## Moji_cmd_CE_name_entry (F088)
+
+### F088 retained best
 
 Measured normal-unit linked 28 differing lines; scratch seed `F088-schedule/all-loads.c`.
 
@@ -346,7 +358,9 @@ Measured normal-unit linked 28 differing lines; scratch seed `F088-schedule/all-
      } else {
 ```
 
-## F139 St03_step_area_2_scene_select
+## St03_step_area_2_scene_select (F139)
+
+### F139 retained best
 
 Measured normal-unit linked 36 differing lines; scratch seed `F139-schedule/store-f1.c`.
 
@@ -364,7 +378,9 @@ Measured normal-unit linked 36 differing lines; scratch seed `F139-schedule/stor
      case 5:
 ```
 
-## F082 Map_trigger_lookup
+## Map_trigger_lookup (F082)
+
+### F082 retained best
 
 Measured normal-unit linked 34 differing lines; scratch seed `F082-f1-combinations/best-8.c`.
 
