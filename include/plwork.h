@@ -136,7 +136,11 @@ PS1_LAYOUT(PlSavedMotionArr, 0x440);
 
 PS1_LAYOUT(PL_WORK, 0x5F4);
 #ifndef STG_OFF
+#if defined(VERSION_PC) && !defined(PS1_NO_GENERIC)   /* no pointer-to-integer cast: long is 32 bits on Windows (LLP64; docs/pc-windows.md); pc_check's C99 parse pass keeps the cast form */
+#define STG_OFF(T, f) ((long)__builtin_offsetof(T, f))
+#else
 #define STG_OFF(T, f) ((long)&((T *)0)->f)
+#endif
 #endif
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(PlSavedMotionArr, savedFix) == 0x428, plsavedmotionarr_fix);

@@ -11,7 +11,11 @@
 #include "stgpos.h"
 
 /* The offset of a field in a record, for the layout checks below (PS1-layout, and the same on the 64-bit PC build). */
+#if defined(VERSION_PC) && !defined(PS1_NO_GENERIC)   /* no pointer-to-integer cast: long is 32 bits on Windows (LLP64; docs/pc-windows.md); pc_check's C99 parse pass keeps the cast form */
+#define STG_OFF(T, f) ((long)__builtin_offsetof(T, f))
+#else
 #define STG_OFF(T, f) ((long)&((T *)0)->f)
+#endif
 
 /* An 8-byte entry of the per-stage tables at the start of an overlay's data (indexed by D_800C1B62, handed to
  * Scene_apply_area_lock_rows); the words are not understood yet, stored addresses would be u32 (PS1-layout, 8 bytes). */
