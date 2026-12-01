@@ -1,10 +1,10 @@
-#ifdef _WIN32
-#include "../win/child_test_win.h"
-#endif
 /* The sound output (src/pc/runtime/wav_out.h, src/pc/sdl/audio.h; docs/pc-port.md, "Sound output (D9 S7)"): the WAV header
  * against bytes written out by hand, the WAV's length after the sound clock's vblanks, the sizes patched on close, a write
  * error and the size limit (the caller runs on), the null output of --no-audio, the --audio-wav path rule, and the device queue's cap on SDL's dummy driver
  * (a put never waits). Synthetic: silence and counted ramps; the test WAVs live in build/selftest-audio/ and are removed. */
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 #include "selftest_cases.h"
 
 #include "audio.h"

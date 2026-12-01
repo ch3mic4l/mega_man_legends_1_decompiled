@@ -72,7 +72,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 7 | `fork` (abort, guard-page, WAV signal-end test cases) | wintests1: re-run the exact executable with `CreateProcessW`, bounded wait, captured output and exit/exception checks; Linux keeps fork | implemented; two SIGTERM WAV cases explicitly skip until dependency 17 installs termination finalization; fatal WAV case runs |
 | 8 | symbolic links, `lstat`, `O_NOFOLLOW` (output path rules) | output paths refuse reparse components with `GetFileAttributesW`; checked opens use `FILE_FLAG_OPEN_REPARSE_POINT` and compare `GetFinalPathNameByHandleW`; the WAV junction case runs | implemented for output confinement (winpaths1); link creation by the POSIX shim remains unsupported |
 | 9 | files are binary | `O_NOFOLLOW`/`O_CLOEXEC` carry `_O_BINARY` (every runtime `open` names one), `binmode.o` for stdio | none |
-| 10 | `stat` reflects writes at once; file identity; replacement rename | size via handle; output identity uses full volume serial + 64-bit index from `GetFileInformationByHandle`, including the RAM writer's temporary before publication; rename uses `MoveFileEx(REPLACE_EXISTING)` | implemented for output identity (winpaths1); CRT `st_ino` remains folded metadata, never the output identity |
+| 10 | `stat` reflects writes at once; file identity; replacement rename | size via handle; output identity uses full volume serial + 64-bit index from `GetFileInformationByHandle`, including RAM and frame writer temporaries before publication; rename uses `MoveFileEx(REPLACE_EXISTING)` | implemented for output identity (winpaths1); `card_host.c` fstat/fstat checks (417/588/1004 at winpaths1 tip) still use folded CRT metadata; out of scope here, owned by wincard1 / dependency 17 |
 | 11 | C11 `fopen` mode `"x"` (player config) | `pc_win_fopen` maps it to `O_CREAT\|O_EXCL` | none |
 | 12 | `pwrite`, `getline`, `setenv`, `mkdir(path, mode)`, `fsync`, `fchmod`, `realpath`, `NAME_MAX`, `geteuid` | `pwrite` reopens a separate asynchronous handle and uses `WriteFile` + `OVERLAPPED` offsets; `realpath` preserves the drive and refuses reparse components; other shims as before | offset and cursor controls run natively (winpaths1); modes/ownership retain the spike limitations |
 | 13 | `/proc/self/maps` (threadtest's leak check) | `pc_win_mapped_bytes`: a VirtualQuery walk | none |
@@ -89,7 +89,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 24 | dummy video/audio only tested | none | a window, WASAPI audio and an XInput pad on the PC (a user check) |
 | 25 | `ld` warns "stripping non-representable symbol" (absolute `syms.ld` symbols in a PE image) | harmless (symbols are resolved; only the symbol table drops them) | none |
 | 26 | CD test filesystem assumptions and drive-absolute CUE FILE paths | wintests1 builds and runs `pc_cdtest`; failing assertions retained | port test link/mode controls to native equivalents (dependencies 8/12); audit drive-rooted CUE paths and RAM-hash output cases; see measured cases below |
-| 27 | video test filesystem controls and frame-target publication | wintests1 builds and runs `pc_videotest`; failing assertions retained | native hard-link/reparse controls (dependency 8), frame-target replacement/write investigation (dependency 10); see measured cases below |
+| 27 | video test filesystem controls and frame-target publication | wintests1 builds and runs `pc_videotest`; failing assertions retained | native hard-link/symlink creation controls (dependency 8); repeated frame-target publication repaired by winpaths1fix1; see measured cases below |
 
 ## Measured times (2026-11-30)
 
@@ -131,6 +131,12 @@ root before input and output options are resolved; output files still belong und
 `--chd` keeps priority. Linux's compile-time root and HOME/XDG defaults are unchanged. Absolute XDG paths still take priority on Windows;
 with no HOME, config and player data use the roaming AppData `mml-pc` directory. The root and config name are printed at startup.
 
+Windows currently requires the data root and all its ancestors to be free of junctions, symlinks and other reparse points, and
+requires long path spellings rather than 8.3 short aliases (including `MML_TMPDIR`). For a portable folder, copy it to an ordinary
+local directory with those properties and create `build/` there before running. Unlike Linux, which resolves links above the root,
+Windows rejects them too; it also refuses junctions below `build/`. This documented restriction is the winpaths1fix1 fallback;
+resolving root handles through ancestor junctions remains future work.
+
 Native verification on 2026-12-01 (task folder moved from the initial drive-root folder to `C:\MML1\mml-winpaths1`, per the user):
 
 ```sh
@@ -147,7 +153,7 @@ Both use `--play --headless --no-card1 --no-card2 --no-audio --frames 3000 --ram
 with a Linux run using the same flags and explicit local CHD. The ramhash stop rule ends these title runs before the frame limit.
 
 ```text
-pc-selftest: PASS (1099 checks; SDL 3.4.16, arena 2097408 bytes)
+pc-selftest: PASS (1111 checks; SDL 3.4.16, arena 2097408 bytes)
 pc-winpaths: PASS (568 checks; concurrent pwrite, cursor, identity, replacement, junction)
 ```
 

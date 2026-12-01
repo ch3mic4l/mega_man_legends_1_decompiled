@@ -1,6 +1,3 @@
-#ifdef _WIN32
-#include "../win/child_test_win.h"
-#endif
 /* Test of the PC virtual clock, the libetc and pad HLE and the pad core (`make pc-test`): mask -> buffer bytes, the buffers' lengths and
  * states, the vblank count over spans, the order inside a vblank, VSync's modes, the CD layer's waits counting toward vblanks, and the
  * re-entrancy rules of src/pc/runtime/clock.h, and the game's idle and frame hooks (src/pc/runtime/hooks.c). No SDL3, no game code, no game data: the disc is a synthetic image built here. Every
@@ -9,6 +6,9 @@
  * passed, 1 otherwise.
  *
  *     pc_padtest [WORKDIR]      (default build/pc/padtest-work, created if missing) */
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 #include "psyq/libapi.h"
 #include "psyq/libcd.h"
 #include "psyq/libetc.h"

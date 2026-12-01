@@ -1,7 +1,3 @@
-#ifdef _WIN32
-#include "../win/child_test_win.h"
-int pc_sndtest_child(const char *name);
-#endif
 /* Test of the libsnd/libspu stubs (`make pc-test`, `make pc-san-test`; docs/pc-port.md, "libsnd/libspu stubs"; M7 task m7-sound). No
  * SDL3, no game data: the VAB heads are built here from the public layout (src/pc/psyq/libsnd.c) and written to ps1ram; the numbers of
  * the counts are hand-derived (ceil(body / 0x800)) or the recorded numbers of the game's own banks (sizes and counts only, no bytes).
@@ -19,6 +15,9 @@ int pc_sndtest_child(const char *name);
  * game's tick ran, and an `attr <voices> <addr> <pitch> <adsr1> <adsr2> <vl> <vr> [<start> [<want-pitch>]]` line fills the record the next
  * SpuSetKeyOnWithAttr gets (the recorded SE key). FILE gets the native key masks per tick (`tick`, `mismatch` when they differ from the recorded ones),
  * the keyed voices' registers (`voice`), the SE keys (`attr`), the sequences' start and end (`play`, `eos`) and a `summary` line. */
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 #include "psyq/libsnd.h"
 #include "psyq/libspu.h"
 
@@ -37,6 +36,10 @@ int pc_sndtest_child(const char *name);
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+
+#ifdef _WIN32
+int pc_sndtest_child(const char *name);
+#endif
 
 static int n_checks, n_failed;
 

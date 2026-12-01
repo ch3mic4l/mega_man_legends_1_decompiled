@@ -1,8 +1,8 @@
+/* Self-test of the PC build skeleton (`make pc-test`): the address translation, the arena, the generated data
+ * symbols and SDL3. No game function runs. Prints one summary line; exit 0 if every check passed, 1 otherwise. */
 #ifdef _WIN32
 #include "../win/child_test_win.h"
 #endif
-/* Self-test of the PC build skeleton (`make pc-test`): the address translation, the arena, the generated data
- * symbols and SDL3. No game function runs. Prints one summary line; exit 0 if every check passed, 1 otherwise. */
 #include "ps1ptr.h"
 #include "r4.h"
 #include "runtime.h"

@@ -1,10 +1,10 @@
-#ifdef _WIN32
-#include "../win/child_test_win.h"
-#endif
 /* Test of the software GPU (`make pc-test`): src/pc/gpu/gpu_soft.c on small synthetic scenes. The expected values are
  * worked out by hand from psx-spx (the rules, then the pixels), not read back from the implementation: where a number
  * comes from a choice psx-spx leaves open (docs/pc-port.md, "Software GPU") the comment says so. No SDL3, no game
  * code. Prints the scene checksum and one summary line; exit 0 if every check passed, 1 otherwise. */
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 #include "psyq/libgpu.h"
 
 #include "gpu_classic.h"

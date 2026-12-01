@@ -1,6 +1,3 @@
-#ifdef _WIN32
-#include "../win/child_test_win.h"
-#endif
 /* Test of the coroutines, the kernel thread/event/critical-section HLE and its block in ps1ram (`make pc-test`, `make pc-san-test`;
  * docs/pc-port.md, "Kernel and events"; M7 task m7-coro). No SDL3, no game code, no game data. The facts are hand-coded from the M7
  * study (.team/m7-design-r1-report.md, A.1, A.5, B.1; measured once on the BIOS Redux loaded (probably SCPH-7001, not recorded)): the handle values 0xFF000000/1/2, ChangeTh
@@ -17,6 +14,9 @@
  * tools/pc/redux_rand.py, `make pc-rand`) plays a plan of `op arg` lines (0 rand, 1 srand, 2 no call) and writes one decimal result per line.
  *
  *     pc_threadtest [--rand-replay IN OUT] */
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 #include "psyq/libapi.h"
 
 #include "coro.h"
