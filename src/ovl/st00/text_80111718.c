@@ -3903,7 +3903,7 @@ typedef struct {
     u8 f1;
     u16 f2;
 } StgFxFrame;
-extern StgFxFrame D_8011CE20[4];
+extern StgFxFrame St00_fx_parent_sprite_frames[4];
 /* The stage copy of st16 StgFx_step_attached_sprite: follows the parent, four-frame cycle.
  * Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
  * The same function as st02's StgFx_step_attached_sprite (identical asm: tools/families.py). */
@@ -3936,9 +3936,9 @@ void StgFx_step_attached_sprite(StgRec *rec) {
     if (((StgFx *)rec)->f26 == 4) {
         ((StgFx *)rec)->f26 = 0;
     }
-    ((StgFx *)rec)->f22 = D_8011CE20[((StgFx *)rec)->f26].f0;
-    ((StgFx *)rec)->f23 = D_8011CE20[((StgFx *)rec)->f26].f1;
-    ((StgFx *)rec)->f24 = D_8011CE20[((StgFx *)rec)->f26].f2;
+    ((StgFx *)rec)->f22 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].f0;
+    ((StgFx *)rec)->f23 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].f1;
+    ((StgFx *)rec)->f24 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].f2;
 }
 
 void StgFx_step_attached_sprite(StgRec *);
