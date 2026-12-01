@@ -33,14 +33,15 @@ Also read: [M39] (`docs/lane-rules-history.md`), [M41] Q2, `docs/hard-ptrorder.m
 
 ## Inventory
 
-Three dual-entry sites, six symbols. Sizes are the split's symbol sizes; figures are `tools/diff.py --nonmatching` on this
-branch's BASE unless a log is cited.
+Three dual-entry sites, six symbols. "Split symbol" sizes are the split's symbol sizes; a "full span" or "real function"
+is every byte from the host's start to the end of its last instruction, including a word the split leaves between two
+symbols (DE3's `nop` at D9F4). Figures are `tools/diff.py --nonmatching` on this branch's BASE unless a log is cited.
 
 | # | Unit / file | Host (first entry) | Second entry | Reached by | Shared part | Tier today | What blocks MATCHING | PC build today |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| DE1 | st03 `text_8010CD68.c` | `Stg_face_near_obj_step` prologue at `0x8010D404` (F141) | `0x8010D400` (the split's symbol start; also `St03_step_idle`'s `jr` delay word, F140 / P020, `0x8010D3E4`, 28 B) | `jal 0x8010D400` from `Stg_roamer_frame` (`0x8010519C`, C); the handler table `D_80117110[2]` holds `0x8010D404` | one word (the `nop` at D400): idle's delay slot and the face symbol's first word | both FUNCTIONAL (idle 1 line, 32/28 B; face 16 lines, 176/192 B) | C idle always emits the `nop` itself (32 B); C face starts at D404. Measured jointly (nearpass2, typed approach-tail form): the 220 B pair is byte-identical, the whole overlay differs in one word, the `jal` at `0x8010519C` (now D404) | both FUNCTIONAL bodies; the D404 table word maps to `Stg_face_near_obj_step` through `tools/pc/closure.py` `R4_ENTRY_ALIASES` (hand-written); the `jal` is a C call by name |
+| DE1 | st03 `text_8010CD68.c` | `Stg_face_near_obj_step` prologue at `0x8010D404` (F141) | `0x8010D400` (the split's symbol start; also `St03_step_idle`'s `jr` delay word, F140 / P020, `0x8010D3E4`, 28 B) | `jal 0x8010D400` from `Stg_roamer_frame` (`0x8010519C`, C); the handler table `D_80117110[2]` holds `0x8010D404` | one word (the `nop` at D400): idle's delay slot and the face symbol's first word | both FUNCTIONAL (idle 1 line, 32/28 B; face 16 lines, 176/192 B) | C idle always emits the `nop` itself (32 B); C face starts at D404. Measured jointly (nearpass2, typed approach-tail form): the 220 B pair is byte-identical, the whole overlay differs in one word, the `jal` at `0x8010519C` (now D404); with a D400 alias on idle + 28 (experiment below) no word differs | both FUNCTIONAL bodies; the D404 table word maps to `Stg_face_near_obj_step` through `tools/pc/closure.py` `R4_ENTRY_ALIASES` (hand-written); the `jal` is a C call by name |
 | DE2 | st13 `text_80104F90.c` | `Stg_chase_player_timed` `0x8010D928` (F204 / P115; split symbol 208 B, real function 268 B) | `func_8010D9F8` (`+208`, 60 B, P116) | falls through from the host; the host's two `j` at D9C0/D9DC to D9F8+40; 16 `jal`s from `St13_call_stale_tail_at_square_offsets` (a copy of st0e code whose `jal` meant st0e's own `Stg_fx_spawn_radial_burst` at the same address: a stale call, [M39]) | the last 60 B: the host's tail, run on its frame | host FUNCTIONAL (21 lines, 264/208 B); tail FUNCTIONAL stub + `INCLUDE_ASM` | none in the code: st0e/st14's FAKEMATCH body compiles to the whole 268 B (measured below). Blocked only by the symbol at `+208` ([M41] Q2) | host: FUNCTIONAL C; tail: `PC_HOOK(stale_tail, "st13:func_8010D9F8")` stops the PC build if a stale call is ever reached |
-| DE3 | st14 `text_8010CB98.c` | `St14_spawn_crossing_fx` `0x8010D984` (112 B, real function 168 B) | `St14_stop_at_crossing_fx_tail` (`0x8010D9F8`, `+116`, 56 B) | a host branch into tail+4; 16 stale `jal`s from `St14_call_stale_tail_at_square_offsets` (same st0e copy as DE2) | the last 56 B | host FUNCTIONAL (27 lines, 160/112 B; C is 8 B short of the real 168 B); tail FUNCTIONAL stub + `INCLUDE_ASM` | host codegen first (27 lines), then the `+116` symbol | as DE2 (`"st14:func_8010D9F8"`) |
+| DE3 | st14 `text_8010CB98.c` | `St14_spawn_crossing_fx` `0x8010D984` (split symbol 112 B; full span to the tail D984..D9F8 116 B, the extra word the `nop` at D9F4 after the symbol's endlabel; real function 172 B, ending at DA30) | `St14_stop_at_crossing_fx_tail` (`0x8010D9F8`, `+116`, 56 B) | a host branch into tail+4; 16 stale `jal`s from `St14_call_stale_tail_at_square_offsets` (same st0e copy as DE2) | the last 56 B | host FUNCTIONAL (27 lines, 160/112 B; C is 12 B short of the real 172 B); tail FUNCTIONAL stub + `INCLUDE_ASM` | host codegen first (27 lines), then the `+116` symbol | as DE2 (`"st14:func_8010D9F8"`) |
 
 Not dual entries: main `Stack_switch_high` (jumps to a function start); the 96 coincidental words; library code.
 
@@ -56,6 +57,13 @@ DE2 in place, source restored afterwards (`build/us/ovl/st13.bin` checked back t
   `st13.bin` unchanged.
 - The same object linked with a linker-script line `func_8010D9F8 = Stg_chase_player_timed + 208;` (an extra `-T` script):
   `st13.bin` byte-identical too, but the symbol is `SHN_ABS`, size 0, no type.
+- DE1 (m7-dualentry1fix1), same method: both FUNCTIONAL arms of `src/ovl/st03/text_8010CD68.c` enabled, the face body in
+  nearpass1's typed approach-tail form (`docs/hard/hard-m7-nearpass1-variants.md`, F141 "tail-reproduction") renamed to a
+  scratch name `St03_face_body`, and after it
+  `__asm__(".globl Stg_face_near_obj_step\n.type Stg_face_near_obj_step, @function\n.set Stg_face_near_obj_step, St03_step_idle + 28\n.size Stg_face_near_obj_step, 192\n")`.
+  **`nice make check`: `all 251 files byte-identical`, exit 0.** `st03.elf`: `St03_step_idle` D3E4 size 32,
+  `St03_face_body` D404 size 188, `Stg_face_near_obj_step` D400 size 192 `FUNC`; the call at `0x8010519C` is
+  `jal 8010d400 <Stg_face_near_obj_step>`, so nearpass2's one differing word is gone. Source restored with `git checkout`.
 - Tooling seen on the experiment: `tools/progress.py` reports `func_8010D9F8` as "neither defined in C nor INCLUDE_ASM'd";
   `tools/tablecheck.py` 44 units clean; `tools/fakematch.py` unchanged for st13. `tools/diff.py` compares against the split's
   208 B host symbol, so a host covering 268 B needs the alias's extent added.
@@ -64,31 +72,49 @@ DE2 in place, source restored afterwards (`build/us/ovl/st13.bin` checked back t
 
 | Strategy | `make check` byte-identical? | PC build (C1-C8) | Tooling cost | Unblocks |
 | --- | --- | --- | --- | --- |
-| **S1** `.set` alias next to the host, through one macro in `include/` (PS1 arm: `.globl/.type/.set alias, host + off/.size`; PC arm: the alias's PC body) | **yes**, measured (DE2) | no address in C (offset only, C5 clean, follows shifts); the alias is a real native function on PC: a forwarder to the host (DE1) or the stale-tail stop (DE2, DE3) at a `PC_HOOK` site; R4 table aliases generated from the macro list instead of the hand-written `R4_ENTRY_ALIASES` | progress.py, untested_functional.py, formlint/devicelint/fakematch and extentlint learn the macro (the alias counts with its host); diff.py compares the host over host + alias extents; one lint that every dual entry has exactly one alias | DE1 (with nearpass2's form), DE2 now, DE3 after its codegen |
+| **S1** `.set` alias next to the host, through one macro in `include/` (PS1 arm: `.globl/.type/.set alias, owner + off/.size`; PC arm: `STOP` or `FORWARD(target)`) | **yes**, measured (DE2, DE1) | no address in C (offset only, C5 clean, follows shifts); the alias is a real native function on PC: a forwarder to its named target (DE1: the face body) or the stale-tail stop (DE2, DE3) at a `PC_HOOK` site; R4 table aliases generated from the macro list instead of the hand-written `R4_ENTRY_ALIASES` | progress.py, untested_functional.py, formlint/devicelint/fakematch and extentlint learn the macro (the alias counts with its host); diff.py compares the host over host + alias extents; one lint that every dual entry has exactly one alias | DE1 and DE2 now (both measured), DE3 after its codegen |
 | **S2** linker-script alias list (`config/entry_aliases.us.txt`, `ALIAS = HOST + OFF;`, like `config/link_aliases.us.txt`) | **yes**, measured (DE2) | same PC story; the list is the single source for PC tools | an extra `-T` per overlay in configure.py; the symbol is ABS with size 0, so every symbol-reading tool (diff, closure, redux_fncov, the R4 tables) must take sizes from the list | same as S1 |
 | **S3** separate asm stub per second entry (host C + `INCLUDE_ASM` of the tail) | **no**: the host's C already emits the tail (268 B with the tail, DE2) and idle's C already emits the D400 `nop` (DE1); a stub duplicates those bytes and shifts the file (nearpass2: a config-only split loses the D400 entry; ptrorder: the file grows by 4) | n/a | n/a | nothing |
 | **S4** C tail function + matching-only alias | the tail cannot be its own C function: DE2/DE3 tails have no prologue and run on the host's frame; DE1's "tail" is the host itself. Reduces to S1/S2 with a PC-only body for the alias, which S1 already has | as S1 | as S1 | as S1 |
-| **S5** leave FUNCTIONAL (status quo, [M39] + [M41] Q2) | yes (asm) | unchanged | none | nothing: 6 symbols, 656 B (DE1 220, DE2 268, DE3 168) stay FUNCTIONAL/asm for good |
+| **S5** leave FUNCTIONAL (status quo, [M39] + [M41] Q2) | yes (asm) | unchanged | none | nothing: 6 symbols, 660 B (DE1 220, DE2 268, DE3 172) stay FUNCTIONAL/asm for good |
 
 ## Recommendation: S1
 
 S1 keeps the build byte-identical (measured), gives the alias a proper sized function symbol in the text section (so
 diff, objdiff, closure and the coverage tools see it with no special size table, unlike S2's ABS symbol), keeps the alias
-on the line after the code it names, and covers all three rows with one rule. S2 is the fallback if the user prefers no
+on the line after the code it names, and covers all three rows with one rule: the rule separates the PS1 address (an
+**owner** C function plus an offset) from the PC behaviour (**`STOP`**, or **`FORWARD(target)`** to a named C function),
+because DE1's alias address lies in one function (idle's delay-slot `nop`) while a call to it runs another (face). S2 is the fallback if the user prefers no
 top-level asm in game C (precedent for S1: `INCLUDE_ASM` is the same kind of top-level asm macro).
 
 Proposed rule text (for `docs/lane-rules-promotion.md`, next free number after [M41]):
 
-> **[M42] Dual entries** (user DE-Q1). Code entered at a second address inside or at the edge of another function's
-> extent is one C function, the **host**, covering the whole original extent, plus one line right after it:
-> `PS1_ENTRY_ALIAS(alias, host, offset, size, pc)` (`include/entryalias.h`). On the PS1 it defines `alias` at
-> `host + offset` with its own type and size, so every `jal` and table resolves to the original address; on the PC it
-> defines the alias's native body: `pc` = `SAME` (the words between the alias and the host's entry do nothing; the
-> alias forwards to the host) or `STOP` (a stale tail entered with another function's frame; the alias stops through
-> `pc_hook_stale_tail`). The alias has no tier of its own: it counts with its host, and the host's tier follows the
-> usual rules. Only addresses `tools/dualentry.py` lists may use it, and `make check` fails on an alias whose offset or
-> size is outside its host or that has no listed entry. No other `.set`, linker-script expression or hand-written
-> `func + N` symbol. Supersedes [M39]'s "FUNCTIONAL body per symbol" and [M41] Q2's refusal for the rows it lists.
+> **[M42] Dual entries** (user DE-Q1). Code entered at a second address that another C function's bytes hold gets
+> one line after the C functions it names: `PS1_ENTRY_ALIAS(alias, owner, offset, size, pc)` (`include/entryalias.h`).
+> **PS1 address:** `alias` is defined at `owner + offset` (a `FUNC` symbol of its own size, so every `jal` and table
+> word resolves to the original address); `owner` is the C function whose bytes hold the alias's first word,
+> `0 <= offset < sizeof(owner)`, `offset % 4 == 0`. **Extent:** either (i) **inside**, `offset + size <= sizeof(owner)`;
+> or (ii) **shared prefix**, `pc` is `FORWARD(target)`, `target` is the C function that starts at the owner's end in the
+> same file, `offset + size == sizeof(owner) + sizeof(target)`, and every owner word from `offset` to its end is a
+> `nop`. **PC body:** `STOP` (form (i) only: a stale tail entered on another function's frame; the alias stops through
+> `pc_hook_stale_tail`) or `FORWARD(target)` (form (ii) only: the prefix does nothing, so the alias calls `target` with
+> its own arguments; `target` is a normal C function, and a table word holding `target`'s address names `target`).
+> The alias has no tier of its own: it counts with its owner (form (i)) or its target (form (ii)), whose tiers follow
+> the usual rules. Only addresses `tools/dualentry.py` lists may use it; `make check` fails on an unlisted alias, on an
+> owner, offset, size, target or `nop` prefix that breaks the bounds above, or on an alias whose address or size
+> differs from the split's symbol. No other `.set`, linker-script expression or hand-written `func + N` symbol.
+> Supersedes [M39]'s "FUNCTIONAL body per symbol" and [M41] Q2's refusal for the rows it lists.
+
+The three sites against this text:
+
+| # | Declaration | Form and bounds | PC body |
+| --- | --- | --- | --- |
+| DE1 | `PS1_ENTRY_ALIAS(Stg_face_near_obj_step, St03_step_idle, 28, 192, FORWARD(<face body>))` after the face body | (ii): owner `St03_step_idle` C 32 B, `28 < 32`; target the face body at D404, C 188 B; `28 + 192 == 32 + 188 == 220`; the owner's word at +28 (D400) is the `nop`; address D400 = split symbol D400/192 | forwards to the face body: a call to D400 runs face (the `nop` does nothing), a return through idle never reaches the alias. `D_80117110[2]` (D404) names the face body itself, so `R4_ENTRY_ALIASES` loses its hand-written row |
+| DE2 | `PS1_ENTRY_ALIAS(func_8010D9F8, Stg_chase_player_timed, 208, 60, STOP)` | (i): owner C 268 B; `208 + 60 == 268` | `STOP`, as the `PC_HOOK(stale_tail, ...)` today |
+| DE3 | `PS1_ENTRY_ALIAS(St14_stop_at_crossing_fx_tail, St14_spawn_crossing_fx, 116, 56, STOP)` | (i): owner C must be 172 B (160 today); `116 + 56 == 172` | `STOP` |
+
+`<face body>` is the C function at D404 (scratch name `St03_face_body`); its name is the DE1 promotion's naming choice. The
+caller `Stg_roamer_frame` keeps calling `Stg_face_near_obj_step`, which stays the D400 name, so no caller changes.
 
 Follow-up tasks it implies:
 
@@ -101,16 +127,21 @@ Follow-up tasks it implies:
    byte-identical here) + `PS1_ENTRY_ALIAS(func_8010D9F8, Stg_chase_player_timed, 208, 60, STOP)`; functests
    `st13_Stg_chase_player_timed` and `st13_func_8010D9F8` kept.
 3. **DE1 promotion (st03):** `St03_step_idle` as plain C (32 B, carries the shared `nop`), the face body at D404 in
-   nearpass2's typed approach-tail form, the D400 name as `PS1_ENTRY_ALIAS(..., -4, ..., SAME)` (or `St03_step_idle + 28`);
-   one naming choice: which of the two names keeps `Stg_face_near_obj_step` (the caller `Stg_roamer_frame` calls the D400
-   one). Whole-overlay compare; the nearpass2 form's device status checked against [P]/[M] rules first.
-4. **DE3 (st14):** `St14_spawn_crossing_fx` codegen to the whole 168 B (27 lines today; normal time box), then the alias
-   with `STOP`.
+   nearpass1's typed approach-tail form under a new name, and the DE1 line of the table above (form (ii), `FORWARD`).
+   Measured byte-identical here (scratch); the promotion re-measures the whole overlay and checks the typed-tail form's
+   device status (`NearpassApproachTail`, a `/* PS1-layout */` cast) against the [P]/[M] rules first.
+4. **DE3 (st14):** `St14_spawn_crossing_fx` codegen to the whole 172 B (27 lines and 160 B today, 12 B short; normal time
+   box), then `PS1_ENTRY_ALIAS(St14_stop_at_crossing_fx_tail, St14_spawn_crossing_fx, 116, 56, STOP)` (inside: 116 + 56 =
+   172; until the host's C reaches 172 B the bounds check refuses the line, as it should).
 5. **Docs:** [M42] text, [M39] marked superseded for these rows, `docs/hard-ptrorder.md` st03 entry and the source comments
    of the six symbols updated as each promotion lands.
 
 ## DE-Q1 (for the user)
 
-Adopt **S1** (one `PS1_ENTRY_ALIAS` macro next to the host, PS1 `.set` alias + PC forwarder/stop body, tool-listed sites
-only) with the [M42] text above? Choices: (a) S1 as proposed; (b) S2, the same with a linker-script list instead of
-inline `.set`; (c) S5, leave the six symbols FUNCTIONAL for good (status quo).
+Adopt **S1** with the [M42] text above: one `PS1_ENTRY_ALIAS(alias, owner, offset, size, STOP | FORWARD(target))` line,
+PS1 address = owner + offset (a sized `.set` alias), PC body = stale-tail stop (alias inside its owner) or a forwarder to
+the named C function that starts right after a `nop`-only prefix (DE1), tool-listed sites only. It covers all three
+sites with one rule; DE1 and DE2 are measured byte-identical, DE3 waits for its host's codegen. Choices: (a) S1 as
+proposed (**recommended**); (b) S2, the same owner/offset/target contract as a linker-script list instead of inline
+`.set` (ABS symbols of size 0, so every symbol-reading tool takes sizes from the list); (c) S5, leave the six symbols
+FUNCTIONAL for good (status quo, 660 B).
