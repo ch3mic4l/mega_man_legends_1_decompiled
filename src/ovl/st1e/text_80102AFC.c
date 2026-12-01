@@ -614,12 +614,12 @@ void Stg_texture_cycle_pair4(StgRec *r) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 Ending_texture_frame_cells[][2];
+extern u8 St1e_texture_frame_cells[][2];
 extern u8 Ending_texture_pair4_durations[][2];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
  * St1e_texture_handlers slot 1 uses the fourteen-frame
- * Ending_texture_frame_cells/BE1 cell/tick sequence to update four even bytes of table row 0,
+ * St1e_texture_frame_cells/BE1 cell/tick sequence to update four even bytes of table row 0,
  * node sublist 0, pair 4, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
@@ -636,7 +636,7 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    cell_base = Ending_texture_frame_cells[rec->f0D][0] * 0x30;
+    cell_base = St1e_texture_frame_cells[rec->f0D][0] * 0x30;
     uv[0] = cell_base + 1;
     uv[2] = cell_base + 0x2E;
     uv[4] = cell_base + 1;
@@ -648,7 +648,7 @@ extern u8 Ending_texture_pair5_durations[][2];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
  * St1e_texture_handlers slot 2 uses Ending_texture_pair5_durations
- * durations and Ending_texture_frame_cells cells for a five-frame update of four even bytes in row 0,
+ * durations and St1e_texture_frame_cells cells for a five-frame update of four even bytes in row 0,
  * node sublist 0, pair 5, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
@@ -665,7 +665,7 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    cell_base = Ending_texture_frame_cells[rec->f0D][0] * 0x30;
+    cell_base = St1e_texture_frame_cells[rec->f0D][0] * 0x30;
     uv[0] = cell_base + 0x2E;
     uv[2] = cell_base + 0x2E;
     uv[4] = cell_base + 1;
@@ -676,7 +676,7 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
 extern u8 Ending_texture_pair6_durations[];
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
  * St1e_texture_handlers slot 3 uses Ending_texture_pair6_durations
- * durations and Ending_texture_frame_cells cells for a nine-frame update of four even bytes in row 0,
+ * durations and St1e_texture_frame_cells cells for a nine-frame update of four even bytes in row 0,
  * node sublist 0, pair 6, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair6(StgRec *r) {
     u8 uv[8];
@@ -695,7 +695,7 @@ void Stg_texture_sequence_pair6(StgRec *r) {
             r->f0D = 0;
         }
     }
-    cell_base = Ending_texture_frame_cells[r->f0D][0] * 0x30;
+    cell_base = St1e_texture_frame_cells[r->f0D][0] * 0x30;
     uv[0] = cell_base;
     uv[2] = cell_base + 0x2F;
     uv[4] = cell_base;

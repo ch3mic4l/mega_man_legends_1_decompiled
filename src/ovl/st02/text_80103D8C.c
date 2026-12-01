@@ -1537,11 +1537,11 @@ void Stg_texture_cycle_pair4(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80107E4C[];
+extern u8 St02_texture_frame_cells[];
 extern u8 D_80107E4D[];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * Animates tile 4 with 14 timed frames from D_80107E4C/D_80107E4D; writes the
+ * Animates tile 4 with 14 timed frames from St02_texture_frame_cells/D_80107E4D; writes the
  * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
@@ -1560,7 +1560,7 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    u_base = D_80107E4C[rec->f0D * 2] * 0x30;
+    u_base = St02_texture_frame_cells[rec->f0D * 2] * 0x30;
     uv[0] = u_base + 1;
     uv[2] = u_base + 0x2E;
     uv[4] = u_base + 1;
@@ -1571,7 +1571,7 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
 extern u8 D_80107E69[];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * Animates tile 5 with five timed frames from D_80107E4C/D_80107E69; writes the
+ * Animates tile 5 with five timed frames from St02_texture_frame_cells/D_80107E69; writes the
  * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
@@ -1590,7 +1590,7 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    u_base = D_80107E4C[rec->f0D * 2] * 0x30;
+    u_base = St02_texture_frame_cells[rec->f0D * 2] * 0x30;
     uv[0] = u_base + 0x2E;
     uv[2] = u_base + 0x2E;
     uv[4] = u_base + 1;
@@ -1601,7 +1601,7 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
 extern u8 D_80107E75[];
 
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * Animates tile 6 with nine timed frames from D_80107E4C/D_80107E75; writes the
+ * Animates tile 6 with nine timed frames from St02_texture_frame_cells/D_80107E75; writes the
  * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair6(StgRec *rec) {
     u8 uv[8];
@@ -1620,7 +1620,7 @@ void Stg_texture_sequence_pair6(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    u_base = D_80107E4C[rec->f0D * 2] * 0x30;
+    u_base = St02_texture_frame_cells[rec->f0D * 2] * 0x30;
     uv[0] = u_base;
     uv[2] = u_base + 0x2F;
     uv[4] = u_base;

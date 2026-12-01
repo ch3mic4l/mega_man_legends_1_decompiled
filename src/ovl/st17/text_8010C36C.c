@@ -4401,13 +4401,13 @@ void Stg_texture_cycle_pair4(StgRec *obj) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
-extern u8 D_8011C5B8[];
+extern u8 St17_texture_frame_cells[];
 extern u8 D_8011C5B9[];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
  * f0C; when (s8)f0C equals D_8011C5B9[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
- * reached 0xE. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
+ * reached 0xE. With t = St17_texture_frame_cells[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
  * the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8 on the address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair4(StgRec *obj) {
     u8 uvs[8];
@@ -4426,7 +4426,7 @@ void Stg_texture_sequence_pair4(StgRec *obj) {
             obj->f0D = 0;
         }
     }
-    u_offset = D_8011C5B8[obj->f0D * 2] * 0x30;
+    u_offset = St17_texture_frame_cells[obj->f0D * 2] * 0x30;
     uvs[0] = u_offset + 1;
     uvs[2] = u_offset + 0x2E;
     uvs[4] = u_offset + 1;
@@ -4438,7 +4438,7 @@ extern u8 D_8011C5D5[];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 5, the compare against
- * D_8011C5D5[f0D * 2] and the f0D wrap at 5. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 0x2E, t
+ * D_8011C5D5[f0D * 2] and the f0D wrap at 5. With t = St17_texture_frame_cells[f0D * 2] * 0x30 stores t + 0x2E, t
  * + 0x2E, t + 1 and t + 1 into the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8 on the
  * address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair5(StgRec *obj) {
@@ -4458,7 +4458,7 @@ void Stg_texture_sequence_pair5(StgRec *obj) {
             obj->f0D = 0;
         }
     }
-    u_offset = D_8011C5B8[obj->f0D * 2] * 0x30;
+    u_offset = St17_texture_frame_cells[obj->f0D * 2] * 0x30;
     uvs[0] = u_offset + 0x2E;
     uvs[2] = u_offset + 0x2E;
     uvs[4] = u_offset + 1;
@@ -4470,7 +4470,7 @@ extern u8 D_8011C5E1[];
 
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 6, the compare against
- * D_8011C5E1[f0D * 2] and the f0D wrap at 9. With t = D_8011C5B8[f0D * 2] * 0x30 (kept in a byte)
+ * D_8011C5E1[f0D * 2] and the f0D wrap at 9. With t = St17_texture_frame_cells[f0D * 2] * 0x30 (kept in a byte)
  * stores t, t + 0x2F, t and t + 0x2F into the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8
  * on the address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair6(StgRec *obj) {
@@ -4493,7 +4493,7 @@ void Stg_texture_sequence_pair6(StgRec *obj) {
             obj->f0D = 0;
         }
     }
-    u_offset = D_8011C5B8[obj->f0D * 2] * 0x30;
+    u_offset = St17_texture_frame_cells[obj->f0D * 2] * 0x30;
     uvs[0] = u_offset;
     uvs[2] = u_offset + 0x2F;
     uvs[4] = u_offset;
