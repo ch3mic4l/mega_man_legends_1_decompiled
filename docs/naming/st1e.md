@@ -231,3 +231,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1e 0x80105C34` | `St1e_texture_handlers` (was `Ending_texture_kind_handlers`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `texture_handlers` from `St17_texture_handlers` (docs/naming/st17.md:584); stem choice: namepass11 st00..st05; evidence: slots. Old row: docs/naming/st1e.md:177. |
+| `st1e 0x80105BB8` | `St1e_texture_node_keys` (was `Ending_texture_node_keys`) | data | Unit prefix (m7-namepass15 r1): family copy of `texture_node_keys`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1e.md:204. |

@@ -458,3 +458,4 @@ St17_pool_60_handlers = 0x8011AA18;
 St17_effect_kind_handlers = 0x8011AAD8;
 St17_pool_C0_handlers = 0x8011AB44;
 St17_pool_E0_handlers = 0x8011ABB4;
+St17_texture_node_keys = 0x8011C590;

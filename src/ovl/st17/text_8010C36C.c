@@ -4345,10 +4345,10 @@ s32 Stg_anim_advance(StgAnim *a) {
 }
 
 extern s8 Game_stage;
-extern u32 D_8011C590[];
+extern u32 St17_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(D_8011C590[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = func_8003AC24(St17_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *obj) {
     StgFxNode *fx;
@@ -4366,7 +4366,7 @@ void Stg_texture_spawn_set(StgRec *obj) {
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
-            key = D_8011C590[i + base];
+            key = St17_texture_node_keys[i + base];
             fx->f1C = func_8003AC24(key);
             if (obj->f06 & 0x20) {
                 fx->f06 |= 0x20;

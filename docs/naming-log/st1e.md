@@ -27,3 +27,4 @@ Field proposal for the st15/st18 vertex-schedule family and its st1b/st1e copies
 One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1e.md](../naming/st1e.md#m7-namepass15-r1).
 
 - `Ending_texture_kind_handlers` -> `St1e_texture_handlers` (role `texture_handlers`; identifier-only).
+- `Ending_texture_node_keys` -> `St1e_texture_node_keys` (role `texture_node_keys`; identifier-only).

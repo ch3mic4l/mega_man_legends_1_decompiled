@@ -211,3 +211,4 @@ St02_animated_actor_frame_handlers = 0x80107520;
 St02_animation_phase_mode_handlers = 0x801079BC;
 St02_flight_motion_mode_handlers = 0x80107AAC;
 St02_particle_handlers = 0x80107AB8;
+St02_texture_node_keys = 0x80107E24;
