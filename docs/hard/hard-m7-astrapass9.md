@@ -14,3 +14,77 @@ Base `34bd45513f`. Before is the current `tools/diff.py FUNCTION --unit UNIT --n
 | F078 | Map_clip_diamond, main/game_800485E4 | — | 0 | skipped: claim mml-m7-astrapass10-r1 (lane7), same file. |
 
 Lane7's LIVE row at `6f2236b0f6` covers the three excluded files. Both sweep ledgers were checked before trials: permsweep-1130 had 11 hits and permsweep-near1 had zero, with no hit for this batch. All four tried rows remain FUNCTIONAL. The scratch normal links enabled just the selected function and compared its ELF bytes against the byte-checked build.
+
+## F048 four-line seed, fix round 1
+
+Apply this diff to the FUNCTIONAL body at `12647b6583`. A normal main link with only this body enabled gives 432/432 B, with 104/108 instruction words identical. The four differences are at +0xBC, +0xC0, +0xC4 and +0xC8. Both timing samples still use the game timer extern.
+
+```diff
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
+@@ -3984,35 +3984,45 @@
+  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
+  * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
+ void Model_draw_jointed_pools(void) {
+-    s32 i;
++    s32 count;
++    s32 first_offset;
++    s32 second_offset;
+     u8 *obj;
+ 
+     if (D_80098824[0] != 0) {
+         return;
+     }
+     D_800D9BE4[0] = VSync(1);
+-    for (i = 3; i >= 0; i--) {
+-        obj = D_800C3580 + i * 0x5A4;
+-        if ((obj[0] & obj[6] & 2) != 0) {
+-            if (Game_stage[0] == STAGE_AIR_BATTLE) {
++    count = 4;
++    first_offset = 4 * 0x5A4;
++    do {
++        first_offset -= 0x5A4;
++        obj = D_800C3580 + first_offset;
++        count--;
++        if (Game_stage[0] == STAGE_AIR_BATTLE) {
++            if (((s8)obj[0] & obj[6] & 2) != 0) {
+                 Model_draw_jointed_st17(obj);
+-            } else {
+-                Model_draw_jointed(obj);
+-            }
+-        }
+-    }
++            }
++        } else if (((s8)obj[0] & obj[6] & 2) != 0) {
++            Model_draw_jointed(obj);
++        }
++    } while (count != 0);
+     D_800D9BFC[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+     D_800D9BE4[0] = VSync(1);
+-    for (i = 15; i >= 0; i--) {
+-        obj = D_8009F108 + i * 0x3C0;
+-        if ((obj[0] & obj[6] & 2) != 0) {
+-            if (Game_stage[0] == STAGE_AIR_BATTLE) {
++    count = 16;
++    second_offset = 16 * 0x3C0;
++    do {
++        second_offset -= 0x3C0;
++        obj = D_8009F108 + second_offset;
++        count--;
++        if (Game_stage[0] == STAGE_AIR_BATTLE) {
++            if (((s8)obj[0] & obj[6] & 2) != 0) {
+                 Model_draw_jointed_st17(obj);
+-            } else {
+-                Model_draw_jointed(obj);
+-            }
+-        }
+-    }
++            }
++        } else if (((s8)obj[0] & obj[6] & 2) != 0) {
++            Model_draw_jointed(obj);
++        }
++    } while (count != 0);
+     D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+ }
+ #else
+```
