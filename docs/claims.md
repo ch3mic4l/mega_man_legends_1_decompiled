@@ -274,6 +274,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/ovl/st19/text.c` (P146 only) | released |
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/pc/functest/st19_St19_step_point_fx_then_flag.c` | released |
 | swfix | m7-fnlcensus1 r1: `tools/formlint.py`, `tools/orch/README.md`, `docs/hard/hard-m7-fnlcensus1.md`; read-only FUNCTIONAL ruling census | released |
+| lane6 | m7-prelint1 r1 (mml-m7-prelint1-r1): `docs/claims.md` (own row), `tools/reportlint.py` (later_task_moves, [T1]/[T2]/[U1] help), `tests/test_reportlint.py`, `docs/commands.md` (reportlint row) | LIVE: later-task excuse by other reports' ranges; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
