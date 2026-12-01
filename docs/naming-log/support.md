@@ -26,7 +26,7 @@ all existing comments remain unchanged; no names-table row was added.
 
 ## m7-namepass16 r1
 
-PlTail: name the homing radius/render level, homing launch-speed level and SHL09 attachment level from their table consumers and the buster level rebuilder. Keep the signed types, table indices, offsets and body forms. The attachment level still has the existing unresolved range ruling; naming it does not promote the FUNCTIONAL updater. Other stat bytes remain placeholders where their consumers do not establish a role.
+PlTail: initially named the homing radius/render level, homing launch-speed level and SHL09 attachment level from their table consumers and the buster level rebuilder. The two homing-only names are reverted by m7-namepass16fix1 r1 below. Keep the signed types, table indices, offsets and body forms. The attachment level still has the existing unresolved range ruling; naming it does not promote the FUNCTIONAL updater. Other stat bytes remain placeholders where their consumers do not establish a role.
 
 SupCmd: name the dispatch step, both XYZ positions, their signed 16.16 copies and XYZ rotations. The two initializers independently initialize the same mover layout; Support_draw_models hands both records to Model_draw_jointed. Keep each scalar declaration, offset comment, layout size and offset assertion value. The native draw fixture changes only the member tokens in its offset assertions. The two model words at +0x158/+0x15C remain unnamed: their constants alone do not establish a role.
 
@@ -43,3 +43,7 @@ SUPPORT view rows: name the six halfword column labels read by Support_start_vie
 LOGO: name the CD wait frame counter, first-sector resynchronization flag, fade image/sprite/draw-mode resources and launch-scene image/sprite/draw-mode resources from their setup and draw consumers. Keep all arrays, packet forms, sizes, interior labels and byte stores. The fade setup remains FUNCTIONAL under its existing word-store ruling. Historical hard-report and pc-ordering mentions remain historical; current source and fixture comments use the new identifiers.
 
 Held after the ordered header/SHL survey: GameWork/SceneRec and TitleCtl/TitleScn need a complete proof across their reused stage views; no stage record declaration was changed. Other remaining non-stage candidates are padding, clear-only fields or unresolved roles. SHL globals passed as f78/f88 metadata and helper arguments need downstream meaning/ownership evidence; nearby vector-looking comments alone are insufficient. No speculative SHL name was applied.
+
+## m7-namepass16fix1 r1
+
+Restore `PlTail.f4FC` and `PlTail.f4FE` in the shared header, offset assertions, `Projectile_init_homing` and `Buster_levels_rebuild`. These are player-wide Buster levels, not homing-only properties. The rebuild, jev_link raw-grid record and Moji D1 text reader support that wider role; `buster_attack_level` / `buster_range_level` remain held until their exact column mapping is independently proved. Types, offsets, assertions, expressions and FAKEMATCH devices are unchanged. No symbol, prototype, PC entry or fixture spells either withdrawn member identifier.

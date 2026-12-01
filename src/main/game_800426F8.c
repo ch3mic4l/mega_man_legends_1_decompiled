@@ -586,7 +586,7 @@ void Projectile_init_homing(u8 *projectile) {
     launch_vector.vy = rotated_axis.vy;
     launch_vector.vx = rotated_axis.vx;
     launch_vector.vz = rotated_axis.vz;
-    speed = Projectile_homing_speed_table[((PL_WORK *)D_800B51B0)->f4F4.homing_speed_level];
+    speed = Projectile_homing_speed_table[((PL_WORK *)D_800B51B0)->f4F4.f4FE];
     /* PS1-layout: the three launch velocity halfwords at +0x44/+0x46/+0x48. */
     *(s16 *)(projectile + 0x44) = (launch_vector.vx * speed) >> 4;
     *(s16 *)(projectile + 0x46) = (launch_vector.vy * speed) >> 4;
@@ -603,7 +603,7 @@ void Projectile_init_homing(u8 *projectile) {
     spawn_y = *(u16 *)(projectile + 0x22);
     spawn_z = *(u16 *)(projectile + 0x26);
     /* Select the render word using the same level as the contact radius. */
-    *(u32 *)(projectile + 0x88) = Projectile_homing_texture_words[((PL_WORK *)D_800B51B0)->f4F4.homing_radius_level];
+    *(u32 *)(projectile + 0x88) = Projectile_homing_texture_words[((PL_WORK *)D_800B51B0)->f4F4.f4FC];
     spawn_x = *(u16 *)(projectile + 0x1E);
     *(u32 *)(projectile + 0x8C) = 0x2E808080;
     *(u16 *)(projectile + 0x16) = spawn_y;
@@ -616,7 +616,7 @@ void Projectile_init_homing(u8 *projectile) {
     *(StgPos *)(projectile + 0x2C) = *(StgPos *)(projectile + 0x14);
     projectile[0x96] = 0xC0;
     projectile[0x97] = 0x60;
-    *(s16 *)(projectile + 0x98) = Projectile_homing_radius_table[((PL_WORK *)D_800B51B0)->f4F4.homing_radius_level]; /* PS1-layout: halfword 0x98 of the record */
+    *(s16 *)(projectile + 0x98) = Projectile_homing_radius_table[((PL_WORK *)D_800B51B0)->f4F4.f4FC]; /* PS1-layout: halfword 0x98 of the record */
     *(s16 *)(projectile + 0x7C) = 0;
     projectile[0xB] = 0;
     Projectile_homing_setup_nop(projectile, &launch_rotation);
