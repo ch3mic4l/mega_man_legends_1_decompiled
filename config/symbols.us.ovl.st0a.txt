@@ -325,3 +325,4 @@ St0a_near_walk_speeds = 0x80115E74;
 St0a_idle_wait_delays = 0x80115F30;
 St0a_near_mode2_state_handlers = 0x8011600C;
 St0a_near_mode7_step_handlers = 0x80116108;
+St0a_wander_state_handlers = 0x80116068;

@@ -455,3 +455,4 @@ St0b_vram_strips_handlers = 0x8011C404;
 St0b_near_walk_speeds = 0x8011B0F4;
 St0b_idle_wait_delays = 0x8011B1B0;
 St0b_near_mode7_step_handlers = 0x8011B388;
+St0b_wander_state_handlers = 0x8011B2E8;
