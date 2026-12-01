@@ -298,9 +298,12 @@ def one_file(monkeypatch, tmp_path):
     monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
 
 
-def fake_slow(monkeypatch, tmp_path, progress, ignore=False):
+def fake_slow(monkeypatch, tmp_path, progress, ignore=False, ready=None):
     fp = tmp_path / "fakepytest"
-    fp.write_text(FAKE_SLOW.format(progress=progress, ignore=ignore))
+    script = FAKE_SLOW.format(progress=progress, ignore=ignore)
+    if ready is not None:
+        script = script.replace("time.sleep(60)", f"open({str(ready)!r}, 'w').close()\ntime.sleep(60)")
+    fp.write_text(script)
     fp.chmod(0o755)
     marks = tmp_path / "marks"
     monkeypatch.setenv("MERGETESTS_PYTEST", f"{sys.executable} {fp} {marks}")
@@ -339,10 +342,38 @@ def test_quiet_progress_f_before_the_cap_fails(monkeypatch, tmp_path, capsys):
 def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_path, capsys):
     one_file(monkeypatch, tmp_path)
     monkeypatch.setattr(mt, "GRACE", 0.5)
-    marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_stuck ", ignore=True)
-    t0 = __import__("time").monotonic()
+    ready = tmp_path / "ready"
+    marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_stuck ", ignore=True, ready=ready)
+    clock = __import__("time")
+    popen, killpg = mt.subprocess.Popen, mt.os.killpg
+    sent = []
+
+    def ready_popen(*args, **kwargs):
+        child = popen(*args, **kwargs)
+        deadline = clock.monotonic() + 120
+        try:
+            while not ready.exists():
+                assert child.poll() is None, "fake pytest exited before readiness"
+                assert clock.monotonic() < deadline, "fake pytest never became ready"
+                clock.sleep(0.02)
+        except BaseException:
+            child.kill()
+            child.wait(timeout=120)
+            raise
+        return child
+
+    def record_signal(pgid, sig):
+        if sig in (signal.SIGINT, signal.SIGKILL):
+            sent.append((pgid, sig, clock.monotonic()))
+        return killpg(pgid, sig)
+
+    monkeypatch.setattr(mt.subprocess, "Popen", ready_popen)
+    monkeypatch.setattr(mt.os, "killpg", record_signal)
     assert mt.main(["--base", "B", "--cap", "1"]) == 0
-    assert __import__("time").monotonic() - t0 < 20 and not marks.exists()
+    assert [sig for _, sig, _ in sent] == [signal.SIGINT, signal.SIGKILL]
+    assert sent[0][0] == sent[1][0]
+    # Bound the grace after SIGINT, excluding interpreter startup and planning.
+    assert mt.GRACE <= sent[1][2] - sent[0][2] < 20 and not marks.exists()
     assert "running: tests/test_a.py::test_stuck;" in capsys.readouterr().out
 
 
