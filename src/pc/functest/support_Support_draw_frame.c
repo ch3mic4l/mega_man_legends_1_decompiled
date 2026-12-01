@@ -51,8 +51,8 @@ _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "Supp
 #define OFF_TABB 0x001DC1A8u /* Support_model_b_handlers: the table Support_call_handler_b reads: 12 bytes after the first one, so the two overlap (entry j of this one is entry j + 3 of the first) */
 #define OFF_HSELB 0x001EE808u /* D_801EE808: its low byte selects the entry */
 #define NTAB 262
-#define OFF_VEC 0x001DC214u /* D_801DC214: the first of the three words Support_draw_view hands Scene_view_draw by address (D_801DC218, D_801DC21C follow) */
-#define OFF_A1 0x001DC224u  /* D_801DC224, D_801DC228, D_801DC22C: the three words it hands by value (the asm loads a1, a2, a3 from them) */
+#define OFF_VEC 0x001DC214u /* Support_view_focus_x: the first of the three words Support_draw_view hands Scene_view_draw by address (Support_view_focus_y, Support_view_focus_z follow) */
+#define OFF_A1 0x001DC224u  /* Support_view_distance, Support_view_yaw, Support_view_pitch: the three words it hands by value (the asm loads a1, a2, a3 from them) */
 #define OFF_A2 0x001DC228u
 #define OFF_A3 0x001DC22Cu
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address (a PS1 address) */
@@ -232,7 +232,7 @@ static int run_case(const Case *c, int controls) {
         wr32(ps1ram, OFF_TAB + 4u * (u32)k, HADDR((u32)tabidx[k]));
     wr32(ps1ram, OFF_HSEL, 0xA5A5A500u | c->sel);
     wr32(ps1ram, OFF_HSELB, 0x5A5A5A00u | c->selb);
-    /* Scene_view_draw's inputs: the words D_801DC214 ... D_801DC22C, all different from each other and from case to case. They lie inside the handler table (entries 30..36): add() keeps the
+    /* Scene_view_draw's inputs: the words Support_view_focus_x ... Support_view_pitch, all different from each other and from case to case. They lie inside the handler table (entries 30..36): add() keeps the
      * selectors away from those entries, and these words are written after the table */
     for (k = 0; k < 7; k++)
         wr32(ps1ram, OFF_VEC + 4u * (u32)k, fixture(c, k));
@@ -273,7 +273,7 @@ static int run_case(const Case *c, int controls) {
     if (log_n != 5 || hook_n != 2 || bad_arg != 0 || hid[0] != tabidx[c->sel + (g_wrong == 7 ? 1 : 0)] || hid[1] != tabidx[c->selb + 3 + (g_wrong == 8 ? 1 : 0)])
         ok = 0;
     /* Scene_view_draw's arguments, from the asm of Support_draw_view: a0 = the address 0x801DC214, a1, a2, a3 = the words at 0x801DC224, 0x801DC228, 0x801DC22C (as the fixtures above set them).
-     * The controls are expectations of the wrong shape: the pointer taken from D_801DC224, a1 and a2 swapped, a3 zero. */
+     * The controls are expectations of the wrong shape: the pointer taken from Support_view_distance, a1 and a2 swapped, a3 zero. */
     {
         u32 exp_a1 = fixture(c, g_wrong == 10 ? 5 : 4), exp_a2 = fixture(c, g_wrong == 10 ? 4 : 5), exp_a3 = g_wrong == 11 ? 0 : fixture(c, 6);
         const s32 *exp_vec = (const s32 *)(ps1ram + (g_wrong == 9 ? OFF_A1 : OFF_VEC));

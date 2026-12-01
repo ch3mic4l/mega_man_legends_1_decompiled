@@ -45,7 +45,7 @@ extern u8 Support_step; /* the step byte of the current screen handler (state bl
 extern u16 Game_stage;
 extern u8 D_80098788;
 extern s8 Support_player_start_by_stage[];
-extern s32 D_801DC214, D_801DC218, D_801DC21C, D_801DC224, D_801DC228, D_801DC22C;
+extern s32 Support_view_focus_x, Support_view_focus_y, Support_view_focus_z, Support_view_distance, Support_view_yaw, Support_view_pitch;
 extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE808;
 void Support_set_player_start(s32 entry);
 void Sound_key_off_voices_15_to_23(void);
@@ -55,7 +55,7 @@ void Sound_key_off_voices_15_to_23(void);
  * FUNCTIONAL form, a switch on Support_step with case 1 first: 51 lines, 292 vs 300 B). Equivalence test (kept): src/pc/functest/support_Support_open_step.c. One step of the SUPPORT screen's state block, run by the per-frame step while the
  * index byte Support_state_block selects it (assumed: entry 0 of the table Support_screen_handlers). The step byte Support_step is 1 only while the step waits. In every other value (0 on
  * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
- * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
+ * sets six words Support_view_focus_x..Support_view_pitch (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
  * (Support_set_player_start, given the signed byte of the table Support_player_start_by_stage at the stage byte) and calls Sound_key_off_voices_15_to_23. In step 1 it waits for the music request word
  * D_80098788 to clear, then resets the step byte, moves the index byte on by one and requests the sound 0x2B. */
 /* Screen handler 0 (Support_screen_handlers[0]): sets the view words, the two model records' command words and the player's
@@ -68,12 +68,12 @@ void Support_open_step(void) {
     default:
         (*step)++;
         D_801EE000 = 0x112003;
-        D_801DC224 = 0x180;
-        D_801DC22C = 0x80;
-        D_801DC214 = 0x40;
-        D_801DC218 = -0x96;
-        D_801DC228 = 0;
-        D_801DC21C = 0;
+        Support_view_distance = 0x180;
+        Support_view_pitch = 0x80;
+        Support_view_focus_x = 0x40;
+        Support_view_focus_y = -0x96;
+        Support_view_yaw = 0;
+        Support_view_focus_z = 0;
         D_801EE008 = 0;
         D_801EE004 = 0x30000;
         D_801EE808 = 0;
@@ -179,11 +179,11 @@ void Support_draw_frame(void) {
              D_800A4D40 + buffer_index * 0x1000);
 }
 
-/* Calls Scene_view_draw with the address of the state block + 0xC (the four words at D_801DC214) and
- * the words D_801DC224, D_801DC228 and D_801DC22C. */
+/* Calls Scene_view_draw with the address of the state block + 0xC (the four words at Support_view_focus_x) and
+ * the words Support_view_distance, Support_view_yaw and Support_view_pitch. */
 void Support_draw_view(void) {
-    Scene_view_draw((s32 *)(Support_state_block + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
-                  D_801DC224, D_801DC228, D_801DC22C);
+    Scene_view_draw((s32 *)(Support_state_block + 0xC), /* PS1-layout: the camera focus, the four words at Support_view_focus_x, viewed from the state block that holds them */
+                  Support_view_distance, Support_view_yaw, Support_view_pitch);
 }
 
 /* The last of the four routines of the SUPPORT draw (Support_draw_frame): hands each of the two command buffers (SUPPORT_CMD_A, SUPPORT_CMD_B) to main's Model_draw_jointed, which draws a
@@ -302,8 +302,8 @@ void Support_model_b_animate(void *rec) {
 void Support_model_b_idle(void *rec) {}
 
 extern s16 D_801DC212[]; /* an array on purpose: Support_roll_change_weapon_cursor reaches Support_weapon_list_dir (+0x88) from its address, and the compiler then keeps that address in a register */
-extern s32 D_801DC218;
-extern s32 D_801DC21C;
+extern s32 Support_view_focus_y;
+extern s32 Support_view_focus_z;
 extern s32 D_801DC230;
 extern s32 D_801DC234;
 extern s32 D_801DC238;
@@ -320,17 +320,17 @@ extern s16 D_801EE814;
 extern s16 D_801EE816;
 extern s16 D_801EE818;
 
-/* The old live camera words (the four words at D_801DC214: the position and one more) are kept at D_801DC230 as the start of a move: word by word, ascending. (A macro: it is not a function of the
+/* The old live camera words (the four words at Support_view_focus_x: the position and one more) are kept at D_801DC230 as the start of a move: word by word, ascending. (A macro: it is not a function of the
  * original, and the words are reached through the state block's array, since D_801DC220 and D_801DC23C have no symbol of their own.) */
 typedef struct {
     s32 w[4];
 } Support_quad;
 PS1_LAYOUT(Support_quad, 0x10);
-#define Support_move_copy() (*(Support_quad *)(Support_state_block + 0x28) = *(Support_quad *)(Support_state_block + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
+#define Support_move_copy() (*(Support_quad *)(Support_state_block + 0x28) = *(Support_quad *)(Support_state_block + 0xC)) /* PS1-layout: D_801DC230 := Support_view_focus_x */
 
 /* The SUPPORT screen's third step (named Support_roll_talk_step since m7-swfix16: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9r; step 2 starts Roll's talk): a state machine
  * on the step byte Support_step (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from D_801DC230.. / D_801DC240..
- * to the live D_801DC214.. / D_801DC224.., Support_interpolate_view, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
+ * to the live Support_view_focus_x.. / Support_view_distance.., Support_interpolate_view, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
  * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
  * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword Support_model_b_anim_request = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
  * next step; steps 4, 5, 6 call Support_roll_menu_talk, Support_roll_weapons_menu, Support_roll_item_menu; step 7 skips two steps when the stage word is 0xB13, else calls Support_roll_car_menu; step 11 puts the word 1 into the
@@ -343,12 +343,12 @@ void Support_roll_talk_step(void) {
         Support_move_copy();
         D_801DC25C = 0x100;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        D_801DC240 = Support_view_distance;
+        D_801DC244 = Support_view_yaw;
+        D_801DC248 = Support_view_pitch;
         D_801DC24C = D_801EE814;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
+        D_801DC260 = Support_view_yaw;
+        D_801DC264 = Support_view_pitch;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
         PS1_RAM_REF(u8, Support_step)++;
@@ -395,9 +395,9 @@ void Support_roll_talk_step(void) {
         D_801DC212[0] = 0x10;
         D_801DC254 = 0;
         D_801DC260 = 0;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        D_801DC240 = Support_view_distance;
+        D_801DC244 = Support_view_yaw;
+        D_801DC248 = Support_view_pitch;
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 1:
@@ -417,8 +417,8 @@ void Support_roll_talk_step(void) {
     }
 }
 
-/* With t = the halfword D_801DC212[0] and u = 0x10 - t, sets each of the six words D_801DC214,
- * D_801DC218, D_801DC21C, D_801DC224, D_801DC228 and D_801DC22C to (A * t + B * u) >> 4, where A
+/* With t = the halfword D_801DC212[0] and u = 0x10 - t, sets each of the six words Support_view_focus_x,
+ * Support_view_focus_y, Support_view_focus_z, Support_view_distance, Support_view_yaw and Support_view_pitch to (A * t + B * u) >> 4, where A
  * is the matching word of D_801DC230, D_801DC234, D_801DC238, D_801DC240, D_801DC244, D_801DC248
  * and B the matching word of D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260,
  * D_801DC264. */
@@ -427,28 +427,28 @@ void Support_interpolate_view(void) {
     s32 u;
 
     u = 0x10 - D_801DC212[0];
-    D_801DC214 = (s32) ((D_801DC230 * D_801DC212[0]) + (D_801DC24C * u)) >> 4;
-    D_801DC218 = (s32) ((D_801DC234 * D_801DC212[0]) + (D_801DC250 * u)) >> 4;
-    D_801DC21C = (s32) ((D_801DC238 * D_801DC212[0]) + (D_801DC254 * u)) >> 4;
-    D_801DC224 = (s32) ((D_801DC240 * D_801DC212[0]) + (D_801DC25C * u)) >> 4;
-    D_801DC228 = (s32) ((D_801DC244 * D_801DC212[0]) + (D_801DC260 * u)) >> 4;
-    D_801DC22C = (s32) ((D_801DC248 * D_801DC212[0]) + (D_801DC264 * u)) >> 4;
+    Support_view_focus_x = (s32) ((D_801DC230 * D_801DC212[0]) + (D_801DC24C * u)) >> 4;
+    Support_view_focus_y = (s32) ((D_801DC234 * D_801DC212[0]) + (D_801DC250 * u)) >> 4;
+    Support_view_focus_z = (s32) ((D_801DC238 * D_801DC212[0]) + (D_801DC254 * u)) >> 4;
+    Support_view_distance = (s32) ((D_801DC240 * D_801DC212[0]) + (D_801DC25C * u)) >> 4;
+    Support_view_yaw = (s32) ((D_801DC244 * D_801DC212[0]) + (D_801DC260 * u)) >> 4;
+    Support_view_pitch = (s32) ((D_801DC248 * D_801DC212[0]) + (D_801DC264 * u)) >> 4;
 }
 
 extern u8 D_801DC1B4[], D_801DC1B6[], D_801DC1B8[], D_801DC1BA[], D_801DC1BC[], D_801DC1BE[];
 
-/* Starts a 16-frame camera move to the row `row` of the table of six halfwords at D_801DC1B4: the live words D_801DC214.. are copied to D_801DC230.. and D_801DC224.. to D_801DC240.., the row sets
- * D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260 and D_801DC264, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three D_801DC224.. reads all go through the state block Support_state_block
- * (the same object): with D_801DC224.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
+/* Starts a 16-frame camera move to the row `row` of the table of six halfwords at D_801DC1B4: the live words Support_view_focus_x.. are copied to D_801DC230.. and Support_view_distance.. to D_801DC240.., the row sets
+ * D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260 and D_801DC264, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three Support_view_distance.. reads all go through the state block Support_state_block
+ * (the same object): with Support_view_distance.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
 /* Starts a 16-frame camera move to row `row` of the view table (see below). */
 void Support_start_view_move(s32 row) {
-    Support_quad *src = (Support_quad *)(Support_state_block + 0xC); /* PS1-layout: the four words from D_801DC214 */
+    Support_quad *src = (Support_quad *)(Support_state_block + 0xC); /* PS1-layout: the four words from Support_view_focus_x */
     Support_quad *dst = (Support_quad *)(Support_state_block + 0x28); /* PS1-layout: D_801DC230 */
 
     *dst = *src;
-    D_801DC240 = *(s32 *)(Support_state_block + 0x1C); /* PS1-layout: D_801DC224 */
-    D_801DC244 = *(s32 *)(Support_state_block + 0x20); /* PS1-layout: D_801DC228 */
-    D_801DC248 = *(s32 *)(Support_state_block + 0x24); /* PS1-layout: D_801DC22C */
+    D_801DC240 = *(s32 *)(Support_state_block + 0x1C); /* PS1-layout: Support_view_distance */
+    D_801DC244 = *(s32 *)(Support_state_block + 0x20); /* PS1-layout: Support_view_yaw */
+    D_801DC248 = *(s32 *)(Support_state_block + 0x24); /* PS1-layout: Support_view_pitch */
     D_801DC24C = *(s16 *)(D_801DC1B4 + row * 0xC);
     D_801DC250 = *(s16 *)(D_801DC1B6 + row * 0xC);
     D_801DC254 = *(s16 *)(D_801DC1B8 + row * 0xC);
@@ -521,7 +521,7 @@ extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC28
 
 /* The "Change Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 2, run every frame): a state
  * machine on the second sub-step byte Support_sub_step_2 (ten steps; any other value does nothing). The screen's camera is interpolated between two sets of six words as in Support_roll_talk_step (Support_interpolate_view,
- * D_801DC212 counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words D_801DC214.. copied to D_801DC230.., the targets set:
+ * D_801DC212 counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words Support_view_focus_x.. copied to D_801DC230.., the targets set:
  * step 0 to D_801EE814 - 0x40 and the camera's own words with 0xE0, step 7 to D_801EE814 with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
  * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords D_801DC26C = -0xD0, D_801DC26E = 8, the words D_801DC270.. D_801DC288, three more halfwords cleared), calls Support_build_weapon_list
  * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword D_801DC26C) and, once that halfword is not negative, counts the byte up and starts the text
@@ -539,12 +539,12 @@ void Support_roll_change_weapon(void) {
         Support_move_copy();
         D_801DC25C = 0xE0;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        D_801DC240 = Support_view_distance;
+        D_801DC244 = Support_view_yaw;
+        D_801DC248 = Support_view_pitch;
         D_801DC24C = D_801EE814 - 0x40;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
+        D_801DC260 = Support_view_yaw;
+        D_801DC264 = Support_view_pitch;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
         PS1_RAM_REF(u8, Support_sub_step_2)++;
@@ -619,12 +619,12 @@ void Support_roll_change_weapon(void) {
         Support_move_copy();
         D_801DC25C = 0x100;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        D_801DC240 = Support_view_distance;
+        D_801DC244 = Support_view_yaw;
+        D_801DC248 = Support_view_pitch;
         D_801DC24C = D_801EE814;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
+        D_801DC260 = Support_view_yaw;
+        D_801DC264 = Support_view_pitch;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
         PS1_RAM_REF(u8, Support_sub_step_2)++;
@@ -1553,12 +1553,12 @@ void Support_roll_enhance_weapon(void) {
         Support_move_copy();
         D_801DC25C = 0xE0;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        D_801DC240 = Support_view_distance;
+        D_801DC244 = Support_view_yaw;
+        D_801DC248 = Support_view_pitch;
         D_801DC24C = D_801EE814 - 0x40;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
+        D_801DC260 = Support_view_yaw;
+        D_801DC264 = Support_view_pitch;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
         Support_sub_step_2++;
@@ -1689,12 +1689,12 @@ void Support_roll_enhance_weapon(void) {
         Support_move_copy();
         D_801DC25C = 0x100;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        D_801DC240 = Support_view_distance;
+        D_801DC244 = Support_view_yaw;
+        D_801DC248 = Support_view_pitch;
         D_801DC24C = D_801EE814;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
+        D_801DC260 = Support_view_yaw;
+        D_801DC264 = Support_view_pitch;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
         Support_sub_step_2++;
@@ -1985,9 +1985,9 @@ void Support_data_talk_step(void) {
         D_801DC260 = -0x150;
         D_801DC264 = -0x20;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        D_801DC240 = Support_view_distance;
+        D_801DC244 = Support_view_yaw;
+        D_801DC248 = Support_view_pitch;
         D_801DC24C = D_801EE014;
         D_801DC254 = D_801EE018;
         PS1_RAM_REF(u8, Support_step)++;
@@ -2026,9 +2026,9 @@ void Support_data_talk_step(void) {
         D_801DC212[0] = 0x10;
         D_801DC254 = 0;
         D_801DC260 = 0;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        D_801DC240 = Support_view_distance;
+        D_801DC244 = Support_view_yaw;
+        D_801DC248 = Support_view_pitch;
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 1:

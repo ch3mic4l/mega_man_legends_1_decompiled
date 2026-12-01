@@ -3,8 +3,8 @@
  * split, the jump table jtbl_801D8048 and the code after it):
  *
  *   - S >= 10: nothing. Otherwise the table: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 below.
- *   - 0: the four words at D_801DC214 go to D_801DC230 (word by word, ascending); D_801DC25C = 0xE0; D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814 (sign-extended),
- *     B = the word D_801DC224, C = D_801DC228, D = D_801DC22C, S' = the byte Support_sub_step_2; D_801DC24C = A - 0x40; the halfword D_801EE816 -> E, the word D_801DC240 = B, the halfword D_801EE818 -> F;
+ *   - 0: the four words at Support_view_focus_x go to D_801DC230 (word by word, ascending); D_801DC25C = 0xE0; D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814 (sign-extended),
+ *     B = the word Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_sub_step_2; D_801DC24C = A - 0x40; the halfword D_801EE816 -> E, the word D_801DC240 = B, the halfword D_801EE818 -> F;
  *     D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, Support_sub_step_2 = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F.
  *   - 7: the same as 0 with D_801DC25C = 0x100 and D_801DC24C = A (no -0x40).
  *   - 1 and 8: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte Support_sub_step_2 (read AFTER the store) counts up; then
