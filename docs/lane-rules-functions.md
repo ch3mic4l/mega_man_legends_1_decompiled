@@ -15,8 +15,8 @@ Reviewers: a range that promotes or changes game functions is judged by the prom
 the route sheet. The reason, date and full old wording of every rule (tagged `[ID]` in the sheets) is under `### ID` in
 `docs/lane-rules-history.md` (not read by tasks).
 
-Applies to all (orchestrator process) [X1]: the sanitizer suite runs at the merge gate only; a lane's farm test is the
-orchestrator's lane-tip test (`--arg steps=pc-check,pc-test-farm`); decomp work may go to any lane; if Codex is out of usage, Opus reviewers review.
+Applies to all (orchestrator process) [X1]: the sanitizer suite runs at the merge gate only; a lane's local test (farm retired 12-01) is the
+orchestrator's lane-tip test (`--arg steps=pc-check,pc-test`); decomp work may go to any lane; if Codex is out of usage, Opus reviewers review.
 
 ## Naming a demotion in a brief
 

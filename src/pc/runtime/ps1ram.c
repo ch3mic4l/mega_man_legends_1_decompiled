@@ -9,9 +9,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Both live in the arena (arena.ld): ps1ram first. `@nobits#` makes the section NOBITS from the compiler on, so
+/* Both live in the arena (arena.ld): ps1ram first. PC_NOBITS_SECTION (ps1ptr.h) makes the section NOBITS from the compiler on, so
  * the 2 MiB do not enter the object file or the executable. 4096-aligned so the arena starts on a page. */
-u8 ps1ram[PS1_RAM_SIZE] __attribute__((section(".ps1ram,\"aw\",@nobits#"), aligned(4096)));
+u8 ps1ram[PS1_RAM_SIZE] __attribute__((PC_NOBITS_SECTION(".ps1ram"), aligned(4096)));
 
 u8 g_scratch[PS1_SCRATCH_SIZE] __attribute__((aligned(64)));
 
@@ -84,7 +84,8 @@ u32 ps1_from_host(const void *p) {
     if (a - (uintptr_t)g_scratch < PS1_SCRATCH_SIZE) {
         return PS1_SCRATCH_BASE + (u32)(a - (uintptr_t)g_scratch);
     }
-    ps1_fatal("ps1_from_host: host pointer %p is not inside ps1ram or g_scratch", p);
+    /* %#llx, not %p: the same `0x...` text on every C library (MinGW's %p prints no 0x; docs/pc-windows.md) */
+    ps1_fatal("ps1_from_host: host pointer %#llx is not inside ps1ram or g_scratch", (unsigned long long)a);
 }
 
 u32 ps1_arena_off(const void *p) {

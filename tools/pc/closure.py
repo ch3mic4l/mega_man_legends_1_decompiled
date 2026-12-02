@@ -4,6 +4,7 @@ the R4 table (docs/pc-port.md, "Closure" and "R4 table"; M7 study task 8, `.team
 
     .venv/bin/python tools/pc/closure.py [--build-dir build/pc] [--elf build/us/main.elf] [--ovl-elf-dir build/us/ovl]
                                          [--out build/pc/closure] [--entry main_TEXT_START] [--root NAME ...]
+                                         [--binutils PREFIX] [--libc host|mingw] [--rename OLD=NEW ...]
     .venv/bin/python tools/pc/closure.py --report [--closure FILE] [--fncov build/pc/fncov/default.json] [--log FILE] [--names]
 
 Most of main is still asm (`INCLUDE_ASM` is empty under VERSION_PC), so `libgame.a` has hundreds of undefined symbols. The tool reads
@@ -14,6 +15,9 @@ Most of main is still asm (`INCLUDE_ASM` is empty under VERSION_PC), so `libgame
     functions, and their tier asm / functional / matching) and `redux_fncov.hle_names` (the one HLE rule: a non-static function
     defined at file scope in `src/pc/psyq/*.c`);
   * the host libc's exported names (libc.so.6, libm.so.6: what a `memcpy` or `__stack_chk_fail` reference resolves to).
+The PC objects are read directly as ELF, or, with `--binutils PREFIX`, through PREFIX + `nm`/`objdump` (the Windows build's COFF objects:
+MinGW's binutils, with `--libc mingw` for MinGW-w64's static C library in place of the host's; docs/pc-windows.md, dependency 21). Both
+readers give the same closure for the same ELF objects (tests/test_closure.py).
 It walks the relocation graph of `libgame.a` at section level (each function and datum has its own section, `-ffunction-sections
 -fdata-sections`, and the link runs `--gc-sections`) from the roots: every C game function of main (the R4 table makes them all
 reachable), the entry (`main_TEXT_START`, the alias of `Game_run_frame_loop`) and any `--root`. Each undefined symbol of a reached section
@@ -182,6 +186,107 @@ def parse_object(name, data, with_relocs=True):
         raise SetupError(f"{name}: not an ELF object: {e}") from None
 
 
+def objdump_listing(objdump, paths):
+    """({path: [section name]} from `objdump -h`, {path: {section name: [referenced symbol name]}} from `objdump -r`) of the objects. The
+    relocation's symbol is the VALUE column without its addend (`Sound_call-0x4`, `.rodata.str1.1+0x10`)."""
+    secs, rels = {p: [] for p in paths}, {p: collections.defaultdict(list) for p in paths}
+    header = re.compile(r"^(.+):\s+file format \S+$")
+    for flag, out in (("-h", secs), ("-r", rels)):
+        current, target = None, None
+        try:
+            text = gen_syms.run_listing([objdump, flag], paths)
+        except gen_syms.GenError as e:
+            raise SetupError(str(e)) from None
+        for line in text.splitlines():
+            m = header.match(line)
+            if m and m.group(1) in out:
+                current, target = m.group(1), None
+                continue
+            if current is None:
+                continue
+            if flag == "-h":
+                f = line.split()
+                if len(f) >= 7 and f[0].isdigit():
+                    out[current].append(f[1])
+            elif line.startswith("RELOCATION RECORDS FOR [") and line.endswith("]:"):
+                target = line[len("RELOCATION RECORDS FOR ["):-2]
+            elif target is not None:
+                f = line.split()
+                if len(f) == 3 and all(c in "0123456789abcdefABCDEF" for c in f[0]):
+                    out[current][target].append(re.sub(r"[+-]0x[0-9a-fA-F]+$", "", f[2]))
+    return secs, rels
+
+
+def parse_objects_binutils(named, tools):
+    """[Obj] of [(display name, object path)] through binutils (`--binutils PREFIX`: PREFIX + `nm`/`objdump`; MinGW's for the Windows
+    build's COFF objects, none for the host's ELF ones). The same Obj as `parse_object`, with section names in place of section indices: a
+    relocation against a symbol this object defines (local or global) or against a section points at that section, one against an
+    absolute symbol is dropped, any other is resolved by name. A local name defined in several sections (an overlay's `.LC0`s) points at all
+    of them. Two sections of one name would merge; it is an error."""
+    paths = [str(p) for _, p in named]
+    try:
+        syms = gen_syms.nm_listing(tools + "nm", paths)
+    except gen_syms.GenError as e:
+        raise SetupError(str(e)) from None
+    secs, rels = objdump_listing(tools + "objdump", paths)
+    objs = []
+    for name, path in named:
+        path = str(path)
+        sections = secs[path]
+        dup = sorted({s for s in sections if sections.count(s) > 1 and s in rels[path]})
+        if dup:
+            raise SetupError(f"{name}: two sections named {dup[0]}: the binutils reader cannot tell their relocations apart")
+        defs, undefs, local = {}, set(), {}
+        for sym, letter, section in syms[path]:
+            if letter in "Uwv":
+                undefs.add(sym)
+            elif letter == "C":
+                defs[sym] = None
+            elif letter not in "AaNn-?" and section and not section.startswith("*"):
+                local.setdefault(sym, []).append(section)
+                if gen_syms.nm_defines(letter):
+                    defs[sym] = section
+        absolute = {sym for sym, letter, _ in syms[path] if letter in "Aa"}
+        section_names = set(sections)
+        relocs = {}
+        for target, refs in rels[path].items():
+            out = []
+            for ref in refs:
+                if ref in local:
+                    # a local label `ld -r` kept from several sources (`.LC0` of each file of an overlay) names every section it is
+                    # defined in: the listing cannot tell which one, so the walk takes all (a constant section has no relocations)
+                    out.extend((sec, None) for sec in dict.fromkeys(local[ref]))
+                elif ref in section_names:
+                    out.append((ref, None))
+                elif ref in absolute or ref.startswith("*ABS*"):
+                    continue
+                elif ref:
+                    out.append((None, ref))
+            relocs[target] = out
+        objs.append(Obj(name, defs, undefs, {s: s for s in sections}, relocs))
+    return objs
+
+
+def rename_back(members, rt_defs, renames):
+    """Undoes the build's `-DOLD=NEW` renames (`--rename OLD=NEW`; the Windows build renames the Psy-Q EnterCriticalSection, which kernel32
+    also exports) in the objects read: NEW, defined or referenced, is OLD again. The generated C names OLD, and the same `-D` compiles it,
+    so the closure is the one of the unrenamed sources. Changes `members` and `rt_defs` in place."""
+    back = {}
+    for r in renames:
+        old, sep, new = r.partition("=")
+        if not sep or not old or not new:
+            raise SetupError(f"--rename {r}: OLD=NEW expected")
+        back[new] = old
+    for _, _, o in members:
+        o.defs = {back.get(n, n): v for n, v in o.defs.items()}
+        o.undefs = {back.get(n, n) for n in o.undefs}
+        o.relocs = {sec: [(t, back.get(n, n) if n else n) for t, n in refs] for sec, refs in o.relocs.items()}
+    for new, old in back.items():
+        if new in rt_defs:
+            rt_defs.discard(new)
+            rt_defs.add(old)
+
+
 def object_defs(data):
     """The global names an ELF object defines (a section symbol is not one)."""
     return set(parse_object("<archive member>", data, with_relocs=False).defs)
@@ -213,6 +318,37 @@ def host_libc_names():
             for s in dyn.iter_symbols():
                 if s["st_shndx"] != "SHN_UNDEF" and s["st_info"]["type"] in ("STT_FUNC", "STT_OBJECT", "STT_GNU_IFUNC", "STT_LOOS", "STT_NOTYPE"):    # an ifunc (memset) is STT_LOOS (10)
                     names.add(s.name)
+    return names
+
+
+# The libraries a MinGW-w64 `-static` link of the Windows build resolves the C library against (gcc's default list, plus winpthreads)
+MINGW_LIBS = ("libmingw32.a", "libgcc.a", "libgcc_eh.a", "libmoldname.a", "libmingwex.a", "libmsvcrt.a", "libkernel32.a", "libpthread.a",
+              "libadvapi32.a", "libshell32.a", "libuser32.a", "libm.a")
+
+
+def mingw_libc_names(tools):
+    """The names MinGW-w64's static C library exports (the `--libc mingw` counterpart of `host_libc_names`): every defined global of
+    MINGW_LIBS, found with `<tools>gcc -print-file-name` and read with `<tools>nm`."""
+    paths = []
+    for lib in MINGW_LIBS:
+        try:
+            p = subprocess.run([tools + "gcc", "-print-file-name=" + lib], capture_output=True, text=True, check=True).stdout.strip()
+        except (OSError, subprocess.CalledProcessError) as e:
+            raise SetupError(f"{tools}gcc -print-file-name={lib}: {e}") from None
+        if p == lib or not Path(p).is_file():
+            raise SetupError(f"MinGW library {lib} not found by {tools}gcc (the closure classifies libc references with it)")
+        paths.append(p)
+    names = set()
+    try:
+        out = subprocess.run([tools + "nm", "-g", "--defined-only", "-P", *paths], capture_output=True, text=True).stdout
+    except OSError as e:
+        raise SetupError(f"{tools}nm: {e.strerror}") from None
+    for line in out.splitlines():
+        f = line.split()
+        if len(f) >= 2 and len(f[1]) == 1 and not f[0].endswith(":") and gen_syms.nm_defines(f[1]):
+            names.add(f[0])
+    if not names:
+        raise SetupError(f"{tools}nm listed no names in the MinGW libraries")
     return names
 
 
@@ -807,16 +943,24 @@ def generate(args):
             raise SetupError(f"{what} not found at {p.relative_to(root)}: run `make` and `make pc` first")
     raw = read_archive(load(libgame, "libgame.a"))
     segs, ovl_ids = member_segments(root, [n for n, _ in raw])
-    members = []
-    for (name, data), seg in zip(raw, segs):
-        members.append((name, seg, parse_object(f"{name} ({seg})", data)))
     overlays = overlay_inputs(root, ovl_ids, args.ovl_elf_dir)
-    for oid in ovl_ids:
-        path = root / args.build_dir / "ovl" / f"{oid}.o"
-        members.append((f"{oid}.o", oid, parse_object(f"{oid}.o", load(path, f"overlay object {oid}"))))
+    ovl_paths = [root / args.build_dir / "ovl" / f"{oid}.o" for oid in ovl_ids]
+    rt_raw = read_archive(load(libpcrt, "libpcrt.a"))
+    members = []
     rt_defs = set()
-    for name, data in read_archive(load(libpcrt, "libpcrt.a")):
-        rt_defs |= object_defs(data)
+    if args.binutils is None:
+        for (name, data), seg in zip(raw, segs):
+            members.append((name, seg, parse_object(f"{name} ({seg})", data)))
+        for oid, path in zip(ovl_ids, ovl_paths):
+            members.append((f"{oid}.o", oid, parse_object(f"{oid}.o", load(path, f"overlay object {oid}"))))
+        for name, data in rt_raw:
+            rt_defs |= object_defs(data)
+    else:
+        for p in ovl_paths:
+            load(p, f"overlay object {p.stem}")
+        members, rt_defs = members_binutils(raw, segs, ovl_ids, ovl_paths, rt_raw, args.binutils)
+    if args.rename:
+        rename_back(members, rt_defs, args.rename)
     try:
         tiers = redux_fncov.source_tiers("main", root)
     except redux_fncov.SetupError as e:
@@ -834,7 +978,8 @@ def generate(args):
             gen_syms.apply_aliases(all_data, gen_syms.read_alias_file(aliases), set())
     except gen_syms.GenError as e:
         raise SetupError(str(e)) from None
-    c = analyse(members, rt_defs, funcs, addrs, tiers, redux_fncov.hle_names(), host_libc_names(), data_names,
+    libc = host_libc_names() if args.libc == "host" else mingw_libc_names(args.binutils or "")
+    c = analyse(members, rt_defs, funcs, addrs, tiers, redux_fncov.hle_names(), libc, data_names,
                 extra_roots=args.root, entry=args.entry, overlays=overlays, ovl_data_names=set(all_data) - data_names)
     if c.errors:
         print(f"closure: {len(c.errors)} error(s):", file=sys.stderr)
@@ -874,6 +1019,30 @@ def report(args):
     return 0
 
 
+def members_binutils(raw, segs, ovl_ids, ovl_paths, rt_raw, tools):
+    """(members, rt_defs) as generate() builds them with the ELF reader, read through binutils (`--binutils TOOLS`). binutils read files: the
+    archives' members go to a scratch directory, one file each (member names repeat). The directory and the tools' @files are managed
+    scratch (tools/mml_temp.py: ~/.cache/mml-tmp or MML_TMPDIR, never the system temp dir), removed on success and failure."""
+    from mml_temp import scratch
+    with scratch("pc") as tmp:
+        def extract(tag, items):
+            out = []
+            for i, (name, data) in enumerate(items):
+                path = tmp / f"{tag}{i:05d}_{name}"
+                path.write_bytes(data)
+                out.append(path)
+            return out
+        named = [(f"{name} ({seg})", p) for (name, _), seg, p in zip(raw, segs, extract("g", raw))]
+        named += [(f"{oid}.o", p) for oid, p in zip(ovl_ids, ovl_paths)]
+        objs = parse_objects_binutils(named, tools)
+        members = [(name, seg, o) for (name, _), seg, o in zip(raw, segs, objs)]
+        members += [(f"{oid}.o", oid, o) for oid, o in zip(ovl_ids, objs[len(raw):])]
+        rt_defs = set()
+        for o in parse_objects_binutils([(n, p) for (n, _), p in zip(rt_raw, extract("r", rt_raw))], tools):
+            rt_defs |= set(o.defs)
+    return members, rt_defs
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="The closure of the PC game binary: stubs, the R4 table, the progress report.")
     ap.add_argument("--build-dir", default="build/pc", help="the PC build tree (libgame.a, libpcrt.a)")
@@ -882,6 +1051,14 @@ def main(argv=None):
     ap.add_argument("--out", default="build/pc/closure", help="where stubs.c, r4_main.c, r4_ovl.c and closure.json go")
     ap.add_argument("--entry", default="main_TEXT_START", help="the entry symbol (a marker aliasing the game function main)")
     ap.add_argument("--root", action="append", default=[], help="an extra root function (repeatable)")
+    ap.add_argument("--binutils", default=None, metavar="PREFIX",
+                    help="read the PC objects through PREFIX + nm/objdump instead of the ELF reader (the Windows build: MinGW's "
+                         "`.../x86_64-w64-mingw32-`; an empty PREFIX: the host's)")
+    ap.add_argument("--libc", choices=("host", "mingw"), default="host",
+                    help="the C library the link resolves to: the host's libc.so.6/libm.so.6 (default) or MinGW-w64's static libraries "
+                         "(PREFIX + gcc -print-file-name)")
+    ap.add_argument("--rename", action="append", default=[], metavar="OLD=NEW",
+                    help="the build compiles with -DOLD=NEW: NEW in the objects is OLD (repeatable; the Windows build's Psy-Q renames)")
     ap.add_argument("--report", action="store_true", help="print the per-rung progress report instead of generating")
     ap.add_argument("--closure", default="build/pc/closure/closure.json", help="report: the closure JSON")
     ap.add_argument("--fncov", default="build/pc/fncov/default.json", help="report: the function-coverage JSON (redux_fncov.py --json)")

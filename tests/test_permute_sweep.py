@@ -51,6 +51,15 @@ n = len(list(state.glob("launch-*")))
 tag = f"-{os.getpid()}" if cfg.get("pidjobs") else ""
 (state / f"launch-{n}-{func}{tag}").write_text(" ".join(args))
 log({"start": func, "t": time.time()})
+if cfg.get("barrier_func") == func:
+    # Both clients must have started before either may finish. A fixed sleep
+    # cannot guarantee overlap when the other sweep is descheduled.
+    (state / f"ready-{os.getpid()}").touch()
+    deadline = time.monotonic() + 120
+    while len(list(state.glob("ready-*"))) < 2:
+        if time.monotonic() >= deadline:
+            raise RuntimeError("second sweep never reached the client barrier")
+        time.sleep(0.02)
 stop = []
 signal.signal(signal.SIGTERM, lambda *a: stop.append(1))
 if mode == "error":
@@ -351,8 +360,9 @@ def test_adopted_partial_job_is_asked_again(env):
     r.update(row="main:func_A#1", unit="main", func="func_A", seed="1", objunit="main/game", state="running", job="jobpart01", attempts="1")
     led.rows[r["row"]] = r
     led.save()
-    env.cfg(modes={}, collect={"jobpart01": "partial"})
-    threading.Timer(0.5, lambda: env.cfg(modes={}, collect={"jobpart01": "hit"})).start()
+    # The fake's response sequence advances only after a collection, regardless
+    # of how long it takes to start the first client.
+    env.cfg(modes={}, collect={"jobpart01": ["partial", "hit"]})
     assert env.run() == 0
     assert env.rows()["main:func_A#1"]["state"] == "done"
     assert sum(1 for e in env.events() if e.get("collect") == "jobpart01") >= 2
@@ -437,15 +447,20 @@ def test_two_ledgers_never_share_a_folder(env):
     encoding made one folder (`st1a_x:func_B`, `st1a:x_func_B`): every attempt has a folder of its own, and each row's log holds its own job."""
     import subprocess
     env.write_pool("main:func_A", "st1a_x:func_B", "st1a:x_func_B")
-    env.cfg(modes={"func_A": "hit", "func_B": "near", "x_func_B": "near"}, sleep=0.8, pidjobs=True)
+    env.cfg(modes={"func_A": "hit", "func_B": "near", "x_func_B": "near"}, sleep=0, pidjobs=True, barrier_func="func_A")
     other = env.tmp / "other.tsv"
     drv = env.tmp / "driver.py"
     drv.write_text(DRIVER)
     common = [str(env.pool), "--work", str(env.tmp / "work"), "--client", str(env.bin / "client.py"), "--ssh", str(env.bin / "ssh"), "--remote", "me@fake",
               "--poll", "0.02", "--collect-every", "0.05", "--stop-wait", "10", "--time", "60s"]
     p = subprocess.Popen([sys.executable, str(drv), str(ROOT / "tools/permute_sweep.py"), str(env.tmp), "--ledger", str(other), *common], stdin=subprocess.DEVNULL)
-    assert env.run() == 0
-    assert p.wait(timeout=60) == 0
+    try:
+        assert env.run() == 0
+        assert p.wait(timeout=120) == 0
+    finally:
+        if p.poll() is None:
+            p.terminate()
+            p.wait(timeout=120)
     mine, theirs = env.rows(), ps.Ledger(other).rows
     folders = []
     for rows in (mine, theirs):
@@ -507,11 +522,17 @@ def test_partial_package_of_an_ended_job_is_settled(env):
     running_row(env, "func_A", job="jobpart02")
     running_row(env, "func_B", job="jobpart03")
     env.cfg(modes={}, collect={"jobpart02": "partial", "jobpart03": "partial"}, farmstate={"jobpart02": "failed", "jobpart03": "done"})
-    t = guard(env, 8)
-    try:
-        assert env.run() == 0
-    finally:
-        t.cancel()
+    collect = ps.Sweep.collect
+    calls = {}
+
+    def bounded_collect(sweep, row):
+        calls[row] = calls.get(row, 0) + 1
+        assert calls[row] <= 2, "an ended partial package was polled instead of settled"
+        return collect(sweep, row)
+
+    env.mp.setattr(ps.Sweep, "collect", bounded_collect)
+    assert env.run() == 0
+    assert calls == {"main:func_A#1": 2, "main:func_B#1": 2}
     for f in ("func_A", "func_B"):
         r = env.rows()[f"main:{f}#1"]
         assert r["state"] == "done" and r["score"] == "7" and "without job.txt" in r["note"]

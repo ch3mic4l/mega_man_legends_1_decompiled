@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
 # The launch command of Servbot's `farmtest` job type (config/servbot.yaml): a lane's final tests of one commit, run while the lane parks
 # its task and takes the next one (user 2026-10-24). tools/ci_local.sh builds the commit in a clean tree of its own (so the lane's worktree
-# may move on) and runs the steps; the function tests go to the compute farm. At most SLOTS (default 2) such runs build on this machine at
+# may move on) and runs the local steps. At most SLOTS (default 2) such runs build on this machine at
 # once: a run waits for a free slot (flock on ~/.cache/mml-ci/farmtest-slot-N.lock), so six lanes parking together do not overload it.
 # A run holds its slot only for its local steps: ci_local.sh releases it when only farm steps remain (FARMTEST_SLOT_FD, 2026-11-05).
 # Waiters take the slots first come, first served: each holds a ticket (farmtest-queue/<start ns>-<pid>) and only the oldest live
 # ticket tries the slots (a bare flock poll let a run wait 7 h while newer ones went first, 2026-11-03); dead waiters' tickets are pruned.
 # A ticket holds its owner's boot id and process start time (published by an atomic rename), so a reused PID never keeps a dead ticket.
-# The PC programs are built on the farm too: when STEPS name a -farm step, pc-farm-build is added (ci_local.sh runs it first after
-# pc-check; tools/pc/pc_farm_build.py --local-in-window), so this machine never builds build/pc or build/pc-san outside the local window.
-# FARMTEST_PC_BUILD=local leaves it out (the old local `make pc` / `make pc-san` inside the test steps).
+# The farm is retired (user 2026-12-01); local steps are the default until MJS.
 # Before it queues, a run prunes ci_local.sh test trees over 2 days old from the cache (tools/ci_prune.sh, under ci-prune.lock).
-# Usage: tools/servbot_farmtest.sh REV [STEPS]   (STEPS default pc-check,pc-test-farm,pc-san-test-farm; exit status = ci_local.sh's)
+# Usage: tools/servbot_farmtest.sh REV [STEPS]   (STEPS default pc-check,pc-test,pc-san-test; exit status = ci_local.sh's)
 set -u
 [[ $# -ge 1 && $# -le 2 ]] || { echo "usage: $0 REV [STEPS]" >&2; exit 2; }
-rev=$1 steps=${2:-pc-check,pc-test-farm,pc-san-test-farm}
+rev=$1 steps=${2:-pc-check,pc-test,pc-san-test}
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 case ",$steps," in
-  *,pc-farm-build,*) ;;
-  *-farm,*) [[ ${FARMTEST_PC_BUILD:-farm} == local ]] || steps="$steps,pc-farm-build" ;;
+  *,pc-farm-build,*|*-farm,*) "$root/.venv/bin/python" "$root/tools/farm_gate.py" || exit 2 ;;
 esac
 slots=${FARMTEST_SLOTS:-2}
 lockdir="${XDG_CACHE_HOME:-$HOME/.cache}/mml-ci"

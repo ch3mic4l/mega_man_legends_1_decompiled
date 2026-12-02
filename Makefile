@@ -17,6 +17,13 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
+
+# Keep farm target names for MJS; refuse before any build starts.
+ifneq ($(strip $(filter %-farm,$(MAKECMDGOALS)) $(if $(filter release-check,$(MAKECMDGOALS)),$(filter --farm,$(RELEASE_ARGS)))),)
+ifneq ($(shell $(PYTHON) tools/farm_gate.py >/dev/null; echo $$?),0)
+$(error farm target refused (MML_FARM=1 is required))
+endif
+endif
 .PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
@@ -73,10 +80,7 @@ help:
 	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (make uninstall-desktop removes them)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
-	@echo "make pc-test-farm  make pc-test with pc_functest's functions in jobs on the compute farm (tools/pc/functest_farm.py); make pc-san-test-farm the same for"
-	@echo "               make pc-san-test; a full farm runs the functions here (nice 19, -j 8 at most; the line says LOCAL); a farm error (exit 2)"
-	@echo "               means: use make pc-test / tools/ci_remote.sh instead"
-	@echo "make pc-test-quick-farm  make pc-test-quick with the quick tier's functions on the farm (the line says FARM QUICK; LOCAL QUICK when the farm is full)"
+	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use local targets until MJS (MML_FARM=1 opt-in)"
 	@echo "make pc-test-quick  make pc, the same runtime programs as pc-test, then only the changed and the fast functions of pc_functest (~1 min"
 	@echo "               instead of ~7; the last functest line names what was skipped); iterate with this, run make pc-test before a merge"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"
@@ -267,6 +271,7 @@ hygiene:
 # units must agree with the function's real signature on x86-64 (tools/xdeclcheck.py --all --no-pc; the known sites, each
 # with its reason, in config/xdecl_allow.txt); not part of make check
 pc-check:
+	$(PYTHON) tools/pc/windows_lint.py
 	$(PYTHON) tools/pc/pc_check.py
 	$(PYTHON) tools/xdeclcheck.py --all --no-pc --allow config/xdecl_allow.txt
 	$(PYTHON) tools/pc/signidx.py
@@ -301,6 +306,17 @@ export PC_JOBS
 pc:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
+
+# The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and
+# `make tools` are). WIN_DIR: the folder on the Windows PC (default C:\MML1\mml): `make win` builds for it (PC_REPO_ROOT),
+# `make win-run` copies to it. `make win-check` cross-compiles only (no PC); `make win-run` needs the PC and `make pc` (the Linux log).
+.PHONY: win win-check win-run
+win:
+	MML_WIN_DIR='$(WIN_DIR)' tools/pc/win/win_check.sh --build
+win-check:
+	MML_WIN_DIR='$(WIN_DIR)' tools/pc/win/win_check.sh
+win-run: win
+	$(PYTHON) tools/pc/win/run_remote.py --no-build --tests --game $(if $(WIN_DIR),--dir '$(WIN_DIR)')
 
 # The desktop entry and icons (GNOME's dock name and icon for the launcher) into the user's own
 # ~/.local/share (XDG_DATA_HOME): the user runs it once; the build itself installs nothing.
@@ -387,8 +403,8 @@ pc-test-quick: pc
 	build/pc/pc_cardtest
 
 # the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in
-# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); --local-in-window runs them here only inside the local window (tools/local_window.py)
-# and only when the farm is unreachable or its wait is over 2 h, the line says LOCAL and why; outside the window a farm failure (exit 2) means retry the farm
+# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); --local-in-window permits the local fallback at any hour (tools/local_window.py)
+# and only when the farm is unreachable or its wait is over 30 min (user 2026-12-01); the line says LOCAL and why
 pc-test-farm: pc
 	$(PC_RUNTIME_TESTS)
 	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --local-in-window

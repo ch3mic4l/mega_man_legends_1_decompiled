@@ -1089,6 +1089,7 @@ def collect_main(a, root):
 
 
 def main(argv=None, root=ROOT):
+    ff.farm_gate.require()
     a = parse(argv)
     if a.collect or a.collect_all:
         return collect_main(a, root)

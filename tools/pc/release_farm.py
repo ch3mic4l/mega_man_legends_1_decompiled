@@ -113,6 +113,7 @@ def fetch_captures(b, work):
 
 
 def run(a, doc):
+    ff.farm_gate.require()
     # Explicit tag prevents pc_farm_build.Build from asking `servbot current`.
     opts = Namespace(remote=ff.REMOTE, runs_dir=ff.RUNS_DIR, cpus=8, mem='4G', time='90m', deadline=14400,
                      repo_root=str(gr.ROOT), local_in_window=False, tag=os.environ.get('SERVBOT_TASK_ID', ''), farm_wait=ff.FARM_WAIT)

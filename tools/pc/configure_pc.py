@@ -112,6 +112,7 @@ PCGAME_DIR = "src/pc/game/"
 FUNCTEST_DIR = "src/pc/functest/"
 CARDTEST_DIR = "src/pc/cardtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
+WIN_DIR = "src/pc/win/"       # the Windows build's stand-ins (tools/pc/win/configure_win.py, docs/pc-windows.md): never in a Linux tree
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
 GPUTEST_NAME = "pc_gputest"
@@ -811,7 +812,7 @@ def pc_sources(root):
               (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
-        if top == "logo" or rel.startswith(CALLMAP_DIR):
+        if top == "logo" or rel.startswith(CALLMAP_DIR) or rel.startswith(WIN_DIR):
             continue
         for prefix, bucket in by_dir:
             if rel.startswith(prefix):

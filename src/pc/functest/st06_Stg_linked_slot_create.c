@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and field values derived by hand from the asm. */
-/* Retained assembly-derived equivalence test of FAKEMATCH `Stg_linked_slot_create` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_linked_slot_create): it takes a record from the pool
+/* Retained assembly-derived equivalence test of FUNCTIONAL `Stg_linked_slot_create` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_linked_slot_create): it takes a record from the pool
  * allocator Pool_take_class20_actor (pool D_8009F108, 16 slots of 0x3C0 bytes, in-use word D_800987E8) and links it to the record `arg0` of a stage object. The expectation comes from the original asm, read
  * instruction by instruction (func_80119B78.s of the matching build's split, 276 bytes). With o = the allocator's result (a full pool gives 0, and the asm then does nothing else), idx = (s16)arg1:
  *   - D_8012BAAC[idx] = o (the PS1 address); D_8012BAA0 (a u16) |= 1 << idx; the word at o + 0x328 = arg0;

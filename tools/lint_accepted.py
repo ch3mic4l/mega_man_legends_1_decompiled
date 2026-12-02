@@ -657,7 +657,7 @@ def gen_fakematch(root, rev, tmp, accepted, skipped, split_only=False):
         split = {f for f, classes in fakematch.marked(text).items() if fakematch.SPLIT in classes}
         src = devicelint.Src(text)
         cbl = src.comment_lines()
-        for func in sorted(split & src.funcs.keys()):
+        for func in sorted(split & src.funcs.keys()) if split_only else ():
             for line, site, msg in devicelint.byte_offset_hits(devicelint.Fn(src, func, cbl)):
                 message = f"FAKEMATCH({fakematch.SPLIT}) {msg}: `{site}`"
                 out.append(_entry("fakematch", "ps1-split", p, func, message, rev, text))
@@ -732,6 +732,7 @@ def baseline_files(entries):
         tool, lines, seen = es[0]["tool"], [], {}
         header = BASELINE_HEADER.format(tool=tool, base=es[0]["base"], scope=scope.replace(".", " "))
         if split:
+            header = header.replace("reported on master at", "reported at").replace("A range check", "A range or whole-tree check")
             header = header.replace("--tool fakematch --write", "--tool fakematch --split-casts --write")
         lines.append(header)
         for e in es:
@@ -806,7 +807,8 @@ def baseline_main(argv):
     """`--baseline REV [--tool TOOL]... [--split-casts] [-j N] [--write | --check]`: the baseline of REV for the tools (default devicelint, extentlint,
     fakematch; formlint only when named: it compiles every MATCHING function in this checkout's build, which must be REV's).
     `--split-casts` with `--tool fakematch` generates only split-cast findings, in separate `.split.yaml` files; existing history
-    baseline files are preserved. Without `--write` or `--check`, print the counts. `--write`: rewrite the tools' files under config/lint_baseline/ (and remove their stale ones);
+    baseline files are preserved. Plain regeneration preserves the separate split census in turn.
+    Without `--write` or `--check`, print the counts. `--write`: rewrite the selected baseline files under config/lint_baseline/ (and remove their stale ones);
     `--check`: exit 1 when the files differ from what REV gives."""
     import sys
     rev, rest = argv[0], argv[1:]
@@ -837,7 +839,7 @@ def baseline_main(argv):
         print(f"not baselined: {line}")
     have = {fn for fn in (os.listdir(BASELINE_DIR) if os.path.isdir(BASELINE_DIR) else ())
             if fn.endswith(".yaml") and fn.split(".", 1)[0] in tools
-            and (not split_only or fn.endswith(".split.yaml"))}
+            and (fn.endswith(".split.yaml") if split_only else not fn.endswith(".split.yaml"))}
     summary = ", ".join(f"{t} {counts[t]}" for t in tools)
     if mode == "--write":
         os.makedirs(BASELINE_DIR, exist_ok=True)

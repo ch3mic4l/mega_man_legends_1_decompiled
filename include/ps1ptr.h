@@ -41,7 +41,14 @@ u32 ps1_arena_off(const void *p);
 /* A natively defined primitive or ordering-table buffer: `PRIM_BUF(name, size)` defines `u8 name[size]`, 4-aligned,
  * in .psxprim (no initializer: the section is NOBITS). PC side only; a PS1 build defines such a buffer where the
  * game does. */
-#define PRIM_BUF(name, size) u8 name[size] __attribute__((section(".psxprim,\"aw\",@nobits#"), aligned(4)))
+/* PC_NOBITS_SECTION(name): the section attribute of an arena section with no file contents (ELF: @nobits; PE/COFF, the Windows build:
+ * the "b" flag; docs/pc-windows.md). The trailing `#` comments out the flags gcc appends. */
+#ifdef _WIN32
+#define PC_NOBITS_SECTION(name) section(name ",\"bw\"#")
+#else
+#define PC_NOBITS_SECTION(name) section(name ",\"aw\",@nobits#")
+#endif
+#define PRIM_BUF(name, size) u8 name[size] __attribute__((PC_NOBITS_SECTION(".psxprim"), aligned(4)))
 
 #define PS1_P(T, v) ((T *)ps1_to_host((u32)(v)))
 /* PS1_P for an address the original follows even when it is 0 (a pool allocation it never checked): the PS1 then reads and writes low RAM (KUSEG 0), so the host maps 0 to the

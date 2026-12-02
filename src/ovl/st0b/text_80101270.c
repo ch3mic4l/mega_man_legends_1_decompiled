@@ -2509,8 +2509,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
  * waypoints, adjusts its speed near the player, and retires component groups.
  * Reads the waypoint/count tables, updates the actor and calls turn/move/effect
  * helpers. The caller and the component identities are not yet established. */
-#ifdef NON_MATCHING
-extern s16 D_8011AB24[];
+extern StgPos D_8011AB24[];
 extern s16 D_8011AB5C[];
 typedef struct {
     u16 count;
@@ -2565,16 +2564,15 @@ typedef struct {
 } StgWalkerActor;
 /* PS1-layout: fields through +0x463 of the complete actor allocation. */
 PS1_LAYOUT(StgWalkerActor, 0x464);
+/* FAKEMATCH(D7, edited body): the Player_work pointer is set at the top and used once, after func_80031BEC (the asm keeps it in s3; D7, refused 2026-10-26). */
 void Stg_waypoint_component_step(StgRec *obj) {
     StgWalkerActor *actor = (StgWalkerActor *)obj;
     StgWalkerActorTail *tail = &actor->tail;
     StgPos *target;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    s32 px, pz, dx;
-    u16 count;
-    s16 speed;
+    s32 pz;
     s32 turn;
-    s32 component_index;
+    s32 n; /* state 1: the x offset from the waypoint; state 2: the index into the part list (one register in the asm, a1) */
 
     switch (actor->state) {
     case 0:
@@ -2594,8 +2592,7 @@ void Stg_waypoint_component_step(StgRec *obj) {
         actor->fix.x = (u32)(s32)D_8011AB5C[0] << 16;
         actor->fix.y = (u32)(s32)D_8011AB5C[1] << 16;
         actor->fix.z = (u32)(s32)D_8011AB5C[2] << 16;
-        dx = (u16)D_8011AB5C[3];
-        actor->rot.y = dx;
+        actor->rot.y = D_8011AB5C[3];
         actor->parts[0].status = -1; /* PS1-layout: component status byte */
         actor->parts[1].status = -1; /* PS1-layout: component status byte */
         actor->parts[3].status = -1; /* PS1-layout: component status byte */
@@ -2606,33 +2603,25 @@ void Stg_waypoint_component_step(StgRec *obj) {
         actor->parts[8].status = -1; /* PS1-layout: component status byte */
         /* fall through */
     case 1:
-        target = PS1_P(StgPos, (u32)((s8)D_800C1B61[0] * 32) + (PS1_A(D_8011AB24) + (u32)((s16)tail->f384 * 8)));
+        target = &D_8011AB24[D_800C1B61[0] * 4] + (s16)tail->f384;
         tail->end.waypoint = PS1_A(target);
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)target, actor->rot.y, 0x40);
         actor->rot.y = (actor->rot.y + turn) & 0xFFF;
         if (Math_horizontal_distance_squared(&actor->pos, &player->pos) <= 0x7FFFFF) {
-            speed = actor->speed;
-            if (speed != 0) {
-                speed -= 0x40;
-                goto store_speed1;
+            if (actor->speed != 0) {
+                actor->speed -= 0x40;
             }
         } else {
-            speed = actor->speed;
-            if (speed < 0x300) {
-                speed += 0x20;
-store_speed1:
-                actor->speed = speed;
+            if (actor->speed < 0x300) {
+                actor->speed += 0x20;
             }
         }
         func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
-        target = PS1_P(StgPos, tail->end.waypoint);
-        px = actor->pos.x + 0x200;
-        pz = actor->pos.z + 0x200;
-        dx = px - target->x;
-        pz -= target->z;
-        if ((u32)dx < 0x400 && (u32)pz < 0x400) {
+        n = actor->pos.x - (PS1_P(StgPos, tail->end.waypoint)->x - 0x200);
+        pz = actor->pos.z - (PS1_P(StgPos, tail->end.waypoint)->z - 0x200);
+        if ((u32)n < 0x400 && (u32)pz < 0x400) {
             tail->f384++;
-            if (*(s16 *)((u8 *)PS1_P(u8, tail->end.waypoint) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
+            if (PS1_P(StgPos, tail->end.waypoint)[1].w < 0) { /* the next waypoint's fourth halfword ends the list */
                 tail->end.waypoint += 8;
                 actor->f0B = 0;
                 actor->state++;
@@ -2648,32 +2637,25 @@ store_speed1:
         turn = func_80031BEC((SVECTOR *)&actor->pos, PS1_P(SVECTOR, tail->end.waypoint), actor->rot.y, 0x40);
         actor->rot.y = (actor->rot.y + turn) & 0xFFF;
         if (Math_horizontal_distance_squared(&actor->pos, PS1_P(StgPos, tail->end.waypoint)) <= 0x1FFFF) {
-            speed = actor->speed;
-            if (speed != 0) {
-                speed -= 0x40;
-                goto store_speed2;
-            }
-        } else {
-            speed = actor->speed;
-            if (speed < 0x300) {
-                speed += 0x20;
-store_speed2:
-                actor->speed = speed;
-            }
-            speed = actor->speed;
-            if (speed != 0) func_8002FEA4((u8 *)actor, speed, 0, 0);
+            /* [M41] forward goto: nested as `if (speed != 0) { speed -= 0x40; if (speed != 0) move; }` cc1 tests the new speed from its
+             * register (1264 B against 1252); the original stores it, then reloads and tests it in the tail both arms share. */
+            if (actor->speed == 0) goto moved;
+            actor->speed -= 0x40;
+        } else if (actor->speed < 0x300) {
+            actor->speed += 0x20;
         }
+        if (actor->speed != 0) func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
+moved:
         if (actor->f0B != 4) {
             tail->end.brightness -= 0x20;
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) Stg_spawn_lake_actor_forward_burst((StgRec *)actor);
             if (actor->f0B != 4) {
-                count = tail->f384 - 1;
-                tail->f384 = count;
-                if (((u32)count << 16) == 0) {
-                    component_index = 0;
-                    while (D_8011ABA4[actor->f0B].parts[component_index] != 0xFF) {
-                        actor->parts[D_8011ABA4[actor->f0B].parts[component_index]].status = 0;
-                        component_index++;
+                tail->f384--;
+                if ((s16)tail->f384 == 0) {
+                    n = 0;
+                    while (D_8011ABA4[actor->f0B].parts[n] != 0xFF) {
+                        actor->parts[D_8011ABA4[actor->f0B].parts[n]].status = 0;
+                        n++;
                     }
                     actor->f0B++;
                     if (actor->f0B < 4) tail->f384 = D_8011ABA4[actor->f0B].count;
@@ -2689,9 +2671,6 @@ store_speed2:
     }
     tail->f3E4++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_waypoint_component_step);
-#endif
 
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
  * increments its byte 0. */
@@ -2707,7 +2686,6 @@ void St0b_init_turret_sweep(StgRec *rec) {
 /* Steps the selected turret entry through a random delay and sweep.
  * When its aim and cooldown checks allow, allocates and places a projectile,
  * initializes motion and plays sound 0x145. */
-#ifdef NON_MATCHING
 /* The selected eight-byte turret entry begins at the owner's +0x424. */
 typedef struct {
     u8 unused, state, cooldown, delay;
@@ -2723,7 +2701,8 @@ typedef struct {
 } St0bTurretBlock;
 PS1_LAYOUT(St0bTurretBlock, 0xA4 + 9 * 8);
 extern u8 D_8011ABC4[8];
-extern s16 D_8011ABCC, D_8011ABCE, D_8011ABD0;
+/* The shot's muzzle offset (x, y, z), one array: as three scalar externs cc1 hoists their loads above the fix stores (31 lines off). */
+extern s16 D_8011ABCC[3];
 s32 Math_horizontal_distance(s16 *, s16 *);
 
 void St0b_step_turret_sweep_fire(StgRec *rec) {
@@ -2736,7 +2715,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
     switch (entry->state) {
     case 0:
         entry->state++;
-        entry->turn = (s8)D_8011ABC4[rec->f382 & 7];
+        entry->turn = (s8)D_8011ABC4[rec->f382 & 7]; /* the table bytes are signed turn steps (lbu, then sll/sra 24 in the asm); without the cast 8 lines off, 740 B */
         entry->cooldown = 0;
         entry->delay = (rand() & 0x1F) + 0x10;
         /* fall through */
@@ -2744,12 +2723,17 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
         if (entry->cooldown != 0)
             entry->cooldown--;
         if (entry->delay == 0) {
-            if (((entry->angle + entry->turn + 0x190) & 0xFFF) < 0x320) {
-                entry->angle = (entry->angle + entry->turn) & 0xFFF;
-                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
+            s16 turn = entry->turn; /* the field's own width: as an s32 28 lines off, 744 B */
+
+            if (((entry->angle + turn + 0x190) & 0xFFF) < 0x320) {
+                entry->angle = (entry->angle + turn) & 0xFFF;
+                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (u32)(rec->f56 + entry->angle + 0x800) % 0x1000, 0x800); /* unsigned %: with `& 0xFFF` cc1 narrows the f56 load to lhu where the asm has lh (1 line off) */
                 if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
                     shot = (StgMove *)func_80031518();
                     if (shot != NULL) {
+                        s32 player_y;
+
+                        entry->cooldown = 0x14;
                         ((StgRec *)shot)->f00 = 3;
                         ((StgRec *)shot)->f02 = 6;
                         ((StgRec *)shot)->f03 = 0x80;
@@ -2758,10 +2742,10 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                         shot->fix.y = (u32)(s32)shot->pos.y << 16;
                         shot->fix.z = (u32)(s32)shot->pos.z << 16;
                         ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
-                        entry->cooldown = 0x14;
-                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
+                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC[0] * 16, D_8011ABCC[1] * 16, D_8011ABCC[2] * 16);
                         ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
-                        ((StgRec *)shot)->fA0 = ((pl->pos.y - rec->pos.y) < 0 ? -(pl->pos.y - rec->pos.y) : (pl->pos.y - rec->pos.y)) / 20;
+                        player_y = pl->pos.y; /* rec->pos.y is reread at each use: cached in a local too, 19 lines off, 736 B */
+                        ((StgRec *)shot)->fA0 = ((player_y - rec->pos.y) < 0 ? -(player_y - rec->pos.y) : (player_y - rec->pos.y)) / 20;
                         func_8001A050(0x145, &shot->pos);
                     }
                 }
@@ -2774,9 +2758,6 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_turret_sweep_fire);
-#endif
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */
 void St0b_init_child_spawn_bursts(StgRec *r) {

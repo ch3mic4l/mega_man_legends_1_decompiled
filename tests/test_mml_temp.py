@@ -139,20 +139,45 @@ from pathlib import Path
 work = Path(os.environ["TMPDIR"])
 def stop(*args):
     (work / "stopped").touch()
-    print("stopped", flush=True)
+    os.write(1, b"stopped\\n")
     raise SystemExit(0)
 signal.signal(signal.SIGTERM, stop)
-print(work, flush=True)
-time.sleep(15)
+# Publish readiness after installing the handler. The parent can signal while
+# this write is returning, so neither write may use Python's buffered stdout.
+os.write(1, (str(work) + "\\n").encode())
+while True:
+    signal.pause()
 """
     with subprocess.Popen(command("pc", sys.executable, "-c", script),
                           stdout=subprocess.PIPE, text=True) as process:
         try:
+            import select
+            assert select.select([process.stdout], [], [], 120)[0], "child never became ready"
             work = Path(process.stdout.readline().strip())
             assert work.is_dir()
             process.send_signal(signal.SIGTERM)
-            assert process.communicate(timeout=7)[0].strip() == "stopped"
+            assert process.communicate(timeout=120)[0].strip() == "stopped"
             assert process.returncode == 143 and not work.exists()
         finally:
             if process.poll() is None:
                 process.kill()
+
+
+def test_scratch_closes_its_lease_before_removing_the_dir(temp_env, monkeypatch):
+    # On NFS an unlinked open file becomes .nfsXXXX and the rmdir fails (ENOTEMPTY): the lease must be closed first.
+    seen = []
+    real = mml_temp.remove_tree
+
+    def checked(path):
+        with mml_temp.lock(path / ".lease", nonblocking=True):      # BlockingIOError while scratch() still holds it
+            seen.append(path)
+        real(path)
+
+    monkeypatch.setattr(mml_temp, "remove_tree", checked)
+    with mml_temp.scratch("pc") as path:
+        (path / "listing").write_text("x")
+    assert seen == [path] and not path.exists()
+    with pytest.raises(RuntimeError):
+        with mml_temp.scratch("pc") as path:
+            raise RuntimeError("body failed")
+    assert seen[-1] == path and not path.exists()

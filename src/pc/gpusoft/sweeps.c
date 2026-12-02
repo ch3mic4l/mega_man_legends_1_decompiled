@@ -7,6 +7,7 @@
 #include "words.h"
 
 #include <stdio.h>
+#include <stdint.h>
 
 #define RGBM ((1u << 24) - 1u)      /* the 24-bit colour of a command word */
 #define WHITE RGBM
