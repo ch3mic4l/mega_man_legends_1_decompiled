@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | m7-flowcarry1 r1 (mml-m7-flowcarry1-r1): `docs/claims.md` (own row), `tools/flowreport.py`, `tests/test_flowreport.py` | LIVE: pane-scoped comma acceptance repair and coder-record regressions |
 | lane3 | m7-parkfree1 r1 (mml-m7-parkfree1-r1): `docs/claims.md` (own row), `docs/team.md` (parking and review evidence), `docs/lane-rules.md` (C20 parking rule) | released: MJS-only pane reuse and task-specific review evidence documented; docs-only checks in m7-parkfree1-r1 report |
 | lane3 | m7-alertquiet1fix1 r1 (mml-m7-alertquiet1fix1-r1): `docs/claims.md` (own row), `tools/flowreport.py` (acceptance matcher and cause compatibility), `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report acceptance semantics) | released: review P2 pane-scoped acceptance and P3 legacy cause compatibility repaired; tooling-only pytest validation |
 | lane3 | m7-alertquiet1 r1 (mml-m7-alertquiet1-r1): `docs/claims.md` (own row), `tools/flowreport.py`, `config/flowreport.yaml`, `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report), `tools/alertquiet_replay.py` (read-only replay) | released: live-job suppression, lost-wake clock, accepted-cause repeats and replay covered; local test: lane tip (orchestrator) |
