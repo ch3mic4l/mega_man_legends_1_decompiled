@@ -65,7 +65,7 @@
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"
 
-# Promotion forms at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f.
+# Promotion forms at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f, re-keyed to 3e08e76a8db481b5bc449fd0a7f343d9a1195369 (m7-decompprep1: same body or a rename-only change).
 - id: "bl-devicelint-promotion-ovl.st00-Stg_step_breakable_ruin_hit-1"
   kind: "baseline"
   tool: "devicelint"
@@ -74,7 +74,7 @@
   function: "Stg_step_breakable_ruin_hit"
   text: "hand pointer cast outside a registered split accessor: ( PL_WORK * ) D_800B51B0"
   body_sha256: "f7f7dda6bc1ec1f5ad0028ebe1ee1f3e074021a814b28ac57d3b9563ebbe5333"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-devicelint-promotion-ovl.st00-Stg_step_breakable_ruin_hit-2"
   kind: "baseline"
@@ -84,5 +84,5 @@
   function: "Stg_step_breakable_ruin_hit"
   text: "hand pointer cast outside a registered split accessor: ( u8 * ) & D_80122620 [ obj -> f03 & 1 ]"
   body_sha256: "f7f7dda6bc1ec1f5ad0028ebe1ee1f3e074021a814b28ac57d3b9563ebbe5333"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
