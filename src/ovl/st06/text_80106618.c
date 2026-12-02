@@ -278,8 +278,8 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             target[0] = lead_actor->pos.x;
             target[1] = lead_actor->pos.y - 0x80;
             target[2] = lead_actor->pos.z - 0x102;
-            /* m7-winproof1: the fourth word is stack residue on the PS1 and was read past a three-word array on the host (Windows put a
-             * pointer's high half, 0x00007FF6, into Camera_work +0x94: route-attack's only Linux/Windows RAM difference); zero there */
+            /* m7-winproof1: the fourth word is stack residue on the PS1 and was read past a three-word array on the host (an
+             * out-of-bounds read the caller sweep found; route-attack's Camera_work +0x94 difference came from st05's paprika camera); zero there */
             PS1_RESIDUE(target[3]);
             Camera_move_start(target, 0, 0, 0);
             D_8012BA00 = 1;

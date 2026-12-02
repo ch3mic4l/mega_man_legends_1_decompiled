@@ -14,9 +14,12 @@
  * so the run through it is the one that reads past a three-word buffer; its own effects (the record's +0x348 group, the player's flags, the scene bytes saved by Camera_move_start_scene_hold) are checked too.
  * Under `make pc-san-test` every function test runs with ASan: on the old code (a `s32 look[3]` in both callers) this test stops with the stack-buffer-overflow report, and in a plain
  * build it fails the CAMW(0x94) == 0 check whenever the stack word is not zero.
- * The fourth caller is st06's `Stg_city_hall_step_scene` (step 1 aims the camera at the lead actor; m7-winproof1): it kept a `s32 target[3]`, and on
- * Windows the word read past it was a pointer's high half (0x00007FF6), route-attack's only Linux/Windows RAM difference (Camera_work +0x94, checkpoints
- * 261-274); it now declares four words and zeroes the fourth through PS1_RESIDUE like the others. */
+ * m7-winproof1 adds three more callers. Route-attack's only Linux/Windows RAM difference (Camera_work +0x94, checkpoints 261-274; Windows held a
+ * pointer's high half, 0x00007FF6) came from st05's `St05_step_paprika_camera_hold`: its `s32 look_at[4]` never set the fourth word (a gdb access
+ * watchpoint on +0x94 between the two checkpoints named it). A sweep of every caller found two `[3]` buffers read past: st06's
+ * `Stg_city_hall_step_scene` (`target`) and st08's `St08_step_painter_talk_camera_on_kind_50` (`cam`). All three now zero the fourth word through
+ * PS1_RESIDUE. On Linux x86-64 the paprika case (after dirty_stack) and the city-hall case fail before the fix; the painter case's read past
+ * `cam[3]` lands on a frame word that is zero there, so it fails before only where that word is not zero (and under ASan). */
 #include "functest.h"
 
 #include "common.h"
@@ -32,6 +35,8 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot);
 void st03__Stg_step_city_gate_unlock_scene(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
 void st0d__Stg_near_mode7_camera_begin(void *rec);  /* a StgRec * in the overlay */
 void st06__Stg_city_hall_step_scene(void *scene);   /* a StgRec * in the overlay */
+void st05__St05_step_paprika_camera_hold(void *obj); /* a StgRec * in the overlay */
+void st08__St08_step_painter_talk_camera_on_kind_50(void *rec); /* a StgRec * in the overlay */
 
 #define CAM 0x000A3958u    /* Camera_work, the camera block; CAMW(off) = the word at CAM + off */
 #define G2C 0x00097D2Cu    /* D_80097D2C */
@@ -50,6 +55,19 @@ void st06__Stg_city_hall_step_scene(void *scene);   /* a StgRec * in the overlay
 #define HALL 0x00130C00u  /* the st06 City Hall scene record (f05 at +5, f24 at +0x24) */
 #define LEAD 0x00130E00u  /* its lead actor (StgRec: pos at +0x14) */
 #define A58 0x00098A58u   /* D_80098A58: bit 0x08000000 set holds the scene's step 1 */
+#define POOL 0x0009F108u  /* D_8009F108: the 16 actor slots of 0x3C0 bytes St08_find_actor_kind_50 searches (byte 0 live, byte 2 the kind) */
+#define PAP 0x00131000u   /* st05's Paprika record (0x400 bytes: f180[0] at +0x180) */
+#define PAINT 0x00131400u /* st08's painter record (state at +0xA) */
+#define ANIM 0x00131800u  /* a self-pointing block that stands in for Paprika's animation tables */
+
+/* fills a stretch of the host stack below the caller with a non-zero byte, so an unset or over-read stack word the callee copies is not zero */
+static void __attribute__((noinline)) dirty_stack(void) {
+    volatile u8 buf[8192];
+    u32 i;
+
+    for (i = 0; i < sizeof(buf); i++)
+        buf[i] = 0xA5;
+}
 
 static u32 rd32(u32 off) {
     u32 v;
@@ -254,6 +272,63 @@ static void run_city_hall(u32 cur_yaw_word) {
     FT_CHECK(ps1ram[HALL + 5] == 2);
 }
 
+/* st05's St05_step_paprika_camera_hold: the target is the midpoint of her f180[0] and the player, 0x60 higher; distance 0x180 */
+static void run_paprika(void) {
+    u32 i;
+
+    memset(ps1ram + PAP, 0, 0x400);
+    seed_camera(0x900);
+    seed_player(100, 8, 400);
+    wr16(PAP + 0x14, 100); /* her position */
+    wr16(PAP + 0x16, 8);
+    wr16(PAP + 0x18, 50);
+    wr16(PAP + 0x180, 300); /* f180[0] */
+    wr16(PAP + 0x182, 0xFF80); /* -128 */
+    wr16(PAP + 0x184, 600);
+    /* func_800322A8 (animation 0x14) follows the record's animation tables at +0x90 and +0xA0: point both at a block of words that each
+     * hold the block's own address, so every lookup lands back in it (the joint count at +0xF9 stays 0) */
+    for (i = 0; i < 0x400; i += 4)
+        wr32(ANIM + i, PS1_A(ps1ram + ANIM));
+    wr32(PAP + 0x90, PS1_A(ps1ram + ANIM));
+    wr32(PAP + 0xA0, PS1_A(ps1ram + ANIM));
+    dirty_stack();
+    st05__St05_step_paprika_camera_hold(ps1ram + PAP);
+    FT_CHECK((s32)camw(0x88) == (300 + 100) >> 1);
+    FT_CHECK((s32)camw(0x8C) == ((-128 + 8) >> 1) - 0x60);
+    FT_CHECK((s32)camw(0x90) == (600 + 400) >> 1);
+    FT_CHECK(camw(0x94) == 0); /* the residue word: zero on the host */
+    FT_CHECK((s32)camw(0x3C) == 0x180);
+    FT_CHECK(ps1ram[SCENE] == 1 && ps1ram[SCENE + 1] == 0xFF);
+}
+
+/* st08's St08_step_painter_talk_camera_on_kind_50, state 0: the camera holds on the kind-0x50 actor (pool slot 0) at x + 0x20, y - 0x79,
+ * z + 0x18, distance 0x107, yaw its f56 - 0x800, pitch 0x12; the player's and the record's mask 2 clear; the state steps to 1 */
+static void run_painter(void) {
+    memset(ps1ram + POOL, 0, 0x3C0 * 2);
+    memset(ps1ram + PAINT, 0, 0x400);
+    seed_camera(0x900);
+    seed_player(100, 7, 400);
+    ps1ram[PL] = 0xFF;
+    ps1ram[POOL] = 1;
+    ps1ram[POOL + 2] = 0x50;
+    wr16(POOL + 0x14, 0x200);
+    wr16(POOL + 0x16, 0x10);
+    wr16(POOL + 0x18, 0x300);
+    wr16(POOL + 0x56, 0x900); /* f56: the yaw is f56 - 0x800 = 0x100 */
+    ps1ram[PAINT] = 0xFF;
+    dirty_stack();
+    st08__St08_step_painter_talk_camera_on_kind_50(ps1ram + PAINT);
+    FT_CHECK((s32)camw(0x88) == 0x220);
+    FT_CHECK((s32)camw(0x8C) == 0x10 - 0x79);
+    FT_CHECK((s32)camw(0x90) == 0x318);
+    FT_CHECK(camw(0x94) == 0); /* the residue word: zero on the host */
+    FT_CHECK((s32)camw(0x3C) == 0x107);
+    FT_CHECK((s32)camw(0x40) == 0x100);
+    FT_CHECK((s32)camw(0x44) == 0x12);
+    FT_CHECK(ps1ram[PL] == 0xFD && ps1ram[PAINT] == 0xFD);
+    FT_CHECK(ps1ram[PAINT + 0xA] == 1);
+}
+
 void functest_Camera_move_start(void) {
     /* the current yaw 0 (goal ahead across the wrap: the current yaw moves a turn), 0x900 (no wrap), and the high bits of the word (masked off) */
     run_moji(0x1000);
@@ -268,4 +343,6 @@ void functest_Camera_move_start(void) {
     run_city_hall(0x1000);
     run_city_hall(0x900);
     run_city_hall(0xABC000u | 0x7F0);
+    run_paprika();
+    run_painter();
 }
