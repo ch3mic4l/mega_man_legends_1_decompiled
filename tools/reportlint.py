@@ -110,6 +110,11 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [G2] rename-out       A rename in the range out of `config/`, `docs/claims.md` or the functest list (`src/pc/functest/`) without
                         the matching table update: docs/claims.md always; a config file whose old path (or quoted file name on a
                         line naming config) a tracked file outside docs/ still names at the tip; a fixture the registry still lists.
+  [X1] claim coverage   (m7-retrotool16 r1, retro 2026-12-02 #1) Every path each own first-parent commit of the review range changes is
+                        in the task's own docs/claims.md row as it stood at that commit's parent, in a live state (`tools/claimslint.py
+                        --range BASE..TIP --task ID`: exact path, `dir/` prefix, glob or `a` to `b` span; docs/claims.md itself always
+                        allowed; master merges skipped). An edit after the release commit, a path never claimed and a path claimed only
+                        later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info).
   [A1] exact file set   With --brief: an `Exact files:` / `Files (exact):` / `Acceptance files:` / `Touch only these files:` line
                         lists what the range's own commits may change (paths, `dir/`, globs; docs/claims.md always); others are a
                         finding. An exact line it cannot parse, and a plain `Files:` list the range goes past, are unchecked notes.
@@ -168,6 +173,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
+import claimslint  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
 import namepreflight  # noqa: E402
@@ -2207,6 +2213,42 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
     return out, []
 
 
+def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
+    """[X1] (m7-retrotool16 r1, retro 2026-12-02 #1): claimslint's --range claim coverage over the review range, for the own task
+    (`m7-NAME rN`). Commits whose subject names another task id and not the own one are left out (a later task in a shared
+    worktree, C20a) and listed as info. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md
+    at either end (a synthetic one) is not covered: info only."""
+    if not own_task or " " not in own_task:
+        return [], [("X1", line, "the report's own task attempt (`m7-NAME rN`) is unknown: its claim coverage is unchecked, not a pass")]
+    has = lambda rev: subprocess.run(["git", "cat-file", "-e", f"{rev}:{claimslint.CLAIMS}"], cwd=tree,
+                                     capture_output=True).returncode == 0
+    if not (has(rbase) or has(rtip)):
+        if infos is not None:
+            infos.append(f"[X1-info] no {claimslint.CLAIMS} at BASE or TIP: claim coverage not run")
+        return [], []
+    others = []
+
+    def skip(sha, message):
+        subject = message.split("\n", 1)[0]
+        named = {f"{m.group(1)} {m.group(2)}" for m in TASK_ATTEMPT_RE.finditer(subject)}
+        if named and own_task not in named:
+            others.append(f"{sha[:10]} ({', '.join(sorted(named))})")
+            return True
+        return False
+
+    try:
+        found, counts = claimslint.range_findings(rbase, rtip, own_task, cwd=tree, skip=skip)
+    except (ValueError, subprocess.CalledProcessError, OSError) as error:
+        return [], [("X1", line, f"claim coverage unchecked ({str(error)[:120]}): not a pass")]
+    if others and infos is not None:
+        infos.append(f"[X1-info] {len(others)} commit(s) of other tasks left out of the claim coverage: {', '.join(others[:5])}")
+    out = [("X1", line, f"{x}; claim the path in a commit before the edit and keep the row live until the last commit "
+                        "(`tools/claimslint.py --range BASE..TIP --task ID`)") for x in found[:40]]
+    if len(found) > 40:
+        out.append(("X1", line, f"... and {len(found) - 40} more uncovered path edit(s) (`tools/claimslint.py --range` lists them)"))
+    return out, []
+
+
 def _g2_root(path):
     return next((r for r in G2_PROTECTED if path == r or r.endswith("/") and path.startswith(r)), None)
 
@@ -3380,6 +3422,9 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         out += found + rename_outs(tree, rbase, rtip, g_line)
         notes += unchecked
         found, unchecked = acceptance_files(brief, tree, rbase, rtip, g_line)
+        out += found
+        notes += unchecked
+        found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos)
         out += found
         notes += unchecked
     # m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] the obligation table against the brief and the tree

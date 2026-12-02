@@ -1190,6 +1190,9 @@ def test_harden7_blank_or_single_revision_ranges_never_skip_m1(ntree, field):
 def test_harden7_a_valid_two_endpoint_range_with_its_preflight_passes(ntree):
     """Passing control for retro #2: the real `BASE..TIP` field with the unchanged preflight paste: exit 0, no M1 line."""
     base = git(ntree, "rev-parse", "HEAD")
+    claims = ntree / "docs/claims.md"          # m7-retrotool16 [X1]: a clean range claims its files before the edit
+    claims.write_text(claims.read_text() + "| swfix | m7-x r1: `config/symbols.us.main.txt`, `src/main/cd.c` | live |\n")
+    git(ntree, "commit", "-qam", "[docs] m7-x r1: claim row")
     tip = sym_rename(ntree)
     real = real_preflight(ntree, base, tip)
     p = report(ntree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n{real}")
@@ -3732,3 +3735,44 @@ def test_keepgoing_wall_minutes_for_only_unsearched_jobs(tree, outcome, searched
     if w1:
         assert 'stopped at 0.00 min' in w1[0]
         assert 'tools/reporttime.py LEVER' in w1[0]
+
+
+# --- [X1] claim coverage, [X2] carried tip-only failures (m7-retrotool16 r1, retro 2026-12-02 #1 and #2) ------------------------
+def x1c(tree, base, tip):
+    p = report(tree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n")
+    infos = []
+    return [x for x in rp.lint_text(p.read_text(), None, tree, report_path=p, infos=infos) if x[0] == "X1"], infos
+
+
+def test_x1_an_unclaimed_edit_is_a_finding(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    found, _ = x1c(ntree, base, tip)
+    assert len(found) == 2
+    for path, x in zip(["config/symbols.us.main.txt", "src/main/cd.c"], sorted(x[2] for x in found)):
+        assert f": {path}: no row of m7-x r1 in docs/claims.md at the parent" in x
+
+
+def test_x1_a_claimed_range_passes_and_an_edit_after_the_release_fails(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    claims = ntree / "docs/claims.md"
+    row = "| swfix | m7-x r1: `config/symbols.us.main.txt`, `src/main/cd.c` | {} |\n"
+    claims.write_text(claims.read_text() + row.format("live"))
+    git(ntree, "commit", "-qam", "[docs] m7-x r1: claim row")
+    tip = sym_rename(ntree)
+    assert x1c(ntree, base, tip)[0] == []
+    claims.write_text(claims.read_text().replace(row.format("live"), row.format("released: done")))
+    git(ntree, "commit", "-qam", "[docs] m7-x r1: release claim")
+    tip = sym_rename(ntree, old="Cd_read", new="Cd_read_sector")
+    found, _ = x1c(ntree, base, tip)
+    assert found and all("already released at the parent (an edit after the release commit)" in x[2] for x in found)
+
+
+def test_x1_a_later_tasks_commit_is_left_out_as_info(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    (ntree / "src/main/other.c").write_text("int x;\n")
+    git(ntree, "add", "-A")
+    git(ntree, "commit", "-qm", "[main] m7-other r2: another task's file")
+    tip = git(ntree, "rev-parse", "HEAD")
+    found, infos = x1c(ntree, base, tip)
+    assert found == [] and any(x.startswith("[X1-info] 1 commit(s) of other tasks left out") for x in infos)

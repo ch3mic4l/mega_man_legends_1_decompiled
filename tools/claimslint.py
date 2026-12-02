@@ -484,28 +484,34 @@ def own_rows(text, key):
     return out
 
 
-def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+def git(*args, cwd=None):
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True, cwd=cwd).stdout
 
 
-def range_findings(base, tip, tid):
+def range_findings(base, tip, tid, cwd=None, skip=None):
     """(findings, counts) of the claim-coverage check: for each first-parent non-merge commit in BASE..TIP (merges, i.e. merges of
     master, are skipped), every path it changes (both sides of a rename) must be covered by a LIVE row of TID's own task in
     docs/claims.md as it stood at that commit's parent. docs/claims.md itself is always allowed (the claim, its extensions and the
-    release). A row released at the parent is a finding of its own kind: an edit after the release commit."""
+    release). A row released at the parent is a finding of its own kind: an edit after the release commit. CWD: the repository
+    (default the current directory). SKIP(sha, message) -> True leaves a commit out (counted in counts["skipped"]): reportlint's
+    [X1] passes one for commits of another task in a shared worktree (C20a); the command line skips nothing."""
     key = task_key(tid)
     if key is None:
         raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
-    commits = git("rev-list", "--reverse", "--first-parent", f"{base}..{tip}").split()
-    findings, counts = [], {"commits": 0, "merges": 0, "paths": 0}
+    commits = git("rev-list", "--reverse", "--first-parent", f"{base}..{tip}", cwd=cwd).split()
+    findings, counts = [], {"commits": 0, "merges": 0, "paths": 0, "skipped": 0}
     for c in commits:
-        parents = git("rev-list", "--parents", "-n", "1", c).split()[1:]
+        parents = git("rev-list", "--parents", "-n", "1", c, cwd=cwd).split()[1:]
         if len(parents) != 1:
             counts["merges"] += 1
             continue
+        if skip is not None and skip(c, git("log", "-1", "--format=%B", c, cwd=cwd)):
+            counts["skipped"] += 1
+            continue
         counts["commits"] += 1
-        paths = [x for x in git("diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-only", parents[0], c).splitlines() if x]
-        shown = subprocess.run(["git", "show", f"{parents[0]}:{CLAIMS}"], capture_output=True, text=True)
+        paths = [x for x in git("diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-only", parents[0], c,
+                                cwd=cwd).splitlines() if x]
+        shown = subprocess.run(["git", "show", f"{parents[0]}:{CLAIMS}"], capture_output=True, text=True, cwd=cwd)
         rows = own_rows(shown.stdout if shown.returncode == 0 else "", key)
         live = [r for r, ok in rows if ok]
         pats, spans = [], []
@@ -513,7 +519,7 @@ def range_findings(base, tip, tid):
             p, sp = claim_patterns(cells[1])
             pats += p
             spans += sp
-        subj = git("log", "-1", "--format=%h %s", c).strip()
+        subj = git("log", "-1", "--format=%h %s", c, cwd=cwd).strip()
         for path in paths:
             counts["paths"] += 1
             if path == CLAIMS or covers(pats, spans, path):
