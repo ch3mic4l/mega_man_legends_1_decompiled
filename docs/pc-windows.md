@@ -123,6 +123,13 @@ Each replay milestone reserves one CPU, including when several milestones run co
 | 9 | `pc_functest`: decided: Linux-only (dependency 22, user 2026-12-01) | decided |
 | 10 | Backtraces and Windows portability audit (m7-winpack1); shared release zip packager and portable launcher/data-root integration (m7-winpack2) | implemented; graphical click-through remains with user |
 
+At CD finish 8 the title sprite occupies the first class-0x20 actor slot. Its
+pose builder copies a 32-byte matrix to slot offset `0x160`. The rotation
+routine writes 18 bytes, leaving two padding bytes and three translation words
+from the host stack. The native yaw and YXZ builders now initialize their local
+matrix before computing the rotation. This covers bytes `0x8009F27A–0x8009F287`
+across both differing hash lines. The six-milestone Windows comparison remains open.
+
 ## Standalone configure (m7-wincfg1, 2026-12-01)
 
 The Windows build no longer needs a Linux PC build. `configure_win.py` gives `build/win/build.ninja` the two generator edges itself:

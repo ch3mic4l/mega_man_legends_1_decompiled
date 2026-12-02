@@ -99,7 +99,8 @@ def compare(linux, windows):
             if not row or not row['pass']:
                 detail = f'{side}: ' + (row['detail'] if row else 'outside selection')
                 break
-            if not path.is_file() or path.with_suffix('.side').read_text() != side:
+            marker = path.with_suffix('.side')
+            if not path.is_file() or not marker.is_file() or marker.read_text() != side:
                 detail = f'{side}: missing or wrong capture'
                 break
         else:
@@ -123,6 +124,18 @@ def compare(linux, windows):
     return int(bool(counts['DIFFER'] or counts['NOT_RUN']))
 
 
+def selected(entries, names):
+    wanted = set(names.split(','))
+    unknown = wanted.difference(e['id'] for e in entries)
+    if unknown:
+        raise ValueError(f'unknown milestone(s): {sorted(unknown)}')
+    # Manifest validation requires producers to precede their consumers.
+    for entry in reversed(entries):
+        if entry['id'] in wanted and entry.get('start', 'new_game') != 'new_game':
+            wanted.add(entry['start'])
+    return [e for e in entries if e['id'] in wanted]
+
+
 def main():
     sys.path.insert(0, str(ROOT / 'tools/pc'))
     if '--press-file' in sys.argv[1:] and SIDE in os.environ:
@@ -132,7 +145,9 @@ def main():
     for side in ('linux', 'windows'):
         sub = mode.add_parser(side)
         sub.add_argument('--jobs', type=int, choices=range(1, 9), default=4)
-        sub.add_argument('--limit', type=int, help='first N manifest entries, including their producers')
+        select = sub.add_mutually_exclusive_group()
+        select.add_argument('--only', help='comma-separated milestone IDs (also replay their card producers)')
+        select.add_argument('--limit', type=int, help='first N manifest entries, including their producers')
         if side == 'windows':
             sub.add_argument('--dir', required=True)
     sub = mode.add_parser('compare')
@@ -149,6 +164,8 @@ def main():
         if not 1 <= a.limit <= len(doc['milestones']):
             raise ValueError('limit outside manifest')
         doc['milestones'] = doc['milestones'][:a.limit]
+    if a.only is not None:
+        doc['milestones'] = selected(doc['milestones'], a.only)
     if a.side == 'windows':
         os.environ[FOLDER] = prepare(a)
         # The Windows Jev link is a stub. Linux checks the manifest facts. Windows still
@@ -157,7 +174,9 @@ def main():
             e['checks'] = []
     os.environ[SIDE] = a.side
     a.program, a.chd, a.cue = THIS, remote.DISC, None
-    a.cd_timing, a.timeout = 'cpu', 1800
+    # MJS owns the native process tree and its 30m running-time limit. Queue and
+    # artifact transfer time must not kill the local waiter before MJS reaps it.
+    a.cd_timing, a.timeout = 'cpu', float('inf') if a.side == 'windows' else 1800
     print(f'release-replay: {a.side} {release.revision()} ({len(doc["milestones"])} milestones)', flush=True)
     return release.run_local(doc, a)
 
