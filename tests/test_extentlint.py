@@ -403,6 +403,63 @@ def test_toolcarry1_string_search_cursor_from_buffer():
     assert lint(text) == []
 
 
+# --- m7-toolcarry5 r1 (carried row 201 #1): string cursors from strchr/strrchr/strstr/strpbrk are strings, not record views -----
+
+def test_toolcarry5_row201_card_host_shape():
+    """The exact shape carrysweep1's review found at src/pc/win/card_host_win.c:86 and :104."""
+    text = """void f(const char *s) {
+    const char *p;
+    const char *end = strchr(s, ':');
+    p = end + 1;
+}
+"""
+    assert lint(text) == []
+
+
+@pytest.mark.parametrize("init", [
+    'strstr(s, "--")',                  # the other libc searches return cursors too
+    'strpbrk(s, ":/")',
+    "strchr(s + 1, ':')",               # a search started past the first byte
+    "strrchr(s - 0, '/')",
+    "strchr(strchr(s, ':') + 1, ':')",  # a search over another search's cursor
+    'strpbrk(strstr(s, "x"), ":")',
+    "(char *)strchr((s), ':')",
+])
+def test_toolcarry5_string_search_cursor_shapes(init):
+    text = f"""void f(char *s) {{
+    char *end = {init};
+    char *p = end + 2;
+}}
+"""
+    assert not [h for h in lint(text) if "end + CONST" in h]
+
+
+@pytest.mark.parametrize("view,init", [
+    ("char *rec = (char *)r;", 'strstr(rec, "x")'),
+    ("char *rec = (char *)r;", "strchr(rec + 4, 0)"),
+    ("char *rec = (char *)r;", "strchr(strchr(rec, 0) + 1, 0)"),
+    ("", 'strpbrk((char *)r, "x")'),
+    ("", "strchr(r->name, 0)"),                       # a member: its type is not read, so no string verdict
+])
+def test_toolcarry5_record_views_through_new_shapes_still_report(view, init):
+    text = f"""void f(Rec *r) {{
+    {view}
+    char *end = {init};
+    char *p = end + 4;
+}}
+"""
+    assert any("end + CONST" in h for h in lint(text))
+
+
+def test_toolcarry5_byte_pointer_from_strstr_still_reports():
+    text = """void f(u8 *record) {
+    u8 *end = strstr(record, "x");
+    u8 *p = end + 1;
+}
+"""
+    assert any("end + CONST" in h for h in lint(text))
+
+
 # --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
 
 ENTRY_ALIAS_SRC = """typedef struct { int a; } StgRec;
