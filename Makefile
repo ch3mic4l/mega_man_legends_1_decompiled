@@ -336,7 +336,8 @@ pc-launcher-test: pc-launcher-demo
 	cmp tools/imgui/LICENSE.txt build/pc/LICENSE.imgui.txt
 
 # The release archive (docs/release-audit-1.0.md, "Release procedure"): build/dist/mml-pc-<version>-linux-x86_64.tar.gz with
-# pc_game, THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
+# pc_game (the release program build/pc/release/pc_game: no PC_REPO_ROOT, no debug sections; dist.py refuses it, or any member,
+# holding the checkout's root or the builder's home directory; m7-relpath1), THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
 # DIST_VERSION=1.0 overrides the version (default: the v*-linux tag on HEAD, else dev-<sha>). Needs `make tools` (the pinned licence texts).
 .PHONY: dist-linux
 dist-linux: pc

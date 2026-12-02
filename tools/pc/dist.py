@@ -8,18 +8,23 @@ Writes `build/dist/mml-pc-<version>-linux-x86_64.tar.gz` (and `<archive>.sha256`
 `mml-pc-<version>-linux-x86_64/` with exactly: `pc_game`, `THIRD_PARTY_NOTICES.txt`, `LICENSE` (the project's MIT licence)
 and `README-FIRST.txt`. Nothing else: no disc data, no `asm/`, `extract/` or build intermediates.
 
-Steps: (1) `build/pc/pc_game` must be up to date (`ninja -n` has no work for it; `make dist-linux` runs `make pc` first);
-(2) the link is replayed with `-Wl,-Map` into `build/dist/work/` and the result must be byte-identical to `build/pc/pc_game`,
+The shipped `pc_game` is the release program `build/pc/release/pc_game` (tools/pc/configure_pc.py `PCGAME_RELEASE`: compiled
+with `-DPC_RELEASE` and no `PC_REPO_ROOT`, linked without debug sections; user ruling RP-Q2 (b), 2026-12-01), not the developer
+build `build/pc/pc_game`, which bakes in the checkout path.
+
+Steps: (1) `build/pc/release/pc_game` must be up to date (`ninja -n` has no work for it; `make dist-linux` runs `make pc` first);
+(2) the link is replayed with `-Wl,-Map` into `build/dist/work/` and the result must be byte-identical to `build/pc/release/pc_game`,
 so the map describes the shipped binary; (3) `tools/pc/notices.py` writes the notice file from that map; (4) the README is
 written from the template below, with the version, the source revision and the binary's minimum glibc (its highest
 `GLIBC_x.y` symbol version); (5) the archive is written deterministically (sorted, owner 0, the commit's time, gzip time 0);
 (6) the archive is checked: every member is on the allow-list, a regular file (the folder a directory), `pc_game` an x86-64
-ELF executable, the text files UTF-8 with no PS-X EXE or ISO 9660 header, no member over 64 MiB, and every allow-listed file
-present. The member list (mode, size, sha256) and the archive's sha256 are printed.
+ELF executable, the text files UTF-8 with no PS-X EXE or ISO 9660 header, no member over 64 MiB, every allow-listed file
+present, and no member holds a build path (the checkout's root and the builder's home directory, as given and resolved, read at
+run time: `build_paths`). The member list (mode, size, sha256) and the archive's sha256 are printed.
 
 Version: `--version`, else the tag `v<version>-linux` on HEAD, else `dev-<12-hex commit>`; `-dirty` is added when the
-tracked tree has changes. Warnings (printed, not fatal): an untagged or dirty tree, and the build checkout path embedded in
-the binary (`PC_REPO_ROOT`, its developer defaults). Exit 0 written and checked, 1 refused, 2 usage.
+tracked tree has changes. Warnings (printed, not fatal): an untagged or dirty tree. A build path in any member is a refusal.
+Exit 0 written and checked, 1 refused, 2 usage.
 """
 import argparse
 import gzip
@@ -39,7 +44,8 @@ import notices  # noqa: E402
 
 PLATFORM = "linux"
 ARCH = "x86_64"
-GAME = ROOT / "build/pc/pc_game"
+GAME_TARGET = "build/pc/release/pc_game"
+GAME = ROOT / GAME_TARGET
 NINJA = ROOT / "build/pc/build.ninja"
 ALLOWED = ("pc_game", "THIRD_PARTY_NOTICES.txt", "LICENSE", "README-FIRST.txt")
 EXECUTABLE = {"pc_game"}
@@ -65,7 +71,8 @@ Files
 
 Needs
 -----
-  - Linux on x86-64 with glibc {glibc} or newer (ldd --version prints yours)
+  - Linux on x86-64 with glibc {glibc} or newer{glibc_example} (ldd --version
+    prints yours)
   - a desktop session (X11 or Wayland), sound through PulseAudio/PipeWire or ALSA
   - your own US disc image (CHD or BIN/CUE)
 
@@ -100,8 +107,35 @@ affiliated with or endorsed by Capcom.
 """
 
 
+# the README's example of a system with the binary's minimum glibc (user ruling RP-Q1 (a), 2026-12-01: the 1.0 binary is built on
+# Ubuntu 26.04 and needs glibc 2.43); a minimum not listed gets no example
+GLIBC_EXAMPLES = {"2.43": "Ubuntu 26.04"}
+
+
 class Refusal(Exception):
     pass
+
+
+def glibc_example(glibc):
+    distro = GLIBC_EXAMPLES.get(glibc)
+    return f", e.g. {distro} or newer" if distro else ""
+
+
+def build_paths():
+    """The build paths no shipped file may hold: this checkout's root and the builder's home directory ($HOME, else ~), each as
+    given and resolved, read now (never hard-coded); `/` and empty values are left out."""
+    found = []
+    for p in (str(ROOT), os.environ.get("HOME", ""), os.path.expanduser("~")):
+        for q in (p, os.path.realpath(p) if p else ""):
+            q = q.rstrip("/")
+            if q and q not in found:
+                found.append(q)
+    return found
+
+
+def embedded_paths(data, paths):
+    """The entries of `paths` that occur in `data` (bytes)."""
+    return [p for p in paths if p.encode() in data]
 
 
 def run(cmd, **kw):
@@ -136,27 +170,27 @@ def version_info(explicit):
 
 def up_to_date():
     if not GAME.is_file() or not NINJA.is_file():
-        raise Refusal("build/pc/pc_game is missing: run `make pc` first (make dist-linux does)")
-    r = run(["ninja", "-f", str(NINJA.relative_to(ROOT)), "-n", "build/pc/pc_game"])
+        raise Refusal(f"{GAME_TARGET} is missing: run `make pc` first (make dist-linux does)")
+    r = run(["ninja", "-f", str(NINJA.relative_to(ROOT)), "-n", GAME_TARGET])
     if r.returncode != 0 or "no work to do" not in r.stdout:
-        raise Refusal("build/pc/pc_game is not up to date: run `make pc` first (make dist-linux does)")
+        raise Refusal(f"{GAME_TARGET} is not up to date: run `make pc` first (make dist-linux does)")
 
 
 def relink_with_map(work):
-    """Replay pc_game's link command with -Map into `work`; the output must equal build/pc/pc_game byte for byte."""
-    r = run(["ninja", "-f", str(NINJA.relative_to(ROOT)), "-t", "commands", "build/pc/pc_game"])
+    """Replay the release pc_game's link command with -Map into `work`; the output must equal GAME byte for byte."""
+    r = run(["ninja", "-f", str(NINJA.relative_to(ROOT)), "-t", "commands", GAME_TARGET])
     if r.returncode != 0 or not r.stdout.strip():
         raise Refusal("cannot read pc_game's link command from build/pc/build.ninja")
     cmd = r.stdout.strip().splitlines()[-1]
-    if " -o build/pc/pc_game " not in cmd:
-        raise Refusal("pc_game's link command has no `-o build/pc/pc_game`")
+    if f" -o {GAME_TARGET} " not in cmd:
+        raise Refusal(f"pc_game's link command has no `-o {GAME_TARGET}`")
     out, mapf = work / "pc_game.relink", work / "pc_game.map"
-    cmd = cmd.replace(" -o build/pc/pc_game ", f" -o {shlex.quote(str(out))} -Wl,-Map={shlex.quote(str(mapf))} ", 1)
+    cmd = cmd.replace(f" -o {GAME_TARGET} ", f" -o {shlex.quote(str(out))} -Wl,-Map={shlex.quote(str(mapf))} ", 1)
     r = subprocess.run(["sh", "-c", cmd], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         raise Refusal("the relink with -Map failed:\n" + r.stderr[-2000:])
     if out.read_bytes() != GAME.read_bytes():
-        raise Refusal("the relink with -Map differs from build/pc/pc_game: the map would not describe the shipped binary")
+        raise Refusal(f"the relink with -Map differs from {GAME_TARGET}: the map would not describe the shipped binary")
     out.unlink()
     return mapf
 
@@ -185,8 +219,10 @@ def build_archive(path, top, files, mtime):
         gz.write(buf.getvalue())
 
 
-def check_archive(path):
-    """The allow-list check. Returns [(mode, size, sha256, name)]; raises Refusal on the first problem."""
+def check_archive(path, forbidden=None):
+    """The allow-list check, and no member holding one of `forbidden` (default `build_paths()`). Returns
+    [(mode, size, sha256, name)]; raises Refusal on the first problem."""
+    forbidden = build_paths() if forbidden is None else forbidden
     m = re.fullmatch(rf"mml-pc-(.+)-{PLATFORM}-{ARCH}\.tar\.gz", path.name)
     if not m:
         raise Refusal(f"{path.name}: not a mml-pc-<version>-{PLATFORM}-{ARCH}.tar.gz name")
@@ -221,6 +257,9 @@ def check_archive(path):
                     raise Refusal(f"{ti.name}: not UTF-8 text")
             if data[:8] == b"PS-X EXE" or data[0x8001:0x8006] == b"CD001" or data[0x9311:0x9316] == b"CD001":
                 raise Refusal(f"{ti.name}: a PlayStation executable or disc image header")
+            found = embedded_paths(data, forbidden)
+            if found:
+                raise Refusal(f"{ti.name}: holds the build path {found[0]} (the checkout's root or the builder's home directory)")
             rows.append((oct(ti.mode), ti.size, hashlib.sha256(data).hexdigest(), ti.name))
     missing = [n for n in ALLOWED if n not in seen]
     if missing:
@@ -265,14 +304,15 @@ def main(argv=None):
             raise Refusal("tools/pc/notices.py refused (above)")
         glibc = min_glibc(GAME)
         game = GAME.read_bytes()
-        if str(ROOT).encode() in game:
-            warnings.append(f"pc_game embeds the build checkout path {ROOT} (PC_REPO_ROOT: developer defaults, "
-                            "the fallback disc path and messages)")
+        found = embedded_paths(game, build_paths())
+        if found:
+            raise Refusal(f"{GAME_TARGET} holds the build path {found[0]}: a release build bakes in no checkout or home path")
+        print(f"dist: path check: {GAME_TARGET} holds none of {len(build_paths())} build path(s) (checkout root, home)")
         files = {
             "pc_game": game,
             "THIRD_PARTY_NOTICES.txt": notice.read_bytes(),
             "LICENSE": (ROOT / "LICENSE").read_bytes(),
-            "README-FIRST.txt": README.format(version=version, revision=revision, glibc=glibc).encode(),
+            "README-FIRST.txt": README.format(version=version, revision=revision, glibc=glibc, glibc_example=glibc_example(glibc)).encode(),
         }
         top = f"mml-pc-{version}-{PLATFORM}-{ARCH}"
         archive = a.out / f"{top}.tar.gz"
