@@ -96,13 +96,9 @@ s32 Stg_interactive_object_facing_test(StgRec *);
  * this record and Stg_interactive_object_facing_test accepts, then (func_80042238 true) sets the player's kind to 3 and f448 to 48; state 7 acts on f0D / f0E
  * (func_80063BC8, Moji_start_row_message, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
- * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
 void Stg_interactive_object_state(StgRec *rec, s32 unused) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 next;
 
     switch (rec->f08) {
     case 0:
@@ -135,10 +131,9 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
             pl->f448 = 0x30;
             PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
-            next = rec->f08 + 1;
-            rec->f00 = rec->f00 | 1;
-            rec->f06 = rec->f06 | 1;
-            rec->f08 = next;
+            rec->f00 |= 1;
+            rec->f06 |= 1;
+            rec->f08++; /* `++`: as `rec->f08 = rec->f08 + 1`, 11 differing lines (the loads of f00 and f06 come after the stores) */
         }
         break;
     case 4:
@@ -162,9 +157,9 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
             } else if (v == 1) {
                 func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
             } else if (v & 0x80) {
-                s32 n = ((v & 0x7F) << 8) | rec->f0E;
+                s32 amount = (((v & 0x7F) << 8) | rec->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
-                Moji_start_row_message(2, 1, n, 0);
+                Moji_start_row_message(2, 1, amount / 10, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 Moji_start_row_message(2, 2, 0, 0);
@@ -216,9 +211,6 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
     func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_interactive_object_state);
-#endif
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 St09_interactive_object_handlers[];

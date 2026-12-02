@@ -1,0 +1,36 @@
+# The dual-entry sites of rule [M42] (docs/lane-rules-promotion.md; inventory and figures: docs/dualentry-survey.md).
+# tools/dualentry.py (run by `make check`) reads this list: only these (unit, entry) pairs may carry a
+# PS1_ENTRY_ALIAS(entry, owner, offset, size, pc) line (include/entryalias.h), with exactly the values below, and every dual entry
+# its sweeps find in game code must belong to one of these rows. A row is "pending" until its promotion adds the line to `file`,
+# then "live"; the tool reads the state from the source, so a promotion edits no row.
+#   entry   the second entry's symbol (the split's)      owner   the C function whose bytes hold the entry's first word
+#   offset  bytes from the owner's start to the entry     size    the entry symbol's size (the split's)
+#   pc      STOP (form (i): the entry lies inside its owner) or FORWARD with `target` (form (ii): a nop-only prefix of the owner,
+#           then the whole target)
+sites:
+  - id: DE1
+    unit: st03
+    file: src/ovl/st03/text_8010CD68.c
+    entry: Stg_face_near_obj_step
+    owner: St03_step_idle
+    offset: 28
+    size: 192
+    pc: FORWARD
+    target: St03_face_body
+    note: the target's name is the DE1 promotion's choice (the survey's scratch name); set it here when that task names the body
+  - id: DE2
+    unit: st13
+    file: src/ovl/st13/text_80104F90.c
+    entry: func_8010D9F8
+    owner: Stg_chase_player_timed
+    offset: 208
+    size: 60
+    pc: STOP
+  - id: DE3
+    unit: st14
+    file: src/ovl/st14/text_8010CB98.c
+    entry: St14_stop_at_crossing_fx_tail
+    owner: St14_spawn_crossing_fx
+    offset: 116
+    size: 56
+    pc: STOP

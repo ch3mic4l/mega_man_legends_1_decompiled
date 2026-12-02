@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
-"""Build the release archive of the PC port (`make dist-linux`; m7-relpack1; docs/release-audit-1.0.md, "Release procedure").
+"""Build Linux tar.gz and Windows zip releases (`make dist-linux` / `make dist-windows`; docs/release-audit-1.0.md, "Release procedure").
 
-    .venv/bin/python tools/pc/dist.py [--version V] [--out DIR]     # after `make pc`
+    .venv/bin/python tools/pc/dist.py [--platform linux|windows] [--version V] [--out DIR]     # after `make pc`
     .venv/bin/python tools/pc/dist.py --check ARCHIVE                # only the allow-list check of an archive
 
 Writes `build/dist/mml-pc-<version>-linux-x86_64.tar.gz` (and `<archive>.sha256`) holding one folder
 `mml-pc-<version>-linux-x86_64/` with exactly: `pc_game`, `THIRD_PARTY_NOTICES.txt`, `LICENSE` (the project's MIT licence)
-and `README-FIRST.txt`. Nothing else: no disc data, no `asm/`, `extract/` or build intermediates.
+and `README-FIRST.txt`. Windows uses `-windows-x86_64.zip`, `pc_game.exe` and its own README with the same notice generator and gate. Nothing else: no disc data, no `asm/`, `extract/` or build intermediates.
 
-Steps: (1) `build/pc/pc_game` must be up to date (`ninja -n` has no work for it; `make dist-linux` runs `make pc` first);
-(2) the link is replayed with `-Wl,-Map` into `build/dist/work/` and the result must be byte-identical to `build/pc/pc_game`,
-so the map describes the shipped binary; (3) `tools/pc/notices.py` writes the notice file from that map; (4) the README is
-written from the template below, with the version, the source revision and the binary's minimum glibc (its highest
-`GLIBC_x.y` symbol version); (5) the archive is written deterministically (sorted, owner 0, the commit's time, gzip time 0);
-(6) the archive is checked: every member is on the allow-list, a regular file (the folder a directory), `pc_game` an x86-64
-ELF executable, the text files UTF-8 with no PS-X EXE or ISO 9660 header, no member over 64 MiB, and every allow-listed file
-present. The member list (mode, size, sha256) and the archive's sha256 are printed.
+Steps: (1) the platform's launcher must be up to date (`ninja -n` has no work; the make target builds it first);
+(2) replay its link with `-Wl,-Map` and require byte-identical output, so the map describes the shipped binary;
+(3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
+(5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
+regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap.
+The member list (mode, size, sha256) and the archive's sha256 are printed.
 
-Version: `--version`, else the tag `v<version>-linux` on HEAD, else `dev-<12-hex commit>`; `-dirty` is added when the
-tracked tree has changes. Warnings (printed, not fatal): an untagged or dirty tree, and the build checkout path embedded in
+Version: `--version`, else the platform's `v<version>-linux` or `v<version>-windows` tag on HEAD, else
+`dev-<12-hex commit>`; `-dirty` is added when the tracked tree has changes. Warnings (printed, not fatal): an untagged or dirty tree, and the build checkout path embedded in
 the binary (`PC_REPO_ROOT`, its developer defaults). Exit 0 written and checked, 1 refused, 2 usage.
 """
 import argparse
@@ -31,6 +29,9 @@ import shlex
 import subprocess
 import sys
 import tarfile
+import stat
+import time
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,8 +40,6 @@ import notices  # noqa: E402
 
 PLATFORM = "linux"
 ARCH = "x86_64"
-GAME = ROOT / "build/pc/pc_game"
-NINJA = ROOT / "build/pc/build.ninja"
 ALLOWED = ("pc_game", "THIRD_PARTY_NOTICES.txt", "LICENSE", "README-FIRST.txt")
 EXECUTABLE = {"pc_game"}
 MAX_MEMBER = 64 << 20
@@ -100,6 +99,45 @@ affiliated with or endorsed by Capcom.
 """
 
 
+README_WINDOWS = """Mega Man Legends PC {version} (Windows x86-64)
+=================================================
+Source revision: {revision}
+
+This unofficial fan project contains no game data. Supply your own US
+Mega Man Legends (NTSC-U SLUS-00603) disc image, read-only, as CHD or BIN/CUE.
+Windows 10 or newer, x86-64. No separate MinGW runtime installation needed.
+
+Files: pc_game.exe, THIRD_PARTY_NOTICES.txt, LICENSE, README-FIRST.txt.
+The project is MIT licensed; linked libraries retain their own terms in
+THIRD_PARTY_NOTICES.txt, including SDL3, ImGui, libchdr and MinGW-w64.
+
+First run
+---------
+1. Expand the zip into a writable folder and open the folder inside it.
+2. Put your CHD at disks\\us\\MEGAMAN_LEGENDS.chd beside pc_game.exe
+   (create disks and us). For BIN/CUE, use the launcher's Disc chooser;
+   retain every BIN referenced by the CUE beside it.
+3. Double-click pc_game.exe. Choose your disc under Disc, adjust display,
+   audio and controls, then Start. Return is Start, arrows move, Z is Cross;
+   Escape quits and F11 toggles fullscreen.
+
+The default data root is the folder containing pc_game.exe, independent of
+where it is started. Keep that folder writable: build holds output files.
+--data-root DIR selects another existing data root with its own disks/us.
+With HOME unset, settings and cards use %APPDATA%/mml-pc (config.ini,
+card1.mcd, card2.mcd). An absolute HOME uses .config/mml-pc and
+.local/share/mml-pc under HOME; absolute XDG_CONFIG_HOME / XDG_DATA_HOME
+override those roots. Back up your cards.
+
+A check from this folder in PowerShell (no window; exits after two frames):
+  .\\pc_game.exe --play --headless --frames 2 --card1-scratch
+For a disc elsewhere add --chd 'C:\\path\\your.chd' (or --cue).
+
+The source's docs/playing.md covers controls and troubleshooting.
+Mega Man Legends is by Capcom; this project is not endorsed by Capcom.
+"""
+
+
 class Refusal(Exception):
     pass
 
@@ -113,18 +151,18 @@ def git(*args):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
-def version_info(explicit):
+def version_info(explicit, platform=PLATFORM):
     sha = git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
-    tag = git("describe", "--tags", "--exact-match", "--match", f"v*-{PLATFORM}", "HEAD")
+    tag = git("describe", "--tags", "--exact-match", "--match", f"v*-{platform}", "HEAD")
     warnings = []
     if explicit:
         version = explicit
     elif tag:
-        version = re.sub(rf"^v|-{PLATFORM}$", "", tag)
+        version = re.sub(rf"^v|-{platform}$", "", tag)
     else:
         version = f"dev-{sha[:12]}"
-        warnings.append(f"HEAD has no v*-{PLATFORM} tag: version {version}")
+        warnings.append(f"HEAD has no v*-{platform} tag: version {version}")
     if dirty:
         version += "-dirty"
         warnings.append("the tracked tree has uncommitted changes")
@@ -134,29 +172,46 @@ def version_info(explicit):
     return version, revision, warnings
 
 
-def up_to_date():
-    if not GAME.is_file() or not NINJA.is_file():
-        raise Refusal("build/pc/pc_game is missing: run `make pc` first (make dist-linux does)")
-    r = run(["ninja", "-f", str(NINJA.relative_to(ROOT)), "-n", "build/pc/pc_game"])
+def build_paths(platform):
+    directory = "build/win" if platform == "windows" else "build/pc"
+    return ROOT / directory / ("pc_game.exe" if platform == "windows" else "pc_game"), ROOT / directory / "build.ninja"
+
+
+def up_to_date(platform=PLATFORM):
+    game, ninja = build_paths(platform)
+    target = str(game.relative_to(ROOT))
+    if not game.is_file() or not ninja.is_file():
+        raise Refusal(f"{target} is missing: run make {'win' if platform == 'windows' else 'pc'} first")
+    r = run(["ninja", "-f", str(ninja.relative_to(ROOT)), "-n", target])
     if r.returncode != 0 or "no work to do" not in r.stdout:
-        raise Refusal("build/pc/pc_game is not up to date: run `make pc` first (make dist-linux does)")
+        raise Refusal(f"{target} is not up to date: rebuild first")
 
 
-def relink_with_map(work):
-    """Replay pc_game's link command with -Map into `work`; the output must equal build/pc/pc_game byte for byte."""
-    r = run(["ninja", "-f", str(NINJA.relative_to(ROOT)), "-t", "commands", "build/pc/pc_game"])
+def relink_with_map(work, platform=PLATFORM):
+    """Replay the exact link with a map; refuse a binary differing from the shipped one."""
+    game, ninja = build_paths(platform)
+    target = str(game.relative_to(ROOT))
+    r = run(["ninja", "-f", str(ninja.relative_to(ROOT)), "-t", "commands", target])
     if r.returncode != 0 or not r.stdout.strip():
-        raise Refusal("cannot read pc_game's link command from build/pc/build.ninja")
+        raise Refusal(f"cannot read {target}'s link command")
     cmd = r.stdout.strip().splitlines()[-1]
-    if " -o build/pc/pc_game " not in cmd:
-        raise Refusal("pc_game's link command has no `-o build/pc/pc_game`")
-    out, mapf = work / "pc_game.relink", work / "pc_game.map"
-    cmd = cmd.replace(" -o build/pc/pc_game ", f" -o {shlex.quote(str(out))} -Wl,-Map={shlex.quote(str(mapf))} ", 1)
-    r = subprocess.run(["sh", "-c", cmd], cwd=ROOT, capture_output=True, text=True)
+    needle = f" -o {target} "
+    if needle not in cmd:
+        raise Refusal(f"link command has no {needle!r}")
+    out, mapf = work / (game.name + ".relink"), work / (game.name + ".map")
+    cmd = cmd.replace(needle, f" -o {shlex.quote(str(out))} -Wl,-Map={shlex.quote(str(mapf))} ", 1)
+    # PE's COFF timestamp otherwise changes on every relink. GNU ld honours
+    # SOURCE_DATE_EPOCH; replay the original timestamp, then compare every byte.
+    env = dict(os.environ)
+    if platform == "windows":
+        data = game.read_bytes()
+        pe = int.from_bytes(data[0x3c:0x40], "little")
+        env["SOURCE_DATE_EPOCH"] = str(int.from_bytes(data[pe + 8:pe + 12], "little"))
+    r = subprocess.run(["sh", "-c", cmd], cwd=ROOT, env=env, capture_output=True, text=True)
     if r.returncode != 0:
         raise Refusal("the relink with -Map failed:\n" + r.stderr[-2000:])
-    if out.read_bytes() != GAME.read_bytes():
-        raise Refusal("the relink with -Map differs from build/pc/pc_game: the map would not describe the shipped binary")
+    if out.read_bytes() != game.read_bytes():
+        raise Refusal(f"the relink with -Map differs from {target}: map does not describe shipped binary")
     out.unlink()
     return mapf
 
@@ -185,44 +240,77 @@ def build_archive(path, top, files, mtime):
         gz.write(buf.getvalue())
 
 
+def build_zip(path, top, files, mtime):
+    """Sorted members, fixed UTC timestamps and permissions; no host metadata."""
+    date = time.gmtime(max(315532800, mtime))[:6]
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name in sorted(files):
+            info = zipfile.ZipInfo(f"{top}/{name}", date_time=date)
+            info.create_system = 3
+            info.external_attr = (stat.S_IFREG | (0o755 if name == "pc_game.exe" else 0o644)) << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, files[name], compresslevel=9)
+
+
+def archive_members(path, windows):
+    if windows:
+        with zipfile.ZipFile(path) as z:
+            for info in z.infolist():
+                mode = info.external_attr >> 16
+                regular = not info.is_dir() and stat.S_IFMT(mode) in (0, stat.S_IFREG)
+                if info.file_size > MAX_MEMBER:
+                    raise Refusal(f"{info.filename}: over the {MAX_MEMBER >> 20} MiB member cap")
+                yield info.filename.rstrip("/"), info.is_dir(), regular, mode & 0o777, z.read(info)
+    else:
+        with tarfile.open(path, "r:gz") as tar:
+            for ti in tar:
+                if ti.size > MAX_MEMBER:
+                    raise Refusal(f"{ti.name}: over the {MAX_MEMBER >> 20} MiB member cap")
+                yield ti.name, ti.isdir(), ti.isreg(), ti.mode, tar.extractfile(ti).read() if ti.isreg() else b""
+
+
 def check_archive(path):
-    """The allow-list check. Returns [(mode, size, sha256, name)]; raises Refusal on the first problem."""
-    m = re.fullmatch(rf"mml-pc-(.+)-{PLATFORM}-{ARCH}\.tar\.gz", path.name)
-    if not m:
-        raise Refusal(f"{path.name}: not a mml-pc-<version>-{PLATFORM}-{ARCH}.tar.gz name")
-    top = path.name[:-len(".tar.gz")]
+    """The shared allow-list gate for Linux tarballs and Windows zip files."""
+    windows = path.name.endswith("-windows-x86_64.zip")
+    platform, suffix = ("windows", ".zip") if windows else ("linux", ".tar.gz")
+    if not re.fullmatch(rf"mml-pc-(.+)-{platform}-{ARCH}{re.escape(suffix)}", path.name):
+        raise Refusal(f"{path.name}: not a mml-pc-<version>-{platform}-{ARCH}{suffix} name")
+    top = path.name[:-len(suffix)]
+    executable = "pc_game.exe" if windows else "pc_game"
+    allowed = (executable, *ALLOWED[1:])
     rows, seen = [], set()
-    with tarfile.open(path, "r:gz") as tar:
-        for ti in tar.getmembers():
-            if ti.name == top:
-                if not ti.isdir():
-                    raise Refusal(f"{ti.name}: the top entry is not a folder")
-                continue
-            if not ti.name.startswith(top + "/") or ti.name[len(top) + 1:] not in ALLOWED:
-                raise Refusal(f"{ti.name}: not on the allow-list ({top}/ + {', '.join(ALLOWED)})")
-            name = ti.name[len(top) + 1:]
-            if not ti.isreg():
-                raise Refusal(f"{ti.name}: not a regular file")
-            if name in seen:
-                raise Refusal(f"{ti.name}: twice in the archive")
-            if ti.size > MAX_MEMBER:
-                raise Refusal(f"{ti.name}: {ti.size} bytes, over the {MAX_MEMBER >> 20} MiB member cap")
-            seen.add(name)
-            data = tar.extractfile(ti).read()
-            if name in EXECUTABLE:
-                if data[:4] != b"\x7fELF" or data[4] != 2 or data[18:20] != b"\x3e\x00":
-                    raise Refusal(f"{ti.name}: not an x86-64 ELF executable")
-                if not ti.mode & 0o100:
-                    raise Refusal(f"{ti.name}: not executable")
-            else:
-                try:
-                    data.decode("utf-8")
-                except UnicodeDecodeError:
-                    raise Refusal(f"{ti.name}: not UTF-8 text")
-            if data[:8] == b"PS-X EXE" or data[0x8001:0x8006] == b"CD001" or data[0x9311:0x9316] == b"CD001":
-                raise Refusal(f"{ti.name}: a PlayStation executable or disc image header")
-            rows.append((oct(ti.mode), ti.size, hashlib.sha256(data).hexdigest(), ti.name))
-    missing = [n for n in ALLOWED if n not in seen]
+    for member, directory, regular, mode, data in archive_members(path, windows):
+        if member == top:
+            if not directory:
+                raise Refusal(f"{member}: the top entry is not a folder")
+            continue
+        name = member[len(top) + 1:]
+        if not member.startswith(top + "/") or name not in allowed:
+            raise Refusal(f"{member}: not on the allow-list ({top}/ + {', '.join(allowed)})")
+        if not regular:
+            raise Refusal(f"{member}: not a regular file")
+        if name in seen:
+            raise Refusal(f"{member}: twice in the archive")
+        seen.add(name)
+        if name == executable:
+            if windows:
+                pe = int.from_bytes(data[0x3c:0x40], "little")
+                if (len(data) < 64 or data[:2] != b"MZ" or pe < 64 or
+                        data[pe:pe + 6] != b"PE\0\0\x64\x86" or data[pe + 24:pe + 26] != b"\x0b\x02"):
+                    raise Refusal(f"{member}: not an x86-64 PE executable")
+            elif len(data) < 20 or data[:5] != b"\x7fELF\x02" or data[18:20] != b"\x3e\x00":
+                raise Refusal(f"{member}: not an x86-64 ELF executable")
+            if not windows and not mode & 0o100:
+                raise Refusal(f"{member}: not executable")
+        else:
+            try:
+                data.decode("utf-8")
+            except UnicodeDecodeError:
+                raise Refusal(f"{member}: not UTF-8 text")
+        if data[:8] == b"PS-X EXE" or data[0x8001:0x8006] == b"CD001" or data[0x9311:0x9316] == b"CD001":
+            raise Refusal(f"{member}: a PlayStation executable or disc image header")
+        rows.append((oct(mode), len(data), hashlib.sha256(data).hexdigest(), member))
+    missing = [n for n in allowed if n not in seen]
     if missing:
         raise Refusal(f"missing from the archive: {', '.join(missing)}")
     return rows
@@ -247,45 +335,49 @@ def print_check(path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", help="the version in the archive name (default: the v*-linux tag on HEAD, else dev-<sha>)")
+    ap.add_argument("--version", help="the version in the archive name (default: the platform tag on HEAD, else dev-<sha>)")
     ap.add_argument("--out", type=Path, default=ROOT / "build/dist", help="output folder (default build/dist)")
     ap.add_argument("--check", type=Path, metavar="ARCHIVE", help="only check an existing archive")
+    ap.add_argument("--platform", choices=("linux", "windows"), default="linux")
     a = ap.parse_args(argv)
     try:
         if a.check:
             print_check(a.check)
             return 0
-        up_to_date()
-        version, revision, warnings = version_info(a.version)
-        work = a.out / "work"
+        platform = a.platform
+        game_path, _ = build_paths(platform)
+        executable = game_path.name
+        up_to_date(platform)
+        version, revision, warnings = version_info(a.version, platform)
+        work = a.out / ("work-windows" if platform == "windows" else "work")
         work.mkdir(parents=True, exist_ok=True)
-        mapf = relink_with_map(work)
+        mapf = relink_with_map(work, platform)
         notice = work / "THIRD_PARTY_NOTICES.txt"
-        if notices.main(["--map", str(mapf), "--out", str(notice)]) != 0:
+        if notices.main(["--map", str(mapf), "--platform", platform, "--out", str(notice)]) != 0:
             raise Refusal("tools/pc/notices.py refused (above)")
-        glibc = min_glibc(GAME)
-        game = GAME.read_bytes()
+        glibc = min_glibc(game_path) if platform == "linux" else ""
+        game = game_path.read_bytes()
         if str(ROOT).encode() in game:
             warnings.append(f"pc_game embeds the build checkout path {ROOT} (PC_REPO_ROOT: developer defaults, "
                             "the fallback disc path and messages)")
         files = {
-            "pc_game": game,
+            executable: game,
             "THIRD_PARTY_NOTICES.txt": notice.read_bytes(),
             "LICENSE": (ROOT / "LICENSE").read_bytes(),
-            "README-FIRST.txt": README.format(version=version, revision=revision, glibc=glibc).encode(),
+            "README-FIRST.txt": (README_WINDOWS if platform == "windows" else README).format(version=version, revision=revision, glibc=glibc).encode(),
         }
-        top = f"mml-pc-{version}-{PLATFORM}-{ARCH}"
-        archive = a.out / f"{top}.tar.gz"
+        top = f"mml-pc-{version}-{platform}-{ARCH}"
+        archive = a.out / (top + (".zip" if platform == "windows" else ".tar.gz"))
         mtime = int(git("log", "-1", "--format=%ct") or 0)
-        build_archive(archive, top, files, mtime)
+        (build_zip if platform == "windows" else build_archive)(archive, top, files, mtime)
         print(f"dist: wrote {archive.relative_to(ROOT) if archive.resolve().is_relative_to(ROOT) else archive} "
-              f"(version {version}, revision {revision}, needs glibc {glibc}+)")
+              f"(version {version}, revision {revision}, platform {platform})")
         digest = print_check(archive)
         Path(f"{archive}.sha256").write_text(f"{digest}  {archive.name}\n")
         for w in warnings:
             print(f"dist: warning: {w}")
         return 0
-    except Refusal as e:
+    except (Refusal, OSError, tarfile.TarError, zipfile.BadZipFile) as e:
         print(f"dist: REFUSED: {e}", file=sys.stderr)
         return 1
 

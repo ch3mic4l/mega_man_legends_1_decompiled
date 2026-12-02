@@ -69,6 +69,7 @@ help:
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
 	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
+	@echo "make dist-windows   the Windows release zip (DIST_VERSION=... overrides)"
 	@echo "make dist-linux     the Linux release archive build/dist/mml-pc-<version>-linux-x86_64.tar.gz (DIST_VERSION=... overrides)"
 	@echo "make release-check replay documented release milestones headless (RELEASE_ARGS='--farm' for one farm job)"
 	@echo "make pc-game   build build/pc/pc_game and run it under a timeout on the disc image (tools/pc/game_run.py: it loads ROCK_NEO.EXE from disks/us/MML.cue);"
@@ -161,6 +162,7 @@ check: disc
 	$(PYTHON) tools/absrefs.py --version $(VERSION) --check --summary || rc=1; \
 	$(PYTHON) tools/pc/functest_names.py || rc=1; \
 	$(PYTHON) tools/dataclash.py --version $(VERSION) || rc=1; \
+	$(PYTHON) tools/dualentry.py --version $(VERSION) --quiet || rc=1; \
 	exit $$rc
 
 # SHIFT_CHECK_ARGS: extra options for `tools/shift.py check`, for tests only (e.g. --ack FILE, a copy of the acknowledged list)
@@ -346,6 +348,10 @@ pc-launcher-test: pc-launcher-demo
 .PHONY: dist-linux
 dist-linux: pc
 	$(PYTHON) tools/pc/dist.py $(if $(DIST_VERSION),--version $(DIST_VERSION))
+
+.PHONY: dist-windows
+dist-windows: win
+	$(PYTHON) tools/pc/dist.py --platform windows $(if $(DIST_VERSION),--version $(DIST_VERSION))
 
 # The launcher tests and packaged notice gate the release milestone replay.
 release-check: pc-launcher-test

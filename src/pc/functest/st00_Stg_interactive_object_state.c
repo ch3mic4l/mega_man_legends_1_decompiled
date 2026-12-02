@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, player offsets, state numbers and expected values derived by hand from the asm. */
-/* Equivalence test of `Stg_interactive_object_state` of the st00 overlay (src/ovl/st00/text_80106B10.c, MATCHING since m7-swfix16; the C symbol of the PC build is st00__Stg_interactive_object_state): the state
+/* Equivalence test of `Stg_interactive_object_state` of the st00 overlay (src/ovl/st00/text_80106B10.c, MATCHING again since m7-fp5fam1, ruling FP5-Q1 (a), user 2026-12-01; first MATCHING in m7-swfix16, FUNCTIONAL in between; the C symbol of the PC build is st00__Stg_interactive_object_state): the state
  * handler of an interactive stage object. The expectation comes from the original asm, read instruction by instruction (Stg_interactive_object_state.s of the matching build's split,
  * 0x438 bytes):
  *

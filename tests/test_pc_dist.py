@@ -15,6 +15,27 @@ import notices  # noqa: E402
 ELF = b"\x7fELF\x02\x01\x01" + b"\0" * 11 + b"\x3e\x00" + b"\0" * 64
 
 
+@pytest.mark.parametrize("suffix", ["o", "obj"])
+def test_sdl_notice_sources_for_native_object_suffixes(tmp_path, monkeypatch, suffix):
+    source = tmp_path / "sdl" / "src"
+    source.mkdir(parents=True)
+    unit, header = source / "SDL.c", source / "local.h"
+    unit.write_text('#include "local.h"\n')
+    header.write_text('/* Copyright 2026 Synthetic Notice Author. Permission to test. */\n')
+    build = tmp_path / "build"
+    build.mkdir()
+    member = f"SDL.c.{suffix}"
+    (build / "build.ninja").write_text(
+        f"build CMakeFiles/SDL3-static.dir/src/{member}: C_COMPILER {unit}\n")
+    monkeypatch.setattr(notices, "ROOT", tmp_path)
+    monkeypatch.setattr(notices, "SDL_SRC", source.parent)
+    files = notices.sdl_sources({member}, build)
+    assert files == sorted([unit, header])
+    assert any("Synthetic Notice Author" in block for block in notices.foreign_notices(files))
+    with pytest.raises(notices.Refusal, match="without a source"):
+        notices.sdl_sources({f"missing.c.{suffix}"}, build)
+
+
 def good_files():
     return {"pc_game": ELF, "THIRD_PARTY_NOTICES.txt": b"notices\n", "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
 
@@ -125,3 +146,174 @@ def test_foreign_notices_skip_sdl_own_header(tmp_path):
     found = notices.foreign_notices([f])
     assert sorted(found) == ["Copyright (c) 1998-2021 Gareth McCaughan\npermission notice",
                              "Public domain murmur3 32-bit hash algorithm"]
+
+
+# Invented PE32+ header; no executable or game bytes.
+PE = bytearray(128)
+PE[:2] = b"MZ"
+PE[0x3c:0x40] = (64).to_bytes(4, "little")
+PE[64:70] = b"PE\0\0\x64\x86"
+PE[88:90] = b"\x0b\x02"
+
+
+def windows_files():
+    files = good_files()
+    del files["pc_game"]
+    return dict(files, **{"pc_game.exe": bytes(PE)})
+
+
+def windows_zip(tmp_path, files):
+    top = "mml-pc-1.0-windows-x86_64"
+    path = tmp_path / (top + ".zip")
+    dist.build_zip(path, top, files, 1764547200)
+    return path
+
+
+def test_windows_zip_deterministic_and_allowed(tmp_path):
+    path = windows_zip(tmp_path, windows_files())
+    before = path.read_bytes()
+    rows = dist.check_archive(path)
+    assert {r[3].split("/", 1)[1] for r in rows} == set(windows_files())
+    assert windows_zip(tmp_path, windows_files()).read_bytes() == before
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda f: f.update({"stray.dll": b"stray"}), "not on the allow-list"),
+    (lambda f: f.update({"../LICENSE": b"stray"}), "not on the allow-list"),
+    (lambda f: f.update({"pc_game.exe": ELF}), "not an x86-64 PE"),
+    (lambda f: f.pop("LICENSE"), "missing from the archive"),
+    (lambda f: f.update({"README-FIRST.txt": b"PS-X EXE"}), "PlayStation executable"),
+    (lambda f: f.update({"LICENSE": b"\xff"}), "not UTF-8"),
+])
+def test_windows_zip_refuses(tmp_path, change, message):
+    files = windows_files()
+    change(files)
+    with pytest.raises(dist.Refusal, match=message):
+        dist.check_archive(windows_zip(tmp_path, files))
+
+
+def test_windows_zip_refuses_links_duplicates_and_oversize(tmp_path, monkeypatch):
+    import zipfile
+    import stat
+    path = windows_zip(tmp_path, windows_files())
+    with zipfile.ZipFile(path, "a") as z:
+        link = zipfile.ZipInfo("mml-pc-1.0-windows-x86_64/LICENSE")
+        link.create_system = 3
+        link.external_attr = (stat.S_IFLNK | 0o777) << 16
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            z.writestr(link, b"elsewhere")
+    with pytest.raises(dist.Refusal, match="not a regular file"):
+        dist.check_archive(path)
+    path = windows_zip(tmp_path, windows_files())
+    with zipfile.ZipFile(path, "a") as z:
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            z.writestr("mml-pc-1.0-windows-x86_64/LICENSE", b"MIT")
+    with pytest.raises(dist.Refusal, match="twice"):
+        dist.check_archive(path)
+    path = windows_zip(tmp_path, windows_files())
+    monkeypatch.setattr(dist, "MAX_MEMBER", 100)
+    with pytest.raises(dist.Refusal, match="member cap"):
+        dist.check_archive(path)
+
+
+# --- no build-host path in either notice (m7-winnotice1) -----------------------------------------------------------
+
+def test_shown_paths_are_relative_or_symbolic(tmp_path, monkeypatch):
+    monkeypatch.setattr(notices, "ROOT", tmp_path / "repo")
+    mingw = tmp_path / "repo/bin/mingw-w64"
+    assert notices.shown(mingw / "usr/share/doc/mingw-w64-common/copyright", mingw) == \
+        "<MinGW-w64 prefix>/usr/share/doc/mingw-w64-common/copyright"
+    assert notices.shown(tmp_path / "repo/tools/imgui/LICENSE.txt") == "tools/imgui/LICENSE.txt"
+    assert notices.shown(Path("/usr/share/doc/libc6/copyright")) == "<system>/usr/share/doc/libc6/copyright"
+
+
+def _toolchain_tree(root):
+    """A fake MinGW-w64 prefix and host doc tree with the markers the toolchain sections cut."""
+    rle = "GCC RUNTIME LIBRARY EXCEPTION\n\n1. ...\n\n4. No Weakening of GCC Copyleft.\n\nThe clause.\n\nAfter.\n"
+    for rel, text in (("usr/share/doc/gcc-mingw-w64-base/copyright", rle),
+                      ("usr/share/doc/mingw-w64-common/copyright", "Copyright (c) MinGW-w64 contributors\n")):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text)
+    (root / ".installed").write_text("mingw-w64 12.0.0\n")
+
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+def test_toolchain_sources_name_no_host_path(tmp_path, monkeypatch, platform):
+    repo = tmp_path / "home/someone/MML1"
+    mingw = repo / "bin/mingw-w64"
+    _toolchain_tree(mingw)
+    monkeypatch.setattr(notices, "ROOT", repo)
+    if platform == "linux":
+        host = Path("/usr/share/doc/libc6/copyright")
+        if not host.is_file():
+            pytest.skip("no host glibc copyright file")
+    try:
+        parts = notices.toolchain_sections({"gccrt": {}}, platform, mingw)
+    except notices.Refusal as e:  # a host without the Debian gcc copyright file
+        pytest.skip(str(e))
+    text = notices.HEADER.format(platform=platform, comps="gccrt") + "\n" + "\n".join(parts)
+    assert str(tmp_path) not in text and "/home/" not in text
+    assert notices.host_paths(text, mingw) == []
+    if platform == "windows":
+        assert "Source: <MinGW-w64 prefix>/usr/share/doc/mingw-w64-common/copyright" in text
+
+
+@pytest.mark.parametrize("line", [
+    "Source: /home/someone/MML1/bin/mingw-w64/usr/share/doc/gcc-mingw-w64-base/copyright",
+    "Source: MinGW-w64 GCC: /opt/mingw/usr/share/doc/x/copyright",
+    "Source: C:\\Users\\someone\\MML1\\bin\\x",
+    "-- quoted text naming /home/someone/build/file.c",
+    "Source: ~/MML1/tools/x",
+])
+def test_host_paths_refuses_absolute_and_home(line):
+    text = notices.HEADER.format(platform="Linux", comps="sdl3") + "\n" + line + "\n"
+    assert notices.host_paths(text) != []
+
+
+def test_host_paths_allows_urls_and_quoted_system_paths():
+    text = (notices.HEADER.format(platform="Windows", comps="sdl3") + "\nSource: https://example.org/SDL3.tar.gz (sha256 0)\n"
+            "On Debian systems the GPL is in /usr/share/common-licenses/GPL-3.\nGNU/Linux\n"
+            "Source: <system>/usr/share/doc/libc6/copyright\n")
+    assert notices.host_paths(text) == []
+    assert notices.host_paths(text + "x " + str(notices.ROOT) + "/build\n")  # the repo path itself, anywhere
+
+
+def test_generate_refuses_a_host_path(tmp_path, monkeypatch):
+    monkeypatch.setattr(notices, "classify", lambda *_: {"gccrt": {}})
+    monkeypatch.setattr(notices, "archive_members", lambda _: {})
+    monkeypatch.setattr(notices, "read", lambda _: "map")
+    monkeypatch.setattr(notices, "chdr_sections", lambda _: [])
+    monkeypatch.setattr(notices, "toolchain_sections",
+                        lambda *_: [notices.section("x", "/home/someone/MML1/bin/mingw-w64/copyright", "body")])
+    with pytest.raises(notices.Refusal, match="build-host path"):
+        notices.generate(tmp_path / "m.map", "windows", tmp_path / "sdl", tmp_path / "mingw")
+
+
+def _sdl_tree(root, wayland):
+    src, build = root / "sdl3-src", root / "sdl3-build"
+    for rel in ("LICENSE.txt", "src/hidapi/LICENSE-bsd.txt", "src/video/yuv2rgb/LICENSE"):
+        (src / rel).parent.mkdir(parents=True, exist_ok=True)
+        (src / rel).write_text("licence\n")
+    (src / "src/video/stb_image.h").write_text("ALTERNATIVE A - MIT License\nmit\n----------------------\n")
+    (src / "src/a.c").write_text("/* Copyright (c) 2020 Other Author\n * notice */\n")
+    gen = build / "wayland-generated-protocols/xdg-shell-protocol.c"
+    gen.parent.mkdir(parents=True)
+    gen.write_text("/* Copyright (c) 2013 Wayland Author */\n")
+    lines = [f"build CMakeFiles/SDL3-static.dir/src/a.c.o: C_COMPILER {src / 'src/a.c'}"]
+    if wayland:
+        lines.append(f"build CMakeFiles/SDL3-static.dir/wayland-generated-protocols/x.c.o: C_COMPILER {gen}")
+    (build / "build.ninja").write_text("\n".join(lines) + "\n")
+    return src, build
+
+
+@pytest.mark.parametrize("wayland", [True, False])
+def test_sdl_section_names_wayland_only_when_linked(tmp_path, monkeypatch, wayland):
+    src, build = _sdl_tree(tmp_path, wayland)
+    monkeypatch.setattr(notices, "ROOT", tmp_path)
+    monkeypatch.setattr(notices, "SDL_SRC", src)
+    monkeypatch.setattr(notices, "lock_url", lambda _: ("https://example.org/sdl.tar.gz", "0"))
+    members = {"a.c.o"} | ({"x.c.o"} if wayland else set())
+    text, n = notices.sdl_section(members, build)
+    assert ("Wayland protocol code" in text) == wayland
+    assert ("<SDL build>/wayland-generated-protocols/xdg-shell-protocol.c" in text) == wayland
+    assert str(tmp_path) not in text
