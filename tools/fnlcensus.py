@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The live FUNCTIONAL census as one command (m7-censustool1).
 
-    .venv/bin/python tools/fnlcensus.py [REV] [--md | --summary] [--holds] [--lanes A,B,...]
+    .venv/bin/python tools/fnlcensus.py [REV] [--md | --summary] [--holds [--why] [--tasks FILE]] [--lanes A,B=REV,...]
 
 One row per FUNCTIONAL function at REV (default HEAD), read from git objects only (no checkout, no build):
 - A row is an `INCLUDE_ASM("dir", Name)` in the PS1 arm of a `#ifdef NON_MATCHING` block (`#else`; the `#if` arm of
@@ -19,19 +19,32 @@ One row per FUNCTIONAL function at REV (default HEAD), read from git objects onl
   rows share also needs the row's unit or file stem in those cells). Cells split on unescaped `|` only (`\\|` stays in the cell).
   Newest = the doc git added last (ties: path), then the last such row in it. Shown as `doc:line figure` (the third cell).
 
-`--holds` (reads Servbot and lane refs; read-only: `servbot ls --json` and git objects) marks open rows held:
+Effort (m7-censustool2): per row, each form pass's minutes and form count, from every `docs/hard/hard-m7-*.md` table whose
+header has a minutes column (the astrapass, fablepass, opusform and astrafar layouts) and whose row's first cell holds the
+row's F-id; a task's logs are one pass (`opusform1` and `opusform1-variants`). Forms: a `Trials`/`Forms` column, else the
+largest `N forms`/`variants`/`trials` in the row (`?` when none). `exhausted`: at least two passes with >= 25 min and >= 5
+forms each. Without `--holds` only REV's logs count; with it also the logs a lane ref has and REV has not (a pass not merged).
+
+`--holds` (reads Servbot and lane refs; read-only: `servbot ls --json`, or `--tasks FILE`, a saved copy of it, and git
+objects) marks open rows held:
 - `task:ID` a queued, ready, running or parked code task whose brief's `## Rows` section names the row (F-id, or the name as
   above); a brief with no `## Rows` section is read in its title and `## Do` section instead, by F-id only, skipping an
   F-id that follows another task's name on its line (`astrafar3: F002` in a naming brief); marked `task-do:ID`.
+- `task-why:ID` any such brief whose `## Why` or `## Do` prose names the row by F-id with the row's function in backticks in
+  the same paragraph and sentence (`F101 main `Camera_build_eye` 63 -> 6`; slash families `Model_split_quad`/`_copy` and
+  `Map_walk_models_mode01/23` written out); a bare F-id or a backticked name alone is context, not a hold.
 - `claim:LANE` a LIVE row (state `live...`, or open by claimslint's test) of `docs/claims.md` at a lane ref whose scope names it (same match).
 - `promoted:LANE` FUNCTIONAL at REV and at the merge base of REV and the lane ref, but not at the lane ref (promoted there, not
   merged yet).
-Lane refs: `--lanes` (comma list) or the default list below, plus every lane of a live Servbot task; a missing ref is skipped
-and named on stderr.
+`--why` adds a column naming the brief line (`m7-opusform1-r1-task.md:13`) of each task hold.
+Lane refs: `--lanes` (comma list; `NAME=REV` pins a lane's tip; a missing one is named on stderr), or the refs of the default
+list below that exist (silently); plus every live Servbot task's lane: its `run_lane`/`lane` when that is a ref, else the
+branch checked out in its worktree (a queue lane such as `lane1` names none), else skipped silently.
 
 Output: one tab-separated row per function then the summary line (default), a Markdown table then the summary (`--md`), or the
-summary line alone (`--summary`). Summary: `fnlcensus: REV SHA: N census rows / X excluded (R a, R4 b) / O open[ / H held / F
-open not held]; U uncensused; K helpers skipped`. Exit 0, 2 on a usage or git error.
+summary line alone (`--summary`). Columns: ID, key, disposition, state, holds, newest form pass, effort, exhausted[, why].
+Summary: `fnlcensus: REV SHA: N census rows / X excluded (R a, R4 b) / O open[ / H held / F open not held]; U uncensused; K
+helpers skipped; E open exhausted`. Exit 0, 2 on a usage or git error.
 """
 import argparse
 import json
@@ -276,6 +289,91 @@ def newest_pass(rev, matcher, root=ROOT):
     return {k: v[1] for k, v in best.items()}
 
 
+MINUTES = re.compile(r"\bmin(?:ute)?s?\b", re.I)
+COUNT = re.compile(r"\b(?:trials?|forms?|attempts?|variants?)\b", re.I)
+NUMBER_WORDS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+                "seventeen eighteen nineteen twenty").split()
+FORMS = re.compile(r"\b(\d+|" + "|".join(NUMBER_WORDS) + r")\s+(?:[a-z-]+\s+){0,2}?(?:forms?|variants?|trials?|candidates?)\b",
+                   re.I)
+EXHAUSTED = (2, 25, 5)          # passes, minutes, forms (m7-backlogplan3: two passes, each >= 25 min and >= 5 forms)
+
+
+def pass_label(path):
+    """`docs/hard/hard-m7-opusform1-variants.md` -> `opusform1` (a task's appendix is the same pass)."""
+    m = re.match(r"hard-m7-([a-z0-9]+)", Path(path).name)
+    return m.group(1) if m else Path(path).stem
+
+
+def lead_int(cell):
+    m = re.match(r"\W*?(\d+)", cell or "")
+    return int(m.group(1)) if m else None
+
+
+def effort_rows(path, text, matcher):
+    """[(key, label, minutes, forms or None)] of one hard log: every row of a table whose header has a minutes column (the
+    astrapass, fablepass, opusform and astrafar layouts) and whose first cell holds a census F-id. Minutes: the first number of
+    that cell (`25 + permuter` is 25); a row without one is no pass. Forms: the first count column (`Trials`, `Forms`) with a
+    number, else the largest `N forms`/`variants`/`trials`/`candidates` in the row's later cells, the number in digits or words
+    and up to two words before the noun (`about 55 forms`, `(11 forms, best 4)`, `Twelve forms`, `24 scratch trials`), else
+    None (shown `?f`; such a pass never counts toward `exhausted`)."""
+    out, lines, mcol, ccols = [], text.splitlines(), None, []
+    for ln, line in enumerate(lines, 1):
+        cells = split_row(line)
+        if not cells:
+            continue
+        nxt = split_row(lines[ln]) if ln < len(lines) else None
+        if nxt and all(re.fullmatch(r":?-+:?", c) for c in nxt):
+            mcol = next((i for i, h in enumerate(cells) if i and MINUTES.search(h) and not CLOCK.search(MINUTES.sub("", h))),
+                        None)
+            ccols = [i for i, h in enumerate(cells) if i and i != mcol and COUNT.search(h)]
+            continue
+        if mcol is None or mcol >= len(cells) or not FID.search(cells[0]):
+            continue
+        minutes = lead_int(cells[mcol])
+        if minutes is None:
+            continue
+        forms = next((lead_int(cells[i]) for i in ccols if i < len(cells) and lead_int(cells[i]) is not None
+                      and re.match(r"\W*\d", cells[i])), None)
+        if forms is None:
+            found = [int(n) if n.isdigit() else NUMBER_WORDS.index(n.lower()) for c in cells[1:] for n in FORMS.findall(c)]
+            forms = max(found) if found else None
+        for k in matcher.keys_in(cells[0], names=False):
+            out.append((k, pass_label(path), minutes, forms))
+    return out
+
+
+def effort(rev, matcher, lanes=(), root=ROOT):
+    """{key: [(label, minutes, forms)]} from the hard logs at REV, plus the logs a lane ref (`[(name, rev)]`) has that REV has
+    not (a pass not merged yet). One entry per pass (a task's logs together; the largest figures of its rows), oldest first."""
+    def listing(r):
+        return [p for p in git("ls-tree", "-r", "--name-only", r, "--", "docs/hard", root=root).split()
+                if re.fullmatch(r"docs/hard/hard-m7-[^/]+\.md", p) and p != CENSUS]
+    at_rev = listing(rev)
+    order = doc_order(rev, root)
+    docs = [(order.get(p, 0), p, text) for p, text in read_blobs(rev, at_rev, root).items()]
+    seen = set(at_rev)
+    for i, (_, lrev) in enumerate(lanes):
+        new = [p for p in listing(lrev) if p not in seen]
+        seen |= set(new)
+        docs += [(float("inf"), p, text) for p, text in read_blobs(lrev, new, root).items()]
+    out = {}
+    for _, p, text in sorted(docs, key=lambda d: (d[0], d[1])):
+        for k, label, m, f in effort_rows(p, text, matcher):
+            cur = out.setdefault(k, {})
+            om, of = cur.get(label, (0, None))
+            cur[label] = (max(m, om), f if of is None else (of if f is None else max(f, of)))
+    return {k: [(lab, m, f) for lab, (m, f) in v.items()] for k, v in out.items()}
+
+
+def exhausted(passes):
+    n, mins, forms = EXHAUSTED
+    return sum(1 for _, m, f in passes if m >= mins and (f or 0) >= forms) >= n
+
+
+def effort_text(passes):
+    return "; ".join(f"{lab} {m}m/{'?' if f is None else f}f" for lab, m, f in passes) or "-"
+
+
 IDENTITY = re.compile(r"^\W*(?:id|f-?id|rows?|units?|functions?|files?|names?|family|symbols?|overlays?|copies|stages?)\b"
                       r"|^\s*(?:#|no\.?)\s*$|\bunit and function\b|\bunit:function\b", re.I)
 SIZE = re.compile(r"^\W*(?:size|bytes?|b)\W*(?:b|bytes?)?\W*$", re.I)      # a bare size column is no result
@@ -324,7 +422,10 @@ def section(text, title):
     return rest[:end.start()] if end else rest
 
 
-def servbot_tasks():
+def servbot_tasks(path=None):
+    """The `servbot ls --json` task list, or a saved copy of it (PATH: a pinned fixture, never the live queue)."""
+    if path:
+        return json.loads(Path(path).read_text())
     r = subprocess.run(["servbot", "ls", "--json"], capture_output=True, text=True, timeout=300, check=True,
                        stdin=subprocess.DEVNULL)
     return json.loads(r.stdout)
@@ -427,8 +528,83 @@ def assigned_keys(text, own, stems, matcher):
     return out
 
 
-def task_holds(tasks, matcher):
-    """{key: [hold]} from the live code tasks' briefs."""
+BACKTICK = re.compile(r"`([^`\n]+)`")
+
+
+def paragraphs(text, first):
+    """[(first line number, text)] of TEXT (starting at line FIRST): split at blank lines and at each list item's start."""
+    out, cur = [], None
+    for ln, line in enumerate(text.splitlines(), first):
+        if not line.strip():
+            cur = None
+            continue
+        if cur is None or re.match(r"^\s*(?:\d+[.)]|[-*+])\s+", line):
+            cur = [ln, line]
+            out.append(cur)
+        else:
+            cur[1] += "\n" + line
+    return [tuple(p) for p in out]
+
+
+def ticked_names(para):
+    """The words in PARA's backticks, with slash families written out: `Map_walk_models_mode01/23` also gives
+    `Map_walk_models_mode23`, and `Model_split_quad`/`_copy` (or `Model_split_quad/_copy`) gives `Model_split_quad_copy`."""
+    para = re.sub(r"`(\w+)`\s*/\s*`(\w+)`", r"`\1/\2`", para)
+    out = set()
+    for span in BACKTICK.findall(para):
+        out |= set(re.findall(r"\w+", span))
+        for fam in re.findall(r"\w+(?:/\w+)+", span):
+            head, *rest = fam.split("/")
+            for r in rest:
+                if r.startswith("_"):
+                    out.add(head + r)
+                elif len(r) < len(head):
+                    out.add(head[:-len(r)] + r)
+    return out
+
+
+def prose_holds(text, stems, own, matcher):
+    """{key: line} of the rows a brief names in its `## Why` and `## Do` prose (m7-censustool2): an F-id counts only when the
+    same paragraph (a list item is its own), and within it the same sentence (split after `.` or `;`), also names that row's
+    function in backticks (`F101 main `Camera_build_eye` 63 -> 6`), and only in a clause `kept_clauses` keeps (not `held
+    by`, `not yours`, another task's name). A bare F-id (`fablepass5's F233 method`), or a backticked name with no F-id of its
+    own in its sentence (`Stg_watch_update` cited as context), is no hold. LINE: the brief line of the F-id."""
+    others = sorted((x for x in stems if x != own and TASKLIKE.fullmatch(x)), key=len, reverse=True)
+    other = re.compile(r"(?<![\w/.-])(?:m7-)?(?:" + "|".join(map(re.escape, others)) + r")(?![\w/-]|\.\w)") if others else None
+    lines = text.splitlines()
+    out = {}
+    for title in ("Why", "Do"):
+        m = re.search(r"^## " + title + r"\b.*$", text, re.M)
+        if not m:
+            continue
+        body = section(text, title)
+        first = text[:m.start()].count("\n") + 1      # the body starts with the heading line's own newline
+        for start, para in paragraphs(body, first):
+            pairs = set()
+            for sent in re.split(r"(?<=[.;])\s+", para):
+                ticked = ticked_names(sent)
+                if ticked:
+                    pairs |= {(f, n) for f in FID.findall(" ".join(kept_clauses(sent, other))) for n in ticked}
+            for k, fid in matcher.ids.items():
+                if (fid, k.split(":", 1)[1]) in pairs:
+                    ln = next((i for i in range(start, start + para.count("\n") + 1)
+                               if re.search(r"\b" + fid + r"\b", lines[i - 1])), start)
+                    out.setdefault(k, ln)
+    return out
+
+
+def source_line(text, key, matcher):
+    """The first brief line naming KEY (its F-id, else its function name as a word), or 0."""
+    fid, name = matcher.ids.get(key), key.split(":", 1)[1]
+    for ln, line in enumerate(text.splitlines(), 1):
+        if (fid and re.search(r"\b" + fid + r"\b", line)) or word(name, line):
+            return ln
+    return 0
+
+
+def task_holds(tasks, matcher, why=None):
+    """{key: [hold]} from the live code tasks' briefs: `## Rows` (`task:`), else the title and `## Do` by F-id (`task-do:`),
+    and in every brief the `## Why`/`## Do` prose (`task-why:`, `prose_holds`). WHY (a dict) gets {(key, hold): brief:line}."""
     stems = {task_stem(t["id"]) for t in tasks if t.get("id")}
     out = {}
     for t in tasks:
@@ -444,8 +620,14 @@ def task_holds(tasks, matcher):
         else:                 # no row list: the title and Do section, by the brief's own census F-ids only
             fids = own_fids(text.splitlines()[0] + "\n" + (section(text, "Do") or ""), task_stem(t["id"]), stems)
             keys, tag = {k for k, i in matcher.ids.items() if i in fids}, "task-do:"
-        for k in keys:
-            out.setdefault(k, []).append(tag + t["id"].removeprefix("mml-"))
+        tid, name = t["id"].removeprefix("mml-"), Path(t["brief"]).name
+        found = {k: (tag + tid, source_line(text, k, matcher)) for k in keys}
+        for k, ln in prose_holds(text, stems, task_stem(t["id"]), matcher).items():
+            found.setdefault(k, ("task-why:" + tid, ln))
+        for k, (hold, ln) in found.items():
+            out.setdefault(k, []).append(hold)
+            if why is not None:
+                why[(k, hold)] = f"{name}:{ln}"
     return out
 
 
@@ -478,7 +660,49 @@ def lane_promotions(rev, lane, rows, root=ROOT):
     return {k for k in rows if k in at_base and k not in at_lane}
 
 
-def census(rev, holds=False, lanes=None, root=ROOT, tasks=None):
+def is_commit(rev, root=ROOT):
+    try:
+        git("rev-parse", "--verify", "--quiet", rev + "^{commit}", root=root)
+        return True
+    except GitError:
+        return False
+
+
+def resolve_lanes(lanes, tasks, root=ROOT):
+    """([(name, rev)], [missing names]) for --holds. LANES (`--lanes`): `NAME` or `NAME=REV` (a pinned tip), each named on
+    stderr when missing. Without LANES: those of DEFAULT_LANES that exist, silently. Then every live task's lane not listed
+    yet: its `run_lane`/`lane` when that is a ref, else the branch checked out in its `worktree` (a queue lane such as `lane1`
+    names no branch), else skipped silently."""
+    out, missing = [], []
+    for item in lanes or ():
+        name, _, rev = item.partition("=")
+        if is_commit(rev or name, root):
+            out.append((name, rev or name))
+        else:
+            missing.append(item)
+    if lanes is None:
+        out = [(n, n) for n in DEFAULT_LANES if is_commit(n, root)]
+    names = {n for n, _ in out} | {m.partition("=")[0] for m in missing}
+    for t in tasks:
+        if t.get("state") not in LIVE_STATES:
+            continue
+        cand = [t.get("run_lane"), t.get("lane")]
+        wt = t.get("worktree")
+        if wt and Path(wt).is_dir():
+            r = subprocess.run(["git", "-C", wt, "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True, text=True,
+                               stdin=subprocess.DEVNULL)
+            cand.append(r.stdout.strip() if r.returncode == 0 else None)
+        for c in cand:
+            if c and c in names:
+                break
+            if c and is_commit(c, root):
+                out.append((c, c))
+                names.add(c)
+                break
+    return out, missing
+
+
+def census(rev, holds=False, lanes=None, root=ROOT, tasks=None, tasks_file=None):
     sha = git("rev-parse", "--verify", rev + "^{commit}", root=root).strip()
     rows, helpers = functional_at(sha, root)
     table = census_table(read_blobs(sha, [CENSUS], root).get(CENSUS, ""))
@@ -490,30 +714,27 @@ def census(rev, holds=False, lanes=None, root=ROOT, tasks=None):
         fid, disp = table.get(k, ("-", "-"))
         excl = ("R" if disp.startswith("R") else "") + (";R4" if k.split(":")[0] == R4_UNIT else "")
         out.append({"key": k, "id": fid, "disp": disp, "r4": k.split(":")[0] == R4_UNIT,
-                    "excluded": excl.lstrip(";"), "newest": passes.get(k, "-"), "holds": []})
-    notes = []
+                    "excluded": excl.lstrip(";"), "newest": passes.get(k, "-"), "holds": [], "why": []})
+    notes, why, lane_list = [], {}, []
     if holds:
-        tasks = servbot_tasks() if tasks is None else tasks
-        th = task_holds(tasks, matcher)
-        lane_list = list(lanes or DEFAULT_LANES)
-        for t in tasks:
-            ln = t.get("run_lane") or t.get("lane")
-            if t.get("state") in LIVE_STATES and ln and ln not in lane_list:
-                lane_list.append(ln)
+        tasks = servbot_tasks(tasks_file) if tasks is None else tasks
+        th = task_holds(tasks, matcher, why)
+        lane_list, missing = resolve_lanes(lanes, tasks, root)
+        notes += [f"fnlcensus: lane ref {n} missing, skipped" for n in missing]
         ch, prom = {}, {}
-        for lane in lane_list:
-            try:
-                git("rev-parse", "--verify", lane + "^{commit}", root=root)
-            except GitError:
-                notes.append(f"fnlcensus: lane ref {lane} missing, skipped")
-                continue
+        for name, lane in lane_list:
             for k, v in claim_holds(lane, lane, matcher, root).items():
                 ch.setdefault(k, set()).update(v)
             for k in lane_promotions(sha, lane, rows, root):
-                prom.setdefault(k, set()).add(f"promoted:{lane}")
+                prom.setdefault(k, set()).add(f"promoted:{name}")
         for r in out:
             k = r["key"]
             r["holds"] = sorted(set(th.get(k, []))) + sorted(ch.get(k, ())) + sorted(prom.get(k, ()))
+            r["why"] = [why[(k, h)] for h in r["holds"] if (k, h) in why]
+    eff = effort(sha, matcher, lane_list, root)
+    for r in out:
+        r["effort"] = eff.get(r["key"], [])
+        r["exhausted"] = exhausted(r["effort"])
     return sha, out, helpers, notes
 
 
@@ -527,7 +748,8 @@ def summary(sha, rows, helpers, holds):
     if holds:
         held = [r for r in opn if r["holds"]]
         s += f" / {len(held)} held / {len(opn) - len(held)} open not held"
-    return s + f"; {len(rows) - len(cen)} uncensused; {len(helpers)} helpers skipped"
+    n_ex = sum(1 for r in opn if r.get("exhausted"))
+    return s + f"; {len(rows) - len(cen)} uncensused; {len(helpers)} helpers skipped; {n_ex} open exhausted"
 
 
 def state_of(r):
@@ -541,20 +763,26 @@ def main(argv=None):
     g.add_argument("--md", action="store_true", help="Markdown table, then the summary")
     g.add_argument("--summary", action="store_true", help="the summary line only")
     ap.add_argument("--holds", action="store_true", help="mark held rows (servbot ls, briefs, lane claims and tips)")
-    ap.add_argument("--lanes", help="comma list of lane refs for --holds (default: %s)" % ",".join(DEFAULT_LANES))
+    ap.add_argument("--lanes", help="comma list of lane refs for --holds, each NAME or NAME=REV (default: those of %s that "
+                    "exist)" % ",".join(DEFAULT_LANES))
+    ap.add_argument("--why", action="store_true", help="add a column naming the brief line of each task hold (--holds)")
+    ap.add_argument("--tasks", metavar="FILE", help="a saved `servbot ls --json` instead of the live queue (--holds)")
     a = ap.parse_args(argv)
     try:
-        sha, rows, helpers, notes = census(a.rev, a.holds, a.lanes.split(",") if a.lanes else None)
+        sha, rows, helpers, notes = census(a.rev, a.holds, a.lanes.split(",") if a.lanes else None,
+                                           tasks_file=a.tasks)
     except (GitError, subprocess.SubprocessError, ValueError) as e:
         print(f"fnlcensus: {e}", file=sys.stderr)
         return 2
     for n in notes:
         print(n, file=sys.stderr)
     if a.md:
-        print("| ID | Unit:function | Disposition | State | Holds | Newest form pass |")
-        print("|---|---|---|---|---|---|")
+        print("| ID | Unit:function | Disposition | State | Holds | Newest form pass | Effort | Exhausted |"
+              + (" Why |" if a.why else ""))
+        print("|---|---|---|---|---|---|---|---|" + ("---|" if a.why else ""))
         for r in rows:
-            cells = [r["id"], f"`{r['key']}`", r["disp"], state_of(r), ", ".join(r["holds"]) or "-", r["newest"]]
+            cells = [r["id"], f"`{r['key']}`", r["disp"], state_of(r), ", ".join(r["holds"]) or "-", r["newest"],
+                     effort_text(r["effort"]), "yes" if r["exhausted"] else "-"] + ([", ".join(r["why"]) or "-"] if a.why else [])
             print("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
         print()
         if helpers:
@@ -562,7 +790,9 @@ def main(argv=None):
             print()
     elif not a.summary:
         for r in rows:
-            print("\t".join([r["id"], r["key"], r["disp"], state_of(r), ",".join(r["holds"]) or "-", r["newest"]]))
+            print("\t".join([r["id"], r["key"], r["disp"], state_of(r), ",".join(r["holds"]) or "-", r["newest"],
+                             effort_text(r["effort"]), "yes" if r["exhausted"] else "-"]
+                            + ([",".join(r["why"]) or "-"] if a.why else [])))
     print(summary(sha, rows, helpers, a.holds))
     return 0
 
