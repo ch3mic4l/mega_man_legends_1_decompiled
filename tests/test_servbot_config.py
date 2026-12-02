@@ -298,7 +298,8 @@ def test_the_panes_take_their_worktree_from_the_config_or_the_task(sb, tmp_path)
 
 # The per-day choices (m7-cfgsplit1, speedup 2026-11-26 item 4.3): the tracked config names an untracked overlay (config/local/servbot.local.yaml)
 # that Servbot lays on top (mappings merge key by key, other values replace). Checked with the synthetic fixture overlay and with the overlay this
-# checkout has installed (in ~/MML1 the live one); the pane keys are `model`, `effort`, `enabled` and `agent`.
+# checkout has installed (or the main checkout's live one); top-level keys are panes, prompt_extra, tips, pre_review.
+# The pane keys are `model`, `effort`, `enabled` and `agent`.
 FIXTURE_OVERLAY = ROOT / "tests" / "fixtures" / "servbot.local.yaml"
 INSTALLED_OVERLAY = ROOT / "config" / "local" / "servbot.local.yaml"
 
@@ -333,7 +334,7 @@ def test_servbot_lays_the_overlay_on_the_tracked_config(sb, tmp_path):
 
 def assert_overlay_pane_choices(raw):
     import yaml
-    assert set(raw) <= {"panes"}, sorted(raw)
+    assert set(raw) <= {"panes", "prompt_extra", "tips", "pre_review"}, sorted(raw)
     tracked = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())["panes"]
     for n, c in (raw.get("panes") or {}).items():
         assert isinstance(c, dict) and set(c) <= {"model", "effort", "enabled", "agent"}, (n, c)
@@ -345,12 +346,40 @@ def test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, whi
     import yaml
     core, dispatch = sb
     overlay = FIXTURE_OVERLAY if which == "fixture" else INSTALLED_OVERLAY
+    if which == "installed" and not overlay.is_file():
+        # Lanes have no local overlay; check the orchestrator's live overlay
+        # read-only, through Git's shared metadata rather than a fixed path.
+        common = Path(subprocess.check_output(
+            ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, text=True).strip())
+        overlay = common.parent / "config" / "local" / "servbot.local.yaml"
     if not overlay.is_file():
         pytest.skip(f"no overlay installed at {overlay} (the tracked defaults apply)")
     assert_overlay_pane_choices(yaml.safe_load(overlay.read_text()) or {})
+    if which == "installed" and overlay != INSTALLED_OVERLAY:
+        return  # Foreign models belong to that checkout; only its overlay keys are checked here.
     cfg = config_with_overlay(core, tmp_path, overlay)
     panes = dispatch.load_panes(cfg)
     assert {p["model"] for p in panes.values()} <= set(cfg["models"])
+
+
+def test_the_overlay_accepts_orchestrator_keys_and_loads(sb, tmp_path):
+    core, _ = sb
+    overlay = tmp_path / "orchestrator.yaml"
+    overlay.write_text("prompt_extra: task context\ntips: {enabled: true}\npre_review: {command: [check]}\n")
+    import yaml
+    raw = yaml.safe_load(overlay.read_text())
+    assert_overlay_pane_choices(raw)
+    cfg = config_with_overlay(core, tmp_path / "config", overlay)
+    for key, value in raw.items():
+        if isinstance(value, dict):
+            assert all(cfg[key][k] == v for k, v in value.items())
+        else:
+            assert cfg[key] == value
+
+
+def test_the_overlay_rejects_unknown_top_level_keys():
+    with pytest.raises(AssertionError):
+        assert_overlay_pane_choices({"unknown_key": True})
 
 
 def test_the_overlay_rejects_unknown_pane_keys():
@@ -550,3 +579,16 @@ def test_the_claude_start_command_gives_each_claude_panes_team_profile_line(sb, 
     claude_key = next(k for k, (agent, *_) in lines.items() if agent == "claude")
     assert relaunch.start_args(relaunch.start_spec(cfg, {}), cfg, f"mml-{claude_key}", "w1:p1") == lines[claude_key][1:]
     assert dispatch.load_panes(cfg)   # the block passes Servbot's own check of it
+
+
+def test_foreign_overlay_checks_keys_without_loading_lane_models(sb, tmp_path, monkeypatch):
+    foreign = tmp_path / "main"
+    overlay = foreign / "config/local/servbot.local.yaml"
+    overlay.parent.mkdir(parents=True)
+    overlay.write_text("panes: {mml-coder4: {model: future-model}}\n")
+    monkeypatch.setattr(sys.modules[__name__], "INSTALLED_OVERLAY", tmp_path / "missing.yaml")
+    monkeypatch.setattr(subprocess, "check_output", lambda *a, **kw: str(foreign / ".git"))
+    test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, "installed")
+    overlay.write_text("unknown_key: true\n")
+    with pytest.raises(AssertionError):
+        test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, "installed")
