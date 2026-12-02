@@ -195,23 +195,47 @@ release chain.
      It never acts on that command: the wait starts as usual. Bounds: off when the window closes or is stopped; a cap
      of one window's worth of glyphs per pass, so a malformed text cannot spin.
   2. **In a timed wait** (`0x84`, `0x87`, `0x8B`, `0x9D`, `0xA4`) **that is already initialised** (window flag
-     `0x1000000` set, so its own first entry has loaded the delay): the delay counter is set to 0; the command then
-     takes its own exit on this pass, including `0x84`'s own "stop the voice stream". A wait not yet initialised is
-     left alone for this pass (the press is not kept for later).
-  3. **In the button wait** (`0x9F`), **initialised**: the 10-pass counter is set to 0. The pressed button is a face
-     button, so the window's own held-button test (`:5668`) is true on this pass and the command closes the box by its
-     own code. A mash button that is not a face button on the pad (the key bound to OK) is presented to the text
-     windows' pad copy as Cross by the pad layer, so this stays true.
+     `0x1000000` set, so its own first entry has loaded the delay) **and whose delay counter `cnt` is still above 0**:
+     the counter is set to 0, a value each of these commands reaches by itself when its delay runs out, and the command
+     then does on this pass what it does at the end of its delay. That is not the same for all five (table below). A
+     wait not yet initialised, or one whose counter is already 0 or below, is left alone for this pass: the press is
+     not taken and not kept for later.
+  3. **In the button wait** (`0x9F`), **initialised, counter above 0**: the 10-pass counter is set to 0. The pressed
+     button is a face button, so the window's own held-button test (`:5668`) is true on this pass and the command
+     closes the box by its own code. A mash button that is not a face button on the pad (the key bound to OK) is
+     presented to the text windows' pad copy as Cross by the pad layer, so this stays true. (With the counter already
+     spent the hook does nothing and the same press closes the box by the game's code alone.)
   A press at any other moment (a choice, an entry, a wait on the game: `0x8D`, `0x8F`, `0xA5`, `0xA8`, `0xB2`, `0xB3`; a
   window effect) does nothing in the hook and reaches the game as always.
+- **The timed waits are not interchangeable** (review carry, m7-design2save1 #1; each read in C,
+  `src/main/game_800485E4.c`):
+
+  | Command | What the counter is | With the counter set to 0 on a press | Returns |
+  |---|---|---|---|
+  | `0x8B` wait (`:5153` to `:5165`) | a plain delay | leaves the wait on this pass: clears the first-entry flag, steps the text by 3 | 0 |
+  | `0x87` wait, then colour reset (`:5112` to `:5131`) | a plain delay | leaves on this pass with its own end work: colour set reset, +0x71..+0x73 cleared, text + 3, mask `0x200000`, and it loads `cnt` = 5 itself (`:5120`), so the next glyph still waits the 5 passes it always waits | 0 |
+  | `0x84` wait, then stop the voice (`:5064` to `:5088`) | a plain delay | sets flag `0x20000`; then, **without** window flag `0x4000000`, leaves on this pass: text + 3, its own "stop the voice stream" (`:5080` to `:5082`); **with** flag `0x4000000` it calls the window's draw handler and stays on the command (`:5072` to `:5076`): from then on it is a wait on the game, and later presses do nothing (the counter is no longer above 0) | 0 |
+  | `0xA4` wait while a voice plays (`:5691` to `:5704`) | a plain delay that only counts while the voice flag `0x40000` is set | leaves on this pass: `cnt` = 0, clears the first-entry flag **and** the hold flag `0x10000000`, text + 3. (A press on a voiced window also cuts the voice, Q4; with the voice flag gone the command leaves by its second condition anyway.) | **1** on leaving, 0 while it counts |
+  | `0x9D` delay, then scroll (`:5602` to `:5632`) | **two things:** above 0 it is the delay before the scroll; below 0 it is the scroll's progress: each pass it goes down by 1 and the line offset `lineh` moves by the step `b3A`, until `cnt * b3A` has passed the scroll height (`b3B * 12`) | **delay phase only** (counter above 0): the delay ends; the command itself takes the counter to -1 and does the first scroll step on this pass, as it does one pass after a delay that ran out. **Scroll phase** (counter below 0): never written. Setting it to 0 there would restart the progress while `lineh` keeps the distance already moved, so the window would scroll too far, and again on every further press. | 0 |
+
+  So the rule "counter above 0" does three things: a plain delay is ended; a `0x9D` scroll that has begun is **left
+  alone** and runs its full length (scroll height / step passes; no shortened or instant scroll in this design); and a
+  `0x84` that is holding on its draw handler is not touched. The draw and window effects that hold the text (`0xA8` and
+  the others listed under "a press at any other moment" below) are not timed waits and are never written.
 - **Which presses count:** the window's own copy of the newly pressed buttons (`hBA`, `include/mojislot.h:52`), so a
   window whose pad the game has zeroed (a choice menu owns the pad, `:4866`) cannot be mashed; buttons per decision Q5.
   Windows the engine excludes from Triangle's fast print (flag `0x8000000`, `:4873`, `:4881`) are excluded from mashing
   as well, until that flag's meaning is read.
 - **One press, one action:** a press is an edge that lasts one pass, the hook takes it once per window per pass and
-  keeps no queue. After action 1 the window is at a wait that has not started; after 2 or 3 the command has returned
-  0, which ends the window's pass (`:4901`). So the press that finished the printing cannot also close the box, and the
-  press that closed a box cannot also finish the next one.
+  keeps no queue. After action 1 the window is at a wait that has not started. After action 2 or 3 **the hook itself
+  ends the window's pass as soon as that command returns, whatever it returned.** It cannot rely on the engine's own
+  exit test (`:4901`: leave the loop when the window's `speed` is not 0 or the hold flag `0x10000000` is set): `0x84`,
+  `0x87`, `0x8B`, `0x9D` and `0x9F` return 0 with the hold flag set, which does end the pass, but `0xA4` returns 1 on
+  leaving and has cleared the hold flag (`:5697` to `:5701`), so the parser would carry on into the next command or
+  glyph in the same pass (`:4898` to `:4900`). The hook's exit at the loop's exit test is therefore unconditional after
+  a taken press; the window then stands at the next command at the end of a pass, a state the engine reaches by itself
+  after every printed glyph. So the press that finished the printing cannot also close the box, the press that ended a
+  pause cannot also print or close what follows, and the press that closed a box cannot also finish the next one.
 - **Normal printing resumes** by itself: the mode is off at the first hold, and the next box prints at the window's own
   `speed` until a new press.
 - **Voiced lines (Q4):** a taken press on a window whose voice flag (`0x40000`) is set also presents Triangle in that
@@ -221,7 +245,8 @@ release chain.
   an actor's move against a text pause by frames could look out of step (no softlock: its handler still waits for its
   own conditions). Found by comparison 2 with mashing input.
 - **Touches:** `src/main/game_800485E4.c` (hooks in `Moji_run_windows` only: after the pad copy, at the glyph delay, at
-  the loop's exit test; no command function is edited), `src/pc/`. **1.0 mode:** hooks inert; today's "hold a face
+  the loop's exit test, the last one placed so that it also sees a command that returned nonzero; no command function is
+  edited), `src/pc/`. **1.0 mode:** hooks inert; today's "hold a face
   button" stays as it is. **Size:** 4 to 5 coder-days. **Risk:** low to medium.
 
 ### Text T0: pad-only ("any press counts as a held face button")
@@ -286,7 +311,14 @@ The user answered all eight questions on 2026-12-01 23:37 ("go with your recomme
   every 2.0 feature's hook lines, not only the skip's.
 
 Settled elsewhere ([README](README.md)): the renderer (a GPU renderer at the display's resolution, Vulkan the likely
-API, upscalers by version) and where byte-neutral source work lands (`mml1-1.0`, reaching 2.0 by the one-way merge).
+API, upscalers by version).
+
+Where source work for these features lands is the last bullet above, and nothing else: every 2.0 feature's hook lines
+(`PC_HOOK()` sites in the shared game code) and the `src/pc/` code behind them are committed on `mml1-2.0` only (user,
+2026-12-01 23:37). An earlier version of this paragraph said that byte-neutral source work lands on `mml1-1.0` and
+reaches 2.0 by the one-way merge; for the 2.0 features that is **superseded**. The README's sentence on byte-neutral
+work (`README.md:9` to `:11`, `:25`) still describes ordinary 1.0 work (decompilation, fixes, the record types), which keeps reaching 2.0
+by the merge `mml1-1.0` -> `mml1-2.0`; it does not apply to a 2.0 hook, even though a hook changes no PS1 byte.
 
 ### Integration details still open (for the implementation tasks, not for the user)
 
@@ -317,4 +349,8 @@ Run in a worktree at `mml1-2.0` `7b8067e1af` and a lane tree whose cited files h
   `Moji_work_stop_all`, the parse half of `Moji_run_windows`, the text commands `0x84`, `0x87`, `0x8A`, `0x8B`, `0x8D`,
   `0x8E`, `0x8F`, `0x9D`, `0x9F`, `0xA4`, the frame loop, `Pads_update`, `include/pc_hooks.h`; the skip blocks of stage 3.
   The other text commands are cited from their header comments.
+- Review carry (m7-design2carry1, read at `mml1-2.0` `20bf398249`, where `src/main/game_800485E4.c` is unchanged from
+  `7b8067e1af`): the six wait commands `0x84`, `0x87`, `0x8B`, `0x9D`, `0x9F`, `0xA4` and the parser loop of
+  `Moji_run_windows` (`:4877` to `:4904`) re-read in full for what each does with a spent counter and what it returns;
+  `grep` for the writers of the hold flag `0x10000000`: set by every wait, cleared only at `:5699` (`0xA4`) and `:5755`.
 - No build, test or MJS job was run: nothing here is measured at run time.
