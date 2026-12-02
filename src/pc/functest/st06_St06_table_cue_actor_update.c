@@ -9,7 +9,7 @@
 #include <string.h>
 
 void st06__St06_table_cue_actor_update(ObjHdr *);
-extern u32 D_801255A0[];
+extern u32 St06_table_cue_actor_mode_handlers[];
 static u8 *active;
 static u8 initial[sizeof(StgRec)], after_handler[sizeof(StgRec)], before_final[sizeof(StgRec)];
 static unsigned selected, control;
@@ -61,10 +61,10 @@ void functest_st06_St06_table_cue_actor_update(void) {
     FtGenHook *oldgen = ft_gen_hook;
     FtSt06SubStep *oldfinal = ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40;
     unsigned place, i;
-    memcpy(oldtable, D_801255A0, sizeof oldtable);
+    memcpy(oldtable, St06_table_cue_actor_mode_handlers, sizeof oldtable);
     for (i = 0; i < 4; i++) {
         entries[i].addr = PS1_A(ps1ram + 0x10020 + i * 4);
-        D_801255A0[i] = entries[i].addr;
+        St06_table_cue_actor_mode_handlers[i] = entries[i].addr;
     }
     pc_r4_install(&table);
     ft_gen_hook = animate;
@@ -95,7 +95,7 @@ void functest_st06_St06_table_cue_actor_update(void) {
         }
         memcpy(active, saved, sizeof saved);
     }
-    memcpy(D_801255A0, oldtable, sizeof oldtable);
+    memcpy(St06_table_cue_actor_mode_handlers, oldtable, sizeof oldtable);
     ft_gen_hook = oldgen;
     ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40 = oldfinal;
     pc_r4_install(NULL);

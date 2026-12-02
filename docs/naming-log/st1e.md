@@ -36,3 +36,9 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8010440C` -> `St1e_area_handler_rows` (role `area_handler_rows`; identifier-only).
 - `Ending_anim_palette_bases` -> `St1e_anim_palette_bases` (role `anim_palette_bases`; identifier-only).
 - `Stg_scroll_sprite_data` -> `St1e_scroll_sprite_data` (role `bare_stg`; identifier-only).
+
+## m7-namepass21 r1
+
+Identifier-only data names; types, access forms and codegen comments retained. Evidence: [name rows](../naming/st1e.md#m7-namepass21-r1).
+
+- `D_8010426C` -> `St1e_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.

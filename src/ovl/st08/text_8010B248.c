@@ -33,12 +33,12 @@ extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8011206C[];
-extern u8 D_8011220C[];
-extern u8 D_80112210[];
-extern u8 D_801122D0[];
-extern u8 D_80112300[];
-extern u8 D_8011234C[];
+extern u8 St08_pool_20_handler_rows[];
+extern u8 St08_pool_40_handler_rows[];
+extern u8 St08_pool_60_handlers[];
+extern u8 St08_effect_kind_handlers[];
+extern u8 St08_pool_C0_handlers[];
+extern u8 St08_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
@@ -142,10 +142,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St08_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_80113960[][16];
-extern u8 D_80113920[];
+extern u8 St08_near_mode1_delays[][16];
+extern u8 St08_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80113980[];
+extern u8 St08_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -161,8 +161,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St08_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_801139BC[][16];
-extern u8 D_801139AC[];
+extern u8 St08_near_mode2_delays[][16];
+extern u8 St08_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -1126,13 +1126,13 @@ typedef struct {
 PS1_LAYOUT(St05Fade, 0x48);
 /* One 16-byte table of four rows (stride 4); the original object names each column as its own symbol (the matching form: one base plus an offset compiles to other code). */
 extern u8 St08_tile_vertex_0_v_offsets[16];
-extern u8 D_80114119[15];
-extern u8 D_8011411A[14];
-extern u8 D_8011411B[13];
+extern u8 St08_tile_vertex_1_v_offsets[15];
+extern u8 St08_tile_vertex_2_v_offsets[14];
+extern u8 St08_tile_vertex_3_v_offsets[13];
 #define FADE ((St05Fade *)rec)
 /* While f0B is nonzero it decrements f0B and rebuilds the matrix at +0x18 (m1, m3 = 0; m0, m2,
  * m4 = 0x1000; low halfword of m2 = (f0B << 12) / 24), calls RotMatrixY(f0C << 10, matrix), then
- * adds the column bytes St08_tile_vertex_0_v_offsets, D_80114119, D_8011411A and D_8011411B (stride 4) to bytes 1,
+ * adds the column bytes St08_tile_vertex_0_v_offsets, St08_tile_vertex_1_v_offsets, St08_tile_vertex_2_v_offsets and St08_tile_vertex_3_v_offsets (stride 4) to bytes 1,
  * 3, 5, 7 of each of the four 12-byte entries that f44 points to, and returns. When f0B is 0 it
  * does f08++.
  * Slot 2 of the tile cube's handler table St08_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
@@ -1163,10 +1163,10 @@ void Stg_tile_cube_flatten(StgRec *rec) {
             e = PS1_P(u8, FADE->f44) + j;
             e[1] = e[1] + St08_tile_vertex_0_v_offsets[k];
             i++;
-            e[3] = e[3] + D_80114119[k];
+            e[3] = e[3] + St08_tile_vertex_1_v_offsets[k];
             j += 12;
-            e[5] = e[5] + D_8011411A[k];
-            e[7] = e[7] + D_8011411B[k];
+            e[5] = e[5] + St08_tile_vertex_2_v_offsets[k];
+            e[7] = e[7] + St08_tile_vertex_3_v_offsets[k];
             k += 4;
         } while (i < 4);
         return;
@@ -1215,10 +1215,10 @@ void Stg_tile_cube_restore(StgRec *rec) {
             e = PS1_P(u8, FADE->f44) + j;
             e[1] = e[1] - St08_tile_vertex_0_v_offsets[k];
             i++;
-            e[3] = e[3] - D_80114119[k];
+            e[3] = e[3] - St08_tile_vertex_1_v_offsets[k];
             j += 12;
-            e[5] = e[5] - D_8011411A[k];
-            e[7] = e[7] - D_8011411B[k];
+            e[5] = e[5] - St08_tile_vertex_2_v_offsets[k];
+            e[7] = e[7] - St08_tile_vertex_3_v_offsets[k];
             k += 4;
         } while (i < 4);
         return;

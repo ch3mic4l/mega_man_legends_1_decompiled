@@ -485,3 +485,11 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x80113E74` | `St1b_second_talk_camera_target` (was `Flutter_second_talk_camera_target`) | data | Family copy (m7-namepass15 r1) of `second_talk_camera_target`: one stem per stage-shared role; stem source `Flutter_second_talk_camera_target` (docs/naming/st1b.md:388 at BASE); stem choice: one stem; evidence: same role-specific reader `Stg_talk_npc_wait_select_b`, identical bytes; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1b.md:388. |
 | `st1b 0x80113CAC` | `St1b_tile_scripts` (was `Flutter_tile_scripts`) | data | Family copy (m7-namepass15 r1) of `tile_scripts`: one stem per stage-shared role; stem source `Flutter_tile_scripts` (docs/naming/st1b.md:433 at BASE); stem choice: one stem; evidence: same role-specific reader `Stg_tile_script_event_run`; contents differ per unit; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1b.md:433. |
 | `st1b 0x80113CD0` | `St1b_tile_variant_state_rows` (was `Flutter_tile_variant_state_rows`) | data | Family copy (m7-namepass15 r1) of `tile_variant_state_rows`: one stem per stage-shared role; stem source `Flutter_tile_variant_state_rows` (docs/naming/st1b.md:416 at BASE); stem choice: one stem; evidence: same role-specific reader `Stg_variant_state_dispatch`; contents differ per unit; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1b.md:416. |
+
+### m7-namepass21 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010CD7C` | `St1b_entry_scratchpad50_words` (was `D_8010CD7C`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1b/text.c:272`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
+| `st1b 0x8010C7B8` | `St1b_pool_60_handlers` (was `D_8010C7B8`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x60; read by `Actor_step_pool_60` (`src/main/game_800155A4.c:1127`) through scratchpad 0x60. |
+| `st1b 0x8010C884` | `St1b_pool_E0_handlers` (was `D_8010C884`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x6C; read by `Actor_step_pool_E0` (`src/main/game_800155A4.c:1194`) through scratchpad 0x6C. |

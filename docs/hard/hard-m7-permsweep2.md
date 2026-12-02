@@ -32,6 +32,8 @@ The next MJS batch is stored under `~/.cache/mml-tmp/permsweep2/`. Each director
 | F246 | `F246/nonmatchings/Shl_append_beam_segments` | 4 | 210 |
 | F148 | `F148/nonmatchings/Stg_landing_sequence_step` | 4 | 70 |
 
+Run each seed in MJS with `tools/permute_farm.py FUNC --unit UNIT --seed <prepared directory>/base.c` (m7-toolcarry3, `docs/mjs.md`). Only the seed's `base.c` is used; the job rebuilds `compile.sh`, the settings and `target.o` at the submitted revision. The proof run was F179: a 5-minute search, MJS job `261202-052048-25f160`, revision `958d1b1c69`, seed sha256 `d79b14ab…` recorded in `job.txt`. Its best permuter score was 20, with no 0, so the row stays open. F237, F246 and F148 have not been searched.
+
 The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) redeclare the void callee `func_8002FEA4` as returning `unsigned int` / `volatile unsigned int` (a private prototype). Both call it as a statement. Refused under [M11]/[P5].
 
 | ID | Unit and function | Bytes | Seed or exclusion | Verified seed lines | Job | Best score | Outcome |

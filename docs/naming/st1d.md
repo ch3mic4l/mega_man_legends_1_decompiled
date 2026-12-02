@@ -472,3 +472,12 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `Stg1dGrp328C +0x58` (record +0x380) | `player` (was `f58`) | field | `Stg_approach_player` turns toward its position (+0x14) and `Stg_dash_and_slide_attack` reads it as `PL_WORK` (`text_801033E4.c`); the header already said "address of the player record". Kept: `f54` (the object `func_80031518` makes, kind 9: its role is not shown). |
+
+### m7-namepass21 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80114858` | `St1d_entry_scratchpad50_words` (was `D_80114858`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1d/text.c:48`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
+| `st1d 0x801140A4` | `St1d_pool_20_handler_rows` (was `D_801140A4`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x58; read by `Actor_step_pool_20` (`src/main/game_800155A4.c:1078`) through scratchpad 0x58. |
+| `st1d 0x80114244` | `St1d_pool_40_handler_rows` (was `D_80114244`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x5C; read by `Actor_step_pool_40` (`src/main/game_800155A4.c:1092`) through scratchpad 0x5C. |
+| `st1d 0x80114394` | `St1d_pool_E0_handlers` (was `D_80114394`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x6C; read by `Actor_step_pool_E0` (`src/main/game_800155A4.c:1194`) through scratchpad 0x6C. |

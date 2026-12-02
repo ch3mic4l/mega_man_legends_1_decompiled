@@ -420,11 +420,11 @@ void St06_init_offset_waypoint_actor(StgRec *rec) {
 }
 
 void Actor_pose_build_yaw(u8 *);
-extern u32 D_80125374[];
+extern u32 St06_state_object_mode_handlers[];
 
 /* Per-frame step of a stage object (kind not shown by the code): saves the previous position, fixed-point position and
  * rotation, copies the animation id fAC to fAD, sets the colour halfword f15E to 0x4210 and a random halfword at +0x34A, runs
- * St06_unbind_player_and_set_flag_605 when tail flag 2 is set, then the state handler D_80125374[f09]; tail flag 1 sends the object back to f09 = 0
+ * St06_unbind_player_and_set_flag_605 when tail flag 2 is set, then the state handler St06_state_object_mode_handlers[f09]; tail flag 1 sends the object back to f09 = 0
  * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (Actor_anim_select_no_yaw_pose) or steps it (Actor_anim_step_pose),
  * copies f352 to scratchpad+0x132, calls Actor_pose_build_yaw, and draws through func_80051B68 (f00 bit 0) and func_8002C8CC with
  * 0x30 (bit 1). */
@@ -441,7 +441,7 @@ void St06_step_state_object_and_draw(StgRec *obj) {
     if (tail->flags & 2) {
         St06_unbind_player_and_set_flag_605((s32)PS1_A(obj));
     }
-    PS1_FN(StgFn, D_80125374[obj->f09])(obj);
+    PS1_FN(StgFn, St06_state_object_mode_handlers[obj->f09])(obj);
     if (tail->flags & 1) {
         obj->f09 = 0;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -806,16 +806,16 @@ s32 Stg_talk_npc_wait_select_c(StgRec *r) {
     return 0;
 }
 
-extern u32 D_801253F0[];
+extern u32 St06_talker_subtype_handlers_c[];
 
 /* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
- * D_801253F0[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
+ * St06_talker_subtype_handlers_c[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1B48(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    PS1_FN(StgFn, D_801253F0[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St06_talker_subtype_handlers_c[((StgRec *)h)->f03])((StgRec *)h);
     /* the call is repeated in both arms: a `? 3 : 1` argument or an a1 local compiles the branch differently */
     if (((StgRec *)h)->f09 != 0) {
         func_80051B68((u8 *)((StgRec *)h), 3, -1, 0U);
@@ -824,19 +824,19 @@ void Stg_talker_frame_update_1B48(ObjHdr *h) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801253D0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_moving_talker_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_moving_talker_53D0(StgRec *obj) {
-    PS1_FN(StgFn, D_801253D0[obj->f08])(obj);
+    PS1_FN(StgFn, St06_moving_talker_handlers[obj->f08])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801253DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_facing_talker_handlers_c holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_facing_talker_53DC(StgRec *obj) {
-    PS1_FN(StgFn, D_801253DC[obj->f08])(obj);
+    PS1_FN(StgFn, St06_facing_talker_handlers_c[obj->f08])(obj);
 }
 
 extern u8 D_801253F8[];
 
-/* State 0 of the talker table D_801253D0 (then Stg_talker_wait_select_53D0 and func_80112ED0): the Stg_talker_init_keep_f09_* set-up that also
+/* State 0 of the talker table St06_moving_talker_handlers (then Stg_talker_wait_select_53D0 and func_80112ED0): the Stg_talker_init_keep_f09_* set-up that also
  * clears f09. Sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801253F8, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E, f50 and f09. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
@@ -967,7 +967,7 @@ void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Slot 2 of the talker step table D_801253DC (after Stg_talker_wait_select_53D0, which stored the bearing to the player
+/* Slot 2 of the talker step table St06_facing_talker_handlers_c (after Stg_talker_wait_select_53D0, which stored the bearing to the player
  * in D_8012BA70). Turns f56 toward it by func_80031D5C(D_8012BA70, f56, f64), masked 0xFFF; once the turn's
  * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_53DC); otherwise ticks the animation. Copies: _513C, _51A4. */

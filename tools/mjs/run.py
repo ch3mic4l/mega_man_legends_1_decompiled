@@ -49,6 +49,43 @@ def submodules(source, rev, prefix, ref):
         submodules(checkout, sha, full, ref)
 
 
+# The long options of `mjs run` and `mjs map` (identical sets; mjs/cli.py, parser()). MJS's argparse accepts any unique prefix
+# of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
+MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
+                    '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
+                    '--input', '--desktop', '--when', '--help')
+
+
+def mjs_option(spelling):
+    """The MJS long option SPELLING (before any '=') names, as argparse resolves it: an exact name, else the one option it is
+    a prefix of. A prefix of several options gives 'ambiguous'; anything else (short options, values, unknown names) None."""
+    if not spelling.startswith('--') or spelling == '--':
+        return None
+    if spelling in MJS_LONG_OPTIONS:
+        return spelling
+    matches = [name for name in MJS_LONG_OPTIONS if name.startswith(spelling)]
+    if len(matches) > 1:
+        return 'ambiguous'
+    return matches[0] if matches else None
+
+
+def non_portable(options):
+    """The first MJS option that would make the job portable (farm-eligible, own folder only), or None.
+
+    Abbreviations count as MJS reads them ('--port' is --portable, '--w=farm-open' is --when farm-open); an ambiguous prefix
+    is refused too, since the guard cannot tell what it means."""
+    for i, opt in enumerate(options):
+        spelling, eq, value = opt.partition('=')
+        name = mjs_option(spelling)
+        if name == 'ambiguous':
+            return spelling + ' (ambiguous MJS option prefix)'
+        if name in ('--portable', '--input'):
+            return name
+        if name == '--when' and (value if eq else (options[i + 1] if i + 1 < len(options) else '')) != 'now':
+            return '--when'
+    return None
+
+
 def main(argv):
     mode = 'map' if argv[:1] == ['--map'] else 'run'
     if mode == 'map':
@@ -61,6 +98,12 @@ def main(argv):
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
+    refused = non_portable(options)
+    if refused:
+        print(f'mjs-submit: {refused} refused: every job this helper submits runs /opt/mml/entry.sh, which clones '
+              '/mjs/repos and reads /mjs/data (private game data), so it is never portable (docs/mjs.md, "Portable jobs")',
+              file=sys.stderr)
+        return 2
     sha = git('rev-parse', '--verify', rev + '^{commit}')
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.

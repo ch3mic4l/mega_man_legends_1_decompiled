@@ -103,6 +103,12 @@ The operands of `sizeof`, `_Alignof`, `__alignof__` and `typeof` are never execu
 
 Usage:
     tools/pc/untested_functional.py [--untested] [--json] [--fail-on-untested]
+    tools/pc/untested_functional.py --check
+`--check` (make hygiene, m7-ftcovlint1) reads source only, no build: the game C files that mention NON_MATCHING (`source_units`), the
+registry keys, and for the functions no key names the same walk over only the fixtures that can credit them (`check_fixtures`: about
+a dozen of the ~1,200; every fixture's stores and taints still count). No sizes, no families (a family member credited by a table is
+`tested`); it can miss coverage the full run finds, never credit one the full run does not. Prints the untested rows and one line,
+exit 1 if any (~12 s with 16 processes).
 
 Prints a table (unit, file:line, name, size in bytes, class, evidence) and the counts per class; `--untested` lists only the untested ones
 (largest first); `--json` prints the rows and counts as JSON. Exit 0; 1 with `--fail-on-untested` if any function is untested; 2 if the
@@ -2127,12 +2133,13 @@ def is_static(header, name):
 def scan_unit(root, unit, flags=None):
     """{unit, tu, records, defs, static_defs} for one objdiff unit (`tu` is its source: one translation unit). A record: {unit, file, name,
     size (None for a helper), static, helper, body}. `defs` holds every NON_MATCHING C definition {name: body} (the callers of a helper),
-    `static_defs` the names of the static ones."""
+    `static_defs` the names of the static ones. A unit with no `target` (`--check`, `source_units`) is read from source alone: an
+    original is a name the matching build has as INCLUDE_ASM, a helper one it lacks, and no record has a size."""
     root = Path(root)
     link = unit["name"].split("/")[0]
     if flags is None:
         flags = progress.unit_cpp_flags(unit["name"], unit["source"])
-    syms = progress.object_functions(root / unit["target"])
+    syms = progress.object_functions(root / unit["target"]) if unit.get("target") else None
     plain_bodies = {}                            # (a `static inline` helper is in no list of top_level, only in its bodies)
     plain_c, plain_asm = progress.top_level(progress.c_source_text(progress.preprocess(unit["source"], flags, root)), plain_bodies)
     nm_out = progress.preprocess(unit["source"], flags, root, ["-DNON_MATCHING"])
@@ -2149,13 +2156,13 @@ def scan_unit(root, unit, flags=None):
         header, body = bodies[name]
         if (link, name) in SP_HELPERS:
             continue
-        if name in plain_asm and name in syms:
+        if name in plain_asm and (syms is None or name in syms):
             helper = False                       # an original: asm in the matching build, C here
-        elif name not in plain and name not in syms:
+        elif name not in plain and (syms is None or name not in syms):
             helper = True                        # a piece of the NON_MATCHING C only
         else:
             continue                             # MATCHING, or a helper the matching build shares
-        recs.append({"unit": link, "name": name, "size": None if helper else syms[name], "helper": helper,
+        recs.append({"unit": link, "name": name, "size": None if helper or syms is None else syms[name], "helper": helper,
                      "static": is_static(header, name),
                      "body": body, "where": None, "_files": files, "_source": unit["source"]})
     return {"unit": link, "tu": unit["source"], "records": recs, "defs": {n: b for n, (_, b) in bodies.items()},
@@ -2296,6 +2303,180 @@ def run(root):
     return recs
 
 
+# --- the source-only check (`--check`, make hygiene) ------------------------------------------------------------------------
+#
+# The full run reads the build (sizes, families) and walks every fixture function: minutes. `--check` answers only "has every
+# FUNCTIONAL function a test?", from source: the game units that mention NON_MATCHING (`source_units`), the registry keys, and for
+# the rest the same walk (`Walk`) over the few fixtures that can matter (`check_fixtures`). The expensive part of a fixture, the
+# parse of every function body for its stores and taints, runs per file in worker processes (`fixture_summary`), so the global
+# withdrawal rules (a store or `&` in any fixture withdraws the credit of a file-scope name) still see every fixture.
+
+UNIT_PATH_RE = re.compile(r"^src/(?:ovl/)?([^/]+)/")
+
+
+def source_units(root):
+    """([{name, source, target: None}] of the game C files that mention NON_MATCHING, [every link unit name]): the objdiff units
+    (`configure.py`: every .c under src/ but src/pc/, the link unit its directory), read without a build. A file that never names
+    NON_MATCHING has no FUNCTIONAL definition."""
+    root = Path(root)
+    out, links = [], set()
+    for p in sorted((root / "src").rglob("*.c")):
+        rel = p.relative_to(root).as_posix()
+        m = UNIT_PATH_RE.match(rel)
+        if rel.startswith("src/pc/") or not m:
+            continue
+        links.add(m.group(1))
+        if "NON_MATCHING" in p.read_text(errors="replace"):
+            out.append({"name": f"{m.group(1)}/{p.stem}", "source": rel, "target": None})
+    return out, sorted(links)
+
+
+def fixture_summary(root, rel, flags=None, cc="gcc"):
+    """What `check_fixtures` needs of one fixture, computed in a worker process: {defs, heads, decls, types, known} as `load_fixtures`
+    reads them, `mentions` (the identifiers of its definitions' texts: bodies and initialisers), `exports` (its externally linked
+    definitions), `taint` (`Walk.gtaint` of this file alone: the file-scope keys it may write in an unrecognised form or read whole)
+    and `stores` (the extern file-scope names its functions store to)."""
+    heads, decls = {}, {}
+    code = STRING_RE.sub('""', project_text(fixture_preprocess(root, rel, flags, cc)))
+    toks = TOKEN_RE.findall(strip_unevaluated(code, keep_members=True))
+    m = _matches(toks)
+    defs = file_scope(code, heads, decls)
+    types = _typedef_names(toks, m)
+    known = (frozenset(_enumerators(toks, m)), frozenset(_noreturn_names(toks, m)))
+    w = Walk({rel: defs}, {rel: heads}, {rel: decls}, set(), {rel: types}, {rel: known})
+    mentions = set()
+    for _, entries in defs.values():
+        for _, text in entries:
+            mentions.update(IDENT_RE.findall(text))
+    return {"defs": defs, "heads": heads, "decls": decls, "types": types, "known": known, "mentions": mentions,
+            "exports": {n for n, (static, _) in defs.items() if not static}, "taint": w.gtaint(),
+            "stores": {k[1] for k in w.gstores() if k and k[0] == ""}}
+
+
+def _summary_job(args):
+    return fixture_summary(*args)
+
+
+def check_fixtures(root, registrations, want, jobs=None, flags=None, cc="gcc"):
+    """{path: {name: via}} as `load_fixtures`, but for the names in `want` only, from the fixtures that can credit one: those whose
+    definitions name one, closed under (a) every fixture that defines an externally linked name the walk looks up (so a call
+    resolves to the same callee: a double, a stub, a shared helper), (b) every fixture that stores to an extern file-scope name
+    the walk reads
+    (so a pointer's sources are all counted), both on demand: the walk records the names and file-scope keys it looked up, and
+    walks again with their definers and storers added; and (c) every fixture that names an externally linked non-entry name the
+    set defines (a call site that may reach a function or pass it a pointer, a read of a table or pointer). The withdrawal sets (`Walk.gtaint`) come from every fixture.
+    A fixture outside the set can only add credit, so a name this walk credits the full walk (`load_fixtures`) credits too.
+    Returns (refs, fixtures walked, fixtures in all)."""
+    import multiprocessing
+    root = Path(root)
+    d = root / FUNCTEST_DIR
+    paths = [f"{FUNCTEST_DIR}/{p.name}" for p in sorted(d.glob("*.c")) if p.name not in NOT_FIXTURES]
+    flags = fixture_flags() if flags is None else flags
+    jobs = jobs or min(16, os.cpu_count() or 4)
+    with concurrent.futures.ProcessPoolExecutor(jobs, mp_context=multiprocessing.get_context("fork")) as pool:
+        got = dict(zip(paths, pool.map(_summary_job, [(root, p, flags, cc) for p in paths], chunksize=4)))
+    definers, storers = collections.defaultdict(set), collections.defaultdict(set)
+    hard, alias = set(), set()
+    for p, g in got.items():
+        for n in g["exports"]:
+            definers[n].add(p)
+        for n in g["stores"]:
+            storers[n].add(p)
+        hard |= g["taint"][0]
+        alias |= g["taint"][1]
+    named_by = collections.defaultdict(set)
+    for p, g in got.items():
+        for n in g["mentions"]:
+            named_by[n].add(p)
+    entry_names = set(registrations.values())
+    sel = set().union(set(), *(named_by.get(n, ()) for n in want))
+    while True:
+        # (c) every fixture that names an externally linked non-entry name a selected one defines: a call site that may reach
+        # a function, a read of a table or pointer
+        todo = set(sel)
+        while todo:
+            fns = {n for p in todo for n in got[p]["exports"] if n not in entry_names}
+            todo = set().union(set(), *(named_by.get(n, ()) for n in fns)) - sel
+            sel |= todo
+        entries = {e for e in registrations.values() if len(definers.get(e, ())) == 1 and next(iter(definers[e])) in sel}
+        w = _TrackWalk({p: got[p]["defs"] for p in sel}, {p: got[p]["heads"] for p in sel}, {p: got[p]["decls"] for p in sel},
+                       entries, {p: got[p]["types"] for p in sel}, {p: got[p]["known"] for p in sel})
+        w._gtaint = (hard, alias)
+        refs = w.run()
+        new = set().union(set(), *(definers.get(n, ()) for n in w.exported.asked),
+                          *(storers.get(k[1], ()) for k in w.gstores().asked if k and k[0] == "")) - sel
+        if not new:
+            break
+        sel |= new                                 # a name the walk looked up has a definition or a store outside: walk again
+    return {p: {n: v for n, v in r.items() if n in want} for p, r in refs.items()}, len(sel), len(paths)
+
+
+class _Asked(collections.defaultdict):
+    """A dict that remembers the keys `get` was asked for."""
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.asked = set()
+
+    def get(self, key, default=None):
+        self.asked.add(key)
+        return super().get(key, default)
+
+
+class _TrackWalk(Walk):
+    """`Walk` over a subset of the fixtures that records the external names (`exported.asked`) and the file-scope keys
+    (`gstores().asked`) it looked up, so `check_fixtures` can add the fixtures that define or store them and walk again."""
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        exported = _Asked(list)
+        exported.update(self.exported)
+        self.exported = exported
+
+    def gstores(self):
+        if self._gstores is None:
+            got = super().gstores()
+            self._gstores = _Asked(list)
+            self._gstores.update(got)
+        return self._gstores
+
+
+def _scan_job(args):
+    return scan_unit(*args)
+
+
+def check(root, jobs=None, unit_flags=None, flags=None, replaced=None):
+    """(records, fixtures walked, fixtures in all) of `--check`: the classes as `classify` gives them, without families or sizes.
+    `unit_flags` (cpp flags of every game unit), `flags` (the fixtures') and `replaced` ((symbols, real aliases), else
+    `replaced_symbols`) are for synthetic trees."""
+    import multiprocessing
+    root = Path(root)
+    units, links = source_units(root)
+    jobs = jobs or min(16, os.cpu_count() or 4)
+    with concurrent.futures.ProcessPoolExecutor(jobs, mp_context=multiprocessing.get_context("fork")) as pool:
+        scanned = list(pool.map(_scan_job, [(root, u, unit_flags) for u in units]))
+    replaced, real_alias = replaced if replaced is not None else replaced_symbols()
+    regs = runner_registrations(root, flags)
+    reg = registry_targets(set(regs), links)
+    want = set()
+    for u in scanned:
+        statics = u["static_defs"]
+        helpers = {r["name"] for r in u["records"] if r["static"] and r["helper"]}
+        names = {r["name"] for r in u["records"] if not r["static"]}
+        # a possible caller of a static helper: any externally linked definition of the TU that names one
+        names |= {n for n, body in u["defs"].items() if n not in statics and helpers & set(IDENT_RE.findall(body))}
+        for n in names:
+            if (u["unit"], n) not in reg:
+                sym = pc_symbol(u["unit"], n)
+                want |= {sym, f"__real_{sym}"} | ({real_alias[sym]} if sym in real_alias else set())
+    fixtures, walked, total = check_fixtures(root, regs, want, jobs, flags) if want else ({}, 0, 0)
+    recs = classify(scanned, set(regs), fixtures, (), replaced, real_alias, links)
+    for r in recs:
+        r["where"] = def_line(root, r.pop("_files"), r["name"], r.pop("_source"))
+        del r["body"]
+    return recs, walked, total
+
+
 def counts(recs):
     c = collections.Counter(r["class"] for r in recs)
     return {k: c.get(k, 0) for k in CLASSES}
@@ -2313,8 +2494,27 @@ def main(argv=None):
     ap.add_argument("--untested", action="store_true", help="list only the untested functions, largest first")
     ap.add_argument("--json", action="store_true", help="print the rows and counts as JSON")
     ap.add_argument("--fail-on-untested", action="store_true", help="exit 1 if any function is untested")
+    ap.add_argument("--check", action="store_true",
+                    help="source-only check (make hygiene): no build, no sizes or families; print the untested rows and one line, "
+                         "exit 1 if any")
     args = ap.parse_args(argv)
     os.chdir(ROOT)                                # configure's config/ paths are relative to the project root
+    if args.check:
+        import time
+        t0 = time.monotonic()
+        try:
+            recs, walked, total = check(ROOT)
+        except (progress.ScanError, OSError) as e:
+            print(f"untested_functional --check: {e}", file=sys.stderr)
+            return 2
+        n = counts(recs)
+        bad = sorted((r for r in recs if r["class"] == "untested"), key=lambda r: (r["unit"], r["where"] or "", r["name"]))
+        if bad:
+            print(table(bad))
+        status = f"FAIL: {n['untested']} FUNCTIONAL function(s) with no test" if bad else "ok"
+        print(f"untested_functional --check: {status} ({len(recs)} FUNCTIONAL definitions: tested {n['tested']}, caller "
+              f"{n['caller']}, untested {n['untested']}; {walked} of {total} fixtures walked; {time.monotonic() - t0:.1f} s)")
+        return 1 if bad else 0
     try:
         recs = run(ROOT)
     except (progress.ScanError, OSError) as e:
