@@ -627,19 +627,19 @@ void Title_step_disc_loader(StgRec *loader) {
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; St05_init_title_scene_script passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
-extern s32 D_8012E874[0x1D];
-extern s32 D_8012EE28[4];
+extern s32 St05_title_camera_commands[0x1D];
+extern s32 St05_title_scene_cues[4];
 u8 *Scene_spawn_record(u8 *arg0);
 
 /* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), Camera_init_scene_motion(0, 0, 0),
-   sets D_800BC7F0 = D_8012E874, Scene_spawn_record(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
+   sets D_800BC7F0 = St05_title_camera_commands, Scene_spawn_record(the second D_8012E7E8 record), fA4 = St05_title_scene_cues, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
 void St05_init_title_scene_script(StgRec *rec) {
     rec->f0B = D_800A395A;
     rec->state = D_800A395B;
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_8012E874);
+    D_800BC7F0 = PS1_A(St05_title_camera_commands);
     Scene_spawn_record(D_8012E7E8 + 0x14);
-    ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012EE28);
+    ((StgHdlRec *)rec)->fA4 = PS1_A(St05_title_scene_cues);
     rec->f0B = 0;
     rec->state = 0;
     STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0); /* word over f0C..f0F */
@@ -1352,8 +1352,8 @@ void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_8012EF08[obj->f04])(obj);
 }
 
-extern u8 D_8012EF50[];
-extern u8 D_8012F144[];
+extern u8 St05_entry_camera_commands[];
+extern u8 St05_entry_scene_cues[];
 
 /* Waits for the player to be ready, then installs the scene tables
  * and puts the player in the opening pose before advancing the phase. */
@@ -1368,8 +1368,8 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
     case 1:
         if (func_80042238((u8 *)player) != 0) {
             Camera_init_scene_motion(0, 0, 0);
-            D_800BC7F0 = PS1_A(D_8012EF50);
-            *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
+            D_800BC7F0 = PS1_A(St05_entry_camera_commands);
+            *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(St05_entry_scene_cues); /* PS1-layout: fA4..fA7 as one word */
             STG_SET_BYTE_QUAD(ctl->f0C, ctl->f0D, ctl->f0E, ctl->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
             player->kind = 3;
             player->f09 = 1;

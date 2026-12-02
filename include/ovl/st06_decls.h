@@ -328,7 +328,7 @@ extern u32 St06_waypoint_actor_handlers[];
 extern u32 St06_route_phase_mode_handlers[];
 extern u8 D_8012B6E8[];
 extern u32 St06_bobbing_path_actor_handlers[];
-extern u16 D_8012B7E4[];
+extern u16 St06_bobbing_roll_angles[];
 extern u32 St06_slot0_follower_handlers[];
 extern u32 D_8012B848[];
 extern u32 St06_route_actor_handlers[];
@@ -348,7 +348,7 @@ extern u8 D_8012BA00;
 extern s16 D_8012BA08;
 extern s16 D_8012BA30;
 extern s16 D_8012BA38;
-extern StgPos32 D_8012BA50; /* the 16.16 position St06_init_offset_waypoint_actor hands Position_add_rotated_offset */
+extern StgPos32 St06_offset_waypoint_origin; /* the 16.16 position St06_init_offset_waypoint_actor hands Position_add_rotated_offset */
 extern s16 D_8012BA70;
 extern s16 D_8012BA88;
 extern u16 D_8012BAA0;

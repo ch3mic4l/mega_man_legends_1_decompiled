@@ -1785,7 +1785,7 @@ void St06_dispatch_texture_u_scroll(ObjHdr *hdr) {
     PS1_FN(StgFn, St06_texture_u_scroll_handlers[obj->f08])(obj);
 }
 
-extern s32 D_8012BB18;
+extern s32 St06_texture_u_scroll_ticks;
 
 /* Resolves HED key 0x200000 to its model node and resets the texture
  * scroll counter before advancing to the U scroll step. */
@@ -1793,7 +1793,7 @@ void St06_init_texture_u_scroll(StgRec *rec) {
     s32 node;
 
     node = func_8003AC24(0x200000);
-    D_8012BB18 = 0;
+    St06_texture_u_scroll_ticks = 0;
     rec->f1C = node;
     rec->f08++;
 }
@@ -1802,7 +1802,7 @@ s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Adds 1 to D_8012BB18. With the descriptor Stage_node_pair_read(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
+/* Adds 1 to St06_texture_u_scroll_ticks. With the descriptor Stage_node_pair_read(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
  * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (Table_set_row8).
  * Then the same for 4 entries of Stage_node_pair_read(words, f1C, 1, 2), subtracting when the first pass did. */
 void St06_step_texture_u_scroll(StgRec *rec) {
@@ -1812,7 +1812,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
     s16 shifted; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
 
     shifted = 0;
-    D_8012BB18 += 1;
+    St06_texture_u_scroll_ticks += 1;
     Stage_node_pair_read(words, rec->f1C, 0, 2);
     for (i = 0; i < 8; i++) {
         Table_copy_row8(bytes, words[2], i);
@@ -3726,7 +3726,7 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
 
     scale = D_80100474;
     if (actor->state != 0) {
-        actor->rot_z = D_8012B7E4[(u8)((u8)actor->f0D % 36)];
+        actor->rot_z = St06_bobbing_roll_angles[(u8)((u8)actor->f0D % 36)];
         actor->f0D = (u8)actor->f0D + 1;
     }
     matrix = (MATRIX *)((u8 *)actor + 0x8C); /* PS1-layout */

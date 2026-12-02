@@ -1134,7 +1134,7 @@ void St06_step_anim_9_table_cues(StgRec *r) {
     }
 }
 
-extern s16 D_8012BA98;
+extern s16 St06_orbit_angle;
 
 /* Start the orbit with script 6 and switch scripts at scene ticks 0x10E and 0x15E.
  * Counter-rotate the actor as it circles the point (0x32, -0xFA). */
@@ -1145,7 +1145,7 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
     if (actor->state == 0) {
         func_800322A8((u8 *)actor, 0xA, 0);
         Stg_init_script_pair_cursor(actor, script_table, 6);
-        D_8012BA98 = 0x400;
+        St06_orbit_angle = 0x400;
         actor->f56 = 0x400;
         actor->state++;
     }
@@ -1162,13 +1162,13 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
     } else {
         actor->f56 = actor->f56 - 0x10;
     }
-    if (D_8012BA98 == 0x1000) {
-        D_8012BA98 = 0;
+    if (St06_orbit_angle == 0x1000) {
+        St06_orbit_angle = 0;
     } else {
-        D_8012BA98 += 0x10;
+        St06_orbit_angle += 0x10;
     }
-    actor->pos.x = ((s32)((u32)rcos(D_8012BA98) << 7) >> 12) + 0x32;
-    actor->pos.z = ((s32)((u32)rsin(D_8012BA98) << 7) >> 12) - 0xFA;
+    actor->pos.x = ((s32)((u32)rcos(St06_orbit_angle) << 7) >> 12) + 0x32;
+    actor->pos.z = ((s32)((u32)rsin(St06_orbit_angle) << 7) >> 12) - 0xFA;
 }
 
 /* When state is 0: func_800322A8(r, 0xB, 0), pos = (0x28, 0, -0x78), f56 = 0x400, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0x15), state += 1. While D_800C4C58 < 0xA, pos.x -= 4. */
