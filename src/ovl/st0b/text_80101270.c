@@ -2138,7 +2138,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     StgMultipartActor *companion;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     int i;
-    u32 value; /* the colour 0x4210, then the mode byte f09 (see the FAKEMATCH marker) */
+    u32 value; /* the colour 0x4210, then the mode byte f09 (one local for both: see the marker above) */
     u32 *handlers;
     u32 bit;
     u32 phase;

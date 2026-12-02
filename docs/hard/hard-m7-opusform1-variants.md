@@ -31,7 +31,7 @@ eight bytes at +0x54 (`rot_x`, `f56`, `rot_z`, `f5A`) still goes through the loc
 +    typedef struct { u8 pad00[0x54]; Ps1Bytes8_ at54; } CopyAreas;
 +    CopyAreas *source;
 +    CopyAreas *destination;
- 
+
      if (!(rec->f0C & 2)) {
          damage = (s32)fx->eff20.word;
 -        if ((damage & 0xFFFF) != 0) {
