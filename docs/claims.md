@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane8 | m7-astrafar1fix1 r1 (mml-m7-astrafar1fix1-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar1.md`, `src/main/game_800203A8.c` (Effect_draw_radial_mesh, Mesh_draw_colour_attributes, Model_draw_jointed_block), `src/main/game_800485E4.c` (Map_clip_octagon) | LIVE |
 | lane8 | m7-astrafar3 r1 (mml-m7-astrafar3-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar3.md`, `src/ovl/support/text.c` (Support_draw_weapon_gauge), `src/main/game.c` (Debug_draw_crash_screen), `src/main/game_800485E4.c` (Stage_trigger_test), `src/main/game_800203A8.c` (Model_draw_billboard, Mesh_draw_sequential_colours, Tile_split_quad), `src/main/game_8002D004.c` (Model_block_draw) | LIVE |
 | lane8 | m7-astrafar1 r1 (mml-m7-astrafar1-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar1.md`, `src/main/game_800203A8.c` (Effect_draw_radial_mesh, Model_draw_block_bounded, Mesh_draw_textured, Model_draw_jointed_block, Mesh_draw_colour_attributes, Model_draw_entry_mode1), `src/main/game_800485E4.c` (Map_clip_octagon) | released: seven measured rows retained as FUNCTIONAL; results in hard-m7-astrafar1.md |
 | lane4 | m7-intbranch1 r1 resumed (mml-m7-intbranch1-r1): `docs/claims.md` (own resumed row), `tools/pc/functest_select.py`, `tests/test_branches.py`, `tests/test_orch_claimsunion.py`, `tests/test_orch_docunion.py` | released: isolated selector import and synthetic cache ignore repaired; MJS validation recorded in task report |
