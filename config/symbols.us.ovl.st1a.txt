@@ -828,3 +828,5 @@ St1a_watch_spawn_pairs = 0x8013975C;
 St1a_turn_choice_weights = 0x80131628;
 St1a_gunner_burst_point_indices = 0x80131F44;
 St1a_burst_heading_offsets = 0x80131F54;
+St1a_entry_scratchpad50_words = 0x8012E4CC;
+St1a_entry_map_rows = 0x8012CF28;

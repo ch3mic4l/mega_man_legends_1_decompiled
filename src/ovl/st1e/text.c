@@ -53,7 +53,7 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 Ending_entry_backdrop_layers[], Ending_entry_spawn_lists[], D_8010426C[], Ending_entry_environment_block_indices[];
+extern u32 Ending_entry_backdrop_layers[], Ending_entry_spawn_lists[], St1e_entry_scratchpad50_words[], Ending_entry_environment_block_indices[];
 extern u8 Ending_entry_environment_records[], D_801043A0[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D;
@@ -89,7 +89,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_8010426C[D_800C1B61[0]];
+    extra = &St1e_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, Ending_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
