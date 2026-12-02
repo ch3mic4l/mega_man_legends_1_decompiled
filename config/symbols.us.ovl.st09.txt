@@ -396,6 +396,5 @@ St09_child_step_saved_position = 0x8011E930;
 St09_child_step_saved_fixed_position = 0x8011E938;
 St09_link_step_saved_position = 0x8011E950;
 St09_link_step_saved_fixed_position = 0x8011E958;
-St09_watch_first_spawn_id = 0x8011E9E1;
 St09_child_side_offsets = 0x8011DE2C;
 St09_variant_actor_modes = 0x8011E00C;
