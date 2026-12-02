@@ -443,8 +443,8 @@ void Effect_draw_queued_squares(void) {
         gte_swc2(12, &sxy0, 0);
         gte_swc2(13, &rec->flags, 0);
         gte_swc2(13, &sxy1, 0);
-        rec->z = (sxy0.vy << 16) | (u16)sxy1.vx;
-        rec->radius = (sxy1.vy << 16) | (u16)sxy0.vx;
+        rec->z = ((u32)(s32)sxy0.vy << 16) | (u16)sxy1.vx;
+        rec->radius = ((u32)(s32)sxy1.vy << 16) | (u16)sxy0.vx;
     }
 }
 #else
