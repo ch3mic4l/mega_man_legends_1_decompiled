@@ -8,8 +8,8 @@ planning history. Implementation starts after the 1.0 tag.
 These notes live on `mml1-2.0`, the one 2.0 branch for Linux and Windows; OS
 differences are build switches. Byte-neutral work on the living `mml1-1.0`
 branch reaches it through frequent one-way merges, `mml1-1.0` -> `mml1-2.0`.
-Nothing that changes game behaviour merges back to `mml1-1.0`. Use `mml1-2.0`
-in new names so they cannot be confused with the sequel.
+Nothing that changes game behaviour merges back to `mml1-1.0`. Never name
+anything new `mml2` (it reads as the sequel, Mega Man Legends 2). New names use `mml1-2.0`.
 
 ## Rules for 2.0
 
@@ -87,7 +87,7 @@ Documents only before the tag. Each study's approved note lands beside this
 README on `mml1-2.0`; the studies do not approve implementation or settle the
 remaining technical feasibility questions by themselves.
 
-- **controls:** keyboard and mouse aiming, right stick, bindings, sensitivity, inversion, scheme switching, button glyphs and run-and-shoot.
-- **skip:** cutscene skipping and text mashing, including every state effect of a skipped scene.
-- **renderer:** native-resolution GPU rendering, fullscreen/windowed modes, upscalers and the cause of flicker; confirm the API and Linux FSR 3.1 feasibility.
-- **save:** save anywhere, area-entrance loads, restrictions, separate 2.0 saves, 1.0 import and the persisted play timer.
+- **controls** (`controls.md`): keyboard and mouse aiming, right stick, bindings, sensitivity, inversion, scheme switching, button glyphs and run-and-shoot.
+- **skip** (`cutscene-skip.md`): cutscene skipping and text mashing, including every state effect of a skipped scene.
+- **renderer** (`renderer.md`): native-resolution GPU rendering, fullscreen/windowed modes, upscalers and the cause of flicker; confirm the API and Linux FSR 3.1 feasibility.
+- **save** (`save-timer.md`): save anywhere, area-entrance loads, restrictions, separate 2.0 saves, 1.0 import and the persisted play timer.

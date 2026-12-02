@@ -1,0 +1,232 @@
+# 2.0 design study 1/4: controls
+
+Study only: options and a recommendation, no code. Read at `mml1-2.0` `66867ba51a`; every file cited below is identical
+there and on the lane tree it was read from, so the line numbers are that tree's. Feature definitions and the user's fixed
+answers: [README](README.md); the skip study's input facts: [cutscene-skip.md](cutscene-skip.md).
+
+## Summary
+
+1. **The game reads a digital pad only.** There is no analog value anywhere in its input: turning, aiming up and down and
+   walking are all buttons, with a speed that ramps up while a button is held. Mouse and right-stick aim therefore cannot be
+   "passed through"; they need a few `PC_HOOK()` sites that set Mega Man's heading and aim pitch directly.
+2. **Mega Man stops while he shoots** because the action choosers skip every movement starter while a fire button is held or
+   a weapon action runs, and the buster's own step then owns his forward speed (recoil only). Run-and-shoot means letting
+   the movement starters run during a buster shot and not letting the shot overwrite the speed.
+3. **Recommended:** option B below: a 2.0 control scheme with mouse / right-stick turning and aim pitch through hooks on the
+   pad-input path only, the shot pitch taken from the 2.0 aim, run-and-shoot for the buster first, and one "OK" binding
+   that the skip prompt and text mashing ask for. About 17 to 24 coder-days, after the 1.0 tag.
+4. **Button pictures in text boxes** are glyphs of the game's own 12x12 font page. Swapping them per controller (and drawing
+   key names) is its own task: it needs a census of which glyph codes are buttons, our own art, and a check that the swap
+   does not move any text.
+5. With the 1.0 scheme selected and run-and-shoot off, every new hook returns at once and the pad path is today's; the PS1
+   bytes cannot change (`PC_HOOK` is PC-only) and the hooks live only on `mml1-2.0`.
+
+## How it works today
+
+"C" = read in the decompiled C; "data" = decoded from the built executable's data (the facts are kept, the bytes are not);
+"doc" = taken from a project document; "not checked" = stated as a gap.
+
+### The pad and the player's input
+
+| Claim | Where | Read as |
+|---|---|---|
+| Once a pass `Pads_update` turns each pad's receive buffer into held buttons, new presses and releases (and a double-tap state for six buttons). `PC_HOOK(pads_update)` already sits at its entry. | `src/main/game.c:278`, `:307` to `:311` | C |
+| On the PC the pad is always reported as a plain digital pad (`PC_PAD_ID_DIGITAL`); the buttons come from `pc_pad_sdl_mask()`. | `src/pc/runtime/pad.c:26`, `:51` | C |
+| SDL input: the configured keys and gamepad buttons, plus the **left** stick as the four directions past a threshold. The right stick and the mouse are not read at all. | `src/pc/sdl/pad_sdl.c:235` to `:280` | C |
+| Rebinding exists for 1.0 in the launcher's Controls page and in the config file's `[keyboard]` / `[gamepad]` sections, one host input per PS1 button. It changes host input only. | `docs/playing.md` "Controls" and "Launcher"; `src/pc/game/user_config.c`; `src/pc/launcher/launcher.cpp:25` | doc + C (located only) |
+| Each pass `Player_step_input` copies player 0's input row into the player record (+0x11C held, +0x11E pressed, ...) from the pad (`D_800C0C26`), **or** from a scripted row while bit 0x20 of +0xBD is set, **or** clears it while bit 0x40 is set (scenes and stage scripts). Then the record's mode handler runs. | `src/main/game_8003BE40.c:183` to `:215` (the pad branch is `:190`) | C |
+| **The game has its own two button layouts.** Each player record holds sixteen button masks at +0x124..+0x142, one per action, copied from `Actor_pad_mask_rows` by `Actor_pad_masks_load`; the row is Game_work +0x54. The START menu's pad-layout screen and the debug menu change it. | `src/main/game_8003BE40.c:3958`, `:126`; `src/main/game_8005ECE0.c:1008`, `:1029`; `src/main/game_80063058.c:179`, `:233` | C |
+| The two rows (US): Up forward (+0x124), Down back (+0x126), **turn left/right** (+0x128/+0x12A) **L1/R1 in layout 0, d-pad Left/Right in layout 1**, side moves (+0x12C/+0x12E) the other pair, Circle the walk/steer modifier (+0x134), Cross jump (+0x138), **Square the main weapon, the buster** (+0x13A), **Triangle the special weapon** (+0x13C), L2 (+0x13E) quick turn and manual aim, R2 (+0x140) aim stance, Select (+0x142). | `Actor_pad_mask_rows` at 0x8008A04C, decoded from `build/us/ROCK_NEO.EXE` | data |
+| Three more saved options sit beside the layout: Game_work +0x55 swaps the two pitch buttons (an up/down invert), +0x56 forces manual aim (no lock-on). All three come back from the save. Which in-game screen sets +0x55 and +0x56 was **not checked**. | `src/main/game_80064060.c:838` to `:840`; `src/main/game.c:824`; `src/main/game_8003BE40.c:1984`, `:3590` | C; screen: gap |
+
+### Turning, aim, lock-on and the camera
+
+| Claim | Where | Read as |
+|---|---|---|
+| The player record's mode byte +9 picks a handler from `Actor_action_first_handlers` each pass (0 idle chooser, 1 walk, 2 run, 3 steer, 4 turn, 5 quick turn, 0xE aim stance, ...); a weapon action (+0x174 bit 0x80 the main weapon, 0x40 the special) runs its own step first. | `src/main/game_8003BE40.c:466`, `:527` | C |
+| **Turning** is a rate: while a turn button is held, `Actor_turn_accel` grows the turn speed +0xB4 by a step up to a limit and adds it to the 12-bit heading +0x56 (0x1000 = a full turn). In the aim stance the step is 4 and the limit 0x48 per pass. | `src/main/game_8003BE40.c:3666`, `:3695`, `:1886` | C |
+| **Aim stance:** R2 held (or the stage-set Game_work +0x83 = 1) enters mode 0xE; letting go resets the aim camera. In it Mega Man stands still, Up/Down change the aim pitch +0x108 (by a ramping speed, clamped to +-0x200; the +0x55 invert picks which button raises it) and the turn buttons turn him. | `src/main/game_8003BE40.c:2914`, `:2528`, `:3590` to `:3640` | C |
+| **Lock-on:** from idle, `Actor_seek_target` picks the nearest live, reachable actor within 0xD0 and stores it as the target. With a target, the aim step turns Mega Man towards it and moves the pitch towards its elevation (clamped +-0x1C0), unless manual aim is requested: L2 held (or, in the stage-set mode 1, unless R2 is held), or Game_work +0x56 set. | `src/main/game_8003BE40.c:3160`, `:1866` to `:1940`, `:1984` | C |
+| **The buster's direction:** a shot's launch rotation is its own yaw (+0x64 of the shot) and `Camera_get_shot_pitch()`, which is the camera's aim pitch while the aim camera is up and **0 otherwise**. So outside the aim stance every shot flies level. Where +0x64 is set at spawn was **not traced** (presumably from the heading +0x56). | `src/main/game_80037534.c:1210`; `src/main/game_800426F8.c:578`; `src/ovl/shl_05/text.c:98`; `src/main/game_80037534.c:1036` | C; spawn: gap |
+| **Camera:** the play camera follows behind Mega Man, so turning him turns the view; `Camera_set_aim_pitch` switches to the aim view with the actor's pitch. There is no free camera control in play; which `Camera_step_*` runs as the ordinary play camera was **not checked** (one behind-the-player step blends between two distances on a Select press). | `src/main/game_80037534.c:914`, `:1036`, `:994` | C; play-camera choice: gap |
+| The game logic runs one pass per two video fields (30 a second; the play-time counter counts these). | `cutscene-skip.md` "The frame loop"; `docs/key-facts.md` | doc |
+
+### What stops Mega Man while he shoots
+
+| Claim | Where | Read as |
+|---|---|---|
+| **From standing:** `Actor_action_choose_idle` tests `Actor_test_held_weapon_request(rec) != 0 \|\| ...` first; with a fire button held (Square or Triangle, for a weapon whose row byte 0 is zero) the whole chain of move starters (`Actor_try_move_forward/left/right/back`) is skipped, and the walk starters behind it run only while no weapon action is active (+0x174 & 0xC0 zero). | `src/main/game_8003BE40.c:2103`, `:2124` to `:2133`, `:3088` | C |
+| **While moving:** `Actor_action_choose_by_facing` (the walk/run step) leaves the movement for its facings 1 and 3 when a fire button is held (`break` at `:2260`, `:2341`); for facing 2 a new fire press only records the request (`:2298`). Each `break` ends in the shared tail, which only raises the step delay +0xA to 5: no move starts. | `src/main/game_8003BE40.c:2225` to `:2378` | C |
+| Per weapon, two bytes of its 12-byte row (`D_80089A84` + 5 and + 6) also block the idle starters and turning while that weapon's action runs. | `src/main/game_8003BE40.c:3100`, `:3114` | C |
+| **During the shot:** `Weapon_step_normal_attack` for weapon row 0 writes the forward speed +0x44 every pass: a recoil push of -0x300 on the shot, easing back to 0 by 0x80 a pass, and moves Mega Man by it (`Actor_move_local`); the stage-set Game_work +0x83 mode zeroes it instead. So even if a move had started, the shot overwrites its speed. | `src/main/game_800426F8.c:288`, `:347` to `:360` | C |
+| The record has two animation channels (body +0xAC and weapon +0x104); while a weapon action runs, the weapon channel keeps its own animation. Whether the weapon animation can be shown over the legs of a run was **not checked** (it decides how run-and-shoot looks). | `src/main/game_8003BE40.c:259` to `:282`; `src/main/game_800426F8.c:369` | C; look: gap |
+
+### Hooks today
+
+| Claim | Where | Read as |
+|---|---|---|
+| `PC_HOOK(name)` calls are PC-only; each is a function of the PC runtime that does nothing until a handler is installed. The ones in the game loop today: `frame`, `idle`, `cpu_threads`, `pads_update`. | `include/pc_hooks.h:4`; `src/main/game.c:146`, `:150`, `:179`, `:308` | C |
+| Rules: `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites; all 2.0 `PC_HOOK` lines live only on `mml1-2.0` (user 2026-12-01 23:37). | `CLAUDE.md` "Portability"; README; plan part 5a | doc |
+
+### Text-box glyphs
+
+| Claim | Where | Read as |
+|---|---|---|
+| A text byte below 0x84 is a glyph: a 12x12 cell of one font page in VRAM (texture page at x 0x3C0, y 0x100), 21 cells to a row, cell = byte % 21 and byte / 21; the pen then moves by that glyph's width from `D_8008AE7C`. | `src/main/game_800485E4.c:4923` to `:4940`, `:4970` | C |
+| Which glyph codes are the button pictures (Cross, Circle, Square, Triangle, L1, ...), whether any text depends on the layout (0 or 1), and whether the font page is ever read back: **not checked**. | | gap |
+| The US game's confirm button in text menus is Cross; text waits close on any face button held. | `cutscene-skip.md` "Text boxes" | doc |
+
+## Options
+
+All options share one input layer in `src/pc/`; they differ in how far into the game they reach.
+
+### The 2.0 input layer (needed by every option)
+
+- **Bindings become actions, not only PS1 buttons.** Today one host input maps to one PS1 button. 2.0 adds a few actions
+  that are not PS1 buttons: *look/aim X*, *look/aim Y* (mouse motion, right stick), and *OK*. Everything else stays a PS1
+  button, so the game and the 1.0 scheme see exactly what they see today.
+- **"OK"** is a named binding the skip prompt and text mashing ask for (`ok_held()`, `ok_pressed()`): by default the
+  inputs bound to Cross, plus the left mouse button while a text box waits or a menu is open (not in play, where it
+  fires). It exists in both schemes and for pad, keyboard and mouse, as the skip answers require.
+- **Mouse:** relative mode while the game window has focus and no menu is up; motion is summed between passes and used
+  once per pass. **Right stick:** the same two actions as a rate (dead zone, response curve).
+- **Settings:** mouse sensitivity, stick sensitivity, invert Y (one each for mouse and stick; the game's own +0x55 invert
+  keeps applying to its pitch buttons only), and mouse buttons bindable like keys (left, right, middle, two side buttons,
+  wheel up/down as presses).
+- **Touches:** `src/pc/sdl/pad_sdl.c`, `src/pc/game/user_config.c`, the in-game options page (its menu is not this study's
+  subject); the launcher keeps only its existing rebinding. No game code.
+- **Size:** 4 to 5 coder-days with tests (scripted host-input tests of the action layer).
+
+### Option A: pad emulation only (no new hooks in game code)
+
+- **What the player sees:** mouse X turns Mega Man by pulsing the turn buttons; mouse Y moves the aim pitch by pulsing
+  Up/Down, but only in the aim stance (R2). Shooting still stops him.
+- **How:** the PC layer converts motion into button presses at `PC_HOOK(pads_update)`.
+- **1.0 guarantee:** with the 1.0 scheme the converter is off; nothing else changes.
+- **Size:** 2 to 3 coder-days. **Risks:** feels poor: the game's turn ramps up (4 a pass to 0x48), so small mouse moves
+  either do nothing or overshoot; no aim while walking; run-and-shoot impossible. Does not deliver the user's list.
+
+### Option B: direct aim on the pad path, shot pitch from the 2.0 aim, run-and-shoot (recommended)
+
+- **What the player sees (2.0 scheme):** WASD (or the left stick) moves and strafes, as layout 0 does with the d-pad;
+  mouse X / right stick X turns Mega Man at once, mouse Y / right stick Y aims up and down, with the camera following his
+  facing as today. Shots go where he aims, also while walking. With run-and-shoot on he keeps moving while he fires the
+  buster. Lock-on: off while the mouse or stick is aiming; a held *lock-on* binding (default right mouse button / L2
+  equivalent) turns the game's own lock-on back on for as long as it is held. Default keyboard and mouse bindings:
+  left click buster, right click lock-on, E special weapon, Space jump, Shift walk, Q quick turn.
+- **Hooks (all new, all on `mml1-2.0` only):**
+  1. `player_input`, in `Player_step_input` right after the pad branch's `SET_INPUT(0, D_800C0C26)`
+     (`src/main/game_8003BE40.c:190`): adds the pass's look X to the heading +0x56 and look Y to the aim pitch +0x108
+     (clamped as the game clamps it), and clears the turn bits (+0x128/+0x12A) from the copied input so the game's ramp
+     does not fight the mouse. On the scripted and cleared branches it is not reached, so scenes are never steered.
+  2. `shot_pitch`, in `Camera_get_shot_pitch` (`src/main/game_80037534.c:1210`): in the 2.0 scheme returns the 2.0 aim
+     pitch also when the aim camera is not up. One main function, so every weapon overlay that calls it is covered.
+  3. `manual_aim`, in `Actor_manual_aim_requested` (`src/main/game_8003BE40.c:1984`): in the 2.0 scheme answers "manual"
+     unless the lock-on binding is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
+     hook leaves it alone.)
+  4. Run-and-shoot (its own option): `fire_blocks_move` at the two tests of `Actor_test_held_weapon_request` that end
+     movement (`:2124`, `:2260`, `:2341`) and the facing-2 fire press (`:2298`): answers "does not block" for the buster;
+     and `shot_moves` at `src/main/game_800426F8.c:347`: skips the buster's recoil write of +0x44 while Mega Man is moving.
+     First version: the buster (weapon row 0) only; special weapons keep stopping him (their lunges and recoils are moves
+     of their own).
+- **PS1 side effect:** none: `PC_HOOK` is empty on the PS1 build (`make check` proves it).
+- **1.0 guarantee:** each hook first tests the scheme and option and returns at once with the game's own value; with the
+  1.0 scheme and run-and-shoot off, the release chain replays unchanged (the README's rule, checked on every merge).
+- **Size:** hooks 1 to 3 with tests 5 to 7 coder-days; run-and-shoot 5 to 8 (more if the animation needs work); the
+  input layer above 4 to 5; scheme switch and options entries 2 to 3; a scripted mouse-input replay for the tests 1 to 2.
+  **About 17 to 24 coder-days** in all.
+- **Risks:** (1) run-and-shoot animation: the arm may not blend over the run (the gap above); a fallback is the walk speed
+  while firing. (2) Strafing into a wall while firing, and slopes, go through the normal move code, so collision is the
+  game's; but some stage scripts may assume a firing Mega Man stands still (to be found by a replay with fire held).
+  (3) Mouse feel at 30 passes a second: a turn lands once per pass; smoother motion needs the renderer study's
+  interpolation. (4) A heading written outside the game's turn skips the turning animation (0xD); acceptable, or the hook
+  requests it as the game does.
+
+### Option C: B plus a free camera (the camera orbits on its own; movement relative to the camera)
+
+- **What the player sees:** a modern third-person camera: the mouse moves the view, Mega Man runs in the direction the
+  camera looks, and he faces his aim only while firing.
+- **How:** besides B, a new camera mode in the play camera (yaw and pitch kept apart from the heading) and the movement
+  starters rewritten to steer the heading towards the camera-relative stick direction.
+- **1.0 guarantee:** same rule as B, but many more hook sites (camera steps, every move starter).
+- **Size:** 15 to 25 coder-days on top of B. **Risks:** high: the camera code is shared with scenes and stage scripts
+  (`Camera_*` queue, transitions), wall and room-edge behaviour of the camera was designed for a camera behind him, and the
+  play-camera step itself is not yet identified (gap above). Better a later step once B is in players' hands.
+
+### The 1.0 / 2.0 control-scheme switch
+
+- **Where:** in the game's options menu (user answer Q4), page "Controls": *Control scheme: 1.0 (original) / 2.0 (mouse
+  and stick aim)*, *Run and shoot: off / on*, sensitivity, invert, bindings. The launcher keeps its existing rebinding of
+  PS1 buttons (pre-start) and gains nothing new.
+- **When it may change:** only while that menu is open (the game is paused there); the new value applies when the menu
+  closes, between passes, so no hook sees a half-switched state. The game's own layout (0/1) stays selectable in the
+  START menu as today; in the 2.0 scheme the mouse replaces whichever pair of buttons that layout uses for turning.
+- **Saved:** in the PC config, not in the save file (a control preference, like the bindings).
+
+### Button pictures in text boxes
+
+- **G1: swap the cells in the font page.** After the font page is uploaded, the PC layer overwrites the button glyph
+  cells (12x12) with our own Xbox / Switch art, or with small key-cap pictures for keyboard ("Z", "Spc", a mouse icon).
+  Text widths and line breaks stay the game's, so no box can overflow. PlayStation art = no swap (1.0 look). **Size:** 2
+  days census + 3 to 4 days code and tests + the art. **Risks:** a key name longer than a cap does not fit 12x12 (short
+  labels only); the census may find button pictures drawn another way.
+- **G2: draw over the glyphs.** A hook in the glyph loop (`src/main/game_800485E4.c:4923`) records where a button glyph
+  is drawn and the PC layer draws a picture of any width over it after the frame. Allows real key names but they overlap
+  the following text unless the width changes, and changing widths moves text the game laid out. **Size:** 6 to 8 days.
+  **Risk:** medium; layout drift.
+- **Own task: yes.** It shares nothing with the aim hooks except the binding names, needs its own census and new art
+  that must be ours (`docs/legal.md`), and is independent of the renderer only for G1.
+
+## Recommendation
+
+**Option B with G1 as a separate task; build order: the input layer and the "OK" binding first** (the skip and text
+features need it too), then hooks 1 to 3 with a scripted mouse-input test, then run-and-shoot for the buster, then the
+options entries. About 17 to 24 coder-days, then 7 to 8 days for G1 plus the art.
+
+Why B: it is the smallest design that gives what the list asks for (mouse and stick aim, aim while moving, run-and-shoot)
+while touching only the pad-input path, one camera getter and the two choosers; scripted input in scenes never reaches
+the aim hook. A is cheaper but does not deliver aim or run-and-shoot; C is a different game feel at a much higher risk.
+
+What would change it: if the user wants a camera that moves independently of Mega Man (question 2), C becomes the goal
+and B its first step. If run-and-shoot should cover every special weapon at once (question 3), add about a week.
+
+## Open questions for the user
+
+1. **Lock-on in the 2.0 scheme:** recommended: off while aiming with mouse or stick, back on while a lock-on button is
+   held (right mouse button by default). Alternative: keep the game's automatic lock-on always and let the mouse only
+   fine-tune.
+2. **Camera:** recommended: the camera stays behind Mega Man (his facing is the view), as the game is built; a free
+   orbiting camera (option C) is a later step if wanted.
+3. **Run-and-shoot:** recommended: the buster first; the special weapons keep stopping him (they have their own lunges
+   and recoils). Should run-and-shoot also be allowed in the 1.0 control scheme (pad only)? Recommended: yes, it is its own
+   switch.
+4. **Mouse look up and down outside aiming:** recommended: mouse Y only aims (the shot pitch and a small camera tilt in
+   the aim view), no free vertical look while walking (that is option C territory).
+5. **Left mouse button as OK:** recommended: in text boxes and menus it confirms (and mashes text), in play it fires.
+6. **Button pictures:** recommended: G1 as its own task after B, with short key-cap labels for keyboard keys; the art is
+   drawn for us (the project's own, never Sony's, Microsoft's or Nintendo's artwork).
+
+## Evidence
+
+Run in the lane tree (`lane6` `6b577cf397`, whose cited files are identical to `mml1-2.0` `66867ba51a`:
+`git diff --stat mml1-2.0 HEAD -- <the cited files>` printed nothing); read-only.
+
+- `grep` for `Player_`, `Camera_`, `Weapon_`, `Buster_`, `Pad_`, `PL_` names in `src/main` and `include`: about 150 names;
+  the player's actions are in `game_8003BE40.c`, weapon steps in `game_800426F8.c`, camera in `game_80037534.c`.
+- Writers of the mask fields +0x124..+0x140: none by field in C or the local disassembly; found through the symbol
+  `Actor_pad_masks_load` (`config/symbols.us.main.txt`) and its 5 callers (`grep 'Actor_pad_masks_load('`).
+- A throwaway script (not committed) decoded the two 16-halfword rows of `Actor_pad_mask_rows` from
+  `build/us/ROCK_NEO.EXE` into PS1 button names (the table above); the bytes were not kept.
+- Writers of Game_work +0x54/+0x55/+0x56/+0x83: the save restore (`game_80064060.c:838`), the reset (`game.c:824`), the
+  pad-layout screens, and stage overlays st08 and st0b for +0x83; no other writer of +0x55/+0x56 in C or asm.
+- Read in full: `Player_step_input`, `Actor_mode_step`, `Actor_action_aim_target`, `Actor_turn_heading`,
+  `Actor_manual_aim_requested`, `Actor_action_choose_idle`, `Actor_action_choose_by_facing`, `Actor_action_choose_followup`,
+  `Actor_action_check_aim_exit`, `Actor_try_walk_forward`, `Actor_try_move_forward`, `Actor_try_steer_forward`,
+  `Actor_try_turn`, `Actor_try_enter_aim`, `Actor_try_snap_turn`, `Actor_try_weapon_request`,
+  `Actor_test_held_weapon_request`, `Actor_weapon_blocks_turn_movement`, `Actor_aim_pitch_from_input`,
+  `Actor_aim_pitch_step`, `Actor_aim_turn_step`, `Actor_pad_masks_load`, `Start_pad_layout_step`,
+  `Dbg_menu_step_pad_layout`, `Weapon_step_normal_attack`, `Weapon_step_special_attack`, `Weapon_step_special_lunge`,
+  `Camera_step_behind_player`, `Camera_reset_aim_view`, `Camera_get_shot_pitch`, the start of `Camera_set_aim_pitch`,
+  `Projectile_init_homing`'s launch, `Pad_update`, `Pads_update`, `src/pc/runtime/pad.c`, `gamepad_mask` and
+  `pc_pad_sdl_mask`, the glyph branch of `Moji_run_windows`, `docs/playing.md` "Controls" and "Launcher".
+- No build, test or MJS job was run: nothing here is measured at run time.
