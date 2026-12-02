@@ -374,7 +374,15 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
             sent.append((pgid, sig, clock.monotonic()))
         return killpg(pgid, sig)
 
-    monkeypatch.setattr(mt.subprocess, "Popen", ready_popen)
+    # Patch only mergetests' own view of subprocess (toolcarry3, timingtests1 review #1): the stdlib module, and with it
+    # subprocess.run's internal Popen and every other caller, stays real; ready_popen still passes non-pytest argv through.
+    class ScopedSubprocess:
+        Popen = staticmethod(ready_popen)
+
+        def __getattr__(self, name):
+            return getattr(subprocess, name)
+
+    monkeypatch.setattr(mt, "subprocess", ScopedSubprocess())
     monkeypatch.setattr(mt.os, "killpg", record_signal)
     assert mt.main(["--base", "B", "--cap", "1"]) == 0
     assert [sig for _, sig, _ in sent] == [signal.SIGINT, signal.SIGKILL]
