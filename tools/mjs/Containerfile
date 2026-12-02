@@ -2,7 +2,7 @@ FROM ubuntu:24.04
 ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     build-essential ninja-build cmake pkg-config mame-tools binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu \
-    gdb-multiarch libfuse2t64 rsync git curl ca-certificates xz-utils texinfo bison flex \
+    gdb-multiarch libfuse2t64 rsync git curl ca-certificates zstd xz-utils texinfo bison flex \
     libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libncurses-dev \
     tk-dev libgdbm-dev uuid-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev \
     libxfixes-dev libxkbcommon-dev libwayland-dev wayland-protocols libdrm-dev libgbm-dev libasound2-dev \
