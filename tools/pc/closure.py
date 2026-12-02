@@ -74,6 +74,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT))
 import configure_pc  # noqa: E402
+import dualentry  # noqa: E402
 import gen_syms  # noqa: E402
 import redux_fncov  # noqa: E402
 
@@ -356,14 +357,19 @@ def mingw_libc_names(tools):
 
 Game = collections.namedtuple("Game", "name addr size tier")     # a game function of main or of an overlay: tier asm | functional | matching
 # An overlay's inputs: `window` its load address, `tag` the word at that address while its chunk is loaded (its id), `funcs`
-# {function name: (addr, size)} of its ELF, `tiers` {function name: tier} of its C units.
-OvlIn = collections.namedtuple("OvlIn", "window tag funcs tiers")
+# {function name: (addr, size)} of its ELF, `tiers` {function name: tier} of its C units, `entries` {address: function name} extra R4
+# entries (below; `overlay_inputs` reads them from the dual-entry allowlist).
+OvlIn = collections.namedtuple("OvlIn", "window tag funcs tiers entries", defaults=({},))
 OVL_SEP = "__"
 
-# Extra R4 entries in an overlay's table: {overlay id: {address: function}}. A stored code address that lies inside a function (the original's
-# own symbol starts a word earlier) answers with that function. st03's D_80117110[2] is 0x8010D404, the word after the `nop` that starts
-# Stg_face_near_obj_step's asm and serves as the delay slot of St03_step_idle's `jr` (docs/hard-ptrorder.md, St03_step_idle); a `jal` elsewhere calls 0x8010D400.
-R4_ENTRY_ALIASES = {"st03": {0x8010D404: "Stg_face_near_obj_step"}}
+# Extra R4 entries in an overlay's table: {address: function}. A stored code address that lies inside a function (the original's
+# own symbol starts a word earlier) answers with that function. They come from the dual-entry sites of rule [M42]
+# (config/dualentry.us.yaml, tools/dualentry.py `r4_entries`), no longer from a hand-written table: a pending FORWARD site (st03's
+# D_80117110[2] is 0x8010D404, the word after the `nop` that starts Stg_face_near_obj_step's asm and serves as the delay slot of
+# St03_step_idle's `jr`; a `jal` elsewhere calls 0x8010D400) gives the address after the entry's leading `nop`s. Once the site's
+# PS1_ENTRY_ALIAS line is in the C, both addresses are function symbols (the alias and its target) and no extra entry is needed.
+# R4_ENTRY_ALIASES ({overlay id: {address: function}}) is added to them: empty, kept for a test or a one-off.
+R4_ENTRY_ALIASES = {}
 OVL_NAME = re.compile(r"^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)__(.+)$")
 
 
@@ -510,7 +516,7 @@ def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_
                 err(f"{oid}:{name}: C ({g.tier}) in the source but the overlay object does not define it (an #ifdef, or a static)")
             out.kind[name] = "c" if defined else "stub"
         out.r4 = sorted((g.addr, out.sym(g.name)) for g in out.game.values())
-        for a_addr, a_name in sorted(R4_ENTRY_ALIASES.get(oid, {}).items()):
+        for a_addr, a_name in sorted({**o.entries, **R4_ENTRY_ALIASES.get(oid, {})}.items()):
             g = out.game.get(a_name)
             if g is None or not g.addr < a_addr < g.addr + g.size or a_addr in seen_addr:
                 err(f"{oid}: R4 entry alias 0x{a_addr:08X} -> {a_name}: not a word inside a function of the overlay that is not an entry itself")
@@ -922,7 +928,11 @@ def overlay_inputs(root, ids, ovl_dir):
             funcs = {n: (a, sz) for n, a, sz in redux_fncov.elf_functions(elf)}
         except redux_fncov.SetupError as e:
             raise SetupError(str(e)) from None
-        out[oid] = OvlIn(vram[oid], int.from_bytes(head, "little"), funcs, tiers)
+        try:
+            entries = dualentry.r4_entries(root, "us", oid, elf)
+        except dualentry.InputError as e:
+            raise SetupError(str(e)) from None
+        out[oid] = OvlIn(vram[oid], int.from_bytes(head, "little"), funcs, tiers, entries)
     return out
 
 

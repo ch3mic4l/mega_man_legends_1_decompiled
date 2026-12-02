@@ -22,7 +22,7 @@ The project’s own work is [MIT-licensed](../LICENSE). Each binary archive carr
 
 ## 1.0 Windows
 
-- Download the Windows archive (`make dist-windows`, m7-winpack1) and its `.sha256`, unpack it anywhere and run `pc_game.exe`. It carries the same notice file with the MinGW-w64 runtime added. [Windows port](pc-windows.md)
+- Download the Windows zip (`make dist-windows`, m7-winpack2) and its `.sha256`. Unpack it into a folder you can keep writable and run `pc_game.exe`. Place your CHD at `disks\us\MEGAMAN_LEGENDS.chd` under the folder containing `pc_game.exe`, or select your image in the launcher’s Disc chooser. The notices include the MinGW-w64 runtime. [Windows port](pc-windows.md)
 - Needs Windows on x86-64 (tested on Windows 11) and your own disc image. The Windows release may follow the Linux one on a later commit of master (tag `v1.0-windows`).
 
 ## Differences measured against the original in PCSX-Redux

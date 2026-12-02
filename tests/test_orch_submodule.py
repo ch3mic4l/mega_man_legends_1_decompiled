@@ -40,6 +40,9 @@ def checkout(tmp_path, monkeypatch):
     git(repo, "init", "-qb", "integration")
     for directory in ("tools/orch", ".team/orch", ".venv/bin"):
         (repo / directory).mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/branches.py", repo / "tools/branches.py")
+    (repo / "config").mkdir(exist_ok=True)
+    (repo / "config/branches.yaml").write_text("integration: integration\nrelease_1_0_tag: null\n")
     for script in ("tools/orch/mergetip.sh", "tools/orch/gate.sh", "tools/mml_temp.py", "tools/maspsx-patch.sh"):
         shutil.copyfile(ROOT / script, repo / script)
     (repo / "tools/maspsx-patch.sh").chmod(0o755)

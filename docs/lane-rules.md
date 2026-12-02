@@ -79,8 +79,8 @@ there for big runs; delete it at the end and say so in the report.
 - [C18] Wait on a long job with `run_in_background`; never `until ! pgrep -f NAME`.
 - [C19] Stop only your own processes: by a recorded pid, or a pattern with your worktree path after `pgrep -af` and a cwd check; never
   `pkill`/`killall` a bare tool name.
-- [C20] No farm (user 2026-12-01); suites on this machine until MJS, nice, at most -j16, local runs allowed at any hour.
-  Long ones as `servbot job launch --kind local`; never in the pane (a brief's Codex foreground exception still applies).
+- [C20] Heavy or long jobs run in MJS at a named committed revision in its own clone; follow the MJS skill and dispatch prompt.
+- [C20a] Parked only on MJS jobs: pane free for the next unbound task in the same worktree; any worktree-local job holds it. Commits land above the parked task's; tips list all tasks; resume/report/review use each task's own commits and named tested revision (fixes listed), mergetests on the combined tip: `docs/team.md`, "Parking on the final tests".
 - [C21] Never target a farm host.
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the

@@ -649,16 +649,16 @@ DEFAULT_NAME_RE = re.compile(rf"^(?:func_[0-9A-Fa-f]{{8}}|D_[0-9A-Fa-f]{{8}}\w*|
 def _splice(text):
     """(text, lines): `text` with each backslash-newline removed (C phase 2, no space put in) and the original line of each of its
     characters (one more entry for the end)."""
-    out, lines, line, i, n = [], [], 1, 0, len(text)
-    while i < n:
-        k = 2 if text.startswith("\\\n", i) else 3 if text.startswith("\\\r\n", i) else 0
-        if k:
-            i, line = i + k, line + 1
-            continue
-        out.append(text[i])
-        lines.append(line)
-        line += text[i] == "\n"
-        i += 1
+    out, lines = [], []
+    start, line = 0, 1
+    for newline in re.finditer(r"\\\r?\n|\n", text):
+        end = newline.end() if newline[0] == "\n" else newline.start()
+        out.append(text[start:end])
+        lines.extend([line] * (end - start))
+        start = newline.end()
+        line += 1
+    out.append(text[start:])
+    lines.extend([line] * (len(text) - start))
     lines.append(line)
     return "".join(out), lines
 
@@ -710,15 +710,40 @@ def _pp_text(parts):
     return "#" + text[1:].lstrip()
 
 
-@functools.lru_cache(maxsize=512)
+@functools.lru_cache(maxsize=64)
 def definitions(text):
     """{name: [(header+body tokens, line, under_non_matching)]} of the function definitions of a C file's text. A definition is
     `name ( ... ) {` at brace depth 0; its header runs back to the previous `;`, `}` or preprocessor line. under_non_matching:
     one enclosing condition names NON_MATCHING (the FUNCTIONAL wrapper)."""
+    out = {}
+    start, offset, conditions = 0, 0, ()
+    # Most revisions change one function in an otherwise identical unit. Keep
+    # the parsed bodies of its unchanged siblings across whole-file cache misses.
+    for end in re.finditer(r"^}\n", text, re.M):
+        chunk = text[start:end.end()]
+        defs, enclosing, complete = _definition_chunk(chunk, conditions)
+        if not complete:
+            break
+        for name, rows in defs.items():
+            out.setdefault(name, []).extend((body, line + offset, nm) for body, line, nm in rows)
+        start, conditions = end.end(), enclosing
+        offset += chunk.count("\n")
+    if start < len(text):
+        defs, _, _ = _definition_chunk(text[start:], conditions)
+        for name, rows in defs.items():
+            out.setdefault(name, []).extend((body, line + offset, nm) for body, line, nm in rows)
+    return out
+
+
+@functools.lru_cache(maxsize=2048)
+def _definition_chunk(text, conditions):
     toks = tokens(text)
     out = {}
     depth = 0
-    stack = []          # enclosing #if texts
+    stack = list(conditions)
+    # The physical delimiter must survive splicing, comments and directives as
+    # an actual closing brace. Lookahead must also finish within this chunk.
+    complete = bool(toks and toks[-1] == ("op", "}", text.count("\n")))
     i = 0
     n = len(toks)
     while i < n:
@@ -746,6 +771,8 @@ def definitions(text):
                     if par == 0:
                         break
                 j += 1
+            if j == n:
+                complete = False
             if j + 1 < n and toks[j + 1][1] == "{":
                 k, b = j + 1, 0
                 while k < n:
@@ -756,6 +783,8 @@ def definitions(text):
                         if b == 0:
                             break
                     k += 1
+                if k == n:
+                    complete = False
                 h = i
                 while h > 0 and toks[h - 1][0] != "pp" and toks[h - 1][1] not in (";", "}"):
                     h -= 1
@@ -764,7 +793,7 @@ def definitions(text):
                 i = k + 1
                 continue
         i += 1
-    return out
+    return out, tuple(stack), complete and depth == 0
 
 
 def pick_definition(defs, name):
@@ -928,6 +957,12 @@ def _scope_includes(rev, scope, header):
     return False
 
 
+@functools.lru_cache(maxsize=4096)
+def _declaration_files(commit, scope, name):
+    sources = tuple(f"src/{s}" for s in sorted(_visible_scopes(scope))) if scope else SOURCE_DIRS
+    return git_lines("grep", "-l", "-w", "-e", name, commit, "--", *sources, "include")
+
+
 def declared_at(rev, path, text, name):
     """`name` is a file-scope symbol at `rev` in `path`'s link scope (m7-fmscope1): in `path` (whose text is `text`), in another
     source file of its scope or of main (for an overlay or logo), or in a header that scope sees (include/, but an include/ovl/
@@ -935,7 +970,9 @@ def declared_at(rev, path, text, name):
     if name in file_scope_names(text):
         return True
     scope = scope_of(path)
-    for h in git_lines("grep", "-l", "-w", "-e", name, rev, "--", *SOURCE_DIRS, "include"):
+    # Historical proof uses immutable commit IDs. A caller may also pass a moving ref.
+    search = _declaration_files if re.fullmatch(r"[0-9a-f]{40}", rev) else _declaration_files.__wrapped__
+    for h in search(rev, scope, name):
         q = h.split(":", 1)[1]
         if q == path:
             continue
@@ -1395,21 +1432,26 @@ def preprocessed_unit(rev, path, mode="ps1", edits=()):
             if where.endswith(".h") and not os.path.isabs(where):      # the repo's headers (the PC view also reads the host's own)
                 headers.add(where)
             continue
-        m = re.match(r"#define (\w+)(\([^)]*\))?(.*)$", row)
-        if m:
-            params = tuple(p.strip() for p in m[2][1:-1].split(",") if p.strip()) if m[2] else None
-            body = tuple(t for k, t in flat_tokens(m[3]) if k != "eol")
-            macros.setdefault(m[1], []).append((params, body))
-            line += 1
-            continue
-        if re.match(r"#undef \w+", row):
-            line += 1
-            continue
-        for kind, text in flat_tokens(row):
-            if kind != "eol":
-                toks.append((kind, text, where, line))
+        if row:
+            located, macro = _preprocessed_row(row, where, line)
+            toks.extend(located)
+            if macro is not None:
+                macros.setdefault(macro[0], []).append(macro[1])
         line += 1
     return frozenset(headers), tuple(toks), {k: tuple(v) for k, v in macros.items()}
+
+
+@functools.lru_cache(maxsize=16384)
+def _preprocessed_row(row, where, line):
+    """Immutable tokens or a macro from one non-marker row in cpp output."""
+    m = re.match(r"#define (\w+)(\([^)]*\))?(.*)$", row)
+    if m:
+        params = tuple(p.strip() for p in m[2][1:-1].split(",") if p.strip()) if m[2] else None
+        body = tuple(t for k, t in flat_tokens(m[3]) if k != "eol")
+        return (), (m[1], (params, body))
+    if re.match(r"#undef \w+", row):
+        return (), None
+    return tuple((k, t, where, line) for k, t in flat_tokens(row) if k != "eol"), None
 
 
 def flat_tokens(text, spans=None):
@@ -1461,7 +1503,7 @@ def token_roles(toks, *, file_scope=False):
     "parenthesized" any identifier inside parentheses of a record body (a parenthesized declarator like `int (*cb)(int);` or
     `int (f);`, and its parameter names), and "ordinary" everything else (functions, objects, parameters, enumerators, a type
     name where it is used)."""
-    out, stack, paren, in_typedef = {}, [], 0, False
+    out, stack, paren, in_typedef, opens = {}, [], 0, False, []
     for k, tok in enumerate(toks):
         kind, text = tok[0], tok[1]
         if text == "{":
@@ -1472,8 +1514,11 @@ def token_roles(toks, *, file_scope=False):
                 stack.pop()
         elif text == "(":
             paren += 1
+            opens.append(k)
         elif text == ")":
             paren -= 1
+            if opens:
+                opens.pop()
         elif text == "typedef" and not stack:
             in_typedef = True
         elif text == ";" and not stack:
@@ -1481,7 +1526,7 @@ def token_roles(toks, *, file_scope=False):
         elif kind == "id" and text not in FIXED_IDS:
             prev = toks[k - 1][1] if k else ""
             nxt = toks[k + 1][1] if k + 1 < len(toks) else ""
-            if prev in (".", "->"):
+            if prev in (".", "->") or _offsetof_designator(toks, k, opens):
                 out[k] = "access"
             elif (stack and stack[-1][0] == "record" and paren == stack[-1][1] and prev not in ("struct", "union", "enum")
                   and nxt in (";", ",", "[", ":")):
@@ -1496,6 +1541,74 @@ def token_roles(toks, *, file_scope=False):
             else:
                 out[k] = "ordinary"
     return out
+
+
+def _offsetof_designator(toks, k, opens):
+    """True when toks[k] is the member designator of `__builtin_offsetof(T, k)`: the last argument, a lone identifier, of the
+    builtin's call (the PC build's STG_OFF). The PS1 build's spelling `&((T *)0)->k` is an access already."""
+    return (bool(opens) and toks[k - 1][1] == "," and k + 1 < len(toks) and toks[k + 1][1] == ")" and opens[-1] >= 1
+            and toks[opens[-1] - 1][1] == "__builtin_offsetof" and opens[-1] + 2 < k)
+
+
+def _header_designator(toks, i, spans):
+    """True when toks[i] of a header (flat_tokens) is the member argument of an offset macro call outside every directive:
+    `NAME ( Type , i )`, as in `STATIC_ASSERT(STG_OFF(StgRec, f44) == 0x44, ...)`. Only the shape is read here: _changes_land
+    proves where it lands (a member access `->i` under the PS1 preprocessor, a `__builtin_offsetof` designator under the PC one)."""
+    if any(start < i < end for start, end in spans):
+        return False
+    return (i >= 4 and i + 1 < len(toks) and toks[i - 1] == ("op", ",") and toks[i + 1] == ("op", ")")
+            and toks[i - 2][0] == "id" and toks[i - 3] == ("op", "(") and toks[i - 4][0] == "id")
+
+
+def _call_open(toks, close):
+    """The index of the `(` that the `)` at toks[close] closes, or None."""
+    depth = 0
+    for k in range(close, -1, -1):
+        if toks[k][1] == ")":
+            depth += 1
+        elif toks[k][1] == "(":
+            depth -= 1
+            if not depth:
+                return k
+    return None
+
+
+def _assert_label(old, new, i, j, designators, spans):
+    """The role `label NAME ARG` when old[i] -> new[j] of a header is the label of a file-scope assertion call whose offset designator
+    the same commit renamed, else None: the last argument of an outermost `NAME ( ... , label )` outside every directive, both sides,
+    and the label changes exactly as the designator inside the same call: `STATIC_ASSERT(STG_OFF(StgRec, f44) == 0x44, stgrec_off_f44)`
+    -> `(..., vel_x) ..., stgrec_off_vel_x)` (the old label ends with the designator's old name, the new one is that stem + its new name).
+    _assert_labels then requires every definition of NAME to use that argument only through `#` or `##` (a string or a pasted name)."""
+    if any(start < i < end for start, end in spans):
+        return None
+    if not (old[i - 1] == new[j - 1] == ("op", ",") and old[i + 1:i + 2] == new[j + 1:j + 2] == [("op", ")")]):
+        return None
+    o, n = _call_open(old, i + 1), _call_open(new, j + 1)
+    if o is None or n is None or o < 1 or old[o - 1][0] != "id" or old[o - 1] != new[n - 1]:
+        return None
+    depth = 0
+    for k in range(o):
+        depth += {"(": 1, ")": -1}.get(old[k][1], 0)
+    if depth:
+        return None
+    args = 0
+    nest = 0
+    for k in range(o + 1, i):
+        nest += {"(": 1, ")": -1}.get(old[k][1], 0)
+        args += old[k][1] == "," and not nest
+    la, lb = old[i][1], new[j][1]
+    for di, dj in designators:
+        if o < di < i and n < dj < j:
+            da, db = old[di][1], new[dj][1]
+            if la.endswith(da) and lb == la[:len(la) - len(da)] + db:
+                return f"label {old[o - 1][1]} {args}"
+    return None
+
+
+def _pair_places(pairs, places):
+    """The (i, j) place of each changed pair of header_map, in pair order (None for an unchanged one)."""
+    it = iter(places)
+    return [next(it) if sp else None for _, _, _, sp, _ in pairs]
 
 
 def name_roles(toks):
@@ -1569,13 +1682,15 @@ def header_map(before, commit, path, *, unit_source=False):
     old_spans, new_spans = _directive_spans(old), _directive_spans(new)
     old_roles = _header_roles(old, old_spans, file_scope=unit_source)
     new_roles = _header_roles(new, new_spans, file_scope=unit_source)
-    pairs, places, i, j = [], [], 0, 0
+    pairs, places, designators, i, j = [], [], set(), 0, 0
     while i < len(old) and j < len(new):
         a, b = old[i], new[j]
         if a[0] == "id" and b[0] == "id" and not ({a[1], b[1]} & FIXED_IDS):
             access = unit_source and old_roles.get(i) == new_roles.get(j) == "access"
             collapse = a != b and _index_is(old, i + 1, 0 if access else 1) and new[j + 1:j + 2] != [("op", "[")]
             pad = collapse and not access
+            if a != b and not unit_source and _header_designator(old, i, old_spans) and _header_designator(new, j, new_spans):
+                access, designators = True, designators | {(i, j)}
             pairs.append((a[1], b[1], pad, (old_at[i], new_at[j]) if a != b else None, "access" if access else "member"))
             if a != b:
                 places.append((i, j))
@@ -1586,16 +1701,150 @@ def header_map(before, commit, path, *, unit_source=False):
         i, j = i + 1, j + 1
     if i < len(old) or j < len(new):
         return f"tokens {'removed from' if i < len(old) else 'added to'} {path}"
+    labels = {}
+    for i, j in places:
+        got = None if unit_source or (i, j) in designators else _assert_label(old, new, i, j, designators, old_spans)
+        if got:
+            labels[(i, j)] = got
+    if labels:
+        pairs = [(a, b, pad, sp, labels.get(place, role)) for (a, b, pad, sp, role), place in zip(pairs, _pair_places(pairs, places))]
     for i, j in places:
         if unit_source:
             if old_roles.get(i) == new_roles.get(j) and old_roles.get(i) in MEMBER_ROLES:
                 continue
             return f"`{old[i][1]}` -> `{new[j][1]}` in {path} is outside a file-scope member declaration or access"
+        if (i, j) in designators:
+            continue            # an offset macro's member argument: a renamed member's use, proved where it lands
+        if (i, j) in labels:
+            continue
         why = _header_place(old, i, old_roles, old_spans) or _header_place(new, j, new_roles, new_spans)
         if why:
             return (f"`{old[i][1]}` -> `{new[j][1]}` in {path}: {why} (the rename-only proof takes struct or union member "
                     "renames only)")
     return pairs
+
+
+def _declarator(piece):
+    """(stars-and-name start, name index) when `piece` (tokens) is `*`* NAME (`[` ... `]`)* (`:` NUM)?, else None."""
+    end = len(piece)
+    if end >= 2 and piece[end - 2][1] == ":" and piece[end - 1][0] == "num":
+        end -= 2
+    while end and piece[end - 1][1] == "]":
+        depth, k = 0, end - 1
+        while k >= 0:
+            depth += {"]": 1, "[": -1}.get(piece[k][1], 0)
+            if not depth:
+                break
+            k -= 1
+        if k < 0 or any(t[1] in ("(", ")", "{", "}", "=", ",", ";") or t[0] in ("pp", "eol", "str") for t in piece[k:end]):
+            return None
+        end = k
+    if not end or piece[end - 1][0] != "id" or piece[end - 1][1] in FIXED_IDS - BASE_TYPES:
+        return None
+    name, start = end - 1, end - 1
+    while start and piece[start - 1][1] == "*":
+        start -= 1
+    return start, name
+
+
+def one_declarator_each(toks):
+    """flat_tokens with every declaration list `SPEC d1, d2, ...;` written as `SPEC d1; SPEC d2; ...` (m7-renameproof1 item 4b): the
+    same members of the same types in the same order, so the layout is unchanged. Only plain declarators are split (`*`s, a name,
+    array bounds, a bit-field width) after a specifier of identifiers; a list with an initializer, a parenthesis or a brace inside,
+    or anything else, is left as it is."""
+    out, seg = [], []
+
+    def flush(seg):
+        body = seg[:-1]
+        depth, cuts = 0, []
+        for k, t in enumerate(body):
+            depth += {"[": 1, "]": -1}.get(t[1], 0)
+            if t[1] == "," and not depth:
+                cuts.append(k)
+        if not cuts or any(t[1] in ("(", ")", "{", "}", "=") or t[0] in ("pp", "eol", "str") for t in body):
+            return seg
+        pieces = [body[a + 1:b] for a, b in zip([-1] + cuts, cuts + [len(body)])]
+        first = _declarator(pieces[0])
+        if first is None or not first[0] or not all(t[0] == "id" for t in pieces[0][:first[0]]):
+            return seg
+        spec = pieces[0][:first[0]]
+        decls = [pieces[0][first[0]:]]
+        for piece in pieces[1:]:
+            got = _declarator(piece)
+            if got is None or got[0]:
+                return seg
+            decls.append(piece)
+        return [t for d in decls for t in spec + d + [("op", ";")]]
+
+    head = 0
+    for t in toks:
+        if head:
+            out.append(t)               # a directive's `define NAME`: never a specifier
+            head -= 1
+        elif t[1] in ("{", "}") or t[0] in ("pp", "eol"):
+            out += seg + [t]
+            seg = []
+            head = 2 if t[0] == "pp" else 0
+        elif t[1] == ";":
+            out += flush(seg + [t])
+            seg = []
+        else:
+            seg.append(t)
+    return out + seg
+
+
+def _records_holding(toks, names):
+    """The normalized token texts (one_declarator_each) of every whole file-scope declaration (or definition) in a preprocessed unit
+    holding a record (struct or union body) that declares one of `names` (m7-renameproof1fix1, r2 review P2): each text keeps the
+    record's kind, tag, typedef and declarator names and every enclosing aggregate, so a struct turned union, a renamed tag or
+    layouts exchanged between two named records all differ; only declaration lists split one declarator each compare equal."""
+    roles, out, stack = token_roles(toks), set(), []
+    start, depth = 0, 0          # the current file-scope declaration's first token
+    hit = False                  # it holds a record that declares one of `names`
+    for k, t in enumerate(toks):
+        if t[1] == "{":
+            head = [x[1] for x in toks[max(0, k - 2):k]]
+            stack.append(bool({"struct", "union"} & set(head)))
+            depth += 1
+            body = not stack[-1] and depth == 1 and k and toks[k - 1][1] == ")"
+            if body:
+                stack[-1] = "function"
+        elif t[1] == "}" and stack:
+            kind = stack.pop()
+            depth -= 1
+            if not depth and kind == "function":        # a function definition ends at its closing brace
+                if hit:
+                    out.add(tuple(one_declarator_each([x[:2] for x in toks[start:k + 1]])))
+                start, hit = k + 1, False
+        elif t[1] == ";" and not depth:
+            if hit:
+                out.add(tuple(one_declarator_each([x[:2] for x in toks[start:k + 1]])))
+            start, hit = k + 1, False
+        elif t[0] == "id" and t[1] in names and roles.get(k) == "member" and stack and stack[-1] is True:
+            hit = True
+    return sorted(out)
+
+
+def header_steps(before, commit, old_path, old_text, names):
+    """The real parents X of `commit` from which its rename proof may start instead of `before` (m7-renameproof1 item 4b): X holds
+    `old_path` as `old_text` (the body did not change in between: the commits between are header-only steps of their own, and the
+    simplified path history folds them into this one), and every record that declares one of `names` (the body's renamed old
+    names) is the same at `before` and at X under both preprocessors, but for declaration lists split into one declarator each
+    (`u8 a, b;` -> `u8 a; u8 b;`): a type, an order (offset) or a member added or dropped in those records still fails, and so
+    does a change of kind (struct/union), tag, typedef name or enclosing aggregate (_records_holding compares whole file-scope
+    declarations, not bare bodies; m7-renameproof1fix1)."""
+    out = []
+    for x in git_lines("rev-parse", f"{commit}^@"):
+        if x == before or git_show(x, old_path) != old_text or not is_ancestor(before, x):
+            continue
+        try:
+            same = all(_records_holding(preprocessed_unit(before, old_path, mode)[1], names)
+                       == _records_holding(preprocessed_unit(x, old_path, mode)[1], names) for mode in PP_MODES)
+        except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+            same = False
+        if same and _records_holding(preprocessed_unit(x, old_path, "ps1")[1], names):
+            out.append(x)
+    return out
 
 
 def header_rename_map(before, commit, headers, source=None):
@@ -1610,7 +1859,7 @@ def header_rename_map(before, commit, headers, source=None):
         for a, b, pad, spans, role in got:
             if spans:
                 changes.append((header, *spans, a, b, role))
-                if role == "access":
+                if role == "access" or role.startswith("label "):
                     continue
             if a == b:
                 kept.add(a)
@@ -1668,6 +1917,8 @@ def _changes_land(before, commit, old_path, path, changes):
     for side, rev, upath, k in (("old", before, old_path, 1), ("new", commit, path, 2)):
         by_header = {}
         for n, change in enumerate(changes):
+            if change[5].startswith("label "):
+                continue        # an assertion label is pasted or stringized, never a token of its own (_assert_labels)
             start, end = change[k]
             by_header.setdefault(change[0], []).append((start, end, f"{prefix}{n}"))
         edits = tuple((h, tuple(v)) for h, v in sorted(by_header.items()))
@@ -1705,7 +1956,7 @@ def _changes_land(before, commit, old_path, path, changes):
                             f"declare a member; m7-checkhard2 r1 P4){note}")
                 landed.add(n)
         for n, (header, _, _, a, b, role) in enumerate(changes):
-            if n not in landed:
+            if n not in landed and not role.startswith("label "):
                 if role == "access":
                     return f"{a} -> {b}: the {side} source access never reaches either preprocessor view"
                 return (f"`{a}` -> `{b}` in {header}: the {side} token does not land as a struct or union member declarator in the "
@@ -1962,7 +2213,58 @@ def apply_header_map(m, old_def):
     return out
 
 
+def _assert_labels(changes, units):
+    """Why an assertion label change (header_map role `label NAME ARG`) is not shown to be a pure label, or None: under each
+    preprocessor, in the old unit and the new, every definition of NAME seen uses its parameter ARG only after `#` or next to `##`
+    (STATIC_ASSERT: a pasted typedef name `static_assert_##name` on PS1, a string `#name` on PC). Returns the label pairs too."""
+    labels = []
+    for header, _, _, a, b, role in changes:
+        if not role.startswith("label "):
+            continue
+        _, name, arg = role.split()
+        for mode, ((_, _, old_macros), (_, _, new_macros)) in units.items():
+            for macros in (old_macros, new_macros):
+                defs = macros.get(name)
+                if not defs:
+                    return f"`{a}` -> `{b}` in {header}: {name} is no macro the unit sees{_mode_note(mode)}", []
+                for params, body in defs:
+                    if params is None or int(arg) >= len(params):
+                        return f"`{a}` -> `{b}` in {header}: {name} has no parameter {int(arg) + 1}{_mode_note(mode)}", []
+                    p = params[int(arg)]
+                    for k, t in enumerate(body):
+                        if t == p and not ((k and body[k - 1] in ("#", "##")) or body[k + 1:k + 2] == ("##",)):
+                            return (f"`{a}` -> `{b}` in {header}: {name} uses its argument `{p}` as a token, not only through # or ## "
+                                    f"(an assertion label must stay a label){_mode_note(mode)}"), []
+        labels.append((a, b))
+    return None, labels
+
+
+def _label_pair(a, b, labels):
+    """True when the preprocessed tokens a -> b are an assertion label's pasted name or string (_assert_labels)."""
+    if a[0] != b[0]:
+        return False
+    for la, lb in labels:
+        if a[0] == "id" and a[1].endswith(la) and b[1] == a[1][:len(a[1]) - len(la)] + lb:
+            return True
+        if a[0] == "str" and (a[1], b[1]) == (f'"{la}"', f'"{lb}"'):
+            return True
+    return False
+
+
 def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name, local_refusals):
+    """_global_header_renames, and when it refuses, the per-record proof (scoped_member_renames): its result when that proves the
+    edit, else the global proof's reason (the finding key) with the scoped proof's reason added to `local_refusals` (a notice)."""
+    shared, why = _global_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name, local_refusals)
+    if shared or not why or not body_rename_edits(old_def, new_def):
+        return shared, why
+    scoped, reason = scoped_member_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name)
+    if scoped:
+        return scoped, None
+    local_refusals.append(f"{new_name}: per-record rename proof refused at {commit[:12]}: {reason}")
+    return shared, why
+
+
+def _global_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name, local_refusals):
     """The rename-only proof (user rulings 8/9, 2026-11-19), member renames only since m7-renamefm1fix8: ([(old, new, header)],
     None) when
     - the header diffs only rename struct or union member declarators (header_map), into a consistent one-to-one map M;
@@ -2001,6 +2303,9 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
         if not m:
             # Historical accepted findings key on this diagnostic for edits without a declaration map.
             return (), "no identifier is renamed in a header the unit includes"
+    why, labels = _assert_labels(changes, units)
+    if why:
+        return (), why
     declared = {a: False for a in m}
     why = _unit_roles(m, units["ps1"][0][1], units["ps1"][1][1], "ps1", declared)
     if why:
@@ -2015,7 +2320,7 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
         return (), why
     for mode in PP_MODES:
         (_, old_toks, old_macros), (_, new_toks, new_macros) = units[mode]
-        why = _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode)
+        why = _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode, labels)
         if why:
             return (), why
     for a in sorted(declared):
@@ -2028,6 +2333,406 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
     explained = {(a + ("[0]" if m[a][1] else ""), b, m[a][2]) for _, _, a, b, _, _ in body_rename_edits(old_def, new_def)}
     return sorted(explained), None
 
+
+# ---- per-aggregate (scoped) member-rename proof, m7-renameproof1 item 4a ----
+
+BASE_TYPES = {"char", "short", "int", "long", "float", "double", "void", "signed", "unsigned", "s8", "s16", "s32", "s64", "u8", "u16",
+              "u32", "u64", "sint8", "sint16", "sint32", "uint8", "uint16", "uint32"}
+QUALIFIERS = {"const", "volatile", "register", "static", "extern", "signed", "unsigned"}
+
+
+def _blocks(toks):
+    """(block, paren): for each token the index of the innermost `{` open at it (-1 at file scope) and the parenthesis depth there,
+    plus {`{` index: enclosing `{` index or -1}."""
+    block, paren, parent, stack, depth = [], [], {}, [], 0
+    for k, t in enumerate(toks):
+        if t[1] == "{":
+            parent[k] = stack[-1] if stack else -1
+            stack.append(k)
+        elif t[1] == "}" and stack:
+            stack.pop()
+        elif t[1] == "(":
+            depth += 1
+        elif t[1] == ")":
+            depth -= 1
+        block.append(stack[-1] if stack else -1)
+        paren.append(depth)
+    return block, paren, parent
+
+
+def _spec_before(toks, k):
+    """(kind, value, stars) of the type that declares the declarator name at toks[k]: ("name", T) a type name, ("tag", T) after
+    struct/union, ("frame", brace) an anonymous record body closed just before, or None. A later declarator of a list (`T a, *b`)
+    takes the first one's specifier."""
+    p, stars = k - 1, 0
+    while p >= 0 and (toks[p][1] == "*" or toks[p][1] in QUALIFIERS):
+        stars += toks[p][1] == "*"
+        p -= 1
+    if p < 0:
+        return None
+    if toks[p][1] == ",":
+        q = p
+        while q >= 0 and toks[q][1] not in (";", "{", "}", "("):
+            if toks[q][1] in ("[", "]", "=", ")"):
+                return None
+            q -= 1
+        if q < 0 or toks[q][1] == "(":
+            return None
+        r = q + 1
+        while r < p and toks[r][1] in QUALIFIERS:
+            r += 1
+        if r + 1 < len(toks) and toks[r][1] in ("struct", "union") and toks[r + 1][0] == "id":
+            return ("tag", toks[r + 1][1], stars)
+        return ("name", toks[r][1], stars) if toks[r][0] == "id" else None
+    if toks[p][1] == "}":
+        return ("frame", p, stars)
+    if toks[p][0] == "id" and toks[p][1] not in ("struct", "union", "enum", "return", "sizeof", "case", "goto", "else", "do"):
+        if p and toks[p - 1][1] in ("struct", "union"):
+            return ("tag", toks[p][1], stars)
+        return ("name", toks[p][1], stars)
+    return None
+
+
+def _arrays_after(toks, k):
+    """The number of `[...]` suffixes after the declarator name at toks[k]."""
+    n, p = 0, k + 1
+    while p < len(toks) and toks[p][1] == "[":
+        depth = 0
+        while p < len(toks):
+            depth += {"[": 1, "]": -1}.get(toks[p][1], 0)
+            p += 1
+            if not depth:
+                break
+        n += 1
+    return n
+
+
+def record_frames(toks):
+    """The record bodies of a preprocessed unit: {`{` index: {member name: (spec, arrays)}}, {`}` index: `{` index}, the
+    typedef names {name: spec} and the tags {tag: `{` index}. A member's spec is _spec_before's (kind, value, stars)."""
+    roles = token_roles(toks)
+    frames, closes, typedefs, tags, stack = {}, {}, {}, {}, []
+    in_typedef = False
+    for k, t in enumerate(toks):
+        text = t[1]
+        if text == "{":
+            head = [x[1] for x in toks[max(0, k - 2):k]]
+            rec = bool({"struct", "union"} & set(head))
+            stack.append((k, rec))
+            if rec:
+                frames[k] = {}
+                if k >= 2 and toks[k - 2][1] in ("struct", "union") and toks[k - 1][0] == "id":
+                    tags[toks[k - 1][1]] = k
+        elif text == "}":
+            if stack:
+                start, rec = stack.pop()
+                if rec:
+                    closes[k] = start
+        elif text == "typedef" and not stack:
+            in_typedef = True
+        elif text == ";" and not stack:
+            in_typedef = False
+        elif t[0] == "id" and roles.get(k) == "member" and stack and stack[-1][1]:
+            spec = _spec_before(toks, k)
+            frames[stack[-1][0]][text] = (spec, _arrays_after(toks, k))
+        elif t[0] == "id" and in_typedef and not stack and roles.get(k) == "typedef":
+            nxt = toks[k + 1][1] if k + 1 < len(toks) else ""
+            if nxt in (";", ","):
+                spec = _spec_before(toks, k)
+                if spec and spec != ("name", text, 0):
+                    typedefs[text] = spec
+    return frames, closes, typedefs, tags
+
+
+class _Types:
+    """Member-access typing on one preprocessed unit, as far as the proof can tell (None where it cannot)."""
+
+    def __init__(self, toks):
+        self.toks = toks
+        self.frames, self.closes, self.typedefs, self.tags = record_frames(toks)
+        self.block, self.paren, self.parent = _blocks(toks)
+        self.roles = token_roles(toks)
+        self.decls = {}
+        for d, t in enumerate(toks):
+            if t[0] == "id" and self.roles.get(d) == "ordinary" and d + 1 < len(toks) and toks[d + 1][1] in (";", ",", "=", ")", "["):
+                self.decls.setdefault(t[1], []).append(d)
+
+    def frame_of(self, spec, seen=()):
+        """(`{` index, stars) of a spec, following typedef names, or None."""
+        if spec is None:
+            return None
+        kind, value, stars = spec
+        if kind == "frame":
+            start = self.closes.get(value)
+            return (start, stars) if start is not None else None
+        if kind == "tag":
+            start = self.tags.get(value)
+            return (start, stars) if start is not None else None
+        if value in seen or value not in self.typedefs:
+            return None
+        got = self.frame_of(self.typedefs[value], seen + (value,))
+        return (got[0], got[1] + stars) if got else None
+
+    def _chain(self, k):
+        out, b = set(), self.block[k]
+        while b != -1:
+            out.add(b)
+            b = self.parent.get(b, -1)
+        return out
+
+    def variable(self, k):
+        """(frame, stars, arrays) of the identifier toks[k] used as a variable, from its nearest visible declaration, or None."""
+        toks, name, chain = self.toks, self.toks[k][1], self._chain(k)
+        best = None
+        for d in reversed(self.decls.get(name, ())):
+            if d >= k:
+                continue
+            b = self.block[d]
+            visible = (b in chain or b == -1) if self.paren[d] == 0 else False
+            if not visible and b == -1 and self.paren[d] == 1:
+                close = d + 1
+                while close < len(toks) and self.paren[close] >= 1:
+                    close += 1
+                visible = close + 1 < len(toks) and toks[close + 1][1] == "{" and close + 1 in chain
+            if not visible:
+                continue
+            spec = _spec_before(toks, d)
+            if (spec is None or (spec[0] == "name" and spec[1] not in self.typedefs and spec[1] not in BASE_TYPES)
+                    or (spec[0] == "frame" and spec[1] not in self.closes)):
+                continue        # not a declaration of the name (an assignment, a return, an argument, a statement after a block)
+            got = self.frame_of(spec)
+            best = (got[0], got[1], _arrays_after(toks, d)) if got else ("scalar", spec[2], _arrays_after(toks, d))
+            break
+        return best if best and best[0] != "scalar" else None
+
+    def expression(self, end):
+        """(frame, stars, arrays) of the postfix expression ending at toks[end], or None."""
+        toks = self.toks
+        if end < 0:
+            return None
+        t = toks[end]
+        if t[0] == "id":
+            if end and toks[end - 1][1] in (".", "->"):
+                base = self.access_frame(end)
+                if base is None or t[1] not in self.frames.get(base, {}):
+                    return None
+                spec, arrays = self.frames[base][t[1]]
+                got = self.frame_of(spec)
+                return (got[0], got[1], arrays) if got else None
+            return self.variable(end)
+        if t[1] == "]":
+            depth, o = 0, end
+            while o >= 0:
+                depth += {"]": 1, "[": -1}.get(toks[o][1], 0)
+                if not depth:
+                    break
+                o -= 1
+            base = self.expression(o - 1)
+            if base is None:
+                return None
+            frame, stars, arrays = base
+            if arrays:
+                return frame, stars, arrays - 1
+            return (frame, stars - 1, 0) if stars else None
+        if t[1] == ")":
+            o = _call_open(toks, end)
+            if o is None or (o and (toks[o - 1][0] == "id" or toks[o - 1][1] in (")", "]"))):
+                return None     # a call's arguments
+            inner = toks[o + 1:end]
+            depth = 0
+            for x in inner:
+                depth += {"(": 1, ")": -1, "[": 1, "]": -1}.get(x[1], 0)
+                if not depth and x[1] in (",", "?", "=", "+=", "-="):
+                    return None
+            if inner and inner[0][1] == "(":
+                spec_end = o + 2
+                while spec_end < end and toks[spec_end][1] not in (")", "("):
+                    spec_end += 1
+                if toks[spec_end][1] != ")":
+                    return None
+                cast = toks[o + 2:spec_end]
+                if (cast and all(x[1] == "*" or x[1] in QUALIFIERS or x[0] == "id" for x in cast)
+                        and spec_end + 1 < end):
+                    names = [x for x in cast if x[0] == "id" and x[1] not in QUALIFIERS]
+                    stars = sum(x[1] == "*" for x in cast)
+                    if len(names) == 2 and names[0][1] in ("struct", "union"):
+                        spec = ("tag", names[1][1], stars)
+                    elif len(names) == 1:
+                        spec = ("name", names[0][1], stars)
+                    else:
+                        return None
+                    got = self.frame_of(spec)
+                    return (got[0], got[1], 0) if got else None
+                return None
+            return self.expression(end - 1) if len(inner) == 1 else None
+        return None
+
+    def access_frame(self, k):
+        """The record (`{` index) whose member toks[k] names (after `.`/`->`, or a `__builtin_offsetof(T, k)` designator), or None."""
+        toks = self.toks
+        op = toks[k - 1][1]
+        if op == ",":
+            if k >= 3 and toks[k - 3][1] == "(":
+                got = self.frame_of(("name", toks[k - 2][1], 0))
+                return got[0] if got and got[1] == 0 else None
+            return None
+        base = self.expression(k - 2)
+        if base is None:
+            return None
+        frame, stars, arrays = base
+        if op == "." and stars == 0 and arrays == 0:
+            return frame
+        if op == "->" and stars + (arrays > 0) == 1 and arrays <= 1:
+            return frame
+        return None
+
+
+@functools.lru_cache(maxsize=64)
+def _scoped_units(before, commit, old_path, path):
+    """The unit-wide half of scoped_member_renames for one commit and unit, cached: (reason, None) or (None, (renamed old names,
+    renamed new names, units))."""
+    units = {}
+    for mode in PP_MODES:
+        try:
+            units[mode] = preprocessed_unit(before, old_path, mode), preprocessed_unit(commit, path, mode)
+        except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+            return f"the unit does not preprocess{_mode_note(mode)}", None
+    headers = frozenset().union(*(o[0] | n[0] for o, n in units.values()))
+    changes = []
+    for header in sorted(headers):
+        got = header_map(before, commit, header)
+        if isinstance(got, str):
+            return got, None
+        for a, b, pad, spans, role in got:
+            if pad:
+                return f"{a} -> {b}: a pad collapse (the scoped proof takes plain renames only)", None
+            if spans:
+                changes.append((header, *spans, a, b, role))
+    if not changes:
+        return "no identifier is renamed in a header the unit includes", None
+    why, labels = _assert_labels(changes, units)
+    if why:
+        return why, None
+    renamed_old, renamed_new = set(), set()
+    for mode, ((_, old_toks, _), (_, new_toks, _)) in units.items():
+        note = _mode_note(mode)
+        if len(old_toks) != len(new_toks):
+            return f"the units differ in length after the rename{note}", None
+        old_roles, new_roles = token_roles(old_toks), token_roles(new_toks)
+        maps, accesses, pasted, stack = {}, [], [], []
+        for k, (a, b) in enumerate(zip(old_toks, new_toks)):
+            if a[1] == "{":
+                head = [x[1] for x in old_toks[max(0, k - 2):k]]
+                stack.append(k if {"struct", "union"} & set(head) else None)
+            elif a[1] == "}" and stack:
+                stack.pop()
+            if a[:2] == b[:2]:
+                if a[0] == "id" and old_roles.get(k) == "member" and stack and stack[-1] is not None:
+                    maps.setdefault(stack[-1], {})[a[1]] = a[1]
+                elif a[0] == "id" and old_roles.get(k) == "access":
+                    accesses.append(k)
+                continue
+            if _label_pair(a, b, labels):
+                pasted.append((a[1], b[1]))
+                continue
+            if a[0] != "id" or b[0] != "id" or {a[1], b[1]} & FIXED_IDS:
+                return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]} (the units differ after the rename){note}", None
+            ra, rb = old_roles.get(k), new_roles.get(k)
+            if ra != rb or ra not in MEMBER_ROLES:
+                return (f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]}: a{'n' if ra in ('ordinary', 'access') else ''} {ra} name, not a "
+                        f"member declarator or access on both sides{note}"), None
+            if ra == "member":
+                if not stack or stack[-1] is None:
+                    return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]}: a member outside a record body{note}", None
+                maps.setdefault(stack[-1], {})[a[1]] = b[1]
+                renamed_old.add(a[1])
+                renamed_new.add(b[1])
+            else:
+                accesses.append(k)
+        olds, news = {t[1] for t in old_toks}, {t[1] for t in new_toks}
+        for a, b in pasted:
+            if b in olds or a in news:
+                return f"`{a}` -> `{b}`: an assertion label's name is already in the {'old' if b in olds else 'new'} unit{note}", None
+        # Name hygiene at file scope (lint_baseline's PC-only `extern char state;` control): a new name is no file-scope ordinary,
+        # typedef or tag name of the old unit, an old one none of the new unit. A block-scope local of the spelling (`s32 fix_x;` in
+        # another function) or a prototype's parameter (`flag` in libgte.h) has a scope of its own and names no member; the proved
+        # body's own uses are checked by _member_uses.
+        for names, roles, toks, side in ((renamed_new - renamed_old, old_roles, old_toks, "old"),
+                                         (renamed_old - renamed_new, new_roles, new_toks, "new")):
+            block, paren, _ = _blocks(toks)
+            for k, role in roles.items():
+                if toks[k][1] in names and role not in MEMBER_ROLES and not (role == "ordinary" and (block[k] != -1 or paren[k] > 0)):
+                    t = toks[k]
+                    return (f"{t[1]} is a{'n' if role == 'ordinary' else ''} {role} name in the {side} unit at {t[2]}:{t[3]}, "
+                            f"not only a struct or union member (the per-record rename proof){note}"), None
+        involved = renamed_old | renamed_new
+        old_types, new_types = _Types(old_toks), _Types(new_toks)
+        for k in accesses:
+            a, b = old_toks[k][1], new_toks[k][1]
+            if a not in involved and b not in involved:
+                continue
+            fo, fn = old_types.access_frame(k), new_types.access_frame(k)
+            if fo is not None and fo == fn:
+                if maps.get(fo, {}).get(a) != b:
+                    return (f"`{a}` -> `{b}` at {new_toks[k][2]}:{new_toks[k][3]}: the access's record maps {a} to "
+                            f"{maps.get(fo, {}).get(a)} (the scoped rename proof){note}"), None
+                continue
+            cands = [f for f, mp in maps.items() if a in mp and b in mp.values()]
+            if not cands or any(maps[f][a] != b for f in cands):
+                return (f"`{a}` -> `{b}` at {new_toks[k][2]}:{new_toks[k][3]}: the access's record is not resolved and "
+                        f"{'no record has both names' if not cands else 'another record with both names maps them otherwise'} "
+                        f"(the scoped rename proof){note}"), None
+    why = _changes_land(before, commit, old_path, path, changes)
+    if why:
+        return why, None
+    headers_of = {}
+    for header, _, _, a, b, _ in changes:
+        headers_of.setdefault((a, b), header)
+    return None, (frozenset(renamed_old), frozenset(renamed_new), units, headers_of)
+
+
+def scoped_member_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name):
+    """The per-aggregate rename-only proof (m7-renameproof1 item 4a; orchestrator 2026-12-01, NP17F-Q1 option 1): ([(old, new,
+    header)], None) or ((), reason). The global proof needs one name map for every header; here each struct or union has its own
+    (`f02` -> `obj_kind` in one record and `f02` -> `kind` in another, or `f0C` kept in one and renamed in another). Under both
+    preprocessors, the old and the new unit must be the same tokens but for identifiers that are
+    - a member declarator in the same record on both sides (that record's map: old -> new), or
+    - a member access (`.x`, `->x`, an offset designator) whose record the proof resolves on both sides to the same record, where
+      that record's map sends the old name to the new one (a declared variable or parameter, a cast `((T *)e)`, an index, a chain
+      of members); an access it cannot resolve is accepted only when EVERY record that has the old name before and the new name
+      after maps the one to the other, so no reading of the access changes which member it names;
+    - an assertion label's pasted name or string (_assert_labels);
+    and every access to a renamed or a new name is checked that way, the kept ones too. A renamed old name is in the new unit, and a
+    new name in the old unit, never as a file-scope ordinary, typedef or tag name (a block-scope local or a prototype's parameter
+    of that spelling has its own scope). The header
+    diffs must be identifier replacements at member declarators or offset designators that land as such (header_map,
+    _changes_land); a pad collapse is not taken here. The bodies differ only at source-level member accesses, each kept by the
+    preprocessor (_member_uses, _macro_provenance)."""
+    edits = body_rename_edits(old_def, new_def)
+    if not edits:
+        return (), "the body is not an identifier substitution"
+    if any(not member or collapse for *_, member, collapse in edits):
+        return (), "a body edit is not a member access (the scoped proof takes accesses only)"
+    why, got = _scoped_units(before, commit, old_path, path)
+    if why:
+        return (), why
+    renamed_old, renamed_new, units, headers_of = got
+    for *_, a, b, _, _ in edits:
+        if a not in renamed_old or b not in renamed_new:
+            return (), f"`{a}` -> `{b}`: the body renames an access the headers do not rename"
+    changed_old, changed_new = {e[2] for e in edits} & renamed_old, {e[3] for e in edits} & renamed_new
+    for mode, ((_, old_toks, old_macros), (_, new_toks, new_macros)) in units.items():
+        note = _mode_note(mode)
+        old_body, new_body = unit_function(old_toks, old_name), unit_function(new_toks, new_name)
+        if old_body is None or new_body is None:
+            return (), f"{old_name if old_body is None else new_name} has no single definition in the preprocessed unit{note}"
+        why = (_member_uses(changed_old, old_def, old_body, "old")
+               or _member_uses(changed_new, new_def, new_body, "new")
+               or _macro_provenance(changed_old, old_def, old_macros, "old", mode)
+               or _macro_provenance(changed_new, new_def, new_macros, "new", mode))
+        if why:
+            return (), why + (note if note and not why.endswith(note) else "")
+    return sorted({(a, b, headers_of.get((a, b), "per-record")) for *_, a, b, _, _ in edits}), None
 
 def _unit_roles(m, old_toks, new_toks, mode, declared):
     """shared_header_renames' name checks on one preprocessor's units: the reason the rename is not proven there, or None. Marks in
@@ -2055,7 +2760,7 @@ def _unit_roles(m, old_toks, new_toks, mode, declared):
     return None
 
 
-def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode):
+def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode, labels=()):
     """shared_header_renames' body and whole-unit checks on one preprocessor's units: the reason the rename is not proven there, or None."""
     note = _mode_note(mode)
     old_body, new_body = unit_function(old_toks, old_name), unit_function(new_toks, new_name)
@@ -2068,6 +2773,7 @@ def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_
     if why:
         return why + (note if note and not why.endswith(note) else "")
     i = j = 0
+    pasted = []
     while i < len(old_toks) and j < len(new_toks):
         a, b = old_toks[i], new_toks[j]
         if a[0] == "id" and a[1] in m:
@@ -2085,11 +2791,17 @@ def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_
                 return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]} (expected {name}; the units differ after the rename){note}"
             i, j = i + step, j + 1
             continue
-        if a[:2] != b[:2]:
+        if a[:2] != b[:2] and not _label_pair(a, b, labels):
             return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]} (the units differ after the rename){note}"
+        if a[:2] != b[:2]:
+            pasted.append((a[1], b[1]))
         i, j = i + 1, j + 1
     if i < len(old_toks) or j < len(new_toks):
         return "the units differ after the rename (tokens " + ("removed" if i < len(old_toks) else "added") + ")" + note
+    olds, news = {t[1] for t in old_toks}, {t[1] for t in new_toks}
+    for a, b in pasted:
+        if b in olds or a in news:
+            return f"`{a}` -> `{b}`: an assertion label's name is already in the {'old' if b in olds else 'new'} unit{note}"
     return None
 
 
@@ -2180,10 +2892,19 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
         before = base
     local_refusals = []
     shared, why = shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name, local_refusals)
+    step = None
+    if not shared and why and body_rename_edits(old_def, new_def):
+        # m7-renameproof1 item 4b: a header-only commit that only split declaration lists is a step of its own
+        for x in header_steps(before, commit, old_path, old_text, frozenset(e[2] for e in body_rename_edits(old_def, new_def))):
+            got, _ = shared_header_renames(old_def, new_def, old_path, path, x, commit, old, name, [])
+            if got:
+                shared, step = got, x
+                break
     if shared:
         names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
         origin = "unit-local" if any(header == path for _, _, header in shared) else "shared-header"
-        return {}, (old_def, new_def, f"{origin} rename at {commit[:12]}: {names}"), None
+        after = f" (proved from its parent {step[:12]}: the renamed records unchanged since {before[:12]} but for split lists)" if step else ""
+        return {}, (old_def, new_def, f"{origin} rename at {commit[:12]}: {names}{after}"), None
     # m7-checkhard4 #1: the renames are proved against the commit's actual parent(s) on the selected lineage (each must give the
     # same map), not the simplified path history's parent, which skips symbol-table-only commits
     reals = lineage_parents(parent, commit, old_path, old_text)
@@ -2372,8 +3093,7 @@ def marker_body_edits(before, after):
     Marker whitespace and body comments are not edits of their content.
     """
     import devicelint
-    old_defs = definitions(devicelint.matching_text(before))
-    new_defs = definitions(devicelint.matching_text(after))
+    old_defs = new_defs = None
     old_marks = {name: (args, " ".join(note.split())) for _, name, args, note in _markers(before, history=True) if name}
     for _, name, args, note in _markers(after, history=True):
         if not name:
@@ -2382,10 +3102,13 @@ def marker_body_edits(before, after):
         if pred is None:
             continue
         old = pred[0]
-        prior, current = pick_definition(old_defs, old), pick_definition(new_defs, name)
-        if prior is None or current is None or old not in old_marks:
+        if old not in old_marks or old_marks[old] == (args, " ".join(note.split())):
             continue
-        if old_marks[old] != (args, " ".join(note.split())) and prior[0] != current[0]:
+        if old_defs is None:
+            old_defs = definitions(devicelint.matching_text(before))
+            new_defs = definitions(devicelint.matching_text(after))
+        prior, current = pick_definition(old_defs, old), pick_definition(new_defs, name)
+        if prior is not None and current is not None and prior[0] != current[0]:
             yield name
 
 
@@ -2397,20 +3120,28 @@ def marker_body_history(base, head):
     """
     for commit in git_lines("rev-list", "--first-parent", "--reverse", f"{base}..{head}"):
         parents = git_lines("rev-parse", f"{commit}^@")
-        edges = []
+        # An inherited path is equal to at least one parent, so none of its
+        # functions can have changed against every parent.
+        paths = None
         for parent in parents:
-            changed = set()
-            for path in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS):
-                if not path.endswith(".c"):
-                    continue
-                before, after = git_show(parent, path) or "", git_show(commit, path) or ""
-                if "FAKEMATCH" not in before or "FAKEMATCH" not in after:
-                    continue
-                for name in marker_body_edits(before, after):
-                    changed.add((path, name))
-            edges.append(changed)
-        for path, name in sorted(set.intersection(*edges) if edges else set()):
-            yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
+            modified = {p for p in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS)
+                        if p.endswith(".c")}
+            paths = modified if paths is None else paths & modified
+            if not paths:
+                break
+        for path in sorted(paths or ()):
+            after = git_show(commit, path) or ""
+            if "FAKEMATCH" not in after:
+                continue
+            names = None
+            for parent in parents:
+                before = git_show(parent, path) or ""
+                edits = set(marker_body_edits(before, after)) if "FAKEMATCH" in before else set()
+                names = edits if names is None else names & edits
+                if not names:
+                    break
+            for name in sorted(names):
+                yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
 
 
 def main(argv=None):

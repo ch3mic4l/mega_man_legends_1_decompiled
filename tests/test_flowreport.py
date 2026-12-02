@@ -1088,7 +1088,7 @@ def test_load_config_defaults_and_override(tmp_path):
 def test_shipped_config_matches_defaults():
     th, realert, br, hist, per_key = fr.load_config(ROOT / "config" / "flowreport.yaml")
     assert th == fr.DEFAULTS and realert == 6 and br == {"lane1": "farmhits"} and hist == fr.DEFAULT_HISTORY_FULL_DAYS
-    assert per_key == {"coder_starved_minutes": 120, "coder_type_queue_below": 30, "orch_context_tokens": 30}
+    assert per_key == {"coder_starved_minutes": 120, "coder_type_queue_below": 30, "orch_context_tokens": 30, "accepted_realert_hours": 6}
 
 
 @pytest.mark.parametrize("value", ["0", "-2", "1.5", "30.0", "true", "'30'", "null"])
@@ -2449,7 +2449,7 @@ def test_early_warning_when_every_coder_of_a_model_is_on_a_task_and_nothing_is_q
     r4 = dict(coder_task("r4", state="running", started=NOW - H), pane="mml-coder4")
     f, a = run(data(coders=coders, tasks=[r2, r4]))
     assert last_task_alerts(a) == [("opus", "all 2 enabled opus coder(s) are on a task (mml-coder2 r2, mml-coder4 r4) and 0 opus task(s) "
-                                    "are queued behind them (limit below 1): queue from .team/orch/backlog.md before one goes idle")]
+                                    "are queued behind them (limit below 1): queue from .team/orch/backlog.md before one goes idle; parked on live jobs: none")]
     assert f["type_last_tasks"] == {"opus": {"panes": [("mml-coder2", "r2"), ("mml-coder4", "r4")], "queued": 0}}
     assert "- opus: every enabled coder on a task, 0 queued behind them" in fr.render_md(f, a, NOW)
     # one opus coder free: not the early warning (that pane is starved instead)
@@ -2808,3 +2808,247 @@ def test_malformed_models_are_collection_errors(env, tmp_path, monkeypatch, caps
     err = capsys.readouterr().err
     assert err.startswith("flowreport: error: ") and reason in err
     assert len(err.splitlines()) == 1 and "Traceback" not in err
+
+
+# m7-alertquiet1: parked jobs and accepted episodes (synthetic only).
+@pytest.mark.parametrize("state,finished,alert", [("open", None, False), ("closed", NOW - 11 * M, True),
+                                                 ("closed", NOW - 10 * M, False), ("closed", NOW - M, False)])
+def test_starved_live_job_and_closed_job_lost_wake(state, finished, alert):
+    parked = coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)
+    jobs = [{"id": "j1", "task": "p", "state": state, "finished": finished}]
+    d = data(coders=CODERS[:1], tasks=[parked], jobs=jobs, parked_at={"p": NOW - H})
+    f, a = run(d)
+    assert bool(starved(a)) == alert
+    if alert:
+        assert "lost wake: parked task(s) p have closed jobs and have not resumed" in next(t for k, _, t in a if k == "coder_starved_minutes")
+        assert f["starved_coders"][0]["idle"] == 11 * M
+    # An unrelated open job cannot reserve this coder.
+    jobs[0]["task"] = "another-task"
+    assert starved(run(d)[1])
+
+
+def test_starved_waits_for_all_jobs_and_uses_latest_finish():
+    parked = coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)
+    jobs = [{"id": "j1", "task": "p", "state": "closed", "finished": NOW - H},
+            {"id": "j2", "task": "p", "state": "open", "finished": None}]
+    d = data(coders=CODERS[:1], tasks=[parked], jobs=jobs)
+    assert not starved(run(d)[1])
+    jobs[1].update(state="closed", finished=NOW - M)
+    assert not starved(run(d)[1])
+    assert run(d)[0]["starved_coders"][0]["idle"] == M
+
+
+def test_queue_alert_names_parked_coders_without_changing_queue_count():
+    running = dict(coder_task("running", state="running"), pane="mml-coder2")
+    parked = coder_task("parked", lane="decomp", state="parked")
+    d = data(coders=CODERS[:1], tasks=[running, parked], jobs=[{"id": "j1", "task": "parked", "state": "open", "created": NOW}])
+    _, a = run(d)
+    text = next(t for k, _, t in a if k == "coder_type_queue_below")
+    assert "0 opus task(s) are queued" in text
+    assert text.endswith("parked on live jobs: mml-coder2 parked")
+    d["jobs"][0]["state"] = "closed"
+    assert next(t for k, _, t in run(d)[1] if k == "coder_type_queue_below").endswith("parked on live jobs: none")
+
+
+def add_acceptance(env, at, text):
+    store = fs.FlowStore.open_existing_rw(env["orch"] / "flow.db")
+    try:
+        with store.transaction():
+            store.add_retro_row(at, "2026-12-01", "alert", None, "", "", "", text)
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("dry", [False, True])
+def test_accepted_short_repeat_stays_quiet_then_six_hour_repeat(env, capsys, dry):
+    env["state"]["data"] = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)])
+    assert fr.main(at(env, NOW)) == 1
+    add_acceptance(env, NOW + M, "coder_starved_minutes mml-coder2 ACCEPTED: backlog dry")
+    argv = ["--dry-run"] if dry else []
+    assert fr.main(at(env, NOW + 121 * M) + argv) == 0
+    assert fr.main(at(env, NOW + 6 * H) + argv) == 0
+    assert fr.main(at(env, NOW + 6 * H + M) + argv) == 1
+    if not dry:
+        assert fr.main(at(env, NOW + 6 * H + 32 * M)) == 0  # subsequent reminders also six hours apart
+
+
+@pytest.mark.parametrize("change", ["task", "reason", "clear", "pane"])
+def test_accepted_cause_changes_report_immediately(env, change, capsys):
+    d = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)])
+    env["state"]["data"] = d
+    assert fr.main(at(env, NOW)) == 1
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED: backlog dry")
+    assert fr.main(at(env, NOW + 2 * M)) == 0
+    if change == "task":
+        d["tasks"] = [done_on("mml-coder2", NOW - 20 * M, id="new-task")]
+    elif change == "reason":
+        d["tasks"] = [coder_task("lost", lane="decomp", state="parked", started=NOW - H)]
+        d["jobs"] = [{"id": "j", "task": "lost", "state": "closed", "finished": NOW - 20 * M}]
+    elif change == "clear":
+        d["coders"] = []
+        assert fr.main(at(env, NOW + 3 * M)) == 0
+        d["coders"] = CODERS[:1]
+    else:
+        d["coders"] = [dict(CODERS[0], pane="new-pane")]
+        d["agent_states"] = {"new-pane": agent_rec(d["coders"][0])}
+    assert fr.main(at(env, NOW + 4 * M)) == 1
+    assert fr.main(at(env, NOW + 5 * M)) == 0  # changed cause notified once
+
+
+@pytest.mark.parametrize("text,match", [("coder2 starved ACCEPTED", True),
+    ("coder_starved_minutes mml-coder2 ACCEPTED", True), ("coder20 starved ACCEPTED", False),
+    ("coder2 starved NOT accepted", False), ("coder2 starved; coder3 starved ACCEPTED", False),
+    ("coder_type_queue_below coder2 ACCEPTED", False), ("coder2 starved handled", False)])
+def test_acceptance_matching_is_scoped_and_requires_accepted(text, match):
+    assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder2") == match
+
+
+@pytest.mark.parametrize("text,match", [
+    ("20:2x coder3 starved ACCEPTED: ... resume on a free Sol coder ...", False),
+    ("01:4x pane_idle mml-coder (wincfg1) + ... coder2 starved (Opus) = accepted: ...", False),
+    ("the Sol coder is starved ACCEPTED (coder3)", False),
+    ("Opus coder starved, backlog dry ACCEPTED", False),
+    ("mml-coder starved ACCEPTED", True),
+    ("coder1 starved ACCEPTED", True),
+    ("coder starved ACCEPTED", False),
+    ("mml-coder waiting, coder3 starved ACCEPTED", False),
+    ("mml-coder starved ACCEPTED, coder3 waiting", True),
+    ("mml-coder waiting. coder3 starved ACCEPTED", False),
+    ("mml-coder starved. coder3 ACCEPTED", False),
+    ("mml-coder starved + coder3 ACCEPTED", False),
+    ("x-mml-coder starved ACCEPTED", False),
+    ("mml-coder-extra starved ACCEPTED", False),
+])
+def test_first_coder_acceptance_does_not_borrow_other_panes(text, match):
+    assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder") == match
+
+
+@pytest.mark.parametrize("text,model,match", [
+    ("20:2x coder3 starved ACCEPTED: ... resume on a free Sol coder ...", "sol", False),
+    ("01:4x pane_idle mml-coder (wincfg1) + ... coder2 starved (Opus) = accepted: ...", "opus", False),
+    ("Opus coder starved, backlog dry ACCEPTED", "opus", True),
+])
+def test_first_coder_acceptance_with_coder_record(text, model, match):
+    coder = {"pane": "mml-coder", "model": model}
+    assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder", coder) == match
+
+
+@pytest.mark.parametrize("text,subject,match", [
+    ("mml-coder starved, coder3 ACCEPTED", "mml-coder", False),
+    ("mml-coder starved, coder3 ACCEPTED", "mml-coder3", False),
+    ("mml-coder starved, coder3 starved ACCEPTED", "mml-coder", False),
+    ("mml-coder starved, coder3 starved ACCEPTED", "mml-coder3", True),
+    ("coder3 starved, mml-coder ACCEPTED", "mml-coder3", False),
+    ("coder3 starved, mml-coder ACCEPTED", "mml-coder", False),
+    ("coder3 starved, mml-coder starved ACCEPTED", "mml-coder3", False),
+    ("coder3 starved, mml-coder starved ACCEPTED", "mml-coder", True),
+    ("mml-coder starved ACCEPTED, coder3 starved", "mml-coder", True),
+    ("mml-coder starved ACCEPTED, coder3 starved", "mml-coder3", False),
+    ("MML-CODER coder_starved_minutes, CODER3 ACCEPTED", "mml-coder", False),
+    ("mml-coder starved, coder3 waits, coder1 starved ACCEPTED", "mml-coder", True),
+])
+def test_comma_acceptance_stops_at_other_pane(text, subject, match):
+    coder = {"pane": subject, "model": "sol"}
+    assert fr.disposition_accepts(text, "coder_starved_minutes", subject, coder) == match
+
+
+@pytest.mark.parametrize("text,match", [
+    ("coder2 waits, coder3 starved ACCEPTED", False),
+    ("coder2 starved ACCEPTED, coder3 waits", True),
+    ("coder2 coder_starved_minutes ACCEPTED, coder3 waits", True),
+    ("coder2 waits + coder3 starved ACCEPTED", False),
+    ("coder2 waits. coder3 starved ACCEPTED", False),
+])
+def test_multi_pane_acceptance_requires_direct_alert(text, match):
+    assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder2", CODERS[0]) == match
+
+
+@pytest.mark.parametrize("legacy_fields", [(), ("reason",)])
+def test_accepted_legacy_starvation_figures_keep_model_and_since(env, legacy_fields):
+    env["state"]["data"] = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)])
+    assert fr.main(at(env, NOW)) == 1
+    # Model a stored run from before task/reason were recorded, without changing live inputs.
+    with sqlite3.connect(env["orch"] / "flow.db") as con:
+        row = con.execute("SELECT id, figures FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+        figures = json.loads(row[1])
+        for coder in figures["starved_coders"]:
+            coder.pop("task", None)
+            coder.pop("reason", None)
+            for field in legacy_fields:
+                coder[field] = None
+        con.execute("UPDATE runs SET figures=? WHERE id=?", (json.dumps(figures), row[0]))
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED")
+    # Later events also compare against the legacy anchor, rather than invalidating it.
+    assert fr.main(at(env, NOW + 121 * M)) == 0
+    env["state"]["data"]["tasks"] = [done_on("mml-coder2", NOW + 100 * M)]
+    assert fr.main(at(env, NOW + 122 * M)) == 1
+
+
+@pytest.mark.parametrize("value", ["null", "-1", ".nan", "soon", "true"])
+def test_invalid_accepted_interval(tmp_path, value):
+    cfg = tmp_path / "cfg.yaml"
+    cfg.write_text("accepted_realert_hours: " + value)
+    with pytest.raises(fr.CollectError, match="accepted_realert_hours"):
+        fr.load_config(cfg)
+
+
+def test_configurable_accepted_repeat_and_nonaccepted_control():
+    a = [("coder_type_queue_below", "opus", "queue below")]
+    key = a[0][:2]
+    assert not fr.new_alerts(a, {key: NOW}, NOW + 2 * H, 6, accepted={key: (NOW, True)}, accepted_hours=3)[0]
+    assert fr.new_alerts(a, {key: NOW}, NOW + 3 * H, 6, accepted={key: (NOW, True)}, accepted_hours=3)[0] == a
+    assert fr.new_alerts(a, {key: NOW}, NOW + 31 * M, 6)[0] == a
+
+
+def test_accepted_generic_reason_and_threshold_return(env):
+    env["state"]["data"] = behind()
+    assert fr.main(at(env, NOW)) == 1
+    add_acceptance(env, NOW + M, "origin_behind_hours master ACCEPTED: waiting to publish")
+    assert fr.main(at(env, NOW + 2 * M)) == 0
+    env["state"]["data"]["ahead"] = 0  # threshold crossed the other way
+    assert fr.main(at(env, NOW + 3 * M)) == 0
+    env["state"]["data"]["ahead"] = 2
+    assert fr.main(at(env, NOW + 4 * M)) == 1
+
+
+def test_accepted_task_identity_changes_even_with_same_finish_time(env):
+    d = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H, id="old")])
+    env["state"]["data"] = d
+    assert fr.main(at(env, NOW)) == 1
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED")
+    d["tasks"][0]["id"] = "new"
+    assert fr.main(at(env, NOW + 2 * M)) == 1
+
+
+def test_replay_counts_only_proven_parked_job_and_accepted_emissions(env, tmp_path):
+    from alertquiet_replay import replay
+    d = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)])
+    env["state"]["data"] = d
+    assert fr.main(at(env, NOW)) == 1
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED")
+    # The old stream actually emitted this repeat. Create it without the new acceptance planner.
+    f, alerts = fr.compute(d, NOW + 31 * M, TH)
+    store = fs.FlowStore.open_existing_rw(env["orch"] / "flow.db")
+    with store.transaction():
+        store.stage_run(NOW + 31 * M, 24, json.dumps(f), {}, alerts,
+                        lambda active: fr.new_alerts(alerts, active, NOW + 31 * M, 6), 30)
+    store.close()
+    sb = tmp_path / "servbot.db"
+    with sqlite3.connect(sb) as con:
+        con.execute("CREATE TABLE jobs (id TEXT, task TEXT, created REAL, finished REAL)")
+        con.execute("INSERT INTO jobs VALUES ('j1','parked',?,?)", (NOW - M, NOW + 10 * M))
+    events = tmp_path / "events.log"
+    events.write_text(f"{datetime_iso(NOW - 2 * M)} task-start queue=mml id=parked pane=mml-coder2 lane=decomp\n"
+                      f"{datetime_iso(NOW - M)} task-park queue=mml id=parked jobs=j1 lane=decomp\n"
+                      f"{datetime_iso(NOW + 10 * M)} task-ready queue=mml id=parked job=j1\n")
+    day = time.strftime("%Y-%m-%d", time.localtime(NOW))
+    counts, parked, accepted = replay(env["orch"] / "flow.db", sb, events, day)
+    assert counts["coder_starved_minutes"] == 2
+    assert parked["coder_starved_minutes"] == 1
+    assert accepted["coder_starved_minutes"] == 1
+
+
+@pytest.mark.parametrize("text,match", [("Opus dry ACCEPTED", True), ("astra dry ACCEPTED", False),
+                                       ("coder3 Opus starved ACCEPTED", False), ("Opus NOT accepted", False)])
+def test_accepted_starvation_uses_existing_model_matching(text, match):
+    assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder2", CODERS[0]) == match

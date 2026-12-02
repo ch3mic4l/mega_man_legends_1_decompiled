@@ -1036,3 +1036,15 @@ def test_camera_probe_marks_only_destinations_as_stored_lvalues():
     args = formlint.lvalue_arguments(src)
     assert [(src.lit[a:b], stored) for a, b, stored in args] == [
         ("r->f64", True), ("r->f66", True), ("r->v", True)]
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+def test_an_entry_alias_line_after_the_function_changes_no_variant():
+    """The host's variants are the same with and without the alias line after it; the line itself is never edited."""
+    body = "    s16 h;\n    h = a;"
+    plain = src_of(body)
+    with_alias = formlint.Source(plain.text + "\nPS1_ENTRY_ALIAS(f_tail, f, 8, 12, STOP);\n", "f")
+    v = formlint.narrow_locals(with_alias, True)
+    assert descs(v) == descs(formlint.narrow_locals(plain, True)) == ["local `h`: s16 -> s32"]
+    assert formlint.apply_edits(with_alias.text, v[0].edits).endswith("PS1_ENTRY_ALIAS(f_tail, f, 8, 12, STOP);\n")

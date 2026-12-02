@@ -25,12 +25,8 @@ s32 Stg_interactive_object_facing_test(StgRec *);
  * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (func_80063BC8, Moji_start_row_message, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
- * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
 void Stg_interactive_object_state(StgRec *rec) {
     PL_WORK *pl;
-    u8 next;
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
 
     pl = (PL_WORK *)D_800B51B0;
@@ -65,10 +61,9 @@ void Stg_interactive_object_state(StgRec *rec) {
             pl->f448 = 0x30;
             PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
-            next = rec->f08 + 1;
-            rec->f00 = rec->f00 | 1;
-            rec->f06 = rec->f06 | 1;
-            rec->f08 = next;
+            rec->f00 |= 1;
+            rec->f06 |= 1;
+            rec->f08++; /* `++`: as `rec->f08 = rec->f08 + 1`, 11 differing lines (the loads of f00 and f06 come after the stores) */
         }
         break;
     case 4:
@@ -92,14 +87,14 @@ void Stg_interactive_object_state(StgRec *rec) {
             } else if (v == 1) {
                 func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
             } else if (v & 0x80) {
-                s32 n = ((u32)(v & 0x7F) << 8) | rec->f0E;
+                s32 amount = (((u32)(v & 0x7F) << 8) | rec->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
-                Moji_start_row_message(2, 1, n, 0);
+                Moji_start_row_message(2, 1, amount / 10, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 Moji_start_row_message(2, 2, 0, 0);
             } else {
-                s32 c = (s8)rec->f0C;
+                s32 c = rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
@@ -146,9 +141,6 @@ void Stg_interactive_object_state(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", Stg_interactive_object_state);
-#endif
 
 /* PS1-layout: the sub-record at +0x308 supplies the halfword at +0x16 and the word at +0x4 to a call and takes a zero word at
  * +0x18; the handler St1d_interactive_object_handlers[byte +0x8] runs on the record, and the halfword at +0x308 is set or cleared by bit 0.

@@ -465,3 +465,40 @@ def test_alias_originals_give_an_overlay_alias_its_targets_original_address(tmp_
     assert got == {"Scene_work": 0x800C4C48, "Named_alias": 0x800B51B0}   # the auto name spells its address; Missing has none
     assert diff.alias_originals(tmp_path, "main", {}) == {"Scene_work": 0x800C4C48} and diff.alias_originals(tmp_path, "logo", {}) == {}
     assert diff.alias_originals(tmp_path / "nowhere", "st17", {}) == {}
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+def test_alias_extents_form_i_grows_the_host_to_the_end_of_its_alias():
+    """The split has the host at 208 B and its tail as a 60 B symbol; the C host is 268 B with the tail as an alias at +208."""
+    built = {"host": (0x100, 268), "tail": (0x100 + 208, 60), "other": (0x300, 8)}
+    expected = {"host": (0x40, 208), "tail": (0x40 + 208, 60), "other": (0x240, 8)}
+    assert diff.alias_extents(built, expected) == {"host": (0x40, 268), "tail": (0x40 + 208, 60), "other": (0x240, 8)}
+    # no alias in the built object (the host still stops at the split's end): the split's extents
+    assert diff.alias_extents({"host": (0x100, 208), "tail": (0x100 + 208, 60), "other": (0x300, 8)}, expected) == expected
+
+
+def test_alias_extents_form_ii_gives_the_owner_its_nop_prefix_and_the_target_the_rest():
+    """The split has idle at 28 B and the entry at +28 (192 B); the C has idle at 32 B (with the nop), the body at +32 (188 B)."""
+    built = {"idle": (0x0, 32), "body": (0x20, 188), "face": (0x1C, 192)}
+    expected = {"idle": (0x0, 28), "face": (0x1C, 192)}
+    assert diff.alias_extents(built, expected) == {"idle": (0x0, 32), "body": (0x20, 188), "face": (0x1C, 192)}
+
+
+def test_alias_extents_ignores_names_the_expected_object_lacks():
+    assert diff.alias_extents({"host": (0, 268), "tail": (208, 60)}, {"other": (0, 8)}) == {"other": (0, 8)}
+
+
+def test_a_host_with_its_alias_is_compared_over_both_extents(tmp_path):
+    """End to end on scratch objects: the expected object has the host cut in two symbols, the built one a host over both with the
+    tail as an alias symbol inside it. The host is a MATCH (no size line), and so is the alias."""
+    body = "addiu $2,$2,1\njr $31\nnop\n"
+    tail = "addiu $3,$3,1\njr $31\nnop\n"
+    expected, built = tmp_path / "expected.o", tmp_path / "built.o"
+    assemble(expected, func("host", body) + func("tail", tail))
+    assemble(built, f".globl host\n.type host,@function\nhost:\n{body}{tail}.size host,.-host\n"
+                    ".globl tail\n.type tail,@function\n.set tail, host + 12\n.size tail, 12\n")
+    assert diff.function_table(built) == {"host": (0, 24), "tail": (12, 12)}
+    for name in ("host", "tail"):
+        score, n, listing, size = diff.diff_function(ROOT, name, built, expected)
+        assert (score, n, size) == (0, 0, None), listing
