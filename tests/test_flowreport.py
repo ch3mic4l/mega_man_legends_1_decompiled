@@ -2963,6 +2963,25 @@ def test_multi_pane_acceptance_requires_direct_alert(text, match):
     assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder2", CODERS[0]) == match
 
 
+@pytest.mark.parametrize("text,subject,match", [
+    # flowcarry1 review #1: a leading ACCEPTED label, and a pane named only in an aside, accept the subject they name directly
+    ("ACCEPTED: coder3 starved, coder2 waits", "mml-coder3", True),
+    ("ACCEPTED: coder3 starved, coder2 waits", "mml-coder2", False),
+    ("ACCEPTED coder3 coder_starved_minutes, coder2 waits", "mml-coder3", True),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED", "mml-coder3", True),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED", "mml-coder2", False),
+    # the order rule still holds: a mid-clause ACCEPTED belongs to the pane before it, and an open aside is no aside
+    ("mml-coder starved ACCEPTED, coder3 starved", "mml-coder3", False),
+    ("ACCEPTED: coder2 waits, coder3 starved", "mml-coder3", False),
+    ("mml-coder starved, coder3 ACCEPTED", "mml-coder", False),
+    ("coder3 starved (coder2 holds wincfg1 ACCEPTED", "mml-coder3", False),
+    ("coder3 starved (coder2 ACCEPTED)", "mml-coder2", False),
+])
+def test_multi_pane_acceptance_label_and_aside(text, subject, match):
+    coder = {"pane": subject, "model": "sol"}
+    assert fr.disposition_accepts(text, "coder_starved_minutes", subject, coder) == match
+
+
 @pytest.mark.parametrize("legacy_fields", [(), ("reason",)])
 def test_accepted_legacy_starvation_figures_keep_model_and_since(env, legacy_fields):
     env["state"]["data"] = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)])

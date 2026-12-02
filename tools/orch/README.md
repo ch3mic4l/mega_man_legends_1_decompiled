@@ -162,7 +162,9 @@ holds the unchanged cause for `accepted_realert_hours` (default 6), overriding s
 ACCEPTED` is also recognized. `NOT accepted` does not count. Starvation also retains the existing resolved-model, alias and short-name
 matching (for example `Opus dry ACCEPTED`); naming a specific `coderN` restricts acceptance to that pane. The first pane accepts
 `mml-coder` or `coder1`, never the prose word `coder`. A clause naming multiple panes must put the subject directly before
-the alert key or `starved`. The acceptance binds
+the alert key or `starved`, and `ACCEPTED` must follow it before any other pane is named (`mml-coder starved, coder3 ACCEPTED` does
+not accept `mml-coder`); a pane named only inside a closed `( )` aside does not count, and `ACCEPTED` may instead lead the clause as a
+label directly before the subject (`ACCEPTED: coder3 starved, coder2 waits` accepts only `coder3`). The acceptance binds
 to the event and report figures visible at its timestamp. Elapsed ages, usage growth in one orchestrator session and disposition
 suffixes do not change the cause. A different task/pane, a cleared and returning alert or a new reason ends acceptance; a changed
 cause reports immediately and then follows normal timing until accepted again. Legacy stored starvation figures without `task`
