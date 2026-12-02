@@ -10,13 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc" / "win"))
 import run_remote  # noqa: E402
 
-PROGRAMS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest", "pc_game"]
+PROGRAMS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest", "pc_backtracetest", "pc_game"]
 
 
 class Fake:
     """Stands in for subprocess.run: the farm build writes build/win/*.exe and prints FARM_LINE; ssh answers each test with PASS."""
 
-    def __init__(self, build, farm_line="pc-farm-build: PASS (win-check: 0123456789ab: job j1 on node, -c 16, 6 programs)", farm_rc=0):
+    def __init__(self, build, farm_line="pc-farm-build: PASS (win-check: 0123456789ab: job j1 on node, -c 16, 7 programs)", farm_rc=0):
         self.build, self.farm_line, self.farm_rc, self.calls = build, farm_line, farm_rc, []
 
     def __call__(self, argv, **kw):

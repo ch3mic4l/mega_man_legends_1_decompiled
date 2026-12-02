@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[3]
 LOCAL_CONFIG = ROOT / "config" / "local" / "win.local.yaml"
 BUILD = ROOT / "build" / "win"
 DISC = ROOT / "disks" / "us" / "MEGAMAN_LEGENDS.chd"
-TESTS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest"]
+TESTS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest", "pc_backtracetest"]
 DEFAULT_DIR = "C:\\MML1\\mml"
 DEFAULT_FRAMES = 3000
 FARM_BUILD = ROOT / "tools" / "pc" / "pc_farm_build.py"
@@ -123,6 +123,10 @@ def run_tests(dest, wdir):
         rc, lines = ssh(dest, command)
         result = [ln for ln in lines if RESULT.match(ln)]
         print(f"$ ssh {dest} \"{command}\"  (exit {rc})")
+        if name == "pc_backtracetest":
+            for ln in lines:
+                if ln.lstrip().startswith("from:"):
+                    print(ln)
         for ln in result or lines[-3:]:
             print(f"  {ln}")
         if rc != 0 or not result or "PASS" not in result[0]:
@@ -171,7 +175,7 @@ def main(argv=None):
     build.add_argument("--no-build", action="store_true", help="copy build/win as it is")
     build.add_argument("--farm", action="store_true", help="build the programs on the farm (pc_farm_build.py --win-check) and fetch them, "
                        "instead of the local ninja build")
-    ap.add_argument("--tests", action="store_true", help="run the five test programs (the default)")
+    ap.add_argument("--tests", action="store_true", help="run the native test programs (the default)")
     ap.add_argument("--game", action="store_true", help="run pc_game.exe headless and compare its ramhash log with Linux's")
     ap.add_argument("--frames", type=int, default=DEFAULT_FRAMES, help=f"pc_game frames (default {DEFAULT_FRAMES})")
     ap.add_argument("--dir", help=f"the working folder on the PC (default {DEFAULT_DIR}, or dir: in the local config)")

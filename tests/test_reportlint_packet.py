@@ -38,6 +38,7 @@ def test_review_packet_pins_lint_to_the_ancestor(tree, packet):
     report.write_text(report.read_text().replace("Tested:", f"Review range `{base}..{rev}`\nTested:"))
     git(tree, "commit", "--allow-empty", "-qm", "lane advanced")
     assert_result(lint(report, "--brief", brief), 1, "[T1]")
+    assert_result(lint(report, "--brief", brief, "--rev", "HEAD"), 1, "[T1]")
     assert_result(lint("--review-packet", brief, report, "--review-rev", rev), 0, "0 findings")
     assert_result(lint("--review-packet", brief, report, "--review-rev", "HEAD"), 1, "[Q4]")
 
@@ -159,6 +160,7 @@ def test_review_packet_resolves_hard_log_at_tested_revision(tree, measured_packe
     git(tree, "commit", "-qam", "remove the evidence from live tree")
     assert_result(lint("--review-packet", brief, report), 0, "0 findings")
     assert_result(lint(report, "--brief", brief), 1, "cite a measured form")
+    assert_result(lint(report, "--brief", brief, "--rev", "HEAD"), 1, "cite a measured form")
 
 
 @pytest.mark.parametrize("old,new,rule", [
@@ -298,7 +300,7 @@ def test_new_revisions_require_the_retry_evidence_directive(tree, packet):
     (tools / "retrypool.py").write_text('EVIDENCE_REQUIRED = "Retry evidence: required"\n')
     git(tree, "add", "tools/retrypool.py")
     git(tree, "commit", "-qm", "introduce retry evidence")
-    assert_result(lint(report, "--brief", brief), 1, "this revision requires")
+    assert_result(lint(report, "--brief", brief, "--rev", "HEAD"), 1, "this revision requires")
     assert_result(lint("--review-packet", brief, report), 1, "missing Retry dispositions table")
 
 
@@ -328,3 +330,35 @@ def test_mkreview_stops_before_running_generator_on_bad_packet(tree, packet):
     bad = invoke()
     assert (bad.returncode, bad.stdout) == (1, "")
     assert "[Q2]" in bad.stderr
+
+
+def test_explicit_rev_pins_t1_t2_u1_f1_on_moving_lane(tree):
+    from test_reportlint import rec, farm_line
+    base = git(tree, "rev-parse", "HEAD^")
+    submitted = git(tree, "rev-parse", "HEAD")
+    report = tree / ".team/m7-x-r1-report.md"
+    brief = tree / "brief.md"
+    brief.write_text("Checks: `make check`, `make pc-test-farm`.\n")
+    rec(tree, "m7-x-r1-check.txt", "make check", "make check: all 251 files byte-identical", rev=submitted)
+    rec(tree, "m7-x-r1-farm.txt", "farm", farm_line(submitted), rev=submitted)
+    report.write_text(f"# m7-x r1\nReview range: `{base}..{submitted}`\n"
+                      "- make check: PASS\n- make pc-test-farm: see Tested\n"
+                      f"Tested: {submitted} ({farm_line(submitted)})\nSTATUS: DONE\n")
+    assert_result(lint(report, "--brief", brief), 0, "0 findings")
+    (tree / "a.txt").write_text("later task\n")
+    git(tree, "commit", "-qam", "lane advanced")
+    assert_result(lint(report, "--brief", brief), 1, "[T1]")
+    for args in ((), ("--rev", "HEAD")):
+        result = lint(report, "--brief", brief, *args)
+        for rule in ("T1", "T2", "U1", "F1"):
+            assert f"[{rule}]" in result[1], result
+    assert_result(lint(report, "--brief", brief, "--rev", submitted[:12]), 0, "0 findings")
+    assert_result(lint(report, "--brief", brief, "--pre-review", "--rev", submitted), 0, "0 not accounted")
+
+
+def test_explicit_rev_rejects_invalid_commit_and_incompatible_modes(tree, packet):
+    brief, report, _ = packet
+    assert_result(lint(report, "--rev", "missing-revision"), 2, "does not name a commit")
+    assert_result(lint(report, "--rev", "HEAD:a.txt"), 2, "does not name a commit")
+    assert_result(lint("--brief", brief, "--rev", "HEAD"), 2, "use REPORT")
+    assert_result(lint("--review-packet", brief, report, "--rev", "HEAD"), 2, "use REPORT")

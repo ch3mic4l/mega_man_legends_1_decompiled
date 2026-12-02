@@ -19,7 +19,8 @@
 #include "ovl/titlectl.h"
 
 extern u8 D_800C4C48[]; /* the record Scene_start_transition sets up, 0x60+ bytes (PS1-layout); declared the same in game_80017618.c */
-extern u8 Scene_mode, D_800C4C51, D_800C4C52, D_800C4C53;
+extern u8 Scene_mode[];
+extern u8 D_800C4C51, D_800C4C52, D_800C4C53;
 extern s32 D_800C4C54, D_800C4C58, Scene_script_total_frames, Scene_script_first_selector_frames, Scene_script_second_selector_frames, Scene_script_record_address;
 
 /* Starts the requested transition while Player_work.life is nonnegative.
@@ -37,7 +38,7 @@ void Scene_start_transition(s32 mode) {
         *transition = 1;
         D_800C4C51 = 0;
         D_800C4C50 = 0;
-        Scene_mode = mode;
+        Scene_mode[0] = mode;
         D_800C4C58 = 0;
         D_800C4C54 = 0;
         Scene_script_second_selector_frames = 0;
@@ -61,7 +62,7 @@ extern u16 D_800C0C2A;
 /* Checks for a scene skip on pad press mask 0x08.
  * The press is accepted if the override byte is set or the current scene's event flag is set. */
 s32 Scene_check_skip_request(void) {
-    if (D_800C1B6A != 0 || Sce_flag_test(Scene_mode + 0x380) != 0) {
+    if (D_800C1B6A != 0 || Sce_flag_test(Scene_mode[0] + 0x380) != 0) {
         if (D_800C0C2A & 8) {
             return 1;
         }

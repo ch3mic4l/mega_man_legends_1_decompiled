@@ -107,7 +107,7 @@ parses it as an attribute and stops (`Missing attribute value in 'word:'`).
 Declarations of the split overlays `st0c` and `st1b` live once per overlay in `include/ovl/st0c_decls.h` and `include/ovl/st1b_decls.h`
 (m7-headers16: the types and asserts, then the externs sorted by name, then the function prototypes sorted by name; every split `text_*.c`
 includes it after its own includes; a new extern or prototype of these overlays goes there, in its sorted place, not into a `.c` file).
-Scalar externs whose address is used are declared as arrays (`extern u8 D_8010C608[];`), so an `&` of them stays a plain pointer; a
+Scalar externs whose address is used are declared as arrays (`extern u8 Flutter_pool_20_handler_rows[];`), so an `&` of them stays a plain pointer; a
 byte view of a record that does not follow the record's type carries `/* PS1-layout */` (C7).
 The same holds for `st0e`, `st1a`, `st06` and `st1d` (m7-headers17): `include/ovl/st0e_decls.h`, `st1a_decls.h`, `st06_decls.h` and
 `st1d_decls.h`, one per overlay, written by hoisting every file-scope type, extern and prototype out of the overlay's `src/ovl/<ov>/*.c`

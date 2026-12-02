@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #ifdef _WIN32
-#include <windows.h>
+#include "../win/stack_map_win.h"
 #else
 #include <sys/mman.h>
 #include <ucontext.h>
@@ -249,27 +249,16 @@ static void pc_be_swap(PcCoro *from, PcCoro *to) {
 }
 
 static size_t pc_be_page(void) {
-    SYSTEM_INFO si;
-
-    GetSystemInfo(&si);
-    return si.dwPageSize;
+    return pc_win_stack_page();
 }
 
-/* `size` bytes committed read-write, the first page made inaccessible (the guard); NULL on failure */
 static u8 *pc_be_map(size_t size, size_t page) {
-    DWORD old;
-    u8 *map = VirtualAlloc(NULL, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-
-    if (map != NULL && !VirtualProtect(map, page, PAGE_NOACCESS, &old)) {
-        VirtualFree(map, 0, MEM_RELEASE);
-        ps1_fatal("pc_coro_new: cannot protect the guard page");
-    }
-    return map;
+    return pc_win_stack_map(size, page);
 }
 
 static void pc_be_unmap(u8 *map, size_t size) {
     (void)size;
-    VirtualFree(map, 0, MEM_RELEASE);
+    pc_win_stack_unmap(map);
 }
 #else
 /* ---- ucontext backend ---- */

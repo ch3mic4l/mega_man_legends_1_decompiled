@@ -12,7 +12,7 @@ tools/pc/configure_pc.py's Linux build, with these differences:
   * `-D__USE_MINGW_ANSI_STDIO=1` (C99 printf: %zu, %lld) and `-Wno-format` (gcc checks `format(printf)` against the MS printf on this
     target; the Linux build keeps the format checks);
   * the runtime, the tests and the game program get `-include src/pc/win/posix_compat.h -Isrc/pc/win/include` (the POSIX stand-ins), and
-    src/pc/win/*.c joins the runtime archive in place of the sources WIN_REPLACED lists (the card host and the Jev link: not ported yet);
+    src/pc/win/*.c joins the runtime archive in place of the sources WIN_REPLACED lists (the Windows card host (ported, m7-wincard1) and the Jev link (not ported yet));
   * every program links `-static` (no MinGW DLLs to ship), `binmode.o` (stdio streams in binary mode; open() is made binary by
     posix_compat.h's O_NOFOLLOW/O_CLOEXEC, which every runtime open names) and `-mconsole`;
   * the generators run on the Windows build's own COFF objects (standalone: no Linux PC build needed; m7-wincfg1): `syms.ld` by
@@ -68,7 +68,7 @@ def win_sources(root):
     src = dict(zip(names, cp.pc_sources(root)))
     win = sorted(p.relative_to(root).as_posix() for p in (root / WIN_DIR).glob("*.c"))
     replacing = set(WIN_REPLACED.values())
-    src["runtime"] = [r for r in src["runtime"] if r not in WIN_REPLACED] + [w for w in win if w not in replacing] + \
+    src["runtime"] = [r for r in src["runtime"] if r not in WIN_REPLACED] + [w for w in win if w not in replacing and not w.endswith("_test_win.c")] + \
         [w for r, w in WIN_REPLACED.items() if r in src["runtime"]]
     src["pcgame"] = [r if r not in WIN_REPLACED else WIN_REPLACED[r] for r in src["pcgame"]]
     return src
@@ -102,7 +102,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     binmode = f"$$({tc}gcc -print-file-name=binmode.o)"
     base = f"{tc}gcc {' '.join(LINK_FLAGS)} {binmode}"
     n.rule("link", command=f"{base} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr $syms "
-                           f"-T {cp.ARENA_LD} $sdl -lm -mconsole", description="LINK $out")
+                           f"-T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole", description="LINK $out")
     # the generators on this build's COFF objects (m7-wincfg1): MinGW's nm/objdump, MinGW's C library, the Psy-Q renames undone
     ovl_dir = (Path(elf).parent / "ovl").as_posix()
     n.rule("gensyms", command=f"{cp.PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {cp.LINK_ALIASES} --nm {tc}nm --out $out "
@@ -124,7 +124,11 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
                 for rel in sources]
 
     main_game, overlay_game = cp.split_overlays(src["game"])
-    game_objs = objects(main_game, lambda rel: cp.game_cflags(flags_of(rel), pc_flags))
+    # The pre-spike save-layout offset assertion casts a constant offset to long
+    # (LLP64 Windows). Keep the assertion and its warning; only this file's
+    # pointer-cast warning is nonfatal. The warning currently comes only from that offset assertion.
+    win_card_assert = {"src/main/game_80064060.c": ["-Wno-error=pointer-to-int-cast"]}
+    game_objs = objects(main_game, lambda rel: cp.game_cflags(flags_of(rel), pc_flags) + win_card_assert.get(rel, []))
     ovl_objs = []
     _, *ovl_elfs = cp.data_elfs(root, elf, src["game"])
     for oid, ovl_elf in zip(sorted(overlay_game), ovl_elfs):
@@ -168,8 +172,21 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     program(cp.THREADTEST_NAME, tht_objs, [libpcrt, libgame, libpcstubs])     # PE --gc-sections keeps more of game.o: its asm callees' stubs
     for key, name in WIN_RT_TESTS:
         program(name, objects(src[key], lambda rel: rt_flags), [libpcrt], with_syms=False)
+    # Native card-host tests replace the POSIX fork/signal harness only. The
+    # image, BIOS model and replay tests are exactly the Linux sources.
+    card_sources = [r for r in src["cardtest"] if not r.endswith("/host_test.c")]
+    card_sources.append("src/pc/win/card_host_test_win.c")
+    card_objs = objects(card_sources, lambda rel: rt_flags + [root_define] +
+                       (["-Dmain=pc_cardtest_main"] if rel.endswith("/cardtest.c") else []))
+    program(cp.CARDTEST_NAME, card_objs, [libpcrt], with_syms=False)
     pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1])
     program(cp.PCGAME_NAME, pcg_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs], with_sdl=True)
+    # Synthetic backtrace probe has no game, SDL, arena or disc dependency.
+    n.rule("link_backtrace", command=f"{base} -Wl,--gc-sections -o $out $in -ldbghelp -mconsole",
+           description="LINK $out")
+    bt_sources = ["src/pc/win/backtrace_test_win.c"]
+    bt_objs = objects(bt_sources, lambda rel: rt_flags) + [f"{b}/obj/src/pc/win/backtrace_win.o"]
+    progs.append(edge(f"{b}/pc_backtracetest.exe", "link_backtrace", bt_objs))
     n.build("all", "phony", progs)
     n.default("all")
     return progs

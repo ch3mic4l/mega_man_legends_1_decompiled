@@ -579,6 +579,7 @@ def git_commit():
 
 
 def main(argv=None):
+    ff.farm_gate.require()
     a = parse(argv)
     sig_ = ff.Signals()
     if a.gc is not None:

@@ -67,6 +67,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 
+import farm_gate  # noqa: E402
+
 FIELDS = ["row", "unit", "func", "seed", "objunit", "state", "pid", "job", "jobs", "start", "end", "score", "result", "attempts", "note", "work", "key"]
 POOL_RE = re.compile(r"^\s*-?\s*([A-Za-z0-9_]+):([A-Za-z_][A-Za-z0-9_]*)\s*$")
 JOB_SUBMIT_RE = re.compile(r"permute_farm: job (\S+) submitted")
@@ -843,6 +845,7 @@ def main(argv=None, root=ROOT, resolver=None):
     a = parse(argv)
     if a.status:
         return status(a.ledger)
+    farm_gate.require()
     if resolver:
         a.resolver = resolver
     Path(a.work).mkdir(parents=True, exist_ok=True)
