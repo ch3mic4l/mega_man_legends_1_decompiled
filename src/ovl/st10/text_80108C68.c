@@ -37,12 +37,12 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8010F048[];
-extern u8 D_8010F1D4[];
-extern u8 D_8010F1F0[];
-extern u8 D_8010F2AC[];
-extern u8 D_8010F2EC[];
-extern u8 D_8010F2F0[];
+extern u8 St10_pool_20_handler_rows[];
+extern u8 St10_pool_40_handler_rows[];
+extern u8 St10_pool_60_handlers[];
+extern u8 St10_effect_kind_handlers[];
+extern u8 St10_pool_C0_handlers[];
+extern u8 St10_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void St10_idle_yass_area_entry(TitleCtl *h);
 void St10_spawn_list_005C_once(TitleCtl *h);
@@ -83,10 +83,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St10_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_80114510[][16];
-extern u8 D_801144D0[];
+extern u8 St10_near_mode1_delays[][16];
+extern u8 St10_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80114530[];
+extern u8 St10_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -102,8 +102,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St10_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8011456C[][16];
-extern u8 D_8011455C[];
+extern u8 St10_near_mode2_delays[][16];
+extern u8 St10_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -681,10 +681,10 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80114768[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 extern u8 D_80114764[];
-extern u32 D_8011487C[];
+extern u32 St10_homing_shot_launch_cues[];
 /* Init: initializes the record's motion from its descriptor row (D_80114748) and the transformed direction
  * of its +0x8C matrix, registers it in the stage bank (func_8002F9C4), seeds its trail, and runs
- * Stg_homing_shot_add_near_entry and the row's handler (D_8011487C).
+ * Stg_homing_shot_add_near_entry and the row's handler (St10_homing_shot_launch_cues).
  * The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) D_8011489C. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -743,7 +743,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
     obj->f0B = D_80114768[obj->f03 * 0x2C];
     Stg_homing_shot_add_near_entry(obj);
-    PS1_FN(StgFn, D_8011487C[D_80114764[obj->f03 * 0x2C]])(obj);
+    PS1_FN(StgFn, St10_homing_shot_launch_cues[D_80114764[obj->f03 * 0x2C]])(obj);
 }
 
 void func_800318D8(u8 *arg0);

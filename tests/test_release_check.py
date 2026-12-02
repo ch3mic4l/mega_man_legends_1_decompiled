@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -25,6 +26,12 @@ def test_release_check_requires_launcher_smoke_and_notice():
     positions = [recipe.index(step) for step in expected]
     assert positions == sorted(positions)
 
+
+
+@pytest.fixture(autouse=True)
+def no_mjs_keep(monkeypatch, tmp_path_factory):
+    # m7-relproc1 F8: a test run inside an MJS job never copies its fake results into that job's folder
+    monkeypatch.setenv('MML_MJS_JOBS', str(tmp_path_factory.mktemp('no-mjs-share') / 'absent'))
 
 
 def entry():
@@ -632,6 +639,61 @@ def fake_program(root, lines, code=0):
 
 
 GOOD = 'pc_game: press 1 pass:2 START down at pass=2\nS pass=20 stage=0 hp=80\npc_game: frames 20 reached'
+
+
+def test_results_are_kept_in_the_mjs_job_folder(isolated, tmp_path_factory, capsys, monkeypatch):
+    # m7-relproc1 F8: MJS keeps <share>/jobs/<id>/ after the job, not its scratch: the run's results.json is copied there
+    root, _, e = isolated
+    monkeypatch.setenv('MML_RELEASE_REVISION', 'a' * 40)
+    share = tmp_path_factory.mktemp('share')
+    (share / '261202-000000-abcdef').mkdir()
+    monkeypatch.setenv('MML_MJS_JOBS', str(share))
+    path = manifest(root)
+    charged_overlay(root, [])
+    doc, _ = rc.load(path, root, charged=True)
+    monkeypatch.delenv('MJS_JOB_ID', raising=False)
+    assert rc.run_local(doc, args(fake_program(root, GOOD))) == 0
+    assert 'release-check: kept' not in capsys.readouterr().out and not list(share.rglob('results.json'))
+    monkeypatch.setenv('MJS_JOB_ID', '261202-000000-abcdef')
+    assert rc.run_local(doc, args(fake_program(root, GOOD))) == 0
+    out = capsys.readouterr().out
+    evidence = root / re.search(r'release-check: evidence (\S+)', out).group(1)
+    kept = Path(re.search(r'release-check: kept (\S+)', out).group(1))
+    assert kept == share / '261202-000000-abcdef/release-check' / evidence.parent.name / 'results.json'
+    assert kept.read_bytes() == evidence.read_bytes() and json.loads(kept.read_text())['results'][0]['pass']
+
+
+def test_data_root_follows_the_program(isolated, tmp_path_factory):
+    # m7-relproc1 F2: the developer pc_game confines to the checkout's build/, a release build to its own folder's build/
+    root = isolated[0]
+    other = tmp_path_factory.mktemp('checkout')
+    assert rc.data_root(root / 'build/pc/pc_game') == root
+    assert rc.data_root(root / 'build/pc/release/pc_game') == root / 'build/pc/release'
+    assert rc.data_root(other / 'unpacked/pc_game') == other / 'unpacked'
+    assert rc.data_root(other / 'build/pc/pc_game') == other
+
+
+def test_release_program_outside_the_checkout_runs_in_its_own_build(isolated, tmp_path_factory, capsys, monkeypatch):
+    # m7-relproc1 F2 (rehearsal: `--jev-log: not under the repository's build/ directory`): the unpacked release pc_game's run folder
+    # and cards lie under <program dir>/build/, and results.json is collected there
+    root, _, e = isolated
+    monkeypatch.setenv('MML_RELEASE_REVISION', 'a' * 40)   # the tmp root is no git checkout
+    outside = tmp_path_factory.mktemp('unpacked')
+    program = fake_program(outside, GOOD)
+    text = program.read_text().replace('if "--jev-log" in sys.argv:\n',
+                                       'if "--jev-log" in sys.argv:\n'
+                                       ' assert Path(sys.argv[sys.argv.index("--jev-log")+1]).resolve().is_relative_to('
+                                       f'{str(outside.resolve() / "build")!r}), "not under the program\'s build/"\n')
+    program.write_text(text)
+    path = manifest(root)
+    charged_overlay(root, [])
+    doc, _ = rc.load(path, root, charged=True)
+    assert rc.run_local(doc, args(program)) == 0
+    out = capsys.readouterr().out
+    evidence = Path(re.search(r'release-check: evidence (\S+)', out).group(1))
+    assert evidence.is_file() and evidence.is_relative_to(outside / 'build/pc/release-check')
+    assert json.loads(evidence.read_text())['results'][0]['pass']
+    assert not (root / 'build/pc/release-check').exists()
 
 
 @pytest.mark.parametrize('text, code, expected', [
@@ -2894,6 +2956,32 @@ def test_charged_overlay_rejects_unknown_or_repeated_ids(tmp_path, bad):
     charged_overlay(tmp_path, bad)
     with pytest.raises(ValueError, match='release_charged.yaml'):
         rc.load(p, tmp_path, charged=True)
+
+
+def test_charged_overlay_on_a_given_config_applies_only_its_ids(tmp_path, capsys, monkeypatch):
+    # m7-relproc1 F1: a one-entry --config (docs/release-audit-1.0.md step 4) loads with the charge on: the overlay entries whose ids
+    # it has replace them, the others are skipped and named; the release manifest stays strict (the parametrized test above)
+    second = {**entry(), 'id': 'second', 'presses': ['pass:3 START']}
+    manifest(tmp_path, [entry(), second])
+    one = tmp_path / 'config/one.yaml'
+    one.write_text(yaml.safe_dump(dict(version=1, milestones=[second])))
+    charged_overlay(tmp_path, [{**entry(), 'id': 'unknown'}, {**second, 'presses': ['pass:4 START'], 'evidence': 'charged route'}])
+    with pytest.raises(ValueError, match="'unknown' is not a manifest id"):
+        rc.load(tmp_path / rc.CONFIG, tmp_path, charged=True)
+    doc, _ = rc.load(one, tmp_path, charged=True)
+    assert doc['_charged'] == ['second'] and doc['milestones'][0]['evidence'] == 'charged route'
+    charged_overlay(tmp_path, [{**entry(), 'id': 'unknown'}])
+    doc, _ = rc.load(one, tmp_path, charged=True)
+    assert doc['_charged'] == [] and doc['milestones'][0]['evidence'] == 'documented route'
+    charged_overlay(tmp_path, [second, second])   # a repeated charged id still stops, strict or not
+    with pytest.raises(ValueError, match='repeats'):
+        rc.load(one, tmp_path, charged=True)
+    # main names the applied ids (the stop after load keeps the replay out of the test)
+    charged_overlay(tmp_path, [{**second, 'evidence': 'charged route'}])
+    monkeypatch.setattr(rc, 'ROOT', tmp_path)
+    monkeypatch.setattr(rc, 'build', lambda: (_ for _ in ()).throw(ValueError('stop')))
+    assert rc.main(['--config', str(one)]) == 2
+    assert 'release-check: NOTE config/release_charged.yaml: 1 charged entry applied to this --config (second)' in capsys.readouterr().out
 
 
 def test_charged_overlay_keeps_replaced_routes_in_the_census(tmp_path):

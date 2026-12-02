@@ -255,3 +255,53 @@ def test_game_exit_three(tmp_path, monkeypatch):
     monkeypatch.setattr(win.subprocess, 'check_output',
                         lambda cmd, **kw: json.dumps(status) if cmd[1] == 'status' else 'game exit 3')
     assert rr.main(['--game', '--no-build', '--dir', DIR]) == 1
+
+
+@pytest.mark.parametrize('hashes, readme, expected', [((b'h', b'h'), True, 0), ((b'h', b'x'), True, 1), ((b'h', b'h'), False, 1)])
+def test_zip_proof(tmp_path, monkeypatch, capsys, hashes, readme, expected):
+    # m7-relproc1 F4 (docs/release-audit-1.0.md step 5b): Expand-Archive of the staged zip, the disc beside the unpacked exe, the README
+    # headless command, a 300-pass RAM hash compared with the Linux program, which writes under its own folder's build/
+    import zipfile
+    (tmp_path / 'build').mkdir()
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    top = 'mml-pc-1.0-windows-x86_64'
+    archive = tmp_path / (top + '.zip')
+    with zipfile.ZipFile(archive, 'w') as z:
+        z.writestr(top + '/pc_game.exe', b'MZ')
+    unpacked = tmp_path / 'unpacked'
+    unpacked.mkdir()
+    seen = []
+
+    def linux(cmd, **kw):
+        assert cmd[0] == str(unpacked / 'pc_game') and cmd[cmd.index('--frames') + 1] == '300'
+        out = Path(cmd[cmd.index('--ramhash') + 1])
+        assert out.is_relative_to(unpacked / 'build')
+        out.write_bytes(hashes[0])
+        return subprocess.CompletedProcess(cmd, 0)
+
+    def step(label, folder, commands, *, inputs, outputs, **kw):
+        seen.append(label)
+        assert folder == DIR and inputs == {f'zip/{archive.name}': archive, f'disc/{rr.DISC.name}': rr.DISC}
+        text = '\n'.join(commands)
+        assert f"Expand-Archive -LiteralPath 'zip\\{archive.name}' -DestinationPath 'zipproof'" in text
+        assert fr'disks\us\{rr.DISC.name}' in text and r'.\pc_game.exe --play --headless --frames 2 --card1-scratch' in text
+        assert '--frames 300 --ramhash build/zip.hash' in text and commands[-1] == f'cd /d "{DIR}"'
+        assert list(outputs) == [f'zipproof/{top}/build/zip.hash']
+        for path in outputs.values():
+            path.write_bytes(hashes[1])
+        return 0, ['pc_game: frames 2 reached'] if readme else []
+
+    monkeypatch.setattr(rr.subprocess, 'run', linux)
+    monkeypatch.setattr(win, 'step', step)
+    assert rr.main(['--dir', DIR, '--zip', str(archive), '--linux', str(unpacked / 'pc_game')]) == expected
+    assert seen == ['zip']
+    out = capsys.readouterr().out
+    assert ('zip hash vs Linux: IDENTICAL (--frames 300)' in out) == (hashes[0] == hashes[1])
+
+
+def test_zip_proof_refusals(tmp_path):
+    assert rr.main(['--dir', DIR, '--zip', str(tmp_path / 'other.zip')]) == 2
+    with pytest.raises(SystemExit):
+        rr.main(['--dir', DIR, '--zip', str(tmp_path / 'other.zip'), '--tests'])
+    with pytest.raises(SystemExit):
+        rr.main(['--dir', DIR, '--linux', 'pc_game'])

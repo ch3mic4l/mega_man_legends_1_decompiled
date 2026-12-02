@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_near_mode2_pick(rec)` of the st0a overlay (src/ovl/st0a/text_80103168.c; the C symbol of the PC build is st0a__Stg_near_mode2_pick): a stage record's random
- * behaviour picker. The asm, in its order, on the record r (r+N = the byte offset N), S = the 16 bytes D_80116028, R = the rows D_80116038 (3 rows of 16 bytes):
+ * behaviour picker. The asm, in its order, on the record r (r+N = the byte offset N), S = the 16 bytes St0a_near_mode2_action_choices, R = the rows St0a_near_mode2_delays (3 rows of 16 bytes):
  *   - sel := S[rand() & 0xF] (one lbu); the three callees below are C in the same overlay file and run for real in the test (they have no side effects):
  *   - sel == 0: r[0xA] += (halfword r+0x35E == 0) ? 1 : 2; if (r[0xD] & 8) { halfword r+0x44 := Stg_near_move_speed(r, 2), r[0xAC] := 2 }
  *               else { halfword r+0x44 := Stg_near_move_speed(r, 1), r[0xAC] := Stg_near_walk_anim(r[2]) }; row 0;
@@ -30,7 +30,7 @@ void st0a__Stg_near_mode2_pick(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_WIN 0x400u
-#define SELT 0x00116028u /* D_80116028: 16 selector bytes, then D_80116038: 3 rows of 16 bytes (contiguous) */
+#define SELT 0x00116028u /* St0a_near_mode2_action_choices: 16 selector bytes, then St0a_near_mode2_delays: 3 rows of 16 bytes (contiguous) */
 #define SELSZ 0x40u
 #define BTAB 0x00115E74u /* St0a_near_walk_speeds: 256 bytes, indexed by r[2] */
 #define NFLAW 26
