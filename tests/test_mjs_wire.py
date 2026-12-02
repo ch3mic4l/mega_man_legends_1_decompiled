@@ -253,6 +253,17 @@ def pf(tmp_path, monkeypatch):
     return permute_farm
 
 
+def test_permuter_unavailable_reports_mjs_only(pf, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
+    monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: False)
+    monkeypatch.setattr(pf.subprocess, 'run', lambda *a, **kw: pytest.fail('must not launch work'))
+    assert pf.main(['Synthetic'], root=tmp_path) == 2
+    output = capsys.readouterr()
+    assert output.err == ('permute_farm: MJS unavailable; permuter runs are MJS jobs only '
+                          '(user 2026-12-01 22:11); report it\n')
+    assert not pf.MJS_RUNS.exists()
+
+
 def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypatch, capsys):
     run=pf.MJS_RUNS / ('pf-'+'a'*16)
     run.mkdir(parents=True)
