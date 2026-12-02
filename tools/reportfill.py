@@ -18,7 +18,7 @@ TIP defaults to HEAD; both are read in the tree (default: the current directory'
   `## Checks`: `tools/checksummary.py summary --task ID --range BASE..TIP [--brief BRIEF] [--report REPORT]` exactly as printed:
       one canonical result line per retained run (make check, make pc-check's file count, formlint, devicelint, fakematch, ...),
       the brief's required checks marked MISSING when not retained. Without `--task` the section says how to get it.
-  The `Tested:` line for the end of the report (above `STATUS:`): `Tested: <full TIP> (make check, make pc-check; farm test: lane
+  The `Tested:` line for the end of the report (above `STATUS:`): `Tested: <full TIP> (make check, make pc-check; local test: lane
       tip, orchestrator)` ([C23]), or with `--farm-line` the farm line quoted whole ([C25]).
 
 It decides nothing: no verdict, no STATUS line, no prose. Each part that cannot be read says so on its own line (`reportfill: ...`)
@@ -222,7 +222,7 @@ def checks_section(tree, base, tip, task, brief, report):
 def tested_line(tip, farm_line=None):
     if farm_line:
         return f"Tested: {tip} ({farm_line.strip()})"
-    return f"Tested: {tip} (make check, make pc-check; farm test: lane tip, orchestrator)"
+    return f"Tested: {tip} (make check, make pc-check; local test: lane tip, orchestrator)"
 
 
 def fill(tree, base, tip, task=None, brief=None, report=None, tiers=True, want_progress=True, farm_line=None):
