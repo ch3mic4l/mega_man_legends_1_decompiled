@@ -1407,7 +1407,11 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 #undef SP_U16
 #undef SP_U32
 
-/* Native fixture: src/pc/functest/Scene_draw_step.c (calls, RAM, scratchpad, GTE and the timer wrap). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. This body builds byte-identical
+ * (`tools/diff.py Scene_draw_step --nonmatching`: MATCH, m7-fablepass6); it stays behind the guard because the vector's pad is unset on the PS1
+ * (PS1_RESIDUE), which only FAKEMATCH(ps1-split) may hold, and that class refuses the body's scratchpad word macro and the slot's vector view
+ * (docs/hard/hard-m7-fablepass6.md, question 1). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
@@ -1427,8 +1431,6 @@ void Map_draw_visible_models(void);
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
  * into D_800D9BEC. D_800D9BE4 holds the last reading. */
-/* FAKEMATCH(ps1-split, edited body): the vector's pad is left as the loop left it, as the original leaves it, through PS1_RESIDUE (R2,
- * user 2026-11-19): the second V0 word is loaded whole and VZ0 keeps its low halfword; the PC build supplies zero. */
 void Scene_draw_step(void) {
     u8 *mode;
     s32 i;
@@ -1471,9 +1473,9 @@ void Scene_draw_step(void) {
             }
         }
     }
-    v.vx = *(u16 *)D_800B51C4;
-    v.vy = *(u16 *)D_800B51C6;
-    v.vz = *(u16 *)D_800B51C8;
+    v.vx = (u16)D_800B51C4[0];
+    v.vy = (u16)D_800B51C6[0];
+    v.vz = (u16)D_800B51C8[0];
     PS1_RESIDUE(v.pad); /* the PS1 leaves the pad as the loop left it (VZ0 takes only the low halfword); PC supplies zero */
     gte_ldv0(&v);
     gte_ld_wait();
@@ -1494,6 +1496,9 @@ void Scene_draw_step(void) {
 }
 
 #undef SP_U32
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Scene_draw_step);
+#endif
 
 void Map_walk_models_mode01(void *block, s32 mode);
 void Map_walk_models_mode23(void *block, s32 mode);
