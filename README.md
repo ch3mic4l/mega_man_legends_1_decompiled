@@ -28,7 +28,7 @@ make extract    # CHD -> BIN/CUE, verify hashes, extract the disc's files into e
 make
 make check      # byte-identical PS1 rebuild
 make pc         # native game and development programs; first SDL3 build takes minutes
-build/pc/pc_game # first run prints the config path; set disc there and run again
+build/pc/pc_game # choose your disc in the launcher and select Start
 ```
 
 Replace the absolute disc path with your own image. For BIN/CUE input, follow the

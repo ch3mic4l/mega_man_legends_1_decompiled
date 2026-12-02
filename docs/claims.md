@@ -7,7 +7,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane | scope | state |
 |---|---|---|
 | lane7 | m7-permsweep2 r1 (mml-m7-permsweep2-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-permsweep2.md` (permuter ledger); game files claimed individually before any promotion | released: 4 searches, 0 hits, 4 seeds ready for MJS |
-| lane7 | m7-reldry4 r1 (mml-m7-reldry4-r1): docs/claims.md (own row), docs/building-from-your-disc.md and README.md (Linux release checklist and first run) | live |
+| lane7 | m7-reldry4 r1 (mml-m7-reldry4-r1): docs/claims.md (own row), docs/building-from-your-disc.md and README.md (Linux release checklist and first run) | released |
 | lane7 | m7-fmperf1 r1 (mml-m7-fmperf1-r1): docs/claims.md (own row), docs/hard/hard-m7-nearretry3.md, tools/fakematch.py (profiled hot spots outside renameproof1), tests/test_fakematch.py (performance regression coverage), docs/commands.md (fakematch timing) | released; local test: lane tip (orchestrator) |
 | lane3 | m7-parkfree1 r1 (mml-m7-parkfree1-r1): `docs/claims.md` (own row), `docs/team.md` (parking and review evidence), `docs/lane-rules.md` (C20 parking rule) | released: MJS-only pane reuse and task-specific review evidence documented; docs-only checks in m7-parkfree1-r1 report |
 | lane3 | m7-alertquiet1fix1 r1 (mml-m7-alertquiet1fix1-r1): `docs/claims.md` (own row), `tools/flowreport.py` (acceptance matcher and cause compatibility), `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report acceptance semantics) | released: review P2 pane-scoped acceptance and P3 legacy cause compatibility repaired; tooling-only pytest validation |
