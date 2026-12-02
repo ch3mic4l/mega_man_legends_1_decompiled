@@ -19,11 +19,11 @@ void st1b__Stg_near_mode2_pick(StgRec *);
 extern u8 D_80116F60[], D_80116F70[][16], St03_near_walk_speeds[];
 extern u8 D_8010C874[], D_8010C884[][16], St04_near_walk_speeds[];
 extern u8 D_80131220[], D_80131230[][16], St05_near_walk_speeds[];
-extern u8 D_801139AC[], D_801139BC[][16], St08_near_walk_speeds[];
-extern u8 D_8011B2A8[], D_8011B2B8[][16], St0b_near_walk_speeds[];
+extern u8 St08_near_mode2_action_choices[], St08_near_mode2_delays[][16], St08_near_walk_speeds[];
+extern u8 St0b_near_mode2_action_choices[], St0b_near_mode2_delays[][16], St0b_near_walk_speeds[];
 extern u8 D_801178CC[], D_801178DC[][16], St19_near_walk_speeds[];
 extern u8 D_80125030[], D_80125040[][16], St06_near_walk_speeds[];
-extern u8 D_8010D54C[], D_8010D55C[][16], St0c_near_walk_speeds[];
+extern u8 St0c_near_mode2_action_choices[], St0c_near_mode2_delays[][16], St0c_near_walk_speeds[];
 extern u8 D_80131CC8[], D_80131CD8[][16], St1a_near_walk_speeds[];
 extern u8 Flutter_near_mode2_action_choices[], Flutter_near_mode2_delays[][16], St1b_near_walk_speeds[];
 #define REC 0x140000u
@@ -140,7 +140,7 @@ void functest_st06_Stg_near_mode2_pick(void) {
     run_kept(st06__Stg_near_mode2_pick,D_80125030,D_80125040,St06_near_walk_speeds,0);
 }
 void functest_st0c_Stg_near_mode2_pick(void) {
-    run_kept(st0c__Stg_near_mode2_pick,D_8010D54C,D_8010D55C,St0c_near_walk_speeds,0);
+    run_kept(st0c__Stg_near_mode2_pick,St0c_near_mode2_action_choices,St0c_near_mode2_delays,St0c_near_walk_speeds,0);
 }
 void functest_st19_Stg_near_mode2_pick(void) {
     run_kept(st19__Stg_near_mode2_pick,D_801178CC,D_801178DC,St19_near_walk_speeds,1);
@@ -152,8 +152,8 @@ void functest_st1b_Stg_near_mode2_pick(void) {
     run_kept(st1b__Stg_near_mode2_pick,Flutter_near_mode2_action_choices,Flutter_near_mode2_delays,St1b_near_walk_speeds,0);
 }
 void functest_st08_Stg_near_mode2_pick(void) {
-    run_kept(st08__Stg_near_mode2_pick,D_801139AC,D_801139BC,St08_near_walk_speeds,0);
+    run_kept(st08__Stg_near_mode2_pick,St08_near_mode2_action_choices,St08_near_mode2_delays,St08_near_walk_speeds,0);
 }
 void functest_st0b_Stg_near_mode2_pick(void) {
-    run_kept(st0b__Stg_near_mode2_pick,D_8011B2A8,D_8011B2B8,St0b_near_walk_speeds,0);
+    run_kept(st0b__Stg_near_mode2_pick,St0b_near_mode2_action_choices,St0b_near_mode2_delays,St0b_near_walk_speeds,0);
 }

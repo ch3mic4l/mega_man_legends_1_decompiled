@@ -36,11 +36,11 @@ void Stg_install_object_tables(void) {
 
 extern u32 St1a_entry_backdrop_lists[];
 extern u32 St1a_entry_spawn_lists[];
-extern u32 D_8012E4CC[];
+extern u32 St1a_entry_scratchpad50_words[];
 extern u8 St1a_entry_environment_records[];
 extern u8 St1a_environment_blocks[];
 extern u32 St1a_entry_environment_indices[];
-extern u32 D_8012CF28[];
+extern u32 St1a_entry_map_rows[];
 
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
  * Stg_entry_setup copies of the other overlays): the list Backdrop_load_layers gets from the entry's table, the entry's row of the rectangle
@@ -88,11 +88,11 @@ void Stg_entry_setup(void) {
         pl->f44E = 1;
         break;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E4CC[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St1a_entry_scratchpad50_words[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, St1a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment(&St1a_environment_blocks[St1a_entry_environment_indices[rec] * 8], &St1a_entry_environment_records[rec * 40]);
-    Map_overlay_select_stage_row(D_8012CF28[D_800C1B61[0]]);
+    Map_overlay_select_stage_row(St1a_entry_map_rows[D_800C1B61[0]]);
     Stg_clear_entry_word();
 }
 
@@ -678,8 +678,8 @@ void MainGate_cue_15_place_linked_actor(StgRec *rec) {
         linked_record->f24 = 0xFE000000;
         linked_record->pos.x = 0;
         linked_record->f1C = 0;
-        linked_record->f58 = 0;
-        linked_record->f54 = 0;
+        linked_record->rot_z = 0;
+        linked_record->rot_x = 0;
         linked_record->f56 = 0x800;
         rec->f06 = 0;
     }
@@ -1062,8 +1062,8 @@ void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
         actor->f24 = 0xFEC00000;
         actor->pos.y = -1;
         actor->f20 = 0xFFFF0000;
-        actor->f58 = 0;
-        actor->f54 = 0;
+        actor->rot_z = 0;
+        actor->rot_x = 0;
         actor->f56 = 0xE00;
         actor = PS1_P(StgRec, controller->links[2]);
         actor->pos.x = 0x3C;
@@ -1072,8 +1072,8 @@ void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
         actor->f24 = 0xFE000000;
         actor->pos.y = -1;
         actor->f20 = 0xFFFF0000;
-        actor->f58 = 0;
-        actor->f54 = 0;
+        actor->rot_z = 0;
+        actor->rot_x = 0;
         actor->f56 = 0x800;
         do {
             u8 *flags = PS1_P(u8, controller->links[slot]);
@@ -1103,8 +1103,8 @@ void MainGate_cue_group1_09_place_linked_actor(StgRec *rec) {
         linked_record->f24 = 0x02000000;
         linked_record->pos.x = 0;
         linked_record->f1C = 0;
-        linked_record->f58 = 0;
-        linked_record->f54 = 0;
+        linked_record->rot_z = 0;
+        linked_record->rot_x = 0;
         linked_record->f56 = 0x800;
     }
 }
@@ -1500,7 +1500,7 @@ void MainGate_arena_cue_06_advance_display_value(StgRec *scene) {
         D_800BBA94 = 0;
         D_800BBA98 = 0xE00000;
         MainGate_spawn_arena_effect(scene, 0);
-        ((StgRec *)Scene_spawn_record(D_8012F7B8))->f58 = 0x140;
+        ((StgRec *)Scene_spawn_record(D_8012F7B8))->rot_z = 0x140;
         /* signed byte views: the original keeps the mask -3 in a register (matching form) */
         *(s8 *)PS1_P(u8, scene->f24) &= ~2;
         *(s8 *)&((PL_WORK *)D_800B51B0)->f00 &= ~2;
@@ -1577,7 +1577,7 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
         MainGate_spawn_arena_effect(rec, 3);
         spawned_record = (StgRec *)Scene_spawn_record(D_8012F7E0);
         spawned_record->f09 = 1;
-        STG_SET_HALF_PAIR(spawned_record->f48, spawned_record->f4A, 0, 0);
+        STG_SET_HALF_PAIR(spawned_record->vel_z, spawned_record->f4A, 0, 0);
         D_800BBAC8 = 3;
         D_800BBAD4 = 0;
         D_800BBAD6 = 0;
@@ -1602,7 +1602,7 @@ void MainGate_arena_cue_0A_step_linked_effect(StgRec *rec) {
         func_80031988(PS1_P(u8, rec->fA0));
         spawned_record = (StgRec *)Scene_spawn_record(D_8012F7F4);
         spawned_record->f09 = 2;
-        STG_SET_HALF_PAIR(spawned_record->f48, spawned_record->f4A, 0, 0);
+        STG_SET_HALF_PAIR(spawned_record->vel_z, spawned_record->f4A, 0, 0);
         D_800BBAC8 = 0;
         D_800BBB00 = 3;
         D_800BBB0C = 0;

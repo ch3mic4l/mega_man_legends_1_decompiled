@@ -1140,7 +1140,7 @@ void Stg_spawn_pass(void) {
                                     obj->f24 = 0;
                                     obj->f28 = 0x1000;
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
-                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
                                     obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows)[row].head);
                                 }
@@ -1161,7 +1161,7 @@ void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
     StgRec *record = (StgRec *)header;
     void *sub;
 
-    sub = &record->f48;
+    sub = &record->vel_z;
     PS1_FN(StgFnArgs, St1a_kind_31_vertical_effect_states[record->f08])(record, D_800C4C48, sub);
     MainGate_apply_effect_yaw(record, sub);
 }
@@ -1276,7 +1276,7 @@ void Stg_dispatch_subtype_c(StgRec *h) {
  * 0x10060200) and the same with D_8013361C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5A(StgFx *h) {
-    STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
+    STG_SET_HALF_PAIR(((StgRec *)h)->vel_x, ((StgRec *)h)->vel_y, 0, 0);
     if (Sce_flag_test(0x5AU) != 0) {
         Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
         Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
@@ -1294,7 +1294,7 @@ void Stg_init_tile_pair_flag_5A(StgFx *h) {
  * 0x10060200) and the same with D_80133624 + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5B(StgFx *h) {
-    STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
+    STG_SET_HALF_PAIR(((StgRec *)h)->vel_x, ((StgRec *)h)->vel_y, 0, 0);
     if (Sce_flag_test(0x5BU) != 0) {
         Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133624), 0x10060200);
         Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
@@ -1312,7 +1312,7 @@ void Stg_init_tile_pair_flag_5B(StgFx *h) {
  * 0x10060200) and the same with D_8013362C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5C(StgFx *h) {
-    STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
+    STG_SET_HALF_PAIR(((StgRec *)h)->vel_x, ((StgRec *)h)->vel_y, 0, 0);
     if (Sce_flag_test(0x5CU) != 0) {
         Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
         Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
@@ -1340,7 +1340,7 @@ void MainGate_init_kind_36_variant_3_and_companion(StgFx *h) {
  * 0x10060100) and, with D_8013363C + 0x28, 0x10060102; f08 = 2; return. Otherwise: f02 = 0x2F,
  * MainGate_init_kind_36_common(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_56(StgFx *fx) {
-    STG_SET_HALF_PAIR(((StgRec *)fx)->f44, ((StgRec *)fx)->f46, 0, 0);
+    STG_SET_HALF_PAIR(((StgRec *)fx)->vel_x, ((StgRec *)fx)->vel_y, 0, 0);
     if (Sce_flag_test(0x56U) != 0) {
         Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
         Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
@@ -1374,7 +1374,7 @@ void MainGate_init_kind_36_variant_5(StgFx *fx) {
 void MainGate_init_kind_36_variants_6_7(StgFx *fx) {
     StgRec *record = (StgRec *)fx;
 
-    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
+    STG_SET_HALF_PAIR(record->vel_x, record->vel_y, 0, 0);
     MainGate_init_kind_36_common(record);
     record->f0C = 2;
     record->f0F = 0;
@@ -1862,7 +1862,7 @@ void Stg_dispatch_subtype_e(StgRec *h) {
 /* The word at +0x44 = 0; MainGate_init_kind_37_common(rec); f0C = 0; f0D = 0; MainGate_spawn_kind_37_variant_1_partner(rec). */
 void MainGate_init_kind_37_variant_0(StgFx *h) {
     StgRec *record = (StgRec *)h;
-    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
+    STG_SET_HALF_PAIR(record->vel_x, record->vel_y, 0, 0);
     MainGate_init_kind_37_common(record);
     record->f0C = 0;
     record->f0D = 0;
@@ -1888,7 +1888,7 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
         record->f08 = 2;
         return;
     }
-    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
+    STG_SET_HALF_PAIR(record->vel_x, record->vel_y, 0, 0);
     record->f02 = 0x16;
     record->f03 = 0;
     record->f00 |= 6;
@@ -1908,7 +1908,7 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
         }
         slot++;
     } while (slot < 0xC);
-    STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
+    STG_SET_HALF_PAIR(record->vel_z, record->f4A, 0, 0);
     record->f08 = 1;
     record->f09 = 0;
     record->state = 0;
@@ -1926,7 +1926,7 @@ void MainGate_init_kind_37_variant_3(StgFx *effect) {
     record->f02 = 0x37;
     record->f03 = 3;
     record->f40 = 0x2C808080;
-    STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
+    STG_SET_HALF_PAIR(record->vel_z, record->f4A, 0, 0);
     record->f08 = 1;
     record->f09 = 0;
     record->state = 0;

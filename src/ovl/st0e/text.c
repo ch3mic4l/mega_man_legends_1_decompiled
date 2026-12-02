@@ -22,7 +22,7 @@ typedef struct {
 } St0eTitleEntry;
 PS1_LAYOUT(St0eTitleEntry, 8);
 
-/* Class-40 kind 5, subtype 6: D_8010F608[5] -> D_8010F4E8[6] ->
+/* Class-40 kind 5, subtype 6: St0e_pool_40_handler_rows[5] -> D_8010F4E8[6] ->
  * Stg_title_controller_run -> D_80110150. Actor_step_pool_40 provides a
  * 0x5A4-byte slot. The cursor initializer writes all eight script members.
  * The common fields retain their generic layout; this kind has 24 brightness entries at +0x180 and a script at +0x500. */
@@ -49,19 +49,19 @@ PS1_LAYOUT(St0eTitleControllerRec, 0x514);
 STATIC_ASSERT(STG_OFF(St0eTitleControllerRec, entries[23].pad) == 0x23E, st0e_title_last_entry);
 STATIC_ASSERT(STG_OFF(St0eTitleControllerRec, script) == 0x500, st0e_title_script_offset);
 
-/* Stores the addresses of D_8010F508, D_8010F608, D_8010F624, D_8010F6E4, D_8010F748,
- * D_8010F7D0 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
+/* Stores the addresses of St0e_pool_20_handler_rows, St0e_pool_40_handler_rows, St0e_pool_60_handlers, St0e_effect_kind_handlers, St0e_pool_C0_handlers,
+ * St0e_pool_E0_handlers as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010F508);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010F608);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010F624);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010F6E4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010F748);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010F7D0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St0e_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St0e_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St0e_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St0e_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St0e_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St0e_pool_E0_handlers);
 }
 
-extern u32 D_8010F294[], D_8010FC8C[], D_8010FE18[], D_8010FED4[];
-extern u8 D_8010FE24[], D_8010FE9C[];
+extern u32 D_8010F294[], St0e_entry_spawn_lists[], D_8010FE18[], St0e_entry_environment_indices[];
+extern u8 St0e_entry_environment_records[], St0e_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B88, D_800C356D;
 void func_8002EA50(u8 *, s32);
@@ -100,9 +100,9 @@ void Stg_entry_setup(void) {
     }
     extra = &D_8010FE18[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_8010FC8C[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, St0e_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_8010FE9C[D_8010FED4[entry] * 8], &D_8010FE24[entry * 40]);
+    Scene_apply_environment((u8 *)&St0e_environment_blocks[St0e_entry_environment_indices[entry] * 8], &St0e_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(D_8010F294[D_800C1B61[0]]);
     Stg_clear_entry_word();
 }
@@ -449,14 +449,14 @@ void Stg_title_controller_init(StgRec *rec) {
     u32 i;
 
     rec->f00 |= 2;
-    rec->f54 = 0;
+    rec->rot_x = 0;
     if (rec->f03 == 0) {
         rec->f56 = 0xC00;
     } else {
         rec->f56 = 0x800;
     }
-    rec->f158 = 0x02000200;
-    rec->f58 = 0;
+    rec->scale_xy = 0x02000200;
+    rec->rot_z = 0;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0;
     for (i = 0; i < 0x18; i++) {
@@ -687,12 +687,12 @@ void Stg_interactive_object_setup(StgRec *rec) {
     s32 height;
     s32 descriptor_value;
 
-    rec->f54 = 0;
-    rec->f58 = 0;
+    rec->rot_x = 0;
+    rec->rot_z = 0;
     rec->f64 = 0x40;
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     height = func_80048E6C((u8 *)rec);
@@ -700,9 +700,9 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f20 = (u32)height << 0x10;
     rec->f78 = (s32)PS1_A(D_801102BC);
     rec->f10 = (s32)PS1_A(D_801102B0);
-    rec->f44 = 0xA;
-    rec->f46 = 0;
-    rec->f48 = 0;
+    rec->vel_x = 0xA;
+    rec->vel_y = 0;
+    rec->vel_z = 0;
     rec->f74 = 0;
     rec->f308 = 0;
     *sum = rec->pos;

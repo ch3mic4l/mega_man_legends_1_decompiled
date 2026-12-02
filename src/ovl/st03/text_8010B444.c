@@ -91,16 +91,16 @@ extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
 extern u8 D_801166C0[];
-extern u8 D_80116768[];
+extern u8 St03_flag_45_scene_cues[];
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
 void St03_idle_flag_52A_scene_cue(StgHdlRec *arg0);
-extern u32 D_80116860[];
+extern u32 St03_scene_player_handlers[];
 void Stg_cue_player_run_b(StgRec *rec);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
-extern u8 D_80116810[];
+extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
@@ -301,7 +301,7 @@ void St03_init_forest_dialog_partner(StgRec *rec) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
@@ -323,10 +323,10 @@ void Stg_init_fixed_position_object(StgRec *object) {
 
     object->f03 = 1;
     STG_SET_SCALEZ_COLOUR(object, 0x200, 0);
-    object->f158 = 0x02000200;
+    object->scale_xy = 0x02000200;
     STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0); /* NEEDED: the original stores this word twice. */
-    STG_SET_HALF_PAIR(object->f54, object->f56, 0, 0);
-    STG_SET_HALF_PAIR(object->f58, object->f5A, 0, 0);
+    STG_SET_HALF_PAIR(object->rot_x, object->f56, 0, 0);
+    STG_SET_HALF_PAIR(object->rot_z, object->f5A, 0, 0);
     motion->ang.x = 0;
     motion->ang.y = 0;
     STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
@@ -372,11 +372,11 @@ s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor) {
     s32 ground_y;
 
-    if (actor->f44 != 0) {
+    if (actor->vel_x != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
             func_8001A050(0x10D, &actor->pos);
         }
-        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
         ground_y = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 16;
@@ -438,12 +438,12 @@ void Stg_talk_npc_setup(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
     s32 height;
 
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_801170D4);
@@ -451,7 +451,7 @@ void Stg_talk_npc_setup(u8 *rec) {
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
-    obj->f44 = 0x80;
+    obj->vel_x = 0x80;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
@@ -461,8 +461,8 @@ void Stg_talk_npc_setup(u8 *rec) {
     obj->f74 = 0;
     STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
     STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
-    obj->f46 = 0;
-    obj->f48 = 0;
+    obj->vel_y = 0;
+    obj->vel_z = 0;
     STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
     STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;

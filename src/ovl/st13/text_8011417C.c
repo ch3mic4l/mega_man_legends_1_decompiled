@@ -28,12 +28,12 @@ void func_80031824(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-extern u8 D_8011607C[];
-extern u8 D_8011621C[];
-extern u8 D_80116264[];
-extern u8 D_801162B4[];
-extern u8 D_80116304[];
-extern u8 D_8011638C[];
+extern u8 St13_pool_20_handler_rows[];
+extern u8 St13_pool_40_handler_rows[];
+extern u8 St13_pool_60_handlers[];
+extern u8 St13_stage_effect_kind_handlers[];
+extern u8 St13_pool_C0_handlers[];
+extern u8 St13_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void St13_idle_area_0A_and_0D(TitleCtl *);
@@ -607,9 +607,9 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
             actor->f1C = actor->pos.x * 65536;
             actor->f20 = actor->pos.y * 65536;
             actor->f24 = actor->pos.z * 65536;
-            actor->f54 = 0;
+            actor->rot_x = 0;
             actor->f56 = 0;
-            actor->f58 = 0;
+            actor->rot_z = 0;
             (&PS1_RAM_REF(u32, D_80118D50[0]))[slot] = PS1_A(actor);
         }
     }

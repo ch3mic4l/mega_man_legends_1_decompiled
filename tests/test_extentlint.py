@@ -343,6 +343,53 @@ def test_toolcarry1_string_search_keeps_byte_record_checks():
     assert any("end + CONST" in h for h in lint(text))
 
 
+@pytest.mark.parametrize("view", [
+    "char *rec = (char *)r;",
+    "const char *rec = (const char *)r;",
+    "char *rec;\n    rec = (char *)r;",
+    "char *v = (char *)r;\n    char *rec = v;",
+])
+def test_toolcarry2_string_search_keeps_cast_record_view_checks(view):
+    """toolcarry1 review #2: a char pointer cast from a record is a byte view, not a string; its strchr cursor stays checked."""
+    text = f"""void f(Rec *r) {{
+    {view}
+    char *end = strchr(rec, 0);
+    char *p = end + 4;
+}}
+"""
+    assert any("end + CONST" in h for h in lint(text))
+
+
+@pytest.mark.parametrize("view", [
+    "char *rec = ((char *)r);",
+    "char *rec = ( (const char *) r );",
+    "char *rec;\n    rec = ((char *)r);",
+    "char *v = ((char *)r);\n    char *rec = (v);",
+    "char *v = (char *)r;\n    char *rec = ((v));",
+])
+def test_decompprep1_string_search_keeps_parenthesized_cast_view_checks(view):
+    """toolcarry2 review #2 (m7-decompprep1): enclosing parentheses do not hide the cast record view or its copies."""
+    text = f"""void f(Rec *r) {{
+    {view}
+    char *end = strchr(rec, 0);
+    char *p = end + 4;
+}}
+"""
+    assert any("end + CONST" in h for h in lint(text))
+
+
+@pytest.mark.parametrize("qual", ["", "const "])
+def test_decompprep1_string_search_cursor_from_parenthesized_string(qual):
+    """String-buffer controls stay clean with parentheses: a copy `(line)` of a string parameter is no record view."""
+    text = f"""void f({qual}char *line) {{
+    {qual}char *s = (line);
+    {qual}char *end = strchr(s, ';');
+    {qual}char *p = end + 1;
+}}
+"""
+    assert lint(text) == []
+
+
 def test_toolcarry1_string_search_cursor_from_buffer():
     text = """void f(void) {
     char input[80];

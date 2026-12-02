@@ -625,9 +625,9 @@ void Stg_init_entry_object(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_init_entry_object);
 #endif
 
-/* Calls D_80110630[f09](rec) as a StgFn, then func_80051B68(rec, 5, -1, 0). */
+/* Calls St0e_entry_object_phases[f09](rec) as a StgFn, then func_80051B68(rec, 5, -1, 0). */
 void Stg_entry_object_step(StgRec *rec) {
-    PS1_FN(StgFn, D_80110630[rec->f09])(rec);
+    PS1_FN(StgFn, St0e_entry_object_phases[rec->f09])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
@@ -636,7 +636,7 @@ void St0e_defer_classE0_free_A284(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Phase 0 of the entry object, a lift (D_80110630[0], run by Stg_entry_object_step; phases 1 and 2 are
+/* Phase 0 of the entry object, a lift (St0e_entry_object_phases[0], run by Stg_entry_object_step; phases 1 and 2 are
  * Stg_lift_slide_to_limit and Stg_lift_carry_player). Checks the bound player's heading against the gate heading.
  * Scene flags and the player's readiness govern the gate's use animation
  * and sounds. Some uses also save the player's position and change mode.
@@ -1361,7 +1361,7 @@ void Stg_obj_init_child(StgRec *obj) {
             child->f38.y = -0xDC;
             child->f38.z = 0x300;
         }
-        STG_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
+        STG_SET_HALF_PAIR_WORD(obj->vel_z, obj->f4A, PS1_A(child));
     }
     Stg_scene_flag_wait_and_shrink(obj);
 }
@@ -1880,7 +1880,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
         StgRowObj *obj;
 
         if (row->kind == 0x20) {
-            if (row->f02 == 0x35 && Sce_flag_test(flags->f8) != 0) {
+            if (row->obj_kind == 0x35 && Sce_flag_test(flags->flag_latch) != 0) {
                 skip = 1;
             }
             if (skip != 0) {
@@ -1891,31 +1891,31 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
             }
             obj = (StgRowObj *)Pool_take_class20_actor();
             if (obj != NULL) {
-                obj->f00 = row->f00;
-                obj->f02 = row->f02;
+                obj->flag = row->flag;
+                obj->kind = row->obj_kind;
                 obj->f03 = row->f03;
-                obj->f04 = row->f04;
+                obj->sub = row->sub;
                 obj->f05 = row->f05;
-                obj->f56 = row->f07 << 4;
-                obj->f0C = row->f08;
+                obj->heading = row->heading << 4;
+                obj->f0C = row->flag_select;
                 obj->f0D = row->f09;
                 obj->f0E = row->f0A;
                 obj->f0F = row->f0B;
-                obj->f14 = row->f0C;
-                obj->f16 = row->f0E;
-                obj->f18 = row->f10;
-                obj->f1C = (s32)((u32)(s32)obj->f14 << 16);
-                obj->f20 = (s32)((u32)(s32)obj->f16 << 16);
-                obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
+                obj->pos_x = row->pos_x;
+                obj->pos_y = row->pos_y;
+                obj->pos_z = row->pos_z;
+                obj->fix_x = (s32)((u32)(s32)obj->pos_x << 16);
+                obj->fix_y = (s32)((u32)(s32)obj->pos_y << 16);
+                obj->fix_z = (s32)((u32)(s32)obj->pos_z << 16);
             }
         } else {
             skip = 0;
             if (row->kind == 0x60) {
-                if (row->f02 == 0x2A) {
-                    if (row->f08 == 2) {
-                        skip = Sce_flag_test(flags->f0) != 0;
-                    } else if (row->f08 == 1) {
-                        if (Sce_flag_test(flags->f4) != 0) {
+                if (row->obj_kind == 0x2A) {
+                    if (row->flag_select == 2) {
+                        skip = Sce_flag_test(flags->flag_select_2) != 0;
+                    } else if (row->flag_select == 1) {
+                        if (Sce_flag_test(flags->flag_select_1) != 0) {
                             skip = 1;
                         }
                     }
@@ -1926,48 +1926,48 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
                 obj = (StgRowObj *)func_80031518();
 
                 if (obj != NULL) {
-                    obj->f00 = row->f00;
-                    obj->f02 = row->f02;
+                    obj->flag = row->flag;
+                    obj->kind = row->obj_kind;
                     obj->f03 = row->f03;
-                    obj->f04 = row->f04;
+                    obj->sub = row->sub;
                     obj->f05 = row->f05;
-                    obj->f56 = row->f07 << 4;
-                    obj->f0C = row->f08;
+                    obj->heading = row->heading << 4;
+                    obj->f0C = row->flag_select;
                     obj->f0D = row->f09;
                     obj->f0E = row->f0A;
                     obj->f0F = row->f0B;
-                    obj->f14 = row->f0C;
-                    obj->f16 = row->f0E;
-                    obj->f18 = row->f10;
-                    obj->f1C = (s32)((u32)(s32)obj->f14 << 16);
-                    obj->f20 = (s32)((u32)(s32)obj->f16 << 16);
-                    obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
+                    obj->pos_x = row->pos_x;
+                    obj->pos_y = row->pos_y;
+                    obj->pos_z = row->pos_z;
+                    obj->fix_x = (s32)((u32)(s32)obj->pos_x << 16);
+                    obj->fix_y = (s32)((u32)(s32)obj->pos_y << 16);
+                    obj->fix_z = (s32)((u32)(s32)obj->pos_z << 16);
                 }
             } else if (row->kind == 0xE0) {
                 StgRowRec *slot = (StgRowRec *)Pool_take_classE0_object();
 
                 if (slot != NULL) {
-                    slot->f00 = row->f00;
-                    slot->f02 = row->f02;
+                    slot->flag = row->flag;
+                    slot->kind = row->obj_kind;
                     slot->f03 = row->f03;
-                    slot->f04 = row->f04;
+                    slot->sub = row->sub;
                     slot->f05 = row->f05;
-                    slot->f0C = row->f08;
+                    slot->f0C = row->flag_select;
                     slot->f0D = row->f09;
                     slot->f0E = row->f0A;
                     slot->f0F = row->f0B;
-                    slot->f38 = row->f0C;
-                    slot->f3A = row->f0E;
-                    slot->f3C = row->f10;
+                    slot->pos_x = row->pos_x;
+                    slot->pos_y = row->pos_y;
+                    slot->pos_z = row->pos_z;
                 }
             }
         }
-    } while ((++row)->f00 != -1);
+    } while ((++row)->flag != -1);
 }
 
-/* Walks every 0x14-byte spawn row at `table` up to the f00 == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
+/* Walks every 0x14-byte spawn row at `table` up to the flag == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
  * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from Pool_take_class20_actor (the row's bytes,
- * f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16), kind 0xE0 from Pool_take_classE0_object (the row's bytes, the
+ * f56 = row heading << 4, pos and f1C/f20/f24 = pos << 16), kind 0xE0 from Pool_take_classE0_object (the row's bytes, the
  * position in f38). Other kinds and a NULL from the pool spawn nothing. `rec` is not read. */
 void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     StgSpawnRow14 *row;
@@ -1975,24 +1975,24 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     StgRec *slot; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
 
     row = PS1_P(StgSpawnRow14, table);
-    if (row->f00 != -1) {
+    if (row->flag != -1) {
         do {
             if (row->kind == 0x20) {
                 actor = (StgRec *)Pool_take_class20_actor();
                 if (actor != NULL) {
-                    actor->f00 = row->f00;
-                    actor->f02 = row->f02;
+                    actor->f00 = row->flag;
+                    actor->f02 = row->obj_kind;
                     actor->f03 = row->f03;
-                    actor->f04 = row->f04;
+                    actor->f04 = row->sub;
                     actor->f05 = row->f05;
-                    actor->f56 = (u32)row->f07 << 4;
-                    actor->f0C = row->f08;
+                    actor->f56 = (u32)row->heading << 4;
+                    actor->f0C = row->flag_select;
                     actor->f0D = row->f09;
                     actor->f0E = row->f0A;
                     actor->f0F = row->f0B;
-                    actor->pos.x = row->f0C;
-                    actor->pos.y = row->f0E;
-                    actor->pos.z = row->f10;
+                    actor->pos.x = row->pos_x;
+                    actor->pos.y = row->pos_y;
+                    actor->pos.z = row->pos_z;
                     actor->f1C = (u32)actor->pos.x << 16;
                     actor->f20 = (u32)actor->pos.y << 16;
                     actor->f24 = (u32)actor->pos.z << 16;
@@ -2000,30 +2000,30 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
             } else if (row->kind == 0xE0) {
                 slot = (StgRec *)Pool_take_classE0_object();
                 if (slot != NULL) {
-                    slot->f00 = row->f00;
-                    slot->f02 = row->f02;
+                    slot->f00 = row->flag;
+                    slot->f02 = row->obj_kind;
                     slot->f03 = row->f03;
-                    slot->f04 = row->f04;
+                    slot->f04 = row->sub;
                     slot->f05 = row->f05;
-                    slot->f0C = row->f08;
+                    slot->f0C = row->flag_select;
                     slot->f0D = row->f09;
                     slot->f0E = row->f0A;
                     slot->f0F = row->f0B;
-                    slot->f38.x = row->f0C;
-                    slot->f38.y = row->f0E;
-                    slot->f38.z = row->f10;
+                    slot->f38.x = row->pos_x;
+                    slot->f38.y = row->pos_y;
+                    slot->f38.z = row->pos_z;
                 }
             }
             row++;
-        } while (row->f00 != -1);
+        } while (row->flag != -1);
     }
 }
 
 void Stg_spawn_pass(void);
-extern u32 D_80110B24[];
+extern u32 St0e_squash_object_states[];
 
 /*
- * Per-frame step of a stage object (the same code as st13's Stg_obj_squash_run, identical asm) with a state table D_80110B24 (indexed by the byte at +0x08). When the byte at +0x03
+ * Per-frame step of a stage object (the same code as st13's Stg_obj_squash_run, identical asm) with a state table St0e_squash_object_states (indexed by the byte at +0x08). When the byte at +0x03
  * is 0xFF it calls Stg_spawn_pass and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
@@ -2047,7 +2047,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
         Pool_defer_classE0_free((u8 *)obj);
         return;
     }
-    PS1_FN(StgFn, D_80110B24[obj->f08])(obj);
+    PS1_FN(StgFn, St0e_squash_object_states[obj->f08])(obj);
     if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
@@ -2119,7 +2119,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
 }
 
 
-/* Slot 0 of the squash object's state table D_80110B24: f00 |= 2 and f08++. */
+/* Slot 0 of the squash object's state table St0e_squash_object_states: f00 |= 2 and f08++. */
 void Stg_obj_squash_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
@@ -2300,7 +2300,7 @@ void Stg_spawn_pass(void) {
                                     obj->f24 = 0;
                                     obj->f28 = 0x1000;
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
-                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
                                     obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows)[row].head);
                                 }

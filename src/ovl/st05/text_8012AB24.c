@@ -136,7 +136,7 @@ extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
-void func_801037CC(u8 *);
+void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
@@ -163,7 +163,6 @@ extern StgCursor D_80137E00;
 extern u16 D_80137E02;
 extern s16 D_80137E04;
 extern u32 D_80137E0C;
-void func_801037CC(u8 *arg0);
 typedef struct {
     u8 flags;
     u8 pad1[3];
@@ -900,7 +899,7 @@ void St05_step_scene_670(StgRec *record) {
                 func_8001DA8C(0x672);
             }
             St05_finish_scene_from_flags();
-            STG_SET_HALF_PAIR_WORD(record->f44, record->f46, PS1_A(fx));
+            STG_SET_HALF_PAIR_WORD(record->vel_x, record->vel_y, PS1_A(fx));
             record->f00 &= 0xFD;
             record->f09++;
         }
@@ -1102,7 +1101,7 @@ void St05_step_object_toss_tumble_and_land(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
     switch (obj->f09) {
     case 0:
-        STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0x40); /* the fixed-point toss speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
+        STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0x40); /* the fixed-point toss speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
         *(s32 *)((u8 *)obj + 0x48) = (u32)(s32)obj->f38.y << 0x10; /* PS1-layout */
         obj->f09++;
         /* fallthrough */
@@ -1142,5 +1141,5 @@ void St05_wait_object_interaction_target(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_800341BC((u8 *)obj + 0x38, 0x28, 0, 0x8000, (s32) *((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
     /* PS1-layout: record views use the explicit byte offsets below. */
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }

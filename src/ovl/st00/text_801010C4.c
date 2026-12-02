@@ -25,7 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
-extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], St00_descent_shake_state_handlers[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], St00_texture_scroll_state_handlers[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -33,11 +33,11 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
-extern volatile u32 D_80122468; /* a stored address (u32 slot) */
-extern u16 D_8012246C;
-extern volatile u32 D_80122460; /* stored address (u32 slot) */
-extern u16 D_80122464;
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], St00_sequence_b_scripts[], St00_sequence_a_scripts[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern volatile u32 St00_sequence_b_cursor; /* a stored address (u32 slot) */
+extern u16 St00_sequence_b_tick_count;
+extern volatile u32 St00_sequence_a_cursor; /* stored address (u32 slot) */
+extern u16 St00_sequence_a_tick_count;
 typedef struct { u8 id; u8 pad1; s16 ticks; } StgSeq; /* PS1-layout, 4 bytes */
 PS1_LAYOUT(StgSeq, 4);
 extern u32 D_8011A4D0[], D_8011A5B0[], D_8011A5D4[], D_8011A604[], D_8011A644[], D_8011A6CC[];
@@ -76,8 +76,8 @@ u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot p
 typedef struct { u8 kind; u8 pool_id; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern u8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
-extern u32 D_8011C338[], D_8011C3A4[];
-extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
+extern u32 St00_sequence_a_triggers[], St00_sequence_b_triggers[];
+extern u32 St00_sequence_a_trigger_cursor, St00_sequence_b_trigger_cursor; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
@@ -931,7 +931,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *grp;
 
-    rec->fAD = rec->fAC;
+    rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -939,8 +939,8 @@ void Stg_actor_frame_update(ObjHdr *h) {
     *(u16 *)((u8 *)rec + 0x32A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, St00_actor_frame_handlers[rec->f08])(rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
-    if (rec->fAD != *(u8 *)&rec->fAC) {
-        func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
+    if (rec->prev_anim_id != *(u8 *)&rec->anim_id) {
+        func_800322A8((u8 *)rec, *(u8 *)&rec->anim_id, 0);
     } else {
         func_80032488(rec);
     }
@@ -970,14 +970,14 @@ void Stg_actor_setup(StgRec *rec) {
     s32 hit_points;
     s32 height;
 
-    rec->f54 = 0;
-    rec->f58 = 0;
+    rec->rot_x = 0;
+    rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     ((StgMove *)rec)->ang.x = 0;
     ((StgMove *)rec)->ang.y = 0;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     if (rec->f03 & 0x20) {
@@ -1126,7 +1126,7 @@ void Stg_actor_wait_or_wake(StgRec *rec) {
         if (rec->f03 & 0x80) {
             rec->state = 2;
         }
-        rec->fAC = 0;
+        rec->anim_id = 0;
         *(s16 *)((u8 *)rec + 0x32C) = 0x1E; /* PS1-layout */
         *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
         rec->f03 &= 0x7F;
@@ -1168,7 +1168,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
     switch (rec->state) {
     case 0:
         rec->state = 1;
-        rec->fAC = 1;
+        rec->anim_id = 1;
         rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
                                                                                       : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
         *(s16 *)(grp + 4) = 8; /* PS1-layout */
@@ -1197,7 +1197,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
     switch (rec->state) {
     case 0:
         rec->state = 1;
-        rec->fAC = 1;
+        rec->anim_id = 1;
         *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
     case 1:
         if (rec->fA6 == 1) {

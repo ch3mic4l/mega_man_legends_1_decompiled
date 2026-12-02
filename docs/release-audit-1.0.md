@@ -53,17 +53,39 @@ Reviewed the lane6 tree at `51cd6e29641c51c6e563444529422e0c2b486316` before add
 | Deliberate source and metadata | The assembly-path review found nine hand-written `.S` probe sources under `tools/` and two `.inc` macro headers under `include/`. Config holds metadata, symbols and hashes. The one tracked JPG is the exact-path fan-art banner allowed by the legal rules. [Ignore rules](../.gitignore#L1) · [Legal rules](legal.md#how-it-is-enforced) |
 | SDK and BIOS | `include/psyq/` contains 11 project headers. The SDK/BIOS path, extension and header-marker review found no tracked vendor binaries or SDK copyright markers. The project documents its headers as implementations from published facts and observed usage. [Legal rules](legal.md#never-in-git) |
 | Unlicensed references | Searched the tracked tree for both reference names. The references observed in source, tools and config are the downloader, project-written census code, and symbol metadata documenting its provenance. The unlicensed trees are absent from the six gitlinks and the ignored tool/extraction paths have no tracked entries. This is a provenance and path review. It cannot prove source originality by matching project names. [Reference limits](legal.md#never-in-git) |
-| Tracked working material | `git ls-files .team` lists `m7-stgfam5plus5fix-r1-report.md` and its `old-name-grep-after.txt`. Both were added by `6a65057b26` despite the `/.team/` ignore rule. These are lane working files outside the release contents above. [Ignore rule](../.gitignore#L59) |
+| Tracked working material | `git ls-files .team` listed `m7-stgfam5plus5fix-r1-report.md` and its `old-name-grep-after.txt`. Both were added by `6a65057b26` despite the `/.team/` ignore rule. m7-pubaudit1 removed them from the index (`git rm --cached`, no history rewrite), and a hygiene layout rule now refuses any tracked path at or under `.team/` or `handoffs/` and `HANDOFF.md`, files and submodule gitlinks alike (gitlinks since m7-pubaudit1fix1). [Ignore rule](../.gitignore#L59) · [Legal rules](legal.md#how-it-is-enforced) |
+
+### Submodule provenance (m7-pubaudit1)
+
+Every gitlink from `git submodule status --recursive` on the `decomp` tree after the merge of master `b79cf410c5`. URLs are from `.gitmodules` (nested ones from `tools/mkpsxiso/.gitmodules`). The license file is the top-level file present at the pinned commit (`git ls-tree`). "Named" means the tables above name the component and its pin.
+
+| Path | URL | Pinned commit | License file at the pin | Named above |
+| --- | --- | --- | --- | --- |
+| `tools/maspsx` | `https://github.com/mkst/maspsx` | `7686f845a181700534c83c0419183e38aeb3e49c` | `LICENSE` (MIT) | yes |
+| `tools/asm-differ` | `https://github.com/simonlindholm/asm-differ` | `0dd09af8f8008f1f880327cf0aca3b26d2562ea2` | `LICENSE` (Unlicense) | yes |
+| `tools/decomp-permuter` | `https://github.com/simonlindholm/decomp-permuter` | `059609d4aec73eb0650726772954e1ad575825f8` | `LICENSE` (MIT) | yes |
+| `tools/mkpsxiso` | `https://github.com/Lameguy64/mkpsxiso` | `a6b11ea86e67c189137ac50a4066044b3fdb0525` | `LICENSE.md` (GPLv2) | yes |
+| `tools/mkpsxiso/flac` | `https://github.com/xiph/flac` | `b430c3a58b64b70642ab5c72c36084dd4083d165` | `COPYING.Xiph`, `COPYING.GPL`, `COPYING.LGPL`, `COPYING.FDL` | yes |
+| `tools/mkpsxiso/ghc` | `https://github.com/gulrak/filesystem` | `0e72911ba0f37f3eb883b181b855a5f4eb046ca1` | `LICENSE` | yes |
+| `tools/mkpsxiso/miniaudio` | `https://github.com/mackron/miniaudio` | `9634bedb5b5a2ca38c1ee7108a9358a4e233f14d` | `LICENSE` | yes |
+| `tools/mkpsxiso/threadpool` | `https://github.com/log4cplus/ThreadPool` | `251db61ff3e3c7b16436c9936c53e6f68ff07720` | `COPYING` | yes |
+| `tools/mkpsxiso/tinyxml2` | `https://github.com/leethomason/tinyxml2` | `3dcad8e3c38e7091ae3771bf63020027f91715ce` | `LICENSE.txt` | yes |
+| `tools/libchdr` | `https://github.com/rtissera/libchdr.git` | `93d8c239ff0d4e8d7722985992649fce12d2463b` | `LICENSE.txt` (BSD-3-Clause) | yes |
+| `tools/imgui` | `https://github.com/ocornut/imgui.git` | `c1aaac65e896a45f81f47a4d68f9959e0f86c859` | `LICENSE.txt` (MIT) | yes |
+
+All origins are the public upstream repositories; none is `ChrisNonyminus/mml1`, `lab313ru/psx_psyq_signatures` or an SDK reimplementation. No gitlink lacks a license file at its pin.
+
+History content scan (m7-pubaudit1, read-only, MJS job `261202-052640-f0cb5a` at `722ee8e465`): `tools/check_hygiene.py --pre-push` unchanged, fed one line for master `b79cf410c565af1ca6839085970e8d153229d0be` against the zero SHA in a scratch clone with no remotes, so its content rules checked every blob each of the 30,071 commits added or changed. Result: 0 content findings. The 2 layout findings were the two `.team/` files above at master's tip; the untracking commit removes them once merged. No history rewrite was made; the user decides that.
 
 ## Follow-up tasks before publishing
 
 | Where | Finding | Smallest follow-up |
 | --- | --- | --- |
-| [Default fetch](../tools/fetch.py) · [Unlicensed archive pin](../tools/tools.lock#L47) | `make tools` fetches the facts-only signature reference on the player path. | Make the census download opt-in and verify the documented player build without it. Keep the pinned reference available to the census tools. |
+| [Default fetch](../tools/fetch.py) · [Unlicensed archive pin](../tools/tools.lock#L47) | `make tools` fetches the facts-only signature reference on the player path. | **Closed (m7-psyqoptin1).** `test_default_fetch_skips_psyq_sigs_url` verifies the default skip; `test_census_fetch_requests_psyq_sigs_url` verifies opt-in and lock maintenance; `test_census_fetch_refuses_wrong_sha256` checks rejection. Fresh-clone proof at `47735fc78e9dfef0f6e046c0d63ea546050fd6d2`: empty `bin/` → `make tools` exit 0, listing has no `psyq-sigs` → `make` exit 0 → `make pc-check` exit 0. Census tools retain the unchanged archive pin via `make tools-census`. |
 | [Zstandard amalgamation notice](https://github.com/rtissera/libchdr/blob/93d8c239ff0d4e8d7722985992649fce12d2463b/deps/zstd-1.5.7/zstddeclib.c#L14) | The bundled source refers to license files absent from its directory. The source-only Git checkout points to that submodule. | **Closed for binaries (m7-relpack1).** `tools/tools.lock` pins Zstandard v1.5.7's BSD `LICENSE` (`zstd-license`, sha256 `70552664…c381c9d8`), and the generated notices reproduce it as the selected option. A source bundle (not planned) would still need the submodule, which is an upstream pin, to carry the text. |
 | [ImGui notice staging](../tools/pc/configure_pc.py#L1130) · [SDL notice install](https://github.com/libsdl-org/SDL/blob/release-3.4.16/CMakeLists.txt#L4287) | No complete binary notice set existed. The ImGui rule covers one license, the SDL install stages only its main notice, and the libchdr build staged no notices. | **Closed (m7-relpack1).** `tools/pc/notices.py` builds the full set from the exact static link and `make dist-linux` ships it as `THIRD_PARTY_NOTICES.txt`. Evidence: [Binary delivery](#binary-delivery-12-01). |
 | [Cache and fetch configuration](../tools/tools.lock) | Local old-gcc and objdiff downloads lack accompanying notice bundles. They are supplied upstream, outside the source checkout. | Keep direct upstream downloads. Any proposal to mirror them needs the corresponding-source and binary notice audit above first. |
-| [Team ignore rule](../.gitignore#L59) · [Current-tree hygiene scope](../tools/check_hygiene.py#L1) | Two task artifacts are already tracked. The passing tip scan does not inspect all ancestor blobs or recurse into the third-party origins. | Remove these paths from the release tree in a follow-up. Review the exact history proposed for publication using the existing pre-push content checks and confirm the submodule origins and notices. |
+| [Team ignore rule](../.gitignore#L59) · [Current-tree hygiene scope](../tools/check_hygiene.py#L1) | Two task artifacts are already tracked. The passing tip scan does not inspect all ancestor blobs or recurse into the third-party origins. | **Closed (m7-pubaudit1, rule completed by m7-pubaudit1fix1).** Both paths untracked and refused by a hygiene layout rule that also covers gitlinks (a submodule at or under `.team`/`handoffs`, or named `HANDOFF.md`; synthetic tests for `--staged`, `--all` and tip-only `--pre-push`); the full master history passed the pre-push content checks (0 findings); all 11 gitlinks are public upstreams with a license file at their pin. Evidence: [Submodule provenance](#submodule-provenance-m7-pubaudit1). |
 
 The audit recommends tagging the source checkout once the release gates are met. The user decided on binary delivery on 2026-12-01 (private releases). Its contents and notice check follow.
 
@@ -105,9 +127,10 @@ Assets come from the release revision on master. The tag checklist ([Release che
 
 1. [ ] Choose the revision: master, clean tree, all gates green. The Linux and Windows releases may use the same commit, or Windows may use a later one.
 2. [ ] Tag it locally: `git tag -a v1.0-linux -m "Mega Man Legends PC 1.0 (Linux)"`, and `v1.0-windows` for the Windows revision.
-3. [ ] Linux asset: on the tagged tree, `make tools` (the pinned licence texts), then `make dist-linux`. The version comes from the tag (`1.0`), giving `build/dist/mml-pc-1.0-linux-x86_64.tar.gz` and its `.sha256`. Keep the printed member list and sha256 for the release notes. Do not accept a `-dirty` or `dev-` name. Address the glibc and checkout-path findings above first.
-4. [ ] Linux proof: unpack the archive into a fresh folder and run the `boot-title` replay and the README's headless command against the unpacked `pc_game`, as above.
-5. [ ] Windows asset: `make dist-windows` (m7-winpack2) on the `v1.0-windows` revision. It uses the same allow-list idea, and its notices come from `tools/pc/notices.py --platform windows --map <pc_game.exe map>`.
+3. [ ] Linux asset: on the tagged tree, `make tools` (the pinned licence texts), then `make dist-linux`. The version comes from the tag (`1.0`), giving `build/dist/mml-pc-1.0-linux-x86_64.tar.gz` and its `.sha256`. Keep the printed member list and sha256 for the release notes. Do not accept a `-dirty` or `dev-` name. (The glibc and checkout-path findings above are resolved: RP-Q1 (a) and RP-Q2 (b), m7-relpath1, 2026-12-01.)
+4. [ ] Linux proof: unpack the archive into a fresh folder outside the checkout and run the README's headless command against the unpacked `pc_game` with a fresh `HOME`, as above. Then the `boot-title` replay: write that one manifest entry to a file (for example `config/local/boot-title.yaml`, `version: 1` and a `milestones` list holding only the `boot-title` entry of `config/release_milestones.yaml`) and run `.venv/bin/python tools/pc/release_check.py --no-build --config <that file> --program <unpacked>/pc_game`. Since m7-relproc1 no workaround is needed: the stage set-up charge applies only the charged entries whose ids that file has (it prints which, F1), and the run folder and cards of a release `pc_game` lie under `<unpacked>/build/`, where it may write (F2; the evidence line prints the path).
+5. [ ] Windows asset: in a fresh clone, first install the cross toolchain once: `tools/pc/win/mingw_install.sh bin/mingw-w64` (no root; [pc-windows.md](pc-windows.md)). Then `make dist-windows` (m7-winpack2) on the `v1.0-windows` revision. It uses the same allow-list idea, and its notices come from `tools/pc/notices.py --platform windows --map <pc_game.exe map>`.
+5b. [ ] Windows proof, as an MJS job on the Windows host (never a direct ssh run; user 2026-12-01): `.venv/bin/python tools/pc/win/run_remote.py --dir 'C:\MML1\mml-release' --zip build/dist/mml-pc-1.0-windows-x86_64.zip --linux <unpacked Linux>/pc_game`. One native Windows step unpacks the zip with `Expand-Archive` as a player would, puts the disc at `disks\us\` beside `pc_game.exe`, runs the README's headless command (`frames 2 reached`) and a 300-pass `--ramhash`, which must equal the hash the unpacked Linux `pc_game` writes for the same options. It prints `run_remote: zip hash vs Linux: IDENTICAL (--frames 300)` and `run_remote: all passed`; keep the printed MJS ID for the release notes' evidence. The route replays of the zip's exe (`tools/pc/win/release_replay.py windows --zip`, m7-winproof1) are a further check once that task is merged.
 6. [ ] Release notes: [release-notes-1.0.md](release-notes-1.0.md). Fill the revision and date, then use the shared body plus the Linux or Windows section as each release's description.
 7. [ ] **Upload: done by the orchestrator, and only when the user says so.** Push the tags (`git push origin v1.0-linux v1.0-windows`), create the two releases "1.0 Linux" and "1.0 Windows" on the private repository, and attach each archive with its `.sha256`. The GitHub CLI `gh` is not installed on this machine. Alternatives:
    - the repository's web page: Releases, then "Draft a new release", choose the tag, then attach the files;
@@ -115,3 +138,20 @@ Assets come from the release revision on master. The tag checklist ([Release che
    - installing `gh`, which is a system change that the user makes.
 
    No task uploads anything on its own initiative.
+
+### Rehearsal (m7-relrehearse1)
+
+Rehearsal of steps 1-6 on 2026-12-02, master `ca63dca0a1963b5d5d67fcff808e2178f7e226fd`, in a scratch clone built by the
+[build guide](building-from-your-disc.md) (`make setup`, `tools`, the CHD link, `extract`, `make`). The tags `v1.0-linux` and
+`v1.0-windows` were made in the clone only. Nothing was pushed or uploaded. `make dist-linux` and `make dist-windows` ran
+locally (user ruling WP-Q1 (a) + WP-Q1b, 2026-12-02). Windows runs went through MJS. The checkboxes above stay unticked for the
+real release. Findings F1-F7 are in [hard-m7-relrehearse1.md](hard/hard-m7-relrehearse1.md).
+
+| Step | Result |
+| --- | --- |
+| 3 Linux asset | `mml-pc-1.0-linux-x86_64.tar.gz`, 4,369,427 B, sha256 `5d8489798869774fc4a1071285ae92bdf5175f569ce16f7a3c33a17c6b07bff5` (`sha256sum -c` OK). Four members: `pc_game`, `LICENSE`, `README-FIRST.txt`, `THIRD_PARTY_NOTICES.txt` (1,783 lines). Version `1.0` from the tag, no `-dirty`/`dev-`. Path check clean. |
+| 4 Linux proof | The README headless command with a fresh `HOME` printed `frames 2 reached` (exit 0) and wrote a new `config.ini`. `dist.py --check-exe` was clean. The `boot-title` replay passed only after two workarounds (F1, F2). |
+| 5 Windows asset | `mml-pc-1.0-windows-x86_64.zip`, 11,376,551 B, sha256 `f9b45ee7bd06c962371b9107c0ad30f34febbb521d2cb4a500233229dec6d02e`. Four members, notices 2,147 lines. `--check-exe` REFUSED the shipped developer exe (F3, folded into m7-winproof1). |
+| 5 Windows proof | MJS `261202-081257-6c7f70`, `C:\MML1\mml-relrehearse1`: `Expand-Archive`, then the README headless command (`frames 2 reached`). A 300-frame `--ramhash` matched the unpacked Linux `pc_game` byte for byte (F4: no `run_remote.py` mode for this). |
+| Suites at REV | MJS `261202-080236-8cd35b` (`make check; make pc-check; make pc-test`) exit 0. MJS `261202-080241-cff454` (`make check; make pc-san-test`) `pc-san: PASS (25 programs, 12 negative controls ...)`. MJS `261202-080247-8d053f` (`make check; make release-check`) `PASS (373/373 milestones; ... stage set-up charge on, 66 charged entries)`. |
+| 6 Release notes | Placeholders filled in the task report only. One stale sentence was found (F7). |

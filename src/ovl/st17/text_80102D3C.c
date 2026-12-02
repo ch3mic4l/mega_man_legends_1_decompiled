@@ -48,7 +48,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     switch (actor->f08) {
     case 4:
         break;
@@ -56,12 +56,12 @@ void St17_step_table_roll_actor(ObjHdr *header) {
         actor->f03 = 1;
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, &actor->f03);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         actor->f15E = 0x4210;
-        actor->fAD = 0xFF;
+        actor->prev_anim_id = 0xFF;
         actor->f78 = 0;
-        actor->fAC = 0;
+        actor->anim_id = 0;
         actor->f0C = 0;
         actor->f0D = 1;
         actor->f0E = 0x38;
@@ -70,7 +70,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
         /* fallthrough */
     case 1:
         /* f0E runs 0..0x67 (an index into the 104-entry table); the table lookup is written before the increment, which the asm reloads separately */
-        actor->f58 = D_8011AF58[(s8)actor->f0E] - 0x222;
+        actor->rot_z = D_8011AF58[(s8)actor->f0E] - 0x222;
         roll_index = actor->f0E + 1;
         actor->f0E = roll_index;
         if ((s8)actor->f0F < 2) {
@@ -83,7 +83,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
         }
         break;
     case 2:
-        actor->fAC = 8;
+        actor->anim_id = 8;
         actor->f0C = 0;
         actor->f0D = 0;
         actor->f08++;
@@ -92,19 +92,19 @@ void St17_step_table_roll_actor(ObjHdr *header) {
         if (actor->fA4 == 8) {
             actor->f03 = 0;
             func_8002F9C4((u8 *)actor, &actor->f03);
-            actor->f158 = 0x02000200;
+            actor->scale_xy = 0x02000200;
             STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* same word-then-halfword pair as in case 0 */
             actor->f15E = 0x4210;
             actor->f78 = 0;
-            actor->fAC = 8;
-            actor->fAD = 0xFF;
+            actor->anim_id = 8;
+            actor->prev_anim_id = 0xFF;
             actor->f0C = 8;
             actor->f08++;
         }
         break;
     }
-    mode = actor->fAC;
-    if (mode != actor->fAD) {
+    mode = actor->anim_id;
+    if (mode != actor->prev_anim_id) {
         if (actor->f0D == 0) {
             func_800322A8((u8 *)actor, mode, actor->f0C);
             return;
@@ -131,7 +131,7 @@ void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr) {
 
 /* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
 void St17_init_timed_model_animation(StgRec *rec) {
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 = rec->f00 | 2;
     func_8002F9C4((u8 *)rec, 0);
@@ -199,7 +199,7 @@ void St17_step_model_actor_and_register_near(ObjHdr *header) {
     s32 tilt;
     s32 mode;
 
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
@@ -207,17 +207,17 @@ void St17_step_model_actor_and_register_near(ObjHdr *header) {
     actor->f30E = rand();
     work = (Stg17Sub308 *)((u8 *)actor + 0x308); /* PS1-layout */
     PS1_FN(StgFn2, St17_model_actor_states[actor->f08])(actor, (s32 *)work);
-    if ((u8)actor->fAC == 0) {
-        s32 lateral_step = actor->f44;
+    if ((u8)actor->anim_id == 0) {
+        s32 lateral_step = actor->vel_x;
 
         if (lateral_step == 0) {
             motion_index = work->f0C;
             if (motion_index == -1) {
-                tilt = actor->f58;
+                tilt = actor->rot_z;
                 if (tilt != 0) {
                     /* the arithmetic re-reads f58 (tilt only picks the arm): with tilt in the arithmetic cc1 loads f58 twice and drops the reload after the store */
-                    actor->f58 = tilt > 0 ? actor->f58 - 8 : actor->f58 + 8;
-                    if (actor->f58 != 0) {
+                    actor->rot_z = tilt > 0 ? actor->rot_z - 8 : actor->rot_z + 8;
+                    if (actor->rot_z != 0) {
                         goto anim_done;
                     }
                 }
@@ -230,31 +230,31 @@ void St17_step_model_actor_and_register_near(ObjHdr *header) {
                 }
                 work->f0C = mode;
             } else {
-                actor->f58 = D_8011B060[motion_index % 36];
+                actor->rot_z = D_8011B060[motion_index % 36];
                 work->f0C = (work->f0C + 1) & 0x7FFF;
             }
         } else {
             /* f58 is read from memory each time, no local: a local copy costs an extra move in each arm */
             if (lateral_step < 0) {
-                if (actor->f58 >= -0x5F) {
-                    actor->f58 = actor->f58 - 8;
+                if (actor->rot_z >= -0x5F) {
+                    actor->rot_z = actor->rot_z - 8;
                 }
             } else {
-                if (actor->f58 < 0x60) {
-                    actor->f58 = actor->f58 + 8;
+                if (actor->rot_z < 0x60) {
+                    actor->rot_z = actor->rot_z + 8;
                 }
             }
             work->f0C = -1;
         }
 anim_done:
-        if (actor->fAD != (u8)actor->fAC) {
-            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
+        if (actor->prev_anim_id != (u8)actor->anim_id) {
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
         } else {
             Actor_anim_step_pose(actor);
         }
         Actor_pose_build_yxz((u8 *)actor);
-    } else if (actor->fAD != (u8)actor->fAC) {
-        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
+    } else if (actor->prev_anim_id != (u8)actor->anim_id) {
+        func_800322A8((u8 *)actor, (u8)actor->anim_id, 0);
     } else {
         func_80032488(actor);
     }
@@ -297,14 +297,14 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
     Chase_init(work->chase, 0, 0);
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
-    actor->fAD = 0xFF;
+    actor->prev_anim_id = 0xFF;
     STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
-    actor->fAC = 0;
-    actor->f48 = 0;
-    actor->f46 = 0;
-    actor->f44 = 0;
+    actor->anim_id = 0;
+    actor->vel_z = 0;
+    actor->vel_y = 0;
+    actor->vel_x = 0;
     scaled_value = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xC] << 4;
     actor->f78 = PS1_A(D_8011B054);
     actor->f08 = 1;
@@ -329,34 +329,34 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
     if (work->f04 & 2) {
         St17_apply_hit_damage_and_flash(actor, (u8 *)work);
     }
-    switch ((u8)actor->fAC) {
+    switch ((u8)actor->anim_id) {
     case 0:
         idle_flags = work->f04;
         if (idle_flags & 0x20) {
-            actor->fAC = 2;
+            actor->anim_id = 2;
         } else if (idle_flags & 4) {
-            actor->fAC = 1;
+            actor->anim_id = 1;
         }
         break;
     case 1:
         flags = work->f04;
         if (flags & 0x10) {
             work->f04 = flags & 0xFFFB;
-            actor->fAC = 0;
+            actor->anim_id = 0;
         } else if (flags & 0x20) {
-            actor->fAC = 2;
+            actor->anim_id = 2;
         } else if (actor->fA7 == -1) {
             if (flags & 4) {
-                actor->fAC = 1;
-                actor->fAD = 0xFF;
+                actor->anim_id = 1;
+                actor->prev_anim_id = 0xFF;
             } else {
-                actor->fAC = 0;
+                actor->anim_id = 0;
             }
         }
         break;
     case 2:
         if (actor->fA7 == -1) {
-            actor->fAC = 3;
+            actor->anim_id = 3;
         }
         break;
     }
@@ -403,7 +403,7 @@ extern u32 St17_air_battle_part_states[];
 void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
     func_8003648C(((Stg17Sub308 *)work_words)->chase, (u8 *)part);
     PS1_FN(StgFn2, St17_air_battle_part_states[part->state])(part, work_words);
-    if ((u8)part->fAC == 1) {
+    if ((u8)part->anim_id == 1) {
         ((Stg17Sub308 *)work_words)->f04 &= 0xFFF7;
     }
     if (((Stg17Sub308 *)work_words)->f04 & 8) {
@@ -437,26 +437,26 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
         }
         work->f0E = 0;
         if (actor->pos.z < 0x400) {
-            actor->f46 = 0;
+            actor->vel_y = 0;
             /* the store is written in each arm: a shared local keeps the value in another register and delays the store */
             if (actor->pos.x < 0) {
-                actor->f44 = -0x100;
+                actor->vel_x = -0x100;
             } else {
-                actor->f44 = 0x100;
+                actor->vel_x = 0x100;
             }
-            actor->f48 = -0x80;
-            actor->f46 = 0;
+            actor->vel_z = -0x80;
+            actor->vel_y = 0;
             actor->state = 1;
             return;
         }
         work->f04 |= 0x20;
-        actor->f46 = 0x80;
-        actor->f48 = -0x200;
-        actor->f44 = 0;
+        actor->vel_y = 0x80;
+        actor->vel_z = -0x200;
+        actor->vel_x = 0;
         actor->state = 2;
         return;
     case 1:
-        func_8002FEA4((u8 *)actor, actor->f48, 0, actor->f44);
+        func_8002FEA4((u8 *)actor, actor->vel_z, 0, actor->vel_x);
         distance_x = actor->pos.x;
         if (distance_x < 0) {
             distance_x = -distance_x;
@@ -471,19 +471,19 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
             }
             /* the same tail as the end of case 0, written again (the asm shares it by a jump; cc1 merges them) */
             work->f04 |= 0x20;
-            actor->f46 = 0x80;
-            actor->f48 = -0x200;
-            actor->f44 = 0;
+            actor->vel_y = 0x80;
+            actor->vel_z = -0x200;
+            actor->vel_x = 0;
             actor->state = 2;
         }
         return;
     case 2:
-        actor->f46 += 4;
+        actor->vel_y += 4;
         if (work->f0E == 0x3C) {
-            actor->f48 = -0x400;
+            actor->vel_z = -0x400;
         }
         work->f0E++;
-        func_8002FEA4((u8 *)actor, actor->f48, actor->f46, 0);
+        func_8002FEA4((u8 *)actor, actor->vel_z, actor->vel_y, 0);
         if (actor->pos.y >= -0x7F) {
             work->f04 |= 1;
         }

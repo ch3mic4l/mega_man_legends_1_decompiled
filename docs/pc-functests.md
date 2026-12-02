@@ -585,3 +585,36 @@ to the macro, undefined before that inline definition. m7-carrysweep1 removed
 the unused inline definition; the macro and its callers remain unchanged.
 There is no FUNCTIONAL body or assembly entry to model here. P15 concerns
 FUNCTIONAL equivalence fixtures; P14 concerns MATCHING promotion reports.
+
+### Run-time cuts without fewer checks (m7-ftcap1): `Camera_scene_step`, `Contact_test_object`, `Moji_cmd_97_choice_select`
+
+These three timed out (1,800 s) in local `make pc-san-test` runs at load 60-90. All three compare the whole RAM (2 MiB) and scratchpad after every run, and did it with full
+copies and full compares per run: memory-bandwidth work that slows down far more than the rest when the machine is busy. The shared helper
+`src/pc/functest/pagediff.h` (header comment: the equality argument, the write tracking, its controls) keeps the whole-RAM comparison but finds the changed bytes
+through the 4 KiB pages written since the tracking began (mprotect + SIGSEGV marks a page at its first store; a marked page is compared on every run, an unmarked one
+has not been stored to and equals the entry). Controls: every 64th capture also scans all 512 pages and checks that every page that differs is marked; at a new
+reference and every 64th epoch a store into an unmarked page must be marked; a fault outside `ps1ram` goes back to the previous handler (ASan's) and fails the test.
+`FT_PAGEDIFF=scan` turns the tracking off (full scans of every page, the same answers): the A/B check. No case, row, sweep or control was removed; the summary lines
+(cases, controls, flawed-model rejection counts) are unchanged (Moji's count of "children" is now labelled "stand-in runs").
+
+- **`Camera_scene_step`:** the C, the model and the 14 flawed models each leave their result as a changed-page image against the case's entry image
+  (`pd_take`, which also puts the entry back) instead of `fm_save` + `fm_load`; equal changed-page images are exactly equal full images (`pagediff.h`). The base image
+  is loaded per case as a new epoch (only the written pages are copied). Full images are rebuilt where the test uses them: the literal rows, every 8th case's far-store
+  controls, a failure report.
+- **`Contact_test_object`:** `setup()` is an epoch restore of `base_ram` (the 135,232 input-restore controls each began with a 2 MiB copy). The C's and the model's
+  results are changed-page images against `init_ram`; the full `c_ram`/`m_ram` are rebuilt where used (the outside-unchanged check, the literal image, the stray-byte
+  controls). The flawed-model loop no longer repeats `setup()` and a new `init_ram` copy before each run: `pd_take` has put RAM and scratchpad back to `init_ram`
+  byte for byte, and the list-fixture checks `setup()` made (`list_valid`) still run before each run on those bytes. After the input-restore controls (4 rows) the
+  test calls `setup()` again and checks that RAM and scratchpad equal `init_ram`/`init_scr` before the flawed runs.
+- **`Moji_cmd_97_choice_select`:** the cases that may reach one of the four sorts ran in a forked child (the sorts were stubs that printed their name; the child's
+  stderr told which). Forking an ASan process was most of the pc-san time. The stand-ins now record the call in-process: 0 no call, 1..4 exactly one call of that sort,
+  -1 more than one (the old rule for the stderr lines); the 3 checks per fork of the child plumbing (ftruncate, fork, exit status) and the 2 of its set-up are gone with it.
+  `choice_diff()` is `screenfix.h`'s `sf_diff()` with the same answers (first differing offset, restore after a difference, both stray-byte controls) over the marked
+  pages, the expected windows' pages marked first because the overlay changes the shadow there; every 64th call also runs the full `sf_find()` and checks the same
+  answer. `screenfix.h` itself is unchanged (other tests use it).
+
+Measured 2026-12-01/02 on the 32-core local machine, BASE (`df0826c1ee`) and the new binary started together so they share the load (wall, `uptime` 1-min load at
+the start): pc-san (with `san_test.py`'s ASAN/UBSAN options) `Camera_scene_step` 3,000 s (timeout, not finished) vs 144 s (load 55), `Contact_test_object` 65.7 s vs
+29.9 s (load 47), `Moji_cmd_97_choice_select` 1,196.8 s vs 2.3 s (load 26); pc `Camera_scene_step` 882 s vs 48 s (load 41), `Contact_test_object` 404 s vs 52 s (load 44),
+`Moji_cmd_97_choice_select` 168 s vs 1.0 s (load 32). The times swing several-fold with the load (the old ones most: their cost is memory bandwidth), so compare only
+pairs taken together.

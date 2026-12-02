@@ -7,6 +7,8 @@ import subprocess
 import sys
 import uuid
 
+import verdicts
+
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
 
@@ -47,6 +49,43 @@ def submodules(source, rev, prefix, ref):
         submodules(checkout, sha, full, ref)
 
 
+# The long options of `mjs run` and `mjs map` (identical sets; mjs/cli.py, parser()). MJS's argparse accepts any unique prefix
+# of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
+MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
+                    '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
+                    '--input', '--desktop', '--when', '--help')
+
+
+def mjs_option(spelling):
+    """The MJS long option SPELLING (before any '=') names, as argparse resolves it: an exact name, else the one option it is
+    a prefix of. A prefix of several options gives 'ambiguous'; anything else (short options, values, unknown names) None."""
+    if not spelling.startswith('--') or spelling == '--':
+        return None
+    if spelling in MJS_LONG_OPTIONS:
+        return spelling
+    matches = [name for name in MJS_LONG_OPTIONS if name.startswith(spelling)]
+    if len(matches) > 1:
+        return 'ambiguous'
+    return matches[0] if matches else None
+
+
+def non_portable(options):
+    """The first MJS option that would make the job portable (farm-eligible, own folder only), or None.
+
+    Abbreviations count as MJS reads them ('--port' is --portable, '--w=farm-open' is --when farm-open); an ambiguous prefix
+    is refused too, since the guard cannot tell what it means."""
+    for i, opt in enumerate(options):
+        spelling, eq, value = opt.partition('=')
+        name = mjs_option(spelling)
+        if name == 'ambiguous':
+            return spelling + ' (ambiguous MJS option prefix)'
+        if name in ('--portable', '--input'):
+            return name
+        if name == '--when' and (value if eq else (options[i + 1] if i + 1 < len(options) else '')) != 'now':
+            return '--when'
+    return None
+
+
 def main(argv):
     mode = 'map' if argv[:1] == ['--map'] else 'run'
     if mode == 'map':
@@ -59,6 +98,12 @@ def main(argv):
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
+    refused = non_portable(options)
+    if refused:
+        print(f'mjs-submit: {refused} refused: every job this helper submits runs /opt/mml/entry.sh, which clones '
+              '/mjs/repos and reads /mjs/data (private game data), so it is never portable (docs/mjs.md, "Portable jobs")',
+              file=sys.stderr)
+        return 2
     sha = git('rev-parse', '--verify', rev + '^{commit}')
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
@@ -73,8 +118,19 @@ def main(argv):
         fcntl.flock(lock, fcntl.LOCK_EX)
         submodules(ROOT, sha, Path(), ref)
         publish(ROOT, SHARE / 'mml.git', sha, ref)
+    # The reviewer verdict files config/lint_accepted.yaml names (local .team/ files), content-addressed and
+    # write-once (verdicts.py); the job checks each by hash. A failed publication leaves the rule failing in the job.
+    env = []
+    try:
+        manifest, missing = verdicts.publish_rev(sha, ROOT)
+        for review in missing:
+            print('mjs-submit: verdict file missing locally, not published: ' + review, file=sys.stderr)
+        if manifest:
+            env = ['-e', f'MML_VERDICTS={manifest}']
+    except (OSError, ValueError, verdicts.VerdictError) as error:
+        print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # Explicit entry is needed because MJS starts its own shell wrapper.
-    args = ['mjs', mode, '--image', image_tag(), *options, '--', '/opt/mml/entry.sh', sha, *command]
+    args = ['mjs', mode, '--image', image_tag(), *env, *options, '--', '/opt/mml/entry.sh', sha, *command]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
     return subprocess.run(args, cwd=ROOT).returncode
 

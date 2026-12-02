@@ -26,8 +26,8 @@ extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_801171D0;
-extern StgEnt8 D_801171D8[];
+extern s32 St19_scene_lock_slot_ids;
+extern StgEnt8 St19_area_lock_flag_rows[];
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
@@ -557,10 +557,10 @@ void St19_init_early_script_actor(StgRec *r) {
     u8 *sub = r->f4E0;
 
     if (r->state == 0) {
-        r->f54 = 0;
+        r->rot_x = 0;
         r->f56 = 0;
-        r->f58 = 0;
-        r->f158 = 0x02000200;
+        r->rot_z = 0;
+        r->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, &r->f03);

@@ -287,6 +287,29 @@ def test_a_doc_or_press_file_outside_the_tree_is_never_read(tree, capsys):
     assert found[0][0] == "F1" and "resolves outside the tree" in found[0][3]
 
 
+def test_range_docs_are_read_at_the_range_tip_from_another_checkout(tree, capsys):
+    """design2skip1 review #5: a doc that exists only at --range's HEAD (linted from a checkout of another commit) is read there,
+    not reported as unreadable; a symlink at that revision is still never followed."""
+    (tree / "build").mkdir()
+    (tree / "build/probe.log").write_text("S pass=10 stage=5\nend pass=10 stage=5\n")
+    git(tree, "init", "-q", "-b", "main")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    git(tree, "checkout", "-qb", "note")
+    (tree / "docs").mkdir()
+    (tree / "docs/note.md").write_text("Evidence: build/probe.log: stage=6\n")
+    (tree / "docs/link.md").symlink_to(tree / "build/probe.log")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "a note only this branch has")
+    git(tree, "checkout", "-q", "main")
+    assert not (tree / "docs/note.md").exists()
+    assert rl.main(["--range", "main", "note"], tree) == 1
+    out = capsys.readouterr().out
+    assert "[V1] docs/note.md:1: `stage=6`: build/probe.log has stage=5" in out
+    assert "cannot read the changed document" not in out.split("docs/link.md")[0]
+    assert "[V1] docs/link.md:1: cannot read the changed document (docs/link.md is not a regular file in" in out
+
+
 def test_charged_overlay_entries_replace_by_id_and_are_chosen_by_range(tree, capsys):
     """--charged (m7-cdcharge2): config/release_charged.yaml's entries stand in for the manifest's of the same id; a range picks an
     overlay entry that changed, and its manifest findings name the overlay file."""

@@ -93,3 +93,4 @@ St15_pool_E0_handlers = 0x80102650;
 St15_anim_scripts = 0x8010307C;
 St15_anim_palette_counts = 0x801030EA;
 St15_anim_palette_fades = 0x801030EC;
+St15_entry_scratchpad50_words = 0x801026E0;

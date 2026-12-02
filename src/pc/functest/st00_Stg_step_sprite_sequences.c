@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
 /* Equivalence test of the FUNCTIONAL `Stg_step_sprite_sequences` of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__Stg_step_sprite_sequences): two sequence players
- * (cursor word D_80122478 / counter halfword D_8012247C, and D_80122480 / D_80122484) that each advance one step per call. The expectation comes from the original asm
+ * (cursor word St00_sprite_sequence_a_cursor / counter halfword St00_sprite_sequence_a_tick_count, and St00_sprite_sequence_b_cursor / St00_sprite_sequence_b_tick_count) that each advance one step per call. The expectation comes from the original asm
  * (Stg_step_sprite_sequences.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C:
  *   per half: n := (u16)(counter + 1), stored; cursor c := the word; if (s16)n == the halfword at c+2 (an entry is {u8 id; u8 pad; s16 ticks}): c' := c + 4 is stored, t := the halfword at c'+2
  *   (signed); if t <= 0 the cursor word := c' + t * 4; the counter := 0; then the cursor word is read again, id := the byte at it, Math_pack_divmod_scaled(id, 0x2A, 0x33, 6), and

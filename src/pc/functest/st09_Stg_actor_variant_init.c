@@ -26,11 +26,11 @@ static void call_effects(u8 *bytes,u32 *root,unsigned stage){
     StgRec *r=(StgRec *)bytes;
     if(!effects)return;
     switch(stage){
-    case 0:r->f00=(u8)(0x40u+effects);r->f54=0x1111;r->f58=0x2222;break;
+    case 0:r->f00=(u8)(0x40u+effects);r->rot_x=0x1111;r->rot_z=0x2222;break;
     case 1:r->f02=effects&1?7:255;*root=PS1_A(ps1ram+TABLE2);break;
     case 2:r->f02=effects&1?255:7;*root=PS1_A(ps1ram+TABLE);
         r->f03=effects&1?0:255;r->f09=0xe1;r->state=0xe2;r->f0F=0xe3;break;
-    case 3:r->f54=0x1357;r->fAC=-1;put32(bytes+0x350 /* PS1-layout */,0x89abcdef);break;
+    case 3:r->rot_x=0x1357;r->anim_id=-1;put32(bytes+0x350 /* PS1-layout */,0x89abcdef);break;
     case 4:r->f00=0x5a;put32(bytes+0x350 /* PS1-layout */,0x98765432);break;
     }
 }

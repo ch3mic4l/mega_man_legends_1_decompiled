@@ -89,16 +89,16 @@ extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
 extern u8 D_801166C0[];
-extern u8 D_80116768[];
+extern u8 St03_flag_45_scene_cues[];
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
 void St03_idle_flag_52A_scene_cue(StgHdlRec *arg0);
-extern u32 D_80116860[];
+extern u32 St03_scene_player_handlers[];
 void Stg_cue_player_run_b(StgRec *rec);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
-extern u8 D_80116810[];
+extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
@@ -259,8 +259,8 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
 
     switch (rec->state) {
     case 0:
-        rec->fAC = 1;
-        rec->f44 = 0x3C;
+        rec->anim_id = 1;
+        rec->vel_x = 0x3C;
         rec->f64 = 0x20;
         rec->state = rec->state + 1;
         target_actor = func_80036294(rec->f0C);
@@ -284,15 +284,15 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         /* fallthrough */
     case 3:
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
         if (rec->fA6 == 1) {
             Sound_queue_command(0x10C, 0, 0);
         }
         dx = rec->pos.x - *(s16 *)(sub + 0xC);  /* PS1-layout */
         dz = rec->pos.z - *(s16 *)(sub + 0x10); /* PS1-layout */
         if (dx * dx + dz * dz < 0x800) {
-            rec->fAC = 0;
-            rec->f44 = 0;
+            rec->anim_id = 0;
+            rec->vel_x = 0;
             rec->f64 = 0;
             rec->state = rec->state + 1;
             func_8001DA8C(0x606U);
@@ -312,18 +312,18 @@ void Stg_anim_8_on_window_flag_d(StgRec *r) {
     switch (st) {
     case 0:
         r->state = st + 1;
-        r->fAC = 0;
+        r->anim_id = 0;
         /* fallthrough */
     case 1:
         if (D_80098A58 & 0x200000) {
-            r->fAC = 8;
+            r->anim_id = 8;
             r->state = r->state + 1;
         }
         return;
     case 2:
         if (r->fA7 < 0) {
             r->state = st - 1;
-            r->fAC = 0;
+            r->anim_id = 0;
         }
         break;
     }

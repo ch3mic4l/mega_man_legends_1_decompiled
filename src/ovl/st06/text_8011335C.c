@@ -39,7 +39,7 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x13);
-                actor->fAC = 8;
+                actor->anim_id = 8;
                 actor->f08 = actor->f08 + 1;
             }
         }
@@ -71,7 +71,7 @@ void St06_talk_npc_13_setup(StgRec *r) {
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -82,8 +82,8 @@ void St06_talk_npc_13_setup(StgRec *r) {
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
-    r->fAC = 0;
-    r->fAD = 0xFF;
+    r->anim_id = 0;
+    r->prev_anim_id = 0xFF;
 }
 
 extern s32 D_8012BA78[4];
@@ -119,16 +119,16 @@ s32 St06_talk_npc_13_wait_select(StgRec *r) {
     return 0;
 }
 
-extern u32 D_80125438[];
+extern u32 St06_talk_npc_subtype_handlers[];
 
 /* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
- * D_80125438[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
+ * St06_talk_npc_subtype_handlers[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1B78(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    PS1_FN(StgFn, D_80125438[((StgRec *)h)->f03])(((StgRec *)h));
+    PS1_FN(StgFn, St06_talk_npc_subtype_handlers[((StgRec *)h)->f03])(((StgRec *)h));
     /* Matching form: the call is repeated in each arm (a shared kind local puts the li/move in the other order). */
     if (((StgRec *)h)->f09 != 0) {
         func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
@@ -156,7 +156,7 @@ void St06_init_moving_talk_npc(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f10 = PS1_A(D_80125440);
-    r->f158 = 0x01D701D7;
+    r->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     m->rot.x = 0;
     m->rot.z = 0;
@@ -164,8 +164,8 @@ void St06_init_moving_talk_npc(StgRec *r) {
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
     r->f78 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
+    r->vel_x = 0;
+    r->vel_y = 0;
     r->f15E = 0x4210;
     /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 284 -> 280 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
@@ -178,9 +178,9 @@ void St06_init_moving_talk_npc(StgRec *r) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
+    r->vel_z = 0;
+    r->accel_x = 0;
+    r->accel_y = 0;
     r->f50 = 0;
     r->f09 = 0;
     r->f64 = 0x80;
@@ -224,7 +224,7 @@ void Stg_talker_wait_select_5418(StgRec *r) {
 
 /* func_8002FEA4(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void Stg_move_forward_and_animate_d(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
         return;
@@ -243,13 +243,13 @@ void St06_init_facing_talk_npc(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f10 = PS1_A(D_80125440);
-    r->f158 = 0x01D701D7;
+    r->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     r->f78 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
+    r->vel_x = 0;
+    r->vel_y = 0;
     /* matching: m->pos.x/y/z are read twice (fix and pos2); caching them in locals changes 35-60 lines and shrinks 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
@@ -265,9 +265,9 @@ void St06_init_facing_talk_npc(StgRec *r) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
+    r->vel_z = 0;
+    r->accel_x = 0;
+    r->accel_y = 0;
     r->f50 = 0;
     r->f64 = 0x80;
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
@@ -309,7 +309,7 @@ void Stg_talker_turn_back_release_5424(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
 
-    delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {

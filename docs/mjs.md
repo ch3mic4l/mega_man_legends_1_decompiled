@@ -9,7 +9,9 @@ configuration, never this repository.
 
 `tools/mjs/Containerfile` uses Ubuntu 24.04, the runner apt package set, pinned
 CMake 3.28.3 and mipsel binutils 2.42, CPython 3.14.3, and requirements.txt in
-`/opt/venv`. Downloads have the runner's SHA-256 pins (Python also pinned).
+`/opt/venv`, plus the tools the test suite needs: `time` (`/usr/bin/time`), `jq`
+(`tools/team.sh`) and git 2.53.0 built from source (`merge-file
+--diff-algorithm` needs 2.44; Ubuntu 24.04 has 2.43). Downloads have the runner's SHA-256 pins (Python also pinned).
 The image contains no PS1 compiler, game data, bin tree, or extract. Build it
 with a minimal context, never the repository root (the latter contains private
 inputs). Run runtime, SSH, MJS and share-writing commands outside the sandbox.
@@ -45,9 +47,10 @@ directories, the two disc tools, SDL3 source and its checksum marker.
 including when combined with `--check`. Existing differing data fails closed;
 refreshing a dataset needs a separate deliberate operation while jobs are idle.
 The source disc is only read. The copies lose all write bits. Jobs must never
-write under `/mjs/data`. Mode bits prevent accidental writes only: uid 1000
-owns these files and could change their modes. MJS eeef124 mounts `/mjs/data`
-read-only in Linux containers; native Windows jobs do not enforce that mount.
+write under `/mjs/data`. The mode bits only block accidental writes: the
+Docker job uid (1000) owns `/mjs/data/mml` and could change them. What makes
+the data read-only is MJS (since eeef124), which mounts `/mjs/data` read-only
+(`:ro`) in every Linux job container. Native Windows jobs do not enforce it.
 Unrelated downloads (including BIOS, signature data, Windows tools and external
 symlinks) are excluded from bin. Private game inputs stay on the share and are
 never tracked or put in an image. `--check` does not create anything.
@@ -61,6 +64,51 @@ the submitter does not need to unshallow them from the internet. Initialize the
 submitter's submodules before publishing. A share lock serializes mirror initialization/configuration/publication across
 helpers; it is released before submission or waiting. Private refs are
 retained so queued jobs can still clone; pruning these refs is future work.
+
+## Reviewer verdict files
+
+`config/lint_accepted.yaml` names each accepted finding's verdict file by its
+local path under `.team/` (gitignored, never committed), and `make hygiene`
+refuses an entry whose file does not exist. `run.py` therefore publishes, at
+each submission, exactly the files the submitted revision's list names:
+`/mjs/data/mml-verdicts/objects/<sha256>` (the bytes, unchanged) and
+`/mjs/data/mml-verdicts/manifests/<sha256>.json` (path to object hash), both
+written once, read-only, and re-hashed when they already exist. The job gets
+`MML_VERDICTS=<manifest>`; `tools/lint_accepted.py` resolves a missing local
+path only through it, after checking the manifest's hash against its name and
+the object's hash against its address. The rule is unchanged: a file missing
+on the submitting host is left out and the job fails as a local run would.
+No other `.team/` file, game data or asm is published. Entries are never
+deleted; a changed verdict file gets a new object.
+
+## Job environment
+
+The entry gives jobs a generic git identity (`MML MJS job <mjs@localhost>`,
+global config in the container's HOME) for tests that commit or merge, and
+puts `TMPDIR` in `$scratch/t`, beside the clone in `$scratch/repo`, so the
+checkout never lies under the temp directory. `tests/conftest.py` removes the
+job's CPU allocation (`MJS_CPUS`, `JOBS`/`PC_JOBS` in `MAKEFLAGS`, ...) from
+each test, which then sees a workstation's defaults. A whole-suite run builds
+`make expected` first (`tests/test_next.py` reads expected objects):
+
+```sh
+.venv/bin/python tools/mjs/run.py REV -d -c 8 -m 16G -t 4h -n NAME --key KEY -- \
+    bash -c 'make check && make pc-check && make hygiene && make expected && .venv/bin/python -m pytest tests -q -n 8'
+```
+
+Memory cap of `make mergetests-range` in a job (m7-mjsgap1): a job has no systemd
+user scope, but its container's cgroup v2 has the job's `-m` as `memory.max`
+(job 261202-063117-1712cd: `0::/`, `memory.max` 4294967296 at `-m 4G`).
+`tools/orch/mergetests.py` relies on that limit when the scope is missing (the cap
+line says `this cgroup's memory.max`; the peak is read against it) and falls
+back to `prlimit --as` only with no cgroup limit, since an address-space cap
+stops AddressSanitizer from mapping its shadow memory (pubaudit1's
+`tests/test_entryalias.py` sanitizer test, job 261202-053409-3d8825). Size `-m`
+for the whole run: it is the cap. Known gap: `tests/test_orch_mergetests.py::
+test_mml_temp_same_group_does_not_forward_a_second_sigint` timed out once
+under a parallel mergetests run (job 261202-053842-3caaf1) but passed 5 of 5
+alone in a job (261202-063117-1712cd; the job shell is in process group 1,
+which the test does not rely on): a flake under load, nothing changed.
 
 ## Submit
 
@@ -140,6 +188,14 @@ limited to IDs submitted by that invocation; an interrupted batch wait cancels
 its own group. The tip waiter deliberately leaves its keyed job running so its
 checker can recover the result.
 
+A single permuter search in an MJS job (m7-mjsgap2): commit the base, then
+`tools/mjs/run.py REV -c 1 -m 2G -t 40m -n mml-<task>-perm-<F> --key mml-<task>-perm-<F>-REV -- tools/permute.sh FUNC --unit UNIT --time 30m -j 1`.
+The job's clone has only `make extract`, so `tools/permute.sh` builds what its linked comparison needs first
+(configure.py, the unit's expected object, its linked ELF; `-j` = the job's cpus) and says so on `permute: building ...`
+lines. Give `--unit` (from `tools/diff.py`): without it and without any expected object the build is all of
+`ninja expected`. Keep `--time` under `-t`, which also pays for that build (a few minutes at one cpu). The job stays
+non-portable; read the result with `mjs logs ID`.
+
 `permute_farm.py` and the default `permute_sweep.py` client use MJS. They build,
 prepare and search committed clean source in container-local scratch, then
 publish a limited package and result under
@@ -151,6 +207,30 @@ or repeat collection. No source promotion follows from a permuter score alone.
 Timeout/lost/137 gets one retry under the overall deadline (disable with
 `--retries 0`); the retry requests 24G. Unavailable MJS exits 2; use `tools/permute.sh` locally. Searches and sweeps keep
 explicit limits and the sweep defaults to at most four concurrent clients.
+
+`permute_farm.py FUNC --seed FILE` searches from a prepared start (a
+self-contained permuter `base.c`, such as a permsweep batch seed) instead of
+the imported one. The seed is private, so it is not an MJS `--input`, which
+MJS accepts only for portable or Windows jobs. Instead the client copies it to the
+job's own run folder (`pf-TOKEN/seed/base.c`, mode 644) and records its
+sha256 in `request.json`. The worker refuses a missing, changed or symlinked
+seed. It replaces the prepared directory's `base.c` with the seed before the
+start is scored. `compile.sh`, the settings and `target.o` stay the submitted
+revision's. `job.txt` and `result.json` name the seed hash, and `--collect`
+checks it against the request.
+
+## Portable jobs
+
+MJS may send a `--portable` job to the farm. Such a job must use only its own
+folder: no `/mjs/data`, no `/mjs/repos`, no image tools and no private data.
+No MML job qualifies, because every one starts
+`/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
+`/mjs/data/mml/{bin,disks}`. This includes function-test batches, tip tests,
+permuter searches, PC builds and pytest shards. `tools/mjs/run.py` therefore refuses
+`--portable`, `--input` and `--when farm-open` (exit 2, before anything is
+published). Tip tests and every adapter stay non-portable. A future portable
+MML job would need its own submit path that runs without the image and the
+share, and the user's agreement on what it may carry to the farm.
 
 The remaining direct adapters retain their historical filenames:
 

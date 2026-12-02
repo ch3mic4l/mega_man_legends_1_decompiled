@@ -374,7 +374,15 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
             sent.append((pgid, sig, clock.monotonic()))
         return killpg(pgid, sig)
 
-    monkeypatch.setattr(mt.subprocess, "Popen", ready_popen)
+    # Patch only mergetests' own view of subprocess (toolcarry3, timingtests1 review #1): the stdlib module, and with it
+    # subprocess.run's internal Popen and every other caller, stays real; ready_popen still passes non-pytest argv through.
+    class ScopedSubprocess:
+        Popen = staticmethod(ready_popen)
+
+        def __getattr__(self, name):
+            return getattr(subprocess, name)
+
+    monkeypatch.setattr(mt, "subprocess", ScopedSubprocess())
     monkeypatch.setattr(mt.os, "killpg", record_signal)
     assert mt.main(["--base", "B", "--cap", "1"]) == 0
     assert [sig for _, sig, _ in sent] == [signal.SIGINT, signal.SIGKILL]
@@ -914,9 +922,11 @@ def test_workers_and_memmax_overrides(monkeypatch, tmp_path, capsys):
     assert [mt.mem_bytes(x) for x in ("16G", "8192m", "1024", "0", "none", "1.5G")] == [16 * 2**30, 8 * 2**30, 1024, 0, 0, None]
 
 
-def fake_cap_tools(monkeypatch, present, probe):
-    """mem_prefix's world: PRESENT the tools shutil.which finds; PROBE {tool: exit code, or an exception to raise} for `tool ... true`."""
+def fake_cap_tools(monkeypatch, present, probe, cgroup_max=None):
+    """mem_prefix's world: PRESENT the tools shutil.which finds; PROBE {tool: exit code, or an exception to raise} for `tool ... true`;
+    CGROUP_MAX the memory.max of the cgroup we run in (None: `max`, no limit; m7-mjsgap1: a test run inside an MJS job has one)."""
     monkeypatch.setattr(mt.shutil, "which", lambda name: f"/usr/bin/{name}" if name in present else None)
+    monkeypatch.setattr(mt, "cgroup_memmax", lambda *a, **k: cgroup_max, raising=False)
     tried = []
 
     def run(cmd, **kw):
@@ -931,12 +941,12 @@ def fake_cap_tools(monkeypatch, present, probe):
 
 
 @pytest.mark.parametrize("present, probe, why", [
-    ((), {}, "systemd-run --user --scope: systemd-run not found; prlimit --as: prlimit not found"),
-    (("systemd-run",), {"systemd-run": 1}, "systemd-run --user --scope: probe exit 1; prlimit --as: prlimit not found"),
-    (("prlimit",), {"prlimit": 1}, "systemd-run --user --scope: systemd-run not found; prlimit --as: probe exit 1"),
+    ((), {}, "systemd-run --user --scope: systemd-run not found; cgroup memory.max: none set; prlimit --as: prlimit not found"),
+    (("systemd-run",), {"systemd-run": 1}, "systemd-run --user --scope: probe exit 1; cgroup memory.max: none set; prlimit --as: prlimit not found"),
+    (("prlimit",), {"prlimit": 1}, "systemd-run --user --scope: systemd-run not found; cgroup memory.max: none set; prlimit --as: probe exit 1"),
     (("systemd-run", "prlimit"), {"systemd-run": OSError("no bus"), "prlimit": subprocess.TimeoutExpired("prlimit", 30)},
-     "systemd-run --user --scope: OSError; prlimit --as: TimeoutExpired"),
-    (("systemd-run", "prlimit"), {"systemd-run": 1, "prlimit": 126}, "systemd-run --user --scope: probe exit 1; prlimit --as: probe exit 126"),
+     "systemd-run --user --scope: OSError; cgroup memory.max: none set; prlimit --as: TimeoutExpired"),
+    (("systemd-run", "prlimit"), {"systemd-run": 1, "prlimit": 126}, "systemd-run --user --scope: probe exit 1; cgroup memory.max: none set; prlimit --as: probe exit 126"),
 ])
 def test_review_p2_2_no_working_cap_mechanism_gives_no_prefix(monkeypatch, present, probe, why):
     """m7-parpytest1 review P2 #2: a nonzero cap that neither systemd-run nor prlimit can set gives prefix None (main stops)."""
@@ -956,6 +966,38 @@ def test_review_p2_2_each_working_mechanism_and_the_explicit_zero(monkeypatch):
     assert mt.mem_prefix(0) == ([], {}, "no memory cap (MERGETESTS_MEMMAX=0)") and tried == []     # explicit 0: no probe at all
 
 
+
+# --- m7-mjsgap1: inside an MJS job (no systemd user scope, a cgroup v2 memory.max per job) ------------------------------------------
+def test_mjsgap1_no_scope_but_a_cgroup_limit_gives_no_prlimit(monkeypatch):
+    """MJS jobs 261202-053409-3d8825 (pubaudit1): with no user scope mergetests fell back to prlimit --as, under which ASan cannot map
+    its shadow memory (tests/test_entryalias.py's sanitizer test failed). A cgroup limit is relied on instead: no prefix at all."""
+    tried = fake_cap_tools(monkeypatch, ("systemd-run", "prlimit"), {"systemd-run": 1, "prlimit": 0}, cgroup_max=12 * 2**30)
+    prefix, xenv, note = mt.mem_prefix(16 * 2**30)
+    assert prefix == [] and "prlimit" not in tried, (prefix, tried)
+    assert xenv == {"MERGETESTS_MEMCAP": str(12 * 2**30)}       # the hook reports the peak against that cgroup's limit
+    assert note == ("memory cap 12288 MiB (this cgroup's memory.max, e.g. the MJS job's -m; no systemd user scope; asked 16384 MiB)")
+    tried = fake_cap_tools(monkeypatch, ("systemd-run", "prlimit"), {"systemd-run": 0, "prlimit": 0}, cgroup_max=12 * 2**30)
+    assert mt.mem_prefix(2**30)[0][:3] == ["systemd-run", "--user", "--scope"]      # a working scope still comes first
+    fake_cap_tools(monkeypatch, ("prlimit",), {"prlimit": 0}, cgroup_max=None)      # no cgroup limit: prlimit as before
+    assert mt.mem_prefix(2**30)[0] == ["prlimit", f"--as={2**30}", "--"]
+
+
+@pytest.mark.parametrize("cgroup, files, want", [
+    ("0::/mjs.slice/job\n", {"mjs.slice/job/memory.max": "12884901888\n"}, 12884901888),
+    ("0::/\n", {"memory.max": "4294967296\n"}, 4294967296),                   # a container's own namespace root
+    ("0::/user.slice\n", {"user.slice/memory.max": "max\n"}, None),           # no limit
+    ("0::/gone\n", {}, None),                                                   # unreadable
+    ("1:memory:/x\n", {"x/memory.max": "1024\n"}, None),                       # cgroup v1 only: not v2
+    ("0::/z\n", {"z/memory.max": "0\n"}, None),
+])
+def test_mjsgap1_cgroup_memmax_reads_this_process_cgroup(tmp_path, cgroup, files, want):
+    (tmp_path / "cgroup").write_text(cgroup)
+    root = tmp_path / "fs"
+    for rel, text in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text)
+    assert mt.cgroup_memmax(str(tmp_path / "cgroup"), str(root)) == want
+
 def test_review_p2_2_main_stops_before_pytest_when_no_cap_can_be_set(monkeypatch, tmp_path, capsys):
     calls = calls_of(monkeypatch, tmp_path, {"MERGETESTS_WORKERS": "8", "MERGETESTS_MEMMAX": "16G"})
     fake_cap_tools(monkeypatch, (), {})
@@ -963,7 +1005,7 @@ def test_review_p2_2_main_stops_before_pytest_when_no_cap_can_be_set(monkeypatch
     assert calls == []                                              # pytest never started
     out = capsys.readouterr().out
     assert ("mergetests: SETUP FAILED: no memory cap of 16384 MiB could be set (systemd-run --user --scope: systemd-run not found; "
-            "prlimit --as: prlimit not found); pytest not started") in out, out
+            "cgroup memory.max: none set; prlimit --as: prlimit not found); pytest not started") in out, out
     assert (tmp_path / "f").read_text() == "setup: no memory cap could be set\n"
     for off in ("0", "none"):                                       # only an explicit 0 or none runs uncapped
         monkeypatch.setenv("MERGETESTS_MEMMAX", off)
@@ -1086,8 +1128,11 @@ def test_real_xdist_failure_is_named_and_the_worker_writes_no_event(monkeypatch,
     starts = [json.loads(l)[1] for l in seen["events"].splitlines() if json.loads(l)[0] == "start"]
     assert sorted(starts) == [f"tests/test_a.py::test_x[{i}]" for i in range(4)]       # once each: the controller's alone
     out = capsys.readouterr().out
-    if "systemd user scope" in out:
+    if "(systemd user scope, MemoryMax)" in out:      # the scope's peak; the prlimit fallback says "no systemd user scope" (m7-mjsenv1)
         assert re.search(r"mergetests: peak memory \d+ MiB of the 16384 MiB cap", out), out[-2000:]
+    elif "(this cgroup's memory.max" in out:          # an MJS job's container limit (m7-mjsgap1): the peak against that limit
+        cap = re.search(r"memory cap (\d+) MiB \(this cgroup's memory.max", out).group(1)
+        assert re.search(rf"mergetests: peak memory \d+ MiB of the {cap} MiB cap", out) or "peak memory" not in out, out[-2000:]
 
 
 # --- m7-parpytest1fix: the shared-path scan (tools/orch/xdist_pathscan.py) ---------------------------------------------------------

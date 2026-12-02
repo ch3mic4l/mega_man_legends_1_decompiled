@@ -104,3 +104,11 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Flutter_second_talk_camera_target` -> `St1b_second_talk_camera_target` (role `second_talk_camera_target`; identifier-only).
 - `Flutter_tile_scripts` -> `St1b_tile_scripts` (role `tile_scripts`; identifier-only).
 - `Flutter_tile_variant_state_rows` -> `St1b_tile_variant_state_rows` (role `tile_variant_state_rows`; identifier-only).
+
+## m7-namepass21 r1
+
+Identifier-only data names; types, access forms and codegen comments retained. Evidence: [name rows](../naming/st1b.md#m7-namepass21-r1).
+
+- `D_8010CD7C` -> `St1b_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
+- `D_8010C7B8` -> `St1b_pool_60_handlers`: Installed at scratchpad 0x60; main game_800155A4.c pool dispatch consumes this table.
+- `D_8010C884` -> `St1b_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_800155A4.c pool dispatch consumes this table.

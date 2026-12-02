@@ -423,7 +423,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("tip")
     g = ap.add_mutually_exclusive_group()
-    g.add_argument("--against", default=integration_branch(), help="the base is the merge base of TIP and this revision (default master)")
+    g.add_argument("--against", default=integration_branch(), help="the base is the merge base of TIP and this revision (default: the configured integration branch)")
     g.add_argument("--base", help="the base revision itself")
     ap.add_argument("--brief", action="append", default=[])
     ap.add_argument("--task", action="append", default=[])

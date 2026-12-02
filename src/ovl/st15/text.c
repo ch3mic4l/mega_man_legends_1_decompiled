@@ -55,7 +55,7 @@ void Stg_install_kind_handlers(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 St15_entry_backdrop_lists[], St15_entry_spawn_lists[], D_801026E0[], St15_entry_environment_indices[];
+extern u32 St15_entry_backdrop_lists[], St15_entry_spawn_lists[], St15_entry_scratchpad50_words[], St15_entry_environment_indices[];
 extern u8 St15_entry_environment_records[], St15_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -91,7 +91,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_801026E0[D_800C1B61[0]];
+    extra = &St15_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St15_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
@@ -798,7 +798,7 @@ extern u8 D_80102E04[];
 /* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of D_80102E04; func_800322A8(rec, 0, 0); f08++. */
 void St15_init_object_vertex_schedules_10_13(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     St15_vertex_schedule_10_11 = PS1_A(D_80102E04);
     St15_vertex_schedule_12_13 = PS1_A(D_80102E04);
@@ -943,7 +943,7 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
  * St15_init_actor_model_b is the same code for Stg_init_and_run_object_d. */
 void St15_init_actor_model_a(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08 = r->f08 + 1;
 }
@@ -1001,7 +1001,7 @@ extern u32 St15_kind_0A_epilogue_phases[];
 void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
         func_8002F9C4((u8 *)header, 0);
-        ((StgRec *)header)->f158 = 0xC800C8;
+        ((StgRec *)header)->scale_xy = 0xC800C8;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0xC8, 0x4210);
         func_800322A8((u8 *)header, 0, 0);
         ((StgRec *)header)->f08++;
@@ -1015,7 +1015,7 @@ void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
  * code as St15_init_actor_model_a (model set-up, scale 0x200, colour 0x4210, f08++). */
 void St15_init_actor_model_b(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08 = r->f08 + 1;
 }
@@ -1065,7 +1065,7 @@ void St15_init_spinning_actor(StgRec *actor) {
     s32 entry;
 
     func_8002F9C4((u8 *)actor, (u8 *)0);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     func_800322A8((u8 *)actor, 0, 0);
     {

@@ -223,15 +223,15 @@ void St06_init_grounded_actor_facing_F38(StgRec *r) {
     s32 t;
 
     r->f56 = -0xC8;
-    r->f54 = 0;
-    r->f58 = 0;
+    r->rot_x = 0;
+    r->rot_z = 0;
     r->f64 = 0x80;
-    r->f48 = 0;
-    r->f46 = 0;
-    r->f44 = 0;
+    r->vel_z = 0;
+    r->vel_y = 0;
+    r->vel_x = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -274,17 +274,17 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
     return 0;
 }
 
-extern u32 D_801251B8[];
+extern u32 St06_talker_subtype_handlers_b[];
 
 /* Sets f15E = 0x4210; when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
- * D_801251B8[f03] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f09 (+0x09) is non-zero, else
+ * St06_talker_subtype_handlers_b[f03] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f09 (+0x09) is non-zero, else
  * func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1AFC(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    PS1_FN(StgFn, D_801251B8[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St06_talker_subtype_handlers_b[((StgRec *)h)->f03])((StgRec *)h);
     /* one call per arm: a shared a1 local compiles to the other branch layout */
     if (((StgRec *)h)->f09 != 0) {
         func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
@@ -293,17 +293,17 @@ void Stg_talker_frame_update_1AFC(ObjHdr *h) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125198 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_moving_interaction_actor_handlers_b holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_moving_interaction_actor_5198(StgRec *obj) {
-    PS1_FN(StgFn, D_80125198[obj->f08])(obj);
+    PS1_FN(StgFn, St06_moving_interaction_actor_handlers_b[obj->f08])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801251A4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_facing_talker_handlers_b holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_facing_talker_51A4(StgRec *obj) {
-    PS1_FN(StgFn, D_801251A4[obj->f08])(obj);
+    PS1_FN(StgFn, St06_facing_talker_handlers_b[obj->f08])(obj);
 }
 
-/* Mode 0 of D_80125198 (run by St06_dispatch_moving_interaction_actor_5198): sets bit 1 of f00, func_8002F9C4, scale 0x200 on all axes, colour 0x4210,
+/* Mode 0 of St06_moving_interaction_actor_handlers_b (run by St06_dispatch_moving_interaction_actor_5198): sets bit 1 of f00, func_8002F9C4, scale 0x200 on all axes, colour 0x4210,
  * rot.x = rot.z = 0, the 16.16 position from pos, clears the speeds and f78/f10/f09, f64 = 0x80, saves pos/rot/fix
  * into pos2/rot2/fix2, starts the record's own animation f0E (func_800322A8), f0D = 0, next mode (f08++).
  * Near-twin of St06_init_moving_talk_npc (other constants); the object kind is not known. */
@@ -312,7 +312,7 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
@@ -321,8 +321,8 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
     m->fix.y = (s32)((u32)m->pos.y << 16);
     r->f78 = 0;
     r->f10 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
+    r->vel_x = 0;
+    r->vel_y = 0;
     r->f15E = 0x4210;
     /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 276 -> 272 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
@@ -335,9 +335,9 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
+    r->vel_z = 0;
+    r->accel_x = 0;
+    r->accel_y = 0;
     r->f50 = 0;
     r->f09 = 0;
     r->f64 = 0x80;
@@ -383,7 +383,7 @@ void Stg_talker_wait_select_5198(StgRec *r) {
 /* func_8002FEA4(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
  * f0D = 0. */
 void Stg_move_forward_and_animate_b(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
         return;
@@ -402,13 +402,13 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f10 = PS1_A(D_801251C0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
-    rec->f44 = 0;
-    rec->f46 = 0;
+    rec->vel_x = 0;
+    rec->vel_y = 0;
     /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
@@ -424,9 +424,9 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    rec->f48 = 0;
-    rec->f4C = 0;
-    rec->f4E = 0;
+    rec->vel_z = 0;
+    rec->accel_x = 0;
+    rec->accel_y = 0;
     rec->f50 = 0;
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
@@ -434,7 +434,7 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Slot 2 of the talker step table D_801251A4 (after Stg_talker_wait_select_5198, which stored the bearing to the player
+/* Slot 2 of the talker step table St06_facing_talker_handlers_b (after Stg_talker_wait_select_5198, which stored the bearing to the player
  * in D_8012BA30). Turns f56 toward it by func_80031D5C(D_8012BA30, f56, f64), masked 0xFFF; once the turn's
  * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_51A4); otherwise ticks the animation. Copies: _513C, _53DC. */
@@ -472,7 +472,7 @@ void Stg_talker_turn_back_release_51A4(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
 
-    delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
@@ -554,13 +554,13 @@ void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f10 = PS1_A(D_801251E4);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
-    rec->f44 = 0;
-    rec->f46 = 0;
+    rec->vel_x = 0;
+    rec->vel_y = 0;
     /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
@@ -576,9 +576,9 @@ void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    rec->f48 = 0;
-    rec->f4C = 0;
-    rec->f4E = 0;
+    rec->vel_z = 0;
+    rec->accel_x = 0;
+    rec->accel_y = 0;
     rec->f50 = 0;
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);

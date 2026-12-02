@@ -170,11 +170,11 @@ void functest_st09_Stg_kind_actor_wander(void) {
         m->sub.f6 = m->sub.f6 - 1;
         if (m->sub.f6 < 0) {
             m->sub.f6 = 0x19;
-            m->f44 = 0x30;
+            m->vel_x = 0x30;
         }
         m->f56 = (m->f56 + m->f66) & 0xFFF;
-        k_move_a = m->f44;
-        m->f44 = m->f44 + m->f4C;
+        k_move_a = m->vel_x;
+        m->vel_x = m->vel_x + m->accel_x;
         ((StgMove *)m)->pos.y = k_y;
         ((StgMove *)m)->fix.y = (u32)k_y << 16;
         if (k_hit & 0xF00) {
@@ -222,11 +222,11 @@ void functest_st09_Stg_kind_actor_chase(void) {
         memcpy(m, r, sizeof(StgRec));
         k_set16(m, 0x34C, (s16)(k_get16(m, 0x34C) - 1)); /* PS1-layout: the tail countdown f4 */
         if (k_get16(m, 0x34C) < 0) {
-            m->f44 = 0x100;
+            m->vel_x = 0x100;
             k_set16(m, 0x34C, 0xC);
         }
         m->f56 = (m->f56 + k_turn) & 0xFFF;
-        m->f44 = m->f44 + m->f4C;
+        m->vel_x = m->vel_x + m->accel_x;
         m->pos.y = k_y;
         m->f20 = (u32)(s32)m->pos.y << 16;
         want_seq[k++] = K_TURN; want_seq[k++] = K_MOVE; want_seq[k++] = K_B414; want_seq[k++] = K_8E6C;
@@ -240,7 +240,7 @@ void functest_st09_Stg_kind_actor_chase(void) {
             ((StgMove *)m)->pos = ((StgMove *)m)->pos2;
             ((StgMove *)m)->fix = ((StgMove *)m)->fix2;
             m->f09 = 4;
-            m->fAC = m->fAD;
+            m->anim_id = m->prev_anim_id;
             FT_CHECK(k_nseq == k && memcmp(k_seq, want_seq, k * sizeof want_seq[0]) == 0);
             k_check_clear(before, &ctl1);
             continue;
@@ -252,7 +252,7 @@ void functest_st09_Stg_kind_actor_chase(void) {
             want_seq[k++] = K_CONE;
             if (k_cone != 0) {
                 m->f09 = 5;
-                m->fAC = m->fAD;
+                m->anim_id = m->prev_anim_id;
                 FT_CHECK(k_nseq == k && memcmp(k_seq, want_seq, k * sizeof want_seq[0]) == 0);
                 k_check_clear(before, &ctl2);
                 continue;

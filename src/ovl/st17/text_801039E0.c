@@ -93,7 +93,7 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
     }
     switch (part->f0B) {
     case 0:
-        part->f44 = 0;
+        part->vel_x = 0;
         motion->fE = 0;
         motion->f10 = 0;
         part->f0B++;
@@ -148,8 +148,8 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
         if (part->pos.y < -0x7FF) {
             part->pos.y = -0x800;
             part->f0B++;
-        } else if (part->f46 >= 3) {
-            part->f46--;
+        } else if (part->vel_y >= 3) {
+            part->vel_y--;
         }
         break;
     case 5:
@@ -187,27 +187,27 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
     case 8:
         if (PS1_P(StgSwaySrc, motion->src)->f9 == 3) {
             motion->fE = 0x80;
-            part->f46 = 4;
+            part->vel_y = 4;
             switch (part->f0C) {
             case 0:
-                part->f44 = 0;
-                part->f48 = 0;
+                part->vel_x = 0;
+                part->vel_z = 0;
                 break;
             case 1:
-                part->f44 = 4;
-                part->f48 = 0;
+                part->vel_x = 4;
+                part->vel_z = 0;
                 break;
             case 2:
-                part->f44 = -4;
-                part->f48 = 4;
+                part->vel_x = -4;
+                part->vel_z = 4;
                 break;
             case 3:
-                part->f44 = 8;
-                part->f48 = 4;
+                part->vel_x = 8;
+                part->vel_z = 4;
                 break;
             case 4:
-                part->f44 = -8;
-                part->f48 = 8;
+                part->vel_x = -8;
+                part->vel_z = 8;
                 break;
             }
             part->f0B++;
@@ -215,22 +215,22 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
         break;
     case 9:
         if (motion->fE == 0) {
-            part->f44 = 0;
-            part->f48 = 0;
-            part->f46 = 0;
+            part->vel_x = 0;
+            part->vel_z = 0;
+            part->vel_y = 0;
             part->f0B++;
         } else {
-            part->pos.x += part->f44;
-            part->pos.y += part->f46;
-            part->pos.z += part->f48;
+            part->pos.x += part->vel_x;
+            part->pos.y += part->vel_y;
+            part->pos.z += part->vel_z;
             motion->fE--;
         }
         break;
     case 10:
         motion->f4 |= 2;
-        part->f48 = 0;
-        part->f46 = 0;
-        part->f44 = 0;
+        part->vel_z = 0;
+        part->vel_y = 0;
+        part->vel_x = 0;
         motion->f16 = 0;
         motion->f14 = 0;
         motion->f12 = 0;
@@ -241,15 +241,15 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
     case 11:
         if (motion->f10 == 0) {
             func_8001A050(0x1A0, &part->pos);
-            part->f48 = 0;
+            part->vel_z = 0;
             motion->f1C = motion->f6 & 0xF00;
             part->f0B = 0;
             part->state++;
         } else {
-            part->f48 = -8;
+            part->vel_z = -8;
             motion->f10--;
         }
-        part->pos.z += part->f48;
+        part->pos.z += part->vel_z;
         break;
     }
     part->f1C = (u32)(s32)part->pos.x << 16;
@@ -339,12 +339,12 @@ void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
         }
         break;
     }
-    obj->f48 += part_state->f16;
-    obj->pos.z += obj->f48;
+    obj->vel_z += part_state->f16;
+    obj->pos.z += obj->vel_z;
     part_state->f1A += part_state->f18;
     obj->pos.x = (part_state->f1A * rsin(part_state->f1C)) >> 0xC;
     obj->pos.y = ((part_state->f1A * rcos(part_state->f1C)) >> 0xC) - 0x600;
-    obj->f44 = ((StgMove *)obj)->pos2.x < obj->pos.x ? 1 : -1;
+    obj->vel_x = ((StgMove *)obj)->pos2.x < obj->pos.x ? 1 : -1;
     if (part_state->f4 & 0x40) {
         if (part_state->fE == 0xA1) {
             obj->pos.y = -0x600;
@@ -417,9 +417,9 @@ void St17_step_part_sync(StgRec *part, s32 *motion_words) {
         motion->f10 = 0;
         motion->fE = 0;
         motion->flags &= 0xFFF7;
-        part->f48 = 0;
-        part->f46 = 0;
-        part->f44 = 0;
+        part->vel_z = 0;
+        part->vel_y = 0;
+        part->vel_x = 0;
         part->f0B++;
         /* fallthrough */
     case 1:
@@ -507,12 +507,12 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
         part->state++;
         break;
     }
-    part->f44 += motion->f12;
-    part->f46 += motion->f14;
-    part->f48 += motion->f16;
-    part->pos.x += part->f44;
-    part->pos.y += part->f46;
-    part->pos.z += part->f48;
+    part->vel_x += motion->f12;
+    part->vel_y += motion->f14;
+    part->vel_z += motion->f16;
+    part->pos.x += part->vel_x;
+    part->pos.y += part->vel_y;
+    part->pos.z += part->vel_z;
     part->f1C = (u32)part->pos.x << 0x10;
     part->f20 = (u32)part->pos.y << 0x10;
     *(u32 *)((u8 *)part + 0x24) = (u32)part->pos.z << 0x10; /* PS1-layout */
@@ -657,12 +657,12 @@ void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
         }
         break;
     }
-    obj->f44 += st->f12;
-    obj->f46 += st->f14;
-    obj->f48 += st->f16;
-    obj->pos.x += obj->f44;
-    obj->pos.y += obj->f46;
-    obj->pos.z += obj->f48;
+    obj->vel_x += st->f12;
+    obj->vel_y += st->f14;
+    obj->vel_z += st->f16;
+    obj->pos.x += obj->vel_x;
+    obj->pos.y += obj->vel_y;
+    obj->pos.z += obj->vel_z;
     if (st->f4 & 0x40) {
         obj->pos.x = st->f20;
         obj->pos.y = st->f22;
@@ -748,13 +748,13 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         o->f24 += ((StgRec *)src)->f24;
         func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
-        o->f44 = (u32)(u16)pos[0] << 8;
-        o->f46 = 0;
-        o->f48 = (u32)(u16)pos[2] << 8;
+        o->vel_x = (u32)(u16)pos[0] << 8;
+        o->vel_y = 0;
+        o->vel_z = (u32)(u16)pos[2] << 8;
         o->f4A = 0;
         o->f50 = 0; /* rotation zeroed z, y, x: this store order matches; x/y/z moves four lines */
-        o->f4E = 0;
-        o->f4C = 0;
+        o->accel_y = 0;
+        o->accel_x = 0;
         St17_queue_textured_quad_at_point((s16 *)&o->pos);
     }
     /* the second spawn repeats the first with the opposite offset (-0x440), written out as the original has it */
@@ -771,13 +771,13 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         o->f24 += ((StgRec *)src)->f24;
         func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
-        o->f44 = (u32)(u16)pos[0] << 8;
-        o->f46 = 0;
-        o->f48 = (u32)(u16)pos[2] << 8;
+        o->vel_x = (u32)(u16)pos[0] << 8;
+        o->vel_y = 0;
+        o->vel_z = (u32)(u16)pos[2] << 8;
         o->f4A = 0;
         o->f50 = 0; /* rotation zeroed z, y, x: this store order matches; x/y/z moves four lines */
-        o->f4E = 0;
-        o->f4C = 0;
+        o->accel_y = 0;
+        o->accel_x = 0;
         St17_queue_textured_quad_at_point((s16 *)&o->pos);
     }
     if (made != 0) {
@@ -953,7 +953,7 @@ void St17_step_type_1A_effect_group_setup(StgRec *actor) {
 
     if (actor->state == 0) {
         actor->f0C = 0;
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, NULL);
@@ -985,35 +985,35 @@ void St17_step_actor_depth_braking(ObjHdr *header) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     if (actor->f08 == 0) {
         actor->f00 |= 0x42;
         func_8002F9C4((u8 *)actor, 0);
-        actor->f158 = 0x0C000C00;
+        actor->scale_xy = 0x0C000C00;
         STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* the word store, then f15E on top: both stay for the match */
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->fAC = 0;
-        actor->fAD = 0xFF;
-        actor->f48 = 0;
+        actor->anim_id = 0;
+        actor->prev_anim_id = 0xFF;
+        actor->vel_z = 0;
         actor->f09 = 0;
         actor->f08++;
     }
     step = actor->f0C;
     if (step < 5) {
         if (actor->pos.z > step * 0x3B0 + 0x1E00) {
-            actor->f48 = -((5 - step) * 4);
-        } else if (actor->f48 < 0) {
-            actor->f48 += 8;
-            if (actor->f48 > 0) {
-                actor->f48 = 0;
+            actor->vel_z = -((5 - step) * 4);
+        } else if (actor->vel_z < 0) {
+            actor->vel_z += 8;
+            if (actor->vel_z > 0) {
+                actor->vel_z = 0;
             }
         }
     }
-    actor->pos.z += actor->f48;
+    actor->pos.z += actor->vel_z;
     ((StgMove *)actor)->fix.z = (u32)actor->pos.z << 0x10;
-    if ((u8)actor->fAC != actor->fAD) {
-        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
+    if ((u8)actor->anim_id != actor->prev_anim_id) {
+        func_800322A8((u8 *)actor, (u8)actor->anim_id, 0);
         return;
     }
     func_80032488(actor);

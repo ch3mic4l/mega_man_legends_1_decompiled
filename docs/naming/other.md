@@ -278,3 +278,72 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `StgFx +0x01` | `pool_id` (was `pad1`) | field | The 0x48-byte slots returned by func_80031618 are in D_800A3B40; Pool_reset_actor_pools clears that bank and writes 0x80 OR slot index at byte 1. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
 | `StgFxNode +0x01` | `pool_id` (was `pad1`) | field | Pool_take_classC0_object returns D_800A2D08 slots; Pool_reset_actor_pools clears the bank and writes 0xC0 OR slot index at byte 1. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
+
+### m7-namepass17 r1: stage record fields (StgRec, include/ovl/stgrec.h)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgRec +0x44` | `vel_x` (was `f44`) | field | main `Motion_step_object` (`src/main/game_80014AC0.c`): adds +0x4C to it, then adds it `<< 12` to the fixed position +0x1C, or passes (+0x44, +0x46, +0x48) to `func_8002FEA4`; the stage handlers do the same by hand (st05 `text_8011A194.c`: `fix.x += vel_x << 8`; st1a `text_80113460.c`: `func_8002FEA4(record, vel_x, vel_y, vel_z)`). |
+| `StgRec +0x46` | `vel_y` (was `f46`) | field | as `vel_x`: added to +0x20 by `Motion_step_object`, `func_8002FEA4`'s up argument; the stage handlers add `accel_y` to it (st13 `text_80111B50.c`, st19 `text_80107898.c`). Direction-neutral name. |
+| `StgRec +0x48` | `vel_z` (was `f48`) | field | as `vel_x`: added to +0x24 by `Motion_step_object`; st1a `text_8011C870.c` and st05 `text_80116F7C.c` add it to the fixed z (+0x24) by hand. |
+| `StgRec +0x4C` | `accel_x` (was `f4C`) | field | `Motion_step_object` adds +0x4C to +0x44 each frame; st0c `text_80105868.c`, st1a `text_8011C870.c`, st1b `text_8010A528.c`: `vel_x += accel_x`. |
+| `StgRec +0x4E` | `accel_y` (was `f4E`) | field | `Motion_step_object` adds +0x4E to +0x46; st05 `text_80116F7C.c`, st13 `text_80111B50.c`: `vel_y += accel_y`. The z term (+0x50) keeps `f50`: st1a reads the word at +0x50 as an address. |
+| `StgRec +0x54` | `rot_x` (was `f54`) | field | main `Actor_pose_build_yxz` (`src/main/actor_anim.c`) hands +0x54..+0x59 to `RotMatrixYXZ`; `PL_WORK.rot` at the same offset; stage handlers step it by angle units (st05 `text_80116F7C.c`: `+= 0x20`). |
+| `StgRec +0x56` | `f56` kept (proposed `rot_y`) | field | held: the y angle of the same `RotMatrixYXZ` vector (main `Actor_pose_build_yaw` builds the matrix from +0x56 alone; `func_8002FEA4` turns its offset by it; the stage handlers mask it `& 0xFFF` and turn it with `func_80031BEC`, st12 `text_801018E8.c`, st1c `text.c`). Applied, then reverted under the skip rule: `tools/branchclash.py` CONFLICT in `src/ovl/st0b/text_80101270.c` with swfix (its unmerged `St0b_step_turret_sweep_fire` edits, commits dd97bfa56a..3b45153dca, rewrite the two lines that read +0x56). Apply once that work is on master. |
+| `StgRec +0x58` | `rot_z` (was `f58`) | field | the z angle of the `RotMatrixYXZ` vector (`Actor_pose_build_yxz`); st05 `text_80116F7C.c`, st0b `text_8010A110.c` step it by 8. |
+| `StgRec +0x5C` | `prev_rot_x` (was `f5C`) | field | main `Motion_step_object` copies +0x54..+0x5B to +0x5C before it moves the record (the player's step, `game_8003BE40.c`, does the same); st0e `text_8010148C.c` compares it with `rot_x` and stores `rot_x` into it. |
+| `StgRec +0x5E` | `prev_rot_y` (was `f5E`) | field | the y angle of that copy; st06 (`text_8010D2E8.c` and four copies) hands (`prev_rot_y`, `f56`) to `func_80031D5C` for the turn of the frame; st1a/st1d test `f56 - prev_rot_y`. |
+| `StgRec +0x60` | `prev_rot_z` (was `f60`) | field | the z angle of that copy (`Motion_step_object`); its one stage use clears it with +0x62 (st08 `text_801077AC.c`). |
+| `StgRec +0xAC` | `anim_id` (was `fAC`) | field | main `Actor_anim_start` (`src/main/actor_anim.c`, `ActAnimSel1.id`) stores the animation number at +0xAC; `Motion_step_object` calls `func_800322A8(rec, rec[0xAC], 0)` when it differs from +0xAD; the stage handlers set it from `Stg_near_stand_anim`/`Stg_near_walk_anim` (st03 `text_801048E0.c`, st13 `text_80104F90.c`) and pass it to `func_800322A8` (st1d `text_8010A570.c`). |
+| `StgRec +0xAD` | `prev_anim_id` (was `fAD`) | field | main `Motion_step_object` copies +0xAC to +0xAD each frame and compares them; the stage handlers do the same (st0c `text_80105868.c`, st06 `text_80107B94.c`, st09 `text_8010A13C.c`) and store 0xFF to force a restart (st1a `text_80113460.c`, st17 `text_8010C36C.c`). |
+| `StgRec +0x158` | `scale_xy` (was `f158`) | field | main `Actor_joint_pose_build` scales the pose by the halfwords +0x158..+0x15C (`actor_anim.c`); `StgScale` views them as x, y, z; every stage stores x and y as one word (0x02000200, 0x1D701D7: st06 `text_80107B94.c`, st04 `text.c`). The z and colour halfwords keep `f15C`/`f15E` (held: devicelint D14 and formlint's `STG_SET_SCALEZ_COLOUR` table key on those spellings). |
+| `StgRec +0x160` | `root_matrix` (was `f160`) | field | main `Actor_joint_pose_build(rec, m)` stores `*m` at +0x160 and builds joint 0's matrix from it; st1d `text_8010A570.c` copies a joint matrix into it and hands `&root_matrix` to `Actor_joint_pose_build`; st06 `text_801142A8.c` turns a direction by it (`ApplyMatrix`). |
+
+### m7-namepass17 r1: the spawn-row walker's records (include/ovl/stgrowspawn.h)
+
+Source for every row: the walker `Stg_row_spawn_walk` (st13 `text_80104F90.c`, st0e `text_80109094.c`, st14 `text_801011D4.c`; same body, FAKEMATCH(narrow-latch) in all three, C in the PS1 build, functest `st13_Stg_row_spawn_walk`) and `Stg_row_spawn_walk_all` in the same files. Bytes 0, 2 and 4 of a pool slot are main's `ObjHdr` `flag`, `kind` and `sub` (`include/objhdr.h`; `Actor_step_pool_20` dispatches on `kind` then `sub`).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSpawnRow14 +0x00` | `flag` (was `f00`) | field | copied to the new object's byte 0 (`ObjHdr.flag`); the walkers stop at the row whose byte is -1 (`while ((++row)->flag != -1)`). |
+| `StgSpawnRow14 +0x02` | `obj_kind` (was `f02`) | field | copied to the object's +0x02 (`ObjHdr.kind`); 0x35 in a 0x20 row and 0x2A in a 0x60 row select the scene-flag skips. `kind` (+0x01) is the pool class, so the object's kind is `obj_kind`. |
+| `StgSpawnRow14 +0x04` | `sub` (was `f04`) | field | copied to the object's +0x04 (`ObjHdr.sub`). |
+| `StgSpawnRow14 +0x07` | `heading` (was `f07`) | field | stored `<< 4` at the object's +0x56 (StgRec `f56`, the heading). |
+| `StgSpawnRow14 +0x08` | `flag_select` (was `f08`) | field | in a 0x2A row, 2 tests `flag_select_2`, 1 tests `flag_select_1`; also copied to the object's +0x0C. |
+| `StgSpawnRow14 +0x0C`, `+0x0E`, `+0x10` | `pos_x`, `pos_y`, `pos_z` (were `f0C`, `f0E`, `f10`) | field | copied to the object's position +0x14..+0x18 (and `<< 16` to +0x1C..+0x24), or to +0x38..+0x3C of a 0xE0 record. |
+| `StgRowObj +0x00`, `+0x02`, `+0x04` | `flag`, `kind`, `sub` (were `f00`, `f02`, `f04`) | field | the slot's `ObjHdr` bytes (pools 0x20 and 0x60), written from the row. |
+| `StgRowObj +0x14`, `+0x16`, `+0x18` | `pos_x`, `pos_y`, `pos_z` (were `f14`, `f16`, `f18`) | field | StgRec `pos`; written from the row. |
+| `StgRowObj +0x1C`, `+0x20`, `+0x24` | `fix_x`, `fix_y`, `fix_z` (were `f1C`, `f20`, `f24`) | field | the same position `<< 16` (16.16, main `Motion_step_object` adds the velocity to these). |
+| `StgRowObj +0x56` | `heading` (was `f56`) | field | the row's `heading << 4` (StgRec `f56`, kept there: see the StgRec rows). |
+| `StgRowRec +0x00`, `+0x02`, `+0x04` | `flag`, `kind`, `sub` (were `f00`, `f02`, `f04`) | field | the 0x50-byte record's `ObjHdr` bytes, written from the row. |
+| `StgRowRec +0x38`, `+0x3A`, `+0x3C` | `pos_x`, `pos_y`, `pos_z` (were `f38`, `f3A`, `f3C`) | field | the row's position, stored as it is. |
+| `StgSpawnFlags2C +0x0`, `+0x4`, `+0x8` | `flag_select_2`, `flag_select_1`, `flag_latch` (were `f0`, `f4`, `f8`) | field | the scene flag numbers the walker tests (`Sce_flag_test`): selector 2, selector 1, and the 0x35 latch. |
+
+### m7-namepass17 r1: StgSteerSub (include/ovl/stgsteer.h)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSteerSub +0x1C` (record +0x364) | `decel` (was `f1C`) | field | the walkers' move state (st03 `text_8010EC54.c`, st08 `text_801077AC.c`, st10 `text_80108C68.c`, st12 `text_80105994.c`, st13 `text_80110A10.c`, st1b `text_801079C0.c`): st13 sets 0x18, then each frame `vel_x` loses it until `|vel_x| <= |decel|`, when both are cleared (the local is already called `decel`). `fC` (+0x354) is kept: a flag word, only bits 0x2000000 / 0x20000000 tested. |
+
+### m7-namepass17 r1: StgActTail (include/ovl/stgacttail.h)
+
+Source for every row: the gunner actor's step `Stg_gunner_update` (st1d `text_8010A570.c`), the only reader and writer.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgActTail +0x00`, `+0x02`, `+0x04` (record +0x348..) | `near_x`, `near_y`, `near_z` (were `f00`, `f02`, `f04`) | field | set from the vector `f180[0]` (y - 0x2E) and passed as the 8-byte source of the near-object record `func_800341BC` appends (`include/nearobj.h`). |
+| `StgActTail +0x08` | `hit_damage` (was `f08`) | field | the word passed to `func_800341BC` as its record (`(u8 *)s + 8`); its low 24 bits are the damage step subtracted from the life halfword `f6E` (the code's own comment: "a 24-bit damage step"). |
+| `StgActTail +0x60` | `contact` (was `f60`) | field | `func_8004B414`'s contact result, stored each frame (the walkers keep the same call's result in a local `contact`); bits 0xF00 select mode 1. |
+| `StgActTail +0x66` | `damage_total` (was `f66`) | field | adds each damage step and is compared with the kind's byte +9 * 0x10 for the flinch (then cleared); counted down by 1 each frame. Kept: `f64` (one store, heading + 0x800, no reader seen), `f6C` (a flag byte, bits 4, 8, 0x10). |
+
+### m7-namepass17 r1: StgNear4E0 (include/ovl/stgnear.h)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgNear4E0 +0x02` (record +0x4E2) | `rand_value` (was `f02`) | field | `Stg_actor4e0_frame_update` (st00 `text_80106B10.c`, st13 `text_80110A10.c`) stores `rand()` there each frame, the same role as `St05Rec328.rand_value`. Kept: `f14` (cleared each frame and filled by `func_800341BC`; what it holds is not shown) and `f38` (copied to scratchpad +0x13C, use unknown). |
+
+### m7-namepass17 r1: StgAnim (include/ovl/stganim.h)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgAnim +0x08` | `mode` (was `f08`) | field | st00 `text_80118B1C.c` dispatches `St00_anim_handlers[a->mode]` and `St00_anim_script_switch_handlers[mode]`, steps it (`mode++`, `= 2`); the spawners of 11 overlays (st02, st07, st08, st0b, st0d, st13, st14, st16, st17, st1d, st1e) set 1. Kept: `f00` (no C user). |

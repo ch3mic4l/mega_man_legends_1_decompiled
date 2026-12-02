@@ -82,7 +82,7 @@ typedef struct {
     u32 f48;        /* 0x48, address of an object (PS1_P) */
     u8 pad4C[0x8];
     u32 f54;        /* 0x54, address of the made record (PS1_P) */
-    u32 f58;        /* 0x58, address of the player record (PS1_P) */
+    u32 player;     /* 0x58, address of the player record (PS1_P): Stg_approach_player and Stg_dash_and_slide_attack read it as PL_WORK */
 } Stg1dGrp328C;
 PS1_LAYOUT(Stg1dGrp328C, 0x5C);
 typedef void StgFnU8(u8 *);
@@ -173,12 +173,12 @@ extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 extern Row3 D_801001D8;
 extern Row3 D_801001DC;
-extern s32 D_801140A4;
-extern s32 D_80114244;
+extern s32 St1d_pool_20_handler_rows;
+extern s32 St1d_pool_40_handler_rows;
 extern s32 Subcity_pool_60_handlers;
 extern s32 Subcity_stage_effect_kind_handlers;
 extern s32 Subcity_pool_C0_handlers;
-extern s32 D_80114394;
+extern s32 St1d_pool_E0_handlers;
 extern u32 St1d_area_handler_rows[];
 extern u32 St1d_actor_and_child_handlers[];
 extern u32 D_80114A80[];

@@ -30,12 +30,12 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031824(u8 *arg0);
-extern u8 D_8010945C[];
-extern u8 D_80109568[];
-extern u8 D_80109584[];
-extern u8 D_80109644[];
-extern u8 D_80109684[];
-extern u8 D_801096C4[];
+extern u8 St11_pool_20_handler_rows[];
+extern u8 St11_pool_40_handler_rows[];
+extern u8 St11_pool_60_handlers[];
+extern u8 St11_effect_kind_handlers[];
+extern u8 St11_pool_C0_handlers[];
+extern u8 St11_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void St11_spawn_list_9B8C_once(StgRec *arg0);
@@ -59,10 +59,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010A2A8[][16];
-extern u8 D_8010A268[];
+extern u8 St11_near_mode1_delays[][16];
+extern u8 St11_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010A2C8[];
+extern u8 St11_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -78,8 +78,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8010A304[][16];
-extern u8 D_8010A2F4[];
+extern u8 St11_near_mode2_delays[][16];
+extern u8 St11_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -413,9 +413,9 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
 }
 
 extern u8 St11_tile_vertex_0_v_offsets[13];
-extern u8 D_8010E169[13];
-extern u8 D_8010E16A[13];
-extern u8 D_8010E16B[13];
+extern u8 St11_tile_vertex_1_v_offsets[13];
+extern u8 St11_tile_vertex_2_v_offsets[13];
+extern u8 St11_tile_vertex_3_v_offsets[13];
 /* The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
  * Slot 2 of the tile cube's handler table St11_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
@@ -443,10 +443,10 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 
             p[1] = p[1] + St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p[3] = p[3] + D_8010E169[tab]; /* PS1-layout */
+            p[3] = p[3] + St11_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p[5] = p[5] + D_8010E16A[tab]; /* PS1-layout */
-            p[7] = p[7] + D_8010E16B[tab]; /* PS1-layout */
+            p[5] = p[5] + St11_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] + St11_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {
@@ -495,10 +495,10 @@ void Stg_tile_cube_restore(StgRec *obj) {
 
             p[1] = p[1] - St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p[3] = p[3] - D_8010E169[tab]; /* PS1-layout */
+            p[3] = p[3] - St11_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p[5] = p[5] - D_8010E16A[tab]; /* PS1-layout */
-            p[7] = p[7] - D_8010E16B[tab]; /* PS1-layout */
+            p[5] = p[5] - St11_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] - St11_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {
@@ -518,7 +518,7 @@ extern u32 D_8010E178[];
 void Stg_run_state_clear_f48(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E178[r->f08])(r);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
 
 void Pool_defer_classE0_free(u8 *arg0);
@@ -595,8 +595,8 @@ void Stg_hold_marker_init(StgRec *obj) {
         }
     }
     obj->f10 = (s32)PS1_A(D_8010E184);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
 }
 

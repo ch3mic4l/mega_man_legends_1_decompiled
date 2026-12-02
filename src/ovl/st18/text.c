@@ -68,7 +68,7 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 St18_entry_backdrop_lists[], St18_entry_spawn_lists[], D_80101FC0[], St18_entry_environment_indices[];
+extern u32 St18_entry_backdrop_lists[], St18_entry_spawn_lists[], St18_entry_scratchpad50_words[], St18_entry_environment_indices[];
 extern u8 St18_entry_environment_records[], St18_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -104,7 +104,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_80101FC0[D_800C1B61[0]];
+    extra = &St18_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St18_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
@@ -474,7 +474,7 @@ void Stg_init_vertex_schedule_and_brightness(StgRec *r) {
     s32 i;
 
     func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     St18_vertex5_schedule_10 = PS1_A(St18_vertex5_schedule_10_entries);
     St18_vertex5_schedule_12 = PS1_A(St18_vertex5_schedule_12_entries);
@@ -744,7 +744,7 @@ void Stg_step_slot5_actor_and_brightness(StgRec *rec) {
         }
         break;
     case 5:
-        if ((u8) rec->fAC == 0x15) {
+        if ((u8) rec->anim_id == 0x15) {
             frame_phase5 = *PS1_P(u8, rec->f98);
             if (frame_phase5 >= 0x1BU) {
                 ((St18StatePair *)linked_actor)->state.value = D_8010219E[frame_phase5];
@@ -995,7 +995,7 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
  * and f20 = 0xFE700000, calls func_800322A8(rec, 0, 0) and adds 1 to f08. */
 void St18_init_object_and_set_y_neg_190(StgRec *r) {
     func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f20 = 0xFE700000;
     func_800322A8((u8 *)r, 0, 0);

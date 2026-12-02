@@ -367,7 +367,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
                     spawned_actor->pos.y = -0x301;
                     spawned_actor->pos.z = -0x3E8;
                     ((StgRec *)spawned_actor)->f56 = 0x400;
-                    ((StgRec *)spawned_actor)->f44 = 0x500;
+                    ((StgRec *)spawned_actor)->vel_x = 0x500;
                     spawned_actor->fix.x = (u32)(s32)spawned_actor->pos.x << 0x10;
                     spawned_actor->fix.y = (u32)(s32)spawned_actor->pos.y << 0x10;
                     spawned_actor->fix.z = (u32)(s32)spawned_actor->pos.z << 0x10;
