@@ -567,9 +567,10 @@ void Actor_anim_decode_frames(void *record) {
         break;
     }
 
-    /* Frame slots use signed byte offsets. Dropping either conversion differs by two lines and four bytes. */
+    /* Each bank holds four-byte addresses indexed by a signed byte. Dropping the primary conversion differs by two lines and four bytes. */
     primary_frame = Pose_frame(actor, primary_bank + (s8)primary_index * 4, 0x98);
     Memory_copy_words(primary_frame, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
+    /* The secondary bank uses the same signed index. Dropping this conversion also differs by two lines and four bytes. */
     secondary_frame = Pose_frame(actor, secondary_bank + (s8)secondary_index * 4, 0xFC);
     Memory_copy_words(secondary_frame, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
 
