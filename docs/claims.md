@@ -375,7 +375,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-winnotice1 r1 (mml-m7-winnotice1-r1): `docs/claims.md` (own row), `tools/pc/notices.py` (symbolic source paths, host-path guard, Wayland line), `tests/test_pc_dist.py` (notice path tests) | released: no build-host path in either notice (symbolic Source paths + generate() refusal), Windows Wayland line only when linked; local test: lane tip (orchestrator) |
 | lane3 | m7-plan2doc1 r1 (mml-m7-plan2doc1-r1): `docs/claims.md` (own row), `docs/PLAN.md` (Release 2.0 row, record-types paragraph and Releases branch layout only) | released: Release 2.0 entry and branch layout documented; feature README isolated on mml1-2.0-plan2doc1; local test: lane tip (orchestrator) |
 | lane8 | m7-winreplay1 r2 (mml-m7-winreplay1-r2): `docs/claims.md` (own row), `tools/pc/win/release_replay.py`, `docs/commands.md` (release replay command), `docs/pc-windows.md` (shared M11, row 8) | released; local test: lane tip (orchestrator) |
-| lane6 | m7-sbfresh1 r1 (mml-m7-sbfresh1-r1): `docs/claims.md` (own row); ~/servbot worktree sbfresh1, no MML files | live: Codex /new accepted on fresh-screen evidence when counter and session id stay |
+| lane6 | m7-sbfresh1 r1 (mml-m7-sbfresh1-r1): `docs/claims.md` (own row); ~/servbot worktree sbfresh1, no MML files | released: Codex /new accepted on fresh-screen evidence when counter and session id stay (Servbot 91d9fcb on ~/servbot branch sbfresh1); local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
