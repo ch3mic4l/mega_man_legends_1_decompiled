@@ -36,11 +36,11 @@ void Stg_install_object_tables(void) {
 
 extern u32 St1a_entry_backdrop_lists[];
 extern u32 St1a_entry_spawn_lists[];
-extern u32 D_8012E4CC[];
+extern u32 St1a_entry_scratchpad50_words[];
 extern u8 St1a_entry_environment_records[];
 extern u8 St1a_environment_blocks[];
 extern u32 St1a_entry_environment_indices[];
-extern u32 D_8012CF28[];
+extern u32 St1a_entry_map_rows[];
 
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
  * Stg_entry_setup copies of the other overlays): the list Backdrop_load_layers gets from the entry's table, the entry's row of the rectangle
@@ -88,11 +88,11 @@ void Stg_entry_setup(void) {
         pl->f44E = 1;
         break;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E4CC[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St1a_entry_scratchpad50_words[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, St1a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment(&St1a_environment_blocks[St1a_entry_environment_indices[rec] * 8], &St1a_entry_environment_records[rec * 40]);
-    Map_overlay_select_stage_row(D_8012CF28[D_800C1B61[0]]);
+    Map_overlay_select_stage_row(St1a_entry_map_rows[D_800C1B61[0]]);
     Stg_clear_entry_word();
 }
 

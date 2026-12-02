@@ -45,7 +45,7 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 Museum_entry_spawn_lists[], D_80103940[], Museum_entry_environment_block_indices[];
+extern u32 Museum_entry_spawn_lists[], St1c_entry_scratchpad50_words[], Museum_entry_environment_block_indices[];
 extern u8 Museum_entry_environment_records[], Museum_environment_blocks[];
 extern s8 D_800C356D[], D_800B55FE[];
 
@@ -73,7 +73,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_80103940[D_800C1B61[0]];
+    extra = &St1c_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, Museum_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
