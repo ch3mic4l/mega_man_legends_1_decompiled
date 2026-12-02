@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | m7-flowcarry1 r1 (mml-m7-flowcarry1-r1): `docs/claims.md` (own row), `tools/flowreport.py`, `tests/test_flowreport.py` | released: comma acceptance and coder-record regressions repaired; MJS merge-test validation recorded in task report |
 | lane3 | m7-parkfree1 r1 (mml-m7-parkfree1-r1): `docs/claims.md` (own row), `docs/team.md` (parking and review evidence), `docs/lane-rules.md` (C20 parking rule) | released: MJS-only pane reuse and task-specific review evidence documented; docs-only checks in m7-parkfree1-r1 report |
 | lane3 | m7-alertquiet1fix1 r1 (mml-m7-alertquiet1fix1-r1): `docs/claims.md` (own row), `tools/flowreport.py` (acceptance matcher and cause compatibility), `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report acceptance semantics) | released: review P2 pane-scoped acceptance and P3 legacy cause compatibility repaired; tooling-only pytest validation |
 | lane3 | m7-alertquiet1 r1 (mml-m7-alertquiet1-r1): `docs/claims.md` (own row), `tools/flowreport.py`, `config/flowreport.yaml`, `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report), `tools/alertquiet_replay.py` (read-only replay) | released: live-job suppression, lost-wake clock, accepted-cause repeats and replay covered; local test: lane tip (orchestrator) |
@@ -378,6 +379,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-winreplay1 r2 (mml-m7-winreplay1-r2): `docs/claims.md` (own row), `tools/pc/win/release_replay.py`, `docs/commands.md` (release replay command), `docs/pc-windows.md` (shared M11, row 8) | released; local test: lane tip (orchestrator) |
 | lane8 | m7-winparity1 r1: `docs/claims.md` (own row), `tools/pc/win/release_replay.py`, `tests/test_release_replay.py`, `src/main/actor_anim.c`, `src/pc/psyq/libgte.c`, `include/pc_hooks.h`, `tests/test_actor_pose_matrix.py`, `docs/pc-windows.md` (shared M11) | released; local test: lane tip (orchestrator) |
 | swfix | m7-dualentry2fix1 r1 (mml-m7-dualentry2fix1-r1): `docs/claims.md` (own row), `tools/dualentry.py` (source scan: reject every `PS1_ENTRY_ALIAS` use it cannot parse), `tests/test_dualentry.py`, `docs/commands.md` (dualentry row), `docs/lane-rules-promotion.md` ([M42] spelling clause); no game C | released: review finding #1 fixed (`unparsed-alias`: every use of the word is parsed or fails; `0daca0322a`), docs `7e2cd5021a`; local test: lane tip (orchestrator) |
+| lane6 | m7-winnotice1 r1 (mml-m7-winnotice1-r1): `docs/claims.md` (own row), `tools/pc/notices.py` (symbolic source paths, host-path guard, Wayland line), `tests/test_pc_dist.py` (notice path tests) | released: no build-host path in either notice (symbolic Source paths + generate() refusal), Windows Wayland line only when linked; local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
