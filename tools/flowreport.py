@@ -1798,6 +1798,9 @@ def alert_cause(key, subject, text, figures):
     text = re.sub(r"\b\d+(?:\.\d+)? (?:min|minutes|hours|seconds)\b", "<age>", text)
     if key == "coder_starved_minutes":
         coder = next((c for c in figures.get("starved_coders") or [] if c["pane"] == subject), {})
+        if "task" not in coder:
+            # Pre-alertquiet1 figures did not record task/reason. Unknown is not a new cause.
+            return (coder.get("model"), coder.get("since"))
         return (coder.get("model"), coder.get("since"), coder.get("task"), coder.get("reason"))
     if key == "orch_context_tokens":
         # Growing usage within one session is the same cause; a different pane/session is not.
@@ -1807,23 +1810,36 @@ def alert_cause(key, subject, text, figures):
     return text
 
 
+def same_alert_cause(key, original, current):
+    if key == "coder_starved_minutes" and (len(original) == 2 or len(current) == 2):
+        return original[:2] == current[:2]
+    return original == current
+
+
 def disposition_accepts(text, key, subject, coder=None):
     """Match an explicit key and subject in the same accepted clause; never borrow another clause's ACCEPTED."""
-    for clause in re.split(r"[;\n]", text):
+    pane_pattern = r"(?<![\w-])(?:mml-coder\d*|coder\d+)(?![\w-])"
+    for clause in re.split(r"[;\n.+]", text):
         if not re.search(r"\bACCEPTED\b", clause, re.I) or re.search(r"\b(?:not|never)\s+accepted\b|\bunaccepted\b", clause, re.I):
             continue
         subject_names = [subject]
-        if subject.startswith("mml-coder"):
+        if subject == "mml-coder":
+            subject_names.append("coder1")
+        elif re.fullmatch(r"mml-coder\d+", subject):
             subject_names.append(subject.removeprefix("mml-"))
-        named = any(re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", clause, re.I) for name in subject_names)
+        subject_pattern = r"(?<![\w-])(?:" + "|".join(map(re.escape, subject_names)) + r")(?![\w-])"
+        named = re.search(subject_pattern, clause, re.I)
+        panes = re.findall(pane_pattern, clause, re.I)
         keyed = re.search(r"(?<![\w])" + re.escape(key) + r"(?![\w])", clause, re.I)
         if key == "coder_starved_minutes":
             keyed = keyed or re.search(r"\bstarved\b", clause, re.I)
         if named and keyed:
-            return True
+            other_panes = any(p.lower() not in subject_names for p in panes)
+            direct = subject_pattern + r"\s+(?:" + re.escape(key) + r"|starved)(?![\w-])"
+            if not other_panes or re.search(direct, clause, re.I):
+                return True
         if key == "coder_starved_minutes" and coder:
             # Keep the existing model/alias matching, but an explicitly named pane narrows the disposition.
-            panes = re.findall(r"\b(?:mml-)?coder\d*\b", clause, re.I)
             other_keys = [k for k in ALERT_KEYS if k != key and k in clause]
             if not panes and not other_keys and starvation_disposition(coder, [(1, clause)], 2, 6).startswith("disposition "):
                 return True
@@ -1863,13 +1879,13 @@ def accepted_alerts(store, alerts, figures, now, hours):
                 row = store.con.execute("SELECT figures FROM runs WHERE time <= ? ORDER BY time DESC, id DESC LIMIT 1", (event[0],)).fetchone()
                 observed = json.loads(row[0]) if row else {}
                 latest_cause = alert_cause(key, subject, event[4], observed)
-                changed |= latest_cause != original
+                changed |= not same_alert_cause(key, original, latest_cause)
             if changed:
-                if latest_cause == current:
+                if same_alert_cause(key, latest_cause, current):
                     continue  # acceptance ended when the cause first changed; this cause already notified
                 same = False
             else:
-                same = original == current
+                same = same_alert_cause(key, original, current)
             result[(key, subject)] = (at, same)
     return result
 

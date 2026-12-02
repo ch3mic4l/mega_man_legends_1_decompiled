@@ -156,13 +156,17 @@ The report emits a **new** alert as soon as it first sees the episode. While the
 - `lane_changes_in_a_row`, `lane_parked_minutes`, `lane_unmerged_hours`, `orch_context_tokens`, `origin_behind_hours`
 - `progress_done_drop`, `review_changes_unhandled`, `review_ready`, `task_pane_idle_minutes`, `tip_held`, `tip_ready_minutes`, `unprocessed_event_minutes`
 
-An `alert` disposition in `retro_log` containing `ACCEPTED`, an alert key and its subject in the same semicolon-separated clause
+An `alert` disposition in `retro_log` containing `ACCEPTED`, an alert key and its subject in the same clause (split on semicolons,
+newlines, periods and plus signs)
 holds the unchanged cause for `accepted_realert_hours` (default 6), overriding shorter repeat intervals. For starvation, `coderN starved
 ACCEPTED` is also recognized. `NOT accepted` does not count. Starvation also retains the existing resolved-model, alias and short-name
-matching (for example `Opus dry ACCEPTED`); naming a specific `coderN` restricts acceptance to that pane. The acceptance binds
+matching (for example `Opus dry ACCEPTED`); naming a specific `coderN` restricts acceptance to that pane. The first pane accepts
+`mml-coder` or `coder1`, never the prose word `coder`. A clause naming multiple panes must put the subject directly before
+the alert key or `starved`. The acceptance binds
 to the event and report figures visible at its timestamp. Elapsed ages, usage growth in one orchestrator session and disposition
 suffixes do not change the cause. A different task/pane, a cleared and returning alert or a new reason ends acceptance; a changed
-cause reports immediately and then follows normal timing until accepted again. Both dry-run and regular reports use this planner.
+cause reports immediately and then follows normal timing until accepted again. Legacy stored starvation figures without `task`
+have unknown task/reason, so comparison against them uses only model and since. Both dry-run and regular reports use this planner.
 `tools/alertquiet_replay.py --flow-db PATH --servbot-db PATH --events PATH --date YYYY-MM-DD` reads historical alert emissions and
 reports disjoint drop counts by key, using Servbot event/job lifetimes for parked reservations. It does not reconstruct unrecorded
 alert candidates. Acceptance uses the same matcher as regular reports.

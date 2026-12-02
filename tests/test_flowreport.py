@@ -2903,6 +2903,58 @@ def test_acceptance_matching_is_scoped_and_requires_accepted(text, match):
     assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder2") == match
 
 
+@pytest.mark.parametrize("text,match", [
+    ("20:2x coder3 starved ACCEPTED: ... resume on a free Sol coder ...", False),
+    ("01:4x pane_idle mml-coder (wincfg1) + ... coder2 starved (Opus) = accepted: ...", False),
+    ("the Sol coder is starved ACCEPTED (coder3)", False),
+    ("Opus coder starved, backlog dry ACCEPTED", False),
+    ("mml-coder starved ACCEPTED", True),
+    ("coder1 starved ACCEPTED", True),
+    ("coder starved ACCEPTED", False),
+    ("mml-coder waiting, coder3 starved ACCEPTED", False),
+    ("mml-coder starved ACCEPTED, coder3 waiting", True),
+    ("mml-coder waiting. coder3 starved ACCEPTED", False),
+    ("mml-coder starved. coder3 ACCEPTED", False),
+    ("mml-coder starved + coder3 ACCEPTED", False),
+    ("x-mml-coder starved ACCEPTED", False),
+    ("mml-coder-extra starved ACCEPTED", False),
+])
+def test_first_coder_acceptance_does_not_borrow_other_panes(text, match):
+    assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder") == match
+
+
+@pytest.mark.parametrize("text,match", [
+    ("coder2 waits, coder3 starved ACCEPTED", False),
+    ("coder2 starved ACCEPTED, coder3 waits", True),
+    ("coder2 coder_starved_minutes ACCEPTED, coder3 waits", True),
+    ("coder2 waits + coder3 starved ACCEPTED", False),
+    ("coder2 waits. coder3 starved ACCEPTED", False),
+])
+def test_multi_pane_acceptance_requires_direct_alert(text, match):
+    assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder2", CODERS[0]) == match
+
+
+@pytest.mark.parametrize("legacy_fields", [(), ("reason",)])
+def test_accepted_legacy_starvation_figures_keep_model_and_since(env, legacy_fields):
+    env["state"]["data"] = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)])
+    assert fr.main(at(env, NOW)) == 1
+    # Model a stored run from before task/reason were recorded, without changing live inputs.
+    with sqlite3.connect(env["orch"] / "flow.db") as con:
+        row = con.execute("SELECT id, figures FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+        figures = json.loads(row[1])
+        for coder in figures["starved_coders"]:
+            coder.pop("task", None)
+            coder.pop("reason", None)
+            for field in legacy_fields:
+                coder[field] = None
+        con.execute("UPDATE runs SET figures=? WHERE id=?", (json.dumps(figures), row[0]))
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED")
+    # Later events also compare against the legacy anchor, rather than invalidating it.
+    assert fr.main(at(env, NOW + 121 * M)) == 0
+    env["state"]["data"]["tasks"] = [done_on("mml-coder2", NOW + 100 * M)]
+    assert fr.main(at(env, NOW + 122 * M)) == 1
+
+
 @pytest.mark.parametrize("value", ["null", "-1", ".nan", "soon", "true"])
 def test_invalid_accepted_interval(tmp_path, value):
     cfg = tmp_path / "cfg.yaml"
