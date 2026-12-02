@@ -53,10 +53,10 @@ and nm). The two generators run on the Windows build's own COFF objects (depende
 | `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
 | `pc_santest` | Linux sanitizer build | deliberate ASan/UBSan faults, excluded from the ordinary Windows build |
 
-The exact remote commands are those `run_remote.py` prints, for example
-`ssh user@host "cd /d C:\mml && bin\pc_selftest.exe"` and
-`ssh user@host "cd /d C:\mml && ... set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& bin\pc_game.exe --play --headless --no-card1 --no-card2 --no-audio --frames 3000 --chd disks/MEGAMAN_LEGENDS.chd --ramhash build/winrun.hash"`.
-Not tried: a window, real audio output, a pad, memory cards (refused with a message naming `--no-card1`).
+Native Windows runs use MJS. Configure the developer binaries for the same task folder you pass with `--dir`.
+The helper prints the native command, the submit command, and the MJS job ID. It stages the binaries and any
+disc with `--input` on a house Windows job. MJS returns the step's output and logs after the game exits.
+Each replay milestone reserves one CPU, including when several milestones run concurrently.
 
 ## Dependencies on Linux, with their fix or plan
 
@@ -123,6 +123,13 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 9 | `pc_functest`: decided: Linux-only (dependency 22, user 2026-12-01) | decided |
 | 10 | Backtraces and Windows portability audit (m7-winpack1); shared release zip packager and portable launcher/data-root integration (m7-winpack2) | implemented; graphical click-through remains with user |
 
+At CD finish 8 the title sprite occupies the first class-0x20 actor slot. Its
+pose builder copies a 32-byte matrix to slot offset `0x160`. The rotation
+routine writes 18 bytes, leaving two padding bytes and three translation words
+from the host stack. The native yaw and YXZ builders now initialize their local
+matrix before computing the rotation. This covers bytes `0x8009F27A–0x8009F287`
+across both differing hash lines. The six-milestone Windows comparison remains open.
+
 ## Standalone configure (m7-wincfg1, 2026-12-01)
 
 The Windows build no longer needs a Linux PC build. `configure_win.py` gives `build/win/build.ninja` the two generator edges itself:
@@ -154,22 +161,9 @@ when MinGW is installed. `tests/test_configure_win.py` checks the ninja file nee
   PE x86-64 image, one `win-check: PASS|FAIL` line), `make win-run` (`run_remote.py --no-build --tests --game`). `WIN_DIR` is the
   folder on the PC and also sets the programs' `PC_REPO_ROOT` (`C:\MML1\mml-x` → `/MML1/mml-x`). The default folder is
   `C:\MML1\mml` (`run_remote.py`; winspike1's `C:\mml` moved there on 2026-12-01). Each task uses its own `C:\MML1\mml-<task>`.
-- **Farm:** `tools/pc/pc_farm_build.py --win-check` runs `win_check.sh` from the packed tree alone (no `build/pc`) with the farm's
-  MinGW-w64 at `/farm/home/chris/tools/mingw-w64`, `--where nfs`. It fetches `build/win/*.exe`. `tools/ci_local.sh --steps
-  ...,win-check` runs it, and so does `tools/servbot_farmtest.sh REV STEPS`. It is not in the default farmtest steps; the
-  orchestrator decides that.
-- **Farm to the PC in one command** (m7-winspike1fix1): build on the farm, fetch, copy, run, compare:
-
-  ```
-  .venv/bin/python tools/pc/win/run_remote.py --farm --tests --game --dir 'C:\MML1\mml-<task>'
-  ```
-
-  `--farm` deletes `build/win/pc_*.exe`, runs `tools/pc/pc_farm_build.py --win-check --repo-root /MML1/mml-<task>` (the folder's
-  drive-less path, the programs' `PC_REPO_ROOT`), prints its `pc-farm-build: PASS (...)` line and then does the usual copy and runs.
-  It needs `make` (build/us, packed for the job) and, for `--game`, `make pc` (`build/pc/pc_game`, the Linux side of the ramhash
-  comparison); no local MinGW or `build/win/build.ninja`. A farm verdict other than PASS is a setup error (exit 2; nothing is copied).
-  `tests/test_run_remote.py` covers the path with the farm and ssh stubbed.
-
+- **Native Windows tests and game comparison.** After building at the committed revision, run
+  `.venv/bin/python tools/pc/win/run_remote.py --no-build --tests --game --dir 'C:\MML1\mml-<task>'`.
+  The game comparison also requires the matching Linux `build/pc/pc_game`. The legacy `--farm` flag exits 2.
 
 Runs (2026-12-01, commit `79eca0d705`):
 
@@ -405,12 +399,8 @@ executables build but need explicit input-driven invocations; they are not autom
 
 ## A real window on the PC (m7-winwindow1, 2026-12-01)
 
-An ssh session on Windows runs in a service session with no desktop: a window created there exists but nobody sees it, and
-`EnumWindows` from ssh lists only that session's windows. `tools/pc/win/win_window.py` starts the program through a scheduled task
-that runs **interactively as the ssh user in the logged-on user's session** (`schtasks /Create /TN <folder name> /TR <folder>\x.bat /SC ONCE
-/ST 00:00 /IT /F`, then `schtasks /Run`; no password is needed for `/IT` as the same user; the task is deleted at the end). It needs
-a logged-on user (`query user` shows `Active`). psexec was not needed. The window check runs as a second interactive task (an
-`EnumWindows` PowerShell probe) for the same reason.
+The game and launcher use native MJS jobs with `--desktop`. A logged-on user is required.
+The launcher probe enumerates windows for its own child PID and stops that child after inspection.
 
 Measured on 2026-12-01 (`win_window.py --no-build --dir C:\MML1\mml-winwindow1`, i5-1135G7, the user logged on at the console):
 
