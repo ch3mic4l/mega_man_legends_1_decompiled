@@ -302,6 +302,17 @@ pc:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
+# The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and
+# `make tools` are). WIN_DIR: the folder on the Windows PC (default C:\MML1\mml): `make win` builds for it (PC_REPO_ROOT),
+# `make win-run` copies to it. `make win-check` cross-compiles only (no PC); `make win-run` needs the PC and `make pc` (the Linux log).
+.PHONY: win win-check win-run
+win:
+	MML_WIN_DIR='$(WIN_DIR)' tools/pc/win/win_check.sh --build
+win-check:
+	MML_WIN_DIR='$(WIN_DIR)' tools/pc/win/win_check.sh
+win-run: win
+	$(PYTHON) tools/pc/win/run_remote.py --no-build --tests --game $(if $(WIN_DIR),--dir '$(WIN_DIR)')
+
 # The desktop entry and icons (GNOME's dock name and icon for the launcher) into the user's own
 # ~/.local/share (XDG_DATA_HOME): the user runs it once; the build itself installs nothing.
 .PHONY: install-desktop uninstall-desktop
