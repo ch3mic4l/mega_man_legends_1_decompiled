@@ -34,8 +34,8 @@ extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_801171D0;
-extern StgEnt8 D_801171D8[];
+extern s32 St19_scene_lock_slot_ids;
+extern StgEnt8 St19_area_lock_flag_rows[];
 
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -78,7 +78,7 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_entry_finish_tracking_and_flags(void);
-extern u32 St19_entry_backdrop_lists[], St19_entry_spawn_lists[], D_80116A88[], St19_entry_environment_indices[];
+extern u32 St19_entry_backdrop_lists[], St19_entry_spawn_lists[], St19_entry_scratchpad50_words[], St19_entry_environment_indices[];
 extern u8 St19_entry_environment_records[], St19_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
@@ -123,7 +123,7 @@ void Stg_entry_setup(void) {
         pl->f44E = 0;
         break;
     }
-    extra = &D_80116A88[D_800C1B61[0]];
+    extra = &St19_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St19_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
@@ -132,11 +132,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_801171D0, &D_801171D8[D_800C1B62[0]]), then
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&St19_scene_lock_slot_ids, &St19_area_lock_flag_rows[D_800C1B62[0]]), then
  * D_800989FC = 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801171D0), (u8 *)&D_801171D8[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St19_scene_lock_slot_ids), (u8 *)&St19_area_lock_flag_rows[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
