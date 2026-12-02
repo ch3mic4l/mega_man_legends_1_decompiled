@@ -3683,8 +3683,7 @@ extern s32 D_801124B0[];
 /* Spawns two effect packets (Effect_take_sprite_primitive) on a circle around the record's position: the radius and the angle grow
  * with step, the second point lies at another angle on the same circle, and the first rises in an arc while step < 0x11.
  * Word 6 of each packet is the D_801124B0 entry for f0D less step * 2. */
-/* FUNCTIONAL for one commit (the byte-identical body; promoted anew in the next commit so that marker and body arrive together). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, parked-const, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the colour bytes r, g, b and the texture corner u, v are constants parked in locals (declared `const` or written in place, cc1 folds them: 67 differing lines, 560 B against 620; 2026-11-18 ruling). Functest st0d_Stg_draw_slot_pair_spiral. */
 void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     SpiralRec *rec = record;
     SVECTOR pos;
@@ -3743,9 +3742,6 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     packet[6] = D_801124B0[rec->f0D] - step * 2;
     packet[8] = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_draw_slot_pair_spiral);
-#endif
 
 extern u32 St0d_spread_emitter_handlers[];
 
