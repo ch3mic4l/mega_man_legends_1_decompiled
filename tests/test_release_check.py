@@ -386,7 +386,8 @@ def test_new_route_warning_keeps_success_exit(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(rc, 'ROOT', tmp_path)
     monkeypatch.setattr(rc, 'run_local', lambda *args: 0)
     monkeypatch.setattr(rc, 'check_timing_option', lambda *args: None)
-    assert rc.main(['--config', str(p), '--no-build', '--program', sys.executable]) == 0
+    # the fixture has no charged overlay: the pre-2026-12-01 run (m7-cdcharge5 made the charged one the default)
+    assert rc.main(['--config', str(p), '--no-build', '--program', sys.executable, '--no-stage-setup-charge']) == 0
     assert 'WARN route config/pc_play_future.press' in capsys.readouterr().out
 
 
@@ -948,7 +949,8 @@ def test_missing_game_timing_option_is_setup_error(monkeypatch):
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='usage: pc_game'))
     with pytest.raises(ValueError, match='lacks --cd-timing off'):
         rc.check_timing_option(Path('old_pc_game'))
-    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
+    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(
+        stdout='', stderr='--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]'))
     rc.check_timing_option(Path('new_pc_game'))
 
 
@@ -2863,7 +2865,7 @@ def test_museum_earned_rejects_wrong_or_missing_checkpoint_facts(entry_id):
             assert f'{key}=' in rc.wrong_fact([{'pass': p, 'facts': {key: flags[key]}}], good, future)
 
 
-# m7-cdcharge1: the opt-in stage set-up charge. config/release_charged.yaml replaces only with --stage-setup-charge, by id, in place,
+# m7-cdcharge1: the stage set-up charge (the default since m7-cdcharge5). config/release_charged.yaml replaces only with the charge, by id, in place,
 # idempotently; an id the manifest lacks, or a repeated one, is a setup error; the replaced default routes stay counted by the census.
 def charged_overlay(tmp_path, entries):
     (tmp_path / 'config/release_charged.yaml').write_text(yaml.safe_dump(dict(version=1, milestones=entries)))
@@ -2911,18 +2913,43 @@ def test_stage_setup_charge_reaches_every_replay_and_the_farm_job(tmp_path):
     a = args(ROOT / 'build/pc/pc_game')
     e = entry()
     e['_presses'] = []
-    assert '--stage-setup-charge' not in rc.command(e, a, tmp_path, {})
-    assert '--stage-setup-charge' not in rf.script(a, '--chd')
-    a.stage_setup_charge = True
-    assert '--stage-setup-charge' in rc.command(e, a, tmp_path, {})
+    # m7-cdcharge5: on by default (an options object without the field included); both states reach pc_game explicitly
+    cmd = rc.command(e, a, tmp_path, {})
+    assert '--stage-setup-charge' in cmd and '--no-stage-setup-charge' not in cmd
     text = rf.script(a, '--chd')
-    assert '--stage-setup-charge' in text and subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+    assert '--stage-setup-charge' in text and '--no-stage-setup-charge' not in text
+    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+    a.stage_setup_charge = False
+    cmd = rc.command(e, a, tmp_path, {})
+    assert '--no-stage-setup-charge' in cmd and '--stage-setup-charge' not in cmd
+    text = rf.script(a, '--chd')
+    assert '--no-stage-setup-charge' in text and subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+
+
+def test_stage_setup_charge_is_the_default_and_the_opt_out_reads_the_manifest_alone(monkeypatch):
+    # m7-cdcharge5: release_check with no flag merges config/release_charged.yaml; --no-stage-setup-charge does not
+    seen = []
+
+    def load(path, root, charged=False):
+        seen.append(charged)
+        raise ValueError('stop')
+
+    monkeypatch.setattr(rc, 'load', load)
+    assert rc.main([]) == 2 and rc.main(['--stage-setup-charge']) == 2 and rc.main(['--no-stage-setup-charge']) == 2
+    assert seen == [True, True, False]
 
 
 def test_stage_setup_charge_needs_a_game_that_has_it(monkeypatch):
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
-    rc.check_timing_option(Path('pc_game'))
+    with pytest.raises(ValueError, match='lacks --stage-setup-charge'):
+        rc.check_timing_option(Path('pc_game'))
     with pytest.raises(ValueError, match='lacks --stage-setup-charge'):
         rc.check_timing_option(Path('pc_game'), charged=True)
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu] [--stage-setup-charge]'))
     rc.check_timing_option(Path('pc_game'), charged=True)
+    with pytest.raises(ValueError, match='lacks --no-stage-setup-charge'):   # m7-cdcharge5: the opt-out needs a flipped game
+        rc.check_timing_option(Path('pc_game'), charged=False)
+    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(
+        stdout='', stderr='--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]'))
+    rc.check_timing_option(Path('pc_game'))
+    rc.check_timing_option(Path('pc_game'), charged=False)

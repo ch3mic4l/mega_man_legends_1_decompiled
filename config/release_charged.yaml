@@ -1,6 +1,7 @@
-# Charged route overlay (m7-cdcharge1). Read only by `tools/pc/release_check.py --stage-setup-charge`, which runs every entry with
-# `pc_game --stage-setup-charge` (the opt-in stage set-up CPU charge, src/pc/runtime/cpu_time.h, m7-cdphase1) and replaces each
-# manifest entry of the same id below by this one. The default release check never reads this file.
+# Charged route overlay (m7-cdcharge1). Read by `tools/pc/release_check.py` by default since 2026-12-01 (m7-cdcharge5; before, only
+# with --stage-setup-charge), which runs every entry with `pc_game --stage-setup-charge` (the stage set-up CPU charge,
+# src/pc/runtime/cpu_time.h, m7-cdphase1; pc_game's default since m7-cdcharge5) and replaces each manifest entry of the same id below
+# by this one. `release_check.py --no-stage-setup-charge` (the pre-2026-12-01 default) never reads this file.
 # Source: the 44 routes re-rooted under the charge in m7-cdphase2/3/4 (43 in 365cdc38e7, reverted by 9c254550c4; Uptown in
 # m7-cdphase4), unchanged but for their press paths (config/release_inputs/charged/). Their evidence lines are those tasks'.
 # m7-cdcharge2 added 9 at the end: card-lake-earned-mb-maingate-entry re-rooted (m7-cdphase6/7's charged train controller and
@@ -9,7 +10,8 @@
 # m7-cdcharge3 added 13 at the end: the six street-3 train-family roots re-rooted as prefixes of the same charged train controller
 # (config/release_inputs/charged/cdcharge3-*.press; the shared file's entries stop at their own frames and press_count) and the
 # seven entries that start from them with their committed presses and Zenny +230.
-# These are not accepted routes: the charged default waits on the whole charged chain (docs/pc-p9.md, the cdphase sections).
+# The charged default waited on the whole charged chain (docs/pc-p9.md, the cdphase sections): 373/373 in m7-cdcharge4, flipped in
+# m7-cdcharge5 with [R3b] (docs/lane-rules-route.md).
 version: 1
 milestones:
 - id: card-road-stage10

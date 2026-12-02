@@ -64,7 +64,7 @@ ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "config/release_milestones.yaml"
-CHARGED = "config/release_charged.yaml"     # --charged (m7-cdcharge2): the opt-in stage set-up charge overlay, entries replace by id
+CHARGED = "config/release_charged.yaml"     # --charged (m7-cdcharge2): the stage set-up charge overlay (the default release check's since m7-cdcharge5), entries replace by id
 FORGE = ("stage", "entry", "pos", "car", "chapter", "set_flags", "clear_flags", "equipment", "player_bytes")   # tools/pc/forge_census.py FORGE
 LINE_RE = re.compile(r"^# Inherited forges:\s*(.*?)\s*$")
 PASS_RE = re.compile(r"^pass:(\d+)\s")
@@ -429,7 +429,7 @@ def main(argv=None, root=ROOT, logs_root=None):
     ap.add_argument("--fix", action="store_true", help="write the [F1] header lines")
     ap.add_argument("--report", metavar="FILE", help="with --range: [R1], the range must cover the report's review range")
     ap.add_argument("--charged", action="store_true", help=f"lint the manifest with {CHARGED}'s entries in place of the same ids "
-                    "(the opt-in stage set-up charge's routes, tools/pc/release_check.py --stage-setup-charge)")
+                    "(the stage set-up charge's routes, which the default release check runs since 2026-12-01, m7-cdcharge5)")
     a = ap.parse_args(argv)
     print(f"routelint: {ADVISORY}")
     root = Path(root)

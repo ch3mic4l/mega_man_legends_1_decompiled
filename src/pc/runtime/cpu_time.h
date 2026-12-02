@@ -36,8 +36,9 @@
 #define PC_CPU_CLEAR_WORD_DECICYCLES 70u         /* Memory_range_zero's word clear: 7 cycles a word (m7-cdlag4: all 72 calls of cdlag2's script
                                                   * to pass 7000, 78,452 words, 549,164 cycles, every call exactly 7 a word) */
 
-/* The stage set-up after a stage's data is in, charged only behind the opt-in switch below (`pc_game --stage-setup-charge`; m7-cdcharge1:
- * the default omits it until the whole release chain is green with it on, the user's 2026-11-26 gate; m7-cdphase1: Stage_main_step's first pass, Redux 8.2 M cycles on Clozer's earned cards, 2,180
+/* The stage set-up after a stage's data is in, charged behind the switch below (pc_game turns it on by default since 2026-12-01,
+ * m7-cdcharge5, once the whole charged release chain was green, the user's 2026-11-26 gate; `pc_game --no-stage-setup-charge` turns it off;
+ * m7-cdphase1: Stage_main_step's first pass, Redux 8.2 M cycles on Clozer's earned cards, 2,180
  * ticks, which the PC spent in no time; the CD read the next pass issues then fell 89 ticks earlier in its vblank, and its finish a pass early).
  * Fitted on two stage loads (Clozer area 5 and Apple Market, Redux `-interpreter`, exec breakpoints with the cycle counter); each segment's
  * total is within 3 ticks of these rates, the interrupt time Redux spends inside the loops included. */
@@ -52,8 +53,8 @@
 void pc_cpu_time_enable(int on);   /* also clears the carried fraction */
 int pc_cpu_time_enabled(void);
 
-/* The stage set-up charges above (PC_CPU_IDX_* .. PC_CPU_MASK_*): off by default; on, they charge like the rest while the model is on.
- * Off, the set-up takes no modelled time (the 1.0 routes' timing, R4). */
+/* The stage set-up charges above (PC_CPU_IDX_* .. PC_CPU_MASK_*): off until enabled (pc_game enables them at start, m7-cdcharge5); on,
+ * they charge like the rest while the model is on. Off, the set-up takes no modelled time (the pre-2026-12-01 routes' timing). */
 void pc_cpu_setup_charge_enable(int on);
 int pc_cpu_setup_charge_enabled(void);
 
