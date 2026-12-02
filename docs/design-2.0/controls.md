@@ -14,7 +14,7 @@ answers: [README](README.md); the skip study's input facts: [cutscene-skip.md](c
    the movement starters run during a buster shot and not letting the shot overwrite the speed.
 3. **Recommended:** option B below: a 2.0 control scheme with mouse / right-stick turning and aim pitch through hooks on the
    pad-input path only, the shot pitch taken from the 2.0 aim, run-and-shoot for the buster first, and one "OK" binding
-   that the skip prompt and text mashing ask for. About 17 to 24 coder-days, after the 1.0 tag.
+   that the skip prompt and text mashing ask for. About 18 to 25 coder-days, after the 1.0 tag.
 4. **Button pictures in text boxes** are glyphs of the game's own 12x12 font page. Swapping them per controller (and drawing
    key names) is its own task: it needs a census of which glyph codes are buttons, our own art, and a check that the swap
    does not move any text.
@@ -116,11 +116,19 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   left click buster, right click lock-on, E special weapon, Space jump, Shift walk, Q quick turn.
 - **Hooks (all new, all on `mml1-2.0` only):**
   1. `player_input`, in `Player_step_input` right after the pad branch's `SET_INPUT(0, D_800C0C26)`
-     (`src/main/game_8003BE40.c:190`): adds the pass's look X to the heading +0x56 and look Y to the aim pitch +0x108
-     (clamped as the game clamps it), and clears the turn bits (+0x128/+0x12A) from the copied input so the game's ramp
-     does not fight the mouse. On the scripted and cleared branches it is not reached, so scenes are never steered.
+     (`src/main/game_8003BE40.c:190`): adds the pass's look X to the heading +0x56 and look Y to the **2.0 aim pitch**,
+     a value the PC layer keeps (clamped to +-0x200, the manual clamp of `Actor_aim_pitch_step`, `:3622`, `:3638`; C), and
+     clears the turn bits (+0x128/+0x12A) from the copied input so the game's ramp does not fight the mouse. It does
+     **not** write the actor's pitch +0x108 (see "Who owns the pitch" below). On the scripted and cleared branches it is
+     not reached, so scenes are never steered.
+  1b. `aim_pitch`, in `Actor_action_aim_target`, one hook at two sites, each right before the `Camera_set_aim_pitch`
+     call. Manual path (`src/main/game_8003BE40.c:1883`, after the `Actor_aim_pitch_from_input` call at `:1882`): in the
+     2.0 scheme it stores the 2.0 aim pitch in +0x108 and 0 in the pitch speed +0x10C. Lock-on path (`:1947`): it copies
+     the game's +0x108 back into the 2.0 aim pitch, so the aim carries on from the target when the lock-on binding is
+     let go.
   2. `shot_pitch`, in `Camera_get_shot_pitch` (`src/main/game_80037534.c:1210`): in the 2.0 scheme returns the 2.0 aim
-     pitch also when the aim camera is not up. One main function, so every weapon overlay that calls it is covered.
+     pitch (the PC layer's value, not +0x108) also when the aim camera is not up. One main function, so every weapon
+     overlay that calls it is covered.
   3. `manual_aim`, in `Actor_manual_aim_requested` (`src/main/game_8003BE40.c:1984`): in the 2.0 scheme answers "manual"
      unless the lock-on binding is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
      hook leaves it alone.)
@@ -129,12 +137,47 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
      and `shot_moves` at `src/main/game_800426F8.c:347`: skips the buster's recoil write of +0x44 while Mega Man is moving.
      First version: the buster (weapon row 0) only; special weapons keep stopping him (their lunges and recoils are moves
      of their own).
+- **Who owns the pitch (review carry, m7-design2ctl1 #1).** The first draft wrote the mouse pitch to +0x108 in hook 1.
+  That does not hold: the aim step runs after hook 1 in the same pass and owns that field. Read in C,
+  `src/main/game_8003BE40.c`:
+  - `Actor_action_aim_target` zeroes +0x108 (and +0x44..+0x48, +0x10A, +0x10E) on its first pass, phase byte +0xA == 0
+    (`:1871` to `:1878`), so a pitch written before it is lost on entering the stance.
+  - On the manual path it calls `Actor_aim_pitch_from_input(rec, 2, 0x40)` (`:1882`), which reads the forward/back
+    masks +0x124/+0x126 as the two pitch buttons (`:3590` to `:3599`) and, through `Actor_aim_pitch_step`, changes +0x108
+    by the ramping speed +0x10C (`:3606` to `:3641`). So Up/Down (W/S) held in the stance would move the pitch too.
+  - Four more places zero +0x108: the fall out of the stance in `Actor_frame_update` (`:326`), the two hit reactions
+    (`:1580`, `:1639`) and the stance exit `Actor_action_check_aim_exit` (`:2538`).
+  - Every reader of +0x108 in the C of `src/main` is inside `Actor_action_aim_target` and `Actor_aim_pitch_step` (a
+    `grep` of `0x108)` over `src/main/*.c`); the shot takes its pitch from the camera through `Camera_get_shot_pitch`,
+    not from +0x108. Overlays and the remaining assembly were **not checked** for other readers.
+
+  The plan therefore is:
+  - **In the 2.0 scheme the PC layer owns the pitch** (the 2.0 aim pitch above). The game's field +0x108 is only a
+    copy that hook 1b refreshes on every manual-path pass of the stance, for the aim camera (`Camera_set_aim_pitch`,
+    `:1883`).
+  - **Suppression is by overwrite, not by removing the call.** `Actor_aim_pitch_from_input` and `Actor_aim_pitch_step`
+    write only +0x108 and +0x10C (`:3590` to `:3641`; C), and hook 1b sets both right after the call, so the result is
+    the same as not calling them: the entry reset and the forward/back buttons no longer reach the pitch, and no
+    statement of the original function is put under a condition. Forward/back then do nothing in the stance (Mega Man
+    stands still there, as today).
+  - **The game's own zeroing does not reach the 2.0 pitch.** Leaving the stance, a hit or a fall zero +0x108 as today,
+    but the 2.0 aim pitch stays, so the aim is kept while walking (the point of hook 2). The PC layer sets it to 0
+    itself when the scheme is switched and when a stage is set up.
+  - **Lock-on path** (lock-on binding held and a target): the game's own code moves +0x108 towards the target
+    (`:1887` to `:1947`, clamp +-0x1C0); hook 1b only reads it back.
+  - **Off:** in the 1.0 scheme hook 1b returns at once at both sites and hook 1 writes nothing; the function runs as
+    today. On the PS1 build both lines are empty.
+  - **Open feasibility items** (settled by the first implementation task's tests, not by this study): (a) a functest of
+    `Actor_action_aim_target` with the hook on, showing that entry, held forward/back and the lock-on hand-over give
+    the pitch above; (b) the unchecked readers of +0x108 in overlays and assembly: one found there would mean writing
+    the 2.0 pitch to +0x108 at that site too; (c) whether the aim camera accepts a pitch that changes by a large step
+    in one pass (`Camera_set_aim_pitch` was read only at its start).
 - **PS1 side effect:** none: `PC_HOOK` is empty on the PS1 build (`make check` proves it).
 - **1.0 guarantee:** each hook first tests the scheme and option and returns at once with the game's own value; with the
   1.0 scheme and run-and-shoot off, the release chain replays unchanged (the README's rule, checked on every merge).
-- **Size:** hooks 1 to 3 with tests 5 to 7 coder-days; run-and-shoot 5 to 8 (more if the animation needs work); the
+- **Size:** hooks 1 to 3 (with 1b) with tests 6 to 8 coder-days (one more than the first draft, for hook 1b and its functest); run-and-shoot 5 to 8 (more if the animation needs work); the
   input layer above 4 to 5; scheme switch and options entries 2 to 3; a scripted mouse-input replay for the tests 1 to 2.
-  **About 17 to 24 coder-days** in all.
+  **About 18 to 25 coder-days** in all.
 - **Risks:** (1) run-and-shoot animation: the arm may not blend over the run (the gap above); a fallback is the walk speed
   while firing. (2) Strafing into a wall while firing, and slopes, go through the normal move code, so collision is the
   game's; but some stage scripts may assume a firing Mega Man stands still (to be found by a replay with fire held).
@@ -181,10 +224,10 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
 
 **Option B with G1 as a separate task; build order: the input layer and the "OK" binding first** (the skip and text
 features need it too), then hooks 1 to 3 with a scripted mouse-input test, then run-and-shoot for the buster, then the
-options entries. About 17 to 24 coder-days, then 7 to 8 days for G1 plus the art.
+options entries. About 18 to 25 coder-days, then 7 to 8 days for G1 plus the art.
 
 Why B: it is the smallest design that gives what the list asks for (mouse and stick aim, aim while moving, run-and-shoot)
-while touching only the pad-input path, one camera getter and the two choosers; scripted input in scenes never reaches
+while touching only the pad-input path, the aim step's two camera calls, one camera getter and the two choosers; scripted input in scenes never reaches
 the aim hook. A is cheaper but does not deliver aim or run-and-shoot; C is a different game feel at a much higher risk.
 
 What would change it: if the user wants a camera that moves independently of Mega Man (question 2), C becomes the goal
@@ -229,4 +272,8 @@ Run in the lane tree (`lane6` `6b577cf397`, whose cited files are identical to `
   `Camera_step_behind_player`, `Camera_reset_aim_view`, `Camera_get_shot_pitch`, the start of `Camera_set_aim_pitch`,
   `Projectile_init_homing`'s launch, `Pad_update`, `Pads_update`, `src/pc/runtime/pad.c`, `gamepad_mask` and
   `pc_pad_sdl_mask`, the glyph branch of `Moji_run_windows`, `docs/playing.md` "Controls" and "Launcher".
+- Review carry (m7-design2carry1, read at `mml1-2.0` `20bf398249`, where `src/main/game_8003BE40.c` is the file the
+  lines above cite): `Actor_action_aim_target`, `Actor_aim_pitch_from_input` and `Actor_aim_pitch_step` re-read in full;
+  `grep -n '0x108)' src/main/*.c` for the writers and readers of the pitch field (the four zeroing sites and the aim
+  step's own lines; no other reader in the C of `src/main`).
 - No build, test or MJS job was run: nothing here is measured at run time.
