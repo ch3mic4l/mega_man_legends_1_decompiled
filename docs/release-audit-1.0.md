@@ -127,7 +127,7 @@ Assets come from the release revision on master. The tag checklist ([Release che
 
 1. [ ] Choose the revision: master, clean tree, all gates green. The Linux and Windows releases may use the same commit, or Windows may use a later one.
 2. [ ] Tag it locally: `git tag -a v1.0-linux -m "Mega Man Legends PC 1.0 (Linux)"`, and `v1.0-windows` for the Windows revision.
-3. [ ] Linux asset: on the tagged tree, `make tools` (the pinned licence texts), then `make dist-linux`. The version comes from the tag (`1.0`), giving `build/dist/mml-pc-1.0-linux-x86_64.tar.gz` and its `.sha256`. Keep the printed member list and sha256 for the release notes. Do not accept a `-dirty` or `dev-` name. Address the glibc and checkout-path findings above first.
+3. [ ] Linux asset: on the tagged tree, `make tools` (the pinned licence texts), then `make dist-linux`. The version comes from the tag (`1.0`), giving `build/dist/mml-pc-1.0-linux-x86_64.tar.gz` and its `.sha256`. Keep the printed member list and sha256 for the release notes. Do not accept a `-dirty` or `dev-` name. (The glibc and checkout-path findings above are resolved: RP-Q1 (a) and RP-Q2 (b), m7-relpath1, 2026-12-01.)
 4. [ ] Linux proof: unpack the archive into a fresh folder and run the `boot-title` replay and the README's headless command against the unpacked `pc_game`, as above.
 5. [ ] Windows asset: `make dist-windows` (m7-winpack2) on the `v1.0-windows` revision. It uses the same allow-list idea, and its notices come from `tools/pc/notices.py --platform windows --map <pc_game.exe map>`.
 6. [ ] Release notes: [release-notes-1.0.md](release-notes-1.0.md). Fill the revision and date, then use the shared body plus the Linux or Windows section as each release's description.
