@@ -79,7 +79,7 @@ started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure i
 (a third, `/rename MML Reviewer 3`, the same way; `MML_REVIEWER3=0`; its failure is not fatal either). The three reviewers share the
 reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`, branch `lane4`; same model and flags as
 coder2) was retired 2026-10-09 and **revived by the user on 2026-10-23** as an extra coding lane whose heavy runs (full pc-test,
-pc-san-test, mutants) now run locally until MJS (farm retired, user 2026-12-01; nice, at most -j16); the user's `.claude/settings.local.json`
+pc-san-test, mutants) now run in MJS (farm retired, user 2026-12-01; no local fallback); the user's `.claude/settings.local.json`
 sets `MML_CODER4=1`. **Its pane is in the Lane 5 tab (user 2026-10-23), below coder5**, not in the main grid; the shared reviewers review it.
 **Lane 5 (user 2026-10-19) lives in a second tab** of the orchestrator's workspace, labelled `MML Lane 5`, and `team.sh` builds it:
 **mml-coder5** (same model and flags as the other coders, `-n "MML Coder 5"`; works in the git worktree `~/MML1-swfix` on branch
@@ -643,7 +643,7 @@ Coder brief says.
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane6`, on branch `lane6`; never touch `master` and never push.
 Your tasks come from the shared queue (any kind its brief names; the per-function loop is in `CLAUDE.md`).
-Heavy runs use local targets until MJS (farm retired, user 2026-12-01; nice, at most -j16); `make check` and `make pc-check` stay local.
+Heavy runs go through MJS (farm retired, user 2026-12-01; C20; no local fallback); `make check` and `make pc-check` stay local.
 The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/.team/`: write the report there, not under the worktree's own
 `.team/`. Commit on `lane6` when (and only when) a task says so, following CLAUDE.md's commit rules, with `make check` green before each commit.
 Reply in this pane as the Coder brief says.
