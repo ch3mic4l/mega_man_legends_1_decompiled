@@ -199,8 +199,8 @@ Shifts, asm and compiler settings:
   width), every use updated, PS1 bytes unchanged. For a unit-local rename, the old and new names must be unique to that record
   in the whole preprocessed unit, headers included. `tools/fakematch.py` proves it (rename-only proof: struct/union member renames only,
   identifier pairs, every use a member declarator, a `.x`/`->x` access or an offset assert's member and label, under both preprocessors;
-  one map per struct or union when the access's record can be told; a header-only commit that only splits declaration lists is its own
-  step); a refused rename goes in its own commits.
+  one map per struct or union when the access's record can be told; header-only commits before the rename are steps of their own when
+  the renamed records stay the same but for split declaration lists); a refused rename goes in its own commits.
 - [P8] `make progress` counts the tier apart and credits it in the %.
 - [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
   lanes stay padding.

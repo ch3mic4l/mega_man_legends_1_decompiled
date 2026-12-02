@@ -1751,30 +1751,39 @@ def one_declarator_each(toks):
     return out + seg
 
 
-def layout_neutral(before, after, path):
-    """None when `path` at `after` is `path` at `before` but for declaration lists split into one declarator each (or joined),
-    comments and spacing; else the reason (m7-renameproof1 item 4b: a header-only commit is its own step of the range walk)."""
-    old, new = git_show(before, path), git_show(after, path)
-    if old is None or new is None:
-        return f"{path} added or removed"
-    if one_declarator_each(flat_tokens(old)) != one_declarator_each(flat_tokens(new)):
-        return f"{path} changed other than by splitting declaration lists"
-    return None
+def _records_holding(toks, names):
+    """The normalized token texts (one_declarator_each) of every record body in a preprocessed unit that declares one of `names`."""
+    roles, out, stack = token_roles(toks), [], []
+    for k, t in enumerate(toks):
+        if t[1] == "{":
+            head = [x[1] for x in toks[max(0, k - 2):k]]
+            stack.append((k, bool({"struct", "union"} & set(head)), [False]))
+        elif t[1] == "}" and stack:
+            start, rec, hit = stack.pop()
+            if rec and hit[0]:
+                out.append(tuple(one_declarator_each([x[:2] for x in toks[start:k + 1]])))
+        elif t[0] == "id" and t[1] in names and roles.get(k) == "member" and stack:
+            stack[-1][2][0] = True
+    return sorted(out)
 
 
-def header_steps(before, commit, old_path, old_text):
-    """The commits X between `before` and `commit` (newest first, at most 3) from which a rename proof may start instead of
-    `before`: X holds `old_path` as `old_text` and every header that differs between `before` and X differs only by split
-    declaration lists (layout_neutral). The simplified path history folds such header-only commits into the next source edit."""
+def header_steps(before, commit, old_path, old_text, names):
+    """The real parents X of `commit` from which its rename proof may start instead of `before` (m7-renameproof1 item 4b): X holds
+    `old_path` as `old_text` (the body did not change in between: the commits between are header-only steps of their own, and the
+    simplified path history folds them into this one), and every record that declares one of `names` (the body's renamed old
+    names) is the same at `before` and at X under both preprocessors, but for declaration lists split into one declarator each
+    (`u8 a, b;` -> `u8 a; u8 b;`): a type, an order (offset) or a member added or dropped in those records still fails."""
     out = []
-    for x in git_lines("rev-list", "--ancestry-path", f"{before}..{commit}", "--", "include/"):
-        if x == commit or git_show(x, old_path) != old_text:
+    for x in git_lines("rev-parse", f"{commit}^@"):
+        if x == before or git_show(x, old_path) != old_text or not is_ancestor(before, x):
             continue
-        changed = git_lines("diff", "--name-only", before, x, "--", "include/")
-        if changed and all(layout_neutral(before, x, h) is None for h in changed):
+        try:
+            same = all(_records_holding(preprocessed_unit(before, old_path, mode)[1], names)
+                       == _records_holding(preprocessed_unit(x, old_path, mode)[1], names) for mode in PP_MODES)
+        except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+            same = False
+        if same and _records_holding(preprocessed_unit(x, old_path, "ps1")[1], names):
             out.append(x)
-            if len(out) == 3:
-                break
     return out
 
 
@@ -2584,9 +2593,18 @@ def _scoped_units(before, commit, old_path, path):
         for a, b in pasted:
             if b in olds or a in news:
                 return f"`{a}` -> `{b}`: an assertion label's name is already in the {'old' if b in olds else 'new'} unit{note}", None
-        # No unit-wide name hygiene here (the one-map proof needs it to apply its map by spelling): this walk is positional, an
-        # ordinary identifier of a renamed spelling (a prototype's parameter `flag`) must be the same token on both sides, and
-        # member names are a namespace of their own. The body's own uses are checked by _member_uses.
+        # Name hygiene at file scope (lint_baseline's PC-only `extern char state;` control): a new name is no file-scope ordinary,
+        # typedef or tag name of the old unit, an old one none of the new unit. A block-scope local of the spelling (`s32 fix_x;` in
+        # another function) or a prototype's parameter (`flag` in libgte.h) has a scope of its own and names no member; the proved
+        # body's own uses are checked by _member_uses.
+        for names, roles, toks, side in ((renamed_new - renamed_old, old_roles, old_toks, "old"),
+                                         (renamed_old - renamed_new, new_roles, new_toks, "new")):
+            block, paren, _ = _blocks(toks)
+            for k, role in roles.items():
+                if toks[k][1] in names and role not in MEMBER_ROLES and not (role == "ordinary" and (block[k] != -1 or paren[k] > 0)):
+                    t = toks[k]
+                    return (f"{t[1]} is a{'n' if role == 'ordinary' else ''} {role} name in the {side} unit at {t[2]}:{t[3]}, "
+                            f"not only a struct or union member (the per-record rename proof){note}"), None
         involved = renamed_old | renamed_new
         old_types, new_types = _Types(old_toks), _Types(new_toks)
         for k in accesses:
@@ -2624,9 +2642,9 @@ def scoped_member_renames(old_def, new_def, old_path, path, before, commit, old_
       of members); an access it cannot resolve is accepted only when EVERY record that has the old name before and the new name
       after maps the one to the other, so no reading of the access changes which member it names;
     - an assertion label's pasted name or string (_assert_labels);
-    and every access to a renamed or a new name is checked that way, the kept ones too. Any other identifier must be the same token
-    on both sides (a variable of a renamed spelling is left alone; the body itself may use a changed name only as a member access).
-    The header
+    and every access to a renamed or a new name is checked that way, the kept ones too. A renamed old name is in the new unit, and a
+    new name in the old unit, never as a file-scope ordinary, typedef or tag name (a block-scope local or a prototype's parameter
+    of that spelling has its own scope). The header
     diffs must be identifier replacements at member declarators or offset designators that land as such (header_map,
     _changes_land); a pad collapse is not taken here. The bodies differ only at source-level member accesses, each kept by the
     preprocessor (_member_uses, _macro_provenance)."""
@@ -2817,7 +2835,7 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     step = None
     if not shared and why and body_rename_edits(old_def, new_def):
         # m7-renameproof1 item 4b: a header-only commit that only split declaration lists is a step of its own
-        for x in header_steps(before, commit, old_path, old_text):
+        for x in header_steps(before, commit, old_path, old_text, frozenset(e[2] for e in body_rename_edits(old_def, new_def))):
             got, _ = shared_header_renames(old_def, new_def, old_path, path, x, commit, old, name, [])
             if got:
                 shared, step = got, x
@@ -2825,7 +2843,7 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     if shared:
         names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
         origin = "unit-local" if any(header == path for _, _, header in shared) else "shared-header"
-        after = f" (after the header-only step {step[:12]}: declaration lists split)" if step else ""
+        after = f" (proved from its parent {step[:12]}: the renamed records unchanged since {before[:12]} but for split lists)" if step else ""
         return {}, (old_def, new_def, f"{origin} rename at {commit[:12]}: {names}{after}"), None
     # m7-checkhard4 #1: the renames are proved against the commit's actual parent(s) on the selected lineage (each must give the
     # same map), not the simplified path history's parent, which skips symbol-table-only commits

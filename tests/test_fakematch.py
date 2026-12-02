@@ -2108,10 +2108,11 @@ def _split_then_rename(tmp_path, split_h):
 
 
 def test_header_only_split_is_its_own_step(tmp_path):
-    # Item 4b: a header-only commit that splits a declarator list, then the rename: the rename is proven from the split commit.
+    # Item 4b: a header-only commit that splits a declarator list, then the rename: the rename is proven from its own parent (the
+    # split commit), the renamed record being the same before and after the split but for the split list.
     (tmp_path / "ok").mkdir()
     r = _split_then_rename(tmp_path / "ok", "typedef struct Shared { int f00; int f04; short f08; } Shared;\n")
-    assert r.returncode == 0 and "after the header-only step" in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and "proved from its parent" in r.stdout, r.stdout + r.stderr
     # A header-only commit that changes a type while it splits is no layout-neutral step: the rename stays unproven.
     (tmp_path / "type").mkdir()
     r = _split_then_rename(tmp_path / "type", "typedef struct Shared { int f00; short f04; short f08; } Shared;\n")
@@ -2136,3 +2137,18 @@ def test_one_declarator_each(old, new, same):
 
     norm = lambda t: fakematch.one_declarator_each(fakematch.flat_tokens(t))
     assert (norm(old) == norm(new)) == same
+
+
+def test_per_record_rename_name_hygiene(tmp_path):
+    # The per-record proof (Wrap keeps f10, so the one-map proof refuses) still refuses a new name that is a file-scope ordinary
+    # name of the old unit (an extern `count`), but not a block-scope local of that spelling in another function.
+    two = "typedef struct Wrap { int f10; } Wrap;\n"
+    for sub, extra, ok in (("extern", "extern int count;\n", False),
+                           ("local", "static int other(void) {\n    int count = 2;\n    return count;\n}\n", True)):
+        (tmp_path / sub).mkdir()
+        r = _rename_probe(tmp_path / sub, SHARED % "f10" + two, SHARED % "count" + two, USE % "f10", USE % "count", head=extra)
+        if ok:
+            assert r.returncode == 0 and "shared-header rename at" in r.stdout, sub + r.stdout + r.stderr
+        else:
+            assert r.returncode == 1 and "shared-header rename at" not in r.stdout, sub + r.stdout + r.stderr
+            assert "count is an ordinary name in the old unit" in r.stdout + r.stderr or "partial rename" in r.stdout, r.stdout
