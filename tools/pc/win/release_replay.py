@@ -171,6 +171,9 @@ def main():
         select = sub.add_mutually_exclusive_group()
         select.add_argument('--only', help='comma-separated milestone IDs (also replay their card producers)')
         select.add_argument('--limit', type=int, help='first N manifest entries, including their producers')
+        # m7-winproof1: as release_check.py (m7-cdcharge5), the stage set-up charge and its charged manifest are the default
+        sub.add_argument('--no-stage-setup-charge', dest='stage_setup_charge', action='store_false',
+                         help='the pre-2026-12-01 timing and the uncharged manifest, for comparisons with older runs')
         if side == 'windows':
             sub.add_argument('--rerun', action='store_true', help='submit fresh Windows jobs')
             sub.add_argument('--dir', required=True)
@@ -185,7 +188,7 @@ def main():
     import release_check as release
     if release.dirty():
         raise ValueError('commit tracked changes before replay')
-    doc, _ = release.load()
+    doc, _ = release.load(charged=a.stage_setup_charge)
     if a.limit is not None:
         if not 1 <= a.limit <= len(doc['milestones']):
             raise ValueError('limit outside manifest')
