@@ -2088,14 +2088,17 @@ def test_per_record_rename_proof_spawn_rows(tmp_path):
     assert "per-record rename proof refused" in r.stdout + r.stderr or "differs from the body promoted" in r.stdout, r.stdout
 
 
-def _split_then_rename(tmp_path, split_h):
-    """Promote func_A on SPLIT_A, then a header-only commit to `split_h`, then the rename commit: --check --range HEAD~2."""
+SPLIT_START = "typedef struct Shared { int f00, f04; short f08; } Shared;\n"
+
+
+def _split_then_rename(tmp_path, split_h, start_h=SPLIT_START):
+    """Promote func_A on `start_h`, then a header-only commit to `split_h`, then the rename commit: --check --range HEAD~2."""
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/rec.h"
     src = tmp_path / "src/ovl/st05/text.c"
     include = '#include "rec.h"\n'
-    header.write_text("typedef struct Shared { int f00, f04; short f08; } Shared;\n")
+    header.write_text(start_h)
     body = USE % "f04"
     r = _promote(tmp_path, include + WRAP.format(body=body, name="func_A"), include + MARK + body)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -2122,6 +2125,30 @@ def test_header_only_split_is_its_own_step(tmp_path):
     r = _split_then_rename(tmp_path / "offset", "typedef struct Shared { int f00; int pad; int f04; short f08; } Shared;\n")
     assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
 
+
+
+SPLIT_TWO = "typedef struct Shared { %s } Shared;\ntypedef struct Other { %s } Other;\n"
+
+
+@pytest.mark.parametrize("start_h, split_h, proves", [
+    # m7-renameproof1fix1 (r2 review P2): a split that also turns the struct into a union (f04 moves from offset 4 to 0) fails:
+    # the records are compared with their kind, not as bare bodies.
+    (SPLIT_START, "typedef union Shared { int f00; int f04; short f08; } Shared;\n", False),
+    # ... and one that exchanges the layouts of two distinct named records (the same multiset of bodies; Shared's f04 moved).
+    (SPLIT_TWO % ("int f00, f04; short f08;", "short f08; int f00, f04;"),
+     SPLIT_TWO % ("short f08; int f00; int f04;", "int f00; int f04; short f08;"), False),
+    # ... and one that moves a layout to another tag (the body's record is now a different one).
+    (SPLIT_START, "typedef struct Other { int f00; int f04; short f08; } Shared;\n", False),
+    # The same two records each split in place (each keeps its own layout) still prove.
+    (SPLIT_TWO % ("int f00, f04; short f08;", "short f08; int f00, f04;"),
+     SPLIT_TWO % ("int f00; int f04; short f08;", "short f08; int f00; int f04;"), True),
+], ids=["struct-to-union", "exchanged-layouts", "tag-change", "two-records-split"])
+def test_header_only_split_keeps_record_identity(tmp_path, start_h, split_h, proves):
+    r = _split_then_rename(tmp_path, split_h, start_h)
+    if proves:
+        assert r.returncode == 0 and "proved from its parent" in r.stdout, r.stdout + r.stderr
+    else:
+        assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
 
 @pytest.mark.parametrize("old, new, same", [
     ("struct S { u8 a, b, c; };", "struct S { u8 a; u8 b; u8 c; };", True),

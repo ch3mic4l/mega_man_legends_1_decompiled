@@ -1752,18 +1752,34 @@ def one_declarator_each(toks):
 
 
 def _records_holding(toks, names):
-    """The normalized token texts (one_declarator_each) of every record body in a preprocessed unit that declares one of `names`."""
-    roles, out, stack = token_roles(toks), [], []
+    """The normalized token texts (one_declarator_each) of every whole file-scope declaration (or definition) in a preprocessed unit
+    holding a record (struct or union body) that declares one of `names` (m7-renameproof1fix1, r2 review P2): each text keeps the
+    record's kind, tag, typedef and declarator names and every enclosing aggregate, so a struct turned union, a renamed tag or
+    layouts exchanged between two named records all differ; only declaration lists split one declarator each compare equal."""
+    roles, out, stack = token_roles(toks), set(), []
+    start, depth = 0, 0          # the current file-scope declaration's first token
+    hit = False                  # it holds a record that declares one of `names`
     for k, t in enumerate(toks):
         if t[1] == "{":
             head = [x[1] for x in toks[max(0, k - 2):k]]
-            stack.append((k, bool({"struct", "union"} & set(head)), [False]))
+            stack.append(bool({"struct", "union"} & set(head)))
+            depth += 1
+            body = not stack[-1] and depth == 1 and k and toks[k - 1][1] == ")"
+            if body:
+                stack[-1] = "function"
         elif t[1] == "}" and stack:
-            start, rec, hit = stack.pop()
-            if rec and hit[0]:
-                out.append(tuple(one_declarator_each([x[:2] for x in toks[start:k + 1]])))
-        elif t[0] == "id" and t[1] in names and roles.get(k) == "member" and stack:
-            stack[-1][2][0] = True
+            kind = stack.pop()
+            depth -= 1
+            if not depth and kind == "function":        # a function definition ends at its closing brace
+                if hit:
+                    out.add(tuple(one_declarator_each([x[:2] for x in toks[start:k + 1]])))
+                start, hit = k + 1, False
+        elif t[1] == ";" and not depth:
+            if hit:
+                out.add(tuple(one_declarator_each([x[:2] for x in toks[start:k + 1]])))
+            start, hit = k + 1, False
+        elif t[0] == "id" and t[1] in names and roles.get(k) == "member" and stack and stack[-1] is True:
+            hit = True
     return sorted(out)
 
 
@@ -1772,7 +1788,9 @@ def header_steps(before, commit, old_path, old_text, names):
     `old_path` as `old_text` (the body did not change in between: the commits between are header-only steps of their own, and the
     simplified path history folds them into this one), and every record that declares one of `names` (the body's renamed old
     names) is the same at `before` and at X under both preprocessors, but for declaration lists split into one declarator each
-    (`u8 a, b;` -> `u8 a; u8 b;`): a type, an order (offset) or a member added or dropped in those records still fails."""
+    (`u8 a, b;` -> `u8 a; u8 b;`): a type, an order (offset) or a member added or dropped in those records still fails, and so
+    does a change of kind (struct/union), tag, typedef name or enclosing aggregate (_records_holding compares whole file-scope
+    declarations, not bare bodies; m7-renameproof1fix1)."""
     out = []
     for x in git_lines("rev-parse", f"{commit}^@"):
         if x == before or git_show(x, old_path) != old_text or not is_ancestor(before, x):
