@@ -3671,59 +3671,76 @@ void St0d_defer_record_48_free_B27C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
-#ifdef NON_MATCHING
+/* The fields of the record that Stg_draw_slot_pair_spiral reads: the table index byte and the position halfwords (PS1-layout). */
+typedef struct SpiralRec {
+    u8 pad00[0xD];
+    s8 f0D;
+    u8 pad0E[0xE];
+    u16 x, y, z;
+} SpiralRec;
 extern s32 D_801124B0[];
-/* Read the signed word offset in PS1 RAM, including offsets before the named base. */
-static __inline__ u32 Stg_packet_table_value(s8 index) {
-    u32 value;
-    memcpy(&value, PS1_P(u32, PS1_A(D_801124B0) + (u32)((s32)index * 4)), sizeof(value));
-    return value;
-}
-/* Packet words shared by the two effects; word 4 has a defined zero upper half. */
-static __inline__ void Stg_famport_vector_packet(u32 *packet, const SVECTOR *position, u32 w6) {
-    packet[1] = 0x2EF0A0A0;
-    packet[3] = 0x3D484080;
-    packet[5] = 0x000E409F;
-    packet[7] = 0x5F80;
-    packet[9] = 0x5F9F;
-    memcpy(&packet[2], position, 4);
-    packet[4] = (u16)position->vz;
-    packet[8] = 0;
-    packet[6] = w6;
-}
 /* The Stg_draw_slot_pair_spiral family (same asm, tools/families.py --extent; m7-extfam1 r1): also st0b. */
-/* Spawns two effect packets (Effect_take_sprite_primitive) on a circle around rec's position at f1C/f20: the radius and the angle grow
+/* Spawns two effect packets (Effect_take_sprite_primitive) on a circle around the record's position: the radius and the angle grow
  * with step, the second point lies at another angle on the same circle, and the first rises in an arc while step < 0x11.
  * Word 6 of each packet is the D_801124B0 entry for f0D less step * 2. */
+/* FAKEMATCH(ps1-split, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19). Functest st0d_Stg_draw_slot_pair_spiral. */
 void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
-    StgRec *rec = (StgRec *)record;
-    s32 step = step_arg;
-    s32 k = step * 15;
-    s32 a = ((u32)angle + step * 16 + 0x400u) & 0xFFF;
-    s32 b;
-    SVECTOR position;
+    SpiralRec *rec = record;
+    SVECTOR pos;
+    s16 first;
+    s8 step = step_arg;
+    s16 radius;
+    s32 turn;
+    s16 radius2;
+    s16 second;
+    s32 rise;
+    u8 r, g, b;
+    u8 u, v;
     u32 *packet;
 
-    position.vx = (u16)(u32)rec->f1C + ((rsin(a) * k) >> 12); /* PS1-layout */
-    position.vz = (u16)rec->f20 + ((rcos(a) * k) >> 12); /* PS1-layout */
-    position.vy = (u16)((u32)rec->f1C >> 16); /* PS1-layout */
+    PS1_RESIDUE(pos.pad);
+    b = 0xF0;
+    g = 0xA0;
+    r = 0xA0;
+    u = 0x80;
+    v = 0x40;
+    turn = step * 16 + 0x400;
+    first = (angle + turn) & 0xFFF;
+    rise = (step << 7) & 0xFFF;
+    radius = step * 15;
+    radius2 = radius;
+    pos.vx = rec->x + ((rsin(first) * radius) >> 12);
+    pos.vz = rec->z + ((rcos(first) * radius) >> 12);
     if (step < 0x11) {
-        position.vy -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
+        pos.vy = rec->y - ((rsin(rise) * 40) >> 12);
+    } else {
+        pos.vy = rec->y;
     }
-    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_vector_packet(packet, &position, Stg_packet_table_value(rec->f0D) - (u32)(step * 2));
-
-    b = (a - 0x800 - step * 32) & 0xFFF;
-    k = (s16)k;
-    position.vx = (u16)(u32)rec->f1C + ((rsin(b) * k) >> 12); /* PS1-layout */
-    position.vz = (u16)rec->f20 + ((rcos(b) * k) >> 12); /* PS1-layout */
-    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_vector_packet(packet, &position, Stg_packet_table_value(rec->f0D) - (u32)(step * 2));
+    packet = Effect_take_sprite_primitive();
+    packet[1] = 0x2E000000 | (b << 16) | (g << 8) | r;
+    packet[3] = 0x3D480000 | (v << 8) | u;
+    packet[5] = 0x000E0000 | (v << 8) | (u + 0x1F);
+    packet[7] = ((v + 0x1F) << 8) | u;
+    packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+    packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
+    packet[4] = PS1_GET_HALF_PAIR_WORD(pos.vz, pos.pad);
+    packet[6] = D_801124B0[rec->f0D] - step * 2;
+    packet[8] = 0;
+    second = first - 0x800;
+    second = (second - step * 32) & 0xFFF;
+    pos.vx = rec->x + ((rsin(second) * radius2) >> 12);
+    pos.vz = rec->z + ((rcos(second) * radius2) >> 12);
+    packet = Effect_take_sprite_primitive();
+    packet[1] = 0x2E000000 | (b << 16) | (g << 8) | r;
+    packet[3] = 0x3D480000 | (v << 8) | u;
+    packet[5] = 0x000E0000 | (v << 8) | (u + 0x1F);
+    packet[7] = ((v + 0x1F) << 8) | u;
+    packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+    packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
+    packet[4] = PS1_GET_HALF_PAIR_WORD(pos.vz, pos.pad);
+    packet[6] = D_801124B0[rec->f0D] - step * 2;
+    packet[8] = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_draw_slot_pair_spiral);
-#endif
 
 extern u32 St0d_spread_emitter_handlers[];
 
