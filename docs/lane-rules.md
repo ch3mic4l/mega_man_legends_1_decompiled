@@ -87,7 +87,9 @@ there for big runs; delete it at the end and say so in the report.
 - [C19] Stop only your own processes: by a recorded pid, or a pattern with your worktree path after `pgrep -af` and a cwd check; never
   `pkill`/`killall` a bare tool name.
 - [C20] Heavy or long jobs run in MJS at a named committed revision in its own clone; follow the MJS skill and dispatch prompt.
-- [C20a] Parked only on MJS jobs: pane free for the next unbound task in the same worktree; any worktree-local job holds it. Commits land above the parked task's; tips list all tasks; resume/report/review use each task's own commits and named tested revision (fixes listed), mergetests on the combined tip: `docs/team.md`, "Parking on the final tests".
+- [C20a] A task parked only on MJS jobs frees its pane for the next unbound task in the same worktree; any worktree-local job holds
+  it. Later commits land above the parked task's, and a tip lists every task it holds. Resume, report and review use each task's own
+  commits and named tested revision (fixes listed); mergetests run on the combined tip (`docs/team.md`, "Parking on the final tests").
 - [C21] Never target a farm host.
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the
