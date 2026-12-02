@@ -200,14 +200,14 @@ s32 Stg_spawn_clozer_entry_flag_records(StgRec *unused) {
     return 0;
 }
 
-extern u32 D_80109C1C[];
+extern u32 St11_hopper_handlers[];
 typedef void U8Fn(u8 *);
 
-/* Calls the handler D_80109C1C[f08] with the record, then clears the word at +0x35C. */
+/* Calls the handler St11_hopper_handlers[f08] with the record, then clears the word at +0x35C. */
 void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(U8Fn, D_80109C1C[obj->f08])((u8 *)obj);
+    PS1_FN(U8Fn, St11_hopper_handlers[obj->f08])((u8 *)obj);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
 }
 
@@ -217,11 +217,11 @@ extern u32 D_80098844;
 extern u8 D_80109C3C[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
-/* Entry 0 of the mode table D_80109C1C: set-up of the stage object the throw makes (st05 Stg_step_companion_throw). Sets mask 0x02 of f00, the draw
+/* Entry 0 of the mode table St11_hopper_handlers: set-up of the stage object the throw makes (st05 Stg_step_companion_throw). Sets mask 0x02 of f00, the draw
  * words and colour 0x4210, clears the work pairs, sets the sub-record flags to 0x10E and f37E to 0x12C, calls Chase_init on +0x36C and
  * copies byte +0x18 of the type's D_80098844 entry to f6E/fB0/fB2. Kind f03 0..2 picks f09 and animation 0 (kind 1 also clears flags
  * mask 0x100); then Stg_actor_shadow_step. The same function as st05 Stg_hopper_init (tools/families.py).
- * Slot 0 of the hopping actor's three-entry state table D_80109C1C (slot 1 its shadow step, which runs the five-entry mode table). */
+ * Slot 0 of the hopping actor's three-entry state table St11_hopper_handlers (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(u8 *h) {
     StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
@@ -860,19 +860,19 @@ u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
 typedef struct { s32 w0, w1, w2; } Row12;
 PS1_LAYOUT(Row12, 0xC);
-extern Row12 D_80109C60[];
+extern Row12 St11_near_actor_draw_parameters[];
 extern u32 St11_near_actor_mode_handlers[];
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St11_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80109C60[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St11_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
 void Stg_near_actor_step(StgRec *actor) {
-    Row12 *shape = &D_80109C60[actor->f02];
+    Row12 *shape = &St11_near_actor_draw_parameters[actor->f02];
     StgSub *sub = &actor->sub; /* kept for the final flag test only: the original holds the group address in a register across the calls (the first test reads actor->sub directly) */
 
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {

@@ -211,3 +211,5 @@ St11_entry_scratchpad50_words = 0x80109820;
 St11_area_handler_rows = 0x80109904;
 St11_scene_lock_slot_ids = 0x80109BB4;
 St11_area_lock_flag_rows = 0x80109BBC;
+St11_near_actor_draw_parameters = 0x80109C60;
+St11_hopper_handlers = 0x80109C1C;

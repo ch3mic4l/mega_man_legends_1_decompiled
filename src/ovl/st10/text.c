@@ -611,14 +611,14 @@ void St10_step_yass_scene_controller(StgRec *r) {
     }
 }
 
-extern u32 D_80113E84[];
+extern u32 St10_hopper_handlers[];
 typedef void StgBytesFn(u8 *);
 
-/* Calls the handler D_80113E84[f08] with the record, then clears the word at +0x35C. */
+/* Calls the handler St10_hopper_handlers[f08] with the record, then clears the word at +0x35C. */
 void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(StgBytesFn, D_80113E84[obj->f08])((u8 *)obj);
+    PS1_FN(StgBytesFn, St10_hopper_handlers[obj->f08])((u8 *)obj);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
 }
 
@@ -629,10 +629,10 @@ extern u32 D_80098844;
 extern u8 D_80113EA4[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
-/* Entry 0 of the mode table D_80113E84: set-up of the object the throw makes (st05 Stg_step_companion_throw). Sets the scale words, colour, sub flags
+/* Entry 0 of the mode table St10_hopper_handlers: set-up of the object the throw makes (st05 Stg_step_companion_throw). Sets the scale words, colour, sub flags
  * 0x10E, f37E = 0x12C, f78 = D_80113EA4 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
  * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 Stg_hopper_init.
- * Slot 0 of the hopping actor's three-entry state table D_80113E84 (slot 1 its shadow step, which runs the five-entry mode table). */
+ * Slot 0 of the hopping actor's three-entry state table St10_hopper_handlers (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(u8 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgTail348 *sub;

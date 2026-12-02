@@ -268,3 +268,6 @@ St0c_wander_fast_walk_choices = 0x8010D5C8;
 St0c_entry_scratchpad50_words = 0x8010C4D8;
 St0c_area_handler_rows = 0x8010C848;
 St0c_sprite_drop_states = 0x8010D6F0;
+St0c_near_actor_draw_parameters = 0x8010CEB8;
+St0c_near_mode1_action_choices = 0x8010D4C0;
+St0c_hopper_handlers = 0x8010CE74;

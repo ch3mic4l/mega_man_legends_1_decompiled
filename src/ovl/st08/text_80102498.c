@@ -450,7 +450,7 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-extern u32 D_80113318[];
+extern u32 St08_near_actor_draw_parameters[];
 extern u32 St08_near_actor_mode_handlers[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
@@ -460,12 +460,12 @@ void func_80051B68(u8 *, s32, s32, u32);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St08_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80113318[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St08_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
 void Stg_near_actor_step(StgRec *actor) {
-    u32 *shape = D_80113318 + actor->f02 * 3;
+    u32 *shape = St08_near_actor_draw_parameters + actor->f02 * 3;
     StgSub *sub;
     s32 hit = Stg_player_in_front_box(actor, 0, actor->f368);
 
@@ -1026,7 +1026,7 @@ extern u8 St08_wander_kind_2A_action_choices[];
 extern u8 St08_wander_kind_2A_fast_walk_choices[];
 extern u8 St08_wander_action_choices[];
 extern u8 St08_wander_fast_walk_choices[];
-extern u8 D_80113A48[];
+extern u8 St08_wander_delays[];
 /* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
  * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
  * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
@@ -1045,11 +1045,11 @@ void Stg_wander_pick(StgRec *enemy) {
     if (enemy->f02 == 0x2A) {
         row = St08_wander_kind_2A_action_choices;
         away = St08_wander_kind_2A_fast_walk_choices;
-        pause_row = D_80113A48; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        pause_row = St08_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = St08_wander_action_choices;
         away = St08_wander_fast_walk_choices;
-        pause_row = D_80113A48;
+        pause_row = St08_wander_delays;
     }
     action = row[rand() & 0xF];
     switch (action) {
