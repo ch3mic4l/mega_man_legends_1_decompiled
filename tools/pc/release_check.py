@@ -439,6 +439,20 @@ def shown(path):
         return str(path)
 
 
+def keep_in_mjs(results):
+    """m7-relproc1 F8: inside an MJS job (MJS_JOB_ID set, its folder on the share), copy RESULTS (results.json) to
+    <share>/jobs/<id>/release-check/<run folder>/results.json, which MJS keeps after the job; the run folder itself is job scratch, gone
+    with the container (docs/mjs.md, "Submit"). Returns the kept path, or None outside MJS."""
+    job = os.environ.get('MJS_JOB_ID', '')
+    share = Path(os.environ.get('MML_MJS_JOBS', '/mjs/jobs'))
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{3,63}', job) or not (share / job).is_dir():
+        return None
+    dest = share / job / 'release-check' / results.parent.name
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(results, dest / 'results.json')
+    return dest / 'results.json'
+
+
 def run_local(doc, a):
     base = data_root(a.program)
     workbase = base / 'build/pc/release-check'
@@ -493,6 +507,9 @@ def run_local(doc, a):
         print(f'release-check: NOTE {len(report["dirty"])} tracked file(s) had uncommitted changes ({", ".join(report["dirty"][:4])}'
               f'{", ..." if len(report["dirty"]) > 4 else ""}): this run is evidence for no commit; commit, then run it again', flush=True)
     print(f'release-check: evidence {shown(work)}/results.json', flush=True)
+    kept = keep_in_mjs(work / 'results.json')
+    if kept:
+        print(f'release-check: kept {kept} (the MJS job folder; the run folder goes with the job scratch)', flush=True)
     return 0 if passed == len(rows) else 1
 
 

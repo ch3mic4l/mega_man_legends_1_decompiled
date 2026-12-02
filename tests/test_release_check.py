@@ -28,6 +28,12 @@ def test_release_check_requires_launcher_smoke_and_notice():
 
 
 
+@pytest.fixture(autouse=True)
+def no_mjs_keep(monkeypatch, tmp_path_factory):
+    # m7-relproc1 F8: a test run inside an MJS job never copies its fake results into that job's folder
+    monkeypatch.setenv('MML_MJS_JOBS', str(tmp_path_factory.mktemp('no-mjs-share') / 'absent'))
+
+
 def entry():
     return dict(id='first', start='new_game', frames=20, presses=['pass:2 START'], evidence='documented route',
                 checks=[{'pass': 20, 'facts': {'stage': 0, 'hp': 80}, 'evidence': 'documented end'}])
@@ -633,6 +639,28 @@ def fake_program(root, lines, code=0):
 
 
 GOOD = 'pc_game: press 1 pass:2 START down at pass=2\nS pass=20 stage=0 hp=80\npc_game: frames 20 reached'
+
+
+def test_results_are_kept_in_the_mjs_job_folder(isolated, tmp_path_factory, capsys, monkeypatch):
+    # m7-relproc1 F8: MJS keeps <share>/jobs/<id>/ after the job, not its scratch: the run's results.json is copied there
+    root, _, e = isolated
+    monkeypatch.setenv('MML_RELEASE_REVISION', 'a' * 40)
+    share = tmp_path_factory.mktemp('share')
+    (share / '261202-000000-abcdef').mkdir()
+    monkeypatch.setenv('MML_MJS_JOBS', str(share))
+    path = manifest(root)
+    charged_overlay(root, [])
+    doc, _ = rc.load(path, root, charged=True)
+    monkeypatch.delenv('MJS_JOB_ID', raising=False)
+    assert rc.run_local(doc, args(fake_program(root, GOOD))) == 0
+    assert 'release-check: kept' not in capsys.readouterr().out and not list(share.rglob('results.json'))
+    monkeypatch.setenv('MJS_JOB_ID', '261202-000000-abcdef')
+    assert rc.run_local(doc, args(fake_program(root, GOOD))) == 0
+    out = capsys.readouterr().out
+    evidence = root / re.search(r'release-check: evidence (\S+)', out).group(1)
+    kept = Path(re.search(r'release-check: kept (\S+)', out).group(1))
+    assert kept == share / '261202-000000-abcdef/release-check' / evidence.parent.name / 'results.json'
+    assert kept.read_bytes() == evidence.read_bytes() and json.loads(kept.read_text())['results'][0]['pass']
 
 
 def test_data_root_follows_the_program(isolated, tmp_path_factory):
