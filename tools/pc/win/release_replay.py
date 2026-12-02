@@ -18,27 +18,19 @@ SIDE = 'MML_RELEASE_REPLAY_SIDE'
 FOLDER = 'MML_RELEASE_REPLAY_DIR'
 
 
-def checked_ssh(dest, command):
-    status, lines = remote.ssh(dest, command)
-    if status:
-        raise ValueError(f'Windows command exit {status}: {lines[-3:]}')
-    return lines
-
-
 def prepare(a):
-    dest, folder = remote.target(a)
-    if not re.fullmatch(r'C:\\MML1\\mml-[a-zA-Z0-9_-]+', folder):
-        raise ValueError('use a task directory under C:\\MML1')
-    disc = folder + r'\disks\MEGAMAN_LEGENDS.chd'
-    # The operator stages the private disc once. Check contents before uploading the program.
-    lines = checked_ssh(dest, f'certutil -hashfile {disc} SHA256')
+    folder = remote.target(a)
+    if folder.lower() == remote.DEFAULT_DIR.lower():
+        raise ValueError('release replay requires its own task directory')
+    disc = 'disks/' + remote.DISC.name
+    rc, lines = remote.win.step('replay-setup', folder, [
+        r'if not exist build\pc\cards mkdir build\pc\cards',
+        fr'certutil -hashfile {disc.replace("/", chr(92))} SHA256',
+    ], inputs={disc: remote.DISC, 'bin/pc_game.exe': remote.BUILD / 'pc_game.exe'})
     with remote.DISC.open('rb') as src:
         digest = hashlib.file_digest(src, 'sha256').hexdigest()
-    if digest not in [line.strip().lower() for line in lines]:
+    if rc or digest not in [line.strip().lower() for line in lines]:
         raise ValueError('staged Windows disc SHA-256 differs from the Linux input')
-    for sub in (r'bin', r'build\pc\cards'):
-        checked_ssh(dest, fr'if not exist {folder}\{sub} mkdir {folder}\{sub}')
-    remote.scp(dest, [remote.BUILD / 'pc_game.exe'], folder.replace('\\', '/') + '/bin/')
     return folder
 
 
@@ -54,8 +46,6 @@ def play(args):
         os.execv(LINUX, [str(LINUX), *args])
 
     folder = os.environ[FOLDER]
-    dest, _ = remote.target(argparse.Namespace(dir=folder))
-    prefix = folder.replace('\\', '/')
     token = press.parent.name + '-' + press.stem
     if not re.fullmatch('[A-Za-z0-9_-]+', token):
         raise ValueError('invalid replay name')
@@ -81,17 +71,11 @@ def play(args):
     # All cmd.exe arguments come from the checked manifest or the confined directory above.
     if any(not re.fullmatch(r'[A-Za-z0-9_.,:/\\+-]+', arg) for arg in args):
         raise ValueError('unsupported character in Windows replay argument')
-    for target, local in inputs.items():
-        remote.scp(dest, [local], prefix + '/' + target)
-    cmd = (fr'cd /d {folder} && set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& '
-           fr'set MML_PC_MISSING=abort&& bin\pc_game.exe --data-root {folder} ' + ' '.join(args))
-    status, lines = remote.ssh(dest, cmd)
+    command = fr'bin\pc_game.exe --data-root {folder} ' + ' '.join(args)
+    status, lines = remote.win.step('replay', folder, [*remote.DUMMY, 'set MML_PC_MISSING=abort', command],
+                                    inputs=inputs, outputs=outputs, memory='2G', limit='30m')
     for line in lines:
         print(line)
-    for target, local in outputs.items():
-        if not remote.fetch(dest, prefix + '/' + target, local):
-            print(f'missing Windows output {target}', file=sys.stderr)
-            return 1
     return status
 
 
@@ -181,5 +165,5 @@ def main():
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+    except (ValueError, OSError, remote.win.SetupError, subprocess.SubprocessError) as exc:
         sys.exit(f'release-replay: {exc}')

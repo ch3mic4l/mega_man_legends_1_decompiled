@@ -1,285 +1,124 @@
 #!/usr/bin/env python3
-"""Build the Windows programs, copy them to a Windows PC over ssh and run them there natively (docs/pc-windows.md).
-
-    .venv/bin/python tools/pc/win/run_remote.py [--no-build | --farm] [--tests] [--game] [--frames N] [--dir C:\\MML1\\mml]
-
-The PC is `user@host` from the environment variable MML_WIN_HOST, else `host:` (and optional `user:`, `dir:`) in
-config/local/win.local.yaml (gitignored): the address is never written into a tracked file. The PC needs Windows' OpenSSH server
-with key login (BatchMode: no password prompt). Steps:
-
-  1. (unless --no-build) `ninja -f build/win/build.ninja` (configure it first: tools/pc/win/configure_win.py); with --farm instead:
-     delete build/win/pc_*.exe, build the Windows programs on the farm with its MinGW-w64 (`tools/pc/pc_farm_build.py --win-check
-     --repo-root /MML1/mml-x` for --dir C:\\MML1\\mml-x: no local MinGW or build/win needed, only `make`'s build/us) and fetch them into
-     build/win (its `pc-farm-build: PASS (...)` line is printed; anything else is a setup error);
-  2. make DIR\\bin and DIR\\build on the PC and copy build/win/*.exe to DIR\\bin;
-  3. --tests (the default when neither is given): run every program in TESTS from DIR and print its own PASS/FAIL line and named
-     skips; xatest produces the synthetic input used by xaplay. CD/XA/data diagnostic tools require separate input-driven commands;
-  4. --game: copy the disc (disks/us/MEGAMAN_LEGENDS.chd, read only; skipped when the PC's copy has the same size) to DIR\\disks, run
-     `pc_game.exe --play --headless --no-card1 --no-card2 --no-audio --frames N --ramhash build\\winrun.hash` there with SDL's dummy
-     drivers, run build/pc/pc_game the same way here, and compare the two ramhash logs byte for byte.
-
-Each run prints the exact remote command. Exit 0 when every program passed (and the logs are identical); 1 when one failed; 2 on a
-setup error (no host, no build, ssh unreachable).
-"""
+"""Build Windows programs and run native tests and parity checks through MJS."""
 import argparse
 import os
 import re
-import shlex
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-LOCAL_CONFIG = ROOT / "config" / "local" / "win.local.yaml"
-BUILD = ROOT / "build" / "win"
-DISC = ROOT / "disks" / "us" / "MEGAMAN_LEGENDS.chd"
-TESTS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest", "pc_backtracetest"]
-# wintests1: automated tests and the synthetic XA player (after xatest creates its input).
-TESTS += ["pc_gputest", "pc_gpusoft", "pc_cdtest", "pc_xatest", "pc_padtest",
-          "pc_libgtetest", "pc_sndtest", "pc_padinput", "pc_videotest",
-          "pc_xaplay", "pc_winpathstest"]
-DEFAULT_DIR = "C:\\MML1\\mml"
-DEFAULT_FRAMES = 3000
-FARM_BUILD = ROOT / "tools" / "pc" / "pc_farm_build.py"
-SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
-RESULT = re.compile(r"^pc-\w+: (PASS|FAIL)")
-# OpenSSH's notices about the PC's older server (key exchange) are not program output
-SSH_NOISE = re.compile(r"post-quantum|vulnerable|upgraded|openssh\.com")
-SAFE_DIR = re.compile(r"^[A-Za-z]:\\[A-Za-z0-9_\\.-]*$")
+import mjs_win as win
 
-
-def die(message):
-    print(message, file=sys.stderr)
-    sys.exit(2)
-
-
-def read_local_config(path):
-    """The flat `key: value` lines of config/local/win.local.yaml (no YAML library needed for three keys)."""
-    out = {}
-    if path.is_file():
-        for line in path.read_text().splitlines():
-            m = re.match(r"^\s*(host|user|dir)\s*:\s*(\S+)\s*$", line)
-            if m:
-                out[m.group(1)] = m.group(2).strip("'\"")
-    return out
+ROOT = win.ROOT
+BUILD = ROOT / 'build/win'
+DISC = ROOT / 'disks/us/MEGAMAN_LEGENDS.chd'
+LOCAL_CONFIG = ROOT / 'config/local/win.local.yaml'
+DEFAULT_DIR = r'C:\MML1\mml'
+TESTS = ['pc_selftest', 'pc_threadtest', 'pc_gtetest', 'pc_datatest', 'pc_sputest', 'pc_backtracetest',
+         'pc_gputest', 'pc_gpusoft', 'pc_cdtest', 'pc_xatest', 'pc_padtest', 'pc_libgtetest', 'pc_sndtest',
+         'pc_padinput', 'pc_videotest', 'pc_xaplay', 'pc_winpathstest']
+DUMMY = ['set SDL_VIDEO_DRIVER=dummy', 'set SDL_AUDIO_DRIVER=dummy']
 
 
 def target(args):
-    env = os.environ.get("MML_WIN_HOST", "").strip()
-    cfg = read_local_config(LOCAL_CONFIG)
-    if env:
-        dest = env
-    elif "host" in cfg:
-        dest = f"{cfg['user']}@{cfg['host']}" if "user" in cfg else cfg["host"]
-    else:
-        die(f"run_remote: no PC: set MML_WIN_HOST=user@host or write host: (and user:) in {LOCAL_CONFIG.relative_to(ROOT)}")
-    wdir = args.dir or cfg.get("dir") or DEFAULT_DIR
-    if not SAFE_DIR.match(wdir):
-        die(f"run_remote: --dir must be a plain drive path such as {DEFAULT_DIR} (got {wdir!r})")
-    return dest, wdir
+    name = args.dir
+    if not name and LOCAL_CONFIG.exists():
+        m = re.search(r'^\s*dir\s*:\s*(\S+)\s*$', LOCAL_CONFIG.read_text(), re.M)
+        name = m.group(1).strip('"\'') if m else None
+    return win.folder(name or DEFAULT_DIR)
 
 
-def ssh(dest, command, check=True):
-    """Runs one cmd.exe command line on the PC; returns (exit code, output lines without OpenSSH's notices)."""
-    p = subprocess.run(["ssh", *SSH_OPTS, dest, command], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
-    lines = [ln for ln in (p.stdout + p.stderr).splitlines() if not SSH_NOISE.search(ln)]
-    if check and p.returncode == 255:
-        die(f"run_remote: ssh to {dest} failed: {' '.join(lines[-3:])}")
-    return p.returncode, lines
-
-
-def scp(dest, sources, remote):
-    p = subprocess.run(["scp", "-q", *SSH_OPTS, *map(str, sources), f"{dest}:{remote}"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    if p.returncode != 0:
-        die(f"run_remote: scp to {dest}:{remote} failed: {p.stderr.strip()[-300:]}")
-
-
-def fetch(dest, remote, local):
-    p = subprocess.run(["scp", "-q", *SSH_OPTS, f"{dest}:{remote}", str(local)], stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    return p.returncode == 0
-
-
-def repo_root(wdir):
-    """The programs' PC_REPO_ROOT for the folder `wdir` on the PC: C:\\MML1\\mml-x -> /MML1/mml-x (win_check.sh's MML_WIN_DIR rule)."""
-    return wdir[2:].replace("\\", "/") or "/"
-
-
-def farm_build(wdir):
-    """--farm: the Windows programs built on the farm for `wdir` and fetched into build/win (old pc_*.exe deleted first, so only the
-    fetched ones are copied). Dies (exit 2) unless pc_farm_build.py prints its PASS line."""
-    for old in BUILD.glob("pc_*.exe"):
-        old.unlink()
-    command = [sys.executable, str(FARM_BUILD), "--win-check", "--repo-root", repo_root(wdir)]
-    print(f"$ {' '.join(shlex.quote(a) for a in command)}", flush=True)
-    p = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, errors="replace")
-    verdict = [ln for ln in p.stdout.splitlines() if ln.startswith("pc-farm-build:")]
-    for ln in verdict:
-        print(f"  {ln}")
-    if p.returncode != 0 or not verdict or not verdict[-1].startswith("pc-farm-build: PASS"):
-        die(f"run_remote: the farm build failed (exit {p.returncode}): {verdict[-1] if verdict else p.stdout.strip()[-300:]}")
-
-
-def run_tests(dest, wdir):
-    failed = 0
+def run_tests(wdir):
+    commands = [f'set MML_TMPDIR={wdir}\\build', 'set SDL_VIDEO_DRIVER=', 'set SDL_AUDIO_DRIVER=', 'set failed=0']
     for name in TESTS:
-        # cmd.exe reads the synthetic player arguments produced by pc_xatest.
-        invocation = f"bin\\{name}.exe"
-        if name == "pc_xaplay":
-            invocation = f'for /f "usebackq delims=" %A in ("build\\pc\\xatest-work\\play.args") do @bin\\{name}.exe --dummy %A'
-        command = (f"cd /d {wdir} && set MML_TMPDIR={wdir}\\build&& "
-                   f"set SDL_VIDEO_DRIVER=&& set SDL_AUDIO_DRIVER=&& {invocation}")
-        rc, lines = ssh(dest, command)
-        prefix = "pc-winpaths:" if name == "pc_winpathstest" else name.replace("_", "-") + ":"
-        result = [ln for ln in lines if ln.startswith(prefix) and RESULT.match(ln)]
-        print(f"$ ssh {dest} \"{command}\"  (exit {rc})")
-        if name == "pc_backtracetest":
-            for ln in lines:
-                if ln.lstrip().startswith("from:"):
-                    print(ln)
-        for ln in (result or lines[-3:]) + [ln for ln in lines if "SKIP" in ln]:
-            print(f"  {ln}")
-        if rc != 0 or not result or "PASS" not in result[0]:
-            failed += 1
-            for ln in [ln for ln in lines if "FAILED" in ln]:
-                print(f"  {ln}")
-    return failed
+        invocation = fr'bin\{name}.exe'
+        if name == 'pc_xaplay':
+            invocation = fr'for /f "usebackq delims=" %%A in ("build\pc\xatest-work\play.args") do @{invocation} --dummy %%A'
+        commands += [invocation, 'if errorlevel 1 set failed=1']
+    commands.append('exit /b %failed%')
+    rc, lines = win.step('tests', wdir, commands, inputs={f'bin/{n}.exe': BUILD / (n + '.exe') for n in TESTS})
+    for line in lines:
+        print(line)
+    tags = ['pc-winpaths' if n == 'pc_winpathstest' else n.replace('_', '-') for n in TESTS]
+    return rc or int(any(not any(line.startswith(tag + ': PASS') for line in lines) for tag in tags))
 
 
-def run_game(dest, wdir, frames):
-    rc, lines = ssh(dest, f"if exist {wdir}\\disks\\MEGAMAN_LEGENDS.chd for %F in ({wdir}\\disks\\MEGAMAN_LEGENDS.chd) do @echo %~zF")
-    size = DISC.stat().st_size
-    if not (lines and lines[-1].strip() == str(size)):
-        print(f"run_remote: copying the disc ({size:,} bytes) to {wdir}\\disks")
-        ssh(dest, f"if not exist {wdir}\\disks mkdir {wdir}\\disks")
-        scp(dest, [DISC], f"{wdir.replace(chr(92), '/')}/disks/")
-    opts = f"--play --headless --no-card1 --no-card2 --no-audio --frames {frames}"
-    command = (f"cd /d {wdir} && del /q build\\winrun.hash 2>nul & set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& "
-               f"bin\\pc_game.exe {opts} --data-root {wdir} --chd disks/MEGAMAN_LEGENDS.chd --ramhash build/winrun.hash")
-    rc, lines = ssh(dest, command)
-    print(f"$ ssh {dest} \"{command}\"  (exit {rc})")
-    for ln in [ln for ln in lines if ln.startswith("pc_game:")][-3:]:
-        print(f"  {ln[:240]}")
-    linux = ROOT / "build" / "pc" / "pc_game"
-    if not linux.is_file():
-        print("run_remote: build/pc/pc_game is missing (make pc): no Linux log to compare")
-        return 1
-    with tempfile.TemporaryDirectory(dir=ROOT / "build") as tmp:
-        mine, theirs = Path(tmp) / "linux.hash", Path(tmp) / "win.hash"
-        env = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
-        local = [str(linux), *shlex.split(opts), "--chd", str(DISC), "--ramhash", str(mine)]
-        lp = subprocess.run(local, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1800)
-        print(f"$ {' '.join(shlex.quote(a) for a in local)}  (exit {lp.returncode})")
-        if rc != 0 or lp.returncode != 0 or not fetch(dest, f"{wdir.replace(chr(92), '/')}/build/winrun.hash", theirs):
-            print("run_remote: pc_game: a run failed or its log could not be fetched")
+def parity(wdir, mode, frames, dump):
+    opts = ['--play', '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)]
+    with tempfile.TemporaryDirectory(dir=ROOT / 'build') as tmp:
+        tmp = Path(tmp)
+        linux_hash, linux_frame = tmp / 'linux.hash', tmp / 'linux.frame'
+        linux = [str(ROOT / 'build/pc/pc_game'), *opts, '--chd', str(DISC), '--ramhash', str(linux_hash)]
+        if mode == 'release':
+            linux += ['--dump-frame', str(dump), str(linux_frame)]
+        if subprocess.run(linux, cwd=ROOT, env=dict(os.environ, SDL_VIDEO_DRIVER='dummy', SDL_AUDIO_DRIVER='dummy'),
+                          stdin=subprocess.DEVNULL, timeout=1800).returncode or not linux_hash.is_file():
             return 1
-        same = mine.read_bytes() == theirs.read_bytes()
-        n = len(re.findall(r'"kind":', mine.read_text()))
-        print(f"run_remote: pc_game ramhash logs ({n} checkpoints; --frames {frames}, the ramhash stop rule may end it sooner): {'IDENTICAL' if same else 'DIFFER'} (Windows vs Linux)")
-        return 0 if same else 1
+        for variant in (['portable', 'explicit'] if mode == 'paths' else [mode]):
+            location = {'release': 'release', 'portable': 'portable'}.get(variant, 'bin')
+            data = {'release': 'release/disks/us', 'portable': 'portable/disks/us',
+                    'explicit': 'portable/disks/us'}.get(variant, 'disks')
+            exe = BUILD / ('release/pc_game.exe' if variant == 'release' else 'pc_game.exe')
+            inputs = {f'{location}/pc_game.exe': exe, f'{data}/{DISC.name}': DISC}
+            lines = [*DUMMY, 'set XDG_CONFIG_HOME=', 'set XDG_DATA_HOME=',
+                     'set HOME=' + ('' if variant == 'portable' else wdir + '/home')]
+            if mode == 'paths':
+                inputs['bin/pc_winpathstest.exe'] = BUILD / 'pc_winpathstest.exe'
+                lines += [r'if not exist portable\build mkdir portable\build', r'bin\pc_winpathstest.exe', 'if errorlevel 1 exit /b 1']
+            args = list(opts)
+            if variant == 'game':
+                args += ['--data-root', wdir, '--chd', f'{data}/{DISC.name}']
+            if variant == 'explicit':
+                args += ['--data-root', wdir + r'\portable']
+            root = 'portable/' if mode == 'paths' else ('release/' if mode == 'release' else '')
+            hashname = f'build/{variant}.hash'
+            outputs = {root + hashname: tmp / 'windows.hash'}
+            args += ['--ramhash', hashname]
+            if variant == 'release':
+                lines += [r'if not exist release\build mkdir release\build']
+                args += ['--dump-frame', str(dump), 'build/release.frame']
+                outputs['release/build/release.frame'] = tmp / 'windows.frame'
+            lines.append(fr'{location}\pc_game.exe ' + ' '.join(args))
+            rc, log = win.step(variant, wdir, lines, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
+            if rc or (mode == 'paths' and not any(s.startswith('pc-winpaths: PASS') for s in log)):
+                return 1
+            for local in outputs.values():
+                reference = linux_hash if local.suffix == '.hash' else linux_frame
+                same = reference.is_file() and reference.stat().st_size and reference.read_bytes() == local.read_bytes()
+                print(f'run_remote: {variant} {local.suffix[1:]} vs Linux: {"IDENTICAL" if same else "DIFFER"} (--frames {frames})')
+                if not same:
+                    return 1
+    return 0
 
-
-
-def run_paths(dest, wdir, frames):
-    """winpaths1: relocated portable/default and explicit roots, plus native filesystem controls."""
-    portable = wdir + "\\portable"
-    remote = portable.replace("\\", "/")
-    rc, lines = ssh(dest, f"if not exist {portable}\\disks\\us mkdir {portable}\\disks\\us & "
-                         f"if not exist {portable}\\build mkdir {portable}\\build & "
-                         f"copy /y {wdir}\\bin\\pc_game.exe {portable}\\pc_game.exe >nul")
-    if rc != 0:
-        print("run_remote: portable setup failed:", lines)
-        return 1
-    rc, lines = ssh(dest, f"if exist {portable}\\disks\\us\\MEGAMAN_LEGENDS.chd "
-                         f"for %F in ({portable}\\disks\\us\\MEGAMAN_LEGENDS.chd) do @echo %~zF")
-    if not lines or lines[-1].strip() != str(DISC.stat().st_size):
-        scp(dest, [DISC], remote + "/disks/us/")
-    failed = 0
-    env_clear = "set XDG_CONFIG_HOME=&& set XDG_DATA_HOME=&& "
-    for home in (wdir.replace("\\", "/") + "/home", ""):
-        command = f"cd /d {wdir} && {env_clear}set HOME={home}&& bin\\pc_winpathstest.exe"
-        rc, lines = ssh(dest, command)
-        print(f'$ ssh {dest} "{command}"  (exit {rc})')
-        for ln in lines:
-            print("  " + ln)
-        failed += int(rc != 0 or not any(ln.startswith("pc-winpaths: PASS") for ln in lines))
-    opts = f"--play --headless --no-card1 --no-card2 --no-audio --frames {frames}"
-    scratch = Path.home() / ".cache" / "mml-tmp" / "winpaths1"
-    scratch.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
-        mine = Path(tmp) / "linux.hash"
-        local = [str(ROOT / "build/pc/pc_game"), *shlex.split(opts), "--chd", str(DISC), "--ramhash", str(mine)]
-        # Linux confines output to ROOT/build: collect its bytes there and remove only our unique file.
-        import uuid
-        local_hash = ROOT / "build" / ("winpaths1-" + uuid.uuid4().hex + ".hash")
-        local[-1] = str(local_hash)
-        try:
-            lp = subprocess.run(local, cwd=ROOT, env=dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy"),
-                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1800)
-            print(f"$ {' '.join(shlex.quote(a) for a in local)}  (exit {lp.returncode})")
-            if lp.returncode != 0 or not local_hash.is_file():
-                print(lp.stderr[-1500:])
-                return failed + 1
-            mine.write_bytes(local_hash.read_bytes())
-        finally:
-            local_hash.unlink(missing_ok=True)
-        # The first run has HOME unset and discovers the disc beside its relocated executable.
-        # The second leaves the executable in bin/ and supplies the portable directory explicitly.
-        for label, exe, root_option, home in (
-            ("portable", portable + "\\pc_game.exe", "", ""),
-            ("explicit", wdir + "\\bin\\pc_game.exe", f" --data-root {portable}", wdir.replace("\\", "/") + "/home"),
-        ):
-            command = (f"cd /d {wdir} && {env_clear}set HOME={home}&& set SDL_VIDEO_DRIVER=dummy&& "
-                       f"set SDL_AUDIO_DRIVER=dummy&& {exe} {opts}{root_option} --ramhash build/{label}.hash")
-            rc, lines = ssh(dest, command)
-            print(f'$ ssh {dest} "{command}"  (exit {rc})')
-            for ln in lines:
-                if ln.startswith("pc_game:"):
-                    print("  " + ln)
-            theirs = Path(tmp) / (label + ".hash")
-            same = rc == 0 and fetch(dest, remote + f"/build/{label}.hash", theirs) and mine.read_bytes() == theirs.read_bytes()
-            print(f"run_remote: {label} ramhash vs Linux: {'IDENTICAL' if same else 'FAIL'} (--frames {frames})")
-            failed += int(not same)
-    return failed
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__)
     build = ap.add_mutually_exclusive_group()
-    build.add_argument("--no-build", action="store_true", help="copy build/win as it is")
-    build.add_argument("--farm", action="store_true", help="build the programs on the farm (pc_farm_build.py --win-check) and fetch them, "
-                       "instead of the local ninja build")
-    ap.add_argument("--tests", action="store_true", help="run all configured Windows test programs (the default)")
-    ap.add_argument("--paths", action="store_true", help="native path controls and two relocated title runs compared with Linux")
-    ap.add_argument("--game", action="store_true", help="run pc_game.exe headless and compare its ramhash log with Linux's")
-    ap.add_argument("--frames", type=int, default=DEFAULT_FRAMES, help=f"pc_game frames (default {DEFAULT_FRAMES})")
-    ap.add_argument("--dir", help=f"the working folder on the PC (default {DEFAULT_DIR}, or dir: in the local config)")
+    build.add_argument('--no-build', action='store_true')
+    build.add_argument('--farm', action='store_true', help='retired build option')
+    for mode in ('tests', 'game', 'paths', 'release'):
+        ap.add_argument('--' + mode, action='store_true')
+    ap.add_argument('--frames', type=int, default=3000)
+    ap.add_argument('--dump', type=int, default=300)
+    ap.add_argument('--dir')
     args = ap.parse_args(argv)
-    if not args.tests and not args.game and not args.paths:
-        args.tests = True
-    dest, wdir = target(args)
     if args.farm:
-        BUILD.mkdir(parents=True, exist_ok=True)
-        farm_build(wdir)
-    elif not (BUILD / "build.ninja").is_file():
-        die("run_remote: build/win/build.ninja is missing: run tools/pc/win/configure_win.py first (docs/pc-windows.md)")
-    elif not args.no_build:
-        p = subprocess.run(["nice", "ninja", "-f", str(BUILD / "build.ninja"), "-j16"], cwd=ROOT, stdin=subprocess.DEVNULL)
-        if p.returncode != 0:
-            sys.exit(2)
-    exes = sorted(BUILD.glob("*.exe"))
-    if not exes:
-        die("run_remote: no build/win/*.exe")
-    ssh(dest, f"if not exist {wdir}\\bin mkdir {wdir}\\bin & if not exist {wdir}\\build mkdir {wdir}\\build")
-    scp(dest, exes, f"{wdir.replace(chr(92), '/')}/bin/")
-    print(f"run_remote: copied {len(exes)} programs to {dest}:{wdir}\\bin")
-    failed = run_tests(dest, wdir) if args.tests else 0
-    if args.game:
-        failed += run_game(dest, wdir, args.frames)
-    if args.paths:
-        failed += run_paths(dest, wdir, args.frames)
-    print(f"run_remote: {'all passed' if failed == 0 else f'{failed} failed'}")
-    return 0 if failed == 0 else 1
+        ap.error('farm builds are retired; build with MinGW and use --no-build')
+    try:
+        wdir = target(args)
+        if not args.no_build:
+            subprocess.run(['nice', 'ninja', '-f', str(BUILD / 'build.ninja'), '-j16'], cwd=ROOT, check=True)
+        modes = [mode for mode in ('game', 'paths', 'release') if getattr(args, mode)]
+        failed = run_tests(wdir) if args.tests or not modes else 0
+        for mode in modes:
+            failed |= parity(wdir, mode, args.frames, args.dump)
+        print('run_remote: ' + ('failed' if failed else 'all passed'))
+        return int(bool(failed))
+    except (OSError, ValueError, win.SetupError, subprocess.SubprocessError) as exc:
+        print(f'run_remote: {exc}', file=sys.stderr)
+        return 2
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     sys.exit(main())

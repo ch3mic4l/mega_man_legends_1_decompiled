@@ -1,98 +1,133 @@
-"""tools/pc/win/run_remote.py's --farm path (m7-winspike1fix1): the farm build (pc_farm_build.py --win-check) and its fetch, then the copy
-and the runs on the PC. Every outside command is a stub: no farm, no ssh, no network."""
+"""Windows routing and returned artifacts with an in-memory scheduler."""
+import json
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "pc" / "win"))
-import run_remote  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/pc/win'))
+import card_run
+import mjs_win as win
+import release_replay as replay
+import run_remote as rr
 
-PROGRAMS = [*run_remote.TESTS, "pc_game"]     # every test program the farm build brings back, and the game
-
-
-class Fake:
-    """Stands in for subprocess.run: the farm build writes build/win/*.exe and prints FARM_LINE; ssh answers each test with PASS."""
-
-    def __init__(self, build, farm_line="pc-farm-build: PASS (win-check: 0123456789ab: job j1 on node, -c 16, 7 programs)", farm_rc=0):
-        self.build, self.farm_line, self.farm_rc, self.calls = build, farm_line, farm_rc, []
-
-    def __call__(self, argv, **kw):
-        self.calls.append(list(argv))
-        if any(str(a).endswith("pc_farm_build.py") for a in argv):
-            assert kw.get("stdin") is subprocess.DEVNULL
-            if self.farm_rc == 0:
-                for name in PROGRAMS:
-                    (self.build / f"{name}.exe").write_bytes(b"MZ")
-            return subprocess.CompletedProcess(argv, self.farm_rc, stdout=f"{self.farm_line}\n", stderr="")
-        if argv[0] == "ssh":
-            name = next((p for p in PROGRAMS if f"bin\\{p}.exe" in argv[-1]), None)
-            tag = "pc-winpaths" if name == "pc_winpathstest" else (name or "").replace("_", "-")     # its own result prefix
-            out = f"{tag}: PASS (1 checks)\n" if name else ""
-            return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
-        if argv[0] == "scp":
-            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
-        raise AssertionError(f"unexpected command {argv}")
+DIR = r'C:\MML1\mml-test'
 
 
-@pytest.fixture
-def tree(tmp_path, monkeypatch):
-    build = tmp_path / "build" / "win"
-    monkeypatch.setattr(run_remote, "ROOT", tmp_path)
-    monkeypatch.setattr(run_remote, "BUILD", build)
-    monkeypatch.setattr(run_remote, "LOCAL_CONFIG", tmp_path / "config" / "local" / "win.local.yaml")
-    monkeypatch.setenv("MML_WIN_HOST", "tester@winpc.invalid")
-    return build
+@pytest.mark.parametrize('desktop', [True, False])
+def test_submit_and_collect(tmp_path, monkeypatch, desktop):
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path))
+    monkeypatch.setattr(win, 'SHARE', tmp_path)
+    calls = []
+    source = tmp_path / 'input.bin'
+    source.write_bytes(b'input')
+    output = tmp_path / 'hash'
+    returned = tmp_path / 'job-test/work/result-0'
+    returned.parent.mkdir(parents=True)
+    returned.write_bytes(b'returned')
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        if cmd[0] == 'mjs':
+            assert cmd[:10] == ['mjs', 'run', '-d', '--os', 'windows', '-c', '1', '-m', '1G', '-t']
+            assert cmd[10:12] == ['10m', '--key'] and cmd[12]
+            assert ('--desktop' in cmd) == desktop and '--portable' not in cmd
+            assert cmd[-2:] == ['--', 'win-step.cmd']
+            batch = Path(cmd[-3]).read_text()
+            assert f'cd /d "{DIR}"' in batch and 'result-0' in batch and 'game.exe' in batch
+            assert cmd[cmd.index('--input') + 1] == str(source)
+            return subprocess.CompletedProcess(cmd, 0, 'job-test', '')
+        assert cmd == [sys.executable, str(win.WAKE), 'job-test']
+        return subprocess.CompletedProcess(cmd, 0)
+
+    def inspect(cmd, **kw):
+        if cmd == ['mjs', 'status', 'job-test', '--json']:
+            return json.dumps({'state': 'done'})
+        assert cmd == ['mjs', 'logs', 'job-test']
+        return 'PASS\n'
+
+    monkeypatch.setattr(win.subprocess, 'run', run)
+    monkeypatch.setattr(win.subprocess, 'check_output', inspect)
+    result = win.step('test', DIR, ['game.exe'], inputs={'bin/input.bin': source},
+                      outputs={'build/game.hash': output}, desktop=desktop)
+    assert result == (0, ['PASS']) and output.read_bytes() == b'returned'
+    assert len(calls) == 2
 
 
-def test_repo_root_follows_the_folder():
-    assert run_remote.repo_root("C:\\MML1\\mml-x") == "/MML1/mml-x"
-    assert run_remote.repo_root("C:\\MML1\\mml") == "/MML1/mml"
+def test_tests_and_farm_refusal(monkeypatch):
+    def step(label, folder, commands, *, inputs):
+        assert label == 'tests' and folder == DIR
+        assert set(inputs) == {f'bin/{n}.exe' for n in rr.TESTS}
+        assert commands.index(r'bin\pc_xatest.exe') < next(i for i, c in enumerate(commands) if 'play.args' in c)
+        return 0, [n.replace('_', '-').replace('winpathstest', 'winpaths') + ': PASS' for n in rr.TESTS]
+
+    monkeypatch.setattr(win, 'step', step)
+    assert rr.main(['--no-build', '--tests', '--dir', DIR]) == 0
+    with pytest.raises(SystemExit) as err:
+        rr.main(['--farm'])
+    assert err.value.code == 2
 
 
-def test_farm_builds_fetches_copies_and_runs(tree, monkeypatch, capsys):
-    tree.mkdir(parents=True)
-    (tree / "pc_stale.exe").write_bytes(b"old")       # a program the farm does not bring back is not copied
-    fake = Fake(tree)
-    monkeypatch.setattr(run_remote.subprocess, "run", fake)
-    assert run_remote.main(["--farm", "--tests", "--dir", "C:\\MML1\\mml-t"]) == 0
-    farm = fake.calls[0]
-    assert farm[0] == sys.executable and farm[1] == str(run_remote.FARM_BUILD)
-    assert farm[2:] == ["--win-check", "--repo-root", "/MML1/mml-t"]
-    assert not any(c[0] == "nice" or "ninja" in c for c in fake.calls)       # no local build
-    scp = [c for c in fake.calls if c[0] == "scp"]
-    assert len(scp) == 1 and scp[0][-1] == "tester@winpc.invalid:C:/MML1/mml-t/bin/"
-    assert sorted(Path(a).name for a in scp[0] if a.endswith(".exe")) == sorted(f"{p}.exe" for p in PROGRAMS)
-    out = capsys.readouterr().out
-    assert "pc-farm-build: PASS (win-check:" in out
-    assert f"copied {len(PROGRAMS)} programs" in out
-    assert out.count(": PASS (1 checks)") == len(run_remote.TESTS)
-    assert out.rstrip().endswith("run_remote: all passed")
+@pytest.mark.parametrize('mode,labels', [('game', ['game']), ('release', ['release']), ('paths', ['portable', 'explicit'])])
+def test_game_modes(tmp_path, monkeypatch, mode, labels):
+    (tmp_path / 'build').mkdir()
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    seen = []
+
+    def linux(cmd, **kw):
+        assert '--play' in cmd
+        Path(cmd[cmd.index('--ramhash') + 1]).write_bytes(b'hash')
+        if '--dump-frame' in cmd:
+            Path(cmd[-1]).write_bytes(b'frame')
+        return subprocess.CompletedProcess(cmd, 0)
+
+    def step(label, folder, commands, *, inputs, outputs, **kw):
+        seen.append(label)
+        assert folder == DIR and rr.DISC in inputs.values() and '--frames 600' in commands[-1]
+        assert ('--data-root' in commands[-1]) == (label in ('game', 'explicit'))
+        if label == 'release':
+            assert commands[-1].startswith(r'release\pc_game.exe') and '--dump-frame 300' in commands[-1]
+        for path in outputs.values():
+            path.write_bytes(path.suffix[1:].encode())
+        return 0, ['pc-winpaths: PASS']
+
+    monkeypatch.setattr(rr.subprocess, 'run', linux)
+    monkeypatch.setattr(win, 'step', step)
+    assert rr.main(['--no-build', '--dir', DIR, '--frames', '600', '--' + mode]) == 0
+    assert seen == labels
 
 
-def test_farm_needs_no_local_build_ninja(tree, monkeypatch):
-    fake = Fake(tree)                                   # build/win does not exist yet
-    monkeypatch.setattr(run_remote.subprocess, "run", fake)
-    assert run_remote.main(["--farm"]) == 0
-    assert not (tree / "build.ninja").exists()
+def test_card_and_replay(tmp_path, monkeypatch):
+    (tmp_path / 'build').mkdir()
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(sys, 'argv', ['card_run.py', '--tests', '--dir', DIR])
+    calls = []
+
+    def step(label, folder, commands, **kw):
+        assert folder == DIR
+        calls.append((label, commands, kw))
+        return 0, ['pc-cardtest: PASS']
+
+    monkeypatch.setattr(win, 'step', step)
+    assert card_run.main() == 0
+    assert calls[0][1] == [r'bin\pc_cardtest.exe']
+    monkeypatch.setenv(replay.SIDE, 'windows')
+    monkeypatch.setenv(replay.FOLDER, DIR)
+    press = tmp_path / 'one.press'
+    assert replay.play(['--play', '--chd', 'disc.chd', '--press-file', str(press)]) == 0
+    assert calls[1][0] == 'replay' and r'bin\pc_game.exe --data-root' in calls[1][1][-1]
+    assert press in calls[1][2]['inputs'].values() and press.with_suffix('.hash') in calls[1][2]['outputs'].values()
 
 
-@pytest.mark.parametrize("line,rc", [("pc-farm-build: FAIL (win_check.sh)", 1),
-                                     ("pc-farm-build: NO VERDICT: farm unreachable (nothing was built here; retry the farm)", 2),
-                                     ("pc-farm-build: LOCAL (built here)", 0)])
-def test_farm_without_pass_is_a_setup_error(tree, monkeypatch, capsys, line, rc):
-    fake = Fake(tree, farm_line=line, farm_rc=rc)
-    monkeypatch.setattr(run_remote.subprocess, "run", fake)
-    with pytest.raises(SystemExit) as e:
-        run_remote.main(["--farm", "--tests"])
-    assert e.value.code == 2
-    assert not any(c[0] in ("ssh", "scp") for c in fake.calls)      # nothing copied or run
-    assert "the farm build failed" in capsys.readouterr().err
+def test_unsafe_folder():
+    with pytest.raises(win.SetupError):
+        win.folder(DIR + r'\..')
 
 
-def test_farm_and_no_build_exclude_each_other(tree):
-    with pytest.raises(SystemExit) as e:
-        run_remote.main(["--farm", "--no-build"])
-    assert e.value.code == 2
+@pytest.mark.parametrize('tool', [rr, win, card_run, replay])
+def test_no_direct_transport(tool):
+    import ast
+    import inspect
+    tree = ast.parse(inspect.getsource(tool))
+    assert not any(isinstance(node, ast.Constant) and node.value in ('ssh', 'scp') for node in ast.walk(tree))
