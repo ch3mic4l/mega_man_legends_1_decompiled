@@ -74,7 +74,7 @@ s32 St09_mode_pick_weighted(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
-extern u32 D_8011DF34[];
+extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
@@ -1870,14 +1870,14 @@ void Stg_actor_init(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_init);
 #endif
 
-extern u32 D_8011E0B4[];
+extern u32 St09_chase_actor_modes[];
 void Stg_take_hit_stun_threshold(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
 void Stg_actor_queue_near_record(StgRec *r);
 
 /* Mode slot 1 of the actor (st09 D_8011E09C; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
  * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
- * at +0x358 and runs the f09 state D_8011E0B4[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
+ * at +0x358 and runs the f09 state St09_chase_actor_modes[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
  * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
 void Stg_actor_update(StgRec *obj) {
     StgMove *mv = (StgMove *)obj;
@@ -1892,7 +1892,7 @@ void Stg_actor_update(StgRec *obj) {
     Stg_take_hit_stun_threshold(obj);
     if (obj->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)obj);
-        PS1_FN(StgFn, D_8011E0B4[obj->f09])(obj);
+        PS1_FN(StgFn, St09_chase_actor_modes[obj->f09])(obj);
         if ((u8)obj->anim_id != obj->prev_anim_id) {
             func_800322A8((u8 *)obj, (u8)obj->anim_id, 0);
         } else {
@@ -2329,7 +2329,7 @@ void Stg_actor_airborne_move(StgRec *r) {
     r->vel_y = (u16) r->vel_y + (u16) r->accel_y;
 }
 
-/* Slot 7 of the chase actor table D_8011E0B4 returns without updating the record. */
+/* Slot 7 of the chase actor table St09_chase_actor_modes returns without updating the record. */
 void Stg_idle_chase_actor_7(StgRec *r) {}
 
 /* f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
@@ -2377,7 +2377,7 @@ void St09_defer_record_3C0_free_E460(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_8011E0F0[];
+extern u32 St09_ground_object_modes[];
 
 typedef struct { u32 w0, w4; } Stg09Obj; /* the 8 bytes func_800341BC reads and ORs at the object address it is handed */
 PS1_LAYOUT(Stg09Obj, 8);
@@ -2399,7 +2399,7 @@ typedef struct {
 PS1_LAYOUT(Stg09Eff, 0x38);
 
 /* Per-frame run of a ground object (the single entry of D_8011CCB4; identical asm to st13 Stg_ground_obj_run and st1a Stg_ground_obj_run):
- * saves pos/fix/rot to pos2/fix2/rot2, runs D_8011E0F0[f08] (entry 0 Stg_ground_obj_init), updates the animation, follows the ground
+ * saves pos/fix/rot to pos2/fix2/rot2, runs St09_ground_object_modes[f08] (entry 0 Stg_ground_obj_init), updates the animation, follows the ground
  * height while f74 is 0 (more than 0x100 off clears f03; below it, rises 0x28 a frame) and queues a shadow (func_8002C8CC); with mask
  * 1 / 2 of the effect group at +0x348 it starts the 0x6E effect at f180[0] and the 0x50 effect 100 units ahead, then clears both requests. */
 void Stg_ground_obj_run(ObjHdr *obj) {
@@ -2415,7 +2415,7 @@ void Stg_ground_obj_run(ObjHdr *obj) {
     rec->f15E = 0x4210;
     rec->f75 = rec->f74;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
-    PS1_FN(StgFn, D_8011E0F0[rec->f08])(rec);
+    PS1_FN(StgFn, St09_ground_object_modes[rec->f08])(rec);
     fx = (Stg09Eff *)((u8 *)rec + 0x348); /* PS1-layout */
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
@@ -2558,7 +2558,7 @@ set_state:
     }
 }
 
-extern u32 D_8011E110[];
+extern u32 St09_ground_object_mode2_phases[];
 
 /* Mode 2 of the ground object (f08 2: the shot sequence; its f09 steps aim at the player and spawn a shot): goes to mode 5 when
  * Stg_enemy_hit_step's byte is negative, else runs the f09 step, then counts down sub.f4 (the mode's timer) and f350 (the shot cooldown). */
@@ -2574,7 +2574,7 @@ void Stg_ground_obj_mode2_run(StgRec *rec) {
         rec->f09 = 0;
         return;
     }
-    PS1_FN(StgFn, D_8011E110[rec->f09])(rec);
+    PS1_FN(StgFn, St09_ground_object_mode2_phases[rec->f09])(rec);
     timer = rec->sub.f4;
     if (timer != 0) {
         rec->sub.f4 = timer - 1;
@@ -2690,7 +2690,7 @@ void Stg_ground_obj_mode2_repeat(StgRec *rec) {
 }
 
 s8 Stg_ground_obj_take_push_hit(StgRec *);
-extern u32 D_8011E128[];
+extern u32 St09_ground_object_mode3_phases[];
 
 /* Mode 3 of the ground object (f08 3, entered from mode 2 only when tethered, f03): a negative Stg_ground_obj_take_push_hit sends it
  * to mode 4 (fAC 9, sub flag 2 cleared); with no push hit, a negative Stg_enemy_hit_step byte to mode 5; else runs its f09 step. */
@@ -2713,7 +2713,7 @@ void Stg_ground_obj_mode3_run(StgRec *rec) {
         rec->f09 = 0;
         return;
     }
-    PS1_FN(StgFn, D_8011E128[rec->f09])(rec);
+    PS1_FN(StgFn, St09_ground_object_mode3_phases[rec->f09])(rec);
 }
 
 /* Mode 3 step 0: fAC = 5, sub flag 2 set, the timer sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E; next step. */
@@ -2920,7 +2920,7 @@ void Stg_push_step(StgRec *obj) {
     }
 }
 
-extern u32 D_8011E144[];
+extern u32 St09_ground_object_mode6_phases[];
 
 /* Mode 6 of the ground object (a walk, toward the home point when tethered): a tethered one (f03) only plays sound 0xA3 for each hit
  * word (+0x368, +0x378) with mask 0x38000000; an untethered one goes to mode 4 on a negative Stg_ground_obj_take_push_hit and to
@@ -2955,7 +2955,7 @@ void Stg_ground_obj_mode6_run(StgRec *rec) {
             }
         }
     }
-    PS1_FN(StgFn, D_8011E144[rec->f09])(rec);
+    PS1_FN(StgFn, St09_ground_object_mode6_phases[rec->f09])(rec);
 }
 
 /* Mode 6 step 0: a tethered one (f03) turns toward its home point (+0x398, set by Stg_ground_obj_init; up to 0x100); fAC = 6, sub
@@ -3188,7 +3188,7 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
 
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
-extern u32 D_8011E154[];
+extern u32 St09_two_child_actor_handlers[];
 
 /* The sub-record at 0x4E0 and the two words after it, as Stg_two_child_actor_update keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
  * at 0x14 (0x4F4) and the word func_800341BC reads and writes after it). */
@@ -3206,7 +3206,7 @@ typedef struct {
 PS1_LAYOUT(StgTabLink, 0x1C);
 
 /* Per-frame update of the two-child actor (kind table D_8011CCB8): copies pos, fix and rot to their second copies, sets the
- * halfword at +0x15E to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011E154[f08]; then animates (func_800322A8 on an fAC
+ * halfword at +0x15E to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode St09_two_child_actor_handlers[f08]; then animates (func_800322A8 on an fAC
  * change or func_80032488 with tail mask 0x10, else Actor_anim_unpack_pose and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
@@ -3222,7 +3222,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
     *(u16 *)((u8 *)rec + 0x15E) = 0x4210; /* PS1-layout: halfword over the upper half of f15C */
     tail = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
     tail->f02 = rand();
-    PS1_FN(StgFn, D_8011E154[rec->f08])(rec);
+    PS1_FN(StgFn, St09_two_child_actor_handlers[rec->f08])(rec);
     if (tail->f00 & 0x10) {
         anim = rec->anim_id;
         if (rec->prev_anim_id != anim) {
@@ -3346,7 +3346,7 @@ void Hud_row_remove_object(void *);
 s32 Stg_take_hit_mark_children(StgRec *);
 
 void func_8001DA8C(u32 n);
-extern u32 D_8011E168[];
+extern u32 St09_two_child_actor_mode_handlers[];
 
 /* The sub-record at 0x4E0 as Stg_two_child_actor_step steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
  * the block at 0x14 whose first word func_800341BC reads and clears. */
@@ -3377,7 +3377,7 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
     if (flags_tab->f00 & 2) {
         Stg_take_hit_mark_children(r);
     }
-    PS1_FN(StgFn, D_8011E168[r->f09])(r);
+    PS1_FN(StgFn, St09_two_child_actor_mode_handlers[r->f09])(r);
     if (flags_tab->f00 & 1) {
         if (r->f6E <= 0) {
             r->f09 = 0;
@@ -3434,7 +3434,7 @@ void Stg_two_child_actor_step(StgRec *r) {
     if (t->f00 & 2) {
         Stg_take_hit_mark_children(r);
     }
-    PS1_FN(StgFn, D_8011E168[r->f09])(r); /* f09 is reread here, not cached in a local: a local changes 36 lines */
+    PS1_FN(StgFn, St09_two_child_actor_mode_handlers[r->f09])(r); /* f09 is reread here, not cached in a local: a local changes 36 lines */
     if (t->f00 & 1) {
         switch (r->f09) {
         case 3:

@@ -132,7 +132,7 @@ extern VECTOR D_801105C4[];
 extern u32 St0e_spinning_object_handlers[];
 extern u32 D_80110604[];
 extern u32 St0e_entry_object_handlers[];
-extern u32 D_80110630[];
+extern u32 St0e_entry_object_phases[];
 extern u32 St0e_burst_object_handlers[];
 extern u32 D_80110654[];
 extern u32 D_8011065C[];

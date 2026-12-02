@@ -67,7 +67,7 @@ s32 St09_mode_pick_weighted(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
-extern u32 D_8011DF34[];
+extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
@@ -107,21 +107,21 @@ void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void Stg_idle_chase_actor_7(StgRec *arg0);
 void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
-extern u32 D_8011E110[];
+extern u32 St09_ground_object_mode2_phases[];
 void Stg_ground_obj_mode2_run(StgRec *arg0);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
-extern u32 D_8011E128[];
+extern u32 St09_ground_object_mode3_phases[];
 void Stg_ground_obj_mode3_run(StgRec *arg0);
 extern u32 D_8011E134[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
-extern u32 D_8011E154[];
+extern u32 St09_two_child_actor_handlers[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void Hud_row_remove_object(void *);
 s32 Stg_take_hit_mark_children(StgRec *);
 void func_8001DA8C(u32 n);
-extern u32 D_8011E168[];
+extern u32 St09_two_child_actor_mode_handlers[];
 extern s8 Game_stage[];
 void Stg_two_child_actor_step_hud(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
@@ -849,11 +849,11 @@ void Stg_shootable_object_init(StgRec *r) {
 }
 
 s32 Stg_shootable_object_take_hit(StgRec *);
-extern u32 D_8011E4E4[];
+extern u32 St09_shootable_object_mode_handlers[];
 extern s32 D_8011E4EC[];
 extern s32 D_8011E4F4[];
 
-/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls Stg_shootable_object_take_hit. Dispatches D_8011E4E4[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
+/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls Stg_shootable_object_take_hit. Dispatches St09_shootable_object_mode_handlers[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
 void Stg_shootable_object_frame_update(StgRec *r) {
     u16 *flags = (u16 *)((u8 *)r + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
     if (flags[0] & 8) {
@@ -863,7 +863,7 @@ void Stg_shootable_object_frame_update(StgRec *r) {
     if (flags[0] & 2) {
         Stg_shootable_object_take_hit(r);
     }
-    PS1_FN(StgFn, D_8011E4E4[r->f09])(r);
+    PS1_FN(StgFn, St09_shootable_object_mode_handlers[r->f09])(r);
     if (r->f00 & 1) {
         /* f09 is read again after the handler call (a cached local changes 19 lines) */
         if (r->f09 != 1) {
@@ -883,7 +883,7 @@ void St09_defer_classE0_free_8D98(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Slot 0 of the shootable object table D_8011E4E4 returns without updating the record. */
+/* Slot 0 of the shootable object table St09_shootable_object_mode_handlers returns without updating the record. */
 void St09_idle_shootable_object_0(StgRec *r) {}
 
 void Contact_clear_carry_links(s32 arg0);
@@ -1278,9 +1278,9 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_spawn_pass_class21
 #endif
 
 void Stg_spawn_pass(void);
-extern u32 D_8011E914[];
+extern u32 St09_squash_object_states[];
 
-/* Per-frame. If f03 is 0xFF: calls Stg_spawn_pass and frees the record with Pool_defer_classE0_free. Otherwise dispatches D_8011E914[f08]. While Sce_flag_test(0x7B0) is clear it transforms three points through the GTE (the player position, a point at f38 offset by the matrix-rotated (-0x200, 0, 0) with RotMatrixY(f0C * 0x400 + 0x800), and f38), compares their view and screen coordinates, and sets f40 = 0x2404040 when both comparisons pass. Every other path sets f40 = 0x808080. */
+/* Per-frame. If f03 is 0xFF: calls Stg_spawn_pass and frees the record with Pool_defer_classE0_free. Otherwise dispatches St09_squash_object_states[f08]. While Sce_flag_test(0x7B0) is clear it transforms three points through the GTE (the player position, a point at f38 offset by the matrix-rotated (-0x200, 0, 0) with RotMatrixY(f0C * 0x400 + 0x800), and f38), compares their view and screen coordinates, and sets f40 = 0x2404040 when both comparisons pass. Every other path sets f40 = 0x808080. */
 void Stg_obj_squash_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
@@ -1298,7 +1298,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
         Pool_defer_classE0_free((u8 *)obj);
         return;
     }
-    PS1_FN(StgFn, D_8011E914[obj->f08])(obj);
+    PS1_FN(StgFn, St09_squash_object_states[obj->f08])(obj);
     if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
@@ -1371,7 +1371,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* Slot 0 of the squash object's state table D_8011E914: f00 |= 2; f08 += 1. */
+/* Slot 0 of the squash object's state table St09_squash_object_states: f00 |= 2; f08 += 1. */
 void Stg_obj_squash_init_E914(StgRec *r) {
     r->f00 |= 2;
     r->f08++;

@@ -2594,14 +2594,14 @@ void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
 
 /* The 0x2C-byte rows of the spawn table that starts at D_8011B4BC, indexed by the object's f03 (PS1-layout): +0 the byte for f02, +1 the
  * address func_8002F9C4 gets, +2 the speed stored at f6E, +4 a second speed, +0x10 (D_8011B4CC) the 12 bytes f78 points at, +0x1C the
- * index of the handler in D_8011B5F0, +0x20 the byte for f0B. Each view below starts at its own symbol, as the original's references do. */
+ * index of the handler in St0b_homing_shot_launch_cues, +0x20 the byte for f0B. Each view below starts at its own symbol, as the original's references do. */
 extern u8 D_8011B4BC[];
 extern u16 D_8011B4BE[];
 extern s16 D_8011B4C0[];
 extern u8 D_8011B4CC[];
 extern u8 D_8011B4D8[];
 extern u8 D_8011B4DC[];
-extern u32 D_8011B5F0[];
+extern u32 St0b_homing_shot_launch_cues[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 
 /* Init from row f03 of the 0x2C-byte table at D_8011B4BC: zeroes +0xBC, fC0, fC4, +0xC8, f00 |=
@@ -2610,7 +2610,7 @@ void Stg_homing_shot_add_near_entry(StgRec *arg0);
  * f4C, f4E, f50 = vector * the D_8011B4C0 entry >> 4. Calls func_8002F9C4, copies pos into the
  * halfwords at +0xAC..+0xB0, f1C, f20, f24 = pos << 16, copies pos to the StgPos at +0x2C,
  * +0xD4, +0xDC, +0xE4, +0xEC and fix to fix2, sets fB4 = 0x808080, f08++, f0B = the D_8011B4DC
- * entry, then calls Stg_homing_shot_add_near_entry(rec) and D_8011B5F0[D_8011B4D8 entry](rec).
+ * entry, then calls Stg_homing_shot_add_near_entry(rec) and St0b_homing_shot_launch_cues[D_8011B4D8 entry](rec).
  * Slot 0 of the homing projectile's state table (by f08) D_8011B610. */
 void Stg_homing_shot_init(StgRec *rec) {
     SVECTOR direction;
@@ -2668,7 +2668,7 @@ void Stg_homing_shot_init(StgRec *rec) {
     rec->f08++;
     rec->f0B = D_8011B4DC[rec->f03 * 0x2C]; /* PS1-layout: row of the 0x2C-byte spawn table */
     Stg_homing_shot_add_near_entry(rec);
-    PS1_FN(StgFn, D_8011B5F0[D_8011B4D8[rec->f03 * 0x2C]])(rec); /* PS1-layout: row of the 0x2C-byte spawn table */
+    PS1_FN(StgFn, St0b_homing_shot_launch_cues[D_8011B4D8[rec->f03 * 0x2C]])(rec); /* PS1-layout: row of the 0x2C-byte spawn table */
 }
 
 void Stg_homing_shot_draw_quads(u8 *);
@@ -6345,11 +6345,11 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step((StgAnim *)rec);
 }
 
-extern u16 D_8011C0C0[];
-extern u16 D_8011C0C2[];
-extern u16 D_8011C0C4[];
+extern u16 St0b_anim_palette_bases[];
+extern u16 St0b_anim_palette_counts[];
+extern u16 St0b_anim_palette_fades[];
 
-/* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in D_8011C0C0: the index of the first
+/* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in St0b_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by fD of fC ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick fD is 0. */
@@ -6357,9 +6357,9 @@ void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 base = D_8011C0C0[a->script_id * 3];
-    s32 fade = D_8011C0C4[a->script_id * 3];
-    s32 n = D_8011C0C2[a->script_id * 3];
+    s32 base = St0b_anim_palette_bases[a->script_id * 3];
+    s32 fade = St0b_anim_palette_fades[a->script_id * 3];
+    s32 n = St0b_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {

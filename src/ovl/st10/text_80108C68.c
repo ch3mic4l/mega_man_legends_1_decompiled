@@ -681,10 +681,10 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80114768[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 extern u8 D_80114764[];
-extern u32 D_8011487C[];
+extern u32 St10_homing_shot_launch_cues[];
 /* Init: initializes the record's motion from its descriptor row (D_80114748) and the transformed direction
  * of its +0x8C matrix, registers it in the stage bank (func_8002F9C4), seeds its trail, and runs
- * Stg_homing_shot_add_near_entry and the row's handler (D_8011487C).
+ * Stg_homing_shot_add_near_entry and the row's handler (St10_homing_shot_launch_cues).
  * The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) D_8011489C. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -743,7 +743,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
     obj->f0B = D_80114768[obj->f03 * 0x2C];
     Stg_homing_shot_add_near_entry(obj);
-    PS1_FN(StgFn, D_8011487C[D_80114764[obj->f03 * 0x2C]])(obj);
+    PS1_FN(StgFn, St10_homing_shot_launch_cues[D_80114764[obj->f03 * 0x2C]])(obj);
 }
 
 void func_800318D8(u8 *arg0);

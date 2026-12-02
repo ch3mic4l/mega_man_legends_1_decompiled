@@ -911,11 +911,11 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step((StgAnim *)rec);
 }
 
-extern u16 D_80118298[];
-extern u16 D_8011829A[];
-extern u16 D_8011829C[];
+extern u16 St08_anim_palette_bases[];
+extern u16 St08_anim_palette_counts[];
+extern u16 St08_anim_palette_fades[];
 
-/* Per-frame step of an animation slot (the same as st17 Stg_anim_palette_step): the script number (byte +3) selects a row of three halfwords in D_80118298: the index of the first
+/* Per-frame step of an animation slot (the same as st17 Stg_anim_palette_step): the script number (byte +3) selects a row of three halfwords in St08_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
@@ -923,9 +923,9 @@ void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 base = D_80118298[a->script_id * 3];
-    s32 fade = D_8011829C[a->script_id * 3];
-    s32 n = D_8011829A[a->script_id * 3];
+    s32 base = St08_anim_palette_bases[a->script_id * 3];
+    s32 fade = St08_anim_palette_fades[a->script_id * 3];
+    s32 n = St08_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {

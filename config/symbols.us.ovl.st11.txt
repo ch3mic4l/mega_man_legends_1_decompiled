@@ -204,3 +204,6 @@ St11_wander_kind_2A_action_choices = 0x8010A360;
 St11_wander_kind_2A_fast_walk_choices = 0x8010A380;
 St11_wander_action_choices = 0x8010A350;
 St11_wander_fast_walk_choices = 0x8010A370;
+St11_tile_vertex_1_v_offsets = 0x8010E169;
+St11_tile_vertex_2_v_offsets = 0x8010E16A;
+St11_tile_vertex_3_v_offsets = 0x8010E16B;

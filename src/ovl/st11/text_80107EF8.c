@@ -413,9 +413,9 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
 }
 
 extern u8 St11_tile_vertex_0_v_offsets[13];
-extern u8 D_8010E169[13];
-extern u8 D_8010E16A[13];
-extern u8 D_8010E16B[13];
+extern u8 St11_tile_vertex_1_v_offsets[13];
+extern u8 St11_tile_vertex_2_v_offsets[13];
+extern u8 St11_tile_vertex_3_v_offsets[13];
 /* The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
  * Slot 2 of the tile cube's handler table St11_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
@@ -443,10 +443,10 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 
             p[1] = p[1] + St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p[3] = p[3] + D_8010E169[tab]; /* PS1-layout */
+            p[3] = p[3] + St11_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p[5] = p[5] + D_8010E16A[tab]; /* PS1-layout */
-            p[7] = p[7] + D_8010E16B[tab]; /* PS1-layout */
+            p[5] = p[5] + St11_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] + St11_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {
@@ -495,10 +495,10 @@ void Stg_tile_cube_restore(StgRec *obj) {
 
             p[1] = p[1] - St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p[3] = p[3] - D_8010E169[tab]; /* PS1-layout */
+            p[3] = p[3] - St11_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p[5] = p[5] - D_8010E16A[tab]; /* PS1-layout */
-            p[7] = p[7] - D_8010E16B[tab]; /* PS1-layout */
+            p[5] = p[5] - St11_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] - St11_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {

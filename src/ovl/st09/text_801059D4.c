@@ -1115,12 +1115,12 @@ s32 Stg_actor_damage_take(StgRec *r) {
     return 1;
 }
 
-extern u32 D_8011DF34[];
+extern u32 St09_hopper_handlers[];
 
-/* Calls the handler D_8011DF34[f08] with the record, then clears the word at +0x35C. */
+/* Calls the handler St09_hopper_handlers[f08] with the record, then clears the word at +0x35C. */
 void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011DF34[arg0->f08])(arg0);
+    PS1_FN(StgFn, St09_hopper_handlers[arg0->f08])(arg0);
     STG_SET_HALF_PAIR(arg0->f35C, arg0->f35E, 0, 0);
 }
 

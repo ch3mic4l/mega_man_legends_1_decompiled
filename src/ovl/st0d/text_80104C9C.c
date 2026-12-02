@@ -2896,18 +2896,18 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step(rec);
 }
 
-extern u16 D_8010E700[];
-extern u16 D_8010E702[];
-extern u16 D_8010E704[];
+extern u16 St0d_anim_palette_bases[];
+extern u16 St0d_anim_palette_counts[];
+extern u16 St0d_anim_palette_fades[];
 
-/* k = f03 * 3; base = D_8010E700[k]; count = D_8010E702[k]. When D_8010E704[k] != 0: for i <
+/* k = f03 * 3; base = St0d_anim_palette_bases[k]; count = St0d_anim_palette_counts[k]. When St0d_anim_palette_fades[k] != 0: for i <
  * count, blends each 5-bit channel of prev_image[i] and cur_image[i] by f0D / f0C into the
  * halfword D_800AD168[base + i], with mask 0x8000 set. Otherwise, when f0D == 0,
  * func_800176DC(prev_image, D_800AD168 + base, count / 16). */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
-    s32 base = D_8010E700[k];
-    s32 count = D_8010E702[k];
+    s32 base = St0d_anim_palette_bases[k];
+    s32 count = St0d_anim_palette_counts[k];
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is 0x20 bytes larger */
     s32 i;
@@ -2915,7 +2915,7 @@ void Stg_anim_palette_step(StgRec *rec) {
     s32 r, g, b;
     s32 dur;
 
-    if (D_8010E704[k] != 0) {
+    if (St0d_anim_palette_fades[k] != 0) {
         if (count != 0) {
             i = 0;
             do {

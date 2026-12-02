@@ -317,3 +317,5 @@ St0e_entry_spawn_lists = 0x8010FC8C;
 St0e_entry_environment_records = 0x8010FE24;
 St0e_environment_blocks = 0x8010FE9C;
 St0e_entry_environment_indices = 0x8010FED4;
+St0e_entry_object_phases = 0x80110630;
+St0e_squash_object_states = 0x80110B24;

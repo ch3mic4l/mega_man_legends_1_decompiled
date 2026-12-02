@@ -262,3 +262,6 @@ St0d_wander_kind_2A_action_choices = 0x8010E388;
 St0d_wander_kind_2A_fast_walk_choices = 0x8010E3A8;
 St0d_wander_action_choices = 0x8010E378;
 St0d_wander_fast_walk_choices = 0x8010E398;
+St0d_anim_palette_fades = 0x8010E704;
+St0d_anim_palette_bases = 0x8010E700;
+St0d_anim_palette_counts = 0x8010E702;
