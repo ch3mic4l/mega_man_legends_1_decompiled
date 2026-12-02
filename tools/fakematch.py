@@ -1432,21 +1432,26 @@ def preprocessed_unit(rev, path, mode="ps1", edits=()):
             if where.endswith(".h") and not os.path.isabs(where):      # the repo's headers (the PC view also reads the host's own)
                 headers.add(where)
             continue
-        m = re.match(r"#define (\w+)(\([^)]*\))?(.*)$", row)
-        if m:
-            params = tuple(p.strip() for p in m[2][1:-1].split(",") if p.strip()) if m[2] else None
-            body = tuple(t for k, t in flat_tokens(m[3]) if k != "eol")
-            macros.setdefault(m[1], []).append((params, body))
-            line += 1
-            continue
-        if re.match(r"#undef \w+", row):
-            line += 1
-            continue
-        for kind, text in flat_tokens(row):
-            if kind != "eol":
-                toks.append((kind, text, where, line))
+        if row:
+            located, macro = _preprocessed_row(row, where, line)
+            toks.extend(located)
+            if macro is not None:
+                macros.setdefault(macro[0], []).append(macro[1])
         line += 1
     return frozenset(headers), tuple(toks), {k: tuple(v) for k, v in macros.items()}
+
+
+@functools.lru_cache(maxsize=16384)
+def _preprocessed_row(row, where, line):
+    """Immutable tokens or a macro from one non-marker row in cpp output."""
+    m = re.match(r"#define (\w+)(\([^)]*\))?(.*)$", row)
+    if m:
+        params = tuple(p.strip() for p in m[2][1:-1].split(",") if p.strip()) if m[2] else None
+        body = tuple(t for k, t in flat_tokens(m[3]) if k != "eol")
+        return (), (m[1], (params, body))
+    if re.match(r"#undef \w+", row):
+        return (), None
+    return tuple((k, t, where, line) for k, t in flat_tokens(row) if k != "eol"), None
 
 
 def flat_tokens(text, spans=None):

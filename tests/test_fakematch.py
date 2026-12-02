@@ -1146,6 +1146,16 @@ def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_preprocessed_row_reuses_tokens_with_the_same_location():
+    row = "int x;"
+    parsed = fakematch._preprocessed_row(row, "a.h", 2)
+    assert parsed is fakematch._preprocessed_row(row, "a.h", 2)
+    for path, line in (("a.h", 3), ("b.h", 2)):
+        assert fakematch._preprocessed_row(row, path, line)[0][1] == ("id", "x", path, line)
+    assert fakematch._preprocessed_row("#define ID(x) x", "a.h", 2) == ((), ("ID", (("x",), ("x",))))
+    assert fakematch._preprocessed_row("#undef ID", "a.h", 2) == ((), None)
+
+
 def test_declaration_search_reuses_immutable_revision_and_visible_scope(monkeypatch):
     calls = []
     monkeypatch.setattr(fakematch, "git_lines", lambda *args: calls.append(args) or [])
