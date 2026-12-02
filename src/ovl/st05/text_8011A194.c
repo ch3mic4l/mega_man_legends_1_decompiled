@@ -2231,9 +2231,10 @@ typedef struct {
 } St05RouteState;
 PS1_LAYOUT(St05RouteState, 0xF0);
 
-/* Chooses the next movement state from the actor flags, route indices and player position.
- * Updates the route state, countdown and state; calls the bearing and movement helpers.
- * D_80131A14 holds route positions; the actor's game identity is unknown. */
+/* Picks the landing actor's next movement state by its state f09 (St05_step_landing_actor_states calls it when bit 0 of f440 is set):
+ * starts a move from its position to the route point D_80131A14[goal] or [point] (the heading to turn to: by the route indices, or
+ * Bearing_between_svec to the player), sets a wait count, or hands state 3 to St05_step_actor_response_transition. Reads the route state
+ * at +0x440 and the player record; writes f09, the halfword +0xA and the route state. The actor's identity in the game is not known. */
 /* FAKEMATCH(ps1-split, edited body): the route point and the player position reach Bearing_between_svec as SVECTOR through PS1_STGPOS_VECTOR_ARG (incompatible-view, R1 2026-11-19); functest st05_Stg_route_choose_move_state kept. */
 void Stg_route_choose_move_state(StgRec *rec) {
     St05RouteState *route = (St05RouteState *)((u8 *)rec + 0x440); /* PS1-layout */
@@ -6607,10 +6608,10 @@ void St05_init_placed_model_actor(StgRec *obj) {
 
 
 void Scene_add_fade_step(s32);
-/* Dispatches the actor's mode, consumes hit status
- * and updates its life, cooldown and spin. It moves the actor, rebuilds its
- * matrix and emits a collision effect after drawing. The actor identity and
- * the wider meanings of its mode and sound tables remain unknown. */
+/* Mode 1 of the hit-spin actor (St05_hit_spin_actor_handlers[1], run by St05_update_hit_spin_actor): runs its mode handler, then counts hits from its
+ * hit-status word (spin up, a sound from D_801323A0/D_801323A8, the life count f0C) and the player's touch (|dy| < 0x10, the cooldown
+ * f0E); moves it, rebuilds its matrix with the spin added to its heading, draws it and links its collision effect (func_800341BC),
+ * then clears the hit-status word. The actor's identity in the game and the sound tables' entries are not known. */
 extern u32 St05_hit_spin_mode_handlers[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
