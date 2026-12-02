@@ -263,5 +263,3 @@ def test_default_client_prepares_in_mjs_and_nonportable_stays_explicit(tmp_path,
         assert spec['portable'] is portable_expected
         assert 'tools/mjs/run.py' in submitted[-1][1]
     assert len(submitted) == 2
-
-
