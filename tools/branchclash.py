@@ -14,11 +14,12 @@ registries, config lists) are listed as "not counted": the orchestrator resolves
 branch. A branch that does not exist is reported and ignored. Exit 0: no conflict in a file the range changed; 1: at least one;
 2: usage or git error. Last line `branchclash: OK|CONFLICT ...`.
 """
+from branches import integration_branch
 import argparse
 import subprocess
 import sys
 
-OPEN_BRANCHES = ["master", "decomp", "farmhits", "lane3", "lane4", "lane6", "swfix", "farmnode1", "neon"]
+OPEN_BRANCHES = ["decomp", "farmhits", "lane3", "lane4", "lane6", "swfix", "farmnode1", "neon"]
 # Only game code counts: a conflict there means two lanes rewrote the same function. Shared lists (docs, the functest registry,
 # config/compilers.yaml) conflict on nearly every merge and the orchestrator resolves them at merge time, keeping both sides.
 COUNTED_PREFIXES = ("src/", "include/")
@@ -61,9 +62,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     try:
         own = git(a.repo, "branch", "--show-current").stdout.strip()
-        base = a.base or git(a.repo, "merge-base", "HEAD", "master").stdout.strip()
+        base = a.base or git(a.repo, "merge-base", "HEAD", integration_branch()).stdout.strip()
         changed = set(git(a.repo, "diff", "--name-only", f"{base}..HEAD").stdout.split())
-        branches = a.branches.split(",") if a.branches else [b for b in OPEN_BRANCHES if b != own]
+        branches = a.branches.split(",") if a.branches else [b for b in [integration_branch(), *OPEN_BRANCHES] if b != own]
         bad = []
         for b in branches:
             if git(a.repo, "rev-parse", "--verify", "--quiet", f"{b}^{{commit}}", check=False).returncode != 0:

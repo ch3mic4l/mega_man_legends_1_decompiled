@@ -169,6 +169,9 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Mergetests test")
     git(r, "config", "user.email", "mergetests@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    (r / "config").mkdir(exist_ok=True)
+    (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     for f in ("mergetip.sh", "mergetests.py"):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")     # -p mergetests_hook (m7-orchtool1fix)

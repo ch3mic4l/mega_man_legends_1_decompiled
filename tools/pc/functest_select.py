@@ -29,7 +29,10 @@ tests of their callers are only covered by the full run.
 """
 import re
 import subprocess
+import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from branches import integration_branch
 
 FUNCTEST_DIR = "src/pc/functest"
 BUILD_NINJA = "build/pc/build.ninja"
@@ -92,7 +95,7 @@ def git_lines(root, *args):
 def default_base(root):
     """The merge-base of HEAD with `master`; HEAD itself when there is no `master` (then only uncommitted changes count)."""
     try:
-        return git_lines(root, "merge-base", "HEAD", "master")[0]
+        return git_lines(root, "merge-base", "HEAD", integration_branch())[0]
     except (RuntimeError, IndexError):
         return "HEAD"
 

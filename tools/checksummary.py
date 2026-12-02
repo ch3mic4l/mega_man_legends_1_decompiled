@@ -32,6 +32,7 @@ U with no recorded exit status` (each required check's exit status counts on its
 nothing required is missing or failed, 1 when something is, 2 usage. tools/reportlint.py reads the same records ([K1]-[K3]: lane refs of one run, BASE and tip counts,
 a stated count or exit status against its retained output). Tests: tests/test_checksummary.py.
 """
+from branches import integration_branch
 import argparse
 import os
 import re
@@ -454,7 +455,7 @@ def canonical(o, tree):
 def lane_refs_now(tree):
     """`branch sha10, ...` for master and every branch a worktree of the repo has checked out (the open lanes), read now."""
     wt = git(tree, "worktree", "list", "--porcelain") or ""
-    names = ["master"] + [b for b in re.findall(r"^branch refs/heads/(\S+)$", wt, re.M) if b != "master"]
+    names = [integration_branch()] + [b for b in re.findall(r"^branch refs/heads/(\S+)$", wt, re.M) if b != integration_branch()]
     out = []
     for b in dict.fromkeys(names):
         sha = git(tree, "rev-parse", "--verify", "--quiet", f"refs/heads/{b}")

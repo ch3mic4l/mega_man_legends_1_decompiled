@@ -5,12 +5,19 @@ docs (`grep -n`), never read them whole: the name rows (`grep -rn ADDRESS docs/n
 too big. Each rule below is one line tagged `[ID]`; its reason, date and full old wording are under `### ID` in
 `docs/lane-rules-history.md` (not read by tasks). Task-type sheets: index `docs/lane-rules-functions.md`.
 
+## Integration branch
+
+`config/branches.yaml` holds `integration` (currently `master`); Python tools use `tools.branches.integration_branch()` and shell
+callers use `python3 tools/branches.py integration`. `MML_INTEGRATION_BRANCH` overrides it for tests. After the 1.0 tag, the user
+performs the cutover to `mml1-1.0`; this setting does not rename or move a branch. `release_1_0_tag` is reserved and unused.
+Servbot and any live-owned follow-ups must be converted before cutover (m7-intbranch1 r1 report).
+
 ## Coder rules
 
 **Your task.**
-- [C1] Work only in the worktree and branch the brief names; never touch `master`, never push; commit per `CLAUDE.md` with `make check`
+- [C1] Work only in the worktree and branch the brief names; never touch the configured integration branch, never push; commit per `CLAUDE.md` with `make check`
   green; use only the `servbot` verbs on your own task that the prompt lists; never add, cancel or reprioritise tasks.
-- [C2] Start with `git merge --no-ff master`, then run `git submodule update --init --recursive --checkout` before building
+- [C2] Start with `git merge --no-ff "$(python3 tools/branches.py integration)"`, then run `git submodule update --init --recursive --checkout` before building
   (`make check` green). That merge is your BASE unless the brief says otherwise. Do a review's
   addendum fixes first. Never reset, amend or rebase commits that are parked, in review or merged. A branch with the old single
   naming files: see [N0] in the naming sheet.

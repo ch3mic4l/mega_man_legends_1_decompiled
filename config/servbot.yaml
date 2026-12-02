@@ -152,6 +152,8 @@ tips:
 # message there); one not approved keeps the tip held. The dispatcher uses the same search to keep unbound tasks off lanes holding unreviewed
 # work. Commit subjects end with `(m7-NAME rN)`: the tag of task mml-m7-NAME-rN.
 git:
+  # Servbot currently accepts a literal only. See config/branches.yaml and the
+  # intbranch1 report: a separate Servbot adapter is required before cutover.
   base: master
   commit_tag: {task: '^mml-(?P<name>.+)-r(?P<round>\d+)$', text: '({name} r{round})'}
 
