@@ -290,14 +290,14 @@ checks it against the request.
 
 MJS may send a `--portable` job to the farm. Such a job must use only its own
 folder: no `/mjs/data`, no `/mjs/repos`, no image tools and no private data.
-No MML job qualifies, because every one starts
-`/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
-`/mjs/data/mml/{bin,disks}`. This includes function-test batches, tip tests,
-permuter searches, PC builds and pytest shards. `tools/mjs/run.py` therefore refuses
-`--portable`, `--input` and `--when farm-open` (exit 2, before anything is
-published). Tip tests and every adapter stay non-portable. A future portable
-MML job would need its own submit path that runs without the image and the
-share, and the user's agreement on what it may carry to the farm.
+User TC3-Q1 permits jobs that need no disc or disc-derived data. The audited
+`pc-gte-unit` kind uses the separate staged entry described in
+[Source-only portable kinds](#source-only-portable-kinds). All generic jobs,
+function-test batches, tip tests, permuter searches, full PC builds and pytest
+shards retain `/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
+`/mjs/data/mml/{bin,disks}`. Their portable options (including MJS option
+abbreviations) are refused before publication; raw `--input` is refused on
+every route. New kinds require an input/tool audit and boundary tests.
 
 The remaining direct adapters retain their historical filenames:
 

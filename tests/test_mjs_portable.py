@@ -109,7 +109,7 @@ def test_each_allowed_kind_submits_only_staged_source(tmp_path, monkeypatch, kin
     assert all('/mjs/repos' not in arg and '/mjs/data' not in arg and '/opt/' not in arg for arg in args)
 
 
-@pytest.mark.parametrize('kind', [None, 'tip-test', 'pc-check', 'pytest-shard', 'functest', 'permute', 'pc-build', 'release-replay'])
+@pytest.mark.parametrize('kind', ['tip-test', 'pc-check', 'pytest-shard', 'functest', 'permute', 'pc-build', 'release-replay'])
 def test_unproved_kinds_refused_before_any_publication(monkeypatch, kind):
     monkeypatch.setattr(runner, 'git', lambda *a: pytest.fail('looked up revision before refusal'))
     argv = ['HEAD', *OPTIONS]
@@ -122,7 +122,8 @@ def test_unproved_kinds_refused_before_any_publication(monkeypatch, kind):
 @pytest.mark.parametrize('extra', [['--input', '/invented/disc'], ['--input=/invented/disc'],
                                   ['-C', '/mjs/data'], ['-e', 'CPATH=/mjs/data'],
                                   ['--image', 'unproved'], ['--post', 'invented'],
-                                  ['-c', '17'], ['-m', '7G'], ['--when', 'tomorrow']])
+                                  ['-c', '17'], ['-m', '7G'], ['--when', 'tomorrow'],
+                                  ['--port'], ['--w=farm-open'], ['--inp=/invented/disc'], ['--p']])
 def test_portable_option_escapes_are_refused(extra):
     with pytest.raises(ValueError):
         runner.main(['HEAD', '--kind', 'pc-gte-unit', *OPTIONS, *extra, '--', *portable.GTE_COMMAND])

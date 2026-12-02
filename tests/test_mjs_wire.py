@@ -738,9 +738,8 @@ def load_run_helper():
     (['--when', 'farm-open'], '--when'),
     (['--when=farm-open'], '--when'),
 ])
-def test_run_helper_never_submits_a_portable_job(options, refused, monkeypatch, capsys):
-    """toolcarry3 item 5: every job run.py submits runs entry.sh (clone from /mjs/repos, /mjs/data links), so by the MJS portable
-    rules none is self-contained: the helper refuses --portable, --input and --when farm-open before publishing anything."""
+def test_run_helper_generic_route_refuses_portability(options, refused, monkeypatch, capsys):
+    """The generic entry reads shared game inputs; only an audited kind may request portability."""
     helper = load_run_helper()
     assert helper.non_portable(options) == refused
     if refused:
@@ -751,7 +750,7 @@ def test_run_helper_never_submits_a_portable_job(options, refused, monkeypatch, 
 
 def test_submit_helpers_build_non_portable_runs():
     """The adapters that reach run.py (map batches, tip tests, permuter, PC build) pass no portable option."""
-    for rel in ('tools/mjs/suite.py', 'tools/mjs/tip_test.py', 'tools/permute_farm.py', 'tools/pc/pc_farm_build.py',
+    for rel in ('tools/mjs/tip_test.py', 'tools/permute_farm.py', 'tools/pc/pc_farm_build.py',
                 'tools/pc/functest_farm.py', 'tools/permute_sweep.py', 'tools/orch/gate_pytest_farm.py'):
         text = (ROOT / rel).read_text()
         assert "'--portable'" not in text and '"--portable"' not in text and "'--input'" not in text, rel
