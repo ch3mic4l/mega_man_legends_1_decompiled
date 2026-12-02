@@ -15,7 +15,7 @@ needs_game = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_game 
 
 def run(args, timeout=120):
     env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}
-    return subprocess.run([str(PROGRAM), *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
+    return subprocess.run([str(PROGRAM), "--card1-scratch", *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
                           stdin=subprocess.DEVNULL)
 
 
