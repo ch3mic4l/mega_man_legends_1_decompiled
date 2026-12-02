@@ -28,6 +28,7 @@
  * outside the function's written ranges are unchanged. Placements: target and object at several offsets, also overlapping and identical. Flawed models (a skipped or swapped call,
  * a wrong flip, a wrong axis threshold, a skipped axis, a dropped mask, ...) run on the same cases and **must each be rejected** at least once. */
 #include "functest.h"
+#include "pagediff.h"
 #include "wraps.h"
 
 #include "actorhit.h"
@@ -151,6 +152,8 @@ static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m
     keep_ram[PS1_RAM_SIZE];
 static u8 init_scr[PS1_SCRATCH_SIZE], c_scr[PS1_SCRATCH_SIZE], m_scr[PS1_SCRATCH_SIZE], exp_scr[PS1_SCRATCH_SIZE], keep_scr[PS1_SCRATCH_SIZE];
 static Log c_log, m_log;
+/* the C's and the model's results as changed pages against init_ram (pagediff.h: equal exactly when the full images are; m7-ftcap1); c_ram / m_ram are rebuilt from them where a full image is used */
+static PdImg pd_c, pd_m;
 static const Case *cur;
 static Log *curlog;
 static u32 nth_of[K_N + 2];
@@ -742,7 +745,7 @@ static void setup(const Lit *l) {
     const Case *cs = &l->cs;
     u32 i;
 
-    memcpy(ps1ram, base_ram, PS1_RAM_SIZE);
+    pd_epoch(base_ram); /* ps1ram = base_ram (only the pages written since the last setup are copied) */
     memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
     wr32(G_OFF, (u32)cs->g);
     seed_list(cs);
@@ -863,27 +866,23 @@ static void reset_run(const Case *cs, Log *lg) {
     memset(nth_of, 0, sizeof(nth_of));
     memset(role, 0, sizeof(role));
 }
+/* the entry image init_ram/init_scr, the C's run, its result into pd_c and c_ram/c_scr, ps1ram and g_scratch back to the entry */
 static void run_c(const Case *cs) {
-    memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
-    memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
+    pd_snap(init_ram, init_scr);
     reset_run(cs, &c_log);
     install();
     c_ret = Contact_test_object(A_(cs->o), A_(cs->t), cs->obj2, cs->arg, cs->val, cs->flag);
     uninstall();
-    memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
-    memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
-    memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
-    memcpy(g_scratch, init_scr, PS1_SCRATCH_SIZE);
+    pd_take(&pd_c, init_ram, init_scr);
+    pd_expand(c_ram, c_scr, &pd_c);
 }
+/* the model's run from the entry (ps1ram and g_scratch equal init_ram/init_scr), its result into pd_m, both back to the entry; m_ram/m_scr are rebuilt by the caller where used */
 static void run_model(const Case *cs, int f) {
     reset_run(cs, &m_log);
     flaw = f;
     m_ret = model(cs);
     flaw = 0;
-    memcpy(m_ram, ps1ram, PS1_RAM_SIZE);
-    memcpy(m_scr, g_scratch, PS1_SCRATCH_SIZE);
-    memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
-    memcpy(g_scratch, init_scr, PS1_SCRATCH_SIZE);
+    pd_take(&pd_m, init_ram, init_scr);
 }
 
 /* The change-then-restore controls: for every call of the baseline log, flip one input byte just before the callee's entry log and restore it on return (so the images stay equal): the
@@ -980,6 +979,10 @@ static void check_case(const Lit *lit, int with_flaws) {
         nlit++;
         if (c_log.n >= 3 && nctl_rows < 4) {
             input_controls(lit);
+            /* back to the entry: setup() is deterministic, and the check proves it (the flawed runs below start from init_ram and compare with pd_c, held against it) */
+            setup(lit);
+            FT_CHECK(memcmp(ps1ram, init_ram, PS1_RAM_SIZE) == 0 && memcmp(g_scratch, init_scr, PS1_SCRATCH_SIZE) == 0);
+            pd_snap(init_ram, init_scr);
         }
     }
 
@@ -987,13 +990,15 @@ static void check_case(const Lit *lit, int with_flaws) {
         if (f != F_NONE && (!with_flaws || rejected[f] > 40)) {
             continue;
         }
-        setup(lit);
-        memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
-        memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
+        /* every run starts from the entry: until m7-ftcap1 by setup() and a new copy of init_ram (the same bytes: setup() is deterministic); now pd_take() has put
+         * ps1ram and g_scratch back to init_ram/init_scr byte for byte after the previous run; the list fixture's checks setup() made are kept, on those same bytes */
+        list_valid(cs);
         run_model(cs, f);
         if (f == F_NONE) {
-            int eq = logs_equal(&c_log, &m_log) && c_ret == m_ret && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) == 0;
+            int eq;
 
+            pd_expand(m_ram, m_scr, &pd_m);
+            eq = logs_equal(&c_log, &m_log) && c_ret == m_ret && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) == 0;
             if (!eq) {
                 fprintf(stderr, "Contact_test_object: %s (t 0x%X, o 0x%X, flag %d): the C and the asm model differ (result %d vs %d)\n", cs->name, cs->t, cs->o, cs->flag, (int)c_ret, (int)m_ret);
                 dump_log("C", &c_log);
@@ -1008,11 +1013,11 @@ static void check_case(const Lit *lit, int with_flaws) {
                 FT_CHECK(m_ret == lit->ret);
             }
             stray_controls(c_ram, m_ram, cs, 0);
-        } else if (!logs_equal(&c_log, &m_log) || c_ret != m_ret || memcmp(c_ram, m_ram, PS1_RAM_SIZE) != 0 || memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) != 0) {
+        } else if (!logs_equal(&c_log, &m_log) || c_ret != m_ret || !pd_equal(&pd_m, &pd_c)) {
             rejected[f]++;
         }
     }
-    memcpy(ps1ram, base_ram, PS1_RAM_SIZE);
+    pd_epoch(base_ram);
 }
 
 /* ---- the literal rows ---- */
@@ -1073,6 +1078,7 @@ static void literal_rows(void) {
     u32 T = T0, O = O0;
 
     memset(base_ram, 0, PS1_RAM_SIZE);
+    pd_ref_changed();
 
     /* A: no contact, flag 0, class zero (t[1] = 0), mode byte 1, held by 0x1234: the displacement (0x10, -0x10, 0x20) is turned by the angles
      * (0x0100 - 0x0040 + 1, 0x0050 - 0x0060 + 0x10, 0 - 1 + 1) = (0xC1, 0, 0), the double returns (0x100, 0x200, -0x100): +0x44 0x0F00 -> 0x1000, +0x48 0x0010 -> 0xFF10,
@@ -1450,6 +1456,7 @@ void functest_Contact_test_object(void) {
 
         memcpy(base_ram + i, &w, 4);
     }
+    pd_ref_changed(); /* base_ram has new bytes: the next setup() copies all of it */
     sweep(6000);
     FT_CHECK(ft_gen_hook == NULL && ft_hook_Contact_probe_floor == NULL && ft_hook_Contact_carry_position == NULL && ft_hook_Contact_push_out == NULL &&
              ft_hook_RotMatrixYXZ == NULL && ft_hook_Math_rotate_point_about_pivot == NULL);
@@ -1464,6 +1471,7 @@ void functest_Contact_test_object(void) {
         }
         FT_CHECK(rejected[i] > 0);
     }
+    pd_end();
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
 }
