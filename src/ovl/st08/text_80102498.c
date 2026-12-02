@@ -592,20 +592,20 @@ void Stg_near_mode1_begin(StgRec *r) {
     r->state++;
 }
 
-extern u8 D_80113960[][16];
-extern u8 D_80113920[];
+extern u8 St08_near_mode1_delays[][16];
+extern u8 St08_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80113980[];
+extern u8 St08_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * Picks s from D_80113920 (offset f0D & 0x30, random index rand() & 0xF). Case 0: fAC =
+ * Picks s from St08_near_mode1_action_choices (offset f0D & 0x30, random index rand() & 0xF). Case 0: fAC =
  * Stg_near_walk_anim(f02), f44 = Stg_near_move_speed(rec, 1). Case 1: fAC = Stg_near_stand_anim(f02), row =
- * D_80113960[1]. Otherwise: if tail f16 equals f1E, s = 0xFF; else fAC = Stg_near_walk_anim(f02), f64
- * = (f14 != 0) ? fA : (fA + 0x800) & 0xFFF, row = D_80113980. Then tail f8 = a random entry of
- * row (D_80113960[0] by default) and, unless s is 0xFF, state += s + 1. */
+ * St08_near_mode1_delays[1]. Otherwise: if tail f16 equals f1E, s = 0xFF; else fAC = Stg_near_walk_anim(f02), f64
+ * = (f14 != 0) ? fA : (fA + 0x800) & 0xFFF, row = St08_near_mode1_turn_delays. Then tail f8 = a random entry of
+ * row (St08_near_mode1_delays[0] by default) and, unless s is 0xFF, state += s + 1. */
 void Stg_near_mode1_pick(StgRec *r) {
     StgSubTail *t;
-    u8 *row = D_80113960[0];
-    u8 *idx = D_80113920 + ((u8)r->f0D & 0x30);
+    u8 *row = St08_near_mode1_delays[0];
+    u8 *idx = St08_near_mode1_action_choices + ((u8)r->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -618,7 +618,7 @@ void Stg_near_mode1_pick(StgRec *r) {
         break;
     case 1:
         r->anim_id = Stg_near_stand_anim(r->f02);
-        row = D_80113960[1];
+        row = St08_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -628,7 +628,7 @@ void Stg_near_mode1_pick(StgRec *r) {
         r->anim_id = Stg_near_walk_anim(r->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         r->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_80113980;
+        row = St08_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -814,8 +814,8 @@ void Stg_near_mode2_begin(StgRec *r) {
     r->state = state;
 }
 
-extern u8 D_801139BC[][16];
-extern u8 D_801139AC[];
+extern u8 St08_near_mode2_delays[][16];
+extern u8 St08_near_mode2_action_choices[];
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
  * Chooses a random row, advances the actor state and selects its animation/speed.
  * The row supplies a second random value for the tail countdown; mask 0x08
@@ -825,8 +825,8 @@ void Stg_near_mode2_pick(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
     StgSubTail *tail;
-    u8 *delay_row = D_801139BC[0];
-    s32 choice = D_801139AC[rand() & 0xF];
+    u8 *delay_row = St08_near_mode2_delays[0];
+    s32 choice = St08_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (choice) {
@@ -843,16 +843,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->vel_x = Stg_near_move_speed(rec, 1);
             rec->anim_id = Stg_near_walk_anim(rec->f02);
         }
-        delay_row = D_801139BC[0];
+        delay_row = St08_near_mode2_delays[0];
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        delay_row = D_801139BC[1];
+        delay_row = St08_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        delay_row = D_801139BC[2];
+        delay_row = St08_near_mode2_delays[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
