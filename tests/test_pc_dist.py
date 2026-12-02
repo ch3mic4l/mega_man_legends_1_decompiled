@@ -317,3 +317,53 @@ def test_sdl_section_names_wayland_only_when_linked(tmp_path, monkeypatch, wayla
     assert ("Wayland protocol code" in text) == wayland
     assert ("<SDL build>/wayland-generated-protocols/xdg-shell-protocol.c" in text) == wayland
     assert str(tmp_path) not in text
+
+
+# m7-relpath1 (user ruling RP-Q2 (b), 2026-12-01): no shipped file holds the checkout's root or the builder's home directory
+
+
+def test_build_paths_read_at_run_time(monkeypatch, tmp_path):
+    home = tmp_path / "someone"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home) + "/")
+    paths = dist.build_paths()
+    assert str(dist.ROOT) in paths and str(home) in paths
+    assert "" not in paths and "/" not in paths and all(not p.endswith("/") for p in paths)
+
+
+@pytest.mark.parametrize("member, where", [("pc_game", "root"), ("pc_game", "home"), ("README-FIRST.txt", "home"),
+                                           ("THIRD_PARTY_NOTICES.txt", "root")])
+def test_check_refuses_a_build_path(tmp_path, monkeypatch, member, where):
+    home = tmp_path / "builder-home"
+    monkeypatch.setenv("HOME", str(home))
+    files = good_files()
+    path = str(dist.ROOT) if where == "root" else str(home)
+    files[member] += f"/* {path}/disks/us/MML.cue */".encode()
+    with pytest.raises(dist.Refusal, match="holds the build path"):
+        dist.check_archive(write(tmp_path, files))
+    # the same archive passes a check told about other paths only
+    dist.check_archive(write(tmp_path, files), forbidden=["/nowhere/else"])
+
+
+def test_embedded_paths():
+    assert dist.embedded_paths(b"x/home/a/repo/y", ["/home/a/repo", "/home/b"]) == ["/home/a/repo"]
+    assert dist.embedded_paths(b"nothing", ["/home/a"]) == []
+
+
+def test_readme_names_the_glibc_minimum():
+    assert dist.glibc_example("2.43") == ", e.g. Ubuntu 26.04 or newer"
+    assert dist.glibc_example("2.99") == ""
+    text = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example=dist.glibc_example("2.43"))
+    assert "glibc 2.43 or newer, e.g. Ubuntu 26.04 or newer" in text
+
+
+def test_windows_zip_keeps_the_warning_not_the_refusal(tmp_path, monkeypatch):
+    # m7-relpathmove1: the build-path refusal covers the Linux archive (relpath1); m7-winpack2's Windows zip still ships
+    # build/win/pc_game.exe, whose checkout path dist.py reports as a warning, so its check stays the allow-list gate alone
+    home = tmp_path / "builder-home"
+    monkeypatch.setenv("HOME", str(home))
+    files = windows_files()
+    files["README-FIRST.txt"] += f"{home}/x".encode()
+    dist.check_archive(windows_zip(tmp_path, files))
+    assert dist.game_paths("linux")[0] == dist.ROOT / "build/pc/release/pc_game"
+    assert dist.game_paths("windows")[0] == dist.ROOT / "build/win/pc_game.exe"
