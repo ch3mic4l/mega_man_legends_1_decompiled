@@ -3705,9 +3705,9 @@ s32 Player_draw_prepare(u8 *pl, u32 *ot) {
     u32 colour;
 
     PS1_RESIDUE(vertex.pad);
-    vertex.vx = *(u16 *)(pl + 0x3A8);
-    vertex.vy = *(u16 *)(pl + 0x3AA);
-    vertex.vz = *(u16 *)(pl + 0x3AC);
+    vertex.vx = *(u16 *)(pl + 0x3A8); /* PS1-layout: the record's draw vertex, halfwords +0x3A8, +0x3AA, +0x3AC */
+    vertex.vy = *(u16 *)(pl + 0x3AA); /* PS1-layout */
+    vertex.vz = *(u16 *)(pl + 0x3AC); /* PS1-layout */
     D_80098554 = 0;
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
