@@ -223,12 +223,13 @@ def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypat
     (pkg/'output-7-1').mkdir()
     for name in ('source.c','score.txt','diff.txt'): (pkg/'output-7-1'/name).write_bytes(b'synthetic result')
     monkeypatch.setattr(pf.subprocess,'run',lambda *a,**kw: subprocess.CompletedProcess(a,0))
+    monkeypatch.setattr(pf.subprocess,'check_output',lambda *a,**kw: spec['rev'])
     monkeypatch.setattr(pf.pm,'prepare',lambda *a,**k: (dict(name='main/synthetic'),pkg))
     monkeypatch.setattr(pf.pm,'check_start',lambda *a: 'synthetic preflight')
     monkeypatch.setattr(pf.pm,'run_permuter',lambda *a: 0)
     assert pf.mjs_permute_worker(str(run),tmp_path)==0
     job='261201-123456-abcdef'
-    record=dict(id=job,key='mml-mjswire1-pm-'+spec['rev']+'-token',argv=['--mjs-worker',str(run)],state='done',exit=0)
+    record=dict(id=job,key='mml-mjswire1-pm-'+spec['rev']+'-'+run.name[3:],argv=['--mjs-worker',str(run)],state='done',exit=0)
     monkeypatch.setattr(pf,'mjs_status',lambda _: record)
     dest=tmp_path/'collected'
     assert pf.mjs_collect(job,dest,tmp_path)==0
@@ -339,3 +340,124 @@ def test_sync_data_caches_are_optional_and_check_never_publishes(tmp_path):
     for path in target.rglob('*'):
         if path.is_dir(): path.chmod(0o755)
     target.chmod(0o755)
+
+
+@pytest.fixture
+def gate(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT/'tools/orch'))
+    import gate_pytest_farm as g
+    (tmp_path/'config').mkdir()
+    (tmp_path/'config/gate_pytest.tsv').write_text('tests/test_invented.py\tfarm\tsynthetic\n')
+    (tmp_path/'tests').mkdir()
+    (tmp_path/'tests/test_invented.py').write_text('def test_invented(): assert True\n')
+    monkeypatch.setattr(g,'MJS_RUNS',tmp_path/'runs')
+    monkeypatch.setattr(suite,'committed',lambda *a:'a'*40)
+    monkeypatch.setattr(suite,'reachable',lambda:True)
+    monkeypatch.setattr(g.subprocess,'check_output',lambda *a,**k:'a'*40+'\n')
+    return g
+
+
+@pytest.mark.parametrize('code', [0,1,2])
+def test_gate_mjs_worker_publishes_test_verdict_only(gate,tmp_path,monkeypatch,code):
+    import base64
+    spec=dict(token='b'*16,shard='farm00-a0',rev='a'*40,files=['tests/test_invented.py'],timeout=5)
+    payload=base64.urlsafe_b64encode(json.dumps(spec).encode()).decode()
+    monkeypatch.setenv('TMPDIR',str(tmp_path/'scratch'))
+    def run(args,**kw):
+        assert '--basetemp='+str(tmp_path/'scratch/farm00-a0') in args
+        Path(next(a.split('=',1)[1] for a in args if a.startswith('--junitxml='))).write_text('<testsuites/>')
+        kw['stdout'].write('synthetic pytest verdict\n')
+        return subprocess.CompletedProcess(args,code)
+    monkeypatch.setattr(gate.subprocess,'run',run)
+    dest=gate.MJS_RUNS/spec['token']/spec['shard']
+    if code==2:
+        with pytest.raises(ValueError,match='no test verdict'): gate.mjs_shard_worker(payload,tmp_path)
+        assert not dest.exists()
+    else:
+        assert gate.mjs_shard_worker(payload,tmp_path)==0
+        assert json.loads((dest/'result.json').read_text())['rc']==code
+
+
+@pytest.mark.parametrize('fault', ['none','test_failure','missing','wrong_rev','symlink','retry'])
+def test_gate_mjs_aggregation_preserves_each_shard_proof(gate,tmp_path,monkeypatch,fault):
+    import base64
+    from types import SimpleNamespace
+    payloads=[]
+    attempts=[]
+    def submit(rev,cmd,items,**kw):
+        payloads[:]=items
+        attempts.append(kw)
+        for item in items:
+            spec=json.loads(base64.urlsafe_b64decode(item))
+            dest=gate.MJS_RUNS/spec['token']/spec['shard']
+            dest.mkdir(parents=True)
+            (dest/'result.json').write_text(json.dumps(dict(rev='wrong' if fault=='wrong_rev' else rev,
+                files=spec['files'],rc=1 if fault=='test_failure' else 0)))
+            (dest/'pytest.log').write_text('synthetic pytest output')
+            (dest/'junit.xml').write_text('<testsuites/>')
+            if fault=='symlink':
+                (dest/'pytest.log').unlink()
+                (dest/'pytest.log').symlink_to(tmp_path/'tests/test_invented.py')
+        return 'g261201-123456-abcde'+str(len(attempts))
+    def wait(*a):
+        retry=fault=='retry' and len(attempts)==1
+        return dict(finished=True,jobs=[] if fault=='missing' else [dict(item=p,id='261201-123456-abcdef',
+            state='failed' if retry else 'done',exit=137 if retry else 0) for p in payloads])
+    monkeypatch.setattr(suite,'submit_map',submit)
+    monkeypatch.setattr(suite,'wait_group',wait)
+    args=SimpleNamespace(rev='HEAD',files=['tests/test_invented.py'],out=tmp_path/'out',deadline=60,
+                         shard_timeout=5,cpus=2,mem='12G')
+    if fault in ('missing','wrong_rev','symlink'):
+        with pytest.raises(ValueError): gate.mjs_shards(args,{'farm00':args.files},tmp_path)
+        assert not (args.out/'farm00.rc').exists()
+    else:
+        assert gate.mjs_shards(args,{'farm00':args.files},tmp_path)==(1 if fault=='test_failure' else 0)
+        assert (args.out/'farm00.rev').read_text().strip()=='a'*40
+        assert (args.out/'farm00.rc').read_text().strip()==('1' if fault=='test_failure' else '0')
+        assert len(attempts)==(2 if fault=='retry' else 1)
+
+
+def test_gate_refuses_unclassified_files(gate,tmp_path):
+    with pytest.raises(ValueError,match='class-farm'): gate.allowed_files(['tests/test_other.py'],tmp_path)
+
+
+@pytest.mark.parametrize('reason,exit_code,retries', [('timeout',124,2), ('',137,2), ('lost',143,2), ('exit code 1',1,1)])
+def test_permuter_retry_is_bounded_and_gets_new_owned_identity(pf,tmp_path,monkeypatch,reason,exit_code,retries):
+    monkeypatch.setattr(suite,'committed',lambda *a:'b'*40)
+    monkeypatch.setattr(suite,'reachable',lambda:True)
+    submissions=[]
+    def run(args,**kw):
+        if 'tools/mjs/run.py' in str(args[1]):
+            submissions.append(args)
+            return subprocess.CompletedProcess(args,0,'261201-123456-abcde'+str(len(submissions))+'\n')
+        return subprocess.CompletedProcess(args,0)
+    monkeypatch.setattr(pf.subprocess,'run',run)
+    monkeypatch.setattr(pf.subprocess,'check_output',lambda *a,**kw:'synthetic log')
+    monkeypatch.setattr(pf,'mjs_status',lambda j: dict(state='lost' if reason=='lost' else 'failed',exit=exit_code,reason=reason) if len(submissions)==1 else dict(state='done',exit=0))
+    collected=[]
+    monkeypatch.setattr(pf,'mjs_collect',lambda j,*a: collected.append(j) or (0 if len(submissions)==2 else 2))
+    assert pf.main(['Synthetic','--time','2s','--deadline','1200'],root=tmp_path)==(0 if retries==2 else 2)
+    assert len(submissions)==retries and len(collected)==1
+    assert submissions[0][submissions[0].index('-m')+1]=='12G'
+    if retries==2:
+        assert submissions[1][submissions[1].index('-m')+1]=='24G'
+        assert submissions[0][-1]!=submissions[1][-1]
+        assert submissions[0][submissions[0].index('--key')+1]!=submissions[1][submissions[1].index('--key')+1]
+
+
+def test_remote_real_test_failure_is_fail_not_infrastructure(ff,monkeypatch):
+    import base64
+    items=[]
+    monkeypatch.setattr(suite,'submit_map',lambda rev,cmd,values,**kw: items.extend(values) or 'g261201-123456-abcdef')
+    monkeypatch.setattr(suite,'wait_group',lambda *a: dict(finished=True,jobs=[dict(id='261201-123456-abcdef',item=items[0],state='failed',exit=1)]))
+    def log(*a,**k):
+        names=json.loads(base64.urlsafe_b64decode(items[0]))['names']
+        return 'mjs-ft-batch: '+json.dumps(dict(names=names,code=1,summary='pc-functest: FAIL (1 of 3 checks, 2 function(s)); failed: Alpha'))
+    # The historical failure summary has a failed-name suffix.
+    monkeypatch.setattr(ff.subprocess,'check_output',log)
+    assert ff.main(['--max-jobs','1'])==1
+
+
+@pytest.mark.parametrize('args',[['--since','HEAD'],['--quick','--slow-over','nan'],['--quick','--slow-over','-1']])
+def test_invalid_quick_options_refused(ff,args):
+    with pytest.raises(SystemExit): ff.mjs_parse(args)

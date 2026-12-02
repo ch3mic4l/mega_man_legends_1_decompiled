@@ -62,7 +62,7 @@ def wait_group(group, timeout):
     if not re.fullmatch(GROUP, group):
         raise ValueError('invalid MJS group ID')
     try:
-        subprocess.run(['mjs', 'wait', group, '--timeout', str(timeout), '--result'], timeout=timeout + 30, check=False)
+        subprocess.run(['mjs', 'wait', group, '--timeout', str(timeout), '--result'], timeout=timeout + 30, stdout=subprocess.DEVNULL, check=False)
     except (subprocess.TimeoutExpired, KeyboardInterrupt):
         # A failed waiter does not stop its containers. Retain the ID if cancellation fails.
         subprocess.run(['mjs', 'cancel', '--wait', '--timeout', '60', group], timeout=90, check=True)

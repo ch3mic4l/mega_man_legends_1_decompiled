@@ -1136,6 +1136,9 @@ def mjs_permute_worker(value, root=ROOT):
     import shutil
     run = mjs_run_path(value)
     spec = json.loads((run / 'request.json').read_text())
+    actual = subprocess.check_output(['git','rev-parse','HEAD'], cwd=root, text=True).strip()
+    if actual != spec['rev']:
+        raise ValueError('worker revision mismatch')
     subprocess.run(['nice','make','all','expected'], cwd=root, check=True)
     unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'])
     print('permute: ' + pm.check_start(root, unit, spec['func'], directory), flush=True)
@@ -1187,7 +1190,11 @@ def mjs_collect(job, dest=None, root=ROOT):
     if record.get('state') != 'done' or record.get('exit') != 0:
         raise ValueError(f"{job}: {record.get('state')} exit {record.get('exit')} ({record.get('reason')})")
     spec = json.loads((run / 'request.json').read_text())
+    if record.get('key') != f"mml-mjswire1-pm-{spec['rev']}-{run.name[3:]}":
+        raise ValueError('scheduler key/request mismatch')
     result = run / 'result'
+    if result.is_symlink():
+        raise ValueError('symlink result directory')
     proof = json.loads((result / 'result.json').read_text())
     if proof.get('rev') != spec['rev'] or proof.get('func') != spec['func'] or proof.get('rc') != 0:
         raise ValueError('result provenance mismatch')
@@ -1226,6 +1233,7 @@ def mjs_parse(argv):
     ap.add_argument('--mem', default='12G', help='container memory, includes source build')
     ap.add_argument('--deadline', type=float)
     ap.add_argument('--queue-wait', type=float, default=21600)
+    ap.add_argument('--retries', type=int, choices=(0,1), default=1, help='one timeout/lost/137 retry within --deadline; 0 disables it')
     ap.add_argument('--out')
     ap.add_argument('--workdir')
     ap.add_argument('--collect', nargs='+')
@@ -1263,32 +1271,47 @@ def main(argv=None, root=ROOT):
         if not mjs_suite.reachable():
             print('permute_farm: MJS unavailable; use tools/permute.sh locally', file=sys.stderr)
             return 2
-        token = secrets.token_hex(8)
-        run = MJS_RUNS / ('pf-' + token)
-        run.mkdir(parents=True)
-        (run / 'request.json').write_text(json.dumps(dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds)))
-        key = f'mml-mjswire1-pm-{rev}-{token}'
         dest = a.out or (str(Path(a.workdir) / 'results') if a.workdir else None)
         if dest:
             Path(dest).mkdir(parents=True, exist_ok=True)
-        print(f"permute: {a.func} ({a.unit or 'auto'}): permuter directory {dest or run}", flush=True)
-        print(f'permute_farm: submitting attempt 1 as key {key} in {run}', flush=True)
-        args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,'-d','-c',str(a.cores),'-m',a.mem,'-t',str(int(a.deadline)),
-                '-n','mml-mjswire1-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]
-        reply = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
-        print(reply.stdout, end='', flush=True)
-        ids = re.findall(r'^(' + mjs_suite.JOB + r')$', reply.stdout, re.M)
-        if reply.returncode or len(ids) != 1:
-            raise ValueError('submit unconfirmed; retain key/run directory for sweep reattachment')
-        job = ids[0]
-        print(f'permute_farm: job {job} submitted', flush=True)
-        subprocess.run(['mjs','wait',job,'--timeout',str(int(a.deadline+a.queue_wait))], timeout=a.deadline+a.queue_wait+30, check=False)
-        record = mjs_status(job)
-        if record.get('active'):
-            subprocess.run(['mjs','cancel','--wait','--timeout','60',job], timeout=90, check=True)
-            raise ValueError('wait deadline expired')
-        print(subprocess.check_output(['mjs','logs',job],text=True,timeout=60)[-6000:],flush=True)
-        return mjs_collect(job, dest, root)
+        end = time.monotonic() + a.deadline
+        for attempt in range(a.retries + 1):
+            remaining = int(end - time.monotonic())
+            if remaining < 1:
+                raise ValueError('permuter deadline exhausted before retry')
+            # Leave a retry budget, but give the first build at least search+600s.
+            budget = min(remaining, max(a.seconds+600, remaining//2)) if attempt < a.retries else remaining
+            token = secrets.token_hex(8)
+            run = MJS_RUNS / ('pf-' + token)
+            run.mkdir(parents=True)
+            (run / 'request.json').write_text(json.dumps(dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds)))
+            key = f'mml-mjswire1-pm-{rev}-{token}'
+            print(f"permute: {a.func} ({a.unit or 'auto'}): permuter directory {dest or run}", flush=True)
+            print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)
+            args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,'-d','-c',str(a.cores),
+                    '-m',a.mem if attempt == 0 else '24G','-t',str(budget),
+                    '-n','mml-mjswire1-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]
+            reply = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+            print(reply.stdout, end='', flush=True)
+            ids = re.findall(r'^(' + mjs_suite.JOB + r')$', reply.stdout, re.M)
+            if reply.returncode or len(ids) != 1:
+                raise ValueError('submit unconfirmed; retain key/run directory for sweep reattachment')
+            job = ids[0]
+            print(f'permute_farm: job {job} submitted', flush=True)
+            try:
+                subprocess.run(['mjs','wait',job,'--timeout',str(int(remaining+a.queue_wait))], timeout=remaining+a.queue_wait+30, check=False)
+            except subprocess.TimeoutExpired:
+                subprocess.run(['mjs','cancel','--wait','--timeout','60',job], timeout=90, check=True)
+                raise ValueError('waiter deadline expired; retained job ' + job) from None
+            record = mjs_status(job)
+            if record.get('active') or record.get('state') in ('queued','starting','running'):
+                subprocess.run(['mjs','cancel','--wait','--timeout','60',job], timeout=90, check=True)
+                raise ValueError('wait deadline expired')
+            print(subprocess.check_output(['mjs','logs',job],text=True,timeout=60)[-6000:],flush=True)
+            if attempt < a.retries and mjs_suite.retryable(record):
+                print(f"permute_farm: retry {job}: {record.get('reason') or record.get('exit')}",flush=True)
+                continue
+            return mjs_collect(job, dest, root)
     except KeyboardInterrupt:
         if job:
             # Retain scheduler identity and artifacts for the sweep/--collect.

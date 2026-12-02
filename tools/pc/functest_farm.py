@@ -1591,6 +1591,10 @@ def mjs_parse(argv):
     ap.add_argument('--local-in-window', action='store_true', help=argparse.SUPPRESS)
     ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
+        ap.error('--since and --slow-over need --quick')
+    if not math.isfinite(a.slow_over) or a.slow_over < 0:
+        ap.error('--slow-over must be finite and nonnegative')
     if not all(math.isfinite(v) and v > 0 for v in (a.timeout, a.list_timeout, a.deadline, a.cap_factor)):
         ap.error('timeouts and cap factor must be finite and positive')
     if not 1 <= a.max_jobs <= 4 or not 1 <= a.jobs <= 16 or not math.isfinite(a.mem_gb) or a.mem_gb < 0:
@@ -1665,6 +1669,8 @@ def main(argv=None):
             print('functest_mjs: group ' + group, flush=True)
             result = mjs_suite.wait_group(group, budget)
             retry = []
+            if sorted(j.get('item','') for j in result['jobs']) != sorted(remaining):
+                raise ValueError('group item coverage differs from submitted batches')
             for job in result['jobs']:
                 log = subprocess.check_output(['mjs', 'logs', job['id']], text=True, timeout=60)
                 records = re.findall(r'^mjs-ft-batch: (.+)$', log, re.M)
@@ -1672,6 +1678,15 @@ def main(argv=None):
                     retry.append(job['item'])
                     print(f"functest_mjs: retry {job['id']}: {job.get('reason') or job.get('exit')}", flush=True)
                     continue
+                if len(records) == 1:
+                    failed_record = json.loads(records[0])
+                    expected_names = json.loads(base64.urlsafe_b64decode(job['item']))['names']
+                    if (job['state'] == 'failed' and job['exit'] == 1 and failed_record.get('code') == 1
+                            and failed_record.get('names') == expected_names
+                            and re.fullmatch(r'pc-functest: FAIL \(.*\)(?:; failed: .+)?', failed_record.get('summary') or '')):
+                        print(log[-12000:])
+                        print(f"pc-functest MJS: FAIL (group {group}; job {job['id']}; rev {rev})", flush=True)
+                        return 1
                 if job['state'] != 'done' or job['exit'] != 0 or len(records) != 1:
                     print(log[-12000:])
                     raise ValueError('batch failed or no unique strict verdict: ' + job['id'])
