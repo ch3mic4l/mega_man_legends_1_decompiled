@@ -34,6 +34,9 @@ def sh(repo, *args):
 def repo(tmp_path):
     r = tmp_path / "repo"
     (r / "tools/orch").mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    (r / "config").mkdir(exist_ok=True)
+    (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".team/orch").mkdir(parents=True)
     for f in ("gate.sh", "mergetip.sh", "mergetests.py"):
@@ -155,7 +158,7 @@ def test_a_tracked_edit_made_during_the_gate_leaves_head_unchanged_and_is_not_gr
 @pytest.mark.parametrize("config", ["servbot.yaml", "team-profiles.yaml"])
 def test_dirty_tracked_team_config_fails_the_gate_before_builds(repo, config):
     r, run = repo
-    (r / "config").mkdir()
+    (r / "config").mkdir(exist_ok=True)
     path = r / "config" / config
     path.write_text("a: 1\n")
     sh(r, "add", "-A")
@@ -256,7 +259,7 @@ def _order(cmds, *heads):
 def test_a_merge_that_renames_a_symbol_re_splits_and_rebuilds_expected_before_the_checks(repo):
     # gate128 (2026-11-17): func_8001A968 -> Sound_command_start_voices was merged, ~/MML1's expected/ kept the old name and 7 tests failed
     r, run = repo
-    (r / "config").mkdir()
+    (r / "config").mkdir(exist_ok=True)
     (r / "config/symbols.us.main.txt").write_text("func_8001A968 = 0x8001A968;\n")
     sh(r, "add", "-A")
     sh(r, "commit", "-qm", "symbols")
@@ -283,7 +286,7 @@ def test_a_merge_without_symbol_changes_does_not_re_split(repo):
 
 def test_the_gate_re_splits_when_the_symbol_files_changed_since_the_last_gate(repo, tmp_path):
     r, run = repo
-    (r / "config").mkdir()
+    (r / "config").mkdir(exist_ok=True)
     (r / "config/symbols.us.main.txt").write_text("func_8001A968 = 0x8001A968;\n")
     sh(r, "add", "-A")
     sh(r, "commit", "-qm", "symbols")

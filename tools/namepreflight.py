@@ -115,6 +115,7 @@ inherited and skipped lists. Last line `namepreflight: OK ...` (exit 0) or `name
 exit 2 on a usage or git error. Standard library only; claim rows are parsed with tools/claimslint.py, git runs through
 tools/branchclash.py's helper. Tests: tests/test_namepreflight.py.
 """
+from branches import integration_branch
 import argparse
 import bisect
 import math
@@ -592,7 +593,7 @@ REVIEWED_WORDS = {"exactly", "at", "immutable", "range", "the", "in", "of", "tip
 # A deny list: the qualifiers found after real ranges (.team/*review*.md: `in /path`, `against the fix brief and the prior
 # P2`, `on the clean lane3 checkout`, `(2 commits, 11 files)`, ...) are too many to list.
 REVIEWED_OTHER = re.compile(r"\b(?:comparisons?|compar(?:e|ed|ing)|known[- ]good|baselines?|control|versus|vs\.?)", re.I)
-LANE_WORD = re.compile(r"(?:lane\d*|swfix|decomp|farmhits|master)")
+LANE_WORD = re.compile(r"(?:lane\d*|swfix|decomp|farmhits|master|" + re.escape(integration_branch()) + r")")
 
 
 def tick_ok(span):
@@ -2209,7 +2210,7 @@ def task_range(repo, rec, tips, overrides):
         start = float(rec.get("started") or 0)
     except (TypeError, ValueError):
         start = 0
-    master = set(git(repo, "rev-list", "--first-parent", "master").split())
+    master = set(git(repo, "rev-list", "--first-parent", integration_branch()).split())
     for line in git(repo, "log", "--first-parent", "--reverse", "--format=%H %ct %P", tip).splitlines():
         sha, ct, *par = line.split()
         if int(ct) >= start and len(par) == 2 and par[1] in master:
@@ -2828,7 +2829,7 @@ def main(argv=None, skipped_text=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("range")
     ap.add_argument("--skipped")
-    ap.add_argument("--master", default="master")
+    ap.add_argument("--master", default=integration_branch())
     ap.add_argument("--lane")
     ap.add_argument("--all", action="store_true", help="no effect: every row is listed")
     ap.add_argument("--table-only", action="store_true", help="no effect: only the claims table releases a row")

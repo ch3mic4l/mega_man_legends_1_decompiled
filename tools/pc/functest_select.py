@@ -29,6 +29,7 @@ tests of their callers are only covered by the full run.
 """
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 FUNCTEST_DIR = "src/pc/functest"
@@ -90,9 +91,14 @@ def git_lines(root, *args):
 
 
 def default_base(root):
-    """The merge-base of HEAD with `master`; HEAD itself when there is no `master` (then only uncommitted changes count)."""
+    """The integration merge base, or HEAD when that branch is absent."""
+    # Full runs import this module too, but do not select a branch or need its
+    # configuration. Keep that dependency in the quick-tier path that uses it.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from branches import integration_branch
+
     try:
-        return git_lines(root, "merge-base", "HEAD", "master")[0]
+        return git_lines(root, "merge-base", "HEAD", integration_branch())[0]
     except (RuntimeError, IndexError):
         return "HEAD"
 
