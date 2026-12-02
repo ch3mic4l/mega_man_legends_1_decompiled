@@ -63,6 +63,7 @@ def test_portable_submit_pins_exact_input_and_caps(fm, binary, tmp_path, monkeyp
     assert fm.submit_portable(REV, staged, ['invented'], cpus=1, timeout=60, key='synthetic-key') == 'g261202-123456-abcdef'
     args, = calls
     assert args[:2] == ['mjs', 'map'] and args.count('--portable') == 1
+    assert '--when' not in args
     assert [args[i+1] for i,x in enumerate(args) if x == '--input'] == [str(staged)]
     assert args[args.index('-c')+1] == '1' and args[args.index('-m')+1] == '6G'
     assert args[args.index('-t')+1] == '60' and args[args.index('--key')+1] == 'synthetic-key'
@@ -187,6 +188,41 @@ def test_build_failure_reports_no_verdict_without_local_execution(monkeypatch, t
     monkeypatch.setattr(ff.fp, 'discover', lambda *a, **kw: pytest.fail('ran absent binary before build'))
     monkeypatch.setattr(fm, 'ensure_binary', lambda *a, **kw: (_ for _ in ()).throw(ValueError('binary build failed: synthetic')))
     assert ff.main([]) == 2
+
+
+@pytest.mark.parametrize('outcome', ['submit-unconfirmed', 'wait-interrupted', 'unfinished', 'done'])
+def test_binary_input_retained_until_group_is_confirmed_finished(monkeypatch, tmp_path, outcome):
+    import functest_farm as ff
+    staged = tmp_path / 'stage' / ('pc_functest-plain-' + 'b'*64)
+    staged.parent.mkdir()
+    staged.write_text('invented binary, never executed')
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    monkeypatch.setattr(ff.fp, 'confine_times', lambda *a: tmp_path / 'times')
+    monkeypatch.setattr(ff.fp, 'discover', lambda *a, **kw: (['Alpha'], None))
+    monkeypatch.setattr(ff.fp, 'load_times', lambda *a: {})
+    monkeypatch.setattr(ff.mjs_suite, 'committed', lambda *a: REV)
+    monkeypatch.setattr(ff.mjs_suite, 'reachable', lambda: True)
+    monkeypatch.setattr(ff.mjs_binary, 'ensure_binary', lambda p, *a, **kw: p)
+    monkeypatch.setattr(ff.mjs_binary, 'stage_binary', lambda *a, **kw: staged)
+    items = []
+    def submit(rev, binary, values, **kw):
+        assert binary.exists()
+        items.extend(values)
+        if outcome == 'submit-unconfirmed':
+            raise ValueError('submission unconfirmed; retain key synthetic')
+        return 'g261202-123456-abcdef'
+    def wait(*a):
+        assert staged.exists(), 'queued jobs still need the submitter input'
+        if outcome == 'wait-interrupted':
+            raise subprocess.TimeoutExpired(['mjs', 'wait'], 1)
+        return dict(finished=outcome == 'done', jobs=[dict(id='261202-123456-abcdef',
+            item=items[0], state='done', exit=0)])
+    monkeypatch.setattr(ff.mjs_binary, 'submit_portable', submit)
+    monkeypatch.setattr(ff.mjs_suite, 'wait_group', wait)
+    monkeypatch.setattr(ff.subprocess, 'check_output', lambda *a, **kw: 'mjs-ft-batch: '+json.dumps(
+        dict(names=['Alpha'], code=0, summary='pc-functest: PASS (7 checks, 1 function(s))')))
+    assert ff.main(['--max-jobs', '1']) == (0 if outcome == 'done' else 2)
+    assert staged.exists() == (outcome != 'done')
 
 
 def test_build_worker_targets_only_functest_and_exports_bound_sidecar(fm, tmp_path, monkeypatch):

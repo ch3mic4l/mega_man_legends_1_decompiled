@@ -1619,6 +1619,7 @@ def main(argv=None):
     import base64
     a = mjs_parse(argv)
     staged = None
+    staged_in_use = False
     deadline = time.monotonic() + a.deadline
     try:
         if a.mjs_worker:
@@ -1699,6 +1700,9 @@ def main(argv=None):
                 raise ValueError('deadline exhausted before retry')
             limit = max(1, budget // 2) if attempt == 0 else budget
             key = f'mml-ft-{rev}-{token}-a{attempt}'
+            # Even an unconfirmed submit may have queued a job. A waiter error
+            # cannot prove that MJS no longer needs the submitter's input.
+            staged_in_use = True
             if portable and attempt == 0:
                 group = mjs_binary.submit_portable(rev, staged, remaining, cpus=portable_cpus, timeout=limit, key=key)
             else:
@@ -1709,6 +1713,9 @@ def main(argv=None):
             groups.append(group)
             print('functest_mjs: group ' + group, flush=True)
             result = mjs_suite.wait_group(group, budget)
+            if not result.get('finished'):
+                raise ValueError('group still needs staged input: ' + group)
+            staged_in_use = False
             retry = []
             if sorted(j.get('item','') for j in result['jobs']) != sorted(remaining):
                 raise ValueError('group item coverage differs from submitted batches')
@@ -1751,7 +1758,10 @@ def main(argv=None):
         return 2
     finally:
         if staged is not None:
-            shutil.rmtree(staged.parent, ignore_errors=True)
+            if staged_in_use:
+                print('functest_mjs: retained input until group is terminal: ' + str(staged), flush=True)
+            else:
+                shutil.rmtree(staged.parent, ignore_errors=True)
 
 
 if __name__ == "__main__":

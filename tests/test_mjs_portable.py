@@ -77,15 +77,16 @@ def test_git_bundle_uses_committed_files_and_lists_hashes(tmp_path, monkeypatch)
     with tarfile.open(staged / 'source.tar') as tar:
         assert b'uncommitted' not in tar.extractfile('src/pc/gte/gte.c').read()
         assert set(manifest['files']) == {m.name for m in tar if m.isfile()}
-    assert portable.bundle(root, sha, 'pc-gte-unit') == (staged, digest)
+    other, other_digest = portable.bundle(root, sha, 'pc-gte-unit')
+    assert other != staged and other_digest == digest
     extra = staged / 'private.img'
     extra.write_text('invented forbidden extra input')
-    with pytest.raises(ValueError, match='unlisted'):
-        portable.bundle(root, sha, 'pc-gte-unit')
-    extra.unlink()
     (staged / 'entry.sh').write_text('corrupt cached input')
-    with pytest.raises(ValueError, match='cache differs'):
-        portable.bundle(root, sha, 'pc-gte-unit')
+    fresh, fresh_digest = portable.bundle(root, sha, 'pc-gte-unit')
+    assert fresh_digest == digest and fresh not in (staged, other)
+    assert not (fresh / 'private.img').exists()
+    assert (fresh / 'entry.sh').read_bytes() != (staged / 'entry.sh').read_bytes()
+    assert extra.exists(), 'an unconfirmed submission must retain its original inputs'
 
 
 OPTIONS = ['--portable', '-d', '-c', '1', '-m', '2G', '-t', '10m', '--key', 'synthetic-key']
@@ -144,7 +145,13 @@ def test_resources_and_key_required():
         del args[index:index + 2]
         with pytest.raises(ValueError, match='require'):
             portable.options(args)
-    assert portable.options(['--when', 'farm-open', *OPTIONS])
+    assert portable.options(OPTIONS) == OPTIONS
+
+
+@pytest.mark.parametrize('value', ['farm-open', 'now', 'tomorrow'])
+def test_portable_when_is_always_refused(value):
+    with pytest.raises(ValueError, match='unsupported portable scheduler option: --when'):
+        portable.options(['--when', value, *OPTIONS])
 
 
 def test_dry_run_has_no_publication_or_staging(monkeypatch, capsys):
@@ -169,13 +176,42 @@ def test_suite_only_opts_proven_kind_into_portable(monkeypatch):
 
 
 @pytest.mark.parametrize('code', [0, 1])
-def test_source_bundle_removed_only_after_successful_staging(tmp_path, monkeypatch, code):
+def test_source_bundle_retained_after_submit_until_terminal_result(tmp_path, monkeypatch, code):
     staged = tmp_path / 'bundle'
     staged.mkdir()
     (staged / 'sentinel').write_text('invented source bundle')
     monkeypatch.setattr(runner, 'git', lambda *a: 'a'*40)
     monkeypatch.setattr(runner, 'image_tag', lambda: 'invented-image')
     monkeypatch.setattr(portable, 'bundle', lambda *a: (staged, 'b'*64))
-    monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw: subprocess.CompletedProcess(args, code))
+    monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw: subprocess.CompletedProcess(
+        args, code, '261202-123456-abcdef\n'))
     assert runner.main(['HEAD', '--kind', 'pc-gte-unit', *OPTIONS, '--', *portable.GTE_COMMAND]) == code
-    assert staged.exists() == (code != 0)
+    assert staged.exists(), 'MJS copies inputs only when the job starts'
+
+
+@pytest.mark.parametrize('state', ['queued', 'starting', 'running', 'done', 'failed', 'cancelled', 'lost', 'unavailable'])
+def test_source_bundle_pruned_only_after_confirmed_terminal_result(tmp_path, monkeypatch, state):
+    staged = tmp_path / 'bundle'
+    staged.mkdir()
+    (staged / 'sentinel').write_text('invented source bundle')
+    job = '261202-123456-abcdef'
+    assert portable.submitted(staged, 0, job + '\n') == 0
+    calls = []
+    def status(args, **kw):
+        calls.append(args)
+        if state == 'unavailable':
+            raise subprocess.TimeoutExpired(args, 1)
+        return json.dumps(dict(id=job, state=state))
+    monkeypatch.setattr(portable.subprocess, 'check_output', status)
+    portable.prune(tmp_path)
+    assert calls == [['mjs', 'status', job, '--json']]
+    assert staged.exists() == (state not in {'done', 'failed', 'cancelled', 'lost'})
+
+
+def test_unconfirmed_source_submission_is_retained_without_scheduler_query(tmp_path, monkeypatch):
+    staged = tmp_path / 'bundle'
+    staged.mkdir()
+    assert portable.submitted(staged, 1, '') == 1
+    monkeypatch.setattr(portable.subprocess, 'check_output', lambda *a, **kw: pytest.fail('queried unknown job'))
+    portable.prune(tmp_path)
+    assert staged.exists()
