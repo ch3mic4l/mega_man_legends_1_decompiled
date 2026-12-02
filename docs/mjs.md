@@ -141,19 +141,19 @@ available for cache measurements, never writable job outputs.
 ## Source-only portable kinds
 
 User ruling TC3-Q1 (2026-12-02): "jobs can go in the farm as long as they don't
-need a copy of the game disc". The orchestrator's interpretation in
-`m7-portable1-r1-task.md` includes **all disc-derived inputs**: `disks/`,
+need a copy of the game disc". The interpretation (orchestrator, 2026-12-02) includes **all disc-derived inputs**: `disks/`,
 `extract/`, `asm/`, `assets/`, `expected/`, build outputs from them (including
 `build/us`, splat output and PS1 RAM images), game RAM dumps, save states,
 replay captures/endpoint hashes and permuter `target.s`/`target.o`. These stay
 nonportable. Tracked project source/tools/tests/config/docs and needed `bin/`
 compilers are permitted. Unknown closures stay nonportable.
 
-The allow-list currently has one kind:
+The allow-list has the source-only kind below and the binary-only function batches described next:
 
 | Kind | Command / caller | Inputs and tools | Scope |
 |---|---|---|---|
 | `pc-gte-unit` | `sh tools/mjs/portable_gte.sh`; `.venv/bin/python tools/mjs/suite.py pc-gte-unit` submits clean committed HEAD with `--portable` | Fifteen explicit tracked source/header/script files in `portable.KINDS`, archived from REV; standard `/usr/bin` shell, tar, sha256sum, cc and libc headers/libraries. No bundled compiler. | The GTE's 830 hand-derived checks. A zero-initialized test buffer supplies `ps1ram`; the test writes its own eight invented bytes. No game loader, replay arguments, RAM snapshot or normal PC configuration. |
+| Plain function-test batches | `tools/pc/functest_farm.py`; user ruling 2026-12-02 10:3x | Exactly one `pc_functest-plain-<sha256>` executable from the committed repo C; clean hash/revision sidecar checked before staging, hash checked again in the worker. Python runner and its stdlib-only source closure are embedded in the command. No times file or runtime library is staged. | Synthetic PS1-layout inputs; no build, checkout, disc files, image tools or network shares in the portable worker. Python >=3.10 and the binary's libc/libm ABI are required; native farm compatibility is unproved until measured there. |
 
 ```sh
 .venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable \
@@ -169,13 +169,12 @@ The allow-list currently has one kind:
 and `SHA256SUMS` covers the archive, manifest and entry. The manifest-list hash
 is passed in the scheduler command and checked before extraction. Staging is
 content-addressed under `${MML_TMPDIR:-~/.cache/mml-tmp}/mjs-portable`; retained
-bundles may be removed after submission has copied its input. All runtime
+bundles are removed when `mjs run` returns 0, after MJS copied its input; failed submissions retain them for diagnosis. All runtime
 source, compiler temporaries, HOME and outputs live in the job's own folder.
 The job resets PATH to `/usr/bin:/bin` and uses no image venv, `/opt` tools,
 shared mirrors/data/verdicts or network. House runs select the existing MML
 image's standard apt tools; farm runs use the native standard environment.
-The entry checks required tools and reports `MJS GAP: ... needs standard X`
-if absent. No image build or tool download is performed.
+A farm placement is unproved: `cc`, `tar` and `sha256sum` have not been measured there. It may fail with `MJS GAP: pc-gte-unit needs standard cc` (or the other missing tool) until a `--when farm-open` proof is recorded. The entry checks required tools and reports `MJS GAP: ... needs standard X` if absent. No image build or tool download is performed.
 
 The bundle builder rejects any member under `disks/`, `extract/`, `asm/`,
 `assets/`, `expected/` or `build/` (also nested/case variants), the suffixes
@@ -200,16 +199,14 @@ legacy farm CLI, Windows process or replay. Its table covers these exclusions:
 | Kind | Why it remains nonportable |
 |---|---|
 | Generic `run.py`, `suite.submit_map`, tip tests and `pc-test[-quick/-san]-mjs` make targets | The normal entry links disc inputs and always runs `make extract`. Tip and full PC suites also use the PS1 main/overlay ELF and generated symbols. |
-| Function-test batches / sanitizer function batches | Standard PC function-test binaries depend on that generated build, and retain the normal entry. |
+| Function binary build / sanitizer function batches / memory retry | Only the build reads disc-derived ELF/symbols. Sanitizer batches keep the normal house entry because native farm libasan/libubsan ABI is unproved. Timeout/lost/137 retries use the old 24G house path and the same verified binary. |
 | Gate pytest shards / general tool pytest | A `class-farm` label does not prove source-only inputs. The entry extracts the disc and workers publish to `/mjs/runs`. A separate source-only tool shard has an MJS GAP: it needs its pinned pytest/Python package closure without `/opt/venv`; no such bundle is proved here. |
 | Whole `make pc-check` / other PC unit programs | The current checker reads generated `build/pc/syms.ld` when present, the normal entry extracts the disc, and the normal PC build reads main/overlay ELF. Individual syntax or unit shards need their own closure audit. |
 | Permuter and sweep | `expected` objects and game-derived `target.s`/`target.o`, plus shared result paths. |
 | PC build adapter | PS1 main/overlay ELF and generated linker symbols, plus shared result paths. |
 | Linux and Windows release replay | Disc CHD, cards, game captures and endpoint hashes. Linux needs an outer MJS job; Windows uses the native Windows MJS adapter and cannot use Linux portable routing. |
 
-`suite.py pc-gte-unit` is the only caller opting into portability. Generic
-`submit_map`, all tip tests and existing build/batch/replay callers retain
-nonportable routing. The same fixed GTE command may be submitted without
+`suite.py pc-gte-unit` and plain `functest_farm.py` batches opt into portability. Generic `submit_map`, tip tests, builds, sanitizer batches, memory retries and replays retain nonportable routing. The same fixed GTE command may be submitted without
 `--portable` for comparison; that comparison intentionally exercises the old
 entry and its disc extraction, while the GTE test itself still reads no disc.
 
@@ -219,18 +216,26 @@ entry and its disc extraction, while the GTE test itself still reads no disc.
 worktree and submit committed HEAD with `make check; make pc-check; TARGET`.
 Each uses 8 CPUs, 12G and a four-hour limit. Ordinary `make pc-test` and
 `pc-test-quick` build here, then `functest_farm.py` fans out at most four MJS
-map batches. Both Linux hosts are eligible; no input copies or SSH placement
-are needed. Dirty work, unavailable MJS, a custom `--binary`, `--local`, and execution already inside
+map batches. A clean caller binary at the exact committed revision is reused only when its `.rev` sidecar hash matches. Otherwise one nonportable MJS build produces the executable before discovery or batching; build failure reports NO VERDICT and never runs tests locally. Only a content-named binary copy is staged. Default 4 GiB per-function address-space caps permit one child in each 6G portable job (1 GiB reserved for overhead); smaller caps permit up to 16 children while fitting the same budget. A requested cap above 5 GiB uses the house path. No placement is pinned. Dirty work, unavailable MJS, a custom `--binary`, `--local`, and execution already inside
 MJS use the local function-test runner. Thus whole-suite MJS targets run their
 function tests inside their own container without nested submissions.
 
 A batch PASS requires terminal scheduler success, exactly one strict worker
 verdict and exact function-name coverage. Timeout (`reason=timeout`), lost jobs
-and exit 137 get one retry within the overall deadline, with 24G instead of
-12G. There is no separate reliable OOM reason yet. A failed or missing worker
+and exit 137 get one retry within the overall deadline, on the nonportable house path with 24G (initial portable jobs use 6G; initial house jobs use 12G). There is no separate reliable OOM reason yet. A failed or missing worker
 verdict cannot become a PASS. The adapter prints `pc-functest MJS[ QUICK]: PASS`
 with group IDs and the full tested revision. Group IDs look like
 `g261201-123456-abcdef`; job IDs omit the initial `g`.
+
+`--only NAME` (repeatable) selects exact registered functions for a small proof.
+`--non-portable` compares the same selection and binary through the house entry.
+Sanitizer batches stay nonportable until native farm `libasan`/`libubsan`
+compatibility is proved. Build logs include `ldd`; portable logs print Python,
+libc, node and executable hash. House PASS does not establish farm ABI support.
+The portable worker embeds the existing `functest_par` runner and its four
+stdlib-only support modules in the command, retaining strict verdict parsing,
+process cleanup and timeout reruns. It uses `python3` on PATH, never an `/opt`
+interpreter path. Runtime scratch and timings stay in its own job folder.
 
 Servbot's `mjstest` command job and `tips.test` use `tip_test.py`. Its key
 includes the full revision, a digest of the requested make steps and `--attempt N`
@@ -299,13 +304,12 @@ checks it against the request.
 MJS may send a `--portable` job to the farm. Such a job must use only its own
 folder: no `/mjs/data`, no `/mjs/repos`, no image tools and no private data.
 User TC3-Q1 permits jobs that need no disc or disc-derived data. The audited
-`pc-gte-unit` kind uses the separate staged entry described in
-[Source-only portable kinds](#source-only-portable-kinds). All generic jobs,
-function-test batches, tip tests, permuter searches, full PC builds and pytest
-shards retain `/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
+`pc-gte-unit` kind and plain binary-only function batches use the audited paths in
+[Source-only portable kinds](#source-only-portable-kinds). Generic jobs,
+tip tests, permuter searches, full PC builds and pytest shards retain `/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
 `/mjs/data/mml/{bin,disks}`. Their portable options (including MJS option
 abbreviations) are refused before publication; raw `--input` is refused on
-every route. New kinds require an input/tool audit and boundary tests.
+the generic and source-kind routes; the binary batch adapter fixes its one executable input itself. New kinds require an input/tool audit and boundary tests.
 
 The remaining direct adapters retain their historical filenames:
 
