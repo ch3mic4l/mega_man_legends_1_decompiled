@@ -497,3 +497,7 @@ St17_text_pair_first_scripts_b = 0x8011B820;
 St17_text_pair_second_scripts_b = 0x8011B83C;
 St17_text_pair_first_scripts_c = 0x8011BACC;
 St17_text_pair_second_scripts_c = 0x8011BAEC;
+St17_sequence_pair_first_scripts_2B78 = 0x80121FBC;
+St17_sequence_pair_second_scripts_2B78 = 0x80121FCC;
+St17_sequence_pair_first_scripts_2B88 = 0x801226AC;
+St17_sequence_pair_second_scripts_2B88 = 0x801226D0;

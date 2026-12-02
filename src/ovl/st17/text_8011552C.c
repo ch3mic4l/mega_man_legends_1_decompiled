@@ -2076,8 +2076,8 @@ void St17_draw_subtractive_fade_tile(StgRec *obj) {
     addPrim(&db->ot, dm);
 }
 
-extern u32 D_80121FBC[];
-extern u32 D_80121FCC[];
+extern u32 St17_sequence_pair_first_scripts_2B78[];
+extern u32 St17_sequence_pair_second_scripts_2B78[];
 
 /* Two byte scripts stepped together (the setters below load them): per script its address, the entry read now and the one
  * before, and the position in it. */
@@ -2095,9 +2095,9 @@ typedef struct {
 extern StgVoicePair D_80122B78[]; /* one record (unsized: St17_step_player_byte_script_pair steps it through a pointer) */
 
 /* Clears the first script's position and entries (D_80122B78 idx1, prev1, cur1) and sets its address =
- * D_80121FBC[script_index]. */
+ * St17_sequence_pair_first_scripts_2B78[script_index]. */
 void Stg_sequence_pair_select_first_2B78(s32 script_index) {
-    u32 *p = &D_80121FBC[script_index];
+    u32 *p = &St17_sequence_pair_first_scripts_2B78[script_index];
 
     D_80122B78[0].idx1 = 0;
     D_80122B78[0].prev1 = 0;
@@ -2106,9 +2106,9 @@ void Stg_sequence_pair_select_first_2B78(s32 script_index) {
 }
 
 /* Clears the second script's position and entries (D_80122B78 idx2, prev2, cur2) and sets its address =
- * D_80121FCC[script_index]. */
+ * St17_sequence_pair_second_scripts_2B78[script_index]. */
 void Stg_sequence_pair_select_second_2B78(s32 script_index) {
-    u32 *p = &D_80121FCC[script_index];
+    u32 *p = &St17_sequence_pair_second_scripts_2B78[script_index];
 
     D_80122B78[0].idx2 = 0;
     D_80122B78[0].prev2 = 0;

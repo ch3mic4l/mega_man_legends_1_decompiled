@@ -127,9 +127,9 @@ void St17_step_scene_03_timeline_cue_05_idle(StgRec *);
 void St17_step_scene_03_timeline_cue_01_group_01_idle(StgRec *);
 void St17_step_scene_03_timeline_cue_02_group_01_idle(StgRec *);
 void St17_cue_timeline_03_spawn_record_1AA8(StgRec *arg0);
-extern u32 D_80121FBC[];
+extern u32 St17_sequence_pair_first_scripts_2B78[];
 void Stg_sequence_pair_select_first_2B78(s32 arg0);
-extern u32 D_80121FCC[];
+extern u32 St17_sequence_pair_second_scripts_2B78[];
 void Stg_sequence_pair_select_second_2B78(s32 arg0);
 extern u32 St17_scene_data_06_phases[];
 void Stg_dispatch_f04_c(StgRec *arg0);
@@ -328,12 +328,12 @@ void St17_set_stage17_entry_request_saved_pose_b(u8 *unused_0, s32 entry) {
 extern u8 D_80122B8A;
 extern u8 D_80122B89;
 extern u8 D_80122B88[0x10];
-extern u32 D_801226AC[];
+extern u32 St17_sequence_pair_first_scripts_2B88[];
 extern u32 D_80122B90;
-/* Reset the first shared byte-script cursor and select its script from D_801226AC.
+/* Reset the first shared byte-script cursor and select its script from St17_sequence_pair_first_scripts_2B88.
  * The script contents are not identified. */
 void Stg_sequence_pair_select_first_2B88(s32 script_index) {
-    u32 *p = &D_801226AC[script_index];
+    u32 *p = &St17_sequence_pair_first_scripts_2B88[script_index];
 
     D_80122B8A = 0;
     D_80122B89 = 0;
@@ -344,12 +344,12 @@ void Stg_sequence_pair_select_first_2B88(s32 script_index) {
 extern u8 D_80122B8D;
 extern u8 D_80122B8C;
 extern u8 D_80122B8B;
-extern u32 D_801226D0[];
+extern u32 St17_sequence_pair_second_scripts_2B88[];
 extern u32 D_80122B94;
-/* Reset the second shared byte-script cursor and select its script from D_801226D0.
+/* Reset the second shared byte-script cursor and select its script from St17_sequence_pair_second_scripts_2B88.
  * The script contents are not identified. */
 void Stg_sequence_pair_select_second_2B88(s32 script_index) {
-    u32 *p = &D_801226D0[script_index];
+    u32 *p = &St17_sequence_pair_second_scripts_2B88[script_index];
 
     D_80122B8D = 0;
     D_80122B8C = 0;

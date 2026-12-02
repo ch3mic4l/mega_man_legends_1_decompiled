@@ -2331,24 +2331,24 @@ typedef struct {
 PS1_LAYOUT(StgScriptPair, 0xC);
 
 /* Starts script track 0 of the owner's track pair (MainGate_step_kind_13_script_pair runs it): position and wait 0, script =
- * D_80132B2C[script]. Called by the owner's stage handlers. */
+ * St1a_script_track_0_scripts_b[script]. Called by the owner's stage handlers. */
 void St1a_start_script_track_0_b(StgRec *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos0 = 0;
-    tracks->tab0 = D_80132B2C[script];
+    tracks->tab0 = St1a_script_track_0_scripts_b[script];
     tracks->wait0 = 0;
 }
 
-extern u32 D_80132BAC[];
+extern u32 St1a_script_track_1_scripts_b[];
 
 /* Starts script track 1 of the owner's track pair, as St1a_start_script_track_0_b does track 0: position and wait 0,
- * script = D_80132BAC[script]. */
+ * script = St1a_script_track_1_scripts_b[script]. */
 void St1a_start_script_track_1_b(void *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos1 = 0;
-    tracks->tab1 = D_80132BAC[script];
+    tracks->tab1 = St1a_script_track_1_scripts_b[script];
     tracks->wait1 = 0;
 }
 
