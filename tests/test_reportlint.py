@@ -315,6 +315,31 @@ def test_audit_context_reads_committed_headers_and_ignores_inactive_includes(tre
     assert code == 0, errors
 
 
+def test_audit_context_reads_each_path_once_including_failures(monkeypatch):
+    # Carried row 197: a failed lookup is cached per (rev, path) and raises the same text again.
+    calls = []
+    def fake_git(tree, *args):
+        calls.append(args)
+        if args[-1].endswith(":missing.h"):
+            raise ValueError("git show rev:missing.h: fatal: path does not exist")
+        return "int x;\n"
+    monkeypatch.setattr(ra, "git", fake_git)
+    one, two = ra.Context("tree", "aaaa111"), ra.Context("tree", "bbbb222")
+    errors = []
+    for _ in range(3):
+        assert one.read("present.h") == "int x;\n"
+        with pytest.raises(ValueError) as caught:
+            one.read("missing.h")
+        errors.append(str(caught.value))
+    assert errors == [errors[0]] * 3 and "missing.h" in errors[0]
+    assert calls == [("show", "aaaa111:present.h"), ("show", "aaaa111:missing.h")]
+    # Another revision's Context shares nothing: no stale hit across revisions.
+    assert two.read("present.h") == "int x;\n"
+    with pytest.raises(ValueError):
+        two.read("missing.h")
+    assert calls[2:] == [("show", "bbbb222:present.h"), ("show", "bbbb222:missing.h")]
+
+
 def test_audit_pre_rename_range_start_is_not_run_revision(tree):
     base = git(tree, "rev-parse", "HEAD")
     tip = audit_commit(tree, "src/main/a.c", "int New_name;\n", "[sym] rename")
