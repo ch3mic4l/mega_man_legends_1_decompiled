@@ -2213,112 +2213,135 @@ s32 St05_turn_by_direction_test(StgRec *obj, s32 query_value, s32 turn_step) {
 }
 
 
-/* Chooses the next movement state from the actor flags, route indices and player position.
- * Updates the turn subrecord, countdown and state; calls the bearing and movement helpers.
- * D_80131A14 holds route positions; the actor's game identity is unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_Stg_route_choose_move_state.c (pc_functest). Matching stopped at 73 differing lines (920 against 928 bytes; absolute angle-gap comparison, m7-stageasm53): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
-void Stg_route_choose_move_state(StgRec *rec) {
-    u8 *state_data = (u8 *)rec + 0x440; /* PS1-layout: the sub-record */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 angle, heading, gap, around, wanted, current;
+/* The route state at 0x440 of the record of the actor Stg_route_choose_move_state steers (PS1-layout: offsets from 0x440 in the
+ * comments; its flag halfword is StgRec f440). */
+typedef struct {
+    u16 flags;      /* 0x00: 0x40 set when a move to a route point starts; 0x200 tested before stopping at route point 1 */
+    u8 pad02[0x2];
+    u16 wait;       /* 0x04: a countdown the chosen state sets (0, 1, 10, 0xF, 0x1E or 0x5A) */
+    u8 pad06[0xB2];
+    StgPos from;    /* 0xB8: the actor's position when the move starts; w its heading f56 */
+    StgPos to;      /* 0xC0: the route point it moves to; w the heading to turn to */
+    u8 padC8[0x20];
+    u8 fE8;         /* 0xE8: cleared when a move starts */
+    u8 padE9[0x4];
+    u8 point;       /* 0xED: index of the route point the actor is at (D_80131A14) */
+    u8 goal;        /* 0xEE: index of the route point it heads for */
+    u8 padEF;
+} St05RouteState;
+PS1_LAYOUT(St05RouteState, 0xF0);
 
-    *(u16 *)(state_data + 4) = 0; /* PS1-layout */
+/* Chooses the next movement state from the actor flags, route indices and player position.
+ * Updates the route state, countdown and state; calls the bearing and movement helpers.
+ * D_80131A14 holds route positions; the actor's game identity is unknown. */
+/* FAKEMATCH(ps1-split, edited body): the route point and the player position reach Bearing_between_svec as SVECTOR through
+ * PS1_STGPOS_VECTOR_ARG (incompatible-view, R1 2026-11-19). Functest st05_Stg_route_choose_move_state kept. */
+void Stg_route_choose_move_state(StgRec *rec) {
+    St05RouteState *route = (St05RouteState *)((u8 *)rec + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* the asm forms this address in the prologue (lui/addiu $a2) for the two bearing calls ([M14]) */
+    u8 goal, point;
+    s16 angle;
+    s32 turn, heading, back, gap, around;
+
+    route->wait = 0;
     switch (rec->f09) {
     case 1:
-        wanted = state_data[0xEE]; /* PS1-layout */
-        current = state_data[0xED]; /* PS1-layout */
-        if (current == wanted) {
+        goal = route->goal;
+        point = route->point;
+        if (point == goal) {
             break;
         }
-        angle = (s32)((u32)(current - wanted + 4) << 10);
-        if (wanted == 3) {
+        angle = (point - goal + 4) << 10;
+        if (goal == 3) {
             angle += 0x800;
         }
         angle &= 0xFFF;
+        /* NEEDED: the masked direction is compared while angle may still gain a full turn (4 lines off when angle is compared
+         * itself; 7 when back is folded into around). */
+        turn = angle;
         heading = rec->f56;
-        around = angle - (heading - 0x1000);
-        gap = angle - heading;
-        if (around < (gap < 0 ? -gap : gap)) {
+        back = heading - 0x1000;
+        around = turn - back;
+        gap = turn - heading;
+        if (gap >= 0 ? around < gap : around < heading - turn) {
             angle += 0x1000;
         }
-        *(StgPos *)(state_data + 0xB8) = rec->pos; /* PS1-layout */
-        *(StgPos *)(state_data + 0xC0) = D_80131A14[state_data[0xED]]; /* PS1-layout */
-        *(s16 *)(state_data + 0xC6) = angle; /* PS1-layout */
-        *(u16 *)(state_data + 0xBE) = rec->f56; /* PS1-layout */
-        if (rec->pos.x == D_80131A14[state_data[0xED]].x && rec->pos.z == D_80131A14[state_data[0xED]].z) { /* PS1-layout */
+        route->from = rec->pos;
+        route->to = D_80131A14[route->point];
+        route->from.w = rec->f56;
+        route->to.w = angle;
+        if (rec->pos.x == D_80131A14[route->point].x && rec->pos.z == D_80131A14[route->point].z) {
             rec->f09 = 3;
         } else {
             rec->f09 = 5;
-            state_data[0xE8] = 0; /* PS1-layout */
-            *(u16 *)state_data |= 0x40;
+            route->fE8 = 0;
+            route->flags |= 0x40;
+        }
+        break;
+    case 5:
+        if (route->flags & 0x40) {
+            rec->f09 = 3;
+            route->flags &= 0xFFBF;
+        } else {
+            rec->f09 = 1;
+            route->wait = 0x1E;
         }
         break;
     case 3:
-        *(u16 *)(state_data + 4) = 10; /* PS1-layout */
+        route->wait = 10;
         St05_step_actor_response_transition(rec);
-        break;
-    case 5:
-        if (*(u16 *)state_data & 0x40) {
-            rec->f09 = 3;
-            *(u16 *)state_data &= 0xFFBF;
-        } else {
-            rec->f09 = 1;
-            *(u16 *)(state_data + 4) = 0x1E; /* PS1-layout */
-        }
         break;
     case 6:
         rec->f09 = 1;
-        *(u16 *)(state_data + 4) = 0xF; /* PS1-layout */
+        route->wait = 0xF;
         break;
     case 7:
         rec->f09 = 1;
-        *(u16 *)(state_data + 4) = 0x1E; /* PS1-layout */
+        route->wait = 0x1E;
         break;
     case 8:
         rec->f09 = 1;
-        *(u16 *)(state_data + 4) = 0x5A; /* PS1-layout */
+        route->wait = 0x5A;
         break;
     case 9:
-        if ((*(u16 *)state_data & 0x200) && rec->pos.x == D_80131A14[1].x && rec->pos.z == D_80131A14[1].z) {
+        if ((route->flags & 0x200) && rec->pos.x == D_80131A14[1].x && rec->pos.z == D_80131A14[1].z) {
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-            *(u16 *)(state_data + 4) = 10; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            route->wait = 10;
             break;
         }
-        *(StgPos *)(state_data + 0xB8) = rec->pos; /* PS1-layout */
-        *(StgPos *)(state_data + 0xC0) = D_80131A14[state_data[0xEE]]; /* PS1-layout */
-        *(s16 *)(state_data + 0xC6) = Bearing_between_svec((SVECTOR *)(state_data + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
-        *(u16 *)(state_data + 0xBE) = rec->f56; /* PS1-layout */
-        state_data[0xE8] = 0; /* PS1-layout */
+        route->from = rec->pos;
+        route->to = D_80131A14[route->goal];
+        angle = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(route->to), PS1_STGPOS_VECTOR_ARG(pl->pos));
+        route->from.w = rec->f56;
+        route->to.w = angle;
+        route->fE8 = 0;
         rec->f09 = 5;
         break;
     case 10:
-        *(u16 *)state_data &= 0xFFBF;
+        route->flags &= 0xFFBF;
         if (rec->f6E <= 0) {
-            *(u16 *)state_data &= 0xFF3F;
+            route->flags &= 0xFF3F;
             rec->f09 = 0xB;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
-        if (state_data[0xED] == state_data[0xEE]) { /* PS1-layout */
+        if (route->point == route->goal) {
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
-            *(u16 *)(state_data + 4) = 1; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            route->wait = 1;
             break;
         }
-        *(StgPos *)(state_data + 0xB8) = rec->pos; /* PS1-layout */
-        *(StgPos *)(state_data + 0xC0) = D_80131A14[state_data[0xED]]; /* PS1-layout */
-        *(s16 *)(state_data + 0xC6) = Bearing_between_svec((SVECTOR *)(state_data + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
-        *(u16 *)(state_data + 0xBE) = rec->f56; /* PS1-layout */
-        state_data[0xE8] = 0; /* PS1-layout */
+        route->from = rec->pos;
+        route->to = D_80131A14[route->point];
+        angle = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(route->to), PS1_STGPOS_VECTOR_ARG(pl->pos));
+        route->from.w = rec->f56;
+        route->to.w = angle;
+        route->fE8 = 0;
         rec->f09 = 5;
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_choose_move_state);
-#endif
 
 /* Selects the response slot used by the waiting actor. The actor kind,
  * input value and low mode bits decide when a response is available.
