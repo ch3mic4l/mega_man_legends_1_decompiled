@@ -46,7 +46,7 @@ typedef struct {
     u8 val;
     u8 pad3;
 } Ent4;
-extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
+extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -113,7 +113,7 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 extern u32 D_800BC7F0;
-extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
+extern u32 St00_title_camera_commands[], St00_title_spawn_records[], St00_title_scene_cues[];
 extern u8 D_8011B377[];
 void Camera_init_scene_motion(s32, s32, s32);
 extern s16 Fade_timer;
@@ -154,9 +154,9 @@ void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void Title_cue_reset_actor_state_b(TitleCtl *c);
 void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
-/* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
+/* Title controller state 5: sets up the 16 records of St00_title_spawn_records (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
- * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
+ * controller keeps at 0x64 and points the callback record at St00_title_scene_cues. */
 void St00_init_title_scene_records(TitleCtl *c);
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 /* Scene mode 1's handler: slot 1 of main's scene-mode table Scene_mode_handlers, which Scene_step_transition calls each frame with the
@@ -382,7 +382,7 @@ void Title_step_cue_07_turn_and_advance_actors(TitleCtl *scene) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x08.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x08.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_08(TitleCtl *scene) {}
 
@@ -402,19 +402,19 @@ void St00_cue_set_actor_modes_8_and_0(TitleCtl *c) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x0A.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x0A.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_0A(TitleCtl *scene) {
 
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x0B.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x0B.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_0B(TitleCtl *scene) {
 
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x0C.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x0C.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_0C(TitleCtl *scene) {
 
@@ -481,7 +481,7 @@ void St00_cue_child_mode_A(TitleCtl *c) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x12.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x12.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_12(TitleCtl *scene) {
 
@@ -519,7 +519,7 @@ void St00_step_scene2_cue_15_slot1_mode_2(TitleCtl *c) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x16.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x16.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_16(TitleCtl *scene) {
 
@@ -535,33 +535,33 @@ void Title_step_cue_17_reset_actor_states(TitleCtl *scene) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x18.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x18.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_18(TitleCtl *scene) {
 
 }
 
-extern u8 D_8011B388[0x12C];
-extern u8 D_8011B4B4[];
-extern u8 D_8011BA4C[];
+extern u8 St00_second_scene_spawn_records[0x12C];
+extern u8 St00_second_scene_camera_commands[];
+extern u8 St00_second_scene_cues[];
 u8 *Scene_spawn_record(u8 *);
 
-/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls Scene_spawn_record for the 14 entries of 0x14 bytes
- * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
+/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of St00_second_scene_camera_commands in D_800BC7F0, calls Scene_spawn_record for the 14 entries of 0x14 bytes
+ * from St00_second_scene_spawn_records, then stores the address of St00_second_scene_cues in the controller's callback field cb. */
 void St00_init_scene_camera_and_records(TitleCtl *c) {
     s32 i;
     u8 *p;
 
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_8011B4B4);
+    D_800BC7F0 = PS1_A(St00_second_scene_camera_commands);
     i = 0;
-    p = D_8011B388;
+    p = St00_second_scene_spawn_records;
     do {
         Scene_spawn_record(p);
         i += 1;
         p += 0x14;
     } while (i < 0xE);
-    c->cb = PS1_A(D_8011BA4C);
+    c->cb = PS1_A(St00_second_scene_cues);
 }
 
 

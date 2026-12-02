@@ -148,9 +148,9 @@ void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 Pool_class80_records[];
-extern u8 D_8012EF28[0x14];
+extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
-extern u8 D_8012EF3C[];
+extern u8 St05_intro_cue_spawn_record[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
@@ -2368,7 +2368,7 @@ s32 St05_select_actor_response(StgRec *obj) {
     return accepted;
 }
 
-extern u8 D_80131A34[][4];
+extern u8 St05_response_transition_actions[][4];
 
 /* Selects the next action from the response row. When the action
  * can turn toward the player, saves the pose and sets up that turn. */
@@ -2384,7 +2384,7 @@ void St05_step_actor_response_transition(StgRec *obj) {
     if (row >= 6) {
         obj->f09 = 1;
     } else {
-        obj->f09 = (action_row = D_80131A34[row])[*(u16 *)((u8 *)obj + 0x442) & 3]; /* PS1-layout */
+        obj->f09 = (action_row = St05_response_transition_actions[row])[*(u16 *)((u8 *)obj + 0x442) & 3]; /* PS1-layout */
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         if (obj->f09 != 9 && !(St05_turn_by_direction_test(obj, 9, 0) & 2)) {
             *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos; /* PS1-layout */

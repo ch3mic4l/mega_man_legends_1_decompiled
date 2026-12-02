@@ -50,7 +50,7 @@ typedef struct {
     u8 val;
     u8 pad3;
 } Ent4;
-extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
+extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -131,7 +131,7 @@ PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 
 extern u32 D_800BC7F0;
-extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
+extern u32 St00_title_camera_commands[], St00_title_spawn_records[], St00_title_scene_cues[];
 extern u8 D_8011B377[];
 void Camera_init_scene_motion(s32, s32, s32);
 
@@ -222,10 +222,10 @@ void Stg_entry_setup(void) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", Stg_entry_setup);
 #endif
 
-/* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
+/* Walks the 4-byte entries of St00_event_transitions (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
  * Sce_flag_test reports nonzero, calls Scene_start_transition(value) and stops; calls nothing when none is set. */
 void St00_start_transition_from_event(void) {
-    Ent4 *p = D_8011ADF8;
+    Ent4 *p = St00_event_transitions;
     while (p->flag != 0xFFFF) {
         if (Sce_flag_test(p->flag) != 0) {
             Scene_start_transition(p->val);
@@ -309,12 +309,12 @@ void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c) {
     }
 }
 
-/* The intro table (D_8011B2E8) selects this callback for selectors 0 and 0x03.
+/* The intro table (St00_title_scene_cues) selects this callback for selectors 0 and 0x03.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_intro_cue_03(TitleCtl *scene) {
 }
 
-/* A title cue entry (slot 9 of the cue table D_8011B2E8, which St00_init_title_scene_records installs):
+/* A title cue entry (slot 9 of the cue table St00_title_scene_cues, which St00_init_title_scene_records installs):
  * on the cue's tick 0 (c->f10 == 0) the cued record c->obj gets f09 = 0 and state = 0, so its step
  * starts over. Copies: Title_cue_reset_actor_state_b (slot 31), _c (D_8011BE44 slot 19). */
 void Title_cue_reset_actor_state(TitleCtl *c) {
@@ -550,7 +550,7 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
     }
 }
 
-/* Slot 31 of the title cue table D_8011B2E8: the same code as Title_cue_reset_actor_state (on tick 0
+/* Slot 31 of the title cue table St00_title_scene_cues: the same code as Title_cue_reset_actor_state (on tick 0
  * the cued record c->obj gets f09 = 0 and state = 0). */
 void Title_cue_reset_actor_state_b(TitleCtl *c) {
     if (c->f10 == 0) {
@@ -568,17 +568,17 @@ void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c) {
     }
 }
 
-/* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
+/* Title controller state 5: sets up the 16 records of St00_title_spawn_records (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
- * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
+ * controller keeps at 0x64 and points the callback record at St00_title_scene_cues. */
 void St00_init_title_scene_records(TitleCtl *c) {
     s32 i;
     StgRec *r;
     StgFx *fx;
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_8011AF4C);
+    D_800BC7F0 = PS1_A(St00_title_camera_commands);
     for (i = 0; i < 0x10; i++) {
-        r = (StgRec *)Scene_spawn_record((u8 *)&D_8011AE0C[i * 5]);
+        r = (StgRec *)Scene_spawn_record((u8 *)&St00_title_spawn_records[i * 5]);
         if (i != 0) {
             func_8002F9C4((u8 *)r, &D_8011B377[i]);
             r->f40 = 0x808080;
@@ -599,7 +599,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     fx->f20 = 0xE00;
     c->f64 = PS1_A(fx);
     D_80122428 = 0;
-    c->cb = PS1_A(D_8011B2E8);
+    c->cb = PS1_A(St00_title_scene_cues);
 }
 
 /* If D_80122424 is 1, adds 0x20000 to D_800BC744 when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless

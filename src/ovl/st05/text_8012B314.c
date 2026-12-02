@@ -144,9 +144,9 @@ void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 Pool_class80_records[];
-extern u8 D_8012EF28[0x14];
+extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
-extern u8 D_8012EF3C[];
+extern u8 St05_intro_cue_spawn_record[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
@@ -915,7 +915,7 @@ void St05_spawn_kind_1F(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
     }
 }
 
-/* A six-byte entry of the list that D_801379E4 points to (ends at x == 0): position, object kind and the flag St05_spawn_kind_1F takes as `flat`. */
+/* A six-byte entry of the list that St05_timed_trial_courses points to (ends at x == 0): position, object kind and the flag St05_spawn_kind_1F takes as `flat`. */
 typedef struct {
     s16 x;
     s16 z;
@@ -934,7 +934,7 @@ void St05_spawn_kind_1F_rows(StgRec *parent) {
     s32 i;
     u16 x; /* the entry's x as the original keeps it, a halfword loaded unsigned: a u32/s32 local changes 29 lines and shrinks the function from 316 to 308 bytes */
 
-    e = PS1_P(Ent6, D_801379E4[*(s8 *)&parent->f0F].list);
+    e = PS1_P(Ent6, St05_timed_trial_courses[*(s8 *)&parent->f0F].list);
     x = e->x;
     i = 0;
     if (e->x != 0) {
@@ -950,7 +950,7 @@ void St05_spawn_kind_1F_rows(StgRec *parent) {
             x = e->x;
         } while (e->x != 0);
     }
-    rec = PS1_P(s16, D_801379E4[*(s8 *)&parent->f0F].pairs);
+    rec = PS1_P(s16, St05_timed_trial_courses[*(s8 *)&parent->f0F].pairs);
     while (*rec != 0) {
         St05_spawn_kind_1F(parent, (s16)(u16)*rec, rec[1], 4, 0, 0);
         rec += 2;
@@ -966,14 +966,14 @@ void St05_set_trial_player_start_pose(StgRec *trial) {
     player->f09 = 1;
     player->fBD |= 0x10;
     /* f0F is read again for each row field: caching it in a local changes 41 lines (formlint) */
-    player->savedPos.x = D_801379E4[(s8)trial->f0F].posX;
+    player->savedPos.x = St05_timed_trial_courses[(s8)trial->f0F].posX;
     player->savedPos.y = -1;
-    player->savedPos.z = D_801379E4[(s8)trial->f0F].posZ;
+    player->savedPos.z = St05_timed_trial_courses[(s8)trial->f0F].posZ;
     player->savedFix.x = (u32)player->savedPos.x << 0x10;
     player->savedFix.y = 0xFFFF0000;
     player->savedFix.z = (u32)player->savedPos.z << 0x10;
     player->savedRot.x = 0;
-    player->savedRot.y = D_801379E4[(s8)trial->f0F].rotY;
+    player->savedRot.y = St05_timed_trial_courses[(s8)trial->f0F].rotY;
     player->savedRot.z = 0;
     player->f448 = 0;
 }
@@ -984,7 +984,7 @@ void St05_set_trial_player_start_pose(StgRec *trial) {
 #ifdef NON_MATCHING
 u8 St05_test_gate_crossed(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    Ent6 *e = PS1_P(Ent6, D_801379E4[(s8)r->f0F].list);
+    Ent6 *e = PS1_P(Ent6, St05_timed_trial_courses[(s8)r->f0F].list);
     StgPos *pos = &r->pos;
     s32 i;
     s16 xs;
@@ -1046,7 +1046,7 @@ extern StgCountRec D_800C1BA0[];
 
 void Moji_set_price(s32 value);
 
-/* Sets the number a message prints (Moji_set_price -> D_80098AF4) for entry f0F: D_801379E4[f0F].f18[count] with count =
+/* Sets the number a message prints (Moji_set_price -> D_80098AF4) for entry f0F: St05_timed_trial_courses[f0F].f18[count] with count =
  * D_800C1BA0[f0F].count, or at count 3 f18[3] plus a squared term of the time left. Called by the message steps
  * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
@@ -1063,10 +1063,10 @@ void St05_set_message_value_by_count(StgRec *rec) {
     u32 count = D_800C1BA0[index].count;
     u32 distance;
     if (count == 3) {
-        distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
-        Moji_set_price(D_801379E4[index].prices[3] + distance * distance);
+        distance = ((u32)St05_timed_trial_courses[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
+        Moji_set_price(St05_timed_trial_courses[index].prices[3] + distance * distance);
     } else {
-        Moji_set_price(D_801379E4[index].prices[count]);
+        Moji_set_price(St05_timed_trial_courses[index].prices[count]);
     }
 }
 #else

@@ -1640,7 +1640,7 @@ void Stg_step_intro_player_walk(StgRec *scene) {
 }
 
 extern s16 D_800BBCF8[];
-extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
+extern u8 D_8012EF14[0x14]; /* up to St05_intro_pool_release_spawn_record */
 
 /* Cue the effect and move the linked intro actor along two timed legs.
  * The first leg adds a sine-table offset to the floor height.
@@ -1740,10 +1740,10 @@ void St05_finish_intro_cursor_cues(TitleCtl *header) {
 
 void func_80031988(u8 *arg0);
 extern u8 Pool_class80_records[];
-extern u8 D_8012EF28[0x14];
+extern u8 St05_intro_pool_release_spawn_record[0x14];
 
 /* Intro cue D_8012F3B8 + 0x1C. At tick zero, queue all 64 effect slots
- * for release and spawn slot 1 from D_8012EF28. */
+ * for release and spawn slot 1 from St05_intro_pool_release_spawn_record. */
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
     u8 *entry;
     s32 entry_index;
@@ -1756,20 +1756,20 @@ void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
             entry_index += 1;
             entry += 0x48;
         } while (entry_index < 0x40);
-        Scene_spawn_record(D_8012EF28);
+        Scene_spawn_record(St05_intro_pool_release_spawn_record);
     }
 }
 
-extern u8 D_8012EF3C[];
+extern u8 St05_intro_cue_spawn_record[];
 
 /* Intro cue D_8012F3B8 + 0x24. Advance the linked actor at tick zero.
- * When f07 is 1, spawn slot 2 from D_8012EF3C and advance f07. */
+ * When f07 is 1, spawn slot 2 from St05_intro_cue_spawn_record and advance f07. */
 void St05_spawn_intro_actor_on_cue(TitleCtl *scene) {
     if (((StgRec *)scene)->f10 == 0) {
         St05_advance_intro_actor_mode((StgRec *)scene);
     }
     if (((StgRec *)scene)->f07 == 1) {
-        Scene_spawn_record(D_8012EF3C);
+        Scene_spawn_record(St05_intro_cue_spawn_record);
         ((StgRec *)scene)->f07 = ((StgRec *)scene)->f07 + 1;
     }
 }
