@@ -244,20 +244,20 @@ void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, Flutter_scene_dialogue_handlers[obj->f04])(obj);
 }
 
-/* Stores the addresses of Flutter_pool_20_handler_rows, Flutter_pool_40_handler_rows, D_8010C7B8, Flutter_stage_effect_kind_handlers, Flutter_pool_C0_handlers and D_8010C884 to the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C; D_800B5320 = 0. */
+/* Stores the addresses of Flutter_pool_20_handler_rows, Flutter_pool_40_handler_rows, St1b_pool_60_handlers, Flutter_stage_effect_kind_handlers, Flutter_pool_C0_handlers and St1b_pool_E0_handlers to the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C; D_800B5320 = 0. */
 void Stg_install_object_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Flutter_pool_20_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(Flutter_pool_40_handler_rows);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010C7B8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St1b_pool_60_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(Flutter_stage_effect_kind_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(Flutter_pool_C0_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010C884);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St1b_pool_E0_handlers);
     D_800B5320 = 0;
 }
 
 extern u32 Flutter_entry_backdrop_layers[];
 extern u32 Flutter_entry_spawn_lists[];
-extern u32 D_8010CD7C[];
+extern u32 St1b_entry_scratchpad50_words[];
 extern u8 Flutter_entry_environment_records[];
 extern u8 Flutter_environment_blocks[];
 extern u32 Flutter_entry_environment_block_indices[];
@@ -312,7 +312,7 @@ void Stg_entry_setup(void) {
         PS1_RAM_REF(s8, D_800B55FE[0]) = 0;
         D_800B55FF[0] = 0;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010CD7C[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St1b_entry_scratchpad50_words[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, Flutter_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment(&Flutter_environment_blocks[Flutter_entry_environment_block_indices[rec] * 8], &Flutter_entry_environment_records[rec * 40]);

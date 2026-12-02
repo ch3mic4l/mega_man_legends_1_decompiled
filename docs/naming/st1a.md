@@ -1049,3 +1049,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1a 0x80131F54` | `St1a_burst_heading_offsets` (was `D_80131F54`) | data | Family copy (m7-namepass15 r1) of `burst_heading_offsets`: one stem per stage-shared role; stem source `Subcity_burst_heading_offsets` (docs/naming/st1d.md:395 at BASE); stem choice: one stem; evidence: same role-specific reader `Stg_gunner_fire_shot`, identical bytes; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
 | `st1a 0x80131F20` | `St1a_gunner_mode_handlers` (was `St1a_gunner_phases`) | data | Family copy (m7-namepass15 r1) of `gunner_mode_handlers`: one stem per stage-shared role; stem source `Subcity_gunner_mode_handlers` (docs/naming/st1d.md:352 at BASE); stem choice: tie: gunner_phases/gunner_mode_handlers; evidence: same slot handlers; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1a.md:968. |
 | `st1a 0x80131F14` | `St1a_gunner_handlers` (was `St1a_gunner_states`) | data | Family copy (m7-namepass15 r1) of `gunner_handlers`: one stem per stage-shared role; stem source `Subcity_gunner_handlers` (docs/naming/st1d.md:351 at BASE); stem choice: tie: gunner_states/gunner_handlers; evidence: same slot handlers; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1a.md:967. |
+
+### m7-namepass21 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8012E4CC` | `St1a_entry_scratchpad50_words` (was `D_8012E4CC`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1a/text.c:52`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
+| `st1a 0x8012CF28` | `St1a_entry_map_rows` (was `D_8012CF28`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1a/text.c:52`). Entry-indexed word passed to Map_overlay_select_stage_row. |
