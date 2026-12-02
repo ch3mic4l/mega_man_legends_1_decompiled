@@ -31,12 +31,12 @@ void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8011CCBC[];
-extern u8 D_8011CDCC[];
-extern u8 D_8011CDD8[];
-extern u8 D_8011CE28[];
-extern u8 D_8011CE68[];
-extern u8 D_8011CEF0[];
+extern u8 St09_pool_20_handler_rows[];
+extern u8 St09_pool_40_handler_rows[];
+extern u8 St09_pool_60_handlers[];
+extern u8 St09_effect_kind_handlers[];
+extern u8 St09_pool_C0_handlers[];
+extern u8 St09_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern s32 D_800989FC;
 void St09_entry_setup_set_flag_16(void);
@@ -520,7 +520,7 @@ void Stg_watch_spawn_list(StgRec *r) {
 
 extern u32 St09_tile_trigger_handlers[];
 
-/* Per-frame update of the floor trigger (kind table st09 D_8011CEF0; its state table St09_tile_trigger_handlers holds Stg_tile_trigger_wait): runs
+/* Per-frame update of the floor trigger (kind table st09 St09_pool_E0_handlers; its state table St09_tile_trigger_handlers holds Stg_tile_trigger_wait): runs
  * the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage entry table as the node of entry +0x44) and,
  * with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it tints the trigger 0x2404040 when the player's screen
  * point lies past its edge line, else 0x808080 (word +0x40). */
@@ -986,7 +986,7 @@ extern u32 D_8011E5CC[];
  * When the byte at +0x03 is 0xFF it calls Stg_spawn_pass_class21 and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag 0x7B0 is set, sets
  * the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (0x100, 0, 0)
  * turned by the angles at +0x0C and +0x03 and moved by the position at +0x38, and that position itself), tests where the player's projection lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says
- * "behind", else 0x808080. Class 0x21's handler (D_8011CEF0[0x21]): the squash/regrow tile object of Stg_obj_squash_run, whose handlers its
+ * "behind", else 0x808080. Class 0x21's handler (St09_pool_E0_handlers[0x21]): the squash/regrow tile object of Stg_obj_squash_run, whose handlers its
  * state table shares (D_8011E5CC[3] Stg_obj_regrow_start_on_flags_E5CC, [4] Stg_obj_regrow_x_E5CC).
  */
 void St09_obj_squash_run_E5CC(ObjHdr *h) {
