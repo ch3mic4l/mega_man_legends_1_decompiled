@@ -106,23 +106,23 @@ void Stg_entry_setup(void) {
 
 s32 Sce_flag_test(u32 arg0);
 void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
-extern u32 D_8010AF44;
-extern StgEnt8 D_8010AF4C[];
+extern u32 St04_area_lock_ids;
+extern StgEnt8 St04_area_lock_flag_rows[];
 extern s32 D_800989FC;
 
-/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of D_8010AF4C (Scene_apply_area_lock_rows); in
+/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of St04_area_lock_flag_rows (Scene_apply_area_lock_rows); in
  * scene 0 flag 2 (else flag 0x46) applies the override row 13 (else 12). Clears D_800989FC. */
 void St04_setup_area_locks(void) {
     StgEnt8 *entry;
 
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(u32, D_8010AF44), (u8 *)&D_8010AF4C[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(u32, St04_area_lock_ids), (u8 *)&St04_area_lock_flag_rows[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(2) != 0) {
-            entry = &D_8010AF4C[13];
-            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(u32, D_8010AF44), (u8 *)entry);
+            entry = &St04_area_lock_flag_rows[13];
+            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(u32, St04_area_lock_ids), (u8 *)entry);
         } else if (Sce_flag_test(0x46) != 0) {
-            entry = &D_8010AF4C[12];
-            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(u32, D_8010AF44), (u8 *)entry);
+            entry = &St04_area_lock_flag_rows[12];
+            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(u32, St04_area_lock_ids), (u8 *)entry);
         }
     }
     D_800989FC = 0;
@@ -151,12 +151,12 @@ void Stg_area_handler_run(void) {
 u8 *Scene_spawn_preserving_slot(u8 *);
 s32 func_80042238(u8 *);
 void Stg_spawn_queue_run_slot(s8);
-extern u8 D_8010C9DC[0x50];
+extern u8 St04_z_trigger_spawn_records[0x50];
 
 /* Switch on f04. Case 0: calls func_8001DA8C(0xD) and Sce_flag_clear(0x16), and func_8001DA8C for 0x609 to 0x60D if
  * Sce_flag_test(0xC); then the first matching Sce_flag_test picks Stg_spawn_list_by_index(N) and f04 = 0xFF (flag 9 returns
  * early after also calling Stg_spawn_queue_run_slot(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
- * Stg_spawn_queue_run_slot(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on D_8010C9DC, +0x14,
+ * Stg_spawn_queue_run_slot(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on St04_z_trigger_spawn_records, +0x14,
  * +0x28, +0x3C, copying the first one's pos to the +0xC4 of the second and third, f04 = 0xA; none gives 1 if flag
  * 0xC else 0, f04 = 0xFF). Case 10: when pl->pos.z < 0xE00 sets f04 = 0xB and f05 = (pl->f09 != 1). Case 11: when
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
@@ -204,12 +204,12 @@ void St04_spawn_area_list_by_flags_z_trigger(StgRec *obj) {
             if (Sce_flag_test(0x20) != 0) {
                 obj->f04 = 0xFF;
             } else {
-                a = Scene_spawn_preserving_slot(D_8010C9DC);
-                b = Scene_spawn_preserving_slot(D_8010C9DC + 0x14);
+                a = Scene_spawn_preserving_slot(St04_z_trigger_spawn_records);
+                b = Scene_spawn_preserving_slot(St04_z_trigger_spawn_records + 0x14);
                 *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
-                b = Scene_spawn_preserving_slot(D_8010C9DC + 0x28);
+                b = Scene_spawn_preserving_slot(St04_z_trigger_spawn_records + 0x28);
                 *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
-                Scene_spawn_preserving_slot(D_8010C9DC + 0x3C);
+                Scene_spawn_preserving_slot(St04_z_trigger_spawn_records + 0x3C);
                 obj->f04 = 0xA;
             }
         } else {
@@ -2585,7 +2585,7 @@ typedef struct {
 PS1_LAYOUT(St04Sub368, 0x14);
 
 /* Init (St04_scene_mark_walker_handlers[0]) of the scene-mark walker: an actor that walks to a position stored in its +0x368 sub-record
- * (mode table D_8010C980, whose one entry is St04_step_walk_to_scene_mark) and is freed once it arrives. Twin of st05
+ * (mode table St04_scene_mark_walker_mode_handlers, whose one entry is St04_step_walk_to_scene_mark) and is freed once it arrives. Twin of st05
  * func_8010FE4C. Sets mask 0x02 of f00, func_8002F9C4 (key f03 when nonzero),
  * the scale words and colour 0x4210, sub-record +0x368 cleared with its position at (-0xDFC, 0, 0xB90), the motion words cleared,
  * f08 = 1, f09 = 0, animation 2, func_8001DA8C(0xF) and one frame (St04_step_scene_mark_walker). The dead copy of fix is the original's. */
@@ -2626,11 +2626,11 @@ void St04_init_scene_mark_walker(StgRec *obj) {
 }
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-extern u32 D_8010C980[];
+extern u32 St04_scene_mark_walker_mode_handlers[];
 
 /* Per-frame step (St04_scene_mark_walker_handlers[1]) of the scene-mark walker St04_init_scene_mark_walker sets up: it runs the walk mode
  * and releases the actor once the mode sets the arrival bit 0x0001 of f368. In detail: sets fAD = fAC, copies pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210 and f36A =
- * rand(), then calls D_8010C980[f09](obj). When mask 0x0001 of f368 is set, calls func_80031824(obj), zeroes the
+ * rand(), then calls St04_scene_mark_walker_mode_handlers[f09](obj). When mask 0x0001 of f368 is set, calls func_80031824(obj), zeroes the
  * halfword over state and f0B and clears that mask. Then func_800322A8(obj, fAC, 0) if fAC differs from fAD, else
  * func_80032488(obj); func_8002C8CC(obj, 0x30, 0x200, 0) when mask 0x02 of f00 is set; finally
  * func_80051B68(obj, 1, -1, 0x01000000). */
@@ -2643,7 +2643,7 @@ void St04_step_scene_mark_walker(StgRec *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
-    PS1_FN(StgFn, D_8010C980[obj->f09])(obj);
+    PS1_FN(StgFn, St04_scene_mark_walker_mode_handlers[obj->f09])(obj);
     if (obj->f368 & 1) {
         func_80031824((u8 *)obj);
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -2666,7 +2666,7 @@ void St04_defer_record_3C0_free_4E08(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Actor callback D_8010C980[0]. Walk the actor to its stored scene mark,
+/* Actor callback St04_scene_mark_walker_mode_handlers[0]. Walk the actor to its stored scene mark,
  * then signal its wrapper to release it. The player cue requests message
  * 0 in slot 0 once. */
 void St04_step_walk_to_scene_mark(StgRec *obj) {
