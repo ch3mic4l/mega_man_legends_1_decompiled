@@ -34,12 +34,12 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031824(u8 *arg0);
-extern u8 D_8010945C[];
-extern u8 D_80109568[];
-extern u8 D_80109584[];
-extern u8 D_80109644[];
-extern u8 D_80109684[];
-extern u8 D_801096C4[];
+extern u8 St11_pool_20_handler_rows[];
+extern u8 St11_pool_40_handler_rows[];
+extern u8 St11_pool_60_handlers[];
+extern u8 St11_effect_kind_handlers[];
+extern u8 St11_pool_C0_handlers[];
+extern u8 St11_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void St11_spawn_list_9B8C_once(StgRec *arg0);
@@ -63,10 +63,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010A2A8[][16];
-extern u8 D_8010A268[];
+extern u8 St11_near_mode1_delays[][16];
+extern u8 St11_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010A2C8[];
+extern u8 St11_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -82,8 +82,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8010A304[][16];
-extern u8 D_8010A2F4[];
+extern u8 St11_near_mode2_delays[][16];
+extern u8 St11_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -1714,7 +1714,7 @@ void Stg_retarget_angle_toward(StgRec *obj, s16 value, s16 reference) {
 }
 
 extern u32 St11_sprite_drop_states[];
-/* Per-frame entry of the dropping sprite object (entry 1 of the kind table D_80109584): copies pos, fix and rot to pos2, fix2 and
+/* Per-frame entry of the dropping sprite object (entry 1 of the kind table St11_pool_60_handlers): copies pos, fix and rot to pos2, fix2 and
  * rot2, then runs state f08 of St11_sprite_drop_states (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
 void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;

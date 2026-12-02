@@ -625,9 +625,9 @@ void Stg_init_entry_object(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_init_entry_object);
 #endif
 
-/* Calls D_80110630[f09](rec) as a StgFn, then func_80051B68(rec, 5, -1, 0). */
+/* Calls St0e_entry_object_phases[f09](rec) as a StgFn, then func_80051B68(rec, 5, -1, 0). */
 void Stg_entry_object_step(StgRec *rec) {
-    PS1_FN(StgFn, D_80110630[rec->f09])(rec);
+    PS1_FN(StgFn, St0e_entry_object_phases[rec->f09])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
@@ -636,7 +636,7 @@ void St0e_defer_classE0_free_A284(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Phase 0 of the entry object, a lift (D_80110630[0], run by Stg_entry_object_step; phases 1 and 2 are
+/* Phase 0 of the entry object, a lift (St0e_entry_object_phases[0], run by Stg_entry_object_step; phases 1 and 2 are
  * Stg_lift_slide_to_limit and Stg_lift_carry_player). Checks the bound player's heading against the gate heading.
  * Scene flags and the player's readiness govern the gate's use animation
  * and sounds. Some uses also save the player's position and change mode.
@@ -2020,10 +2020,10 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
 }
 
 void Stg_spawn_pass(void);
-extern u32 D_80110B24[];
+extern u32 St0e_squash_object_states[];
 
 /*
- * Per-frame step of a stage object (the same code as st13's Stg_obj_squash_run, identical asm) with a state table D_80110B24 (indexed by the byte at +0x08). When the byte at +0x03
+ * Per-frame step of a stage object (the same code as st13's Stg_obj_squash_run, identical asm) with a state table St0e_squash_object_states (indexed by the byte at +0x08). When the byte at +0x03
  * is 0xFF it calls Stg_spawn_pass and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
@@ -2047,7 +2047,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
         Pool_defer_classE0_free((u8 *)obj);
         return;
     }
-    PS1_FN(StgFn, D_80110B24[obj->f08])(obj);
+    PS1_FN(StgFn, St0e_squash_object_states[obj->f08])(obj);
     if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
@@ -2119,7 +2119,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
 }
 
 
-/* Slot 0 of the squash object's state table D_80110B24: f00 |= 2 and f08++. */
+/* Slot 0 of the squash object's state table St0e_squash_object_states: f00 |= 2 and f08++. */
 void Stg_obj_squash_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;

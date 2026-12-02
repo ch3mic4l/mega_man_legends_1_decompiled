@@ -119,16 +119,16 @@ s32 St06_talk_npc_13_wait_select(StgRec *r) {
     return 0;
 }
 
-extern u32 D_80125438[];
+extern u32 St06_talk_npc_subtype_handlers[];
 
 /* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
- * D_80125438[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
+ * St06_talk_npc_subtype_handlers[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1B78(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    PS1_FN(StgFn, D_80125438[((StgRec *)h)->f03])(((StgRec *)h));
+    PS1_FN(StgFn, St06_talk_npc_subtype_handlers[((StgRec *)h)->f03])(((StgRec *)h));
     /* Matching form: the call is repeated in each arm (a shared kind local puts the li/move in the other order). */
     if (((StgRec *)h)->f09 != 0) {
         func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);

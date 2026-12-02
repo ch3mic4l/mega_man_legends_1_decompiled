@@ -274,17 +274,17 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
     return 0;
 }
 
-extern u32 D_801251B8[];
+extern u32 St06_talker_subtype_handlers_b[];
 
 /* Sets f15E = 0x4210; when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
- * D_801251B8[f03] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f09 (+0x09) is non-zero, else
+ * St06_talker_subtype_handlers_b[f03] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f09 (+0x09) is non-zero, else
  * func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1AFC(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    PS1_FN(StgFn, D_801251B8[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St06_talker_subtype_handlers_b[((StgRec *)h)->f03])((StgRec *)h);
     /* one call per arm: a shared a1 local compiles to the other branch layout */
     if (((StgRec *)h)->f09 != 0) {
         func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
@@ -293,17 +293,17 @@ void Stg_talker_frame_update_1AFC(ObjHdr *h) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125198 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_moving_interaction_actor_handlers_b holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_moving_interaction_actor_5198(StgRec *obj) {
-    PS1_FN(StgFn, D_80125198[obj->f08])(obj);
+    PS1_FN(StgFn, St06_moving_interaction_actor_handlers_b[obj->f08])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801251A4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_facing_talker_handlers_b holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_facing_talker_51A4(StgRec *obj) {
-    PS1_FN(StgFn, D_801251A4[obj->f08])(obj);
+    PS1_FN(StgFn, St06_facing_talker_handlers_b[obj->f08])(obj);
 }
 
-/* Mode 0 of D_80125198 (run by St06_dispatch_moving_interaction_actor_5198): sets bit 1 of f00, func_8002F9C4, scale 0x200 on all axes, colour 0x4210,
+/* Mode 0 of St06_moving_interaction_actor_handlers_b (run by St06_dispatch_moving_interaction_actor_5198): sets bit 1 of f00, func_8002F9C4, scale 0x200 on all axes, colour 0x4210,
  * rot.x = rot.z = 0, the 16.16 position from pos, clears the speeds and f78/f10/f09, f64 = 0x80, saves pos/rot/fix
  * into pos2/rot2/fix2, starts the record's own animation f0E (func_800322A8), f0D = 0, next mode (f08++).
  * Near-twin of St06_init_moving_talk_npc (other constants); the object kind is not known. */
@@ -434,7 +434,7 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Slot 2 of the talker step table D_801251A4 (after Stg_talker_wait_select_5198, which stored the bearing to the player
+/* Slot 2 of the talker step table St06_facing_talker_handlers_b (after Stg_talker_wait_select_5198, which stored the bearing to the player
  * in D_8012BA30). Turns f56 toward it by func_80031D5C(D_8012BA30, f56, f64), masked 0xFFF; once the turn's
  * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_51A4); otherwise ticks the animation. Copies: _513C, _53DC. */

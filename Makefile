@@ -273,6 +273,7 @@ hygiene:
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/fakematch.py --check; else echo "make hygiene: no $(PYTHON), tools/fakematch.py --check skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/mml_temp.py run pytest $(PYTHON) -m pytest tests/test_ramhash_mask.py -q; else echo "make hygiene: no $(PYTHON), tests/test_ramhash_mask.py skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/pc/chain_table.py --check; else echo "make hygiene: no $(PYTHON), tools/pc/chain_table.py --check skipped"; fi
+	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/pc/untested_functional.py --check; else echo "make hygiene: no $(PYTHON), tools/pc/untested_functional.py --check skipped"; fi
 
 # the PC side must compile and keep the portability rules (tools/pc/pc_check.py), and every function declaration of the game
 # units must agree with the function's real signature on x86-64 (tools/xdeclcheck.py --all --no-pc; the known sites, each

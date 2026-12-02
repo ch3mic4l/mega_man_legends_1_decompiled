@@ -42,20 +42,20 @@ void func_800318D8(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-extern u8 D_8011CCBC[];
-extern u8 D_8011CDCC[];
-extern u8 D_8011CDD8[];
-extern u8 D_8011CE28[];
-extern u8 D_8011CE68[];
-extern u8 D_8011CEF0[];
-/* Stores the addresses of D_8011CCBC, D_8011CDCC, D_8011CDD8, D_8011CE28, D_8011CE68 and D_8011CEF0 into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
+extern u8 St09_pool_20_handler_rows[];
+extern u8 St09_pool_40_handler_rows[];
+extern u8 St09_pool_60_handlers[];
+extern u8 St09_effect_kind_handlers[];
+extern u8 St09_pool_C0_handlers[];
+extern u8 St09_pool_E0_handlers[];
+/* Stores the addresses of St09_pool_20_handler_rows, St09_pool_40_handler_rows, St09_pool_60_handlers, St09_effect_kind_handlers, St09_pool_C0_handlers and St09_pool_E0_handlers into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011CCBC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011CDCC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8011CDD8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8011CE28);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8011CE68);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011CEF0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St09_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St09_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St09_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St09_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St09_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St09_pool_E0_handlers);
 }
 
 extern s8 D_800C1B61[];
@@ -64,11 +64,11 @@ extern s8 D_800C356D;
 extern u8 D_8011D4B2;
 extern u8 D_8011D542;
 extern u8 D_8011D67B;
-extern u32 D_8011D488[];
+extern u32 St09_entry_spawn_lists[];
 extern u32 D_8011DAAC[];
-extern u8 D_8011DAD0[];
+extern u8 St09_entry_environment_records[];
 extern u32 D_8011DC90[];
-extern u8 D_8011DC38[];
+extern u8 St09_environment_blocks[];
 extern u32 D_8011BBB4[];
 void St09_entry_setup_set_flag_16(void);
 
@@ -125,9 +125,9 @@ void Stg_entry_setup(void) {
     }
     pl->f44E = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011DAAC[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_8011D488[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, St09_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&D_8011DC38[D_8011DC90[rec] * 8], &D_8011DAD0[rec * 40]);
+    Scene_apply_environment(&St09_environment_blocks[D_8011DC90[rec] * 8], &St09_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(D_8011BBB4[D_800C1B61[0]]);
     St09_entry_setup_set_flag_16();
 }

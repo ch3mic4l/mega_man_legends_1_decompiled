@@ -38,26 +38,26 @@ void func_800318D8(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-extern u8 D_801146A8[];
-extern u8 D_801147E8[];
-extern u8 D_80114818[];
-extern u8 D_801148D8[];
-extern u8 D_80114918[];
-extern u8 D_80114950[];
-/* Stores the addresses of D_801146A8, D_801147E8, D_80114818, D_801148D8, D_80114918 and D_80114950 into the
+extern u8 St0a_pool_20_handler_rows[];
+extern u8 St0a_pool_40_handler_rows[];
+extern u8 St0a_pool_60_handlers[];
+extern u8 St0a_effect_kind_handlers[];
+extern u8 St0a_pool_C0_handlers[];
+extern u8 St0a_pool_E0_handlers[];
+/* Stores the addresses of St0a_pool_20_handler_rows, St0a_pool_40_handler_rows, St0a_pool_60_handlers, St0a_effect_kind_handlers, St0a_pool_C0_handlers and St0a_pool_E0_handlers into the
  * scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801146A8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_801147E8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80114818);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_801148D8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_80114918);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80114950);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St0a_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St0a_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St0a_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St0a_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St0a_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St0a_pool_E0_handlers);
 }
 
 void St0a_setup_area_locks(void);
 extern s8 D_800C356D[];
-extern u32 D_8011499C[], D_801149C8[], D_80114A14[], D_80114AD8[];
+extern u32 D_8011499C[], St0a_entry_spawn_lists[], D_80114A14[], D_80114AD8[];
 extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on by address */
 
 /* Sets the selected entry's rectangle and table words in scratchpad 0x40..0x53,
@@ -88,7 +88,7 @@ void Stg_entry_setup(void) {
     extra = &D_80114A14[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(void, D_801149C8[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(void, St0a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
     Map_overlay_select_stage_row(0);

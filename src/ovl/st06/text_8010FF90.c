@@ -415,7 +415,7 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
 }
 
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
- * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler D_8012524C[f08] (f08 at +0x08). When fAC
+ * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler St06_variant_actor_handlers[f08] (f08 at +0x08). When fAC
  * differs from fAD calls func_800322A8(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
  * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
  * Shadow_queue_at_ground(record + 0x14, 0x100, 0x200, 0). */
@@ -432,7 +432,7 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
     ((StgRec *)h)->f15E = 0x4210;
     ((StgRec *)h)->f32E = rand();
     PS1_SET_HALF_PAIR_WORD(((StgRec *)h)->f360, ((StgRec *)h)->f362, SquareRoot0(((StgRec *)h)->f80));
-    PS1_FN(StgFn, D_8012524C[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St06_variant_actor_handlers[((StgRec *)h)->f08])((StgRec *)h);
     prev = ((StgRec *)h)->prev_anim_id;
     cur = ((StgRec *)h)->anim_id;
     {
@@ -494,7 +494,7 @@ void St06_init_scene_path_actor(StgRec *actor) {
     actor->f15E = 0x4210;
 }
 
-/* Mode 1 of the scene path actor (D_8012524C[1], after St06_init_scene_path_actor). When mask 2 of f32C is set calls St06_apply_hit_damage_mode_3(record);
+/* Mode 1 of the scene path actor (St06_variant_actor_handlers[1], after St06_init_scene_path_actor). When mask 2 of f32C is set calls St06_apply_hit_damage_mode_3(record);
  * calls the handler St06_scene_path_actor_mode_handlers[f09] (slot 2 Stg_path_mover_step). Unless mask 0x200 of f32C
  * is set or f09 is 3: calls St06_step_actor_height_toward_player(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
  * St06_step_actor_height_in_band(record). When mask 1 of f04 of the group at +0x328 is set: St06_select_mode_from_event_flags(record), f0B = 0, clears that mask.
