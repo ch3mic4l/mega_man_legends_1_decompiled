@@ -1836,7 +1836,9 @@ def disposition_accepts(text, key, subject, coder=None):
         if named and keyed:
             other_panes = any(p.lower() not in subject_names for p in panes)
             direct = subject_pattern + r"\s+(?:" + re.escape(key) + r"|starved)(?![\w-])"
-            if not other_panes or re.search(direct, clause, re.I):
+            # A later pane starts a new disposition even without a clause separator.
+            accepted_direct = direct + r"(?:(?!" + pane_pattern + r").)*?\bACCEPTED\b"
+            if not other_panes or re.search(accepted_direct, clause, re.I):
                 return True
         if key == "coder_starved_minutes" and coder:
             # Keep the existing model/alias matching, but an explicitly named pane narrows the disposition.
