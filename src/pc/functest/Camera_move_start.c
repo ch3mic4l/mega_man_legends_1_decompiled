@@ -13,7 +13,10 @@
  * The third caller is st0d's `func_8010757C` (the stage object's look at the player; t9zz2 review P1 of m7-card-t9zz): it kept a `s32 v[3]` until the same change (bdb3f6f6),
  * so the run through it is the one that reads past a three-word buffer; its own effects (the record's +0x348 group, the player's flags, the scene bytes saved by Camera_move_start_scene_hold) are checked too.
  * Under `make pc-san-test` every function test runs with ASan: on the old code (a `s32 look[3]` in both callers) this test stops with the stack-buffer-overflow report, and in a plain
- * build it fails the CAMW(0x94) == 0 check whenever the stack word is not zero. */
+ * build it fails the CAMW(0x94) == 0 check whenever the stack word is not zero.
+ * The fourth caller is st06's `Stg_city_hall_step_scene` (step 1 aims the camera at the lead actor; m7-winproof1): it kept a `s32 target[3]`, and on
+ * Windows the word read past it was a pointer's high half (0x00007FF6), route-attack's only Linux/Windows RAM difference (Camera_work +0x94, checkpoints
+ * 261-274); it now declares four words and zeroes the fourth through PS1_RESIDUE like the others. */
 #include "functest.h"
 
 #include "common.h"
@@ -28,6 +31,7 @@
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot);
 void st03__Stg_step_city_gate_unlock_scene(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
 void st0d__Stg_near_mode7_camera_begin(void *rec);  /* a StgRec * in the overlay */
+void st06__Stg_city_hall_step_scene(void *scene);   /* a StgRec * in the overlay */
 
 #define CAM 0x000A3958u    /* Camera_work, the camera block; CAMW(off) = the word at CAM + off */
 #define G2C 0x00097D2Cu    /* D_80097D2C */
@@ -43,6 +47,9 @@ void st0d__Stg_near_mode7_camera_begin(void *rec);  /* a StgRec * in the overlay
 #define ACTOR 0x00130300u  /* the title actor: halfwords at +0x14, +0x16, +0x18 */
 #define CTL 0x00130400u    /* the title controller record */
 #define REC 0x00130800u   /* the st0d stage object record (0x400 bytes: its +0x348 group is the last) */
+#define HALL 0x00130C00u  /* the st06 City Hall scene record (f05 at +5, f24 at +0x24) */
+#define LEAD 0x00130E00u  /* its lead actor (StgRec: pos at +0x14) */
+#define A58 0x00098A58u   /* D_80098A58: bit 0x08000000 set holds the scene's step 1 */
 
 static u32 rd32(u32 off) {
     u32 v;
@@ -220,6 +227,33 @@ static void run_stg_anim(u32 cur_yaw_word) {
     FT_CHECK(ps1ram[REC + 0x348 + 3] == 5);       /* the counter stepped */
 }
 
+/* st06's Stg_city_hall_step_scene, step 1 (f05 = 1, D_80098A58 bit 0x08000000 clear): the camera aims at the lead actor (target = its x, y - 0x80,
+ * z - 0x102) with distance, yaw and pitch 0; the step moves on to 2. With the bit set the step waits: no camera change. */
+static void run_city_hall(u32 cur_yaw_word) {
+    s32 cur = (s32)(cur_yaw_word & 0xFFF);
+
+    memset(ps1ram + HALL, 0, 0x200);
+    memset(ps1ram + LEAD, 0, 0x100);
+    seed_camera(cur_yaw_word);
+    seed_player(100, 7, 400);
+    wr16(LEAD + 0x14, 0x123);
+    wr16(LEAD + 0x16, 0xFFC0); /* -64 */
+    wr16(LEAD + 0x18, 0x456);
+    wr16(LEAD + 0x1A, 0x4242);
+    wr32(HALL + 0x24, PS1_KSEG0_BASE | LEAD);
+    ps1ram[HALL + 5] = 1;
+
+    wr32(A58, 0x08000000u);
+    st06__Stg_city_hall_step_scene(ps1ram + HALL);
+    FT_CHECK(ps1ram[HALL + 5] == 1);
+    FT_CHECK(camw(0x94) == 0xDDDDDDDDu); /* untouched: the step waits */
+
+    wr32(A58, 0xF7FFFFFFu);
+    st06__Stg_city_hall_step_scene(ps1ram + HALL);
+    check_camera("st06 Stg_city_hall_step_scene", 0x123, -64 - 0x80, 0x456 - 0x102, 0, 0, 0, cur);
+    FT_CHECK(ps1ram[HALL + 5] == 2);
+}
+
 void functest_Camera_move_start(void) {
     /* the current yaw 0 (goal ahead across the wrap: the current yaw moves a turn), 0x900 (no wrap), and the high bits of the word (masked off) */
     run_moji(0x1000);
@@ -231,4 +265,7 @@ void functest_Camera_move_start(void) {
     run_stg_anim(0x1000);
     run_stg_anim(0x900);
     run_stg_anim(0xABC000u | 0x7F0);
+    run_city_hall(0x1000);
+    run_city_hall(0x900);
+    run_city_hall(0xABC000u | 0x7F0);
 }
