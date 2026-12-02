@@ -98,8 +98,9 @@ def main():
     lock_changed = False
 
     for tool in lock["tools"]:
-        if tool.get("optional") and not (args.update_lock or
-                                         (args.census and tool["optional"] == "census")):
+        optional = tool.get("optional")
+        selected = args.census and optional == "census"
+        if optional and not (selected or (args.update_lock and not tool.get("sha256"))):
             continue
         name, url, pinned = tool["name"], tool["url"], tool.get("sha256", "")
         marker = BIN / f".{name}.sha256"
@@ -121,6 +122,8 @@ def main():
             archive.unlink()
             sys.exit(f"fetch: sha256 mismatch for {name}: expected {pinned}, got {actual}")
 
+        if optional and not selected:
+            continue  # lock maintenance may pin optional tools without installing them
         install(tool, archive)
         marker.write_text(pinned + "\n")
         print(f"fetch: installed {name}")
