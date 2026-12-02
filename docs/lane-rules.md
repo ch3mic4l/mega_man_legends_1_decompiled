@@ -5,19 +5,12 @@ docs (`grep -n`), never read them whole: the name rows (`grep -rn ADDRESS docs/n
 too big. Each rule below is one line tagged `[ID]`; its reason, date and full old wording are under `### ID` in
 `docs/lane-rules-history.md` (not read by tasks). Task-type sheets: index `docs/lane-rules-functions.md`.
 
-## Integration branch
-
-`config/branches.yaml` holds `integration` (currently `master`); Python tools use `tools.branches.integration_branch()` and shell
-callers use `python3 tools/branches.py integration`. `MML_INTEGRATION_BRANCH` overrides it for tests. After the 1.0 tag, the user
-performs the cutover to `mml1-1.0`; this setting does not rename or move a branch. `release_1_0_tag` is reserved and unused.
-Servbot and any live-owned follow-ups must be converted before cutover (m7-intbranch1 r1 report).
-
 ## Coder rules
 
 **Your task.**
-- [C1] Work only in the worktree and branch the brief names; never touch the configured integration branch, never push; commit per `CLAUDE.md` with `make check`
+- [C1] Work only in the worktree and branch the brief names; never touch `master`, never push; commit per `CLAUDE.md` with `make check`
   green; use only the `servbot` verbs on your own task that the prompt lists; never add, cancel or reprioritise tasks.
-- [C2] Start with `git merge --no-ff "$(python3 tools/branches.py integration)"`, then run `git submodule update --init --recursive --checkout` before building
+- [C2] Start with `git merge --no-ff master`, then run `git submodule update --init --recursive --checkout` before building
   (`make check` green). That merge is your BASE unless the brief says otherwise. Do a review's
   addendum fixes first. Never reset, amend or rebase commits that are parked, in review or merged. A branch with the old single
   naming files: see [N0] in the naming sheet.
@@ -86,8 +79,8 @@ there for big runs; delete it at the end and say so in the report.
 - [C18] Wait on a long job with `run_in_background`; never `until ! pgrep -f NAME`.
 - [C19] Stop only your own processes: by a recorded pid, or a pattern with your worktree path after `pgrep -af` and a cwd check; never
   `pkill`/`killall` a bare tool name.
-- [C20] No farm (user 2026-12-01); long suites on a committed revision may use MJS; otherwise local, nice, at most -j16, at any hour.
-  Long ones as `servbot job launch --kind local`; never in the pane (a brief's Codex foreground exception still applies).
+- [C20] Heavy or long jobs run in MJS at a named committed revision in its own clone; follow the MJS skill and dispatch prompt.
+- [C20a] Parked only on MJS jobs: pane free for the next unbound task in the same worktree; any worktree-local job holds it. Commits land above the parked task's; tips list all tasks; resume/report/review use each task's own commits and named tested revision (fixes listed), mergetests on the combined tip: `docs/team.md`, "Parking on the final tests".
 - [C21] Never target a farm host.
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the
