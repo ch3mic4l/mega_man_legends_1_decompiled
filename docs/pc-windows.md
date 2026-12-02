@@ -121,7 +121,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 7 | wintests1 implemented: child processes and remaining tests built/run; cardtest belongs to wincard1; SIGTERM WAV needs 17; CD/video failures carried as 26/27 | implemented, follow-ups named |
 | 8 | Release replay on Windows: `release_check` milestones through `run_remote.py`, comparing ramhash logs with Linux's | M |
 | 9 | `pc_functest`: decided: Linux-only (dependency 22, user 2026-12-01) | decided |
-| 10 | Backtraces and Windows portability audit (m7-winpack1); shared release zip packager and portable launcher/data-root integration (m7-winpack2) | implemented; native unpacked validation below |
+| 10 | Backtraces and Windows portability audit (m7-winpack1); shared release zip packager and portable launcher/data-root integration (m7-winpack2) | implemented; graphical click-through remains with user |
 
 ## Standalone configure (m7-wincfg1, 2026-12-01)
 
@@ -464,3 +464,11 @@ a CHD/CUE with the launcher); the default data root is the executable's folder.
 The embedded Windows README explains first run, player settings/cards and
 `--data-root`. The archive contains no disc, BIOS, disc tools or build tree.
 GitHub releases and the user's graphical click-through are separate steps.
+
+The carried SIGBREAK regression now includes a record-only callback installed
+before `pc_cardhost_install()` and a second variant installed afterward. The
+before-install variant initialises the CRT early and therefore also passes the
+old registration order. The after-install variant preserves lazy CRT registration
+inside install: a scratch old-order binary on the native PC timed out after
+5000 ms with `exit=998 saved=0`; the fixed order exited `129 saved=1`. The fixed
+fixture passed 10180 checks (149 host checks), all on invented card images.
