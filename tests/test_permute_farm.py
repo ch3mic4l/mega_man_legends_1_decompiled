@@ -54,7 +54,9 @@ def start(job):
     if cfg.get("hold"):
         job.update(state="running")
         return
-    env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS=job["opts"]["-c"])
+    # a farm job sees the farm's variables only: a test run inside an MJS job must not hand its own MJS_CPUS/MJS_NODE to pfjob.sh, which reads them first
+    env = {{k: v for k, v in os.environ.items() if k not in ("MJS_CPUS", "MJS_NODE")}}
+    env.update(FARM_NODE="fake-node", FARM_CPUS=job["opts"]["-c"])
     run_cwd = job["cwd"]
     where = job["opts"].get("--where")
     if where == "local" or (where == "any" and cfg.get("node_all")):
@@ -263,6 +265,14 @@ def test_compile_sh_is_rewritten_and_cores_reach_the_permuter(env):
     assert "\ncd /farm/home/chris/mml\n" in new and "/home/someone" not in new
     with pytest.raises(ff.FarmError):
         pf.farm_compile_sh(b"#!/bin/bash\n", "/farm/home/chris/mml")
+
+
+def test_scheduler_cpus_in_the_parent_env_do_not_reach_the_job(env, monkeypatch):
+    monkeypatch.setenv("MJS_CPUS", "7")                                         # what an MJS job running this suite exports
+    monkeypatch.setenv("MJS_NODE", "mjs-host")
+    env.cfg(expect_j=3, scores=[10])
+    assert env.run("--cores", "3") == 0
+    assert env.st()["jobs"][0]["opts"]["-c"] == "3"
 
 
 def test_lost_job_is_resubmitted_once(env, capsys):
