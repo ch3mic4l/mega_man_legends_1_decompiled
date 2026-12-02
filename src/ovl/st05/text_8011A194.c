@@ -2234,11 +2234,11 @@ PS1_LAYOUT(St05RouteState, 0xF0);
 /* Chooses the next movement state from the actor flags, route indices and player position.
  * Updates the route state, countdown and state; calls the bearing and movement helpers.
  * D_80131A14 holds route positions; the actor's game identity is unknown. */
-/* FAKEMATCH(ps1-split, edited body): the route point and the player position reach Bearing_between_svec as SVECTOR through
- * PS1_STGPOS_VECTOR_ARG (incompatible-view, R1 2026-11-19). Functest st05_Stg_route_choose_move_state kept. */
+/* FAKEMATCH(ps1-split, edited body): the route point and the player position reach Bearing_between_svec as SVECTOR through PS1_STGPOS_VECTOR_ARG (incompatible-view, R1 2026-11-19); functest st05_Stg_route_choose_move_state kept. */
 void Stg_route_choose_move_state(StgRec *rec) {
     St05RouteState *route = (St05RouteState *)((u8 *)rec + 0x440); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* the asm forms this address in the prologue (lui/addiu $a2) for the two bearing calls ([M14]) */
+    void *player_object = D_800B51B0; /* the player record (plwork.h), typed below without a hand cast in this split body, as st0d Stg_camera_scene_step */
+    PL_WORK *pl = player_object; /* the asm forms this address in the prologue (lui/addiu $a2) for the two bearing calls ([M14]) */
     u8 goal, point;
     s16 angle;
     s32 turn, heading, back, gap, around;
