@@ -366,3 +366,7 @@ St08_near_mode1_delays = 0x80113960;
 St08_near_mode1_turn_delays = 0x80113980;
 St08_near_mode2_action_choices = 0x801139AC;
 St08_near_mode2_delays = 0x801139BC;
+St08_wander_kind_2A_action_choices = 0x80113A18;
+St08_wander_kind_2A_fast_walk_choices = 0x80113A38;
+St08_wander_action_choices = 0x80113A08;
+St08_wander_fast_walk_choices = 0x80113A28;

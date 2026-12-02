@@ -408,11 +408,11 @@ void Stg_near_obj_register(StgRec *obj);
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj);
-extern u8 D_8010D5B8[];
-extern u8 D_8010D5D8[];
-extern u8 D_8010D5A8[];
-extern u8 D_8010D5C8[];
-extern u8 D_8010D5E8[];
+extern u8 St0c_wander_kind_2A_action_choices[];
+extern u8 St0c_wander_kind_2A_fast_walk_choices[];
+extern u8 St0c_wander_action_choices[];
+extern u8 St0c_wander_fast_walk_choices[];
+extern u8 St0c_wander_delays[];
 void Chase_init(u8 *, u8, u32);
 extern u8 D_8010CE94[]; /* data whose address goes to +0x78 */
 void Stg_actor_shadow_step(u8 *obj);

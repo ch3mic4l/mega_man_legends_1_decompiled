@@ -1022,10 +1022,10 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-extern u8 D_80113A18[];
-extern u8 D_80113A38[];
-extern u8 D_80113A08[];
-extern u8 D_80113A28[];
+extern u8 St08_wander_kind_2A_action_choices[];
+extern u8 St08_wander_kind_2A_fast_walk_choices[];
+extern u8 St08_wander_action_choices[];
+extern u8 St08_wander_fast_walk_choices[];
 extern u8 D_80113A48[];
 /* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
  * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
@@ -1043,12 +1043,12 @@ void Stg_wander_pick(StgRec *enemy) {
     u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
-        row = D_80113A18;
-        away = D_80113A38;
+        row = St08_wander_kind_2A_action_choices;
+        away = St08_wander_kind_2A_fast_walk_choices;
         pause_row = D_80113A48; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_80113A08;
-        away = D_80113A28;
+        row = St08_wander_action_choices;
+        away = St08_wander_fast_walk_choices;
         pause_row = D_80113A48;
     }
     action = row[rand() & 0xF];
