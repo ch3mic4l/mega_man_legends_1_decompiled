@@ -358,7 +358,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites
  * through the scratchpad ordering table and writes their screen corners. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: projects queued square effects, with optional depth colour. The body is byte-identical on the PS1 (linked
- * MATCH outside the guard, m7-fablepass7), but stays FUNCTIONAL: as FAKEMATCH(ps1-split) (the centre's two word stores over
+ * MATCH outside the guard, m7-fablepass7), but stays FUNCTIONAL: marked as a ps1-split body (the centre's two word stores over
  * corners[0]'s halfword pairs, the other two pads unset) tools/fakematch.py refuses the scratchpad casts and addPrimLen in
  * the same body (the question FP6-Q1 asks for Scene_draw_step). Equivalence test: src/pc/functest/Effect_draw_queued_squares.c. */
 extern MATRIX D_80097CD4[];
