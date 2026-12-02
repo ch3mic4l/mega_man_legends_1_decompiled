@@ -141,3 +141,7 @@ St0f_idle_wait_delays = 0x80105EFC;
 St0f_near_mode7_step_handlers = 0x801060D4;
 St0f_talk_camera_target = 0x801061A0;
 St0f_second_talk_camera_target = 0x801061B0;
+St0f_entry_spawn_lists = 0x80104B24;
+St0f_entry_environment_records = 0x80104C64;
+St0f_environment_blocks = 0x80104D04;
+St0f_entry_environment_indices = 0x80104D14;

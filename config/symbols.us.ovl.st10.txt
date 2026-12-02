@@ -300,3 +300,6 @@ St10_pool_60_handlers = 0x8010F1F0;
 St10_effect_kind_handlers = 0x8010F2AC;
 St10_pool_C0_handlers = 0x8010F2EC;
 St10_pool_E0_handlers = 0x8010F2F0;
+St10_entry_spawn_lists = 0x8010F58C;
+St10_entry_environment_records = 0x8010F76C;
+St10_environment_blocks = 0x8010F85C;

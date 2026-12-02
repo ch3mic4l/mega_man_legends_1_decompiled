@@ -68,10 +68,10 @@ void Stg_install_kind_handlers(void) {
 }
 
 extern u32 D_8010F394[];
-extern u32 D_8010F58C[];
+extern u32 St10_entry_spawn_lists[];
 extern u32 D_8010F754[];
-extern u8 D_8010F76C[];
-extern u8 D_8010F85C[];
+extern u8 St10_entry_environment_records[];
+extern u8 St10_environment_blocks[];
 extern u32 D_8010F8F4[];
 extern StgBlob24 D_8010F5D4;
 extern StgBlob24 D_8010F5EC;
@@ -127,9 +127,9 @@ void Stg_entry_setup(void) {
         pl->f44E = 0;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010F754[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_8010F58C[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, St10_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&D_8010F85C[D_8010F8F4[rec] * 8], &D_8010F76C[rec * 40]);
+    Scene_apply_environment(&St10_environment_blocks[D_8010F8F4[rec] * 8], &St10_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     Stg_reset_tracking_and_set_yass_entry_flags();
 }

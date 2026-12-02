@@ -313,3 +313,7 @@ St0e_pool_60_handlers = 0x8010F624;
 St0e_effect_kind_handlers = 0x8010F6E4;
 St0e_pool_C0_handlers = 0x8010F748;
 St0e_pool_E0_handlers = 0x8010F7D0;
+St0e_entry_spawn_lists = 0x8010FC8C;
+St0e_entry_environment_records = 0x8010FE24;
+St0e_environment_blocks = 0x8010FE9C;
+St0e_entry_environment_indices = 0x8010FED4;

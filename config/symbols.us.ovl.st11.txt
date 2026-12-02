@@ -190,3 +190,7 @@ St11_pool_60_handlers = 0x80109584;
 St11_effect_kind_handlers = 0x80109644;
 St11_pool_C0_handlers = 0x80109684;
 St11_pool_E0_handlers = 0x801096C4;
+St11_entry_spawn_lists = 0x801097BC;
+St11_entry_environment_records = 0x80109824;
+St11_environment_blocks = 0x8010984C;
+St11_entry_environment_indices = 0x801098E4;

@@ -63,11 +63,11 @@ void Stg_install_kind_handlers(void) {
 extern u32 D_80109768[];
 extern s8 D_800C356D[];
 extern s8 D_800B55FE[];
-extern u32 D_801097BC[];
+extern u32 St11_entry_spawn_lists[];
 extern u32 D_80109820[];
-extern u8 D_80109824[];
-extern u32 D_801098E4[];
-extern u8 D_8010984C[];
+extern u8 St11_entry_environment_records[];
+extern u32 St11_entry_environment_indices[];
+extern u8 St11_environment_blocks[];
 void Stg_entry_finish_tracking_and_flags(void);
 /* Copies the selected entry's rectangle and table words to scratchpad 0x40..0x53,
  * enables player entry, then starts its spawn list, block, record and controller.
@@ -97,9 +97,9 @@ void Stg_entry_setup(void) {
     extra = &D_80109820[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_801097BC[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, St11_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_8010984C[D_801098E4[entry] * 8], &D_80109824[entry * 40]);
+    Scene_apply_environment((u8 *)&St11_environment_blocks[St11_entry_environment_indices[entry] * 8], &St11_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     Stg_entry_finish_tracking_and_flags();
 }

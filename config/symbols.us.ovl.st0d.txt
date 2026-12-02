@@ -250,3 +250,5 @@ St0d_pool_C0_handlers = 0x8010BF1C;
 St0d_pool_E0_handlers = 0x8010BF30;
 St0d_entry_spawn_lists = 0x8010C0D4;
 St0d_entry_environment_records = 0x8010C1F4;
+St0d_environment_blocks = 0x8010C2E4;
+St0d_entry_environment_indices = 0x8010C2F4;

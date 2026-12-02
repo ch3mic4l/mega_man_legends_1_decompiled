@@ -52,8 +52,8 @@ void St0f_install_scratchpad_tables(void) {
 }
 
 void Stg_entry_finish_tracking_and_flags(void);
-extern u32 D_80104B24[], D_80104C54[], D_80104D14[];
-extern u8 D_80104C64[], D_80104D04[];
+extern u32 St0f_entry_spawn_lists[], D_80104C54[], St0f_entry_environment_indices[];
+extern u8 St0f_entry_environment_records[], St0f_environment_blocks[];
 extern s8 D_800C356D[], D_800B55FE[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
@@ -83,9 +83,9 @@ void Stg_entry_setup(void) {
     extra = &D_80104C54[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80104B24[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, St0f_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_80104D04[D_80104D14[entry] * 8], &D_80104C64[entry * 40]);
+    Scene_apply_environment((u8 *)&St0f_environment_blocks[St0f_entry_environment_indices[entry] * 8], &St0f_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     Stg_entry_finish_tracking_and_flags();
 }
