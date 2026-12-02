@@ -410,10 +410,12 @@ checks it against the request.
 
 MJS may send a `--portable` job to the farm. Such a job must use only its own
 folder: no `/mjs/data`, no `/mjs/repos`, no image tools and no private data.
-User TC3-Q1 permits jobs that need no disc or disc-derived data. The audited
-`pc-gte-unit` kind and plain binary-only function batches use the audited paths in
+User TC3-Q1 permits jobs that need no disc or disc-derived data; the user's
+2026-12-02 14:0x ruling also permits one function's target assembly/object for
+the audited `permuter` kind. That kind, `pc-gte-unit` and plain binary-only
+function batches use the audited paths in
 [Source-only portable kinds](#source-only-portable-kinds). Generic jobs,
-tip tests, permuter searches, full PC builds and pytest shards retain `/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
+tip tests, permuter preparation and explicit non-portable searches, full PC builds and pytest shards retain `/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
 `/mjs/data/mml/{bin,disks}`. Their portable options (including MJS option
 abbreviations) are refused before publication; raw `--input` is refused on
 the generic and source-kind routes; the binary batch adapter fixes its one executable input itself. New kinds require an input/tool audit and boundary tests.
