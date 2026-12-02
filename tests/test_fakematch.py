@@ -1146,6 +1146,20 @@ def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_declaration_search_reuses_immutable_revision_and_visible_scope(monkeypatch):
+    calls = []
+    monkeypatch.setattr(fakematch, "git_lines", lambda *args: calls.append(args) or [])
+    commit = "b" * 40
+    for path in ("src/ovl/st01/a.c", "src/ovl/st01/b.c", "src/ovl/st02/a.c"):
+        assert not fakematch.declared_at(commit, path, "", "candidate")
+    assert len(calls) == 2
+    assert calls[0][-3:] == ("src/main", "src/ovl/st01", "include")
+    assert calls[1][-3:] == ("src/main", "src/ovl/st02", "include")
+    for _ in range(2):
+        assert not fakematch.declared_at("HEAD", "misc.c", "", "candidate")
+    assert len(calls) == 4 and calls[-1][-4:] == (*fakematch.SOURCE_DIRS, "include")
+
+
 def test_splice_preserves_physical_lines_through_lf_and_crlf():
     assert fakematch._splice("a\\\n\\\r\nb\r\nc\\") == ("ab\r\nc\\", [1, 3, 3, 3, 4, 4, 4])
     assert fakematch._splice("") == ("", [1])

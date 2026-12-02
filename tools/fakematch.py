@@ -957,6 +957,12 @@ def _scope_includes(rev, scope, header):
     return False
 
 
+@functools.lru_cache(maxsize=4096)
+def _declaration_files(commit, scope, name):
+    sources = tuple(f"src/{s}" for s in sorted(_visible_scopes(scope))) if scope else SOURCE_DIRS
+    return git_lines("grep", "-l", "-w", "-e", name, commit, "--", *sources, "include")
+
+
 def declared_at(rev, path, text, name):
     """`name` is a file-scope symbol at `rev` in `path`'s link scope (m7-fmscope1): in `path` (whose text is `text`), in another
     source file of its scope or of main (for an overlay or logo), or in a header that scope sees (include/, but an include/ovl/
@@ -964,7 +970,9 @@ def declared_at(rev, path, text, name):
     if name in file_scope_names(text):
         return True
     scope = scope_of(path)
-    for h in git_lines("grep", "-l", "-w", "-e", name, rev, "--", *SOURCE_DIRS, "include"):
+    # Historical proof uses immutable commit IDs. A caller may also pass a moving ref.
+    search = _declaration_files if re.fullmatch(r"[0-9a-f]{40}", rev) else _declaration_files.__wrapped__
+    for h in search(rev, scope, name):
         q = h.split(":", 1)[1]
         if q == path:
             continue
