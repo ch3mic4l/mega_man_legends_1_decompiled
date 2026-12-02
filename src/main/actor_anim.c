@@ -502,13 +502,14 @@ static inline u16 Pose_word_field(u32 word, u32 shift) {
 void Actor_anim_decode_frames(void *rec) {
     u8 *r = rec;
     s32 *f1, *f2;
-    u8 num1, num2;
+    u32 num1, num2;
     u32 base1, base2;
     u32 *packed;
     u16 *out, *root;
 
-    /* PS1-layout: the ninth slot in each selector jump table shares the default destination. */
+    /* PS1-layout: selectors at +0xAC and +0x104 use signed bank nibbles. Both ninth jump-table entries share the default. */
     num1 = r[0xAC];
+    /* Unsigned bank selection differs by 26 lines and shortens the function by four bytes. */
     switch ((s8)num1 >> 4) {
     case 0:
     case 1:
@@ -519,14 +520,14 @@ void Actor_anim_decode_frames(void *rec) {
     case 4:
     case 5:
         base1 = POSE_TABLE_4A;
-        if (((s8 *)r)[0x170])
+        if (((s8 *)r)[0x170]) /* PS1-layout: alternate animation bank flag */
             base1 = POSE_TABLE_4B;
         num1 -= 0x40;
         break;
     case 6:
     case 7:
         base1 = POSE_TABLE_6A;
-        if (((s8 *)r)[0x171])
+        if (((s8 *)r)[0x171]) /* PS1-layout: alternate animation bank flag */
             base1 = POSE_TABLE_6B;
         num1 -= 0x60;
         break;
@@ -536,7 +537,8 @@ void Actor_anim_decode_frames(void *rec) {
         num1 -= 0x80;
         break;
     }
-    num2 = r[0x104];
+    num2 = r[0x104]; /* PS1-layout: second frame selector */
+    /* Unsigned bank selection here differs by 14 lines and shortens the function by four bytes. */
     switch ((s8)num2 >> 4) {
     case 0:
     case 1:
@@ -547,14 +549,14 @@ void Actor_anim_decode_frames(void *rec) {
     case 4:
     case 5:
         base2 = POSE_TABLE_4A;
-        if (((s8 *)r)[0x170])
+        if (((s8 *)r)[0x170]) /* PS1-layout: alternate animation bank flag */
             base2 = POSE_TABLE_4B;
         num2 -= 0x40;
         break;
     case 6:
     case 7:
         base2 = POSE_TABLE_6A;
-        if (((s8 *)r)[0x171])
+        if (((s8 *)r)[0x171]) /* PS1-layout: alternate animation bank flag */
             base2 = POSE_TABLE_6B;
         num2 -= 0x60;
         break;
@@ -565,6 +567,7 @@ void Actor_anim_decode_frames(void *rec) {
         break;
     }
 
+    /* Frame slots use signed byte offsets. Dropping either conversion differs by two lines and four bytes. */
     f1 = Pose_frame(r, base1 + (s8)num1 * 4, 0x98);
     Memory_copy_words(f1, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
     f2 = Pose_frame(r, base2 + (s8)num2 * 4, 0xFC);
@@ -580,7 +583,7 @@ void Actor_anim_decode_frames(void *rec) {
     out += 2;
     *out++ = Pose_word_field(*packed, 4);
     *out++ = Pose_word_field(*packed, 16);
-    *out = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4);
+    *out = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     out += 2;
     *out++ = Pose_word_field(*packed, 8);
@@ -598,7 +601,7 @@ void Actor_anim_decode_frames(void *rec) {
     *out = 0;
     out += 2;
     *out++ = 0;
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4);
+    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     *out = Pose_word_field(*packed, 8);
     out += 2;
@@ -616,7 +619,7 @@ void Actor_anim_decode_frames(void *rec) {
     *out++ = Pose_word_field(*packed, 4);
     *out = Pose_word_field(*packed, 16);
     out += 2;
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4);
+    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     *out++ = Pose_word_field(*packed, 8);
     *out = Pose_word_field(*packed, 20);
@@ -632,7 +635,7 @@ void Actor_anim_decode_frames(void *rec) {
     *out = 0;
     out += 2;
     *out++ = Pose_word_field(*packed, 16);
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4);
+    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     *out = Pose_word_field(*packed, 8);
     out += 2;
@@ -648,7 +651,7 @@ void Actor_anim_decode_frames(void *rec) {
     out += 2;
     *out++ = Pose_word_field(*packed, 4);
     *out++ = Pose_word_field(*packed, 16);
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4);
+    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
 
     packed = MEMMAP_PTR(SCRATCHPAD(0x1D0));
     out = MEMMAP_PTR(SCRATCHPAD(0x1A0));
@@ -659,7 +662,7 @@ void Actor_anim_decode_frames(void *rec) {
     out += 2;
     *out++ = Pose_word_field(*packed, 4);
     *out++ = Pose_word_field(*packed, 16);
-    *out = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4);
+    *out = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     out += 2;
     *out++ = Pose_word_field(*packed, 8);
@@ -677,7 +680,7 @@ void Actor_anim_decode_frames(void *rec) {
     *out = 0;
     out += 2;
     *out++ = 0;
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4);
+    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     *out = Pose_word_field(*packed, 8);
     out += 2;
