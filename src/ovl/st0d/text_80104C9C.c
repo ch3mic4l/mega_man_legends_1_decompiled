@@ -35,12 +35,12 @@ void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void Sce_flag_select_in_group(u32);
-extern u8 D_8010BC98[];
-extern u8 D_8010BDF0[];
-extern u8 D_8010BE2C[];
-extern u8 D_8010BEC4[];
-extern u8 D_8010BF1C[];
-extern u8 D_8010BF30[];
+extern u8 St0d_pool_20_handler_rows[];
+extern u8 St0d_pool_40_handler_rows[];
+extern u8 St0d_pool_60_handlers[];
+extern u8 St0d_effect_kind_handlers[];
+extern u8 St0d_pool_C0_handlers[];
+extern u8 St0d_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
@@ -396,7 +396,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-/* Entry 0x25 of D_8010BE2C, the kind table Stg_install_kind_handlers puts at scratchpad 0x60; Actor_step_pool_60
+/* Entry 0x25 of St0d_pool_60_handlers, the kind table Stg_install_kind_handlers puts at scratchpad 0x60; Actor_step_pool_60
  * (and the 0x60 class case of Scene_release_spawned_actors) calls it by an object's kind. The table's other
  * handlers are Stg_variant_dispatch (kind 0x12) and Stg_circle_around_start_point (kind 0x14); this one changes nothing. */
 void St0d_step_kind_25_idle(ObjHdr *hdr) {}

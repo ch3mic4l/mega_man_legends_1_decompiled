@@ -275,3 +275,14 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Proposed data name | Reader and reason held |
 |---|---|---|
 | `st0c 0x8010D6F0` | `St0c_sprite_drop_states` (now `D_8010D6F0`) | `Stg_sprite_drop_run` (src/ovl/st0c/text_80105868.c) dispatches it; slots Stg_sprite_drop_init/step/end, the family of `St17_sprite_drop_states`. Held: the name is declared in `include/ovl/st0c_decls.h`, and that header rename changes the baselined fakematch finding of the FAKEMATCH `Stg_actor_shadow_step` (the shared-header proof takes struct or union members only). Apply after a baseline refresh. |
+
+### m7-namepass20 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010C0BC` | `St0c_pool_20_handler_rows` (was `D_8010C0BC`) | data | Family copy (m7-namepass20 r1) of stem `pool_20_handler_rows`: the same statement in `Stg_install_kind_handlers` at `src/ovl/st0c/text.c:357` reads `St14_pool_20_handler_rows` (st14), `St15_pool_20_handler_rows` (st15) in the other copies; identifier-only. |
+| `st0c 0x8010C1FC` | `St0c_pool_40_handler_rows` (was `D_8010C1FC`) | data | Family copy (m7-namepass20 r1) of stem `pool_40_handler_rows`: the same statement in `Stg_install_kind_handlers` at `src/ovl/st0c/text.c:358` reads `St14_pool_40_handler_rows` (st14), `St15_pool_40_handler_rows` (st15) in the other copies; identifier-only. |
+| `st0c 0x8010C200` | `St0c_pool_60_handlers` (was `D_8010C200`) | data | Family copy (m7-namepass20 r1) of stem `pool_60_handlers`: the same statement in `Stg_install_kind_handlers` at `src/ovl/st0c/text.c:359` reads `St14_pool_60_handlers` (st14), `St15_pool_60_handlers` (st15) in the other copies; identifier-only. |
+| `st0c 0x8010C2BC` | `St0c_effect_kind_handlers` (was `D_8010C2BC`) | data | Family copy (m7-namepass20 r1) of stem `effect_kind_handlers`: the same statement in `Stg_install_kind_handlers` at `src/ovl/st0c/text.c:360` reads `St15_effect_kind_handlers` (st15) in the other copies; identifier-only. |
+| `st0c 0x8010C2FC` | `St0c_pool_C0_handlers` (was `D_8010C2FC`) | data | Family copy (m7-namepass20 r1) of stem `pool_C0_handlers`: the same statement in `Stg_install_kind_handlers` at `src/ovl/st0c/text.c:361` reads `St14_pool_C0_handlers` (st14), `St15_pool_C0_handlers` (st15) in the other copies; identifier-only. |
+| `st0c 0x8010C300` | `St0c_pool_E0_handlers` (was `D_8010C300`) | data | Family copy (m7-namepass20 r1) of stem `pool_E0_handlers`: the same statement in `Stg_install_kind_handlers` at `src/ovl/st0c/text.c:362` reads `St14_pool_E0_handlers` (st14), `St15_pool_E0_handlers` (st15) in the other copies; identifier-only. |
