@@ -2163,7 +2163,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     actor->rot.y = (actor->rot.y - 2) & 0xFFF;
     phase = tail->phase;
     tail->phase = phase + 1;
-    y = (s8)(D_800BBCF8[phase] >> 8) - 1;
+    y = (D_800BBCF8[phase] >> 8) - 1;
     actor->pos.y = y;
     actor->fix.y = (u32)(s32)y << 16;
     tail->phase &= 0x3F;
