@@ -227,11 +227,11 @@ the player's older saves and the import path limit but do not remove.
   own snapshot (`Game_work +0x14`), its clear count and its 3-hour byte are **not touched**: the game's line on the
   clear-time screen shows what it shows in 1.0.
 - **It stops when the last screen comes up:** on the pass in which the epilogue's timed step calls
-  `Moji_format_clear_time` and opens the clear-time text (`src/ovl/st15/text.c:432`, in its case 2, `:423` to `:434`;
-  C). That screen is the last thing the ending shows (table above), so every cutscene of the ending is counted in full,
+  `Moji_format_clear_time` and opens the clear-time text (`src/ovl/st15/text.c:423` and `:424`, in its case 2, `:414` to `:425`;
+  C; `:432` is case 4, the later dismissal, and is not the stop). That screen is the last thing the ending shows (table above), so every cutscene of the ending is counted in full,
   watched or skipped, and the value on the screen stands still while the player reads it. Not counted: the time the
   player leaves that screen up (up to 1,500 passes, or until Start) and the fade to the title.
-- **How the PC layer sees it:** one more hook, `PC_HOOK(clear_time_screen)`, at that call (`:432`), on `mml1-2.0` only
+- **How the PC layer sees it:** one more hook, `PC_HOOK(clear_time_screen)`, at that call (`:424`), on `mml1-2.0` only
   like every 2.0 hook. This replaces the first draft's "no hook in the stage code": the old signal (the clear-time
   field changing) fires at the wrong moment; a field the PC layer could watch for this step instead was not looked
   for, since one inert hook line is simpler and exact. With the timer off the hook does nothing. If the end screen becomes a screen of our own (E2 below), the stop moves to the
@@ -268,7 +268,7 @@ The game already shows a clear time in the epilogue (see "Play time and the endi
   up, the overlay draws one more line under the game's text: the stopped 2.0 timer, labelled so the two cannot be
   confused (for example the game's line as it is, and "Real time 12:34:56"). Nothing is inserted into the ending, no
   game memory is written, and the screen ends as it does today. **Counting ends** when this screen comes up
-  (`src/ovl/st15/text.c:432`); it is the last screen of the ending, after its last cutscene. The two times now differ
+  (`src/ovl/st15/text.c:424`); it is the last screen of the ending, after its last cutscene. The two times now differ
   for a second reason besides passes against seconds: the game's stops at the start of the ending, the 2.0 time at its
   end. **Size:** 1 to 2 coder-days.
 - **E2: a screen of our own after the epilogue.** When the epilogue's last step ends and before the game returns to the
