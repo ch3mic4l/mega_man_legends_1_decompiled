@@ -249,7 +249,7 @@ void St04_read_request_selection(StgRec *arg0);
 extern u32 St04_child_scene_message_handlers[];
 void St04_dispatch_child_scene_messages(ObjHdr *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
-extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
+extern u8 St04_scene_child_spawn_record[0x14]; /* a 0x14-byte spawn record */
 void St04_spawn_scene_child_actor(StgRec *arg0);
 s32 St04_actor_in_scene_bounds(StgRec *arg0);
 void St04_wait_child_in_scene_bounds(StgRec *arg0);

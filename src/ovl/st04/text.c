@@ -917,10 +917,10 @@ void Stg_dispatch_f04(StgRec *obj) {
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
-extern u8 D_8010BFCC[];
-extern u8 D_8010BFD4[];
+extern u8 St04_script_table_scene_cues[];
+extern u8 St04_script_table_camera_commands[];
 
-/* Scene-script step: on the first call (byte 6 is 0) starts the script (D_8010BFD4 is its stop word, D_8010BFCC the handler table at 0xA4),
+/* Scene-script step: on the first call (byte 6 is 0) starts the script (St04_script_table_camera_commands is its stop word, St04_script_table_scene_cues the handler table at 0xA4),
  * then calls the current table entry's handler (word 1) unless the entry's first byte is the 0xFF terminator. */
 void St04_step_scene_script_table(StgRec *obj) {
     u8 *entry;
@@ -928,8 +928,8 @@ void St04_step_scene_script_table(StgRec *obj) {
     if (obj->f06 == 0) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
-        D_800BC7F0 = PS1_A(D_8010BFD4);
-        ((StgHdlRec *)obj)->fA4 = PS1_A(D_8010BFCC);
+        D_800BC7F0 = PS1_A(St04_script_table_camera_commands);
+        ((StgHdlRec *)obj)->fA4 = PS1_A(St04_script_table_scene_cues);
         obj->f06 += 1;
     }
     entry = PS1_P(u8, ((StgHdlRec *)obj)->fA4);
@@ -940,8 +940,8 @@ void St04_step_scene_script_table(StgRec *obj) {
 }
 
 extern s8 D_800A395C;
-extern u8 D_8010BFD8[];
-extern u8 D_8010BFE8[];
+extern u8 St04_player_message_scene_cues[];
+extern u8 St04_player_message_camera_commands[];
 extern u32 D_80098A58;
 extern u8 D_800B51B9;
 void func_80042314(u8 *);
@@ -966,8 +966,8 @@ void St04_step_player_message_scene(StgRec *rec) {
         if (func_80042238((u8 *)pl) != 0) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
-            D_800BC7F0 = PS1_A(D_8010BFE8);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010BFD8);
+            D_800BC7F0 = PS1_A(St04_player_message_camera_commands);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(St04_player_message_scene_cues);
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedFix.x = 0xFFE00000;

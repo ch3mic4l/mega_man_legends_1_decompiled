@@ -255,13 +255,13 @@ void Moji_stop_slot(s32 slot);
 extern u8 D_80098788;
 extern s16 D_800AD146;
 extern u16 D_800C0C26;
-extern u32 D_80111CF0[];
+extern u32 St04_held_message_cd_chunks[];
 extern u8 D_80111D0C[];
 
 /* The stage-4 player cutscene stepper (state in obj->f09): 0 waits for func_80042238 to release the player and sets him to kind 3
  * (f09, and f0C..f0F cleared), 1 puts him in pose 0x30, 2 waits for sound flag 0x08000000 to clear (a low byte set skips to
  * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from D_80111D0C[f0C]
- * and the CD chunk D_80111CF0[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
+ * and the CD chunk St04_held_message_cd_chunks[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
  * Cd_is_reading is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
  * (func_80042314, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
@@ -296,7 +296,7 @@ void St04_step_held_player_message_music(StgRec *obj) {
         if (D_80098788 == 0) {
             func_80053A08(0, 0xB);
             D_800AD146 = D_80111D0C[obj->f0C];
-            Cd_enqueue_4_id(D_80111CF0[obj->f0C]);
+            Cd_enqueue_4_id(St04_held_message_cd_chunks[obj->f0C]);
             obj->f09++;
         }
         break;
@@ -349,14 +349,14 @@ void St04_dispatch_child_scene_messages(ObjHdr *hdr) {
 }
 
 u8 *Scene_spawn_record(u8 *arg0);
-extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
+extern u8 St04_scene_child_spawn_record[0x14]; /* a 0x14-byte spawn record */
 
-/* Spawns a child from the spawn record D_80111D2C through Scene_spawn_record, clears one of its flags and
+/* Spawns a child from the spawn record St04_scene_child_spawn_record through Scene_spawn_record, clears one of its flags and
  * keeps it in obj->f1C, then moves obj on to its next step. */
 void St04_spawn_scene_child_actor(StgRec *obj) {
     StgRec *child;
 
-    child = (StgRec *)Scene_spawn_record(D_80111D2C);
+    child = (StgRec *)Scene_spawn_record(St04_scene_child_spawn_record);
     child->f06 &= 0xDF;
     obj->f1C = (s32)PS1_A(child);
     obj->f08 = 1;
