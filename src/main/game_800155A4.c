@@ -13,6 +13,7 @@
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "sndseq.h"
+#include "stgreq.h"
 #include "stgreq_ids.h"
 #include "islandmap.h"
 #include "stage_id.h"
@@ -24,19 +25,6 @@
  * record it is initialised from. */
 typedef struct { s16 x, y, z, w; } Pos16;
 typedef struct { s32 x, y, z, w; } Pos32;
-
-typedef struct {
-    u8 pad0[8];
-    u16 x, y, z;    /* 0x08 */
-    u8 padE[4];
-    u16 rot;        /* 0x12 */
-    s8 clear14;     /* 0x14 */
-    s8 flag15;      /* 0x15, zero = take the player's values */
-    u8 b16;         /* 0x16 */
-    u8 b17;         /* 0x17 */
-    u8 b18;         /* 0x18, a sound id (0xFF = none) */
-    u8 b19;         /* 0x19, a sound id (0xFF = none, 0x10.. also arm the player) */
-} SpawnRec;
 
 /* The state record at D_800C1B10 (Game_work, 0x210 bytes; PS1-layout) as far as Game_init_state and Game_entry_state use it. */
 typedef struct GameRec {
@@ -68,8 +56,7 @@ typedef struct GameRec {
 PS1_LAYOUT(GameRec, 0x210);
 typedef void StateCall(GameRec *);
 
-extern SpawnRec Stage_request[];
-void Player_place_at_spawn(PL_WORK *, SpawnRec *, s32);
+void Player_place_at_spawn(PL_WORK *, Stg_req *, s32);
 void Sound_wait_for_fade_and_key_off(void);
 void Camera_scene_reset(void);
 extern GameRec D_800C1B10;
@@ -173,7 +160,7 @@ void Game_init_state(GameRec *game) {
  * Places the player from the spawn record when its flag allows, then steps
  * the stage and advances the main loop to state 2. */
 void Game_entry_state(GameRec *game) {
-    SpawnRec *spawn = Stage_request;
+    Stg_req *spawn = Stage_request;
 
     switch (game->sub) {
     case 0:
@@ -189,7 +176,7 @@ void Game_entry_state(GameRec *game) {
         Sound_wait_for_fade_and_key_off();
         break;
     }
-    if (spawn->flag15 == 0) {
+    if (spawn->b15 == 0) {
         game->b50 = spawn->b16;
         game->b51 = spawn->b17;
         game->b52 = game->b53;
@@ -206,7 +193,7 @@ void Game_entry_state(GameRec *game) {
  * Both steps reset the camera block with Camera_scene_reset and run the stage step
  * Stage_enter_selected_area before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
-    SpawnRec *spawn = &PS1_RAM_REF(SpawnRec, Stage_request[0]);
+    Stg_req *spawn = &PS1_RAM_REF(Stg_req, Stage_request[0]);
 
     switch (rec->sub) {
     case 0:
@@ -220,7 +207,7 @@ void Game_spawn_state(GameRec *rec) {
     case 1:
         Camera_scene_reset();
         Stage_enter_selected_area();
-        spawn->clear14 = 0;
+        spawn->mode = 0;
         rec->state = 3;
         rec->sub = 0;
         break;
@@ -251,7 +238,7 @@ void Game_advance_stage_change_after_fade(u8 *task);
  * (state 4, or 7 / 8 with the pause lock clear), then maps the request byte +0x81 to state 5 or 6; 3 starts the spawn's second sound; 5 steps the
  * pending counter; 6 waits for it to reach 3 and returns to state 1 or 2; 7 goes to state 9. The state change writes the whole word at +0. */
 void Game_play_state(GameRec *rec) {
-    SpawnRec *spawn = Stage_request;
+    Stg_req *spawn = Stage_request;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 vec[3];
 
@@ -277,12 +264,12 @@ void Game_play_state(GameRec *rec) {
         Game_advance_step_after_fade((u8 *)rec);
         break;
     case 2:
-        if (spawn->clear14 != 0) {
-            if (spawn->clear14 == -1) {
+        if (spawn->mode != 0) {
+            if (spawn->mode == -1) {
                 if (D_800C4C48 == 0) {
                     vec[1] = 0;
-                    vec[0] = spawn->x - pl->pos.x;
-                    vec[2] = spawn->z - pl->pos.z;
+                    vec[0] = spawn->dst[0] - pl->pos.x;
+                    vec[2] = spawn->dst[2] - pl->pos.z;
                     D_800A39F0.w[0] += vec[0];
                     D_800A39F4 += vec[1];
                     D_800A39F8 += vec[2];
@@ -296,7 +283,7 @@ void Game_play_state(GameRec *rec) {
                 rec->b52 = rec->b53;
                 Player_place_at_spawn(pl, spawn, 0);
                 Stage_enter_selected_area();
-                spawn->clear14 = 0;
+                spawn->mode = 0;
             } else {
                 rec->sub += 1;
                 pl->fBD |= 0x40; /* PS1-layout: the byte at +0xBD */
@@ -353,11 +340,11 @@ void Game_play_state(GameRec *rec) {
         break;
     case 5:
         Game_step_frame();
-        spawn->clear14++;
+        spawn->mode++;
         rec->sub += 1;
         break;
     case 6:
-        if (spawn->clear14 == 3) {
+        if (spawn->mode == 3) {
             if ((s8)rec->b50 != spawn->b16) {
                 rec->state = 1;
                 rec->sub = 1;
@@ -448,14 +435,14 @@ void Game_step_frame(void) {
 /* Copies a spawn point's position and facing into both player poses.
  * Also updates their 16.16 positions and, for kind 3, saves the pose.
  * The entry callers clear the two actor flags when requested. */
-void Player_place_at_spawn(PL_WORK *player, SpawnRec *spawn, s32 clear_flags) {
-    player->pos.x = player->pos2.x = spawn->x;
-    player->pos.y = player->pos2.y = spawn->y; /* y and z are read again for fix: a cached local is 11 differing lines (formlint) */
-    player->pos.z = player->pos2.z = spawn->z;
-    player->fix.x = player->fix2.x = (s32)(s16)spawn->x * 65536;
-    player->fix.y = player->fix2.y = (s32)(s16)spawn->y * 65536;
-    player->fix.z = player->fix2.z = (s32)(s16)spawn->z * 65536;
-    player->rot.y = player->rot2.y = spawn->rot;
+void Player_place_at_spawn(PL_WORK *player, Stg_req *spawn, s32 clear_flags) {
+    player->pos.x = player->pos2.x = spawn->dst[0];
+    player->pos.y = player->pos2.y = spawn->dst[1]; /* y and z are read again for fix: a cached local is 11 differing lines (formlint) */
+    player->pos.z = player->pos2.z = spawn->dst[2];
+    player->fix.x = player->fix2.x = (s32)(s16)spawn->dst[0] * 65536;
+    player->fix.y = player->fix2.y = (s32)(s16)spawn->dst[1] * 65536;
+    player->fix.z = player->fix2.z = (s32)(s16)spawn->dst[2] * 65536;
+    player->rot.y = player->rot2.y = spawn->ang;
     if (clear_flags != 0) {
         player->f75 = 0;
         player->f74 = 0;
