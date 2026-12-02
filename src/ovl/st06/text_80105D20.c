@@ -47,7 +47,7 @@ STATIC_ASSERT(STG_OFF(St06CutsceneRec, f38) == 0x38, st06_cutscene_off_38);
 /* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
  * saved position), 4 to 9 wait for the pad words and call the record's own handler through Stg_run_row_handler_b (the common tail of those states runs
  * Camera_step_scene_script and Scene_step_script_record), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
-/* FAKEMATCH(frame-pad, addr-across-call, edited body): pad[4] is an unused frame local for the original's 0x10 extra bytes (D5, refused 2026-11-01 / 11-07: no same-file frame sibling); in states 5 and 13 mode holds D_800C356C's address across the calls for its one read-modify-write (refused 2026-11-02 / 11-03). The word at +0x38 is read through the St06CutsceneRec kind type (form 2), records 4 and 5 through the one D_80123EFC table. Functest st06_St06_cutscene_stage_step stays registered. */
+/* FAKEMATCH(frame-pad, addr-across-call, edited body): pad[4] is an unused frame local for the original's 0x10 extra bytes (D5, refused 2026-11-01 / 11-07: no same-file frame sibling); in states 5 and 13 mode holds D_800C356C's address across the calls for its one read-modify-write (refused 2026-11-02 / 11-03). The word at +0x38 is read through the St06CutsceneRec kind type (form 2), records 4 and 5 through the one St06_cutscene_spawn_records table. Functest st06_St06_cutscene_stage_step stays registered. */
 void St06_cutscene_stage_step(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     St06Req *req;
@@ -191,8 +191,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        Scene_spawn_record(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
-        Scene_spawn_record(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         func_8001DA8C(0x2C);
         Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
@@ -241,7 +241,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             pl->rot.y = 0x800;
             pl->f448 = 0x30;
             ((PL_WORK *)D_800B51B0)->f00 |= 2;
-            Scene_spawn_record(D_80123EFC);
+            Scene_spawn_record(St06_cutscene_spawn_records);
             PS1_P(StgRec, rec->f24)->pos.x = 0x6F;
             PS1_P(StgRec, rec->f24)->pos.y = -1;
             PS1_P(StgRec, rec->f24)->pos.z = -0x65;
@@ -252,9 +252,9 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f24)->f0E = 0;
             PS1_P(StgRec, rec->f24)->f0D = 1;
             PS1_P(StgRec, rec->f24)->vel_x = 0;
-            Scene_spawn_record(D_80123EFC + 0x50);
-            Scene_spawn_record(D_80123EFC + 0x64);
-            Scene_spawn_record(D_80123EFC + 0x3C);
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x50);
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x64);
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x3C);
             PS1_P(StgRec, rec->f24)->f03 = PS1_P(StgRec, rec->f30)->f03 = 1;
             PS1_P(StgRec, rec->f30)->pos.x += 0xA;
             PS1_P(StgRec, rec->f30)->pos.z = -0x13D;
@@ -278,8 +278,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
             func_80031824(PS1_P(u8, rec->f34));
             func_80031824(PS1_P(u8, ((St06CutsceneRec *)rec)->f38));
             func_80031824(PS1_P(u8, rec->f30));
-            Scene_spawn_record(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
-            Scene_spawn_record(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
             Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
@@ -307,8 +307,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        Scene_spawn_record(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
-        Scene_spawn_record(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
         PS1_P(StgRec, rec->f24)->f0C = 0x46;
         PS1_P(StgRec, rec->f30)->f0C = 0x47;

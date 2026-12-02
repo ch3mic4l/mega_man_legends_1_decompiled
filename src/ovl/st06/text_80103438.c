@@ -107,16 +107,16 @@ void Stg_dispatch_f04_c(StgRec *obj) {
 
 void Cd_enqueue_6(s32);
 s32 Cd_is_busy(void);
-extern u8 D_801239F4[];
-extern u8 D_80123A30[];
-extern u8 D_80123A80[];
-extern u8 D_80123E70[];
-extern u8 D_80123E80[];
+extern u8 St06_cd_load_scene_spawn_record[];
+extern u8 St06_cd_load_scene_camera_commands[];
+extern u8 St06_cd_load_scene_after_load_camera_commands[];
+extern u8 St06_cd_load_scene_cues[];
+extern u8 St06_cd_load_scene_after_load_cues[];
 extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
 
-/* Four-step sequence on f05: step 0 initialises (Camera_init_scene_motion, Scene_spawn_record, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
+/* Four-step sequence on f05: step 0 initialises (Camera_init_scene_motion, Scene_spawn_record, the St06_cd_load_scene_camera_commands/St06_cd_load_scene_cues tables, D_80123EF0 copied
  * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
- * Fade_timer are 0); step 3 waits for Cd_is_reading, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
+ * Fade_timer are 0); step 3 waits for Cd_is_reading, switches to the St06_cd_load_scene_after_load_camera_commands/St06_cd_load_scene_after_load_cues tables and advances f04. Each call also
  * sets state mask 0x01 when Scene_check_skip_request is not 0 and calls Camera_step_scene_script and Scene_step_script_record. */
 void St06_setup_scene_with_cd_loads(StgRec *r) {
     StgHdlRec *h = (StgHdlRec *)r;
@@ -127,9 +127,9 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
         Camera_init_scene_motion(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
-        D_800BC7F0 = PS1_A(D_80123A30);
-        h->fA4 = PS1_A(D_80123E70);
-        Scene_spawn_record(D_801239F4);
+        D_800BC7F0 = PS1_A(St06_cd_load_scene_camera_commands);
+        h->fA4 = PS1_A(St06_cd_load_scene_cues);
+        Scene_spawn_record(St06_cd_load_scene_spawn_record);
         D_800BBA90[0] = D_80123EF0[0];
         *(u16 *)D_800BBAB0 = *(u16 *)(D_80123EF0 + 2);
         *(u16 *)D_800BBAB2 = *(u16 *)(D_80123EF0 + 4);
@@ -149,9 +149,9 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
     case 3:
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(D_80123A80);
+            D_800BC7F0 = PS1_A(St06_cd_load_scene_after_load_camera_commands);
             next = r->f04 + 1; /* read before the fA4 store, as the original does; the plain increment after the stores loads f04 later (3 lines differ) */
-            h->fA4 = PS1_A(D_80123E80);
+            h->fA4 = PS1_A(St06_cd_load_scene_after_load_cues);
             r->f05 = 0;
             r->state = r->state & 1;
             r->f04 = next;
@@ -221,10 +221,10 @@ void St06_finish_cd_scene(StgRec *r) {
 }
 
 /* The scene actor mode cue table selects this empty callback.
- * D_80123E80 word 1. */
+ * St06_cd_load_scene_after_load_cues word 1. */
 void St06_step_scene_actor_mode_cue_00_idle(StgHdlRec *unused) {}
 
-/* At tick zero release the f24 actor and spawn the D_80123A08 record.
+/* At tick zero release the f24 actor and spawn the St06_actor_mode_1_spawn_record record.
  * On the next tick start mode 1 on the f28 actor. */
 void St06_start_scene_actor_mode_1(StgHdlRec *handler) {
     StgRec *actor;
@@ -232,7 +232,7 @@ void St06_start_scene_actor_mode_1(StgHdlRec *handler) {
     if (((StgRec *)handler)->f10 == 0) {
         D_800BBA90[0] = 0;
         func_80031824(PS1_P(u8, ((StgRec *)handler)->f24));
-        Scene_spawn_record(D_80123A08);
+        Scene_spawn_record(St06_actor_mode_1_spawn_record);
         St06_set_stage_6_entry_request(3);
     }
     if (((StgRec *)handler)->f10 == 1) {
@@ -286,7 +286,7 @@ void St06_step_scene_actor_mode_5_cue(StgHdlRec *h) {
 }
 
 /* The scene actor mode cue table selects this empty callback.
- * D_80123E80 word 9. */
+ * St06_cd_load_scene_after_load_cues word 9. */
 void St06_step_scene_actor_mode_cue_03_group_01_idle(StgHdlRec *unused) {}
 
 /* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 6, state = 0, f0D = 0; 0x1E: f09 = 7,
@@ -308,7 +308,7 @@ void St06_step_scene_actor_modes_6_and_7(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 0: Scene_spawn_record(D_80123A1C); sets f09 = 8 and state = 0 on the record at f28 (+0x28); then for the
+/* At f10 (+0x10) == 0: Scene_spawn_record(St06_entries_1_to_4_spawn_record); sets f09 = 8 and state = 0 on the record at f28 (+0x28); then for the
  * four 0x38-byte entries 1..4 of D_800BBA90 copies a byte and two halfwords (at +0x20 and +0x22, from D_800BBAB0 and
  * D_800BBAB2) from the 6-byte table D_80123EF6. */
 void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h) {
@@ -319,7 +319,7 @@ void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h) {
     StgRec *obj;
 
     if (stg->f10 == 0) {
-        Scene_spawn_record(&PS1_RAM_REF(u8, D_80123A1C));
+        Scene_spawn_record(&PS1_RAM_REF(u8, St06_entries_1_to_4_spawn_record));
         n = 1;
         src = D_80123EF6;
         idx = 0x38;
@@ -376,7 +376,7 @@ void St06_step_scene_actor_mode_cues(StgHdlRec *handler) {
 }
 
 /* The scene actor mode cue table selects this empty callback.
- * D_80123E80 word 17. */
+ * St06_cd_load_scene_after_load_cues word 17. */
 void St06_step_scene_actor_mode_cue_07_group_01_idle(StgHdlRec *unused) {}
 
 /* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xC, state = 0, f0D = 0. */
@@ -466,7 +466,7 @@ void St06_set_stage_6_entry_request(s8 value) {
 }
 
 /* The message scene a cue table selects this empty callback.
- * D_801242C4 word 1. */
+ * St06_flag_629_clear_scene_cues word 1. */
 void St06_step_message_scene_a_cue_00_idle(StgHdlRec *unused) {}
 
 /* Timed script on f10 (+0x10): at 1 calls func_80053A08(0, 1) and sets D_800B55F8 = 0x35; whenever mask 0x08000000 of
@@ -496,13 +496,13 @@ void St06_cue_message_05_then_advance_script(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 0x1E: Scene_spawn_record(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
+/* At f10 (+0x10) == 0x1E: Scene_spawn_record(St06_cutscene_spawn_records), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
  * f56 (+0x56) = 0x800, and calls func_8001F158(). */
 void St06_cue_spawn_and_face_actor_800_a(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
     if (r->f10 == 0x1E) {
-        Scene_spawn_record(D_80123EFC);
+        Scene_spawn_record(St06_cutscene_spawn_records);
         PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 11 lines, 120 -> 100 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
@@ -511,7 +511,7 @@ void St06_cue_spawn_and_face_actor_800_a(StgHdlRec *h) {
     }
 }
 
-/* Cue 0 of scene 1 in D_801242C4; the same 376 B code as St06_cue_walk_actor_then_place_actor_and_player_b (cue 0 of scene 0xB in D_80124374). */
+/* Cue 0 of scene 1 in St06_flag_629_clear_scene_cues; the same 376 B code as St06_cue_walk_actor_then_place_actor_and_player_b (cue 0 of scene 0xB in St06_flag_629_set_scene_cues). */
 /* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 1: f44 = 0x140, f0E = 2, f0D = 1, f08 = 2. At 0x5B:
  * f44 = 0. From 0x5B on, once mask 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x329, -0x301,
  * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
@@ -608,13 +608,13 @@ void Stg_advance_player_entry1(StgHdlRec *hdr) {
 }
 
 /* The message scene a cue table selects this empty callback.
- * D_801242C4 word 15. */
+ * St06_flag_629_clear_scene_cues word 15. */
 void St06_step_message_scene_a_cue_03_group_01_idle(StgHdlRec *unused) {}
 
 /* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
- * and f448 = 0x30; calls Scene_spawn_record(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,
+ * and f448 = 0x30; calls Scene_spawn_record(St06_cutscene_spawn_records); sets up the record at f24 (+0x24) (f03 = 0,
  * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls Scene_spawn_record on the
- * three 0x14-byte records after D_80123EFC; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
+ * three 0x14-byte records after St06_cutscene_spawn_records; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
  * (f56 = 0x800, f44 = 0). */
 void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
@@ -629,7 +629,7 @@ void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
         pl->savedFix.z = -0x510000;
         pl->savedRot.y = 0x800;
         pl->f448 = 0x30;
-        Scene_spawn_record(D_80123EFC);
+        Scene_spawn_record(St06_cutscene_spawn_records);
         PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 38 lines, 432 -> 364 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->pos.x = 0x51;
         PS1_P(StgRec, r->f24)->pos.y = -1;
@@ -641,9 +641,9 @@ void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
         PS1_P(StgRec, r->f24)->vel_x = 0;
-        Scene_spawn_record(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
-        Scene_spawn_record(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
-        Scene_spawn_record(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
         PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f28)->vel_x = 0;
         PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */
@@ -653,11 +653,11 @@ void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
     }
 }
 
-/* Both message scene cue tables select this empty callback: cue 1 of scene 2 in D_801242C4 (message scene a, word 19)
- * and cue 1 of scene 0xC in D_80124374 (message scene b, word 23). */
+/* Both message scene cue tables select this empty callback: cue 1 of scene 2 in St06_flag_629_clear_scene_cues (message scene a, word 19)
+ * and cue 1 of scene 0xC in St06_flag_629_set_scene_cues (message scene b, word 23). */
 void St06_step_shared_message_scene_cue_idle(StgHdlRec *unused) {}
 
-/* Cue 2 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_linked_actors_state_2_cue_b (identical asm). */
+/* Cue 2 of scene 2 in St06_flag_629_clear_scene_cues and of scene 0xC in St06_flag_629_set_scene_cues; the same function as St06_step_linked_actors_state_2_cue_b (identical asm). */
 /* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
  * func_8001F158() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
 void St06_step_linked_actors_state_2_cue_a(StgHdlRec *h) {
@@ -679,7 +679,7 @@ void St06_step_linked_actors_state_2_cue_a(StgHdlRec *h) {
     }
 }
 
-/* Cue 3 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_37_actor_cue_b (identical asm). */
+/* Cue 3 of scene 2 in St06_flag_629_clear_scene_cues and of scene 0xC in St06_flag_629_set_scene_cues; the same function as St06_step_message_37_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void St06_step_message_37_actor_cue_a(StgHdlRec *h) {
@@ -759,7 +759,7 @@ void St06_step_message_3B_actor_cue(StgHdlRec *handler) {
     }
 }
 
-/* Cue 8 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3C_turn_cue_b (identical asm). */
+/* Cue 8 of scene 2 in St06_flag_629_clear_scene_cues and of scene 0xC in St06_flag_629_set_scene_cues; the same function as St06_step_message_3C_turn_cue_b (identical asm). */
 /* Timed script on f10 (+0x10). At 0x10: Sound_queue_command(0x18C, 0, 0). At 0x1F: Sound_queue_command(0x18D, 0, 0), f0E = 8 and f0D =
  * 1 on the record at f30 (+0x30), func_80053A08(0, 0x3C), f0E = 1 and f0D = 1 on the f24 record, Player_work f448 = 0xC.
  * For f10 in 0x20..0x3E each call adds 0x40 to the Player_work saved rot.y (D_800B55F2) and subtracts 0x40 from f56 of
@@ -795,7 +795,7 @@ void St06_step_message_3C_turn_cue_a(StgHdlRec *h) {
     }
 }
 
-/* Cue 9 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3D_actor_cue_b (identical asm). */
+/* Cue 9 of scene 2 in St06_flag_629_clear_scene_cues and of scene 0xC in St06_flag_629_set_scene_cues; the same function as St06_step_message_3D_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10), acting on the record at f30 (+0x30): at 0x10 f0E = 1, f0D = 1, f44 = 0x3C and
  * func_80053A08(0, 0x3D); from 0x56 on f0E = 0, f0D = 1, f44 = 0; from 0x57 on, once mask 0x08000000 of D_80098A58 is clear,
  * func_8001F158(). */
@@ -816,7 +816,7 @@ void St06_step_message_3D_actor_cue_a(StgHdlRec *h) {
     }
 }
 
-/* Cue 10 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3E_actor_cue_b (identical asm). */
+/* Cue 10 of scene 2 in St06_flag_629_clear_scene_cues and of scene 0xC in St06_flag_629_set_scene_cues; the same function as St06_step_message_3E_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x3E); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void St06_step_message_3E_actor_cue_a(StgHdlRec *h) {
@@ -830,7 +830,7 @@ void St06_step_message_3E_actor_cue_a(StgHdlRec *h) {
     }
 }
 
-/* Cue 11 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3F_actor_cue_b (identical asm). */
+/* Cue 11 of scene 2 in St06_flag_629_clear_scene_cues and of scene 0xC in St06_flag_629_set_scene_cues; the same function as St06_step_message_3F_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x3F); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, clears mask 0x02 in Player_work f00 and calls
  * func_8001F158(). */
@@ -846,7 +846,7 @@ void St06_step_message_3F_actor_cue_a(StgHdlRec *h) {
     }
 }
 
-/* Cue 12 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_40_actor_cue_b (identical asm). */
+/* Cue 12 of scene 2 in St06_flag_629_clear_scene_cues and of scene 0xC in St06_flag_629_set_scene_cues; the same function as St06_step_message_40_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x40); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void St06_step_message_40_actor_cue_a(StgHdlRec *h) {
@@ -861,7 +861,7 @@ void St06_step_message_40_actor_cue_a(StgHdlRec *h) {
 }
 
 /* The message scene b cue table selects this empty callback.
- * D_80124374 word 1. */
+ * St06_flag_629_set_scene_cues word 1. */
 void St06_step_message_scene_b_cue_00_group_0A_idle(StgHdlRec *unused) {}
 
 /* At f10 (+0x10) == 1 sets D_800B55F8 = 0x82 and calls func_80053A08(0, 2); whenever mask 0x08000000 of D_80098A58 is
@@ -891,13 +891,13 @@ void St06_cue_message_07_then_advance_script(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 0x1E: Scene_spawn_record(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
+/* At f10 (+0x10) == 0x1E: Scene_spawn_record(St06_cutscene_spawn_records), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
  * f56 (+0x56) = 0x800, and calls func_8001F158(). */
 void St06_cue_spawn_and_face_actor_800_b(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
     if (r->f10 == 0x1E) {
-        Scene_spawn_record(D_80123EFC);
+        Scene_spawn_record(St06_cutscene_spawn_records);
         PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 11 lines, 120 -> 100 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
@@ -906,7 +906,7 @@ void St06_cue_spawn_and_face_actor_800_b(StgHdlRec *h) {
     }
 }
 
-/* Cue 0 of scene 0xB in D_80124374; the same 376 B code as St06_cue_walk_actor_then_place_actor_and_player_a (cue 0 of scene 1 in D_801242C4). */
+/* Cue 0 of scene 0xB in St06_flag_629_set_scene_cues; the same 376 B code as St06_cue_walk_actor_then_place_actor_and_player_a (cue 0 of scene 1 in St06_flag_629_clear_scene_cues). */
 /* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 1: f44 = 0x140, f0E = 2, f0D = 1, f08 = 2. At 0x5B:
  * f44 = 0. From 0x5B on, once mask 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x329, -0x301,
  * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
@@ -1027,13 +1027,13 @@ void Stg_advance_player_entry4(StgHdlRec *hdr) {
 }
 
 /* The message scene b cue table selects this empty callback.
- * D_80124374 word 19. */
+ * St06_flag_629_set_scene_cues word 19. */
 void St06_step_message_scene_b_cue_05_group_0B_idle(StgHdlRec *unused) {}
 
 /* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
- * and f448 = 0x30; calls Scene_spawn_record(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,
+ * and f448 = 0x30; calls Scene_spawn_record(St06_cutscene_spawn_records); sets up the record at f24 (+0x24) (f03 = 0,
  * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls Scene_spawn_record on the
- * three 0x14-byte records after D_80123EFC; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
+ * three 0x14-byte records after St06_cutscene_spawn_records; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
  * (f56 = 0x800, f44 = 0). */
 void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
@@ -1048,7 +1048,7 @@ void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
         pl->savedFix.z = -0x510000;
         pl->savedRot.y = 0x800;
         pl->f448 = 0x30;
-        Scene_spawn_record(D_80123EFC);
+        Scene_spawn_record(St06_cutscene_spawn_records);
         PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 38 lines, 432 -> 364 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->pos.x = 0x51;
         PS1_P(StgRec, r->f24)->pos.y = -1;
@@ -1060,9 +1060,9 @@ void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
         PS1_P(StgRec, r->f24)->vel_x = 0;
-        Scene_spawn_record(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
-        Scene_spawn_record(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
-        Scene_spawn_record(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
         PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f28)->vel_x = 0;
         PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */
@@ -1287,18 +1287,18 @@ void St06_advance_scene_script_record_5C14(void) {
 /* Empty: the body does nothing. */
 void func_80105C34(void) {}
 
-/* Calls Camera_init_scene_motion(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
- * (+0xA4) = &D_80124374 and Sce_flag_select_in_group(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
+/* Calls Camera_init_scene_motion(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &St06_flag_629_set_camera_commands, the handler-table pointer fA4
+ * (+0xA4) = &St06_flag_629_set_scene_cues and Sce_flag_select_in_group(0x2E1) is called; otherwise D_800BC7F0 = &St06_flag_629_clear_camera_commands and fA4 = &St06_flag_629_clear_scene_cues.
  * Then clears f0B, the state byte (+0x0A) and the word at +0x0C, and calls func_8001DA8C(0x52C). */
 void St06_select_scene_script_by_flag_629(StgRec *r) {
     Camera_init_scene_motion(0, 0, 0);
     if (Sce_flag_test(0x629U) != 0) {
-        D_800BC7F0 = PS1_A(&D_8012411C);
-        ((StgHdlRec *)r)->fA4 = PS1_A(&D_80124374);
+        D_800BC7F0 = PS1_A(&St06_flag_629_set_camera_commands);
+        ((StgHdlRec *)r)->fA4 = PS1_A(&St06_flag_629_set_scene_cues);
         Sce_flag_select_in_group(0x2E1);
     } else {
-        D_800BC7F0 = PS1_A(&D_80123F74);
-        ((StgHdlRec *)r)->fA4 = PS1_A(&D_801242C4);
+        D_800BC7F0 = PS1_A(&St06_flag_629_clear_camera_commands);
+        ((StgHdlRec *)r)->fA4 = PS1_A(&St06_flag_629_clear_scene_cues);
     }
     r->f0B = 0;
     r->state = 0;
