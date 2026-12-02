@@ -381,7 +381,8 @@ def run_one(e, a, work, cards, guard):
                                       sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
                                       player=tuple(card.get('player_bytes', {}).items()),
                                       equipment=card.get('equipment'), table=table, energy=energy)
-            story_card.buildpath.publish_confined(path, forged, 'release survey card', build=ROOT / 'build', error=ValueError)
+            story_card.buildpath.publish_confined(path, forged, 'release survey card', build=data_root(a.program) / 'build',
+                                                  error=ValueError)
         if not why and e.get('card'):
             why = card_error(cards[e['id']], e['card']['files'])
         if not why and e.get('card'):
@@ -390,7 +391,7 @@ def run_one(e, a, work, cards, guard):
         why = str(exc)
     return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3),
             'cd_timing': e.get('cd_timing', a.cd_timing), 'stage_setup_charge': bool(getattr(a, 'stage_setup_charge', True)),
-            'log': str(log.relative_to(ROOT)),
+            'log': shown(log),
             'stage_trace': traced, 'stage_visits': visits, **ident}
 
 
@@ -417,12 +418,34 @@ def dirty():
     return sorted(line[3:] for line in out.splitlines() if line.strip())
 
 
+def data_root(program):
+    """The root whose build/ the program confines its outputs to (--jev-log, --save-card; src/pc/runtime/outpath.c): the checkout for
+    the developer pc_game (its PC_REPO_ROOT), the program's own folder for a release build (PC_RELEASE, RP-Q2 (b): the checkout's
+    build/pc/release/pc_game, or one unpacked anywhere else). m7-relproc1 F2: a program outside this checkout is taken as a release
+    build, except one at another checkout's build/pc/pc_game (that checkout's developer build)."""
+    prog = Path(program).resolve()
+    try:
+        rel = prog.relative_to(ROOT.resolve()).parts
+    except ValueError:
+        return prog.parents[2] if prog.parent.parts[-2:] == ('build', 'pc') else prog.parent
+    return prog.parent if rel[:3] == ('build', 'pc', 'release') else ROOT
+
+
+def shown(path):
+    """PATH relative to the checkout where it lies in it, else absolute (a release program's run folder; F2)."""
+    try:
+        return str(Path(path).relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def run_local(doc, a):
-    workbase = ROOT / 'build/pc/release-check'
+    base = data_root(a.program)
+    workbase = base / 'build/pc/release-check'
     workbase.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix='run-', dir=workbase))
     token = work.name
-    carddir = ROOT / 'build/pc/cards'
+    carddir = base / 'build/pc/cards'
     carddir.mkdir(parents=True, exist_ok=True)
     cards = {e['id']: carddir / f'release-{token}-{e["id"]}.mcd' for e in doc['milestones'] if e.get('card')}
     results, pending = {}, list(doc['milestones'])
@@ -469,7 +492,7 @@ def run_local(doc, a):
     if report['dirty']:
         print(f'release-check: NOTE {len(report["dirty"])} tracked file(s) had uncommitted changes ({", ".join(report["dirty"][:4])}'
               f'{", ..." if len(report["dirty"]) > 4 else ""}): this run is evidence for no commit; commit, then run it again', flush=True)
-    print(f'release-check: evidence {work.relative_to(ROOT)}/results.json', flush=True)
+    print(f'release-check: evidence {shown(work)}/results.json', flush=True)
     return 0 if passed == len(rows) else 1
 
 
@@ -543,6 +566,7 @@ def main(argv=None):
             return release_farm.run(a, doc)
         if not a.no_build:
             build()
+        a.program = a.program.absolute()   # replays start in the checkout; data_root reads the same path (F2)
         if not a.program.is_file():
             raise ValueError('pc_game missing; run without --no-build')
         check_timing_option(a.program, a.stage_setup_charge)

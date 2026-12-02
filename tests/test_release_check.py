@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -632,6 +633,39 @@ def fake_program(root, lines, code=0):
 
 
 GOOD = 'pc_game: press 1 pass:2 START down at pass=2\nS pass=20 stage=0 hp=80\npc_game: frames 20 reached'
+
+
+def test_data_root_follows_the_program(isolated, tmp_path_factory):
+    # m7-relproc1 F2: the developer pc_game confines to the checkout's build/, a release build to its own folder's build/
+    root = isolated[0]
+    other = tmp_path_factory.mktemp('checkout')
+    assert rc.data_root(root / 'build/pc/pc_game') == root
+    assert rc.data_root(root / 'build/pc/release/pc_game') == root / 'build/pc/release'
+    assert rc.data_root(other / 'unpacked/pc_game') == other / 'unpacked'
+    assert rc.data_root(other / 'build/pc/pc_game') == other
+
+
+def test_release_program_outside_the_checkout_runs_in_its_own_build(isolated, tmp_path_factory, capsys, monkeypatch):
+    # m7-relproc1 F2 (rehearsal: `--jev-log: not under the repository's build/ directory`): the unpacked release pc_game's run folder
+    # and cards lie under <program dir>/build/, and results.json is collected there
+    root, _, e = isolated
+    monkeypatch.setenv('MML_RELEASE_REVISION', 'a' * 40)   # the tmp root is no git checkout
+    outside = tmp_path_factory.mktemp('unpacked')
+    program = fake_program(outside, GOOD)
+    text = program.read_text().replace('if "--jev-log" in sys.argv:\n',
+                                       'if "--jev-log" in sys.argv:\n'
+                                       ' assert Path(sys.argv[sys.argv.index("--jev-log")+1]).resolve().is_relative_to('
+                                       f'{str(outside.resolve() / "build")!r}), "not under the program\'s build/"\n')
+    program.write_text(text)
+    path = manifest(root)
+    charged_overlay(root, [])
+    doc, _ = rc.load(path, root, charged=True)
+    assert rc.run_local(doc, args(program)) == 0
+    out = capsys.readouterr().out
+    evidence = Path(re.search(r'release-check: evidence (\S+)', out).group(1))
+    assert evidence.is_file() and evidence.is_relative_to(outside / 'build/pc/release-check')
+    assert json.loads(evidence.read_text())['results'][0]['pass']
+    assert not (root / 'build/pc/release-check').exists()
 
 
 @pytest.mark.parametrize('text, code, expected', [
