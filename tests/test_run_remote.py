@@ -133,3 +133,49 @@ def test_no_direct_transport(tool):
     import inspect
     tree = ast.parse(inspect.getsource(tool))
     assert not any(isinstance(node, ast.Constant) and node.value in ('ssh', 'scp') for node in ast.walk(tree))
+
+def test_card_route(monkeypatch, tmp_path):
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(sys, 'argv', ['card_run.py', '--route', '--dir', DIR])
+    cards = tmp_path / 'build/pc/cards'
+    cards.mkdir(parents=True)
+    name = 'wincard1-parity.mcd'
+    data = bytes(131072)
+    labels = []
+
+    def step(label, folder, commands, *, inputs, outputs, **kw):
+        assert folder == DIR and kw == {'memory': '2G', 'limit': '30m'}
+        labels.append(label)
+        cardpath = 'build/pc/cards/' + name
+        if label == 'win-save':
+            assert rr.DISC in inputs.values()
+            assert '--save-at pass:87281 0 --save-card ' + name in commands[0]
+        else:
+            assert '--card1 ' + cardpath in commands[0]
+            assert inputs[cardpath].read_bytes() == data
+        outputs[cardpath].write_bytes(data)
+        return 0, ['stage visit stage=5']
+
+    def linux(cmd, *, stdout, **kw):
+        if '--save-card' in cmd:
+            (cards / name).write_bytes(data)
+        stdout.write('stage visit stage=5\n')
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(win, 'step', step)
+    monkeypatch.setattr(card_run.subprocess, 'run', linux)
+    assert card_run.main() == 0 and labels == ['win-save', 'win-continue']
+
+
+def test_first_look_staging(monkeypatch, tmp_path):
+    (tmp_path / 'pc_game.exe').touch()
+    monkeypatch.setattr(rr, 'BUILD', tmp_path)
+    monkeypatch.setattr(win_window, 'OUT', tmp_path)
+
+    def step(label, folder, commands, *, inputs):
+        assert (label, folder, commands) == ('first-look', DIR, ['exit /b 0'])
+        assert set(inputs) == {'bin/pc_game.exe', 'disks/' + rr.DISC.name, 'first_look.bat'}
+        return 0, []
+
+    monkeypatch.setattr(win, 'step', step)
+    assert win_window.main(['--no-build', '--dir', DIR, '--no-game', '--no-launcher']) == 0
