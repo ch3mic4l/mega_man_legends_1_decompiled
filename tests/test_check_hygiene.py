@@ -158,3 +158,91 @@ def test_binary_allowed_only_for_the_banner_path(tmp_path, path, rejected):
     result = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == int(rejected), result.stderr
     assert ("is a binary file" in result.stderr) == rejected
+
+
+# Local lane/session files (m7-pubaudit1): .team/, handoffs/ and the top-level HANDOFF.md are never tracked.
+@pytest.mark.parametrize("path,rejected", [
+    (".team/m7-x-r1-report.md", True),
+    (".team/orch/notes.txt", True),
+    ("handoffs/HANDOFF-2026-12-02-0100.md", True),
+    ("HANDOFF.md", True),
+    ("docs/team.md", False),
+    ("docs/HANDOFF.md", False),
+    ("tools/orch/handoffs.py", False),
+    (".teamrc", False),
+])
+def test_local_only_files_refused(tmp_path, path, rejected):
+    r = Repo(tmp_path)
+    r.write(path, b"synthetic\n")
+    res = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
+    assert res.returncode == int(rejected), res.stderr
+    r.commit("tracked")
+    res_all = subprocess.run([sys.executable, str(TOOL), "--all"], cwd=tmp_path, capture_output=True, text=True)
+    res_push = r.pre_push()
+    for res in (res_all, res_push):
+        assert res.returncode == int(rejected), res.stderr
+        assert ("local lane/session file" in res.stderr) == rejected
+
+
+def test_pre_push_historical_local_file_untracked_passes(tmp_path):
+    r = Repo(tmp_path)
+    r.write(".team/m7-x-r1-report.md", b"synthetic\n")
+    r.commit("slipped in")
+    r.git("rm", "-q", "--cached", ".team/m7-x-r1-report.md")
+    r.commit("untracked again")
+    res = r.pre_push()
+    assert res.returncode == 0, res.stderr
+
+
+# Gitlinks (m7-pubaudit1fix1): the local-only path rule covers submodule pointers too, including a gitlink that
+# occupies .team or handoffs itself; the gitlink exemption stays for the blob/size (content) rules only.
+def add_gitlink(r, path):
+    r.git("update-index", "--add", "--cacheinfo", f"160000,{r.base},{path}")
+
+
+def run_mode(r, mode):
+    return subprocess.run([sys.executable, str(TOOL), mode], cwd=r.root, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("path,rejected", [
+    (".team/nested", True),
+    (".team", True),
+    ("handoffs/nested", True),
+    ("handoffs", True),
+    ("HANDOFF.md", True),
+    ("tools/synthetic-sub", False),
+    ("tools/nested/synthetic-sub", False),
+])
+def test_local_only_gitlinks_refused(tmp_path, path, rejected):
+    r = Repo(tmp_path)
+    add_gitlink(r, path)
+    res = run_mode(r, "--staged")
+    assert res.returncode == int(rejected), res.stderr
+    r.commit("gitlink")
+    for res in (run_mode(r, "--all"), r.pre_push()):
+        assert res.returncode == int(rejected), res.stderr
+        assert ("local lane/session file" in res.stderr) == rejected
+
+
+def test_pre_push_tip_local_gitlink_refused_even_if_already_on_remote(tmp_path):
+    """Tip-only layout rule: the gitlink came in an earlier commit the remote already has; the pushed tip still holds it."""
+    r = Repo(tmp_path)
+    add_gitlink(r, ".team")
+    r.commit("gitlink")
+    remote = r.head()
+    r.write("docs/later.md", b"synthetic\n")
+    r.commit("later")
+    res = r.pre_push(remote)
+    assert res.returncode == 1, res.stderr
+    assert ".team: is a local lane/session file" in res.stderr
+
+
+@pytest.mark.parametrize("path", [".team/nested", ".team", "handoffs", "HANDOFF.md"])
+def test_pre_push_historical_local_gitlink_removed_passes(tmp_path, path):
+    r = Repo(tmp_path)
+    add_gitlink(r, path)
+    r.commit("slipped in")
+    r.git("rm", "-q", "--cached", path)
+    r.commit("removed again")
+    res = r.pre_push()
+    assert res.returncode == 0, res.stderr

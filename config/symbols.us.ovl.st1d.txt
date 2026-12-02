@@ -342,3 +342,7 @@ Subcity_forward_hop_steps = 0x80114C58;
 Subcity_linked_child_forward_offsets = 0x80114CA0;
 Subcity_timed_effect_point_offsets = 0x80114D70;
 St1d_enemy_shot_handlers = 0x80114F08;
+St1d_entry_scratchpad50_words = 0x80114858;
+St1d_pool_20_handler_rows = 0x801140A4;
+St1d_pool_40_handler_rows = 0x80114244;
+St1d_pool_E0_handlers = 0x80114394;
