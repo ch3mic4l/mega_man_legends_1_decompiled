@@ -3735,8 +3735,6 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     func_80032488(obj);
 }
 
-extern u8 St05_scene_actor_mode_anims[];
-
 /* Entry 7 of St05_scene_actor_mode_handlers (the scene actor's modes): selects the final cue tables, plays the slot's last animation and, at its
  * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 3), starts the animation St05_scene_actor_mode_anims[f08], adds 1 to f09
  * and returns. Otherwise it calls Pool_defer_class40_free(rec) when fA7 is -1, then func_80032488. */
