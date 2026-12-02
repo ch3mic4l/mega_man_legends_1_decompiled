@@ -1689,8 +1689,6 @@ def main(argv=None):
         staged = mjs_binary.stage_binary(binary, rev, san=a.san)
         if a.san:
             print('functest_mjs: sanitizer batches nonportable: farm libasan/libubsan ABI unproved', flush=True)
-        if not portable:
-            payloads = mjs_binary.house_payloads(staged, payloads, rev=rev)
         token = secrets.token_hex(8)
         remaining = payloads
         summaries = []
@@ -1704,19 +1702,23 @@ def main(argv=None):
             # Even an unconfirmed submit may have queued a job. A waiter error
             # cannot prove that MJS no longer needs the submitter's input.
             staged_in_use = True
+            if not (portable and attempt == 0):
+                remaining = mjs_binary.house_payloads(staged, remaining, rev=rev)
+            mjs_binary.submitting(staged, remaining, key=key)
             if portable and attempt == 0:
                 group = mjs_binary.submit_portable(rev, staged, remaining, cpus=portable_cpus, timeout=limit, key=key)
             else:
-                if portable:
-                    remaining = mjs_binary.house_payloads(staged, remaining, rev=rev)
                 group = mjs_suite.submit_map(rev, command, remaining, cpus=a.jobs, timeout=limit,
                             memory='12G' if attempt == 0 else '24G', key=key, name='functest')
+            mjs_binary.submitting(staged, remaining, key=key, group=group)
             groups.append(group)
             print('functest_mjs: group ' + group, flush=True)
             result = mjs_suite.wait_group(group, budget)
-            if not result.get('finished'):
+            if not mjs_binary.terminal_group(result):
                 raise ValueError('group still needs staged input: ' + group)
             staged_in_use = False
+            for directory in mjs_binary.house_directories(remaining):
+                mjs_binary.remove_copy(directory)
             retry = []
             if sorted(j.get('item','') for j in result['jobs']) != sorted(remaining):
                 raise ValueError('group item coverage differs from submitted batches')
@@ -1762,7 +1764,7 @@ def main(argv=None):
             if staged_in_use:
                 print('functest_mjs: retained input until group is terminal: ' + str(staged), flush=True)
             else:
-                shutil.rmtree(staged.parent, ignore_errors=True)
+                mjs_binary.remove_copy(staged.parent)
 
 
 if __name__ == "__main__":

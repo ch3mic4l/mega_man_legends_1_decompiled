@@ -290,15 +290,36 @@ entry and its disc extraction, while the GTE test itself still reads no disc.
 `make pc-test-mjs`, `pc-test-quick-mjs` and `pc-san-test-mjs` refuse a dirty
 worktree and submit committed HEAD with `make check; make pc-check; TARGET`.
 Each uses 8 CPUs, 12G and a four-hour limit. Ordinary `make pc-test` and
-`pc-test-quick` build here, then `functest_farm.py` fans out at most four MJS
-map batches. A clean caller binary at the exact committed revision is reused only when its `.rev` sidecar hash matches. Otherwise one nonportable MJS build produces the executable before discovery or batching; build failure reports NO VERDICT and never runs tests locally. Only a content-named binary copy is staged. Default 4 GiB per-function address-space caps permit one child in each 6G portable job (1 GiB reserved for overhead); smaller caps permit up to 16 children while fitting the same budget. A requested cap above 5 GiB uses the house path. No placement is pinned. Dirty work, unavailable MJS, a custom `--binary`, `--local`, and execution already inside
+`pc-test-quick` build here, then `functest_farm.py` fans out MJS map batches.
+House jobs use at most `--max-jobs` batches (default four), each with `-j`
+children (default eight). Portable jobs use up to
+`max_jobs * max(1, jobs // portable_cpus)` batches, capped by the function count:
+the default is 32 one-CPU / 6G jobs. Packing remains longest-first using the
+times file, so a dominant function does not accumulate shorter functions while
+other batches have room. A clean caller binary at the exact committed revision is reused only when its `.rev` sidecar hash matches. Otherwise one nonportable MJS build produces the executable before discovery or batching; build failure reports NO VERDICT and never runs tests locally. Only a content-named binary copy is staged. Default 4 GiB per-function address-space caps permit one child in each 6G portable job (1 GiB reserved for overhead); smaller caps permit up to 16 children while fitting the same budget. A requested cap above 5 GiB uses the house path. No placement is pinned. Dirty work, unavailable MJS, a custom `--binary`, `--local`, and execution already inside
 MJS use the local function-test runner. Thus whole-suite MJS targets run their
 function tests inside their own container without nested submissions.
 
-The adapter removes staged binary input only after its group is confirmed
-finished. An interrupted waiter or unconfirmed submit retains the input and
-prints its path; the submitting task resolves the group/key and removes that
-folder after confirming a terminal result.
+The submitting host's `functest_mjs.py` adapter owns cleanup. Local input copies
+live under `${MML_TMPDIR:-~/.cache/mml-tmp}/functest-portable/`. Each submission
+writes a sibling `.job.json` receipt with the key, confirmed group ID when
+available, and submitting host/process. Input stays until every job in the
+group is confirmed terminal. Interrupted or unconfirmed submissions retain
+their copies; the next invocation on that host sweeps confirmed-terminal
+receipts after the original process has exited. Live callers remain protected
+while preparing retries. Queued, running, unreadable or unknown results stay.
+For an unconfirmed submit, the submitting task must reconcile the recorded key
+with MJS before removing its input; a key alone never authorizes pruning.
+
+The same adapter removes `/mjs/runs/mml-functest/binary-*` house/sanitizer/retry
+copies after their group is terminal. It removes `build-*` outputs only after
+`stage_binary` has copied and hash-verified them; interrupted build receipts
+are swept on a later invocation once the build is terminal and its caller has
+exited. These are flat host-owned directories: the submitting host can unlink
+worker-UID files through directory ownership. A permission failure prints the
+retained path for that host's owner to remove, and a later invocation retries
+the cleanup. Copies predating receipts require that owner to reconcile their
+jobs before manual removal.
 
 A batch PASS requires terminal scheduler success, exactly one strict worker
 verdict and exact function-name coverage. Timeout (`reason=timeout`), lost jobs

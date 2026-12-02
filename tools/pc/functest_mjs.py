@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -24,11 +25,102 @@ from run import image_tag
 
 BIN_RE = re.compile(r'^pc_functest-(plain|san)-([0-9a-f]{64})$')
 RUNS = Path('/mjs/runs/mml-functest')
+TERMINAL = {'done', 'failed', 'cancelled', 'lost'}
 # These are Python source in the COMMAND, never extra staged inputs. The worker
 # uses the existing strict runner, including child cleanup and timeout reruns.
 MODULES = [('mml_temp', 'tools/mml_temp.py'), ('jobs', 'tools/pc/jobs.py'),
            ('localslot', 'tools/localslot.py'), ('functest_select', 'tools/pc/functest_select.py'),
            ('functest_par', 'tools/pc/functest_par.py')]
+
+
+def staging_root():
+    return Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'functest-portable'
+
+
+def receipt_path(directory):
+    return directory.with_name(directory.name + '.job.json')
+
+
+def retain(directory, **record):
+    """A key-only receipt is deliberately retained if acceptance is uncertain."""
+    receipt_path(directory).write_text(json.dumps(dict(host=socket.gethostname(), pid=os.getpid(), **record)) + '\n')
+
+
+def active_owner(record):
+    """Only the submitting host sweeps, and never while its caller can retry."""
+    if record.get('host') != socket.gethostname():
+        return True
+    pid = record.get('pid')
+    if not isinstance(pid, int) or pid <= 0:
+        return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except (OSError, OverflowError):
+        return True
+    return True
+
+
+def remove_copy(directory):
+    """The submitting host owns these private copies, including shared runs."""
+    try:
+        if directory.exists():
+            shutil.rmtree(directory)
+        receipt_path(directory).unlink(missing_ok=True)
+    except OSError as error:
+        print(f'functest_mjs: copy retained for submitting host cleanup: {directory}: {error}', flush=True)
+
+
+def terminal_group(result):
+    return (isinstance(result, dict) and result.get('finished') is True
+            and isinstance(result.get('jobs'), list) and bool(result['jobs'])
+            and all(isinstance(job, dict) and job.get('state') in TERMINAL for job in result['jobs']))
+
+
+def prune(root):
+    """Keep queued, running, unknown and unconfirmed inputs; sweep terminal copies."""
+    for receipt in root.glob('*.job.json'):
+        directory = receipt.with_name(receipt.name.removesuffix('.job.json'))
+        if (receipt.is_symlink() or directory.is_symlink() or not directory.is_dir()
+                or not re.fullmatch(r'(?:binary|build)-[A-Za-z0-9_-]+', directory.name)):
+            continue
+        try:
+            record = json.loads(receipt.read_text())
+            if active_owner(record):
+                continue
+            group, job = record.get('group'), record.get('job')
+            if isinstance(group, str) and re.fullmatch(suite.GROUP, group):
+                result = suite.group_result(group)
+                finished = result.get('group') == group and terminal_group(result)
+            elif isinstance(job, str) and re.fullmatch(suite.JOB, job):
+                result = json.loads(subprocess.check_output(['mjs', 'status', job, '--json'], text=True, timeout=10))
+                finished = result.get('id') == job and result.get('state') in TERMINAL
+            else:
+                continue
+            if finished:
+                remove_copy(directory)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
+            # An unreadable scheduler result cannot authorize deleting an input.
+            continue
+
+
+def house_directories(items):
+    directories = set()
+    for item in items:
+        spec = json.loads(base64.urlsafe_b64decode(item))
+        if 'binary' in spec:
+            binary = Path(spec['binary'])
+            if (binary.parent.parent != RUNS or not BIN_RE.fullmatch(binary.name)
+                    or not re.fullmatch(r'binary-[0-9a-f]{24}', binary.parent.name)):
+                raise ValueError('invalid house binary namespace')
+            directories.add(binary.parent)
+    return directories
+
+
+def submitting(staged, items, *, key, group=None):
+    for directory in {staged.parent, *house_directories(items)}:
+        retain(directory, key=key, group=group)
 
 
 def binary_digest(binary, rev):
@@ -52,8 +144,9 @@ def stage_binary(binary, rev, *, san, directory=None):
     if digest is None:
         raise ValueError('binary lacks clean revision/hash provenance')
     if directory is None:
-        root = Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp/portable2'))
+        root = staging_root()
         root.mkdir(parents=True, exist_ok=True)
+        prune(root)
         directory = Path(tempfile.mkdtemp(prefix='binary-', dir=root))
     else:
         directory = Path(directory)
@@ -64,6 +157,11 @@ def stage_binary(binary, rev, *, san, directory=None):
     if build_rev.sha256_file(staged) != digest:
         shutil.rmtree(directory)
         raise ValueError('binary changed while staging')
+    # Build results are host-owned flat directories. Unlinking their worker-uid
+    # files requires directory ownership, not ownership of each copied file.
+    source = Path(binary).parent
+    if source.parent == RUNS and re.fullmatch(r'build-[0-9a-f]{24}', source.name):
+        remove_copy(source)
     return staged
 
 
@@ -153,23 +251,28 @@ def house_payloads(staged, items, *, rev):
     """House-only retries/sanitizers read this private copy, without rebuilding."""
     run = suite.shared_run(RUNS / ('binary-' + secrets.token_hex(12)))
     binary = run / staged.name
-    shutil.copyfile(staged, binary)
-    binary.chmod(0o755)
-    digest = BIN_RE.fullmatch(staged.name)[2]
-    if build_rev.sha256_file(binary) != digest:
-        raise ValueError('house binary copy hash mismatch')
-    result = []
-    for item in items:
-        spec = json.loads(base64.urlsafe_b64decode(item))
-        spec.update(binary=str(binary), sha256=digest, rev=rev)
-        result.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
-    return result
+    try:
+        shutil.copyfile(staged, binary)
+        binary.chmod(0o755)
+        digest = BIN_RE.fullmatch(staged.name)[2]
+        if build_rev.sha256_file(binary) != digest:
+            raise ValueError('house binary copy hash mismatch')
+        result = []
+        for item in items:
+            spec = json.loads(base64.urlsafe_b64decode(item))
+            spec.update(binary=str(binary), sha256=digest, rev=rev)
+            result.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
+        return result
+    except (OSError, ValueError, KeyError, TypeError):
+        remove_copy(run)  # No submission can yet be using this copy.
+        raise
 
 
 def build_binary(rev, *, san, timeout):
     """Exactly one disc-reading MJS build. A failed build has no local fallback."""
     run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
     key = f'mml-ft-build-{rev}-{run.name}'
+    retain(run, key=key)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '-d', '-c', '8', '-m', '12G',
             '-t', str(max(1, int(timeout))), '--key', key, '-n', 'mml-functest-build', '--',
             '.venv/bin/python', 'tools/pc/functest_mjs.py', '--build', str(run), '--rev', rev]
@@ -181,6 +284,7 @@ def build_binary(rev, *, san, timeout):
     if p.returncode or len(ids) != 1:
         raise ValueError('binary build submission unconfirmed; retain key ' + key)
     job = ids[0]
+    retain(run, key=key, job=job)
     subprocess.run(['mjs', 'wait', job, '--timeout', str(max(1, int(timeout)))], timeout=timeout+30, check=False)
     status = json.loads(subprocess.check_output(['mjs', 'status', job, '--json'], text=True, timeout=60))
     print(subprocess.check_output(['mjs', 'logs', job], text=True, timeout=60)[-12000:], flush=True)
@@ -192,6 +296,8 @@ def build_binary(rev, *, san, timeout):
 
 
 def ensure_binary(binary, rev, *, san, timeout):
+    prune(staging_root())
+    prune(RUNS)
     if binary_digest(binary, rev) is not None:
         print(f'functest-build: reuse clean caller binary at {rev}', flush=True)
         return binary

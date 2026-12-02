@@ -15,11 +15,14 @@ REV = 'a' * 40
 
 
 @pytest.fixture
-def fm():
+def fm(tmp_path, monkeypatch):
     try:
-        return importlib.import_module('functest_mjs')
+        module = importlib.import_module('functest_mjs')
     except ModuleNotFoundError:
         pytest.fail('binary-only portable adapter is absent')
+    monkeypatch.setattr(module, 'RUNS', tmp_path / 'runs')
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'scratch'))
+    return module
 
 
 @pytest.fixture
@@ -53,6 +56,98 @@ def test_stage_copies_only_verified_content(fm, binary, tmp_path):
     assert staged.name == 'pc_functest-plain-' + fm.build_rev.sha256_file(binary)
     assert sorted(p.name for p in staged.parent.iterdir()) == [staged.name]
     assert staged.read_bytes() == binary.read_bytes()
+
+
+def test_staging_uses_neutral_managed_root(fm, binary, tmp_path, monkeypatch):
+    monkeypatch.delenv('MML_TMPDIR', raising=False)
+    monkeypatch.setattr(Path, 'home', classmethod(lambda cls: tmp_path))
+    assert fm.staging_root() == tmp_path / '.cache/mml-tmp/functest-portable'
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'managed'))
+    staged = fm.stage_binary(binary, REV, san=False)
+    assert staged.parent.parent == tmp_path / 'managed/functest-portable'
+
+
+@pytest.mark.parametrize('state,finished,expected', [
+    ('done', True, False), ('failed', True, False), ('cancelled', True, False),
+    ('lost', True, False), ('queued', False, True), ('running', False, True),
+    ('running', True, True), ('done', False, True), ('unknown', True, True),
+    ('unconfirmed', True, True), ('wrong-group', True, True), ('unreadable', True, True),
+])
+def test_next_run_prunes_only_confirmed_terminal_groups(fm, binary, tmp_path, monkeypatch,
+                                                       state, finished, expected):
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'managed'))
+    monkeypatch.setattr(fm, 'RUNS', tmp_path / 'runs')
+    monkeypatch.setattr(fm, 'active_owner', lambda record: False)
+    staged = fm.stage_binary(binary, REV, san=False)
+    group = 'g261202-123456-abcdef'
+    fm.submitting(staged, [payload()], key='synthetic-key',
+                  group=None if state == 'unconfirmed' else group)
+    receipt = fm.receipt_path(staged.parent)
+    assert json.loads(receipt.read_text())['key'] == 'synthetic-key'
+    def result(queried):
+        assert queried == group
+        if state == 'unreadable':
+            raise subprocess.TimeoutExpired(['mjs', 'result'], 1)
+        return dict(group='g261202-123456-000000' if state == 'wrong-group' else group,
+                    finished=finished, jobs=[dict(state=state)])
+    monkeypatch.setattr(fm.suite, 'group_result', result)
+    monkeypatch.setattr(fm, 'build_binary', lambda *a, **kw: pytest.fail('rebuilt valid binary'))
+    assert fm.ensure_binary(binary, REV, san=False, timeout=60) == binary
+    assert staged.exists() == expected and receipt.exists() == expected
+
+
+def test_prune_preserves_live_or_foreign_submitters(fm, tmp_path, monkeypatch):
+    directory = tmp_path / 'binary-live'
+    directory.mkdir()
+    fm.retain(directory, group='g261202-123456-abcdef')
+    monkeypatch.setattr(fm.suite, 'group_result', lambda *a: pytest.fail('queried an active caller'))
+    fm.prune(tmp_path)
+    assert directory.exists() and fm.receipt_path(directory).exists()
+    assert fm.active_owner(dict(host='invented-other-host', pid=os.getpid()))
+    record = dict(host=fm.socket.gethostname(), pid=os.getpid())
+    def dead(*a):
+        raise ProcessLookupError
+    monkeypatch.setattr(fm.os, 'kill', dead)
+    assert not fm.active_owner(record)
+    def denied(*a):
+        raise PermissionError
+    monkeypatch.setattr(fm.os, 'kill', denied)
+    assert fm.active_owner(record)
+
+
+@pytest.mark.parametrize('verified', [True, False])
+def test_build_copy_removed_only_after_verified_staging(fm, binary, tmp_path, monkeypatch, verified):
+    monkeypatch.setattr(fm, 'RUNS', tmp_path / 'runs')
+    run = fm.suite.shared_run(fm.RUNS / ('build-' + 'a'*24))
+    source = run / 'pc_functest'
+    source.write_bytes(binary.read_bytes())
+    fm.build_rev.sidecar(source).write_bytes(fm.build_rev.sidecar(binary).read_bytes())
+    fm.retain(run, job='261202-123456-abcdef')
+    digest = fm.build_rev.sha256_file
+    destination = tmp_path / 'binary-staged'
+    if not verified:
+        monkeypatch.setattr(fm.build_rev, 'sha256_file',
+                            lambda path: '0'*64 if path.parent == destination else digest(path))
+        with pytest.raises(ValueError, match='changed while staging'):
+            fm.stage_binary(source, REV, san=False, directory=destination)
+    else:
+        staged = fm.stage_binary(source, REV, san=False, directory=destination)
+        assert staged.read_bytes() == binary.read_bytes()
+    assert run.exists() == (not verified)
+    assert fm.receipt_path(run).exists() == (not verified)
+
+
+@pytest.mark.parametrize('state', ['queued', 'running', 'done', 'failed', 'cancelled', 'lost'])
+def test_shared_build_receipt_keeps_pending_outputs(fm, tmp_path, monkeypatch, state):
+    root = tmp_path / 'runs'
+    directory = fm.suite.shared_run(root / ('build-' + 'a'*24))
+    (directory / 'pc_functest').write_text('invented output')
+    fm.retain(directory, job='261202-123456-abcdef')
+    monkeypatch.setattr(fm, 'active_owner', lambda record: False)
+    monkeypatch.setattr(fm.subprocess, 'check_output', lambda *a, **kw: json.dumps(
+        dict(id='261202-123456-abcdef', state=state)))
+    fm.prune(root)
+    assert directory.exists() == (state in {'queued', 'running'})
 
 
 def test_portable_submit_pins_exact_input_and_caps(fm, binary, tmp_path, monkeypatch):
@@ -125,6 +220,42 @@ def test_longest_function_bounds_its_portable_batch(batch_argv):
     batches = [json.loads(base64.urlsafe_b64decode(item))['names'] for item in items]
     assert len(batches) == 32 and batches[0] == [names[0]]
     assert max(sum(estimates[name] for name in batch) for batch in batches) == 774
+
+
+def test_house_group_removes_shared_binary_after_terminal_result(batch_argv, fm, tmp_path, monkeypatch):
+    ff, _, _, calls, items = batch_argv
+    monkeypatch.setattr(fm, 'RUNS', tmp_path / 'runs')
+    wait = ff.mjs_suite.wait_group
+    def terminal(*a):
+        directories = fm.house_directories(items)
+        assert len(directories) == 1
+        directory, = directories
+        assert directory.exists() and fm.receipt_path(directory).exists()
+        return wait(*a)
+    monkeypatch.setattr(ff.mjs_suite, 'wait_group', terminal)
+    assert ff.main(['--non-portable', '-j', '8']) == 0
+    assert len(items) == 4
+    args, = calls
+    assert '--portable' not in args and args[args.index('-m') + 1] == '12G'
+    assert list(fm.RUNS.iterdir()) == []
+    assert list(fm.staging_root().iterdir()) == []
+
+
+@pytest.mark.parametrize('terminal', [False, True])
+def test_next_run_prunes_shared_house_copy_only_after_terminal(fm, binary, tmp_path, monkeypatch, terminal):
+    monkeypatch.setattr(fm, 'RUNS', tmp_path / 'runs')
+    monkeypatch.setattr(fm, 'active_owner', lambda record: False)
+    staged = fm.stage_binary(binary, REV, san=False, directory=tmp_path / 'binary-staged')
+    items = fm.house_payloads(staged, [payload()], rev=REV)
+    group = 'g261202-123456-abcdef'
+    fm.submitting(staged, items, key='synthetic-key', group=group)
+    monkeypatch.setattr(fm.suite, 'group_result', lambda *a: dict(group=group, finished=terminal,
+        jobs=[dict(state='done' if terminal else 'running')]))
+    directory, = fm.house_directories(items)
+    assert next(directory.iterdir()).read_bytes() == binary.read_bytes()
+    fm.prune(fm.RUNS)
+    assert directory.exists() == (not terminal)
+    assert fm.receipt_path(directory).exists() == (not terminal)
 
 
 def payload():
@@ -275,6 +406,12 @@ def test_binary_input_retained_until_group_is_confirmed_finished(monkeypatch, tm
         dict(names=['Alpha'], code=0, summary='pc-functest: PASS (7 checks, 1 function(s))')))
     assert ff.main(['--max-jobs', '1']) == (0 if outcome == 'done' else 2)
     assert staged.exists() == (outcome != 'done')
+    receipt = ff.mjs_binary.receipt_path(staged.parent)
+    assert receipt.exists() == (outcome != 'done')
+    if outcome != 'done':
+        record = json.loads(receipt.read_text())
+        assert record['key'].startswith('mml-ft-' + REV)
+        assert record['group'] == (None if outcome == 'submit-unconfirmed' else 'g261202-123456-abcdef')
 
 
 def test_build_worker_targets_only_functest_and_exports_bound_sidecar(fm, tmp_path, monkeypatch):
