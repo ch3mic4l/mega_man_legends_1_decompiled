@@ -178,6 +178,13 @@ def ff(monkeypatch, tmp_path):
     monkeypatch.setattr(suite, 'committed', lambda *a: 'a'*40)
     monkeypatch.setattr(suite, 'reachable', lambda: True)
     monkeypatch.delenv('MJS_NODE', raising=False)
+    # Protocol tests fake the build/staging boundary; dedicated synthetic tests
+    # exercise the real binary/hash/input-list implementation.
+    fm = functest_farm.mjs_binary
+    monkeypatch.setattr(fm, 'ensure_binary', lambda p, *a, **kw: p)
+    monkeypatch.setattr(fm, 'stage_binary', lambda *a, **kw: tmp_path / 'stage' / ('pc_functest-plain-'+'b'*64))
+    monkeypatch.setattr(fm, 'house_payloads', lambda p, values, **kw: values)
+    monkeypatch.setattr(fm, 'submit_portable', lambda rev, staged, values, **kw: suite.submit_map(rev, [], values, **kw))
     return functest_farm
 
 

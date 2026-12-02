@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run function-test batches on MJS, falling back locally when unavailable or dirty.
 
-The historical filename is retained for callers. Each map worker builds the
-committed source in an isolated container; only names and caps cross the share.
+The historical filename is retained for callers. One disc-reading build (or a
+verified caller binary) feeds portable plain batches; only the binary is staged.
 No farm/SSH/node-copy code is used by this entry point. Legacy protocol helpers
 remain below for synthetic regression controls and are not called by the CLI.
 """
@@ -16,6 +16,7 @@ import os
 import re
 import secrets
 import shlex
+import shutil
 import signal
 import statistics
 import subprocess
@@ -1540,6 +1541,7 @@ def legacy_main(argv=None):
 # MJS production entry. The legacy implementation above is test-only history.
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite as mjs_suite  # noqa: E402
+import functest_mjs as mjs_binary  # noqa: E402
 
 
 def mjs_worker(payload):
@@ -1549,8 +1551,17 @@ def mjs_worker(payload):
     if not names or any(not NAME_RE.fullmatch(n) for n in names) or len(names) != len(set(names)):
         raise ValueError('invalid batch names')
     san = spec['san']
-    subprocess.run(['nice', 'make', 'all', 'pc-san' if san else 'pc'], check=True)
-    binary = ROOT / ('build/pc-san' if san else 'build/pc') / 'pc_functest'
+    if 'binary' in spec:
+        binary = Path(spec['binary'])
+        if (binary.parent.parent != mjs_binary.RUNS or binary.is_symlink()
+                or not BIN_RE.fullmatch(binary.name)
+                or build_rev.sha256_file(binary) != spec['sha256']):
+            raise ValueError('invalid house binary/hash')
+    else:
+        # Compatibility for older committed callers; new batches supply the one
+        # verified build instead of building separately for each function group.
+        subprocess.run(['nice', 'make', 'all', 'pc-san' if san else 'pc'], check=True)
+        binary = ROOT / ('build/pc-san' if san else 'build/pc') / 'pc_functest'
     fail_on = None
     if san:
         import san_test
@@ -1590,6 +1601,8 @@ def mjs_parse(argv):
     ap.add_argument('--local', action='store_true', help='force the local backend')
     ap.add_argument('--local-in-window', action='store_true', help=argparse.SUPPRESS)
     ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
+    ap.add_argument('--only', action='append', default=[], help='select an exact registered function (repeatable)')
+    ap.add_argument('--non-portable', action='store_true', help='house-only batch comparison or runtime constraint')
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
         ap.error('--since and --slow-over need --quick')
@@ -1605,6 +1618,8 @@ def mjs_parse(argv):
 def main(argv=None):
     import base64
     a = mjs_parse(argv)
+    staged = None
+    deadline = time.monotonic() + a.deadline
     try:
         if a.mjs_worker:
             return mjs_worker(a.mjs_worker)
@@ -1618,21 +1633,9 @@ def main(argv=None):
             env, fail_on = san_test.environment(), san_test.SANITIZER_REPORT
         os.environ.update(env)
         mem = 0 if a.san else int(a.mem_gb * (1 << 30))
-        with fp.Supervisor() as sup:
-            names, why = fp.discover(sup, binary, a.list_timeout, mem)
-        if names is None:
-            raise ValueError(str(why))
-        quick = None
-        if a.quick:
-            listed = len(names)
-            names, skipped, why = fp.quick_names(names, fp.load_times(times), a.since, a.slow_over)
-            quick = (listed, skipped, why)
-        caps = caps_for(names, load_farm_estimates(a.cap_times), a.timeout, a.cap_factor, a.deadline) if a.cap_times else {}
         local_reason = 'requested' if a.local else 'inside MJS' if os.environ.get('MJS_NODE') else None
         standard_binary = ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest'
         if not local_reason and binary.resolve() != standard_binary.resolve():
-            # MJS rebuilds this revision's standard program; it cannot reproduce
-            # an arbitrary caller-supplied binary from the submitting machine.
             local_reason = 'custom binary'
         if not local_reason:
             try:
@@ -1641,6 +1644,24 @@ def main(argv=None):
                 local_reason = 'uncommitted work'
             if not local_reason and not mjs_suite.reachable():
                 local_reason = 'MJS unavailable'
+        if not local_reason:
+            # Build before discovery: a missing/stale binary must not become a
+            # local test run, nor be rebuilt once per submitted batch.
+            binary = mjs_binary.ensure_binary(binary, rev, san=a.san, timeout=max(1, int(deadline - time.monotonic())))
+        with fp.Supervisor() as sup:
+            names, why = fp.discover(sup, binary, a.list_timeout, mem)
+        if names is None:
+            raise ValueError(str(why))
+        if a.only:
+            if len(a.only) != len(set(a.only)) or not set(a.only) <= set(names):
+                raise ValueError('--only names must be unique registered functions')
+            names = [n for n in names if n in a.only]
+        quick = None
+        if a.quick:
+            listed = len(names)
+            names, skipped, why = fp.quick_names(names, fp.load_times(times), a.since, a.slow_over)
+            quick = (listed, skipped, why)
+        caps = caps_for(names, load_farm_estimates(a.cap_times), a.timeout, a.cap_factor, a.deadline) if a.cap_times else {}
         if local_reason or not names:
             print('functest_mjs: local backend: ' + (local_reason or 'empty selection'), flush=True)
             with fp.Supervisor() as sup:
@@ -1659,17 +1680,32 @@ def main(argv=None):
                         verbose=a.verbose, caps={n: caps[n] for n in batch if n in caps})
             payloads.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
         command = ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}']
+        staged = mjs_binary.stage_binary(binary, rev, san=a.san)
+        portable = not (a.san or a.non_portable or a.mem_gb > 5)
+        if a.san:
+            print('functest_mjs: sanitizer batches nonportable: farm libasan/libubsan ABI unproved', flush=True)
+        if not portable:
+            payloads = mjs_binary.house_payloads(staged, payloads, rev=rev)
+        # Reserve 1 GiB for Python/runtime overhead. Default 4 GiB address-space
+        # caps therefore allow one child per 6 GiB portable job, at most four jobs.
+        portable_cpus = min(a.jobs, max(1, int(5 / a.mem_gb))) if a.mem_gb else 1
         token = secrets.token_hex(8)
         remaining = payloads
         summaries = []
         groups = []
-        deadline = time.monotonic() + a.deadline
         for attempt in range(2):
             budget = int(deadline - time.monotonic())
             if budget < 1:
                 raise ValueError('deadline exhausted before retry')
-            group = mjs_suite.submit_map(rev, command, remaining, cpus=a.jobs, timeout=max(1, budget // 2) if attempt == 0 else budget,
-                        memory='12G' if attempt == 0 else '24G', key=f'mml-ft-{rev}-{token}-a{attempt}', name='functest')
+            limit = max(1, budget // 2) if attempt == 0 else budget
+            key = f'mml-ft-{rev}-{token}-a{attempt}'
+            if portable and attempt == 0:
+                group = mjs_binary.submit_portable(rev, staged, remaining, cpus=portable_cpus, timeout=limit, key=key)
+            else:
+                if portable:
+                    remaining = mjs_binary.house_payloads(staged, remaining, rev=rev)
+                group = mjs_suite.submit_map(rev, command, remaining, cpus=a.jobs, timeout=limit,
+                            memory='12G' if attempt == 0 else '24G', key=key, name='functest')
             groups.append(group)
             print('functest_mjs: group ' + group, flush=True)
             result = mjs_suite.wait_group(group, budget)
@@ -1713,6 +1749,9 @@ def main(argv=None):
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print('functest_mjs: NO VERDICT: ' + str(error), file=sys.stderr)
         return 2
+    finally:
+        if staged is not None:
+            shutil.rmtree(staged.parent, ignore_errors=True)
 
 
 if __name__ == "__main__":

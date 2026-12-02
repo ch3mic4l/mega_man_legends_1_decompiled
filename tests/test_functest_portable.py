@@ -1,0 +1,160 @@
+"""Synthetic boundaries for binary-only MJS function-test batches; no scheduler/builds."""
+import base64
+import importlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools/pc'))
+REV = 'a' * 40
+
+
+@pytest.fixture
+def fm():
+    try:
+        return importlib.import_module('functest_mjs')
+    except ModuleNotFoundError:
+        pytest.fail('binary-only portable adapter is absent')
+
+
+@pytest.fixture
+def binary(tmp_path, fm):
+    p = tmp_path / 'pc_functest'
+    p.write_text('#!/bin/sh\nif [ "$1" = --list ]; then echo Alpha; else echo "pc-functest: PASS (7 checks, 1 function(s))"; fi\n')
+    p.chmod(0o755)
+    fm.build_rev.sidecar(p).write_text(json.dumps(dict(rev=REV, dirty=False, sha256=fm.build_rev.sha256_file(p))))
+    return p
+
+
+@pytest.mark.parametrize('fault', ['rev', 'dirty', 'hash', 'missing', 'symlink'])
+def test_reuse_requires_clean_exact_revision_and_hash(fm, binary, fault, tmp_path):
+    side = fm.build_rev.sidecar(binary)
+    rec = json.loads(side.read_text())
+    if fault == 'missing':
+        side.unlink()
+    elif fault == 'symlink':
+        link = tmp_path / 'linked'
+        link.symlink_to(binary)
+        binary = link
+    else:
+        rec[{'rev':'rev', 'dirty':'dirty', 'hash':'sha256'}[fault]] = {'rev':'b'*40, 'dirty':True, 'hash':'0'*64}[fault]
+        side.write_text(json.dumps(rec))
+    assert fm.binary_digest(binary, REV) is None
+
+
+def test_stage_copies_only_verified_content(fm, binary, tmp_path):
+    staged = fm.stage_binary(binary, REV, san=False, directory=tmp_path / 'stage')
+    assert fm.BIN_RE.fullmatch(staged.name)
+    assert staged.name == 'pc_functest-plain-' + fm.build_rev.sha256_file(binary)
+    assert sorted(p.name for p in staged.parent.iterdir()) == [staged.name]
+    assert staged.read_bytes() == binary.read_bytes()
+
+
+def test_portable_submit_pins_exact_input_and_caps(fm, binary, tmp_path, monkeypatch):
+    staged = fm.stage_binary(binary, REV, san=False, directory=tmp_path / 'stage')
+    calls = []
+    monkeypatch.setattr(fm, 'image_tag', lambda: 'invented-image')
+    monkeypatch.setattr(fm.subprocess, 'run', lambda args, **kw: calls.append(args) or subprocess.CompletedProcess(args, 0, 'g261202-123456-abcdef\n'))
+    assert fm.submit_portable(REV, staged, ['invented'], cpus=1, timeout=60, key='synthetic-key') == 'g261202-123456-abcdef'
+    args, = calls
+    assert args[:2] == ['mjs', 'map'] and args.count('--portable') == 1
+    assert [args[i+1] for i,x in enumerate(args) if x == '--input'] == [str(staged)]
+    assert args[args.index('-c')+1] == '1' and args[args.index('-m')+1] == '6G'
+    assert args[args.index('-t')+1] == '60' and args[args.index('--key')+1] == 'synthetic-key'
+    command = args[args.index('--')+1:args.index(':::')]
+    assert command[0] == 'python3' and '/opt/' not in command[0]
+    assert not any('/mjs/' in x for x in command)
+    for cpus in (0, 17):
+        with pytest.raises(ValueError):
+            fm.submit_portable(REV, staged, ['invented'], cpus=cpus, timeout=60, key='synthetic-key')
+
+
+def payload():
+    return base64.urlsafe_b64encode(json.dumps(dict(names=['Alpha'], san=False, timeout=2, mem_gb=0,
+        verbose=False, caps={})).encode()).decode()
+
+
+@pytest.mark.parametrize('corrupt', [False, True])
+def test_portable_worker_checks_hash_before_execution(fm, binary, tmp_path, corrupt):
+    staged = fm.stage_binary(binary, REV, san=False, directory=tmp_path / 'stage')
+    if corrupt:
+        staged.write_text('#!/bin/sh\necho EXECUTED-CORRUPT-BINARY\n')
+    command = fm.portable_command(staged)
+    command = [payload() if x == '{}' else x for x in command]
+    p = subprocess.run(command, cwd=staged.parent, capture_output=True, text=True, timeout=15,
+                       env={**os.environ, 'MML_LOCAL_SLOTS':'0'})
+    if corrupt:
+        assert p.returncode == 2 and 'hash' in p.stderr and 'EXECUTED' not in p.stdout
+    else:
+        assert p.returncode == 0, p.stdout + p.stderr
+        record = json.loads(p.stdout.split('mjs-ft-batch: ')[1])
+        assert record['summary'] == 'pc-functest: PASS (7 checks, 1 function(s))'
+        assert record['names'] == ['Alpha'] and record['code'] == 0
+        assert 'python=' in p.stdout and 'libc=' in p.stdout
+
+
+def test_missing_binary_uses_one_build_and_never_local(fm, tmp_path, monkeypatch):
+    calls = []
+    def failed(*a, **kw):
+        calls.append(a)
+        raise ValueError('binary build failed: synthetic')
+    monkeypatch.setattr(fm, 'build_binary', failed)
+    with pytest.raises(ValueError, match='binary build failed'):
+        fm.ensure_binary(tmp_path / 'absent', REV, san=False, timeout=60)
+    assert len(calls) == 1
+
+
+def test_valid_caller_binary_avoids_build(fm, binary, monkeypatch):
+    monkeypatch.setattr(fm, 'build_binary', lambda *a, **kw: pytest.fail('rebuilt valid caller binary'))
+    assert fm.ensure_binary(binary, REV, san=False, timeout=60) == binary
+
+
+def test_retry_is_nonportable_at_old_size(monkeypatch, tmp_path):
+    import functest_farm as ff
+    fm = getattr(ff, 'mjs_binary', None)
+    assert fm is not None, 'portable batch dispatch absent'
+    submissions = []
+    monkeypatch.setattr(ff.fp, 'confine_times', lambda *a: tmp_path / 'times')
+    monkeypatch.setattr(ff.fp, 'discover', lambda *a, **kw: (['Alpha'], None))
+    monkeypatch.setattr(ff.fp, 'load_times', lambda *a: {})
+    monkeypatch.setattr(ff.mjs_suite, 'committed', lambda *a: REV)
+    monkeypatch.setattr(ff.mjs_suite, 'reachable', lambda: True)
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    monkeypatch.setattr(fm, 'ensure_binary', lambda p, *a, **kw: p)
+    monkeypatch.setattr(fm, 'stage_binary', lambda *a, **kw: tmp_path / 'stage' / ('pc_functest-plain-'+'b'*64))
+    monkeypatch.setattr(fm, 'house_payloads', lambda p, values, **kw: values)
+    def submit(*args, **kw):
+        values = args[2]
+        submissions.append((kw, values))
+        return 'g261202-123456-abcde' + str(len(submissions))
+    monkeypatch.setattr(fm, 'submit_portable', submit)
+    monkeypatch.setattr(ff.mjs_suite, 'submit_map', submit)
+    def wait(*a):
+        return dict(finished=True,jobs=[dict(id='261202-123456-abcdef', item=submissions[-1][1][0],
+            state='failed' if len(submissions)==1 else 'done', exit=137 if len(submissions)==1 else 0)])
+    monkeypatch.setattr(ff.mjs_suite, 'wait_group', wait)
+    monkeypatch.setattr(ff.subprocess, 'check_output', lambda *a, **kw: 'mjs-ft-batch: '+json.dumps(dict(names=['Alpha'],code=0,
+        summary='pc-functest: PASS (7 checks, 1 function(s))')))
+    assert ff.main(['--max-jobs','1']) == 0
+    assert submissions[0][0]['cpus'] == 1
+    assert submissions[1][0]['memory'] == '24G'
+    assert len(submissions) == 2
+
+
+def test_build_failure_reports_no_verdict_without_local_execution(monkeypatch, tmp_path):
+    import functest_farm as ff
+    fm = getattr(ff, 'mjs_binary', None)
+    assert fm is not None, 'portable binary build fallback absent'
+    monkeypatch.setattr(ff.mjs_suite, 'committed', lambda *a: REV)
+    monkeypatch.setattr(ff.mjs_suite, 'reachable', lambda: True)
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    monkeypatch.setattr(ff.fp, 'confine_times', lambda *a: tmp_path / 'times')
+    monkeypatch.setattr(ff.fp, 'run', lambda *a, **kw: pytest.fail('fell back to local tests'))
+    monkeypatch.setattr(ff.fp, 'discover', lambda *a, **kw: pytest.fail('ran absent binary before build'))
+    monkeypatch.setattr(fm, 'ensure_binary', lambda *a, **kw: (_ for _ in ()).throw(ValueError('binary build failed: synthetic')))
+    assert ff.main([]) == 2
