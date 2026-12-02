@@ -385,6 +385,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-dualentry2fix1 r1 (mml-m7-dualentry2fix1-r1): `docs/claims.md` (own row), `tools/dualentry.py` (source scan: reject every `PS1_ENTRY_ALIAS` use it cannot parse), `tests/test_dualentry.py`, `docs/commands.md` (dualentry row), `docs/lane-rules-promotion.md` ([M42] spelling clause); no game C | released: review finding #1 fixed (`unparsed-alias`: every use of the word is parsed or fails; `0daca0322a`), docs `7e2cd5021a`; local test: lane tip (orchestrator) |
 | lane6 | m7-winnotice1 r1 (mml-m7-winnotice1-r1): `docs/claims.md` (own row), `tools/pc/notices.py` (symbolic source paths, host-path guard, Wayland line), `tests/test_pc_dist.py` (notice path tests) | released: no build-host path in either notice (symbolic Source paths + generate() refusal), Windows Wayland line only when linked; local test: lane tip (orchestrator) |
 | lane4 | m7-sbfresh1fix1 r1 (mml-m7-sbfresh1fix1-r1): `docs/claims.md` (own row); ~/servbot worktree sbfresh1, no MML files | released: both P2 fixed in Servbot 158971e (guard again before /new; no before-screen = no screen evidence), 5 new tests; local test: lane tip (orchestrator) |
+| lane4 | m7-xagroup1 r1 (mml-m7-xagroup1-r1): `docs/claims.md` (own row), `tests/test_xa_check.py` (scratch fixture: one directory per test) | live |
 
 ## Coordination point: `game_80037534.c`
 
