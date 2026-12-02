@@ -1442,14 +1442,14 @@ void Stg_follow_waypoint_route(StgRec *r) {
     }
 }
 
-extern u32 D_8010CBB0[];
+extern u32 St04_thrown_object_handlers[];
 
-/* Calls D_8010CBB0[f08]; clears the word at +0xBC; copies pos to +0xAC; func_800341BC(pos, 0x20, 0, 0x8000, f01, rec + 0xBC, 0x04000000, 0, 0x80); func_8002C8CC(rec, 0x14, 0x200, 0). */
-void func_801083E4(ObjHdr *obj) {
+/* Calls St04_thrown_object_handlers[f08]; clears the word at +0xBC; copies pos to +0xAC; func_800341BC(pos, 0x20, 0, 0x8000, f01, rec + 0xBC, 0x04000000, 0, 0x80); func_8002C8CC(rec, 0x14, 0x200, 0). */
+void St04_thrown_object_update(ObjHdr *obj) {
     StgRec *record = (StgRec *)obj;
     /* unused frame slot shared with the sibling functions st02:Stg_texture_sequence_pair4, st02:Stg_texture_sequence_pair5, st02:Stg_texture_sequence_pair6 (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+36..47 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
-    PS1_FN(StgFn, D_8010CBB0[record->f08])(record);
+    PS1_FN(StgFn, St04_thrown_object_handlers[record->f08])(record);
     STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     *(StgPos *)((u8 *)record + 0xAC) = record->pos; /* PS1-layout */
     func_800341BC((u8 *)&record->pos, 0x20, 0, 0x8000, record->f01, (u8 *)record + 0xBC, 0x04000000, 0, 0x80); /* PS1-layout */

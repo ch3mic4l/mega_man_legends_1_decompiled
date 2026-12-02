@@ -746,3 +746,7 @@ St05_route_segment_origins = 0x801321E8;
 St05_route_points = 0x801321F0;
 St05_route_segment_targets = 0x801321F8;
 St05_second_talk_camera_target = 0x80137F68;
+St05_drift_weights_odd = 0x80130A9C;
+St05_drift_weights = 0x80130AA4;
+St05_step_cursor_cue_scripts = 0x801037CC; // type:func
+St05_step_cue_script_scene = 0x80106934; // type:func

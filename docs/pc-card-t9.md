@@ -1446,7 +1446,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `
 | | jump 355 | `main:func_8003F3E8` (90 presses in) | mml-coder2's: recorded, not converted |
 | `func_80112240` | 361, 362, 365, 356 | `st03:func_8010FE24` (296 B) | a spawn setup with `RotMatrix`. MATCHING |
 | `func_8010FE24` | the same four | `st03:func_8010FF4C` (288 B) | a spawn setup with a kind switch. MATCHING |
-| `func_8010FF4C` | the same four | `st03:func_8011006C` (188 B) | **next**: not converted (limit of six) |
+| `func_8010FF4C` | the same four | `st03:St03_forest_waypoint_actor_update` (188 B) | **next**: not converted (limit of six) |
 
 | # | Function | Size | Tier | Test | Type | Name |
 |---|---|---|---|---|---|---|
@@ -1465,7 +1465,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `
 
 **Checks.** tablecheck, base `acbe3a41` against head, whole tree: 610 findings at both, 0 new, 0 gone (the first versions of two spawn setups added four; fixed, `docs/hard/hard-m7-card-t9zx.md`).
 
-### T9zy: stage 3 past `func_8011006C` (m7-card-t9zy: `st03:func_8011006C`, `func_8010263C`, `main:Camera_move_start`, `func_80039E50`, `func_8002F884`, `Moji_cmd_A5_aim_camera`; six of the six allowed)
+### T9zy: stage 3 past `func_8011006C` (m7-card-t9zy: `st03:St03_forest_waypoint_actor_update`, `func_8010263C`, `main:Camera_move_start`, `func_80039E50`, `func_8002F884`, `Moji_cmd_A5_aim_camera`; six of the six allowed)
 
 Evidence tags as in T9p. Walks as in T9zx (`build/t9zw/walk.sh`: the stage-3 card `t9a_s3`, `gen.py` walks of 200 legs, 120,000 frames, `mix` / `jump` profiles).
 
@@ -1473,7 +1473,7 @@ Evidence tags as in T9p. Walks as in T9zx (`build/t9zw/walk.sh`: the stage-3 car
 
 | After converting | Route | Stop | Notes |
 |---|---|---|---|
-| T9zx's six | 361, 362, 365, 356 | `st03:func_8011006C` (188 B) | the stage object's per-frame step through the table `D_801171F0`. MATCHING (wave 27's Fable worker had given it up) |
+| T9zx's six | 361, 362, 365, 356 | `st03:St03_forest_waypoint_actor_update` (188 B) | the stage object's per-frame step through the table `D_801171F0`. MATCHING (wave 27's Fable worker had given it up) |
 | | mix 363 | `st03:func_8010263C` (1,920 B) | the title controller's second scene handler, a 13-case switch (`jtbl_80100054`). Planned FUNCTIONAL-first; it matched within the box (one pointer local `actor` for all records) |
 | `func_8010263C` | 363 | `main:Camera_move_start` (320 B) | starts a camera move (the camera block `Camera_work` as `CAMW` / `CAMB` offsets). MATCHING |
 | | later walks | `main:func_80039E50` (348 B), `main:func_8002F884` (164 B), `main:Moji_cmd_A5_aim_camera` (528 B) | the camera's start on the player (FUNCTIONAL, 8 differing lines, `docs/hard/hard-m7-card-t9zy.md`); a pool handler's 2D offset (MATCHING); the Moji script command that aims the camera (MATCHING, permuter score 0) |
@@ -1482,7 +1482,7 @@ Walks of seeds 351, 352, 356, 361, 362, 364, 365, 366, 368, 369, 371..386, 391..
 
 | # | Function | Size | Tier | Test | Commit |
 |---|---|---|---|---|---|
-| 1 | `st03:func_8011006C` | 188 B | MATCHING (`func_8011027C`, an empty table entry, is typed `void (StgRec *)`) | none | `60277783` |
+| 1 | `st03:St03_forest_waypoint_actor_update` | 188 B | MATCHING (`func_8011027C`, an empty table entry, is typed `void (StgRec *)`) | none | `60277783` |
 | 2 | `st03:func_8010263C` | 1,920 B | MATCHING (formlint: one NEEDED site with a comment, the `c->cb` reread) | none | `c5327571` |
 | 3 | `main:Camera_move_start` | 320 B | MATCHING | none | `fd03168c` |
 | 4 | `main:func_80039E50` | 348 B | FUNCTIONAL (the load of `D_800A3964` comes ahead of the 0x200 stores) | `src/pc/functest/func_80039E50.c` | `ddfe1a99` |

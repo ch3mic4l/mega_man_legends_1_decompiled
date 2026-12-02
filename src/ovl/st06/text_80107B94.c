@@ -193,12 +193,12 @@ void St06_step_player_message_13_cue(StgRec *player) {
 }
 #undef PL
 
-extern u32 D_80124954[];
+extern u32 St06_scene_player_handlers[];
 
-/* Calls the handler D_80124954[f0C] with player, then func_80030150 on (player + 0x428, player + 0x438), then
+/* Calls the handler St06_scene_player_handlers[f0C] with player, then func_80030150 on (player + 0x428, player + 0x438), then
  * func_80030150 on (&fix, &pos). */
 void Stg_cue_player_run_b(u8 *player) {
-    PS1_FN(StgFn, D_80124954[((StgRec *)player)->f0C])((StgRec *)player);
+    PS1_FN(StgFn, St06_scene_player_handlers[((StgRec *)player)->f0C])((StgRec *)player);
     func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
@@ -2176,17 +2176,17 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-extern u32 D_80125150[];
+extern u32 St06_talker_subtype_handlers_a[];
 
 /* Sets f15E = 0x4210. When the mask 0x02 of f00 is set, calls func_8002C8CC(h, 0x30, 0x200, 0).
- * Calls the handler D_80125150[f03] with h, then func_80051B68(h, 3, -1, 0) when f09 is nonzero,
+ * Calls the handler St06_talker_subtype_handlers_a[f03] with h, then func_80051B68(h, 3, -1, 0) when f09 is nonzero,
  * else func_80051B68(h, 1, -1, 0). */
 void Stg_talker_frame_update_1AD8(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    PS1_FN(StgFn, D_80125150[((StgRec *)h)->f03])(((StgRec *)h));
+    PS1_FN(StgFn, St06_talker_subtype_handlers_a[((StgRec *)h)->f03])(((StgRec *)h));
     if (((StgRec *)h)->f09 != 0) {
         func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
     } else {
@@ -2194,14 +2194,14 @@ void Stg_talker_frame_update_1AD8(ObjHdr *h) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125130 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_moving_interaction_actor_handlers_a holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_moving_interaction_actor_5130(StgRec *obj) {
-    PS1_FN(StgFn, D_80125130[obj->f08])(obj);
+    PS1_FN(StgFn, St06_moving_interaction_actor_handlers_a[obj->f08])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8012513C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_facing_talker_handlers_a holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_facing_talker_513C(StgRec *obj) {
-    PS1_FN(StgFn, D_8012513C[obj->f08])(obj);
+    PS1_FN(StgFn, St06_facing_talker_handlers_a[obj->f08])(obj);
 }
 
 /* Initializes the interaction actor model, pose and starting clip.
@@ -2336,7 +2336,7 @@ void Stg_talker_init_keep_f09_513C(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Slot 2 of the talker step table D_8012513C (after Stg_talker_wait_select_5130, which stored the bearing to the player
+/* Slot 2 of the talker step table St06_facing_talker_handlers_a (after Stg_talker_wait_select_5130, which stored the bearing to the player
  * in D_8012BA08). Turns f56 toward it by func_80031D5C(D_8012BA08, f56, f64), masked 0xFFF; once the turn's
  * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_513C); otherwise ticks the animation. Copies: _51A4, _53DC. */
