@@ -3392,7 +3392,7 @@ void St0e_defer_record_3C0_free_7B94(StgRec *h) {
 
 extern u32 D_801104B0[];
 
-/* An outer handler of the object table D_8010F624 (entry 0x1C; the sibling of St0e_step_object_save_prev_state, entry 0x1B), per frame: saves the position
+/* An outer handler of the object table St0e_pool_60_handlers (entry 0x1C; the sibling of St0e_step_object_save_prev_state, entry 0x1B), per frame: saves the position
  * (8 bytes, unaligned) and the four words +0x1C..+0x28 of the last frame (one StgQuad) to +0x2C..+0x40 (PS1-layout: the second copy of the motion block),
  * runs the kind handler D_801104B0[f03] (kind 3 St0e_dispatch_cardon_hit_reaction_markers, the hurtable marker object; kind 4 St0e_step_and_build_rotation; the others empty) and
  * clears the hit word +0xD4. The plain form matches. */

@@ -22,7 +22,7 @@ typedef struct {
 } St0eTitleEntry;
 PS1_LAYOUT(St0eTitleEntry, 8);
 
-/* Class-40 kind 5, subtype 6: D_8010F608[5] -> D_8010F4E8[6] ->
+/* Class-40 kind 5, subtype 6: St0e_pool_40_handler_rows[5] -> D_8010F4E8[6] ->
  * Stg_title_controller_run -> D_80110150. Actor_step_pool_40 provides a
  * 0x5A4-byte slot. The cursor initializer writes all eight script members.
  * The common fields retain their generic layout; this kind has 24 brightness entries at +0x180 and a script at +0x500. */
@@ -49,15 +49,15 @@ PS1_LAYOUT(St0eTitleControllerRec, 0x514);
 STATIC_ASSERT(STG_OFF(St0eTitleControllerRec, entries[23].pad) == 0x23E, st0e_title_last_entry);
 STATIC_ASSERT(STG_OFF(St0eTitleControllerRec, script) == 0x500, st0e_title_script_offset);
 
-/* Stores the addresses of D_8010F508, D_8010F608, D_8010F624, D_8010F6E4, D_8010F748,
- * D_8010F7D0 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
+/* Stores the addresses of St0e_pool_20_handler_rows, St0e_pool_40_handler_rows, St0e_pool_60_handlers, St0e_effect_kind_handlers, St0e_pool_C0_handlers,
+ * St0e_pool_E0_handlers as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010F508);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010F608);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010F624);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010F6E4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010F748);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010F7D0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St0e_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St0e_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St0e_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St0e_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St0e_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St0e_pool_E0_handlers);
 }
 
 extern u32 D_8010F294[], D_8010FC8C[], D_8010FE18[], D_8010FED4[];
