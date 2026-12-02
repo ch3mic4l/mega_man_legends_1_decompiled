@@ -464,8 +464,8 @@ void Stg_update_paired_actor(StgRec *obj) {
                     PS1_P(StgRec, D_80137F48)->f09 = 7;
                     PS1_P(StgRec, D_80137F50)->f09 = 10;
                 }
-                *PS1_P(u16, D_80137F48 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                *PS1_P(u16, D_80137F50 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                STG_SET_BYTE_PAIR(PS1_P(StgRec, D_80137F48)->state, PS1_P(StgRec, D_80137F48)->f0B, 0, 0);
+                STG_SET_BYTE_PAIR(PS1_P(StgRec, D_80137F50)->state, PS1_P(StgRec, D_80137F50)->f0B, 0, 0);
                 PS1_P(StgRec, D_80137F4C)->f0D = D_801317C0[pair][0];
                 PS1_P(StgRec, D_80137F4C)->f0E |= 2;
                 if (PS1_P(StgRec, D_80137F4C)->f0F & 0x40) {
@@ -476,8 +476,8 @@ void Stg_update_paired_actor(StgRec *obj) {
                     PS1_P(StgRec, D_80137F4C)->f09 = 7;
                     PS1_P(StgRec, D_80137F54)->f09 = 10;
                 }
-                *PS1_P(u16, D_80137F4C + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                *PS1_P(u16, D_80137F54 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                STG_SET_BYTE_PAIR(PS1_P(StgRec, D_80137F4C)->state, PS1_P(StgRec, D_80137F4C)->f0B, 0, 0);
+                STG_SET_BYTE_PAIR(PS1_P(StgRec, D_80137F54)->state, PS1_P(StgRec, D_80137F54)->f0B, 0, 0);
                 D_80138078 = 1;
                 break;
             }
@@ -487,6 +487,7 @@ void Stg_update_paired_actor(StgRec *obj) {
     if (func_8003648C(ctrl->query, (u8 *)obj)) ctrl->flags |= 0x10;
     else ctrl->flags &= ~0x10;
     if (ctrl->flags & 2) St05_paired_actor_take_hit(obj);
+    /* The mode byte is read again for the handler and for the switch (one cached copy: 88 differing lines). */
     PS1_FN(StgFn, St05_paired_actor_mode_handlers[obj->f09])(obj);
     if (ctrl->flags & 1) {
         switch (obj->f09) {
@@ -505,7 +506,7 @@ void Stg_update_paired_actor(StgRec *obj) {
         case 10: ctrl->flags &= ~0x80; obj->f09 = 5; break;
         default: obj->f09 = 0; break;
         }
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         ctrl->flags &= ~1;
     }
     if (ctrl->timer) ctrl->timer--;
