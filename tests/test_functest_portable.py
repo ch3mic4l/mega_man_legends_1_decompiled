@@ -158,3 +158,29 @@ def test_build_failure_reports_no_verdict_without_local_execution(monkeypatch, t
     monkeypatch.setattr(ff.fp, 'discover', lambda *a, **kw: pytest.fail('ran absent binary before build'))
     monkeypatch.setattr(fm, 'ensure_binary', lambda *a, **kw: (_ for _ in ()).throw(ValueError('binary build failed: synthetic')))
     assert ff.main([]) == 2
+
+
+def test_build_worker_targets_only_functest_and_exports_bound_sidecar(fm, tmp_path, monkeypatch):
+    root = tmp_path / 'repo'
+    binary = root / 'build/pc/pc_functest'
+    binary.parent.mkdir(parents=True)
+    runs = tmp_path / 'runs'
+    run = runs / ('build-' + 'a'*24)
+    run.mkdir(parents=True)
+    monkeypatch.setattr(fm, 'ROOT', root)
+    monkeypatch.setattr(fm, 'RUNS', runs)
+    monkeypatch.setattr(fm.suite, 'committed', lambda *a: REV)
+    calls = []
+    def execute(args, **kw):
+        calls.append(args)
+        if 'ninja' in args:
+            binary.write_bytes(b'invented binary, never executed')
+            fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=REV, dirty=False,
+                sha256=fm.build_rev.sha256_file(binary))))
+        return subprocess.CompletedProcess(args, 0)
+    monkeypatch.setattr(fm.subprocess, 'run', execute)
+    assert fm.build_worker(run, REV, False) == 0
+    ninja, = [a for a in calls if 'ninja' in a]
+    assert ninja[-1] == 'build/pc/pc_functest'
+    assert fm.binary_digest(run / 'pc_functest', REV) == fm.build_rev.sha256_file(binary)
+    assert sorted(p.name for p in run.iterdir()) == ['pc_functest', 'pc_functest.rev']

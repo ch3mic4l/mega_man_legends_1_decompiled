@@ -208,7 +208,7 @@ def build_worker(run, rev, san):
     subprocess.run(['.venv/bin/python', 'tools/pc/configure_pc.py', *(['--sanitize'] if san else [])], check=True)
     build = ROOT / ('build/pc-san' if san else 'build/pc')
     binary = build / 'pc_functest'
-    subprocess.run(['nice', 'ninja', '-f', str(build / 'build.ninja'), '-j', os.environ.get('MJS_CPUS', '8'), str(binary)], check=True)
+    subprocess.run(['nice', 'ninja', '-f', str(build / 'build.ninja'), '-j', os.environ.get('MJS_CPUS', '8'), str(binary.relative_to(ROOT))], check=True)
     if binary_digest(binary, rev) is None:
         raise ValueError('built binary lacks clean revision/hash provenance')
     subprocess.run(['ldd', str(binary)], check=True)
