@@ -3210,6 +3210,30 @@ def test_toolcarry2_f1_negation_in_another_clause_keeps_the_waiver(tree, waiver)
     assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
 
 
+@pytest.mark.parametrize("text", [
+    "No waiver: the orchestrator tests the lane tip only after merge.",
+    "No exemption: no farm suite.",
+    "There is no farm waiver here, so the orchestrator tests the lane tip only after merge.",
+    "No exemptions: NO FULL SAN-TEST in this round.",
+])
+def test_decompprep1_f1_negative_authorization_cancels_the_waiver(tree, text):
+    """toolcarry2 review #1 (m7-decompprep1): `no waiver` / `no exemption` earlier in the clause denies the waiver that follows."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + text
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+@pytest.mark.parametrize("waiver", [
+    "No farm suite.",
+    "No farm test of your own: the orchestrator tests the lane tip.",
+    "No waiver needed for docs; the orchestrator tests the lane tip.",
+])
+def test_decompprep1_f1_affirmative_no_farm_suite_is_no_negation(tree, waiver):
+    """The affirmative waiver phrase `no farm suite` is not itself a negative authorization; a `no waiver` in an earlier `;` clause
+    leaves the next clause's waiver standing."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + waiver
+    assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
+
+
 def test_toolcarry2_f1_negated_skip_is_no_waiver(tree):
     brief = FARM_BRIEF + "\nDo not, whatever the range changes, skip the `make pc-test-farm` item."
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]

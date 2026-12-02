@@ -1784,8 +1784,10 @@ def chronology(lines, tree, in_fence):
 
 
 # A negation anywhere earlier in the same sentence ("Do not say the orchestrator tests the lane tip.", "... is not done: the
-# orchestrator tests ...") cancels a waiver phrase; one word of lookbehind missed both (toolcarry1 review #1, m7-toolcarry2).
-WAIVER_NEGATION = re.compile(r"\b(?:not|never|cannot|nor)\b|n't\b", re.I)
+# orchestrator tests ...") cancels a waiver phrase; one word of lookbehind missed both (toolcarry1 review #1, m7-toolcarry2). A negative
+# authorization ("No waiver: the orchestrator tests the lane tip only after merge.", "no farm exemption") cancels it too; the
+# affirmative waiver `no farm suite` itself is no negation (toolcarry2 review #1, m7-decompprep1).
+WAIVER_NEGATION = re.compile(r"\b(?:not|never|cannot|nor)\b|n't\b|\bno\s+(?:\w+\s+)?(?:waiver|exemption)s?\b", re.I)
 
 
 def brief_affirms(pattern, text):
