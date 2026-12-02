@@ -12,7 +12,7 @@
  *     a choice: sound 0x83 and cursor := count - 1 when (triangle and flags & 0x8000) or (start and state 4), else sound 0x82 (the sound call is Sound_queue_command, production C:
  *     it writes the 0x14-byte record at the write end D_80098938 unless that is D_800BE6D8; modelled here from its source, which `make check` proves identical to its asm);
  *   - D_80098A58 &= ~0xFF; script byte [0] = 0xEA with the cursor (signed) not 0 and not 5: cursors 1..4 call Buster_sort_parts_by_stat1 / Buster_sort_parts_by_stat2 / Buster_sort_parts_by_stat3 /
- *     Buster_sort_parts_by_stat4 (asm: stubs; C now, replaced by stand-ins in the child), any other cursor calls nothing; either way shade := 0x80, return 0;
+ *     Buster_sort_parts_by_stat4 (asm: stubs; C now, replaced by recording stand-ins), any other cursor calls nothing; either way shade := 0x80, return 0;
  *   - else D_80098A58 |= 0x40000000 | (0xE8: D_800BE2F8[cursor signed]; else cursor unsigned); *[+0x74] := 0xED; cnt := 5; flags := (flags | 0x400000) & 0xEEFF97FF;
  *     then with the position loaded again: N = the script byte [cursor signed + 2], [+1] & 0x40: byte +0x79 := cursor, D_800988F4 := D_8009899C; [+1] & 0x20: +0x7A := +0x71;
  *     [+1] & 0x10: +0x7B := +0x71 (each [+1] read again from the position); N = 0xFF: position += count (signed) + 2; else +0xC2 := N, the next script = D_8008CACC[N] or
@@ -23,18 +23,18 @@
  * and by the seeded sweep. The sweep has families: 0 plain (script, byte target, table and queue in their own windows), 1 the byte target over a slot byte or one of the
  * globals, 2 the script position over the slots, 3 the queue write end over the slots and the globals (including over its own variable), 4 the target-table word over the
  * slots; a family-1..4 case is kept only if the model's run is valid (it stays in the windows and dereferences KSEG0/KSEG1 pointers only: sf_oob), counted.
- * NOT COVERED: the four callees (Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3, Buster_sort_parts_by_stat4; stubs until m7-userpath59, C now with a stand-in hook each) are, in a case that reaches one, run in a child process
- * with MML_PC_MISSING=log (the stand-in prints the stub's line on stderr once and returns 0): which of the four is called is checked, per case, by the child's stderr; their arguments
- * (the script position) and effects are NOT observable here (a stub takes none), so only the choice of the callee is covered. */
+ * NOT COVERED: the four callees (Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3, Buster_sort_parts_by_stat4; stubs until m7-userpath59, C now with a stand-in hook each) are, in a case that may reach one, replaced by
+ * stand-ins that record the call and return (no effect): which of the four is called, and that it is called at most once, is checked per case; their arguments (the script position) and
+ * effects are NOT observable here (the stubs took none), so only the choice of the callee is covered. Those cases ran in a forked child until m7-ftcap1 (the stubs printed their line once,
+ * and the child's stderr was read); the stand-ins now record in-process, with the same answer (0 no call, 1..4 exactly one call of that callee, -1 more than one call), and no fork:
+ * the fork of an ASan process cost most of this test's time under pc-san. */
 #include "functest.h"
 #include "screenfix.h"
+#include "pagediff.h"
 #include "mojislot.h"
 #include "wraps.h"
 
 #include <stdlib.h>
-#include <sys/mman.h>
-#include <sys/wait.h>
-#include <unistd.h>
 
 #define SCR 0x00130000u /* the script area; the script position lies in SCR + 0x80 .. 0x17F, so that [cursor + 2] (cursor -128..127) stays inside */
 #define SCR_LEN 0x300u
@@ -412,63 +412,35 @@ L552E8:
     return 0;
 }
 
-/* ---- running the C: in a child process when a callee stub may be reached (the stub prints its name once, so one child per call) ---- */
-typedef struct {
-    s32 ret;
-    u32 done;
-    u8 ram[PS1_RAM_SIZE];
-    u8 sp[PS1_SCRATCH_SIZE];
-} Shared;
-static Shared *shm;
-static FILE *errf;
-static const char *const stub_name[5] = {NULL, "Buster_sort_parts_by_stat1", "Buster_sort_parts_by_stat2", "Buster_sort_parts_by_stat3", "Buster_sort_parts_by_stat4"};
+/* ---- running the C: with recording stand-ins when a callee may be reached ---- */
+static u32 stub_calls; /* the stand-in calls of the current run */
+static int stub_last;  /* the callee of the last of them, 1..4 */
 
 static s32 choice_call(u32 r) {
     return Moji_cmd_97_choice_select((MojiSlot *)(ps1ram + r));
 }
 
-/* the four sorts are C (Buster_sort_parts_by_stat4 since m7-userpath58, the others since m7-userpath59; they were asm stubs): in a child their wraps (wraps.c, ft_hook_func_<name>) call these stand-ins,
- * which print the line the stub printed */
-#define SORT_STAND_IN(name)                                                  \
-    static void name##_stand_in(u8 *p) {                                     \
-        (void)p;                                                             \
-        fprintf(stderr, "pc_missing_func: " #name " (stand-in)\n");          \
+/* the four sorts are C (Buster_sort_parts_by_stat4 since m7-userpath58, the others since m7-userpath59; they were asm stubs): in a stand-in run their wraps (wraps.c, ft_hook_func_<name>) call
+ * these stand-ins, which record the call and do nothing else (the stubs did nothing but print their name) */
+#define SORT_STAND_IN(name, id)              \
+    static void name##_stand_in(u8 *p) {     \
+        (void)p;                             \
+        stub_calls++;                        \
+        stub_last = (id);                    \
     }
-SORT_STAND_IN(Buster_sort_parts_by_stat1)
-SORT_STAND_IN(Buster_sort_parts_by_stat2)
-SORT_STAND_IN(Buster_sort_parts_by_stat3)
-SORT_STAND_IN(Buster_sort_parts_by_stat4)
+SORT_STAND_IN(Buster_sort_parts_by_stat1, 1)
+SORT_STAND_IN(Buster_sort_parts_by_stat2, 2)
+SORT_STAND_IN(Buster_sort_parts_by_stat3, 3)
+SORT_STAND_IN(Buster_sort_parts_by_stat4, 4)
 
-/* the callee the child's stderr names: 0 none, 1..4, -1 more than one line or an unknown one */
+/* the callee the run reached: 0 none, 1..4 exactly one call of that callee, -1 more than one call (the rule the child's stderr lines gave before m7-ftcap1) */
 static int stub_id(void) {
-    char text[1024];
-    size_t n;
-    const char *hit;
-    size_t at = 0; /* the offset in text of the line found last (the name follows "pc_missing_func: ", 17 characters on) */
-    int lines = 0, id = 0, k;
-
-    fflush(errf);
-    rewind(errf);
-    n = fread(text, 1, sizeof(text) - 1, errf);
-    text[n] = 0;
-    while ((hit = strstr(text + at, "pc_missing_func:")) != NULL) {
-        at = (size_t)(hit - text);
-        lines++;
-        for (k = 1; k <= 4; k++) {
-            if (strncmp(text + at + 17, stub_name[k], strlen(stub_name[k])) == 0) {
-                id = k;
-            }
-        }
-        at++;
-    }
-    return lines == 0 ? 0 : (lines == 1 && id != 0 ? id : -1);
+    return stub_calls == 0 ? 0 : stub_calls == 1 ? stub_last : -1;
 }
 
-/* the image to ps1ram and the call; use_child: in a forked child, the result image and the return value brought back through shared memory; *sid = the stub it reached */
+/* the image to ps1ram and the call; use_child (the name kept from the forked child it once meant): the four callees replaced by the recording stand-ins for the call; *sid = the callee it reached */
 static s32 exec_c(SfImg *pre, u32 r, int use_child, int *sid) {
     s32 ret;
-    int status = 0;
-    pid_t pid;
 
     *sid = 0;
     if (!use_child) {
@@ -476,38 +448,80 @@ static s32 exec_c(SfImg *pre, u32 r, int use_child, int *sid) {
         return choice_call(r);
     }
     c_forks++;
-    fflush(stdout);
-    fflush(stderr);
-    FT_CHECK(ftruncate(fileno(errf), 0) == 0);
-    rewind(errf);
-    shm->done = 0;
-    pid = fork();
-    FT_CHECK(pid >= 0);
-    if (pid == 0) {
-        dup2(fileno(errf), 2);
-        setenv("MML_PC_MISSING", "log", 1);
-        ft_hook_Buster_sort_parts_by_stat1 = Buster_sort_parts_by_stat1_stand_in;
-        ft_hook_Buster_sort_parts_by_stat2 = Buster_sort_parts_by_stat2_stand_in;
-        ft_hook_Buster_sort_parts_by_stat3 = Buster_sort_parts_by_stat3_stand_in;
-        ft_hook_Buster_sort_parts_by_stat4 = Buster_sort_parts_by_stat4_stand_in;
-        sf_to_ram(pre);
-        shm->ret = choice_call(r);
-        memcpy(shm->ram, ps1ram, PS1_RAM_SIZE);
-        memcpy(shm->sp, g_scratch, PS1_SCRATCH_SIZE);
-        shm->done = 1;
-        _exit(0);
-    }
-    waitpid(pid, &status, 0);
-    FT_CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0 && shm->done == 1);
-    if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0 && shm->done == 1)) {
-        fprintf(stderr, "Moji_cmd_97_choice_select: the child ended with status 0x%X\n", status);
-        return 0;
-    }
-    memcpy(ps1ram, shm->ram, PS1_RAM_SIZE);
-    memcpy(g_scratch, shm->sp, PS1_SCRATCH_SIZE);
-    ret = shm->ret;
+    stub_calls = 0;
+    stub_last = 0;
+    ft_hook_Buster_sort_parts_by_stat1 = Buster_sort_parts_by_stat1_stand_in;
+    ft_hook_Buster_sort_parts_by_stat2 = Buster_sort_parts_by_stat2_stand_in;
+    ft_hook_Buster_sort_parts_by_stat3 = Buster_sort_parts_by_stat3_stand_in;
+    ft_hook_Buster_sort_parts_by_stat4 = Buster_sort_parts_by_stat4_stand_in;
+    sf_to_ram(pre);
+    ret = choice_call(r);
+    ft_hook_Buster_sort_parts_by_stat1 = NULL;
+    ft_hook_Buster_sort_parts_by_stat2 = NULL;
+    ft_hook_Buster_sort_parts_by_stat3 = NULL;
+    ft_hook_Buster_sort_parts_by_stat4 = NULL;
     *sid = stub_id();
     return ret;
+}
+
+/* screenfix.h's sf_diff() with the same answer (0, or the first differing offset + 1: RAM first, the scratchpad as PS1_RAM_SIZE + offset + 1), the same restore after a
+ * difference and the same stray-byte controls, but comparing only the pages pagediff.h has marked (m7-ftcap1: sf_diff's three full scans of 2 MiB per call were most of the time).
+ * Exact: the tracking began (pd_epoch) with ps1ram equal to sf_shadow; an unmarked page has not been stored to since, in ps1ram, and the shadow changes only by the overlay
+ * of the expected windows below, whose pages are marked first (pd_mark), and by nothing else (sf_restore copies the shadow into ps1ram). So on every unmarked page ps1ram equals
+ * the shadow, and the first difference lies on a marked page, found in address order. The stray RAM byte 0x1EFFFF lies on a page nothing else writes: its control store
+ * faults, marks the page and must then be found there. Every PD_AUDIT-th call also runs sf_find() over all 2 MiB and checks the same answer. Without tracking: sf_diff(). */
+static u32 choice_find(void) {
+    u32 p, i;
+
+    for (p = 0; p < PD_NPAGE; p++) {
+        if (pd_dirty[p] && memcmp(ps1ram + p * PD_PAGE, sf_shadow + p * PD_PAGE, PD_PAGE) != 0) {
+            for (i = p * PD_PAGE;; i++) {
+                if (ps1ram[i] != sf_shadow[i]) {
+                    return i + 1;
+                }
+            }
+        }
+    }
+    i = sf_sp_find(sf_shadow_sp);
+    return i ? PS1_RAM_SIZE + i : 0;
+}
+static u32 choice_diff_calls;
+static u32 choice_diff(SfImg *want) {
+    u32 w, d, p;
+
+    if (!pd_on) {
+        return sf_diff(want);
+    }
+    FT_CHECK(sf_have_shadow);
+    for (w = 0; w < want->n; w++) {
+        pd_mark(want->lo[w], want->len[w]);
+        memcpy(sf_shadow + want->lo[w], want->buf + want->at[w], want->len[w]);
+    }
+    d = choice_find();
+    if (++choice_diff_calls % PD_AUDIT == 1) {
+        if (sf_find() != d) {
+            FT_CHECK(sf_find() == d);
+        }
+        pd_audits++;
+    }
+    if (d != 0) {
+        for (p = 0; p < PD_NPAGE; p++) { /* sf_restore() on the marked pages: the others are equal already */
+            if (pd_dirty[p]) {
+                memcpy(ps1ram + p * PD_PAGE, sf_shadow + p * PD_PAGE, PD_PAGE);
+            }
+        }
+        memcpy(g_scratch, sf_shadow_sp, PS1_SCRATCH_SIZE);
+        return d;
+    }
+    ps1ram[SF_STRAY] ^= 0x01u;
+    d = choice_find();
+    ps1ram[SF_STRAY] ^= 0x01u;
+    FT_CHECK(d == SF_STRAY + 1u);
+    g_scratch[SF_SP_STRAY] ^= 0x01u;
+    d = choice_find();
+    g_scratch[SF_SP_STRAY] ^= 0x01u;
+    FT_CHECK(d == PS1_RAM_SIZE + SF_SP_STRAY + 1u);
+    return 0;
 }
 
 /* one comparison: the C against the model `fl` on the image; nonzero = a difference (the return value, the callee, any byte of RAM or of the scratchpad) */
@@ -522,7 +536,7 @@ static int choice_mismatch(SfImg *pre, u32 r, int fl, int use_child, u32 *at) {
     sf_oob = 0;
     rm = choice_model(&fw, r, fl);
     sf_quiet = 0;
-    d = sf_diff(&fw);
+    d = choice_diff(&fw);
     if (at != NULL) {
         *at = d;
     }
@@ -638,7 +652,7 @@ static void choice_row_run(Row *R, const char *name) {
         FT_CHECK(sf_oob == 0 && rm == R->ret && g_callee == R->callee && sf_diff_img(&mi, &R->want) == 0);
     }
     ret = exec_c(&R->pre, r, use_child, &sid);
-    d = sf_diff(&R->want);
+    d = choice_diff(&R->want);
     if (d != 0) {
         choice_report(name, d);
     }
@@ -651,16 +665,16 @@ static void choice_row_run(Row *R, const char *name) {
     /* collateral-store controls: one stray byte in the slot, one in the queue record area, three in the scratchpad */
     exec_c(&R->pre, r, use_child, &sid);
     ps1ram[r + 0x30u] ^= 0x01u;
-    FT_CHECK(sf_diff(&R->want) == r + 0x30u + 1u);
+    FT_CHECK(choice_diff(&R->want) == r + 0x30u + 1u);
     exec_c(&R->pre, r, use_child, &sid);
     ps1ram[A_QUEUE + 0x1Cu] ^= 0x01u;
-    FT_CHECK(sf_diff(&R->want) == A_QUEUE + 0x1Cu + 1u);
+    FT_CHECK(choice_diff(&R->want) == A_QUEUE + 0x1Cu + 1u);
     for (k = 0; k < 3; k++) {
         static const u32 SP_AT[3] = {0, 0x40, 0x1FFF};
 
         exec_c(&R->pre, r, use_child, &sid);
         g_scratch[SP_AT[k]] ^= 0x01u;
-        FT_CHECK(sf_diff(&R->want) == PS1_RAM_SIZE + SP_AT[k] + 1u);
+        FT_CHECK(choice_diff(&R->want) == PS1_RAM_SIZE + SP_AT[k] + 1u);
         ncalls_sp++;
     }
     for (fl = 1; fl <= FLAW_MAX; fl++) {
@@ -932,7 +946,7 @@ static void choice_literal_rows(void) {
         choice_row_run(&R, i == 0 ? "start, state 4" : i == 1 ? "start, state 3: nothing" : i == 2 ? "cross + start, state 4" : "cross + start, state 3");
     }
 
-    /* ---- the type EA script: cursors 1..4 call the callees (child process), the others nothing ----
+    /* ---- the type EA script: cursors 1..4 call the callees (stand-in runs), the others nothing ----
      * D_80098A58 = 0x40010 & ~0xFF = 0x40000, then the shade and return 0; flags 0x11000000 (the top's stores only); the sound 0x82 was played */
     for (i = 0; i < 7; i++) {
         static const u32 CUR[7] = {1, 2, 3, 4, 6, 0xFF, 0x7F};
@@ -1447,19 +1461,13 @@ void functest_Moji_cmd_97_choice_select(void) {
     u32 fl, bad, i;
 
     memset(lit_detect, 0, sizeof(lit_detect));
-    shm = mmap(NULL, sizeof(Shared), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
-    FT_CHECK(shm != MAP_FAILED);
-    errf = tmpfile();
-    FT_CHECK(errf != NULL);
-    if (shm == MAP_FAILED || errf == NULL) {
-        return;
-    }
     {
         static Row R0;
 
         choice_base_image(&R0.pre);
         sf_to_ram(&R0.pre);
         sf_snapshot();
+        pd_epoch(sf_shadow); /* ps1ram equals the shadow: the tracking for choice_diff() begins */
     }
     choice_literal_rows();
     for (fl = 1; fl <= FLAW_MAX; fl++) {
@@ -1488,8 +1496,9 @@ void functest_Moji_cmd_97_choice_select(void) {
     }
     (void)i;
     fprintf(stderr,
-            "Moji_cmd_97_choice_select: sweep valid/tried: plain %u/%u, byte target %u/%u, position %u/%u, write end %u/%u, table %u/%u; %u children; first %u dec %u early %u "
+            "Moji_cmd_97_choice_select: sweep valid/tried: plain %u/%u, byte target %u/%u, position %u/%u, write end %u/%u, table %u/%u; %u stand-in runs; first %u dec %u early %u "
             "83 %u 82 %u EA %u/%u/%u/%u/%u/%u/%u E8 %u other %u FF %u tbl0 %u tbl44 %u qfull %u\n",
             c_valid[0], c_try[0], c_valid[1], c_try[1], c_valid[2], c_try[2], c_valid[3], c_try[3], c_valid[4], c_try[4], c_forks, c_first, c_dec, c_early, c_83, c_82, c_ea[0],
             c_ea[1], c_ea[2], c_ea[3], c_ea[4], c_ea[5], c_ea[6], c_e8, c_other, c_ff, c_tbl0, c_tbl44, c_qfull);
+    pd_end();
 }
