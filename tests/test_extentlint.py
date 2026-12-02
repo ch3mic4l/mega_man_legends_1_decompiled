@@ -354,3 +354,25 @@ def test_toolcarry1_string_search_cursor_from_buffer():
 }
 """
     assert lint(text) == []
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+ENTRY_ALIAS_SRC = """typedef struct { int a; } StgRec;
+void f_tail(StgRec *a);
+void f_host(StgRec *a) {
+    a->a = 1;
+}
+
+/* the second entry: the last 12 bytes of f_host */
+PS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);
+PS1_ENTRY_ALIAS(f_face, f_host, 28, 192, FORWARD(f_body));
+"""
+
+
+def test_an_entry_alias_line_is_not_an_extent_finding():
+    """The line names an offset and a size, but it is the declared, lint-checked form (tools/dualentry.py checks its bounds): no hit
+    for the new file, for the change that adds the lines, or when the host and the alias are the functions asked for."""
+    assert lint(ENTRY_ALIAS_SRC) == []
+    assert lint(ENTRY_ALIAS_SRC, ENTRY_ALIAS_SRC.split("/* the second")[0]) == []
+    assert lint(ENTRY_ALIAS_SRC, "", {"f_host", "f_tail"}) == []

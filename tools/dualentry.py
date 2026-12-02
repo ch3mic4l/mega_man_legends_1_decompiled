@@ -450,6 +450,45 @@ def check(units, sites, aliases, c_funcs=None, split_addrs=None):
     return failures, states, all_findings, all_counts
 
 
+def pending_forward_entries(unit, sites, aliases):
+    """{address: entry name} for the pending FORWARD sites of `unit` (a Unit): the address right after the entry's leading `nop`s,
+    where the function the entry forwards to really starts. Until the promotion gives that address a symbol of its own (the
+    target), a stored code pointer to it means the entry's function; tools/pc/closure.py adds these to the overlay's R4 table.
+    A live site (its PS1_ENTRY_ALIAS line is in `aliases`) needs none: the target is a function symbol."""
+    live = {a.key() for a in aliases}
+    out = {}
+    for s in sites:
+        if s["unit"] != unit.name or s["pc"] != "FORWARD" or (s["unit"], s["entry"]) in live:
+            continue
+        sym = next((f for f in unit.funcs if f.name == s["entry"]), None)
+        if sym is None:
+            continue
+        addr = sym.addr
+        while addr < sym.end and unit.words.get(addr) == NOP:
+            addr += 4
+        if sym.addr < addr < sym.end:
+            out[addr] = s["entry"]
+    return out
+
+
+def r4_entries(root, version, link, elf):
+    """`pending_forward_entries` of one link unit of the tree `root`, read from its allowlist, sources and ELF `elf`; {} when the
+    tree has no allowlist or the unit no FORWARD site."""
+    root = Path(root)
+    path = root / "config" / f"dualentry.{version}.yaml"
+    if not path.is_file():
+        return {}
+    sites = [s for s in load_sites(path) if s["unit"] == link and s["pc"] == "FORWARD"]
+    if not sites:
+        return {}
+    aliases = []
+    for src in sorted({s["file"] for s in sites}):
+        if (root / src).is_file():
+            aliases.extend(source_aliases(link, src, (root / src).read_text(errors="replace")))
+    funcs, words, objects = read_elf(elf, ())
+    return pending_forward_entries(Unit(link, funcs, words, (), objects), sites, aliases)
+
+
 # --- reading the build -------------------------------------------------------------------------------------------------------------
 
 def elf_tables(data):

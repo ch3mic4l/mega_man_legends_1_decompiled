@@ -2618,3 +2618,23 @@ def test_range_switch_to_existing_typed_object_is_not_a_rename(repo):
     tip = commit(repo, 'src/main/a.c', text.replace('(u8 *)table', '(u8 *)other'), 'different object')
     code, out, err = run('--range', base, tip, cwd=repo)
     assert code == 1 and '[D22 ' in out, out + err
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+ENTRY_ALIAS_SRC = """typedef struct { int a; } StgRec;
+void f_tail(StgRec *a);
+void f_host(StgRec *a) {
+    a->a = 1;
+}
+
+/* the second entry: the last 12 bytes of f_host */
+PS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);
+PS1_ENTRY_ALIAS(f_face, f_host, 28, 192, FORWARD(f_body));
+"""
+
+
+def test_an_entry_alias_line_is_not_a_device():
+    """Neither a whole file with the lines nor a change that adds them is a finding: the line is a declaration, not a body."""
+    assert lint(ENTRY_ALIAS_SRC) == []
+    assert lint(ENTRY_ALIAS_SRC, ENTRY_ALIAS_SRC.split("/* the second")[0]) == []

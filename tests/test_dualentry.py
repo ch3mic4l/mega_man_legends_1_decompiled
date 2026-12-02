@@ -401,3 +401,46 @@ def test_main_exit_codes_on_the_built_tree():
     assert r.returncode == 0, r.stdout + r.stderr
     last = r.stdout.strip().splitlines()[-1]
     assert last.startswith("dualentry: 3 site(s)") and last.endswith("0 failure(s)")
+
+
+# --- pending FORWARD sites: the address after the entry's nops (tools/pc/closure.py's extra R4 entries) -----------------------------
+
+def pending_form_ii():
+    """The split's view of form (ii): idle is 12 B (its jr's delay slot is the entry's first word), the entry is the nop + the body."""
+    return unit([("idle", IDLE, [FILL, FILL, JR], True), ("face", ENTRY, [NOP, FILL, FILL, JR, NOP], True)])
+
+
+def test_pending_forward_entry_is_the_address_after_the_entrys_nops():
+    assert de.pending_forward_entries(pending_form_ii(), [SITE_II], []) == {ENTRY + 4: "face"}
+    # live: the target has its own symbol, nothing extra
+    assert de.pending_forward_entries(live_form_ii(), [SITE_II], [de.Alias(**ALIAS_II)]) == {}
+    # a STOP site, another unit's site, an entry the ELF lacks, an entry with no nop: nothing
+    assert de.pending_forward_entries(pending_form_i(), [SITE_I], []) == {}
+    assert de.pending_forward_entries(pending_form_ii(), [{**SITE_II, "unit": "styy"}], []) == {}
+    assert de.pending_forward_entries(unit([("idle", IDLE, [FILL, FILL, JR], True)]), [SITE_II], []) == {}
+    no_nop = unit([("idle", IDLE, [FILL, FILL, JR], True), ("face", ENTRY, [FILL, FILL, FILL, JR, NOP], True)])
+    assert de.pending_forward_entries(no_nop, [SITE_II], []) == {}
+
+
+def test_r4_entries_reads_the_tree(tmp_path):
+    import configure
+    tools = configure.TOOLS
+    asm = (".set noreorder\n.text\n.globl idle\n.type idle, @function\nidle:\n addiu $2,$2,1\n addiu $2,$2,1\n jr $31\n.size idle, .-idle\n"
+           ".globl face\n.type face, @function\nface:\n nop\n addiu $2,$2,1\n jr $31\n nop\n.size face, .-face\n")
+    src, obj, elf = tmp_path / "t.s", tmp_path / "t.o", tmp_path / "stxx.elf"
+    src.write_text(asm)
+    try:
+        subprocess.run([f"{tools}as", "-EL", "-march=r3000", "-mabi=32", "-o", str(obj), str(src)], check=True, capture_output=True)
+        subprocess.run([f"{tools}ld", "-EL", "-Ttext", "0x80100000", "-e", "idle", "-o", str(elf), str(obj)], check=True,
+                       capture_output=True)
+    except FileNotFoundError:
+        pytest.skip("MIPS binutils not installed")
+    assert de.r4_entries(tmp_path, "us", "stxx", elf) == {}                  # no allowlist in the tree
+    (tmp_path / "config").mkdir()
+    row = "{id: T2, unit: stxx, file: src/a.c, entry: face, owner: idle, offset: 12, size: 16, pc: FORWARD, target: body}"
+    (tmp_path / "config/dualentry.us.yaml").write_text(f"sites:\n  - {row}\n")
+    assert de.r4_entries(tmp_path, "us", "stxx", elf) == {0x80100010: "face"}
+    assert de.r4_entries(tmp_path, "us", "styy", elf) == {}
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/a.c").write_text("PS1_ENTRY_ALIAS(face, idle, 12, 16, FORWARD(body));\n")
+    assert de.r4_entries(tmp_path, "us", "stxx", elf) == {}                  # live

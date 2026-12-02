@@ -880,7 +880,7 @@ def _judge_object(root, func, obj, target, elf, original, base_bytes, base_obj=N
             if changed:
                 return {"status": "needed", "lines": 0, "score": 0, "size": None, "data": changed}
         return {"status": "match", "lines": 0, "size": None}
-    expected = diff.function_table(target)[func][1]
+    expected = diff.alias_extents(diff.function_table(obj), diff.function_table(target))[func][1]   # ([M42]: a host with its alias)
     return {"status": "needed", "lines": n, "score": score,
             "size": [expected, function_size(obj, func)] if size else None}
 

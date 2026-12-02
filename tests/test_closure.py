@@ -349,6 +349,29 @@ def test_an_r4_entry_alias_is_a_second_entry_of_the_function_inside_it(ovl_built
         assert len(c.ovl["st01"].r4) == 3
 
 
+def test_an_overlays_own_entries_are_added_like_the_hook_table(ovl_built):
+    """`OvlIn.entries` (what `overlay_inputs` reads from the dual-entry allowlist, tools/dualentry.py `r4_entries`) gives the same
+    second entry as the R4_ENTRY_ALIASES hook, which is empty by default; a bad one is the same error."""
+    assert closure.R4_ENTRY_ALIASES == {}
+    st01 = OVL_FUNCS["st01"]
+    with_entry = {**OVL_FUNCS, "st01": closure.OvlIn(st01.window, st01.tag, st01.funcs, st01.tiers, {0x80100014: "func_80100010"})}
+    c = run_ovl(ovl_built, with_entry)
+    assert c.errors == []
+    assert (0x80100014, "st01__func_80100010") in c.ovl["st01"].r4 and len(c.ovl["st01"].r4) == 4
+    assert "{0x80100014u, st01__func_80100010}," in closure.render_r4_ovl(c)
+    bad = {**OVL_FUNCS, "st01": closure.OvlIn(st01.window, st01.tag, st01.funcs, st01.tiers, {0x80100020: "func_80100010"})}
+    assert any("R4 entry alias" in e for e in run_ovl(ovl_built, bad).errors)
+
+
+def test_the_st03_table_word_comes_from_the_dual_entry_allowlist():
+    """The real tree, when built: st03's D404 word (docs/dualentry-survey.md DE1) is an entry of Stg_face_near_obj_step while the
+    site is pending, read from config/dualentry.us.yaml and the ELF, not from a table in closure.py."""
+    elf = ROOT / "build/us/ovl/st03.elf"
+    if not elf.is_file() or "PS1_ENTRY_ALIAS" in (ROOT / "src/ovl/st03/text_8010CD68.c").read_text():
+        pytest.skip("no build, or DE1 is live")
+    assert closure.dualentry.r4_entries(ROOT, "us", "st03", elf) == {0x8010D404: "Stg_face_near_obj_step"}
+
+
 def test_every_overlay_function_is_in_its_own_table_c_or_stub_under_the_prefixed_name(ovl_built):
     c = run_ovl(ovl_built)
     assert c.errors == []
