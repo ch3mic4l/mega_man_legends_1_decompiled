@@ -441,3 +441,13 @@ def test_rows_the_sweep_moved_before_the_rename_are_not_listed(tmp_path, capsys)
     assert code == 0, out
     (row,) = rows_for(table, FILE)
     assert row.endswith("| none |  | unclaimed |") and "m7-stgsingle1" not in out
+
+
+def test_a_rename_into_another_lanes_live_claim_is_refused(tmp_path, capsys):
+    """m7-toolcarry5 r1 (carried row 223): a `LIVE` row (as lanes write them) is an open claim, so the rename is UNRELEASED."""
+    repo, base = make_repo(tmp_path, ("lane4", "m7-censustool1 r1: st05 `text_80110D38.c` census", "LIVE: in progress"))
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 1, out
+    (row,) = rows_for(table, FILE)
+    assert "lane4 / m7-censustool1 r1" in row and row.endswith("| UNRELEASED |")
