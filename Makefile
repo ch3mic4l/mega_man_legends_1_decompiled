@@ -24,7 +24,7 @@ ifneq ($(shell $(PYTHON) tools/farm_gate.py >/dev/null; echo $$?),0)
 $(error farm target refused (MML_FARM=1 is required))
 endif
 endif
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -242,6 +242,9 @@ tools:
 	cmake -S tools/mkpsxiso -B bin/.build/mkpsxiso -DCMAKE_BUILD_TYPE=Release > /dev/null
 	nice -n 19 cmake --build bin/.build/mkpsxiso --parallel 8 > /dev/null
 	cp bin/.build/mkpsxiso/dumpsxiso bin/.build/mkpsxiso/mkpsxiso bin/
+
+tools-census: tools
+	python3 tools/fetch.py --census
 
 extract: $(BIN)
 	$(PYTHON) tools/disc/verify.py --version $(VERSION)

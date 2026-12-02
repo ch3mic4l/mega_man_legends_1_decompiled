@@ -99,3 +99,86 @@ def test_no_strip_top_dir_extracts_as_is(tmp_path, monkeypatch):
     fetch.install({"name": "plain-tool", "kind": "tar.gz"}, archive)
 
     assert (fetch.BIN / "plain-tool" / "a.txt").read_text() == "hello"
+
+
+@pytest.fixture
+def fake_fetch(tmp_path, monkeypatch):
+    """Only invented payloads and URLs; never contact a real download service."""
+    import hashlib
+    import json
+
+    payload = b"synthetic tool payload\n"
+    tools = [
+        {"name": name, "kind": "file", "url": f"https://example.invalid/{name}",
+         "sha256": hashlib.sha256(payload).hexdigest(), **extra}
+        for name, extra in [("player-tool", {}), ("psyq-sigs", {"optional": "census"})]
+    ]
+    lock = tmp_path / "tools.lock"
+    lock.write_text(json.dumps({"tools": tools}))
+    monkeypatch.setattr(fetch, "LOCK", lock)
+    monkeypatch.setattr(fetch, "BIN", tmp_path / "bin")
+    monkeypatch.setattr(fetch, "CACHE", fetch.BIN / ".cache")
+    requested = []
+
+    def download(url, dest):
+        requested.append(url)
+        dest.write_bytes(payload)
+
+    monkeypatch.setattr(fetch, "download", download)
+    return requested, tools
+
+
+def test_default_fetch_skips_psyq_sigs_url(fake_fetch, monkeypatch):
+    requested, tools = fake_fetch
+    monkeypatch.setattr(sys, "argv", ["fetch.py"])
+    assert fetch.main() == 0
+    assert requested == [tools[0]["url"]]
+    assert not (fetch.BIN / "psyq-sigs").exists()
+
+
+def test_census_fetch_requests_psyq_sigs_url(fake_fetch, monkeypatch):
+    import json
+
+    requested, tools = fake_fetch
+    monkeypatch.setattr(sys, "argv", ["fetch.py", "--census"])
+    assert fetch.main() == 0
+    assert requested == [tool["url"] for tool in tools]
+    assert (fetch.BIN / "psyq-sigs").read_bytes() == b"synthetic tool payload\n"
+    # Lock maintenance still includes optional entries without --census.
+    tools[1].pop("sha256")
+    fetch.LOCK.write_text(json.dumps({"tools": tools}))
+    monkeypatch.setattr(sys, "argv", ["fetch.py", "--update-lock"])
+    assert fetch.main() == 0
+    assert json.loads(fetch.LOCK.read_text())["tools"][1]["sha256"]
+
+
+def test_census_fetch_refuses_wrong_sha256(fake_fetch, monkeypatch):
+    import json
+
+    requested, tools = fake_fetch
+    tools[1]["sha256"] = "0" * 64
+    fetch.LOCK.write_text(json.dumps({"tools": tools}))
+    monkeypatch.setattr(sys, "argv", ["fetch.py", "--census"])
+    with pytest.raises(SystemExit, match="sha256 mismatch for psyq-sigs"):
+        fetch.main()
+    assert requested == [tool["url"] for tool in tools]
+    assert not (fetch.BIN / "psyq-sigs").exists()
+    assert not (fetch.CACHE / "psyq-sigs").exists()
+
+
+def test_missing_census_archive_names_tools_census(tmp_path):
+    import psyq_sigs
+
+    with pytest.raises(SystemExit, match="make tools-census") as exc:
+        psyq_sigs.load_entries(tmp_path / "missing")
+    assert "\n" not in str(exc.value)
+
+    import subprocess
+
+    result = subprocess.run(
+        [sys.executable, str(Path(fetch.ROOT) / "tools/psyq_detect.py"),
+         "--sigs-dir", str(tmp_path / "missing")], capture_output=True, text=True)
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert len(result.stderr.splitlines()) == 1
+    assert "make tools-census" in result.stderr
