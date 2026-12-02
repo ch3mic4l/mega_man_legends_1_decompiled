@@ -90,7 +90,8 @@ extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], D_800C1B78[], D_800C1B7A[], 
 extern u32 Cd_request_tail;
 extern u8 D_800987E8[], D_80098B20[], D_800987CC[], Pool_class80_in_use[], D_8009CF88[];
 extern u8 D_800B51B0[], D_8009F108[], D_800C3580[], D_800BFB20[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
-extern u8 D_8009888C[], Pool_child_effect_in_use[], Pool_classC0_in_use[], D_800989CC[];
+extern u8 D_8009888C[], Pool_child_effect_in_use[], D_800989CC[];
+extern u32 Pool_classC0_in_use[]; /* u32 as in the other pool fixtures (one declaration per global) */
 
 /* The actor pools func_8002EE90 walks and the words that say which of their records are live, all kept in the compared image so that the call
  * func_8002EE90(0x56, 5) of type 3's request is observed on live records: every region is filled with random bytes and random occupancy words, and the
@@ -108,7 +109,7 @@ static const PoolRegion pool_reg[PR_N] = {
     [PR_PLAYERS] = {D_800B51B0, 2 * 0x5F4}, [PR_9F108] = {D_8009F108, 0x10 * 0x3C0}, [PR_C3580] = {D_800C3580, 4 * 0x5A4}, [PR_BFB20] = {D_800BFB20, 0x10 * 0x10C},
     [PR_9CF88] = {D_8009CF88, 0x20 * 0x10C}, [PR_A3B40] = {Pool_class80_records, 0x40 * 0x48}, [PR_A2D08] = {Pool_classC0_records, 0x10 * 0x24}, [PR_BF118] = {Pool_classE0_records, 0x20 * 0x50},
     [PR_BBA90] = {D_800BBA90, 0xB * 0x38}, [PR_W_888C] = {D_8009888C, 4}, [PR_W_87E8] = {D_800987E8, 4}, [PR_W_8B20] = {D_80098B20, 4}, [PR_W_89F0] = {Pool_child_effect_in_use, 4},
-    [PR_W_87CC] = {D_800987CC, 4}, [PR_W_8838] = {Pool_class80_in_use, 8}, [PR_W_87EC] = {Pool_classC0_in_use, 4}, [PR_W_89CC] = {D_800989CC, 4},
+    [PR_W_87CC] = {D_800987CC, 4}, [PR_W_8838] = {Pool_class80_in_use, 8}, [PR_W_87EC] = {(u8 *)Pool_classC0_in_use, 4}, [PR_W_89CC] = {D_800989CC, 4},
 };
 #define POOL_TOTAL (2 * 0x5F4 + 0x3C00 + 0x1690 + 0x10C0 + 0x2180 + 0x1200 + 0x240 + 0xA00 + 0x268 + 4 * 6 + 8 + 4)
 
@@ -1179,7 +1180,7 @@ static void fx_pools(void) {
     Pool_class80_records[31 * 0x48 + 2] = 0x90;
     Pool_class80_records[32 * 0x48 + 2] = 0x10;
     Pool_class80_records[63 * 0x48 + 2] = 0x90;
-    p32(Pool_classC0_in_use, 0, (1u << 31));
+    p32((u8 *)Pool_classC0_in_use, 0, (1u << 31));
     p32(D_800989CC, 0, (1u << 31));
     D_800BBA90[0] = 1;
 }
