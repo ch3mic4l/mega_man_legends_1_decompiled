@@ -263,27 +263,27 @@ static inline u32 Stg_fx_color(s32 level) {
  * kind then derives a grey level from them (the level is the fade, f40 the colour word) or ends the effect (f3E zero, the stage byte f08 up one), and all
  * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
  * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). Test src/pc/functest/Stage_fade_step.c. The asm's case order (the
- * default first, the end block in kind 2), the rate pair through `fade_rates`, the limit and the level in one variable for all kinds (kind 5's is its
- * countdown times 16), each kind's default level in an else branch, the matrix and the colour word inline (m7-lane6big8, m7-fablepass7). */
+ * default first, the end block in kind 2), the rate pair through the one pointer `rate`, the limit and the level in one variable for all kinds (kind 5's is its
+ * countdown times 16), each kind's default level in an else branch, the matrix and the colour word inline (m7-lane6big8, m7-fablepass7, m7-fablepass7fix1). */
 void Stage_fade_step(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
-    s16 *fade_rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: rate.speed, then rate.accel */
+    StgFxRate *rate = &fx->rate; /* the asm keeps the pair's address in its own register through every kind */
     s32 level; /* one variable for every kind's level (the asm keeps it in one register throughout) */
 
     switch (fx->f03 & 0xF) {
     case 0:
     default:
     {
-        fade_rates[0] += fade_rates[1];
-        fx->f38.w += fade_rates[0];
+        rate->speed += rate->accel;
+        fx->f38.w += rate->speed;
         level = 0x80;
-        if (fade_rates[0] <= 0) {
+        if (rate->speed <= 0) {
             level = D_8008A1A8[fx->f0D * 4]; /* first the limit */
             if (fx->f38.w < level) {
                 goto effect_end;
             }
-            fade_rates[1] = 0;
-            fade_rates[0] = D_8008A1AA[fx->f0D * 4];
+            rate->accel = 0;
+            rate->speed = D_8008A1AA[fx->f0D * 4];
             if (fx->f38.w <= D_8008A1AC[fx->f0D * 4]) {
                 level = (s32)((u32)(fx->f38.w - level) << 7) / fx->f38.w;
             } else {
@@ -298,13 +298,13 @@ void Stage_fade_step(u8 *rec) {
     }
     case 1:
     {
-        fade_rates[0] += fade_rates[1];
-        fx->f38.w += fade_rates[0];
+        rate->speed += rate->accel;
+        fx->f38.w += rate->speed;
         if (fx->f38.w <= 0) {
             goto effect_end;
         }
         level = D_8008A1C8[fx->f0D * 4]; /* first the bound */
-        if (fade_rates[0] <= 0 && fx->f38.w <= level) {
+        if (rate->speed <= 0 && fx->f38.w <= level) {
             level = 0x60 - (s32)((u32)(level - fx->f38.w) << 7) / level;
         } else {
             level = 0x80;
@@ -320,9 +320,9 @@ void Stage_fade_step(u8 *rec) {
     }
     case 2:
     {
-        fade_rates[0] += fade_rates[1];
-        fx->f38.w += fade_rates[0];
-        if (fade_rates[0] <= 0) {
+        rate->speed += rate->accel;
+        fx->f38.w += rate->speed;
+        if (rate->speed <= 0) {
         effect_end: /* the shared end of the kinds that finish: no colour, no matrix */
             fx->f38.w = 0;
             fx->f08++;
@@ -339,15 +339,15 @@ void Stage_fade_step(u8 *rec) {
     }
     case 4:
     {
-        fade_rates[0] += fade_rates[1];
-        fx->f38.w += fade_rates[0];
-        if (fade_rates[0] <= 0) {
+        rate->speed += rate->accel;
+        fx->f38.w += rate->speed;
+        if (rate->speed <= 0) {
             if (fx->f38.w < 0x64) {
                 fx->f38.w = 0;
                 fx->f08++;
             }
-            fade_rates[1] = 0;
-            fade_rates[0] = -0x14;
+            rate->accel = 0;
+            rate->speed = -0x14;
             if (fx->f38.w > 0x400) {
                 level = 0x80;
             } else {
@@ -360,9 +360,9 @@ void Stage_fade_step(u8 *rec) {
         break;
     }
     case 5:
-        fade_rates[0] += fade_rates[1];
-        fx->f38.w += fade_rates[0];
-        if (fade_rates[0] < 0x82) {
+        rate->speed += rate->accel;
+        fx->f38.w += rate->speed;
+        if (rate->speed < 0x82) {
             fx->f0A++;
         }
         if (fx->f0A >= 8) {
@@ -374,8 +374,8 @@ void Stage_fade_step(u8 *rec) {
         break;
     case 6:
     {
-        fade_rates[0] += fade_rates[1];
-        fx->f38.w += fade_rates[0];
+        rate->speed += rate->accel;
+        fx->f38.w += rate->speed;
         if (fx->f38.w > 0x800) {
             fx->f0A += 0xA;
             level = fx->f0A <= 0x80 ? 0x80 - fx->f0A : 0;
