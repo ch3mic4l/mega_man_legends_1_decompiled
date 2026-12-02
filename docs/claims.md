@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane7 | m7-permsweep2 r1 (mml-m7-permsweep2-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-permsweep2.md` (permuter ledger); game files claimed individually before any promotion | live |
+| lane7 | m7-permsweep2 r1 (mml-m7-permsweep2-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-permsweep2.md` (permuter ledger); game files claimed individually before any promotion | released: 4 searches, 0 hits, 4 seeds ready for MJS |
 | lane7 | m7-reldry4 r1 (mml-m7-reldry4-r1): docs/claims.md (own row), docs/building-from-your-disc.md and README.md (Linux release checklist and first run) | live |
 | lane7 | m7-fmperf1 r1 (mml-m7-fmperf1-r1): docs/claims.md (own row), docs/hard/hard-m7-nearretry3.md, tools/fakematch.py (profiled hot spots outside renameproof1), tests/test_fakematch.py (performance regression coverage), docs/commands.md (fakematch timing) | released; local test: lane tip (orchestrator) |
 | lane3 | m7-toolcarry1 r1 (mml-m7-toolcarry1-r1): `docs/claims.md` (own row), `tests/test_mml_temp.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `tools/extentlint.py`, `tests/test_extentlint.py`, `tests/test_servbot_config.py`, `docs/team.md`, `docs/commands.md` (F1 policy only), `tests/test_permute_sweep.py`, `tests/test_card_image_check.py` | released: three tooling repairs committed; SIGTERM 20/20 and both load targets 10/10; local test: lane tip (orchestrator) |
