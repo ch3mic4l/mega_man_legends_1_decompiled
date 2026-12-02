@@ -528,11 +528,11 @@ void Stg_step_flight_variant_animation(StgRec *actor) {
 /* Empty: the body does nothing. */
 void func_80101CE0(void) {}
 
-extern u32 D_80103C5C[];
+extern u32 St16_flight_variant_phase_handlers[];
 
-/* Calls the handler at the record f09 index of the local phase table D_80103C5C. */
+/* Calls the handler at the record f09 index of the local phase table St16_flight_variant_phase_handlers. */
 void Stg_dispatch_vertex_B_phase(StgRec *r) {
-    PS1_FN(StgFn, D_80103C5C[r->f09])(r);
+    PS1_FN(StgFn, St16_flight_variant_phase_handlers[r->f09])(r);
 }
 
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);

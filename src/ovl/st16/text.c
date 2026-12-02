@@ -121,7 +121,7 @@ void Stg_begin_transition_31(StgRec *r) {
 }
 
 /* The area table selects this empty callback.
- * D_801036A4 word 1. */
+ * St16_shared_area_scene_handlers word 1. */
 void St16_step_area_01_idle(StgRec *unused) {}
 
 /* When f04 == 0: Scene_start_transition(0x32) and f04++. */

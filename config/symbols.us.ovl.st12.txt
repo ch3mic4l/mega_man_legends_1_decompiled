@@ -203,3 +203,6 @@ St12_environment_blocks = 0x801082B0;
 St12_entry_environment_records = 0x801081E8;
 St12_entry_scene_handlers = 0x80108410;
 St12_area_handler_rows = 0x801083D0;
+St12_colour_pulse_fx_handlers = 0x80108B38;
+St12_model_axes_handlers = 0x80108B94;
+St12_actor_subtype_handlers = 0x801093F4;

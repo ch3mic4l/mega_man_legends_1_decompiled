@@ -37,7 +37,7 @@ extern s8 D_800C1B62[];
 extern s32 St19_scene_lock_slot_ids;
 extern StgEnt8 St19_area_lock_flag_rows[];
 
-void func_8010E7B8(StgRec *);
+void St19_dispatch_fading_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);
@@ -2592,7 +2592,7 @@ typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr 
 PS1_LAYOUT(P8, 8);
 extern u32 St19_kind_40_scene_actor_phases[];
 
-/* Slot 1 of the class table D_801161D4. Runs the phase handler St19_kind_40_scene_actor_phases[f09], then saves the pose:
+/* Slot 1 of the class table St19_pool_20_kind_40_handlers. Runs the phase handler St19_kind_40_scene_actor_phases[f09], then saves the pose:
  * the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to +0x34..0x40 and the 8 bytes at +0x54 to
  * +0x5C (pos, fix, rot into pos2, fix2, rot2). When (s8)f0D is 0 it ticks the animation
  * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
@@ -3729,7 +3729,7 @@ void St19_step_eight_point_actor_state_04_idle(StgRec *unused) {}
 
 extern u32 St19_kind_41_scene_actor_phases[];
 
-/* Slot 1 of the class table D_801161DC: Stg_actor_phase_update (above) with the phase table
+/* Slot 1 of the class table St19_pool_20_kind_41_handlers: Stg_actor_phase_update (above) with the phase table
  * St19_kind_41_scene_actor_phases. Runs St19_kind_41_scene_actor_phases[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
  * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw. */
