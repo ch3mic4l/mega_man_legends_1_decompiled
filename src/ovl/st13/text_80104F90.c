@@ -72,7 +72,7 @@ void Stg_step_actor_chaser_mode_03_idle(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
 void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
-extern u32 D_80117534[];
+extern u32 St13_actor_chaser_knockdown_handlers[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void St13_defer_class40_free_1D1C(StgRec *arg0);
@@ -462,12 +462,12 @@ void Stg_watch_spawn_list(StgRec *rec) {
     rec->f08 = 1;
 }
 
-extern u32 D_80117720[];
+extern u32 St13_object_subtype_handlers[];
 
-/* Calls D_80117720[f3](record). */
+/* Calls St13_object_subtype_handlers[f3](record). */
 void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80117720[fx->f3])(fx);
+    PS1_FN(StgFxFn, St13_object_subtype_handlers[fx->f3])(fx);
 }
 
 extern u32 St13_entry_object_handlers[];
@@ -640,11 +640,11 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_init_entry_object)
 #endif
 
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_8011774C[];
+extern u32 St13_entry_object_state_handlers[];
 
-/* Calls D_8011774C[byte at +9](record), then func_80051B68(record, 5, -1, 0). */
+/* Calls St13_entry_object_state_handlers[byte at +9](record), then func_80051B68(record, 5, -1, 0). */
 void Stg_entry_object_step(StgRec *rec) {
-    PS1_FN(StgFn, D_8011774C[*(u8 *)((u8 *)rec + 0x9) /* PS1-layout */])(rec);
+    PS1_FN(StgFn, St13_entry_object_state_handlers[*(u8 *)((u8 *)rec + 0x9) /* PS1-layout */])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
@@ -656,7 +656,7 @@ void St13_defer_classE0_free_5EF4(StgRec *rec) {
 extern u32 D_80098A58;
 
 /*
- * Phase 0 of the entry object, a lift (D_8011774C[0], run by Stg_entry_object_step; phases 1 and 2 are Stg_lift_slide_to_limit and
+ * Phase 0 of the entry object, a lift (St13_entry_object_state_handlers[0], run by Stg_entry_object_step; phases 1 and 2 are Stg_lift_slide_to_limit and
  * Stg_lift_carry_player). The body tests the stage number, 0xE, 0x13 or 0x14, and scene flags 0x49, 0x6B and 0x64B. State +0x0A 0 waits: the player's heading rot.y has to lie between the object's heading
  * (the halfword at +0x32) + 0x620 and + 0x9E0 and the player has to be bound to the object (f184 holds its address); then the state goes to 1, the player's
  * binding is cleared, bit 6 of its byte +0xBD is set and a sound request goes out (0x13 in stages 0xE and 0x14, 0x17 when the byte +0x05 is 0, else 6 unless
@@ -996,11 +996,11 @@ void Stg_burst_object_init(StgRec *r) {
     Stg_dispatch_held_burst_phase(r);
 }
 
-extern u32 D_80117770[];
+extern u32 St13_burst_object_phase_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117770 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St13_burst_object_phase_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_dispatch_held_burst_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_80117770[obj->f09])(obj);
+    PS1_FN(StgFn, St13_burst_object_phase_handlers[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1107,21 +1107,21 @@ void St13_dispatch_burst_object_b(StgFx *hdr) {
     PS1_FN(StgFn, St13_burst_object_handlers[obj->f08])(obj);
 }
 
-/* Subtype 3 of D_80117720, the table Stg_dispatch_subtype_b calls by an object's subtype byte f3 (the same eight
+/* Subtype 3 of St13_object_subtype_handlers, the table Stg_dispatch_subtype_b calls by an object's subtype byte f3 (the same eight
  * slots as st0e's D_80110604): an empty step, so a subtype-3 object does nothing. */
 void Stg_step_subtype_3_idle(StgFx *fx) {}
 
 typedef void StgFnU8(u8 *);
 
-extern u32 D_80117778[];
+extern u32 St13_player_contact_handlers[];
 
-/* Calls D_80117778[f08](record), then RotMatrixYXZ from the vector at +0x30 into the matrix at
+/* Calls St13_player_contact_handlers[f08](record), then RotMatrixYXZ from the vector at +0x30 into the matrix at
  * +0x18 and ScaleMatrix on it with (0x1000, 0x1000, 0x1000). */
 void Stg_player_contact_frame_update(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     VECTOR scale;
 
-    PS1_FN(StgFn, D_80117778[rec->f08])(rec);
+    PS1_FN(StgFn, St13_player_contact_handlers[rec->f08])(rec);
     RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x30) /* PS1-layout */, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
     scale.vx = 0x1000;
     scale.vy = 0x1000;
@@ -1161,12 +1161,12 @@ void Stg_init_and_set_tile_node(StgRec *rec) {
     }
 }
 
-extern u32 D_80117784[];
+extern u32 St13_player_contact_state_handlers[];
 
 /* Slot 1 of the contact object's state table (run by f08): runs the sub-state by f09, starting with Stg_player_contact (0), which sets f09 to 1 on a hit.
- * Runs the state handler of a stage record: calls the function that the table D_80117784 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_player_contact_state_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_player_contact_state_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80117784[obj->f09])(obj);
+    PS1_FN(StgFn, St13_player_contact_state_handlers[obj->f09])(obj);
 }
 
 s32 func_800302E4(u8 *, u8 *);
@@ -1202,7 +1202,7 @@ void Stg_player_contact(StgRec *obj) {
     }
 }
 
-/* f09 state 1 of the contact object's sub-state table (D_80117784[1]), after Stg_player_contact sets f09 = 1 on a hit:
+/* f09 state 1 of the contact object's sub-state table (St13_player_contact_state_handlers[1]), after Stg_player_contact sets f09 = 1 on a hit:
  * each tick turns the Z angle f34 (the SVECTOR at f30 that the frame update turns into its matrix) by -0x50, kept
  * in 0..0xFFF; once it is 0xC00 or less (a quarter turn from 0) clamps it to 0xC00 and f09 = 2, the empty state. */
 void Stg_player_contact_tip_over(StgRec *rec) {
@@ -1216,7 +1216,7 @@ void Stg_player_contact_tip_over(StgRec *rec) {
     }
 }
 
-/* f09 state 2 of the contact object's sub-state table D_80117784, after Stg_player_contact_tip_over: empty, so the
+/* f09 state 2 of the contact object's sub-state table St13_player_contact_state_handlers, after Stg_player_contact_tip_over: empty, so the
  * tipped object stays as it is (as in st0e). */
 void Stg_player_contact_idle_after_tip_over(StgRec *rec) {}
 
@@ -1226,20 +1226,20 @@ void Stg_player_contact_release(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Subtype 5 of D_80117720 (Stg_dispatch_subtype_b, by f3), between Stg_player_contact_frame_update and
+/* Subtype 5 of St13_object_subtype_handlers (Stg_dispatch_subtype_b, by f3), between Stg_player_contact_frame_update and
  * Stg_hit_switch_frame_update: an empty step, as in st0e. */
 void Stg_step_subtype_5_idle(StgFx *fx) {}
 
-extern u32 D_80117790[];
+extern u32 St13_hit_switch_handlers[];
 
-/* Calls D_80117790[f08](r), then builds the matrix at +0x18 with RotMatrixYXZ from a zero rotation
+/* Calls St13_hit_switch_handlers[f08](r), then builds the matrix at +0x18 with RotMatrixYXZ from a zero rotation
  * and scales it with ScaleMatrix by (0x1000, f2C, 0x1000). */
 void Stg_hit_switch_frame_update(StgFx *h) {
     StgRec *r = (StgRec *)h;
     SVECTOR rot;
     VECTOR scale;
 
-    PS1_FN(StgFn, D_80117790[r->f08])(r);
+    PS1_FN(StgFn, St13_hit_switch_handlers[r->f08])(r);
     rot.vx = 0;
     rot.vy = 0;
     rot.vz = 0;
@@ -1272,10 +1272,10 @@ void Stg_hit_switch_init(StgRec *r) {
     r->f2C = 0x1000;
 }
 
-extern u32 D_8011779C[];
+extern u32 St13_hit_switch_state_handlers[];
 
 /* If the word at +0x48 is nonzero sets f09 = 1; calls func_800341BC with a copy of f38 lowered by
- * 0x28 in y and 0x80 in z, passing f01 and the +0x48 word's address; then calls D_8011779C[f09](r)
+ * 0x28 in y and 0x80 in z, passing f01 and the +0x48 word's address; then calls St13_hit_switch_state_handlers[f09](r)
  * and clears the +0x48 word. */
 void Stg_hit_switch_step(StgRec *rec) {
     StgPos pos;
@@ -1288,7 +1288,7 @@ void Stg_hit_switch_step(StgRec *rec) {
     pos.y -= 0x28;
     pos.z -= 0x80;
     func_800341BC((u8 *)&pos, 0x3C, 0, 0xC000, rec->f01, (u8 *)tail, 0x04000000, 0, 0x80);
-    PS1_FN(StgFn, D_8011779C[rec->f09])(rec);
+    PS1_FN(StgFn, St13_hit_switch_state_handlers[rec->f09])(rec);
     *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
 }
 
@@ -1297,14 +1297,14 @@ void St13_defer_classE0_free_7318(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* f09 state 0 of the hit switch's sub-state table D_8011779C: the switch before a hit. Empty; Stg_hit_switch_step sets
+/* f09 state 0 of the hit switch's sub-state table St13_hit_switch_state_handlers: the switch before a hit. Empty; Stg_hit_switch_step sets
  * f09 = 1 (Stg_hit_switch_press) when the hit word is nonzero (as in st0e). */
 void Stg_hit_switch_idle_unpressed(StgRec *rec) {}
 
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
 /* Checks scene flags for the record selection, plays its sound and sets its timer.
- * The hit switch's press state: f09 slot 1 of D_8011779C, between the empty slot 0 and
+ * The hit switch's press state: f09 slot 1 of St13_hit_switch_state_handlers, between the empty slot 0 and
  * Stg_hit_switch_hold_release (slot 2), which undoes the scale and clears the flag (m7-stgapply53 r1). */
 /* Equivalence test (kept): src/pc/functest/st13_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
 /* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
@@ -1355,16 +1355,16 @@ void Stg_hit_switch_hold_release(StgRec *r) {
     }
 }
 
-extern u32 D_801177A8[];
+extern u32 St13_switch_gate_handlers[];
 
-/* Calls D_801177A8[f08](r), then builds the matrix at +0x18 with RotMatrixYXZ from rotation (0,
+/* Calls St13_switch_gate_handlers[f08](r), then builds the matrix at +0x18 with RotMatrixYXZ from rotation (0,
  * 0x400, 0) and scales it with ScaleMatrix by (0x1000, f2C, 0x1000). */
 void Stg_switch_gate_frame_update(StgFx *h) {
     StgRec *r = (StgRec *)h;
     SVECTOR rot;
     VECTOR scale;
 
-    PS1_FN(StgFnU8, D_801177A8[r->f08])((u8 *)r);
+    PS1_FN(StgFnU8, St13_switch_gate_handlers[r->f08])((u8 *)r);
     rot.vx = 0;
     rot.vy = 0x400;
     rot.vz = 0;
@@ -1674,11 +1674,11 @@ void St13_request_message_10_after_actor_pool_clears(StgRec *area, u32 entry, s3
     }
 }
 
-extern u32 D_80117828[];
+extern u32 St13_player_area_trigger_actions[];
 typedef void StgEntryFn(StgRec *, u32, s32);
 
 /* State 1 of the area record (D_80117838[1]), after St13_find_player_area_trigger has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
- * D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
+ * St13_player_area_trigger_actions[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
  * table (f09 * 4). What the handlers do is not read. Equivalence test kept: src/pc/functest/st13_St13_dispatch_player_area_trigger.c.
  * The two arms are the same call: cc1 merges them into one call whose argument set-up is scheduled as the original's (the plain single call: 6 differing lines,
  * 100 vs 96 B; the test of the state byte is dropped with the merge). The earlier matching form tested a never-assigned local (docs/hard/hard-m7-sweep68.md). */
@@ -1686,9 +1686,9 @@ typedef void StgEntryFn(StgRec *, u32, s32);
 void St13_dispatch_player_area_trigger(StgRec *area) {
     if (area->state != 0) {
         /* NEEDED (formlint): reread area->f09 x4 cached in a new local of the field's own type: 8 differing lines, size 96 -> 100 B; reread area->f0C x2 cached in a new local of the field's own type: 15 differing lines, size 96 -> 108 B. */
-        PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
+        PS1_FN(StgEntryFn, St13_player_area_trigger_actions[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
     } else {
-        PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
+        PS1_FN(StgEntryFn, St13_player_area_trigger_actions[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
     }
 }
 

@@ -753,7 +753,7 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
 /* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e Stg_switch_gate_frame_update) runs the states
- * D_8011068C (st13 D_801177A8, st14 St14_switch_gate_states). State 0, Stg_obj_init_child, creates a child object and stores its address at
+ * D_8011068C (st13 St13_switch_gate_handlers, st14 St14_switch_gate_states). State 0, Stg_obj_init_child, creates a child object and stores its address at
  * 0x48 as one word; state 1 (st0e Stg_scene_flag_wait_and_shrink) reads that word back and sets the child's f08. */
 typedef struct StgChildLinkRec {
     STG_REC_HEAD_PREFIX
