@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | m7-xagroup2 r1 (mml-m7-xagroup2-r1): `docs/claims.md` (own row), `tests/test_card_image_check.py` (cdir), `tests/test_pc_gpusoft.py` (play_dir), `tests/test_jev_ramdump.py` (output directories) | LIVE: per-test scratch isolation; local test: lane tip (orchestrator) |
 | lane3 | m7-flowcarry1 r1 (mml-m7-flowcarry1-r1): `docs/claims.md` (own row), `tools/flowreport.py`, `tests/test_flowreport.py` | released: comma acceptance and coder-record regressions repaired; MJS merge-test validation recorded in task report |
 | lane3 | m7-parkfree1 r1 (mml-m7-parkfree1-r1): `docs/claims.md` (own row), `docs/team.md` (parking and review evidence), `docs/lane-rules.md` (C20 parking rule) | released: MJS-only pane reuse and task-specific review evidence documented; docs-only checks in m7-parkfree1-r1 report |
 | lane3 | m7-alertquiet1fix1 r1 (mml-m7-alertquiet1fix1-r1): `docs/claims.md` (own row), `tools/flowreport.py` (acceptance matcher and cause compatibility), `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report acceptance semantics) | released: review P2 pane-scoped acceptance and P3 legacy cause compatibility repaired; tooling-only pytest validation |
