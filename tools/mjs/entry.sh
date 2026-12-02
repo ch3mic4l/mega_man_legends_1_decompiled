@@ -18,6 +18,9 @@ cpus=$((10#$MJS_CPUS)); ((cpus >= 1)) || exit 2
 scratch=${TMPDIR:?entry requires MJS T5 container-local TMPDIR}
 case "$scratch" in /mjs|/mjs/*) echo 'entry: TMPDIR must be container-local' >&2; exit 2;; esac
 export XDG_CACHE_HOME="$scratch/cache" MML_TMPDIR="$scratch"
+# A generic, non-personal identity for tests that merge or commit in scratch repos (m7-mjsenv1).
+git config --global user.name 'MML MJS job'
+git config --global user.email 'mjs@localhost'
 git config --global --add safe.directory /mjs/repos/mml.git
 git clone --no-checkout file:///mjs/repos/mml.git "$scratch/repo"
 cd "$scratch/repo"
