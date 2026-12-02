@@ -2,7 +2,19 @@
 
 Inventory at `5449220e2a51b6f2d409f812b6a2c592ba39b3be`. The scratch ledger and ranked pool are `~/.cache/mml-tmp/permsweep2/ledger.tsv` and `pool.txt`. Linked differences and standalone permuter scores use different scales. A blank score means the search has yet to run.
 
-The orchestrator closed this sweep on December 1 after job `j2921` completed four 25-minute local searches. All four exited 0. None reached score 0. The ledger covers 223 BASE functions: 84 exclusions and 139 preliminary pool rows. Of those 139, four were searched, four have compiled seeds ready for MJS, and 131 were deferred at closeout.
+The orchestrator closed this sweep on December 1 after job `j2921` completed four 25-minute local searches. All four exited 0. None reached score 0. The ledger covers 223 BASE functions: 82 exclusions and 141 pool rows. Of those 141, four were searched, four have compiled seeds ready for MJS, and 133 were deferred at closeout.
+
+Job `j2921` ran from the lane root with `timeout 1700 nice env TMPDIR=/home/chris/.cache/mml-tmp/permsweep2 /home/chris/MML1-lane7/.venv/bin/python /home/chris/.cache/mml-tmp/permsweep2/batch.py run`. Its four workers used the project's `tools/permute.py` API directly on prepared seeds. Each called `run_permuter(root, directory, ['-j4', '--stop-on-zero'], 1500)`, with four search workers per seed (16 total) and a 25-minute search limit. The batch bypassed the `tools/permute.sh` entry point. The commands below give the child arguments after the wrapper added its scoring flags.
+
+```sh
+R=/home/chris/MML1-lane7
+P="$R/.venv/bin/python"
+S=/home/chris/.cache/mml-tmp/permsweep2
+"$P" "$R/tools/decomp-permuter/permuter.py" "$S/F223/nonmatchings/St1a_actor_init_with_owner" -j4 --stop-on-zero --stack-diffs --no-ignore-branch-targets
+"$P" "$R/tools/decomp-permuter/permuter.py" "$S/F026/nonmatchings/Map_draw_queued_tiles" -j4 --stop-on-zero --stack-diffs --no-ignore-branch-targets
+"$P" "$R/tools/decomp-permuter/permuter.py" "$S/F128/nonmatchings/Stg_jump_toward_player_step" -j4 --stop-on-zero --stack-diffs --no-ignore-branch-targets
+"$P" "$R/tools/decomp-permuter/permuter.py" "$S/F171/nonmatchings/Stg_jump_toward_player_step" -j4 --stop-on-zero --stack-diffs --no-ignore-branch-targets
+```
 
 | Completed search | Best standalone score | Result |
 |---|---:|---|
@@ -20,7 +32,7 @@ The next MJS batch is stored under `~/.cache/mml-tmp/permsweep2/`. Each director
 | F246 | `F246/nonmatchings/Shl_append_beam_segments` | 4 | 210 |
 | F148 | `F148/nonmatchings/Stg_landing_sequence_step` | 4 | 70 |
 
-The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) use an unsigned result from the void function `func_8002FEA4`. Both stay FUNCTIONAL under P5/M11.
+The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) redeclare the void callee `func_8002FEA4` as returning `unsigned int` / `volatile unsigned int` (a private prototype). Both call it as a statement. Refused under [M11]/[P5].
 
 | ID | Unit and function | Bytes | Seed or exclusion | Verified seed lines | Job | Best score | Outcome |
 |---|---|---:|---|---:|---|---:|---|
@@ -28,7 +40,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F121 | main/game_800358F0:Actor_test_pool_room | 244 | fnlmain8 R1; P5/M6 |  |  |  | Excluded |
 | F158 | st06/text_80117290:Stg_linked_slot_create | 276 | P13/M27 |  |  |  | Excluded |
 | F065 | main/game_80043F34:Stage_effect_pickup_test | 296 | P5 |  |  |  | Excluded |
-| F169 | st09/text_8010A13C:Stg_actor_init | 300 | fp5fam1 file reservation |  |  |  | Excluded |
+| F169 | st09/text_8010A13C:Stg_actor_init | 300 | M34/P5: private full-word overlay on halfword/byte fields ([F169](hard-m7-fnlstage7.md#L43)) |  |  |  | Excluded |
 | F209 | st14/text_80108290:Stg_actor_init | 300 | M34 (computed word with literal zero) |  |  |  | Excluded |
 | F222 | st1a/text_8010C530:Stg_actor_init | 300 | M34 (computed word with literal zero) |  |  |  | Excluded |
 | F144 | st05/text_80110214:Stg_run_turn_countdown | 304 | M1; D2 (countdown ruling) |  |  |  | Excluded |
@@ -36,7 +48,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F165 | st09/text_80103E80:St09_init_ground_offset_actor | 356 | P5/M34 |  |  |  | Excluded |
 | F236 | st1d/text:Stg_entry_setup | 360 | RB3/M27/P5 |  |  |  | Excluded |
 | F182 | st0b/text_8010A110:Stg_aim_state_start | 372 | M37 R2; 2026-11-29 retention ruling |  |  |  | Excluded |
-| F170 | st09/text_8010A13C:Stg_enemy_hit_step | 384 | fp5fam1 file reservation |  |  |  | Excluded |
+| F170 | st09/text_8010A13C:Stg_enemy_hit_step | 384 | BASE NON_MATCHING, 4 linked lines ([nearretry3](hard-m7-nearretry3.md#L7)); retain shared prototype and complete target vector |  |  |  | Deferred at orchestrator closeout |
 | F239 | st1d/text_8010A570:Stg_init_object_with_children | 404 | RB3/D7 |  |  |  | Excluded |
 | F132 | st00/text_80111718:Stg_breakable_tip_over | 432 | D1 (rotation-only MATRIX); P5 |  |  |  | Excluded |
 | F155 | st05/text_8012BD2C:St05_step_message_35 | 432 | P5/M6 |  |  |  | Excluded |
@@ -77,7 +89,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F205 | st13/text_80104F90:Stg_enemy_hit_step | 384 | dualentry2 file reservation |  |  |  | Excluded |
 | F246 | shl_0d/text:Shl_append_beam_segments | 776 | hard-m7-fnlstage11-variants.md ### separate-loop-endpoints (4 recorded lines) | 4 |  |  | Compiled, target verified, ready for MJS |
 | F148 | st05/text_8011A194:Stg_landing_sequence_step | 792 | nearpass1 shared-height-helper | 4 |  |  | Compiled, target verified, ready for MJS |
-| F210 | st14/text_8010CB98:St14_step_walk_and_turn | 1076 | dualentry2 file reservation |  |  |  | Excluded |
+| F210 | st14/text_8010CB98:St14_step_walk_and_turn | 1076 | BASE NON_MATCHING, 4 linked lines ([fnlstage11 P129](hard-m7-fnlstage11.md#L19)); retain shared void prototype |  |  |  | Deferred at orchestrator closeout |
 | F150 | st05/text_8011A194:Stg_spawn_player_orbit_shot | 368 | D10/M1 |  |  |  | Excluded |
 | F149 | st05/text_8011A194:St05_step_dash_to_point_face_player | 956 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F241 | st1d/text_801108AC:Stg_spawn_pass_nodes | 1248 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
