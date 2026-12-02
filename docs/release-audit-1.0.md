@@ -137,3 +137,20 @@ Assets come from the release revision on master. The tag checklist ([Release che
    - installing `gh`, which is a system change that the user makes.
 
    No task uploads anything on its own initiative.
+
+### Rehearsal (m7-relrehearse1)
+
+Rehearsal of steps 1-6 on 2026-12-02, master `ca63dca0a1963b5d5d67fcff808e2178f7e226fd`, in a scratch clone built by the
+[build guide](building-from-your-disc.md) (`make setup`, `tools`, the CHD link, `extract`, `make`). The tags `v1.0-linux` and
+`v1.0-windows` were made in the clone only. Nothing was pushed or uploaded. `make dist-linux` and `make dist-windows` ran
+locally (user ruling WP-Q1 (a) + WP-Q1b, 2026-12-02). Windows runs went through MJS. The checkboxes above stay unticked for the
+real release. Findings F1-F7 are in [hard-m7-relrehearse1.md](hard/hard-m7-relrehearse1.md).
+
+| Step | Result |
+| --- | --- |
+| 3 Linux asset | `mml-pc-1.0-linux-x86_64.tar.gz`, 4,369,427 B, sha256 `5d8489798869774fc4a1071285ae92bdf5175f569ce16f7a3c33a17c6b07bff5` (`sha256sum -c` OK). Four members: `pc_game`, `LICENSE`, `README-FIRST.txt`, `THIRD_PARTY_NOTICES.txt` (1,783 lines). Version `1.0` from the tag, no `-dirty`/`dev-`. Path check clean. |
+| 4 Linux proof | The README headless command with a fresh `HOME` printed `frames 2 reached` (exit 0) and wrote a new `config.ini`. `dist.py --check-exe` was clean. The `boot-title` replay passed only after two workarounds (F1, F2). |
+| 5 Windows asset | `mml-pc-1.0-windows-x86_64.zip`, 11,376,551 B, sha256 `f9b45ee7bd06c962371b9107c0ad30f34febbb521d2cb4a500233229dec6d02e`. Four members, notices 2,147 lines. `--check-exe` REFUSED the shipped developer exe (F3, folded into m7-winproof1). |
+| 5 Windows proof | MJS `261202-081257-6c7f70`, `C:\MML1\mml-relrehearse1`: `Expand-Archive`, then the README headless command (`frames 2 reached`). A 300-frame `--ramhash` matched the unpacked Linux `pc_game` byte for byte (F4: no `run_remote.py` mode for this). |
+| Suites at REV | MJS `261202-080236-8cd35b` (`make check; make pc-check; make pc-test`) exit 0. MJS `261202-080241-cff454` (`make check; make pc-san-test`) `pc-san: PASS (25 programs, 12 negative controls ...)`. MJS `261202-080247-8d053f` (`make check; make release-check`) `PASS (373/373 milestones; ... stage set-up charge on, 66 charged entries)`. |
+| 6 Release notes | Placeholders filled in the task report only. One stale sentence was found (F7). |
