@@ -1185,7 +1185,7 @@ void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale) {
     }
 }
 
-extern s16 D_8008222A[]; /* the halfwords D_8008222A[0] down to [-5]: not $gp in the asm: [] */
+extern s16 Music_stage04_last_sequence[]; /* the halfwords Music_stage04_last_sequence[0] down to [-5]: not $gp in the asm: [] */
 
 /* Music hook for stage 0x04. Selects sequence 2 while scene flag 6 is set and flag 0x2C is clear. Otherwise fills the six
  * entries with sequence 7.
@@ -1201,7 +1201,7 @@ void Music_set_stage04_sequences(s32 unused_request) {
         sequence_id = 7;
     }
     entry = 5;
-    cursor = PS1_A(D_8008222A);
+    cursor = PS1_A(Music_stage04_last_sequence);
     do {
         *PS1_P(s16, cursor) = sequence_id;
         entry--;
@@ -1209,7 +1209,7 @@ void Music_set_stage04_sequences(s32 unused_request) {
     } while (entry >= 0);
 }
 
-extern s16 D_8008222C;
+extern s16 Music_stage05_sequence;
 
 /* The stage 0x05 music hook selects sequence 0x39 while either story
  * interval is active (flags 0x204 through 0x206 or 0x212 through 0x213).
@@ -1226,11 +1226,11 @@ void Music_set_stage05_sequence(s32 unused_request) {
             sequence_id = 0x39;
         }
     }
-    D_8008222C = sequence_id;
+    Music_stage05_sequence = sequence_id;
 }
 
 extern u8 Game_pending_chapter[];
-extern s16 D_80082274[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 Music_stage0A_sequence[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Music hook for stage 0x0A. Selects sequence 0x29 when the pending chapter is 1 and sequence 0x108 otherwise.
  * Keeping the assignment through mode preserves the result register. */
@@ -1244,10 +1244,10 @@ void Music_set_stage0A_sequence(s32 unused_request) {
     } else {
         sequence_id = 0x108;
     }
-    D_80082274[0] = sequence_id;
+    Music_stage0A_sequence[0] = sequence_id;
 }
 
-extern s16 D_80082278[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 Music_stage0C_sequence[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Music hook for stage 0x0C. Selects sequence 0x16 for pending chapters 1 through 3 while scene flag 0x30 is clear.
  * Otherwise selects sequence 0x108.
@@ -1270,10 +1270,10 @@ void Music_set_stage0C_sequence(s32 unused_request) {
     } else {
         sequence_id = 0x108;
     }
-    D_80082278[0] = sequence_id;
+    Music_stage0C_sequence[0] = sequence_id;
 }
 
-extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in the asm: [] */
+extern s16 Music_stage10_last_sequence[]; /* the halfwords Music_stage10_last_sequence[0] down to [-5]: not $gp in the asm: [] */
 
 /* The stage 0x10 music hook sets all six entries to sequence 0x108,
  * or to 0x17 when the pending chapter is 1.
@@ -1287,7 +1287,7 @@ void Music_set_stage10_sequences(s32 unused_request) {
         sequence_id = 0x17;
     }
     entry = 5;
-    cursor = PS1_A(D_800822A6);
+    cursor = PS1_A(Music_stage10_last_sequence);
     do {
         *PS1_P(s16, cursor) = sequence_id;
         entry--;
@@ -1295,7 +1295,7 @@ void Music_set_stage10_sequences(s32 unused_request) {
     } while (entry >= 0);
 }
 
-extern s16 D_800822B0[]; /* the halfwords D_800822B0[0] down to [-4]: not $gp in the asm: [] */
+extern s16 Music_stage11_last_sequence[]; /* the halfwords Music_stage11_last_sequence[0] down to [-4]: not $gp in the asm: [] */
 
 /* The stage 0x11 music hook sets five entries using the same sequences
  * and pending chapter test as the stage 0x10 hook.
@@ -1309,7 +1309,7 @@ void Music_set_stage11_sequences(s32 unused_request) {
         sequence_id = 0x17;
     }
     entry = 4;
-    cursor = PS1_A(D_800822B0);
+    cursor = PS1_A(Music_stage11_last_sequence);
     do {
         *PS1_P(s16, cursor) = sequence_id;
         entry--;
@@ -1317,7 +1317,7 @@ void Music_set_stage11_sequences(s32 unused_request) {
     } while (entry >= 0);
 }
 
-extern s16 D_800822D6[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 Music_stage13_sequence[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Music hook for stage 0x13. Scene flag 0x1E1 changes the entry's
  * sequence from 0x30 to 0x25. The entry is fixed in the stage table. */
@@ -1329,10 +1329,10 @@ void Music_set_stage13_sequence(s32 unused_request) {
     } else {
         sequence_id = 0x25;
     }
-    D_800822D6[0] = sequence_id;
+    Music_stage13_sequence[0] = sequence_id;
 }
 
-extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays preserve absolute addressing */
+extern s16 Music_stage1A_entry1_sequence[], Music_stage1A_entry2_sequence[]; /* extent unknown; incomplete arrays preserve absolute addressing */
 
 /* The stage 0x1A music hook sets the sequences for entries 1 and 2.
  * Scene flag 0x35 selects sequence 0x2D. With the flag clear, both entries
@@ -1346,11 +1346,11 @@ void Music_set_stage1A_sequences(s32 unused_request) {
     } else {
         sequence_id = 0x2D;
     }
-    D_800822F2[0] = sequence_id;
-    D_800822F4[0] = sequence_id;
+    Music_stage1A_entry1_sequence[0] = sequence_id;
+    Music_stage1A_entry2_sequence[0] = sequence_id;
 }
 
-extern s16 D_80082218[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 Music_stage1B_sequence[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Music hook for stage 0x1B. Scene flag 0x1E1 changes this table
  * entry from sequence 0x30 to 0x25, as in the hook for stage 0x13. */
@@ -1362,7 +1362,7 @@ void Music_set_stage1B_sequence(s32 unused_request) {
     } else {
         sequence_id = 0x25;
     }
-    D_80082218[0] = sequence_id;
+    Music_stage1B_sequence[0] = sequence_id;
 }
 
 extern u16 Music_stage1D_sequences[]; /* extent unknown; incomplete array preserves absolute addressing */
