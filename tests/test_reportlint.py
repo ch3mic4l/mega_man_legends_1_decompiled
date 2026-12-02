@@ -3124,6 +3124,35 @@ def test_lintcarry1_f1_explicit_brief_waiver(tree, waiver):
     assert [r for r, _ in new_rules(tree, waiver + "\n", FARM_BRIEF)[0]] == ["F1"]
 
 
+@pytest.mark.parametrize("waiver", [
+    "NO FULL SAN-TEST in this round (orchestrator: the lane tip test runs it): drop that check.",
+    "No farm suite (the orchestrator tests the lane tip).",
+    "No farm test of your own: the orchestrator tests the lane tip.",
+    "No farm suite.",
+    "The orchestrator tests the lane tip.",
+])
+def test_toolcarry1_f1_current_brief_waivers(tree, waiver):
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm")
+    assert new_rules(tree, "- farm: omitted\n", brief + "\n" + waiver)[0] == []
+    assert [r for r, _ in new_rules(tree, waiver + "\n", brief)[0]] == ["F1"]
+
+
+def test_toolcarry1_f1_sanitizer_waiver_keeps_normal_suite(tree):
+    brief = FARM_BRIEF + "\nNO FULL SAN-TEST in this round: drop that check."
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+@pytest.mark.parametrize("text", [
+    "Not the orchestrator tests the lane tip.",
+    "Not no farm suite.",
+    "No farm suite is needed unless game code changes.",
+    "Not NO FULL SAN-TEST in this round.",
+])
+def test_toolcarry1_f1_no_unconditional_waiver(tree, text):
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + text
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
 def test_lintcarry1_f1_waiver_is_specific_to_the_farm_item(tree):
     brief = FARM_BRIEF + "\nSkip the `make pc-san-test-farm` item."
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
