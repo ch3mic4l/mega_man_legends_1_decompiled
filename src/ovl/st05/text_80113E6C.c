@@ -406,11 +406,10 @@ extern u32 St05_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 St05_paired_actor_mode_handlers[];
-#ifdef NON_MATCHING
 extern u32 D_80138078, D_80138080, D_80138020;
 extern u32 D_80138028[], D_801380A0[], D_801380B8[];
 extern u32 D_80137F48, D_80137F4C, D_80137F50, D_80137F54;
-extern u8 D_801317C0[], D_801317C8[];
+extern u8 D_801317C0[][2], D_801317C8[];
 void St05_swap_route_descriptors(StgRec *);
 /* The actor's control block at +0x308: flag halfword, first countdown, the query block, second countdown. */
 typedef struct St05Ctrl {
@@ -428,7 +427,7 @@ STATIC_ASSERT(STG_OFF(St05Ctrl, timer2) == 0x52, st05ctrl_off_timer2);
  * Updates this actor through collision, state dispatch and transition handling,
  * then advances the two countdowns. */
 void Stg_update_paired_actor(StgRec *obj) {
-    int pair, slot;
+    int pair;
     StgRec *first, *second;
     u32 dx, dz;
     St05Ctrl *ctrl = (St05Ctrl *)((u8 *)obj + 0x308); /* PS1-layout */
@@ -436,42 +435,47 @@ void Stg_update_paired_actor(StgRec *obj) {
         if (D_80138080 != 0) {
             D_80138080--;
         } else {
-            for (pair = 0, slot = 0; pair < 3; pair++, slot += 2) {
-                first = PS1_P(StgRec, D_801380A0[D_801317C0[slot]]);
+            for (pair = 0; pair < 3; pair++) {
+                first = PS1_P(StgRec, D_801380A0[D_801317C0[pair][0]]);
                 D_80137F48 = PS1_A(first);
-                second = PS1_P(StgRec, D_801380A0[D_801317C0[slot + 1]]);
+                second = PS1_P(StgRec, D_801380A0[D_801317C0[pair][1]]);
                 D_80137F4C = PS1_A(second);
                 dx = (u32)((s32)first->pos.x - second->pos.x);
                 dz = (u32)((s32)first->pos.z - second->pos.z);
                 D_80138028[pair] = dx * dx + dz * dz;
             }
-            for (pair = 0, slot = 0; pair < 3; pair++, slot += 2) {
+            for (pair = 0; pair < 3; pair++) {
                 if (D_80138028[pair] > 0x7FFFFFu) continue;
-                D_80137F48 = D_801380A0[D_801317C0[slot]];
-                D_80137F4C = D_801380A0[D_801317C0[slot + 1]];
-                D_80137F50 = D_801380B8[D_801317C0[slot]];
-                D_80137F54 = D_801380B8[D_801317C0[slot + 1]];
-                first = PS1_P(StgRec, D_80137F48);
-                second = PS1_P(StgRec, D_80137F4C);
-                if (!((first->f0F | second->f0F) & 0x40) ||
-                    (first->f0E & 0x4C) || (second->f0E & 0x4C)) continue;
-                /* Each actor records its partner's slot and starts its action; its companion follows. */
-                first->f0D = D_801317C0[slot + 1];
+                D_80137F48 = D_801380A0[D_801317C0[pair][0]];
+                D_80137F4C = D_801380A0[D_801317C0[pair][1]];
+                D_80137F50 = D_801380B8[D_801317C0[pair][0]];
+                D_80137F54 = D_801380B8[D_801317C0[pair][1]];
+                if (!((PS1_P(StgRec, D_80137F48)->f0F | PS1_P(StgRec, D_80137F4C)->f0F) & 0x40) ||
+                    (PS1_P(StgRec, D_80137F48)->f0E & 0x4C) || (PS1_P(StgRec, D_80137F4C)->f0E & 0x4C)) continue;
+                PS1_P(StgRec, D_80137F48)->f0D = D_801317C0[pair][1];
                 PS1_P(StgRec, D_80137F48)->f0E |= 2;
+                /* Each arm ends with the partner's state 10 ([M15]): with one shared copy after the if, cc1 2.7.2 keeps a
+                 * pointer for the distance table in this loop (1,392 B against the original's 1,388 B). */
                 if (PS1_P(StgRec, D_80137F48)->f0F & 0x40) {
-                    PS1_P(StgRec, D_80137F48)->f0E |= 0x80;
+                    PS1_P(StgRec, D_80137F48)->f0E = (s8)PS1_P(StgRec, D_80137F48)->f0E | 0x80;
                     PS1_P(StgRec, D_80137F48)->f09 = 8;
-                } else PS1_P(StgRec, D_80137F48)->f09 = 7;
-                PS1_P(StgRec, D_80137F50)->f09 = 10;
+                    PS1_P(StgRec, D_80137F50)->f09 = 10;
+                } else {
+                    PS1_P(StgRec, D_80137F48)->f09 = 7;
+                    PS1_P(StgRec, D_80137F50)->f09 = 10;
+                }
                 *PS1_P(u16, D_80137F48 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
                 *PS1_P(u16, D_80137F50 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                PS1_P(StgRec, D_80137F4C)->f0D = D_801317C0[slot];
+                PS1_P(StgRec, D_80137F4C)->f0D = D_801317C0[pair][0];
                 PS1_P(StgRec, D_80137F4C)->f0E |= 2;
                 if (PS1_P(StgRec, D_80137F4C)->f0F & 0x40) {
-                    PS1_P(StgRec, D_80137F4C)->f0E |= 0x80;
+                    PS1_P(StgRec, D_80137F4C)->f0E = (s8)PS1_P(StgRec, D_80137F4C)->f0E | 0x80;
                     PS1_P(StgRec, D_80137F4C)->f09 = 8;
-                } else PS1_P(StgRec, D_80137F4C)->f09 = 7;
-                PS1_P(StgRec, D_80137F54)->f09 = 10;
+                    PS1_P(StgRec, D_80137F54)->f09 = 10;
+                } else {
+                    PS1_P(StgRec, D_80137F4C)->f09 = 7;
+                    PS1_P(StgRec, D_80137F54)->f09 = 10;
+                }
                 *PS1_P(u16, D_80137F4C + 0xA) = 0; /* PS1-layout: halfword +0xA. */
                 *PS1_P(u16, D_80137F54 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
                 D_80138078 = 1;
@@ -507,9 +511,6 @@ void Stg_update_paired_actor(StgRec *obj) {
     if (ctrl->timer) ctrl->timer--;
     if (ctrl->timer2) ctrl->timer2--;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_update_paired_actor);
-#endif
 
 /* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: St05_paired_actor_take_hit(rec). Calls St05_paired_actor_mode_handlers[f09]. When f308 & 1: f09 = 0, state halfword = 0,
  * that bit cleared. Then the halfword at +0x312 counts down to 0 and so does the one at +0x35A. */
