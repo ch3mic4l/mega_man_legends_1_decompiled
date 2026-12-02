@@ -433,10 +433,10 @@ void MainGate_step_cue_0F_vertical_motion(StgRec *actor, s32 *scene) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table St1a_sprite_fx_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St1a_sprite_fx_states[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
@@ -452,7 +452,7 @@ INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
  * first table entry, f0C = second table entry; kind |= 0x20. Case 4: f14 = 0x3D08000E, f22 = 0xE0,
  * f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24
  * = 0x28, kind |= 0x20.
- * Slot 0 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 0 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
@@ -542,7 +542,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
 
 /* f0B--; when f0B == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
  * and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 1 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *record) {
     record->f0B--;
     if (record->f0B == 0) {
@@ -557,7 +557,7 @@ void Stg_sprite_fx_fade_grow(StgRec *record) {
  * 0x2E008000 and 0x800, 2 gives 0x2E008080 and 0x808; then continues below. When 1: continues
  * below. Other values return. Below: when the s16 f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise
  * f24 += 6 and f18 += f26.
- * Slot 2 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 2 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 ramp_progress; /* matching: ramp_progress stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
@@ -598,7 +598,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 3 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -610,7 +610,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 
 /* When f09 == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
  * halfword at +0x24 += f0C (a signed byte), f09--.
- * Slot 4 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 4 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *record) {
     if (record->f09 == 0) {
         func_80031988((u8 *)record);
@@ -626,9 +626,9 @@ void Stg_dispatch_subtype_g(ObjHdr *h) {
     PS1_FN(StgFxFn, St1a_wandering_spark_subtypes[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-/* Runs the state handler of a stage record: calls the function that the table St1a_wandering_spark_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_wandering_spark_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_wandering_spark(StgFx *hdr) {
-    PS1_FN(StgFn, St1a_wandering_spark_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_wandering_spark_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as the spark initialiser fills it in. */

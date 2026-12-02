@@ -9,7 +9,7 @@
  *   - any other sel: nothing, row 0;
  *   - last: halfword r+0x350 := the byte row[rand() & 0xF] (lbu, so never negative).
  * `model()` replays that on a copy of the record (the first SZ_WIN bytes) and the three callees' own rules (their asm, read by hand: 107330 gives 0x40 / 0x140 / 0x180 by r[2] when its second
- * argument is not 1, else the byte D_80115E74[r[2]]; 801072F0 gives 0 for r[2] in {0x39, 0x4C, 0x4D} else 1; 801072E0 gives r[2] == 0x11). rand() is a scripted queue of two draws (the generic
+ * argument is not 1, else the byte St0a_near_walk_speeds[r[2]]; 801072F0 gives 0 for r[2] in {0x39, 0x4C, 0x4D} else 1; 801072E0 gives r[2] == 0x11). rand() is a scripted queue of two draws (the generic
  * hook, FTG_RAND; sequenced: the selector draw is the first). The C runs on the same start snapshot. The whole RAM image must come out equal to the model's (the record changed as the asm does,
  * everything else untouched), and exactly two draws are consumed. Model-only controls: each flawed copy of the model must differ from the asm model on at least three cases (see FLAW below). */
 #include "functest.h"
@@ -32,7 +32,7 @@ void st0a__Stg_near_mode2_pick(StgRec *rec);
 #define SZ_WIN 0x400u
 #define SELT 0x00116028u /* D_80116028: 16 selector bytes, then D_80116038: 3 rows of 16 bytes (contiguous) */
 #define SELSZ 0x40u
-#define BTAB 0x00115E74u /* D_80115E74: 256 bytes, indexed by r[2] */
+#define BTAB 0x00115E74u /* St0a_near_walk_speeds: 256 bytes, indexed by r[2] */
 #define NFLAW 26
 
 typedef struct {

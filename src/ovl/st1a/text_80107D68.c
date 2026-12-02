@@ -299,7 +299,7 @@ void Stg_bounce_update(StgRec *rec) {
     }
 }
 
-/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st1a St1a_wandering_actor_modes): a straight drop. The group counter +0x32C runs
+/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st1a St1a_actor_mode_handlers): a straight drop. The group counter +0x32C runs
  * from 0xA down; while it is >= 0 the vertical speed f46 = 0xA - counter (1 up to 0xA), then it stays. Each frame moves the
  * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
  * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
@@ -332,7 +332,7 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1a St1a_wandering_actor_modes): five hops backward over the byte table D_80131604. Each
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1a St1a_actor_mode_handlers): five hops backward over the byte table D_80131604. Each
  * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_80131604[f0B + 1] - counter) * 8,
  * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
@@ -404,7 +404,7 @@ void Stg_actor_hops_back(StgRec *rec) {
     }
 }
 
-/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1a St1a_wandering_actor_modes): five hops forward, as Stg_actor_hops_back but with
+/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1a St1a_actor_mode_handlers): five hops forward, as Stg_actor_hops_back but with
  * f44 = 0x10 over the byte table D_80131610, or f44 = 8 over D_8013161C (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
  * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
@@ -489,7 +489,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
     }
 }
 
-/* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st1a St1a_wandering_actor_modes): walks at the player and picks the attack. Every frame
+/* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st1a St1a_actor_mode_handlers): walks at the player and picks the attack. Every frame
  * f36E = the player-to-actor bearing less the player's yaw (Bearing_between_svec, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
  * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
  * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
@@ -565,7 +565,7 @@ restart:
     }
 }
 
-/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st1a St1a_wandering_actor_modes): a timed walk at the player, picked by
+/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st1a St1a_actor_mode_handlers): a timed walk at the player, picked by
  * Stg_actor_approach_pick_attack when the halfword +0x35E is 0 and f80 <= 0x11FFF. State 0 sets the counter +0x32C = 0x2D and
  * f330 from byte 0xA of the kind row (D_80098844). Each frame: sound 0xB5 when fA6 == 1, counter - 1 (when it is <= 0: +0x35E = 0x2D
  * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
@@ -606,7 +606,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
     }
 }
 
-/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_80131628 (6, 4, 4, 2);
+/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits St1a_turn_choice_weights (6, 4, 4, 2);
  * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1.
  * The same function as st00's Stg_turn_pick_weighted (identical asm: tools/families.py). */
 s32 Stg_turn_pick_weighted(StgRec *rec) {
@@ -615,7 +615,7 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
     s32 nib = rec->f32A & 0xF;
 
     for (; i < 4; i++) {
-        sum += D_80131628[i];
+        sum += St1a_turn_choice_weights[i];
         if (nib < sum) {
             break;
         }
@@ -881,9 +881,9 @@ void Stg_idle_run(StgRec *obj) {
 }
 
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC = Stg_near_stand_anim(f02), f350 = D_80131BD0[f0E & 3][rand() & 0xF] and state++. */
+ * Sets fAC = Stg_near_stand_anim(f02), f350 = St1a_idle_wait_delays[f0E & 3][rand() & 0xF] and state++. */
 void Stg_idle_wait_start(StgRec *record) {
-    u8 *row = D_80131BD0[record->f0E & 3];
+    u8 *row = St1a_idle_wait_delays[record->f0E & 3];
 
     record->fAC = Stg_near_stand_anim(record->f02);
     record->f350 = row[rand() & 0xF];
@@ -2060,7 +2060,7 @@ s32 Stg_near_walk_anim(u8 kind) {
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When (u8)mode is not 1: returns 0x40 for f02 == 0x2A, 0x140 for f02 == 5, else 0x180. When mode
- * is 1: returns D_80131B14[f02] (s16). */
+ * is 1: returns St1a_near_walk_speeds[f02] (s16). */
 s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
     /* Caching all three f02 reads gives 5 differing lines (80 B either way). */
     if ((u8)mode != 1) {
@@ -2072,7 +2072,7 @@ s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
         }
         return 0x180;
     }
-    return D_80131B14[rec->f02];
+    return St1a_near_walk_speeds[rec->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56

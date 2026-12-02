@@ -1672,10 +1672,10 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *record, StgFx *effect) {
     effect->f20 = record->pos.z;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table St1a_spark_emitter_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_spark_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_spark_emitter(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St1a_spark_emitter_states[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_spark_emitter_handlers[obj->f08])(obj);
 }
 
 /* Sets f08 to 1, f09, state, f0B, f0C and f0D to 0 and f0E to 0x18. Sets pos to the high
@@ -1748,10 +1748,10 @@ void Stg_spark_emitter_release_when_idle(StgRec *record) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table St1a_enemy_shot_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_enemy_shot_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_enemy_shot(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St1a_enemy_shot_states[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_enemy_shot_handlers[obj->f08])(obj);
 }
 
 /* Initializes the record: sets f88, f8C, f10 and f78, sets mask 0x22 of f00, sets pos to the
@@ -1762,7 +1762,7 @@ void St1a_dispatch_enemy_shot(ObjHdr *hdr) {
  * 1 sets f08 to 2, f0B to 0x3C and f56 from f64; case 2 sets f08 to 3, f0B to 0x3C, f44 from f0C
  * and f56 from f64. Ends with Contact_probe_actor (nonzero calls func_800318D8), f9C = 0 and
  * func_8001A050(0x1AF, &pos).
- * Slot 0 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
+ * Slot 0 of the enemy shot's state table (by f08) St1a_enemy_shot_handlers. */
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
     s32 mode;
@@ -1870,7 +1870,7 @@ extern u8 D_801330A5[];
  * Contact_probe_actor is nonzero or mask 0x02000000 of f9C is set, it sets f08 to 4 and the bytes at
  * 0x96 and 0x97 to 0 and 0x40; else when mask 0x01 of f00 is set it calls func_800341BC. It
  * always clears f9C.
- * Slot 1 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
+ * Slot 1 of the enemy shot's state table (by f08) St1a_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_aimed(StgRec *record) {
     StgFx *fx;
     s8 cnt; /* narrow, as the original (lb, then sll 24 for the test): an s32 changes 14 lines and shrinks the function from 604 to 592 bytes */
@@ -1933,7 +1933,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
  * path calls func_800318D8. The object identity is unknown.
- * Slot 2 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
+ * Slot 2 of the enemy shot's state table (by f08) St1a_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *effect;
     u32 current_state;
@@ -1989,7 +1989,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
  * path calls func_800318D8. The object identity is unknown.
- * Slot 3 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
+ * Slot 3 of the enemy shot's state table (by f08) St1a_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *effect;
     u32 current_state;
@@ -2042,7 +2042,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
- * Slot 4 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
+ * Slot 4 of the enemy shot's state table (by f08) St1a_enemy_shot_handlers. */
 void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -2243,7 +2243,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
 
 /* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to Math_heading_xz(0, 0,
  * the halfwords at fF0 and fF4); mask 0x02000000 sets f09 to 2; mask 0x08000000 together with a
- * nonzero low 24 bits sets f09 to 2. Then calls the handler St1a_hoverer_modes[f09] and
+ * nonzero low 24 bits sets f09 to 2. Then calls the handler St1a_hoverer_mode_handlers[f09] and
  * func_800341BC(&pos, 0x20, 0, 0x8000, f01, the word at offset 0xE8, 0x04080000, 0x800000, 0),
  * and clears that word at 0xE8. */
 void Stg_hoverer_step(StgRec *record) {
@@ -2266,7 +2266,7 @@ void Stg_hoverer_step(StgRec *record) {
             record->f09 = 2;
         }
     }
-    PS1_FN(StgFn, St1a_hoverer_modes[record->f09])(record);
+    PS1_FN(StgFn, St1a_hoverer_mode_handlers[record->f09])(record);
     func_800341BC((u8 *)record + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_800341BC as a byte pointer */, 0x20, 0, 0x8000, record->f01, (u8 *)sub + 0x1C /* PS1-layout: the address of +0x1C of the sub-record at +0xCC (fE8) passed to func_800341BC as a byte pointer */, 0x04080000, 0x800000, 0);
     sub->f1C = 0;
 }
@@ -2277,7 +2277,7 @@ void St1a_defer_record_10C_free_0E50(StgRec *rec) {
 }
 
 /* Copies the 8 bytes at 0x14 to 0x2C, f1C to f28 to f34 to f40 and the 8 bytes at 0x54 to 0x5C,
- * calls the handler St1a_hoverer_states[f08], copies the 8 bytes at 0x14 to 0xAC, then builds the matrix
+ * calls the handler St1a_hoverer_handlers[f08], copies the 8 bytes at 0x14 to 0xAC, then builds the matrix
  * at 0x8C: diagonal entries 0x1000, scaled by the vector at 0xF8 (all three words set from the
  * halfword at 0xE6) and multiplied by a RotMatrix of the rotation at 0x54. When mask 0x02 of f00
  * is set it calls Shadow_queue_at_ground(the copy at 0xAC, 0x30, 0x200, f56). */
@@ -2301,7 +2301,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     *(s32 *)((u8 *)record + 0x3C) = fixed_z; /* PS1-layout */
     record->f40 = fixed_w;
     *(Bytes8 *)((u8 *)record + 0x5C) = *(Bytes8 *)((u8 *)record + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, St1a_hoverer_states[record->f08])(record);
+    PS1_FN(StgFn, St1a_hoverer_handlers[record->f08])(record);
     *(Bytes8 *)((u8 *)record + 0xAC) = *(Bytes8 *)((u8 *)record + 0x14); /* PS1-layout */
     matrix = (MATRIX *)((u8 *)record + 0x8C); /* PS1-layout */
     scale = *(s16 *)((u8 *)record + 0xE6); /* PS1-layout */
