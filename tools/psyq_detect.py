@@ -2401,8 +2401,8 @@ def main():
     ap.add_argument("--sigs-dir", type=Path, default=psyq_sigs.SIGS_DIR)
     args = ap.parse_args()
 
-    if not args.sigs_dir.exists():
-        print(f"psyq_detect: {args.sigs_dir} not found (run `make tools`)", file=sys.stderr)
+    if not args.sigs_dir.is_dir():
+        print(f"psyq_detect: {args.sigs_dir} not found (run `make tools-census`)", file=sys.stderr)
         return 1
 
     entries = psyq_sigs.load_entries(sigs_dir=args.sigs_dir)
