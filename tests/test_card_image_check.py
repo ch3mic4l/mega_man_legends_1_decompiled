@@ -5,6 +5,7 @@ Run with `--basetemp` outside the repository."""
 import os
 import shutil
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -365,9 +366,8 @@ def run_write(out1, out2, *specs):
 @pytest.fixture
 def cdir():
     """A scratch directory under build/ (the program's confinement), removed afterwards."""
-    d = ROOT / "build/pc/card-image-test-c"
-    shutil.rmtree(d, ignore_errors=True)
-    d.mkdir(parents=True)
+    (ROOT / "build" / "pc").mkdir(parents=True, exist_ok=True)
+    d = Path(tempfile.mkdtemp(prefix="card-image-test-c-", dir=ROOT / "build" / "pc"))
     yield d
     shutil.rmtree(d, ignore_errors=True)
 
