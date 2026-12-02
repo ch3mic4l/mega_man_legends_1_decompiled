@@ -143,7 +143,8 @@ A release tag must pass all of the following at that exact revision:
 - A fresh Linux x86-64 clone builds using this guide and the user's own disc, then a second fresh
   clone confirms any setup fixes. No generated assets or tools are copied from another checkout.
 - `make check`, `make pc-check`, `make hygiene`, tool tests and the range lints pass. The
-  orchestrator's lane-tip farm suites and merge-gate sanitizer suite pass for the release revision.
+  orchestrator runs `make pc-test` and `make pc-san-test` at the release revision through
+  [MJS](mjs.md). Submit the default Linux replay below through MJS as well.
 - From outside the clone, no-argument `pc_game` creates a new player's config, then opens the title
   in a desktop window after `disc` is configured. New Game reaches the first ruin; input, sound,
   persistent save, Continue and clean window shutdown are checked. A dummy-driver run is recorded as headless evidence
@@ -181,8 +182,7 @@ are closed. The original [P12 story gate and P13 walker stall](pc-playthrough.md
 | Headless first-run evidence (table above) | every row reproduced: first run exit 2 + `config.ini`, title at pass 142, SIGINT 130 / SIGTERM 143, first ruin exit 0, Save 2 saves 0 bad, Continue 3 saves 0 bad |
 | Desktop first-run check, release listening | the user's; not run |
 
-**Still open for 1.0.** See [What still blocks 1.0](playthrough/README.md#what-still-blocks-10) for the current list of open 1.0 items (CD-phase and pad-phase decisions, Redux chain replay, desktop first-run check, release listening/reverb, release tag checklist, and M11 Windows validation).
-The four earlier listening samples passed the user's check, and the Redux reverb comparison remains open.
+See [What still blocks 1.0](playthrough/README.md#what-still-blocks-10) for release status.
 Run the release checklist at the tag revision. Release 1.0 keeps the original gameplay and menus.
 
 ## First-run check
