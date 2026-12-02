@@ -53,6 +53,8 @@ General:
 - [M1] Scheduling devices are not MATCHING: cancelling operations (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a parked
   constant, a statement order nothing in the logic explains, an early address for a saved register, an overlapping or fake record view
   used only for its address, `volatile` to steer the scheduler, a local only to shape the frame. A never-assigned local read is UB.
+  FP5-Q1 (user 2026-12-01), for the `Stg_interactive_object_state` family only (st00, st09, st0e, st13, st14, st1a, st1d): its
+  `amount = (...) * 10; ... amount / 10` statement (state 7's message amount) is plain MATCHING; multiply-then-divide stays refused everywhere else.
 - [M2] Deleting or rewording a device's comment does not remove the device; FUNCTIONAL goes back to MATCHING only after a device-free code change.
 - [M3] Allowed: a defined unused memory read with its reason in a comment; unsized `[]` externs and externs with their real type; a dead
   variable reused as a loop counter (NEEDED comment); a narrow counter when the asm shows the width (evidence in the comment).

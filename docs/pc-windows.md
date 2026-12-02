@@ -121,7 +121,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 7 | wintests1 implemented: child processes and remaining tests built/run; cardtest belongs to wincard1; SIGTERM WAV needs 17; CD/video failures carried as 26/27 | implemented, follow-ups named |
 | 8 | Release replay on Windows: `release_check` milestones through `run_remote.py`, comparing ramhash logs with Linux's | M |
 | 9 | `pc_functest`: decided: Linux-only (dependency 22, user 2026-12-01) | decided |
-| 10 | Backtraces and Windows portability audit implemented (m7-winpack1); zip packaging awaits the relpack1 shared packager and wave 1 launcher/data-root dependencies on master | integration pending |
+| 10 | Backtraces and Windows portability audit (m7-winpack1); shared release zip packager and portable launcher/data-root integration (m7-winpack2) | implemented; graphical click-through remains with user |
 
 ## Standalone configure (m7-wincfg1, 2026-12-01)
 
@@ -253,12 +253,12 @@ both images unchanged. Its logs/images remain ignored under `build/wincard1`.
 Reruns require removing only this task's previous `wincard1-parity.mcd` and sidecar
 on both machines; generated cards are deliberately never overwritten.
 
-Integration still requires the separate m7-winpaths1 output-confinement work
-(rows 8/10): the inherited common output-name comparison is case sensitive and
-its stat identity is folded. The card host itself checks full 64-bit file indexes
-and case-insensitive reserved names between slots; that does not repair the
-program's cross-subsystem output comparisons. Do not treat this task as evidence
-that every Windows output alias is safe. Native host tests cover file size,
+The merged m7-winpaths1 work supplies common output confinement, case-insensitive
+reserved-name comparisons and full volume/index identity for output aliases
+(rows 8/10). The card host separately checks full 64-bit file indexes and
+case-insensitive reserved names between slots. These checks cover the implemented
+paths; they do not establish safety for every possible Windows output alias.
+Native host tests cover file size,
 read-only images, junction refusal, hardlinks, locked second openers, scratch,
 write failure/retry, interruption boundaries and deferred/ignored CRT signals.
 
@@ -443,3 +443,32 @@ Ready in `C:\MML1\mml-winwindow1` on the Windows PC (written by `win_window.py`,
    game's messages and its exit code (`pc_game exit code 0`); send it along with anything that looked wrong.
 
 `C:\MML1\mml-winwindow1` (the disc and the programs) stays on the PC until you report this look done; then the orchestrator's cleanup task deletes it (or you may delete it yourself). Orchestrator ruling WW1-R1, 2026-12-01.
+
+
+## Windows release zip (m7-winpack2)
+
+`make dist-windows DIST_VERSION=1.0` builds the launcher with the standalone
+MinGW configuration and writes `build/dist/mml-pc-1.0-windows-x86_64.zip`.
+Like `dist-linux`, it replays the link into a map, requires a byte-identical
+executable and generates notices from the archives actually linked, including
+MinGW-w64 CRT/winpthreads and GCC runtime terms. All runtimes are statically
+linked; Windows system DLLs remain operating-system dependencies. The shared
+allow-list check refuses a stray file, duplicate, symlink, oversized member,
+invalid executable or non-text notice. Synthetic controls live beside Linux's
+in `tests/test_pc_dist.py`.
+
+The zip contains one folder with exactly `pc_game.exe`, `THIRD_PARTY_NOTICES.txt`,
+`LICENSE` and `README-FIRST.txt`. Expand it into a writable folder. Put the
+user-owned CHD in `disks/us/MEGAMAN_LEGENDS.chd` beside the executable (or select
+a CHD/CUE with the launcher); the default data root is the executable's folder.
+The embedded Windows README explains first run, player settings/cards and
+`--data-root`. The archive contains no disc, BIOS, disc tools or build tree.
+GitHub releases and the user's graphical click-through are separate steps.
+
+The carried SIGBREAK regression now includes a record-only callback installed
+before `pc_cardhost_install()` and a second variant installed afterward. The
+before-install variant initialises the CRT early and therefore also passes the
+old registration order. The after-install variant preserves lazy CRT registration
+inside install: a scratch old-order binary on the native PC timed out after
+5000 ms with `exit=998 saved=0`; the fixed order exited `129 saved=1`. The fixed
+fixture passed 10180 checks (149 host checks), all on invented card images.
