@@ -10,7 +10,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <sys/wait.h>
+#else
+#include "../win/child_test_win.h"
+#endif
 #include <unistd.h>
 
 void pc_sndtest_eq(int64_t got, int64_t want, const char *what, int line);
@@ -299,11 +303,23 @@ static void table_limits_and_reset(void) {
 
 static void invalid_ids_and_modes(void) {
     const int invalid[]={-1,32,99};
-    int i, status, negative_access_exited_cleanly;
+    int i, negative_access_exited_cleanly;
+#ifndef _WIN32
+    int status;
     pid_t child, waited;
+#endif
     setup();sep(AT,short_events,sizeof(short_events),2);EQ(SsSepOpen(AT,0,2),0);
     /* Probe the full signed access range in a child: a missing lower bound may fault, and that
      * must become a named failed check instead of taking down the rest of the synthetic suite. */
+#ifdef _WIN32
+    {
+        uint32_t code;
+        int timed_out;
+        int ok = pc_test_child_run("--test-child negative-access", 20000, &code, NULL, 0, &timed_out);
+        EQ(ok, 1);
+        negative_access_exited_cleanly = ok && !timed_out && code == 0;
+    }
+#else
     child=fork();EQ(child>=0,1);
     if(child==0) {
         SsSepPlay(INT16_MIN,0,1,1);
@@ -314,6 +330,7 @@ static void invalid_ids_and_modes(void) {
     waited=waitpid(child,&status,0);EQ(waited,child);
     if(waited!=child)return;
     negative_access_exited_cleanly=WIFEXITED(status)&&WEXITSTATUS(status)==0;
+#endif
     EQ(negative_access_exited_cleanly,1);
     if(!negative_access_exited_cleanly)return;
     SsSepPlay(0,0,1,1);ticks(1);EQ(pc_snd_seq_event_count(0,0),1);
@@ -781,3 +798,14 @@ void pc_sndtest_sequences(void) {
     table_limits_and_reset();invalid_ids_and_modes();api_records();
     global_event_cap();event_cap_fairness();allocation();r2_fixtures();wide_volume_bytes();reverb_eon_order();
 }
+
+#ifdef _WIN32
+int pc_sndtest_child(const char *name) {
+    if (strcmp(name, "negative-access") != 0) return 10;
+    setup();sep(AT,short_events,sizeof(short_events),2);
+    if (SsSepOpen(AT,0,2) != 0) return 11;
+    SsSepPlay(INT16_MIN,0,1,1);
+    _SsSndPlay_8007013c(INT16_MIN,0);
+    return SsIsEos(INT16_MIN,0) != 0;
+}
+#endif

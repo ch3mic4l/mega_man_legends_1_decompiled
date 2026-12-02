@@ -70,6 +70,20 @@ def test_gate_green_names_the_revision_it_started_on_and_passes_it_to_the_pytest
     assert f"gate_pytest rev={head}" in cmds
 
 
+def test_gate_finishes_pytest_before_starting_pc_suites(repo):
+    r, run = repo
+    # The stub marks completion after yielding, so launching suites before wait
+    # would log them first; no real builds or test suites run in this fixture.
+    (r / 'tools/orch/gate_pytest.sh').write_text(
+        '#!/bin/bash\nsleep 0.2\necho pytest-finished >> "$CMDLOG"\n')
+    sh(r, 'add', 'tools/orch/gate_pytest.sh')
+    sh(r, 'commit', '-qm', 'delayed pytest stub')
+    _, cmds = run('gate.sh', '14')
+    assert cmds.index('pytest-finished') < cmds.index('make pc-test')
+    assert cmds.index('pytest-finished') < cmds.index('make pc-san-test')
+    assert 'GATE60 GREEN' in (r / '.team/orch/gate14.log').read_text()
+
+
 def test_a_head_that_moves_during_the_gate_is_not_green(repo):
     r, run = repo
     head = sh(r, "rev-parse", "HEAD")
@@ -126,7 +140,7 @@ exec "{real}" "$@"
     if stage == "start":
         assert "cannot resolve the tested revision" in log and cmds == []
     else:
-        assert "cannot verify HEAD after the gate" in log and "make pc-san-test-farm" in cmds
+        assert "cannot verify HEAD after the gate" in log and "make pc-san-test" in cmds
 
 
 def test_a_tracked_edit_made_during_the_gate_leaves_head_unchanged_and_is_not_green(repo):

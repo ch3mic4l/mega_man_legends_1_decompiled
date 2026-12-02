@@ -1578,7 +1578,6 @@ void Stg_launch_from_third_point(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_launch_from_third_point);
 #endif
 
-#ifdef NON_MATCHING
 s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
@@ -1587,56 +1586,65 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
+/* The narrow-latch device (P-Q1, user 2026-11-29): `first = old` copies the masked u32 `old` (range 0..0xFFF, so it fits) into the
+ * register-only u16 local `first`, both live for the two retarget tests; the asm never loads or stores `first` at halfword width,
+ * and widening it breaks the match (formlint: u32 or s32 changes 29 to 54 lines). Functest st0a_Stg_track_player_pitch (it runs
+ * this copy too) feeds the source 0, 0xfff and 0xffff before the mask. */
+/* FAKEMATCH(D7, narrow-latch, edited body): the +0x308 sub-record address is set at the top and used once, for the last store, after the step calls (D7, refused 2026-10-26); `first` is a register-only u16 copy of the masked u32 `old`, range 0..0xFFF (narrow-latch, P-Q1 2026-11-29). */
 void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
-    u16 target, current;
+    /* The two angle arguments of the step calls, in call order, shared by both branches: `first` is the target pitch (f368) in the
+     * unchanged branch and the old pitch in the changed one; `second` is the current pitch (f328) in the unchanged branch and the
+     * new target in the changed one. NEEDED: as u32 or s32 either one changes 29 to 54 lines. */
+    u16 first, second;
+    u32 old; /* the pitch before the new target is stored. NEEDED: u16 changes 13 lines, s32 1 line; 456 B. */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
-        if ((s16)r->f368 != (s16)r->f328) {
-            target = r->f368 & 0xfff;
-            current = r->f328 & 0xfff;
-            if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) {
-                    Stg_step_angle_away(r, target, current);
+        u16 target = r->f368; /* the field's own type. NEEDED: u32 or s32 changes 5 lines. */
+
+        if ((s16)target != (s16)r->f328) {
+            second = r->f328 & 0xfff;
+            /* NEEDED: the assignment inside the test; as its own statement before the test it changes 5 lines. */
+            if ((first = target & 0xfff) < 0x800) {
+                if (second >= 0x800 && second < 0xfff) {
+                    Stg_step_angle_away(r, first, second);
                 } else {
-                    Stg_step_angle_toward(r, target, current);
+                    Stg_step_angle_toward(r, first, second);
                 }
             }
-            if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) {
-                    Stg_step_angle_away(r, target, current);
+            if (first >= 0x800 && first < 0xfff) {
+                if (second < 0x800) {
+                    Stg_step_angle_away(r, first, second);
                 } else {
-                    Stg_step_angle_toward(r, target, current);
+                    Stg_step_angle_toward(r, first, second);
                 }
             }
         }
     } else {
-        current = r->f328 & 0xfff;
+        old = r->f328 & 0xfff;
+        first = old;
         pl->fC4 = pl->pos;
-        target = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
-        r->f368 = target;
-        r->f328 = target;
-        if (current < 0x800) {
-            if (target >= 0x800 && target < 0xfff) {
-                Stg_retarget_angle_away(r, current, target);
+        /* NEEDED: one chained assignment; `second` assigned first and stored twice changes 28 lines (452 B). */
+        second = r->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
+        r->f328 = second;
+        if (old < 0x800) {
+            if (second >= 0x800 && second < 0xfff) {
+                Stg_retarget_angle_away(r, old, second);
             } else {
-                Stg_retarget_angle_toward(r, current, target);
+                Stg_retarget_angle_toward(r, old, second);
             }
         }
-        if (current >= 0x800 && current < 0xfff) {
-            if (target < 0x800) {
-                Stg_retarget_angle_away(r, current, target);
+        if (first >= 0x800 && first < 0xfff) {
+            if (second < 0x800) {
+                Stg_retarget_angle_away(r, first, second);
             } else {
-                Stg_retarget_angle_toward(r, current, target);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
     }
     *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_track_player_pitch);
-#endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
 void Stg_step_angle_away(StgRec *rec, s16 target, s16 current) {

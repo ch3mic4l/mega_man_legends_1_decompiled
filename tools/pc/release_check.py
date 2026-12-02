@@ -497,6 +497,9 @@ def main(argv=None):
     disc.add_argument('--cue')
     disc.add_argument('--chd')
     a = ap.parse_args(argv)
+    if a.farm:
+        import farm_gate
+        farm_gate.require()
     if not 1 <= a.jobs <= 8 or not 0 < a.timeout <= 14400:
         ap.error('--jobs must be 1..8, --timeout in (0,14400]')
     if a.farm and a.program != ROOT / 'build/pc/pc_game':

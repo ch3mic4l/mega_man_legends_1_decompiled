@@ -1,6 +1,6 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
-# reported on master at a96f0269f4303190398b1f50cf7abb1627134e12 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
-# ovl st17. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# reported at a96f0269f4303190398b1f50cf7abb1627134e12 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# ovl st17. A range or whole-tree check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
 # `.venv/bin/python tools/lint_accepted.py --baseline a96f0269f4303190398b1f50cf7abb1627134e12 --tool fakematch --split-casts --write` rewrites it, `--check` compares it.
 

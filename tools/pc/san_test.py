@@ -349,7 +349,7 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
                 "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR))]
-        if local_in_window:     # inside the local window, with the farm unreachable or its wait over 2 h, the same functions here (the line says LOCAL),
+        if local_in_window:     # at any hour, with the farm unreachable or its wait over 30 min, the same functions here (the line says LOCAL),
             # with the local run's own timeout (2x, 1800 s at the default) and its old cap ceiling, never the farm's raised ones
             argv += ["--local-in-window", "--local-timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
                      "--local-deadline", str(int(timeout * FUNCTEST_FALLBACK_FACTOR * 0.9))]
@@ -520,10 +520,13 @@ def main(argv=None):
     ap.add_argument("--no-disc", action="store_true", help="skip the check programs on the disc image")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: each function twice that, the whole run four times; with --functest-farm each function four times that, the whole run 32 times)")
     ap.add_argument("--functest-farm", action="store_true", help="run pc_functest's functions on the compute farm (tools/pc/functest_farm.py) instead of here; everything else runs here")
-    ap.add_argument("--functest-local-in-window", action="store_true", help="with --functest-farm: functest_farm.py --local-in-window (inside the local window only, "
-                    "an unreachable farm or a farm wait over 2 h runs the functions here; the line says LOCAL)")
+    ap.add_argument("--functest-local-in-window", action="store_true", help="with --functest-farm: functest_farm.py --local-in-window (at any hour (user 2026-12-01), "
+                    "an unreachable farm or a farm wait over 30 min runs the functions here; the line says LOCAL)")
     ap.add_argument("--functest-jobs", type=int, default=FUNCTEST_JOBS, help="pc_functest children at once (default %(default)s, clamped by functest_par to 1..PC_JOBS)")
     args = ap.parse_args(argv)
+    if args.functest_farm:
+        import farm_gate
+        farm_gate.require()
     try:
         build = (ROOT / args.build_dir).resolve()
         if not build.is_relative_to((ROOT / "build").resolve()):

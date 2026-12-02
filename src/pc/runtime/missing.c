@@ -17,9 +17,7 @@
 #define BACKTRACE_DEPTH 12
 
 /* the bounds of the section `pc_missing` (GNU ld defines them for a section whose name is a C identifier) */
-#ifdef _WIN32   /* PE ld defines no section bounds; the Windows backtrace returns no frames (src/pc/win/include/execinfo.h), so none is compared */
-static const char __start_pc_missing[1], __stop_pc_missing[1];
-#else
+#ifndef _WIN32 /* PE ld defines no section bounds; retain all Windows frames. */
 extern const char __start_pc_missing[], __stop_pc_missing[];
 #endif
 
@@ -60,13 +58,22 @@ static PC_MISSING_SECTION __attribute__((noinline)) void where(void) {
         u32 off = 0;
         const char *name;
 
+#ifndef _WIN32
         if ((const char *)frames[i] >= __start_pc_missing && (const char *)frames[i] < __stop_pc_missing) {
             continue;
         }
+#endif
         name = pc_r4_host_name(frames[i], &off);
         if (name != NULL) {
             fprintf(stderr, "  from: %s+0x%x (nearest game function below %p)\n", name, off, frames[i]);
         } else {
+#ifdef _WIN32
+            char native_name[1024];
+            if (pc_win_backtrace_name(frames[i], native_name, sizeof(native_name))) {
+                fprintf(stderr, "  from: %s (%p)\n", native_name, frames[i]);
+                continue;
+            }
+#endif
             fprintf(stderr, "  from: %p\n", frames[i]);
         }
     }

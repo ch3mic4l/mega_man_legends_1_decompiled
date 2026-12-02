@@ -1,0 +1,91 @@
+/* Native Windows controls: synthetic files only, in this invocation's build/ directory. */
+#include "posix_compat.h"
+#include "../runtime/outpath.h"
+#include "../game/user_paths.h"
+#include <errno.h>
+#include <pthread.h>
+#include <string.h>
+#include <windows.h>
+
+static int checks, failures;
+#define CHECK(x) do { checks++; if (!(x)) { failures++; printf("FAILED %d: %s (errno %d)\n", __LINE__, #x, errno); } } while (0)
+
+typedef struct { int fd, slot, failed; } Writer;
+static void *writer(void *arg) {
+    Writer *w = arg;
+    char bytes[64];
+    memset(bytes, 'A' + w->slot, sizeof(bytes));
+    for (int i = 0; i < 128; i++) if (pwrite(w->fd, bytes, sizeof(bytes), 64 * w->slot) != sizeof(bytes)) w->failed++;
+    return NULL;
+}
+
+int main(void) {
+    char root[PATH_MAX], file[PATH_MAX], moved[PATH_MAX], junction[PATH_MAX], normal[PATH_MAX], err[256];
+    PcOutState before, after;
+    PcUserPaths paths;
+    unsigned long long volume, index;
+    BY_HANDLE_FILE_INFORMATION info;
+    CHECK(getcwd(root, sizeof(root)) != NULL);
+    for (char *p = root; *p; p++) if (*p == '\\') *p = '/';
+    CHECK(pc_win_set_data_root(root) == 0);
+    CHECK(strcmp(pc_win_data_root(), root) == 0);
+    CHECK(pc_user_paths(&paths, err, sizeof(err)) == 0);
+    printf("pc-winpaths: config=%s data=%s\n", paths.config, paths.data);
+    mkdir("build", 0700);
+    snprintf(file, sizeof(file), "%s/build/winpaths-control.bin", root);
+    snprintf(moved, sizeof(moved), "%s/build/winpaths-moved.bin", root);
+    snprintf(junction, sizeof(junction), "%s/build/winpaths-junction", root);
+    unlink(file); unlink(moved);
+    int fd = pc_win_open(file, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    CHECK(fd >= 0);
+    if (fd < 0) return 1;
+    CHECK(pc_win_identity(file, -1, &volume, &index) == 0);
+    CHECK(GetFileInformationByHandle((HANDLE)_get_osfhandle(fd), &info));
+    CHECK(volume == info.dwVolumeSerialNumber);
+    CHECK(index == (((unsigned long long)info.nFileIndexHigh << 32) | info.nFileIndexLow));
+    printf("pc-winpaths: full identity volume=%llu index=%llu\n", volume, index);
+    CHECK(pc_out_final_state(file, &before, err, sizeof(err)) == 0);
+    CHECK(before.dev == volume && before.ino == index);
+    CHECK(lseek(fd, 700, SEEK_SET) == 700);
+    pthread_t threads[8]; Writer writers[8];
+    for (int i = 0; i < 8; i++) {
+        writers[i] = (Writer){fd, i, 0};
+        CHECK(pthread_create(&threads[i], NULL, writer, &writers[i]) == 0);
+    }
+    for (int i = 0; i < 8; i++) {
+        CHECK(pthread_join(threads[i], NULL) == 0);
+        CHECK(writers[i].failed == 0);
+    }
+    CHECK(lseek(fd, 0, SEEK_CUR) == 700);
+    CHECK(lseek(fd, 0, SEEK_SET) == 0);
+    char bytes[512];
+    CHECK(read(fd, bytes, sizeof(bytes)) == sizeof(bytes));
+    for (int i = 0; i < 512; i++) CHECK(bytes[i] == 'A' + i / 64);
+    close(fd);
+    CHECK(pc_out_final_unchanged(file, &before, err, sizeof(err)) == 0);
+    CHECK(rename(file, moved) == 0);
+    FILE *f = fopen(file, "wb"); CHECK(f != NULL); if (f) fclose(f);
+    CHECK(pc_out_final_state(file, &after, err, sizeof(err)) == 0);
+    CHECK(before.dev != after.dev || before.ino != after.ino);
+    CHECK(pc_out_final_unchanged(file, &before, err, sizeof(err)) != 0);
+    CHECK(pc_out_confine_dir(root, "build", normal, sizeof(normal), err, sizeof(err)) == 0);
+    CHECK(pc_win_junction(root, junction) == 0);
+    CHECK(pc_out_confine_dir(root, "build/winpaths-junction", normal, sizeof(normal), err, sizeof(err)) != 0);
+    snprintf(normal, sizeof(normal), "%s/build/winpaths-junction/build/winpaths-control.bin", root);
+    CHECK(pc_win_open(normal, O_WRONLY | O_NOFOLLOW) < 0);
+    CHECK(pc_out_final_state(normal, &after, err, sizeof(err)) != 0);
+    CHECK(pc_out_tmp_create(junction, normal, sizeof(normal), err, sizeof(err)) < 0);
+    CHECK(pc_win_remove_junction(junction) == 0);
+    int tmpfd = pc_out_tmp_create("build", normal, sizeof(normal), err, sizeof(err));
+    CHECK(tmpfd >= 0);
+    if (tmpfd >= 0) { close(tmpfd); unlink(normal); }
+    PcOutName one = {0}, two = {0};
+    strcpy(one.path, "C:/build/File.hash"); strcpy(one.real, one.path);
+    strcpy(two.path, "c:/BUILD/file.hash"); strcpy(two.real, two.path);
+    CHECK(pc_out_name_reserved(".PCOUT-synthetic"));
+    CHECK(pc_out_name_same(&one, &two));
+    CHECK(pc_out_name_listed(two.path, two.real, &one, 1));
+    unlink(file); unlink(moved);
+    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, junction)\n", failures ? "FAIL" : "PASS", checks);
+    return failures != 0;
+}

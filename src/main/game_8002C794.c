@@ -70,46 +70,35 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     }
 }
 
-#ifdef NON_MATCHING
-extern s32 D_800987D8_view[] __asm__("D_800987D8");
-
 /* Queues one record (up to 0x40 of them; D_800987D8 is the count) for Shadow_draw_queue to draw: from the actor `actor`: its halfword +0x14, its height
  * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe func_80048E6C finds), +0x18, the low 12 bits of +0x56 with
- * div64 / 64 above them, flags8 with top2 in bits 14.., and the height's difference from +0x16. Reverted to FUNCTIONAL (m7-mainpromo3fix2):
- * through scalar D_800987D8, gcc-12/13 hoists the count store above the +0x16 read when actor + 0x16 aliases the count word; D_800987D8_view[] preserves the
- * original asm's load/store order. */
+ * div64 / 64 above them, flags8 with top2 in bits 14.., and the height's difference from +0x16. The count goes through PS1_RAM_REF: as a plain scalar,
+ * gcc-12/13 on the host moved the count's store above the +0x16 read when actor + 0x16 is the count word (m7-mainpromo3fix2); the macro hides the
+ * object's identity from the host compiler and leaves the PS1 tokens alone. */
+/* FAKEMATCH(F1, edited body): one-statement do { ... } while (0) around the D_800ACE02 height store keeps the n*12 offset split across the two halves (refused 2026-11-18). Functest: func_8002C8CC. */
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
-    u32 n = D_800987D8_view[0];
-    s32 h, cnt;
-    u32 w56, w16;
+    u32 n = PS1_RAM_REF(s32, D_800987D8);
+    s32 h, off;
 
     if (n < 0x40) {
-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
+        off = n * 12;
+        *(u16 *)((u8 *)D_800ACE00 + off) = *(u16 *)(actor + 0x14); /* PS1-layout */
         if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
             h = *(s16 *)(actor + 0x16); /* PS1-layout */
         } else {
-            s32 h16;
-
             h = func_80048E6C(actor);
-            h16 = *(s16 *)(actor + 0x16); /* PS1-layout */
-            if (h < h16) {
-                h = h16;
+            if (h < *(s16 *)(actor + 0x16)) { /* PS1-layout */
+                h = *(s16 *)(actor + 0x16); /* PS1-layout */
             }
         }
-        D_800ACE02[n * 6] = h;
+        do { *(s16 *)((u8 *)D_800ACE02 + off) = h; } while (0); /* PS1-layout */
         D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-        w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-        cnt = D_800987D8_view[0];
-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
-        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-        D_800987D8_view[0] = cnt + 1;
-        D_800ACE0A[n * 6] = h - w16;
+        D_800ACE06[n * 6] = (*(u16 *)(actor + 0x56) & 0xFFF) | ((div64 >> 6) << 12); /* PS1-layout */
+        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14);
+        D_800ACE0A[n * 6] = h - *(u16 *)(actor + 0x16); /* PS1-layout */
+        PS1_RAM_REF(s32, D_800987D8) = PS1_RAM_REF(s32, D_800987D8) + 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C8CC);
-#endif
 
 /* Queue a shadow at the probed ground height (func_80048EA4) under the supplied position, for Shadow_draw_queue.
  * Pack `angle` and `spread` into +6, and `radius` with the position's fourth halfword (+6) shifted into the top two bits into +8.

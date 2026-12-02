@@ -140,16 +140,16 @@ jobs:
     launch: ["tools/ci_remote.sh", "--rev", "{rev}", "--steps", "{steps|base}", "--wait", "{wait|3600}"]
     check: ["tools/servbot_ci_remote_check.sh", "{rev}", "{exit_file}", "{out_file}"]
   farmtest:                    # servbot job launch --kind command --type farmtest --arg rev=SHA [--arg steps=LIST] --task ID (user 2026-10-24: the lane parks
-                               # on its final tests and takes its next task): ci_local.sh tests the commit in a clean tree of its own, function tests on the farm
-    launch: ["tools/servbot_farmtest.sh", "{rev}", "{steps|pc-check,pc-test-farm,pc-san-test-farm}"]
+                               # on its final tests and takes its next task): ci_local.sh tests the commit in a clean tree of its own, all tests locally until MJS (farm retired, user 2026-12-01)
+    launch: ["tools/servbot_farmtest.sh", "{rev}", "{steps|pc-check,pc-test,pc-san-test}"]
     check: ["tools/servbot_ci_local_check.sh", "{rev}", "{exit_file}", "{out_file}"]
 
 # Lane tips (`servbot tip ...`, 2026-11-15): a lane's commit waiting to be merged; its status (waiting, held, failed, ready) is read off its
 # test job and its tasks' latest reviews, in place of .team/orch/held-tips.txt and pending-merges.txt. `approve`: the note of a finished
-# review that approves. `test`: what `servbot tip add --test` launches for the tip's revision (the lane-tip farm test, user 2026-11-10).
+# review that approves. `test`: what `servbot tip add --test` launches for the tip's revision (the lane-tip local test; farm retired, user 2026-12-01).
 tips:
   approve: '^VERDICT: APPROVE$'
-  test: {type: farmtest, args: {steps: "pc-check,pc-test-farm"}}
+  test: {type: farmtest, args: {steps: "pc-check,pc-test"}}
 # What a tip's revision contains (Servbot sbgaps1, m7-sbgaps1 r1): `tip add` adds every other task with unmerged commits in the lane's
 # merge-base(master, REV)..REV (a task that ran on the lane and whose report's `Tested:` or `tip` SHA is there, or whose commit tag is in a
 # message there); one not approved keeps the tip held. The dispatcher uses the same search to keep unbound tasks off lanes holding unreviewed

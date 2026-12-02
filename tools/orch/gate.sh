@@ -76,23 +76,11 @@ same_head() {
   head=$(git rev-parse --verify -q HEAD) || { echo "GATE: cannot verify HEAD after the gate: not green"; return 1; }
   [ "$head" = "$REV" ] || { echo "GATE: HEAD moved during the gate ($REV -> $head): not green"; return 1; }
 }
-# farm first (user 2026-11-01): function tests run on the farm. Local only inside the local window (every day 23:00-24:00,
-# Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm can't give a verdict; outside it, retry the farm.
-in_window() { h=$(date +%-H); d=$(date +%u); [ $h -ge 23 ] && return 0; [ $d -le 5 ] && [ $h -lt 6 ] && return 0; [ $d -ge 6 ] && [ $h -lt 7 ] && return 0; return 1; }
-farm_tests() {
-  for try in 1 2 3 4 5 6; do
-    nice make pc-test-farm && return 0
-    if grep -q '^pc-functest FARM: ' $L; then return 1; fi
-    if in_window; then echo "GATE: farm gave no verdict, inside local window: local quick tier"; nice make pc-test-quick; return; fi
-    echo "GATE: farm gave no verdict, outside local window: retry farm in 30 min (try $try)"; sleep 1800
-  done
-  return 1
-}
-# Python tests (user 2026-11-13): gate_pytest.sh runs beside the farm steps; GREEN needs it too. Its farm-safe files go to the farm
-# (user 2026-11-16, config/gate_pytest.tsv), the local-only ones run here
+# Farm retired (user 2026-12-01): full suites run locally until MJS.
+# Finish local Python shards before PC suites to keep their combined job count within 16.
 # generated trees (m7-retrolint3, gate128: expected/ predated a merged rename, progress.py read the old symbol): asm/ is re-split
 # (--force-splat) when the symbol files or splat yamls differ from the last gate's (.team/orch/splat-inputs.sha), and `ninja expected`
 # rebuilds expected/ (its splat edge depends on those files) before the tests read it
 SPI=$(cat config/symbols.*.txt config/splat*.yaml 2>/dev/null | sha1sum | cut -c1-40); FS=
 [ "$(cat .team/orch/splat-inputs.sha 2>/dev/null)" = "$SPI" ] || FS=--force-splat
-{ prepare_submodules && tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait_pytest && same_head && tree_at_rev; } >> "$L" 2>&1 && echo "GATE60 GREEN $SHORTREV" >> "$L" || echo "GATE60 FAILED" >> "$L"
+{ prepare_submodules && tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && wait_pytest && nice make pc-test && nice make pc-san-test && same_head && tree_at_rev; } >> "$L" 2>&1 && echo "GATE60 GREEN $SHORTREV" >> "$L" || echo "GATE60 FAILED" >> "$L"

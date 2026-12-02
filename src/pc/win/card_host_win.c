@@ -1,122 +1,467 @@
-/* The memory cards' host side in the Windows build (docs/pc-windows.md): not yet ported. src/pc/card/card_host.c pins each card's
- * directory with openat/O_NOFOLLOW, locks it with flock and blocks the termination signals around a write-back; none of that exists in
- * MinGW's CRT, and the Windows equivalents (CreateFile handles relative to a directory handle, LockFileEx, a console control handler)
- * are an M11 task. Until then a file card is refused at planning with one message (the game runs with `--no-card1`), and everything
- * else answers "no card". */
+/* Windows implementation of card_host.h. No Psy-Q headers: Win32 OpenEvent and
+ * EnterCriticalSection have game namesakes. See docs/pc-card.md, Windows host. */
 #include "card_host.h"
-
+#include "pc_card.h"
+#include "finalizer.h"
+#undef EnterCriticalSection
+#undef ExitCriticalSection
+#include <windows.h>
+#include <ctype.h>
+#include <signal.h>
+#include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-static const char NOT_YET[] = "memory card files are not supported in the Windows build yet (M11); run with --no-card1";
+#define ROOM (PATH_MAX + 8)
+#define PINS 128
 
-static int refuse(char *err, size_t err_size) {
-    if (err != NULL && err_size != 0) {
-        snprintf(err, err_size, "%s", NOT_YET);
-    }
+typedef struct {
+    int planned, used, scratch, exists, fresh, seeded, dirty, warned;
+    HANDLE pins[PINS], lock;
+    unsigned npins;
+    size_t pinned_prefix;
+    BY_HANDLE_FILE_INFORMATION identity;
+    char path[ROOM], tmp[ROOM], sidecar[ROOM];
+    uint8_t img[MCD_SIZE];
+    uint32_t generation, writes, discarded;
+} Host;
+static Host hosts[PC_CARDHOST_SLOTS];
+typedef void StepHook(int);
+typedef void PointHook(const char *);
+static StepHook *step_hook;
+static PointHook *point_hook;
+/* A console handler runs on a separate OS thread. The recursive mutex protects
+ * both the card call and its final generation poll/write-back. */
+static INIT_ONCE once = INIT_ONCE_STATIC_INIT;
+static CRITICAL_SECTION mutex;
+static int installed, finalized, in_call, guarded, ignore_console_int;
+static volatile LONG in_handler;
+static volatile sig_atomic_t pending_signal;
+
+static BOOL CALLBACK init_mutex(PINIT_ONCE init, PVOID arg, PVOID *ctx) {
+    (void)init; (void)arg; (void)ctx;
+    InitializeCriticalSection(&mutex);
+    return TRUE;
+}
+static void enter(void) { InitOnceExecuteOnce(&once, init_mutex, NULL, NULL); EnterCriticalSection(&mutex); }
+static void leave(void) { LeaveCriticalSection(&mutex); }
+static void point(const char *p) { if (point_hook) point_hook(p); }
+static void step(int n) { if (step_hook) step_hook(n); }
+static int error(char *err, size_t size, const char *fmt, ...) {
+    va_list ap;
+    if (err && size) { va_start(ap, fmt); vsnprintf(err, size, fmt, ap); va_end(ap); }
     return -1;
 }
-
+static int winerror(char *err, size_t size, const char *path) {
+    return error(err, size, "%s: Windows error %lu (use --card1-scratch/--card2-scratch for a read-only copy)", path, GetLastError());
+}
+static int valid_handle(HANDLE h) { return h && h != INVALID_HANDLE_VALUE; }
+static void drop(Host *h) {
+    if (valid_handle(h->lock)) CloseHandle(h->lock);
+    for (unsigned i = 0; i < h->npins; i++) CloseHandle(h->pins[i]);
+    memset(h, 0, sizeof(*h));
+}
+static int same_id(const BY_HANDLE_FILE_INFORMATION *a, const BY_HANDLE_FILE_INFORMATION *b) {
+    return a->dwVolumeSerialNumber == b->dwVolumeSerialNumber && a->nFileIndexHigh == b->nFileIndexHigh &&
+           a->nFileIndexLow == b->nFileIndexLow;
+}
+/* Restrict names to ordinary drive paths. No UNC/devices, ADS, DOS aliases or
+ * trailing-dot/space aliases; reparse points are rejected by handle below. */
+static int normalize(const char *path, char out[], char *err, size_t size) {
+    char input[ROOM];
+    if (!path || !*path || strlen(path) >= sizeof(input)) return error(err, size, "empty or overlong card path");
+    snprintf(input, sizeof(input), "%s", path);
+    for (char *p = input; *p; p++) if (*p == '\\') *p = '/';
+    if (strstr(input, "//") || strchr(input + (isalpha((unsigned char)input[0]) && input[1] == ':' ? 2 : 0), ':'))
+        return error(err, size, "card paths must be ordinary local drive paths (no UNC, device or stream names)");
+    /* Win32 canonicalization silently trims a final dot/space. Refuse it
+     * before GetFullPathName, so the validation cannot lose that evidence. */
+    for (const char *p = input; *p;) {
+        const char *end = strchr(p, '/'); size_t len = end ? (size_t)(end - p) : strlen(p);
+        if (len && (p[len - 1] == ' ' || p[len - 1] == '.') &&
+            !(len == 1 && p[0] == '.') && !(len == 2 && p[0] == '.' && p[1] == '.'))
+            return error(err, size, "card path has a trailing dot/space alias");
+        if (!end) break;
+        p = end + 1;
+    }
+    DWORD n = GetFullPathNameA(input, ROOM, out, NULL);
+    if (!n || n >= ROOM) return winerror(err, size, path);
+    for (char *p = out; *p; p++) if (*p == '\\') *p = '/';
+    if (!isalpha((unsigned char)out[0]) || out[1] != ':' || out[2] != '/') return error(err, size, "card path needs a local drive");
+    for (char *p = out + 3; *p;) {
+        char *end = strchr(p, '/'); size_t len = end ? (size_t)(end - p) : strlen(p);
+        char base[ROOM]; size_t stem = 0;
+        if (!len || p[len - 1] == '.' || p[len - 1] == ' ') return error(err, size, "card path has a trailing dot/space or empty component");
+        for (size_t i = 0; i < len; i++) if ((unsigned char)p[i] < 32 || strchr("<>\"|?*:~", p[i]))
+            return error(err, size, "card path has a reserved character");
+        while (stem < len && p[stem] != '.') { base[stem] = (char)toupper((unsigned char)p[stem]); stem++; }
+        base[stem] = 0;
+        if (!strcmp(base, "CON") || !strcmp(base, "PRN") || !strcmp(base, "AUX") || !strcmp(base, "NUL") ||
+            (!strncmp(base, "COM", 3) && stem == 4 && base[3] >= '1' && base[3] <= '9') ||
+            (!strncmp(base, "LPT", 3) && stem == 4 && base[3] >= '1' && base[3] <= '9')) return error(err, size, "card path has a DOS device name");
+        if (!end) break;
+        p = end + 1;
+    }
+    return 0;
+}
+/* Keep every ancestor open without FILE_SHARE_DELETE. Unlike pathname checks
+ * followed by an open, this also prevents an ancestor being renamed afterwards.
+ * OPEN_REPARSE_POINT checks the very object pinned, not a prior attribute look. */
+static int pin_one(Host *h, const char *dir, DWORD access, char *err, size_t size) {
+    HANDLE d = CreateFileA(dir, FILE_READ_ATTRIBUTES | access, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                          NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    BY_HANDLE_FILE_INFORMATION info;
+    if (d == INVALID_HANDLE_VALUE) return winerror(err, size, dir);
+    if (!GetFileInformationByHandle(d, &info) || !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
+        (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) || h->npins == PINS) {
+        CloseHandle(d); return error(err, size, "%s: card directory is a reparse point, not a directory, or too deep", dir);
+    }
+    h->pins[h->npins++] = d;
+    return 0;
+}
+static int pin_dirs(Host *h, int create, char *err, size_t size) {
+    char dir[ROOM];
+    snprintf(dir, sizeof(dir), "%s", h->path);
+    char *last = strrchr(dir, '/');
+    if (!last || last < dir + 2) return error(err, size, "invalid card directory");
+    if (last == dir + 2) last++;
+    *last = 0;
+    char root[4] = {dir[0], ':', '/', 0};
+    if (GetDriveTypeA(root) == DRIVE_REMOTE) return error(err, size, "network drives are not supported for cards");
+    /* Ancestors need lookup access, not write access (e.g. C:/Users). Only the
+     * actual parent needs add-file permission. Hold the root as well. */
+    if (pin_one(h, root, !h->scratch && !dir[3] ? FILE_ADD_FILE : 0, err, size)) return -1;
+    h->pinned_prefix = 3;
+    if (!dir[3]) return 0;
+    for (char *p = dir + 3;; p++) {
+        if (*p && *p != '/') continue;
+        char saved = *p; *p = 0;
+        DWORD attr = GetFileAttributesA(dir);
+        if (attr == INVALID_FILE_ATTRIBUTES && (GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND)) {
+            if (!create) {
+                if (!h->scratch) {
+                    char parent[ROOM]; memcpy(parent, h->path, h->pinned_prefix); parent[h->pinned_prefix] = 0;
+                    if (pin_one(h, parent, FILE_ADD_SUBDIRECTORY, err, size)) return -1;
+                }
+                *p = saved; return 0;
+            }
+            if (!CreateDirectoryA(dir, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) return winerror(err, size, dir);
+        }
+        if (pin_one(h, dir, !h->scratch && !saved ? FILE_ADD_FILE : 0, err, size)) return -1;
+        h->pinned_prefix = (size_t)(p - dir);
+        *p = saved;
+        if (!saved) break;
+    }
+    return 0;
+}
+/* Resolve the pinned existing ancestor by handle, so SUBST drive spellings and
+ * other DOS aliases cannot bypass the reserved-name comparison for missing files.
+ * Reparse points have already been refused one component at a time. */
+static int canonical_parent(Host *h, char *err, size_t size) {
+    char final[ROOM + 4], path[ROOM];
+    DWORD n = GetFinalPathNameByHandleA(h->pins[h->npins - 1], final, sizeof(final), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+    if (!n || n >= sizeof(final) || strncmp(final, "\\\\?\\", 4) || !isalpha((unsigned char)final[4]) || final[5] != ':')
+        return error(err, size, "cannot resolve the pinned card directory to a local drive path");
+    char *base = final + 4;
+    for (char *p = base; *p; p++) if (*p == '\\') *p = '/';
+    size_t len = strlen(base);
+    const char *tail = h->path + h->pinned_prefix;
+    int w = snprintf(path, sizeof(path), "%s%s%s", base, *tail && *tail != '/' && base[len - 1] != '/' ? "/" : "", tail);
+    if (w < 0 || (size_t)w >= sizeof(path)) return error(err, size, "canonical card path too long");
+    snprintf(h->path, sizeof(h->path), "%s", path);
+    return 0;
+}
+/* Inspect and read through the same non-reparse handle. No sharing of writes or
+ * deletion while the read runs; the full volume/file index identifies the image. */
+static int load(Host *h, int recheck, char *err, size_t size) {
+    HANDLE f = CreateFileA(h->path, GENERIC_READ | (h->scratch ? 0 : GENERIC_WRITE), FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                           FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (f == INVALID_HANDLE_VALUE) {
+        DWORD e = GetLastError();
+        if ((e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND) && (!recheck || !h->exists)) {
+            h->exists = 0;
+            if (!h->seeded) mcd_make_fresh(h->img);
+            return 0;
+        }
+        return winerror(err, size, h->path);
+    }
+    BY_HANDLE_FILE_INFORMATION info; DWORD got;
+    int ok = GetFileInformationByHandle(f, &info) && !(info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) &&
+             (h->scratch || info.nNumberOfLinks == 1) && info.nFileSizeHigh == 0 && info.nFileSizeLow == MCD_SIZE;
+    if (ok && recheck) ok = h->exists && same_id(&h->identity, &info);
+    if (ok && h->fresh) ok = 0;
+    if (ok) ok = ReadFile(f, h->img, MCD_SIZE, &got, NULL) && got == MCD_SIZE;
+    CloseHandle(f);
+    if (!ok) return error(err, size, "%s: card must be an unchanged plain raw 131072-byte image (no reparse point or hard link)", h->path);
+    h->identity = info; h->exists = 1;
+    return 0;
+}
+static int related(const char *a, const char *b) {
+    size_t na = strlen(a), nb = strlen(b);
+    return !_stricmp(a, b) || (na < nb && !_strnicmp(a, b, na) && b[na] == '/') ||
+           (nb < na && !_strnicmp(a, b, nb) && a[nb] == '/');
+}
+static int overlap(uint32_t slot, char *err, size_t size) {
+    Host *h = &hosts[slot];
+    const char *a[] = {h->path, h->tmp, h->sidecar};
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
+        Host *other = &hosts[s];
+        if (s == slot || (!other->planned && !other->used)) continue;
+        const char *b[] = {other->path, other->tmp, other->sidecar};
+        for (int i = 0; i < (h->scratch ? 1 : 3); i++) for (int j = 0; j < (other->scratch ? 1 : 3); j++)
+            if (*a[i] && *b[j] && related(a[i], b[j])) return error(err, size, "the two cards have overlapping reserved names");
+        if (h->exists && other->exists && same_id(&h->identity, &other->identity)) return error(err, size, "the two cards are the same file");
+    }
+    return 0;
+}
+static int check_tmp(Host *h, char *err, size_t size) {
+    DWORD a = GetFileAttributesA(h->tmp);
+    if (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY)) return error(err, size, "%s: temporary name is a directory", h->tmp);
+    if (a == INVALID_FILE_ATTRIBUTES && GetLastError() != ERROR_FILE_NOT_FOUND && GetLastError() != ERROR_PATH_NOT_FOUND)
+        return winerror(err, size, h->tmp);
+    return 0;
+}
+static HANDLE lock_open(Host *h, DWORD how, char *err, size_t size) {
+    HANDLE f = CreateFileA(h->sidecar, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, how,
+                           FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (f == INVALID_HANDLE_VALUE) { winerror(err, size, h->sidecar); return f; }
+    BY_HANDLE_FILE_INFORMATION info; OVERLAPPED ov = {0};
+    if (!GetFileInformationByHandle(f, &info) || info.nNumberOfLinks != 1 ||
+        (info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) ||
+        !LockFileEx(f, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &ov)) {
+        CloseHandle(f); error(err, size, "%s: lock is unsafe or card is already in use", h->path); return INVALID_HANDLE_VALUE;
+    }
+    return f;
+}
 int pc_cardhost_default_path(char *out, size_t size, char *err, size_t err_size) {
-    (void)out;
-    (void)size;
-    return refuse(err, err_size);
+    const char *appdata = getenv("LOCALAPPDATA");
+    if (!appdata || !*appdata) return error(err, err_size, "LOCALAPPDATA is unset: give --card1 PATH or --no-card1");
+    int n = snprintf(out, size, "%s/mml-port/cards/card1.mcd", appdata);
+    return n >= 0 && (size_t)n < size ? 0 : error(err, err_size, "default card path is too long");
 }
-
-int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, size_t err_size) {
-    (void)slot;
-    (void)path;
-    (void)scratch;
-    return refuse(err, err_size);
+int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, size_t size) {
+    if (slot >= PC_CARDHOST_SLOTS || hosts[slot].planned || hosts[slot].used) return error(err, size, "card slot is invalid or already planned");
+    Host *h = &hosts[slot]; h->scratch = !!scratch;
+    if (!path && scratch) { mcd_make_fresh(h->img); h->planned = 1; return 0; }
+    if (normalize(path, h->path, err, size)) goto fail;
+    const char *ext = strrchr(h->path, '.');
+    if (ext && (!_stricmp(ext, ".gme") || !_stricmp(ext, ".vmp") || !_stricmp(ext, ".psv"))) {
+        error(err, size, "foreign card format: use a raw .mcd image"); goto fail;
+    }
+    if (strlen(h->path) + 6 >= sizeof(h->path)) { error(err, size, "card path is too long"); goto fail; }
+    if (pin_dirs(h, 0, err, size) || canonical_parent(h, err, size)) goto fail;
+    if (strlen(h->path) + 6 >= sizeof(h->path)) { error(err, size, "canonical card path is too long"); goto fail; }
+    snprintf(h->tmp, sizeof(h->tmp), "%s.tmp", h->path);
+    snprintf(h->sidecar, sizeof(h->sidecar), "%s.lock", h->path);
+    if (load(h, 0, err, size) || overlap(slot, err, size)) goto fail;
+    if (!scratch) {
+        if (check_tmp(h, err, size)) goto fail;
+        DWORD a = GetFileAttributesA(h->sidecar);
+        if (a != INVALID_FILE_ATTRIBUTES) {
+            HANDLE probe = lock_open(h, OPEN_EXISTING, err, size);
+            if (probe == INVALID_HANDLE_VALUE) goto fail;
+            CloseHandle(probe);
+        } else if (GetLastError() != ERROR_FILE_NOT_FOUND && GetLastError() != ERROR_PATH_NOT_FOUND) {
+            winerror(err, size, h->sidecar); goto fail;
+        }
+    }
+    h->planned = 1; return 0;
+fail:
+    drop(h); return -1;
 }
-
-int pc_cardhost_plan_new(uint32_t slot, const char *root, const char *subdir, const char *name, char *err, size_t err_size) {
-    (void)slot;
-    (void)root;
-    (void)subdir;
-    (void)name;
-    return refuse(err, err_size);
+int pc_cardhost_plan_new(uint32_t slot, const char *root, const char subdir[], const char *name, char *err, size_t size) {
+    char path[ROOM];
+    if (!root || !subdir || !name || !*name || !strcmp(name, ".") || !strcmp(name, "..") || strchr(name, '/') || strchr(name, '\\') || strchr(name, ':') ||
+        subdir[0] == '/' || strchr(subdir, ':') || strstr(subdir, "..")) return error(err, size, "new card needs a plain name and relative subdirectory");
+    int n = snprintf(path, sizeof(path), "%s/%s/%s", root, subdir, name);
+    if (n < 0 || (size_t)n >= sizeof(path)) return error(err, size, "new card path is too long");
+    if (pc_cardhost_plan(slot, path, 0, err, size)) return -1;
+    if (hosts[slot].exists) { drop(&hosts[slot]); return error(err, size, "new card already exists"); }
+    hosts[slot].fresh = 1; return 0;
 }
-
-int pc_cardhost_seed_new(uint32_t slot, const char *path, char *err, size_t err_size) {
-    (void)slot;
-    (void)path;
-    return refuse(err, err_size);
+int pc_cardhost_seed_new(uint32_t slot, const char *path, char *err, size_t size) {
+    Host seed = {0}; seed.scratch = 1;
+    if (slot >= PC_CARDHOST_SLOTS || !hosts[slot].fresh || hosts[slot].used) return error(err, size, "seed needs a planned new card");
+    if (normalize(path, seed.path, err, size) || pin_dirs(&seed, 0, err, size) || load(&seed, 0, err, size) || !seed.exists) {
+        drop(&seed); return error(err, size, "seed must be an existing raw card");
+    }
+    memcpy(hosts[slot].img, seed.img, MCD_SIZE); hosts[slot].seeded = 1; drop(&seed); return 0;
 }
-
 int pc_cardhost_reserved(PcOutName *out, int max) {
-    (void)out;
-    (void)max;
+    int n = 0;
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
+        Host *h = &hosts[s]; const char *names[] = {h->path, h->tmp, h->sidecar};
+        if (!h->planned && !h->used) continue;
+        for (int i = 0; i < (h->scratch ? 1 : 3) && n < max; i++) {
+            if (!*names[i]) continue;
+            snprintf(out[n].path, sizeof(out[n].path), "%s", names[i]);
+            /* outpath's Windows realpath drops the drive on the current drive. */
+            char cwd[ROOM]; const char *real = names[i];
+            if (GetCurrentDirectoryA(sizeof(cwd), cwd) && (cwd[0] | 32) == (real[0] | 32)) real += 2;
+            snprintf(out[n].real, sizeof(out[n].real), "%s", real); n++;
+        }
+    }
+    return n;
+}
+static int write_data(HANDLE f, const uint8_t *img) {
+    DWORD n;
+    if (!WriteFile(f, img, MCD_SIZE / 2, &n, NULL) || n != MCD_SIZE / 2) return -1;
+    step(1);
+    if (!WriteFile(f, img + MCD_SIZE / 2, MCD_SIZE / 2, &n, NULL) || n != MCD_SIZE / 2) return -1;
+    step(2);
+    if (!FlushFileBuffers(f)) return -1;
+    step(3); return 0;
+}
+/* Same-volume rename only: COPY_ALLOWED is deliberately absent. The sidecar
+ * stays open across replacement; the image's identity is updated after success. */
+static int publish(Host *h, int first) {
+    if (!DeleteFileA(h->tmp) && GetLastError() != ERROR_FILE_NOT_FOUND) return -1;
+    HANDLE f = CreateFileA(h->tmp, GENERIC_WRITE, 0, NULL, CREATE_NEW,
+                           FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_WRITE_THROUGH, NULL);
+    if (f == INVALID_HANDLE_VALUE) return -1;
+    step(0);
+    int rc = write_data(f, h->img);
+    if (!CloseHandle(f)) rc = -1;
+    if (!rc && !MoveFileExA(h->tmp, h->path, MOVEFILE_WRITE_THROUGH | (first ? 0 : MOVEFILE_REPLACE_EXISTING))) rc = -1;
+    if (!rc) { step(4); step(5); }
+    if (rc) DeleteFileA(h->tmp);
+    else {
+        HANDLE image = CreateFileA(h->path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                   NULL, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+        if (image != INVALID_HANDLE_VALUE) {
+            if (GetFileInformationByHandle(image, &h->identity)) h->exists = 1;
+            CloseHandle(image);
+        }
+    }
+    return rc;
+}
+int pc_cardhost_commit(char *err, size_t size) {
+    point("commit-start"); point("revalidated");
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
+        Host *h = &hosts[s];
+        if (!h->planned || h->used || h->scratch) continue;
+        /* Existing pins remain live. Reopening also pins newly made components. */
+        if (pin_dirs(h, 1, err, size)) goto fail;
+        point("dirs-made");
+        h->lock = lock_open(h, OPEN_ALWAYS, err, size);
+        if (!valid_handle(h->lock)) goto fail;
+    }
+    point("locked");
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
+        Host *h = &hosts[s];
+        if (h->planned && !h->used && !h->scratch && (load(h, 1, err, size) || check_tmp(h, err, size) || overlap(s, err, size))) goto fail;
+    }
+    point("creating");
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
+        Host *h = &hosts[s];
+        if (!h->planned || h->used) continue;
+        if (!h->scratch && !h->exists && publish(h, 1)) { winerror(err, size, h->path); goto fail; }
+    }
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
+        Host *h = &hosts[s];
+        if (!h->planned || h->used) continue;
+        pc_card_attach(s, h->img); h->used = 1; h->generation = pc_card_model()->slot[s].generation;
+    }
     return 0;
+fail:
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) if (!hosts[s].used) drop(&hosts[s]);
+    return -1;
 }
-
-int pc_cardhost_commit(char *err, size_t err_size) {
-    (void)err;
-    (void)err_size;
-    return 0;
+int pc_cardhost_open(uint32_t s, const char *p, int scratch, char *err, size_t size) {
+    return pc_cardhost_plan(s, p, scratch, err, size) || pc_cardhost_commit(err, size) ? -1 : 0;
 }
-
-int pc_cardhost_open(uint32_t slot, const char *path, int scratch, char *err, size_t err_size) {
-    (void)slot;
-    (void)path;
-    (void)scratch;
-    return refuse(err, err_size);
+static void poll_changes(void) {
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
+        Host *h = &hosts[s];
+        if (!h->used) continue;
+        uint32_t g = pc_card_model()->slot[s].generation;
+        if (g != h->generation) {
+            point("poll-generation"); h->generation = g;
+            if (h->scratch) h->discarded++; else h->dirty = 1;
+        }
+    }
 }
-
-void pc_cardhost_install(void) {
+static void flush_dirty(void) {
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
+        Host *h = &hosts[s];
+        if (!h->used || h->scratch || !h->dirty) continue;
+        if (!publish(h, 0)) { h->dirty = h->warned = 0; h->writes++; }
+        else if (!h->warned && !in_handler) { h->warned = 1; fprintf(stderr, "pc_game: card %u: NOT SAVED, Windows error %lu (retry at next call and exit)\n", s + 1, GetLastError()); }
+    }
 }
-
+static void on_signal(int sig);
+static void finish_guard(void) {
+    guarded--;
+    int sig = guarded ? 0 : pending_signal;
+    if (sig) pending_signal = 0;
+    leave();
+    if (sig) { pc_cardhost_finalize(); pc_runtime_signal_finalize(); _exit(128 + sig); }
+}
 void pc_cardhost_flush(void) {
+    enter(); guarded++; poll_changes(); point("flush"); flush_dirty(); finish_guard();
 }
-
+static void on_begin(void) { enter(); guarded++; in_call++; }
+static void on_end(void) {
+    point("call-end"); poll_changes(); point("polled"); flush_dirty(); in_call--;
+    finish_guard();
+}
 void pc_cardhost_finalize(void) {
+    enter();
+    if (!finalized) {
+        finalized = 1;
+        if (!in_call) pc_cardhost_flush();
+        for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
+            Host *h = &hosts[s];
+            if (!in_handler && h->used && h->scratch && h->discarded) fprintf(stderr, "pc_game: card %u was a scratch card: %u card call(s) changed it and the changes were NOT saved\n", s + 1, h->discarded);
+            if (!in_handler && h->used && h->dirty) fprintf(stderr, "pc_game: card %u: the last changes are NOT saved (%s)\n", s + 1, h->path);
+        }
+    }
+    leave();
 }
-
+static BOOL WINAPI on_console(DWORD event) {
+    if (event != CTRL_C_EVENT && event != CTRL_BREAK_EVENT && event != CTRL_CLOSE_EVENT && event != CTRL_LOGOFF_EVENT && event != CTRL_SHUTDOWN_EVENT) return FALSE;
+    if (event == CTRL_C_EVENT && ignore_console_int) return TRUE;
+    InterlockedExchange(&in_handler, 1);
+    pc_cardhost_finalize(); pc_runtime_signal_finalize();
+    ExitProcess(128 + event);
+    return TRUE;
+}
+static void on_signal(int sig) {
+    /* Only a sig_atomic_t store and handler reinstallation in CRT signal
+     * context. Win32 Ctrl events use on_console instead. CRT raise(SIGTERM)
+     * is synthetic on Windows; delivery completes at the next host boundary. */
+    pending_signal = sig;
+    signal(sig, on_signal);
+}
+void pc_cardhost_install(void) {
+    enter();
+    pc_card_set_call_hooks(on_begin, on_end); pc_runtime_set_finalizer(pc_cardhost_finalize); finalized = 0;
+    if (!installed) {
+        installed = 1; atexit(pc_cardhost_finalize);
+        if (signal(SIGTERM, on_signal) == SIG_IGN) signal(SIGTERM, SIG_IGN);
+        ignore_console_int = signal(SIGINT, on_signal) == SIG_IGN;
+        if (ignore_console_int) signal(SIGINT, SIG_IGN);
+        /* Win32 invokes handlers in reverse registration order. Register after
+         * the CRT's lazy handler so console events flush on this OS thread,
+         * even when no further card call will run. */
+        if (!SetConsoleCtrlHandler(on_console, TRUE)) fprintf(stderr, "pc_game: cannot install console card finalizer (Windows error %lu)\n", GetLastError());
+    }
+    leave();
+}
 void pc_cardhost_close_all(void) {
+    enter();
+    pc_card_set_call_hooks(NULL, NULL); pc_runtime_set_finalizer(NULL);
+    for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) { if (hosts[s].used) pc_card_attach(s, NULL); drop(&hosts[s]); }
+    finalized = in_call = guarded = 0; pending_signal = 0; leave();
 }
-
-int pc_cardhost_is_open(uint32_t slot) {
-    (void)slot;
-    return 0;
-}
-
-const uint8_t *pc_cardhost_image(uint32_t slot) {
-    (void)slot;
-    return NULL;
-}
-
-const char *pc_cardhost_path(uint32_t slot) {
-    (void)slot;
-    return "";
-}
-
-int pc_cardhost_is_scratch(uint32_t slot) {
-    (void)slot;
-    return 0;
-}
-
-int pc_cardhost_is_dirty(uint32_t slot) {
-    (void)slot;
-    return 0;
-}
-
-uint32_t pc_cardhost_writes(uint32_t slot) {
-    (void)slot;
-    return 0;
-}
-
-uint32_t pc_cardhost_discarded(uint32_t slot) {
-    (void)slot;
-    return 0;
-}
-
-void pc_cardhost_set_step_hook(void (*hook)(int step)) {
-    (void)hook;
-}
-
-void pc_cardhost_set_point_hook(void (*hook)(const char *point)) {
-    (void)hook;
-}
-
-int pc_cardhost_in_signal_handler(void) {
-    return 0;
-}
+int pc_cardhost_is_open(uint32_t s) { return s < PC_CARDHOST_SLOTS && hosts[s].used; }
+const uint8_t *pc_cardhost_image(uint32_t s) { return pc_cardhost_is_open(s) ? hosts[s].img : NULL; }
+const char *pc_cardhost_path(uint32_t s) { return s < PC_CARDHOST_SLOTS ? hosts[s].path : ""; }
+int pc_cardhost_is_scratch(uint32_t s) { return pc_cardhost_is_open(s) && hosts[s].scratch; }
+int pc_cardhost_is_dirty(uint32_t s) { return pc_cardhost_is_open(s) && hosts[s].dirty; }
+uint32_t pc_cardhost_writes(uint32_t s) { return s < PC_CARDHOST_SLOTS ? hosts[s].writes : 0; }
+uint32_t pc_cardhost_discarded(uint32_t s) { return s < PC_CARDHOST_SLOTS ? hosts[s].discarded : 0; }
+void pc_cardhost_set_step_hook(void (*hook)(int)) { step_hook = hook; }
+void pc_cardhost_set_point_hook(void (*hook)(const char *)) { point_hook = hook; }
+int pc_cardhost_in_signal_handler(void) { return in_handler != 0; }

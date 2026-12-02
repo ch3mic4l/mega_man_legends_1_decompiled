@@ -192,18 +192,30 @@
 #define EXE_NAME "ROCK_NEO.EXE"
 
 /* The root of the developer outputs (--ramhash, --dump-frame, --audio-wav, --spu-snaps, --save-card, the Jev feed: each confined to
- * <root>/build) and of the developer disc default (<root>/disks/us/). A developer build bakes in its checkout (PC_REPO_ROOT, from
- * tools/pc/configure_pc.py). A release build (PC_RELEASE: build/pc/release/pc_game, the program `make dist-linux` ships; user ruling
- * RP-Q2 (b), 2026-12-01) holds no build path: the root is the folder the executable is in, found at start-up. Player mode uses
- * neither (its disc and cards come from the player settings). */
+ * <root>/build) and of the developer disc default (<root>/disks/us/). A Linux developer build bakes in its checkout (PC_REPO_ROOT, from
+ * tools/pc/configure_pc.py). A release build (PC_RELEASE: build/pc/release/pc_game, the program `make dist-linux` ships, and
+ * build/win/release/pc_game.exe; user ruling RP-Q2 (b), 2026-12-01) holds no build path: the root is the folder the executable is
+ * in, found at start-up. On Windows every build takes that folder (or --data-root; posix_compat.h: pc_win_data_root), a drive-letter
+ * path with '/' separators. Player mode uses neither (its disc and cards come from the player settings). */
 #ifdef PC_RELEASE
 #ifdef PC_REPO_ROOT
-#error "a release build takes no PC_REPO_ROOT (tools/pc/configure_pc.py, the release objects)"
+#error "a release build takes no PC_REPO_ROOT (tools/pc/configure_pc.py and tools/pc/win/configure_win.py, the release objects)"
 #endif
+#elif !defined(PC_REPO_ROOT)
+#error "PC_REPO_ROOT must be defined (tools/pc/configure_pc.py passes it)"
+#endif
+
+#ifdef _WIN32
+#define PC_DATA_ROOT pc_win_data_root()
+static char win_default_cue[PATH_MAX], win_default_chd[PATH_MAX];
+#define DEFAULT_CUE win_default_cue
+#define DEFAULT_CHD win_default_chd
+#define PLAYING_GUIDE "docs/playing.md"
+#elif defined(PC_RELEASE)
 #include <SDL3/SDL_filesystem.h>
 static char dev_root[PATH_MAX];
 static char release_cue[PATH_MAX + 32], release_chd[PATH_MAX + 32];
-#define DEV_ROOT dev_root
+#define PC_DATA_ROOT dev_root
 #define DEFAULT_CUE release_cue
 #define DEFAULT_CHD release_chd
 #define PLAYING_GUIDE "README-FIRST.txt beside pc_game"
@@ -228,10 +240,7 @@ static int dev_root_init(char *err, size_t err_size) {
     return 0;
 }
 #else
-#ifndef PC_REPO_ROOT
-#error "PC_REPO_ROOT must be defined (tools/pc/configure_pc.py passes it)"
-#endif
-#define DEV_ROOT PC_REPO_ROOT
+#define PC_DATA_ROOT PC_REPO_ROOT
 #define DEFAULT_CUE PC_REPO_ROOT "/disks/us/MML.cue"
 #define DEFAULT_CHD PC_REPO_ROOT "/disks/us/MEGAMAN_LEGENDS.chd"
 #define PLAYING_GUIDE PC_REPO_ROOT "/docs/playing.md"
@@ -269,6 +278,9 @@ static void close_audio(void) {
 
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
+#ifdef _WIN32
+    fprintf(stderr, "Windows: [--data-root DIR] (default: beside pc_game.exe)\n");
+#endif
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
@@ -703,7 +715,7 @@ static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_
             return -1;
         }
     }
-    if (pc_frontend_check(fe_opts, DEV_ROOT, avoid, navoid, err, err_size) != 0) {
+    if (pc_frontend_check(fe_opts, PC_DATA_ROOT, avoid, navoid, err, err_size) != 0) {
         setup_error("the picture", err);
         return -1;
     }
@@ -711,6 +723,24 @@ static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_
 }
 
 int main(int argc, char **argv) {
+#ifdef _WIN32
+    /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
+     * the portable layout (the directory containing this executable); cwd is irrelevant. */
+    int root_seen = 0;
+    for (int a = 1; a < argc; a++) {
+        if (strcmp(argv[a], "--data-root") == 0) {
+            if (root_seen++ || a + 1 == argc || pc_win_set_data_root(argv[++a]) != 0) {
+                return usage("--data-root needs one existing directory");
+            }
+        }
+    }
+    if (PC_DATA_ROOT == NULL ||
+        snprintf(win_default_cue, sizeof(win_default_cue), "%s/disks/us/MML.cue", PC_DATA_ROOT) >= (int)sizeof(win_default_cue) ||
+        snprintf(win_default_chd, sizeof(win_default_chd), "%s/disks/us/MEGAMAN_LEGENDS.chd", PC_DATA_ROOT) >= (int)sizeof(win_default_chd)) {
+        return setup_error("data root", "cannot resolve the executable's directory");
+    }
+    printf("pc_game: data root: %s\n", PC_DATA_ROOT);
+#endif
     const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL, *rammask_file = NULL, *ramowned_file = NULL;
     int checkpoints = 0, margin = 1, i, disc_option = 0;
     char err[512];                  /* room for two long paths in a message of the output checks */
@@ -740,7 +770,7 @@ int main(int argc, char **argv) {
 #endif
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
 
-#ifdef PC_RELEASE
+#if defined(PC_RELEASE) && !defined(_WIN32)
     if (dev_root_init(err, sizeof(err)) != 0) {
         return setup_error("start-up", err);
     }
@@ -764,6 +794,10 @@ int main(int argc, char **argv) {
             if (launcher_request == PC_LAUNCHER_FORCE || argc == 2) {
                 player = 1;
             }
+#endif
+#ifdef _WIN32
+        } else if (strcmp(argv[i], "--data-root") == 0 && i + 1 < argc) {
+            i++; /* validated before defaults were constructed */
 #endif
         } else if (strcmp(argv[i], "--headless") == 0) {
             headless = 1;
@@ -849,7 +883,7 @@ int main(int argc, char **argv) {
             if (pc_spu_snap_parse(argv[i + 1], err, sizeof(err)) != 0) {
                 return usage(err);
             }
-            if (pc_spu_snap_dir(DEV_ROOT, argv[i + 2], err, sizeof(err)) != 0) {
+            if (pc_spu_snap_dir(PC_DATA_ROOT, argv[i + 2], err, sizeof(err)) != 0) {
                 return setup_error("--spu-snaps", err);
             }
             i += 2;
@@ -1212,6 +1246,13 @@ int main(int argc, char **argv) {
             pc_user_config_load(user_paths.config, &user_config, create_config, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
         }
+#ifdef _WIN32
+        printf("pc_game: player config: %s\n", user_paths.config);
+        if (!disc_option && (access(DEFAULT_CUE, R_OK) == 0 || access(DEFAULT_CHD, R_OK) == 0)) {
+            cue = access(DEFAULT_CUE, R_OK) == 0 ? DEFAULT_CUE : DEFAULT_CHD;
+            disc_option = 1;
+        }
+#endif
 #ifdef PC_GAME_LAUNCHER
         if (!headless && pc_launcher_should_open(launcher_request, disc_option, user_config.skip,
                 launcher_request == PC_LAUNCHER_AUTO && (disc_option || user_config.skip) && pc_launcher_shift_held())) {
@@ -1310,10 +1351,14 @@ int main(int argc, char **argv) {
             cue = DEFAULT_CHD;
             FILE *default_chd = fopen(DEFAULT_CHD, "rb");
             if (default_chd == NULL && errno == ENOENT) {
+#ifdef _WIN32
+                return setup_error("the disc image", "no disc under the data root's disks/us; give --data-root, --cue or --chd");
+#else
                 /* setup_error's form; the paths are run-time strings in a release build, so no literal concatenation */
                 fprintf(stderr, "pc_game: setup error: the disc image: neither %s nor %s exists; give --cue FILE or --chd FILE from "
                                 "your own disc\n", DEFAULT_CUE, DEFAULT_CHD);
                 return 2;
+#endif
             }
             if (default_chd != NULL) {
                 fclose(default_chd);
@@ -1331,12 +1376,12 @@ int main(int argc, char **argv) {
      * writer's results, the cards' files (image, temporary and lock of each; a scratch card's file too: it is never written but it is the
      * user's), then each dump destination against all of them and against each other. The cards are only looked at here (no directory, file
      * or lock is made before every input of the run is accepted). */
-    if (ramhash_file != NULL && pc_ramhash_names(DEV_ROOT, ramhash_file, ramlines_file, ram_names, &nram_names, err, sizeof(err)) != 0) {
+    if (ramhash_file != NULL && pc_ramhash_names(PC_DATA_ROOT, ramhash_file, ramlines_file, ram_names, &nram_names, err, sizeof(err)) != 0) {
         return setup_error("--ramhash/--ramlines", err);
     }
     if (audio_wav != NULL) {
         /* the WAV's names, looked at and not created (wav_out.h: the rule of the RAM writer's files), then compared with the RAM writer's */
-        if (pc_wav_resolve(DEV_ROOT, audio_wav, &ram_names[nram_names], err, sizeof(err)) != 0) {
+        if (pc_wav_resolve(PC_DATA_ROOT, audio_wav, &ram_names[nram_names], err, sizeof(err)) != 0) {
             return setup_error("--audio-wav", err);
         }
         if (pc_out_name_listed(ram_names[nram_names].path, ram_names[nram_names].real, ram_names, nram_names)) {
@@ -1349,7 +1394,7 @@ int main(int argc, char **argv) {
     if (nsaves != 0) {
         /* the generator's card: a new file named in build/pc/cards/, planned and later made relative to that directory's descriptor, which is
          * opened from the repository root one component at a time without following a link (card_host.h: pc_cardhost_plan_new) */
-        if (pc_cardhost_plan_new(0, DEV_ROOT, "build/pc/cards", save_card, err, sizeof(err)) != 0) {
+        if (pc_cardhost_plan_new(0, PC_DATA_ROOT, "build/pc/cards", save_card, err, sizeof(err)) != 0) {
             return setup_error("--save-card", err);
         }
         if (save_card_from != NULL && pc_cardhost_seed_new(0, save_card_from, err, sizeof(err)) != 0) {
@@ -1367,7 +1412,7 @@ int main(int argc, char **argv) {
         const char *files[2] = {fe_opts.perf_file, jev.log};
         int which;
 
-        if (pc_frametargets_check(t, 2, DEV_ROOT, files, NULL, 0, &which, err, sizeof(err)) != 0) {
+        if (pc_frametargets_check(t, 2, PC_DATA_ROOT, files, NULL, 0, &which, err, sizeof(err)) != 0) {
             return setup_error("--perf-log/--jev-log", err);
         }
     }
@@ -1385,7 +1430,7 @@ int main(int argc, char **argv) {
     }
     pc_cardhost_install();
     if (ramhash_file != NULL) {
-        ramhash = pc_ramhash_open(DEV_ROOT, ramhash_file, ramlines_file, checkpoints, margin, exe.sha1, err, sizeof(err));
+        ramhash = pc_ramhash_open(PC_DATA_ROOT, ramhash_file, ramlines_file, checkpoints, margin, exe.sha1, err, sizeof(err));
         if (ramhash == NULL) {
             return setup_error("--ramhash/--ramlines", err);
         }
@@ -1398,12 +1443,12 @@ int main(int argc, char **argv) {
         pc_hooks_set_checkpoint(on_cd_finish);
     }
     if (pc_frontend_wanted(&fe_opts)) {
-        frontend = pc_frontend_start(&fe_opts, DEV_ROOT, avoid, navoid, err, sizeof(err));
+        frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, avoid, navoid, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);
         }
     }
-    if (have_jev && pc_jev_start(&jev, DEV_ROOT, err, sizeof(err)) != 0) {
+    if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
     if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
@@ -1434,7 +1479,7 @@ int main(int argc, char **argv) {
          * no WAV: the sequencer still ticks, P19); a WAV that cannot be created is a setup error. */
         PcWavOut *wav = NULL;
 
-        if (audio_wav != NULL && (wav = pc_wav_open(DEV_ROOT, audio_wav, err, sizeof(err))) == NULL) {
+        if (audio_wav != NULL && (wav = pc_wav_open(PC_DATA_ROOT, audio_wav, err, sizeof(err))) == NULL) {
             return setup_error("--audio-wav", err);
         }
         if (wav != NULL && pc_wav_arm_signal(wav) != 0) {   /* the sizes on SIGINT/SIGTERM/SIGHUP and ps1_fatal too (wav_out.h) */

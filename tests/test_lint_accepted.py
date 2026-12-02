@@ -505,7 +505,18 @@ void f(void *rec) {
     r = subprocess.run([*command, '--write'], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert (directory / 'fakematch.ovl.st05.yaml').read_text() == history
-    assert (directory / 'fakematch.ovl.st05.split.yaml').is_file()
+    split_path = directory / 'fakematch.ovl.st05.split.yaml'
+    assert split_path.is_file()
+    # The actual cast is solely in the split census, never in plain history output.
+    plain = [sys.executable, str(ROOT / 'tools/lint_accepted.py'), '--baseline', base,
+             '--tool', 'fakematch', '--write']
+    split_text = split_path.read_text()
+    r = subprocess.run(plain, cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert split_path.read_text() == split_text
+    for path in directory.glob('fakematch.*.yaml'):
+        if not path.name.endswith('.split.yaml'):
+            assert '"ps1-split"' not in path.read_text()
     r = subprocess.run([*command, '--check'], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
 
@@ -530,3 +541,32 @@ void f(void *rec) {
     assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
     r = check('--range', base)
     assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
+
+
+def test_history_regeneration_preserves_split_census(tmp_path):
+    """Plain regeneration at a later revision must neither delete nor rebase the split census."""
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.parent.mkdir(parents=True)
+    text = "/* FAKEMATCH(ps1-split): synthetic census */\nvoid f(void) {}\n"
+    src.write_text(text)
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "synthetic base")
+    base = git(tmp_path, "rev-parse", "HEAD")
+    entry = lint_accepted._entry("fakematch", "ps1-split", "src/ovl/st05/text.c", "f",
+                                 "synthetic retained split", base, text)
+    directory = tmp_path / "config/lint_baseline"
+    directory.mkdir(parents=True)
+    split = lint_accepted.baseline_files([entry])["fakematch.ovl.st05.split.yaml"]
+    target = directory / "fakematch.ovl.st05.split.yaml"
+    target.write_text(split)
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "retain older split census")
+    command = [sys.executable, str(ROOT / "tools/lint_accepted.py"), "--baseline", "HEAD",
+               "--tool", "fakematch"]
+    for mode in ("--write", "--check"):
+        r = subprocess.run([*command, mode], cwd=tmp_path, capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert target.read_text() == split
+    assert "reported on master" not in split
+    assert "A range or whole-tree check" in split

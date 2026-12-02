@@ -420,7 +420,7 @@ def shenv(tmp_path):
         p.chmod(0o755)
     e = dict(os.environ, GATE_PYTEST_PYTEST=str(tmp_path / "pytest"), GATE_PYTEST_FARM=str(tmp_path / "farm"), GATE_PYTEST_RETRY_SECS="0",
              GATE_PYTEST_TRIES="2", GP_RAN=str(tmp_path / "ran"), GP_FARM_CALLS=str(tmp_path / "calls"), GP_FARM_RC="0",
-             LOCAL_WINDOW_NOW="2026-11-02T12:00", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+             LOCAL_WINDOW_NOW="invalid-policy-clock", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
              GIT_COMMITTER_EMAIL="t@t")
     log = tmp_path / "gate.log"
 
@@ -519,14 +519,15 @@ def test_gate_pytest_sh_a_flaky_local_shard_passes_on_retry_and_a_broken_one_fai
     assert rc == 1 and "FLAKY: shard0 tests/test_c.py::t FAILED twice (retry rc 1: 1 failed in 0.1s)" in log
 
 
-def test_gate_pytest_sh_no_verdict_inside_the_window_runs_the_farm_files_here(shenv):
-    rc, log, ran, calls = shenv["run"](GP_FARM_RC="2", LOCAL_WINDOW_NOW="2026-11-02T05:30")
+@pytest.mark.parametrize("now", ["2026-11-02T05:30", "2026-12-01T10:00", "2026-11-01T21:00"])
+def test_gate_pytest_sh_no_verdict_at_any_hour_runs_the_farm_files_here(shenv, now):
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="2", LOCAL_WINDOW_NOW=now)
     assert rc == 0 and calls == 1 and "inside the local window" in log
     assert ran == ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py", "tests/test_pc_shutdown.py"]
     assert "gate-pytest farml0 (1 files): rc 0" in log and "gate-pytest farml1 (1 files): rc 0" in log
 
 
-def test_gate_pytest_sh_no_verdict_outside_the_window_retries_the_farm_then_fails(shenv):
+def test_gate_pytest_sh_invalid_policy_clock_retries_the_farm_then_fails(shenv):
     rc, log, ran, calls = shenv["run"](GP_FARM_RC="2")
     assert rc == 1 and calls == 2 and "retry the farm in 0 min (try 1)" in log
     assert "the farm gave no verdict after 2 tries" in log and "gate-pytest none (2 files): rc 2: no farm verdict" in log
@@ -695,3 +696,10 @@ def test_no_farm_file_passes_silently_without_a_build_or_game_input():
                 if re.search(r"\b(return|continue|pass)\b", nxt) and "skip" not in nxt:
                     bad.append(f"{f}:{i + 1}")
     assert bad == []
+
+
+def test_gate_default_runs_all_classes_locally(shenv):
+    rc, log, ran, calls = shenv["run"](MML_FARM='')
+    assert rc == 0, log
+    assert calls == 0
+    assert {'tests/test_a.py', 'tests/test_b.py', 'tests/test_c.py'} <= set(ran)

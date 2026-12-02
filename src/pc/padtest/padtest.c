@@ -6,6 +6,9 @@
  * passed, 1 otherwise.
  *
  *     pc_padtest [WORKDIR]      (default build/pc/padtest-work, created if missing) */
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 #include "psyq/libapi.h"
 #include "psyq/libcd.h"
 #include "psyq/libetc.h"
@@ -2023,8 +2026,12 @@ int main(int argc, char **argv) {
         return 1;
     }
     ps1_set_fatal_hook(on_fatal);
+#ifdef _WIN32
+    CHECK(pc_test_watchdog(on_alarm, 20000));
+#else
     signal(SIGALRM, on_alarm);
     alarm(20);
+#endif
 
     test_encode();
     test_buffers();
