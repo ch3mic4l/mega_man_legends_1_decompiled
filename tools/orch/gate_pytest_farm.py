@@ -28,7 +28,7 @@ What it does, every farm command from inside /farm/home/chris:
 
 Output (stdout, one line): `gate-pytest-farm: PASS|FAIL (<rev12>: N shards, jobs ..., W s wall)` or `gate-pytest-farm: no verdict (why)`.
 Exit 0 every shard passed, 1 a shard failed (a verdict), 2 no verdict (farm unreachable or broken, setup failed, lost twice, cleanup
-error, a crash: the caller retries the farm or, inside the local window, runs the files here), 130 cancelled.
+error, a crash: the caller retries the farm or, at any hour, runs the files here), 130 cancelled.
 Test hook: GATE_PYTEST_FARM_FAST=1 skips the pauses.
 With --plan-only, write just the planned farmNN lists into --out, without contacting the farm.
 """
@@ -118,7 +118,7 @@ echo "$S rc $rc: $(tail -n 1 "$W/pytest.log")" >&3
 
 
 class NoVerdict(Exception):
-    """The farm gave no verdict (exit 2); the caller retries the farm or runs the files here inside the local window."""
+    """The farm gave no verdict (exit 2); the caller retries the farm or runs the files here at any hour."""
 
 
 def say(msg):
@@ -475,6 +475,8 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--runs-dir", default=ff.RUNS_DIR)
     ap.add_argument("--tag", default=None, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    if not a.plan_only:
+        ff.farm_gate.require()
     bad = [f for f in a.files if not re.fullmatch(r"tests/test_[A-Za-z0-9_]+\.py", f) or not (Path(root) / f).is_file()]
     if bad or not 1 <= a.cpus <= 16 or not ff.SIZE_RE.match(a.mem) or (a.shards is not None and not 1 <= a.shards <= MAX_SHARDS):
         print(f"gate_pytest_farm: error: bad arguments{': ' + ' '.join(bad[:5]) if bad else ''}", file=sys.stderr)

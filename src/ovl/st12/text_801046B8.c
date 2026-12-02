@@ -50,7 +50,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St12_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_80109180[][16];
+extern u8 St12_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -129,7 +129,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_801090C4[];
+extern u8 St12_near_walk_speeds[];
 void Stg_talk_npc_setup(u8 *);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
@@ -410,7 +410,7 @@ void Stg_set_slot01_flags(u8 *obj_bytes, u8 enabled) {
     }
 }
 
-extern s32 D_8010E55C[4];
+extern s32 St12_talk_camera_target[4];
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
@@ -431,10 +431,10 @@ s32 Stg_talk_npc_wait_select(u8 *h) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_8010E55C[0] = obj->f180[0].vx;
-        D_8010E55C[1] = obj->f180[0].vy - 0x20;
-        D_8010E55C[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_8010E55C, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St12_talk_camera_target[0] = obj->f180[0].vx;
+        St12_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St12_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St12_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -646,7 +646,7 @@ void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u16 D_801093A4[];
+extern u16 St12_ground_height_jitter[];
 
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
@@ -667,7 +667,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     }
     ground = func_80048E6C((u8 *)obj);
     g = ground;
-    jit = D_801093A4[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+    jit = St12_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = obj->pos.y;
     lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
     if (y > g - lim) {

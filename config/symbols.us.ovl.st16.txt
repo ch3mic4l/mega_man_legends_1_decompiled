@@ -100,3 +100,4 @@ St16_pool_60_handlers = 0x8010348C;
 St16_effect_kind_handlers = 0x80103490;
 St16_pool_C0_handlers = 0x801034AC;
 St16_pool_E0_handlers = 0x801034C0;
+St16_fx_parent_sprite_frames = 0x80103C80;

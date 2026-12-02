@@ -45,6 +45,7 @@ program's stderr tail after it; last line `pc-san: PASS (...)` / `pc-san: FAIL (
 program not built: run `make pc-san`; an unsafe output path) / 128+n a terminating signal. No game data is read except through the check wrappers; everything written is under build/.
 """
 import argparse
+import math
 import os
 import re
 import shlex
@@ -345,15 +346,17 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     name = "pc_functest"
     argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_par.py"), "-j", str(jobs), "--binary", f"{rel}/pc_functest",
             "--times", f"{rel}/functest-times.json", "--mem-gb", "0", "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
-            "--fail-on", SANITIZER_REPORT.pattern]
+            "--fail-on", SANITIZER_REPORT.pattern, "--deadline", str(int(timeout * FUNCTEST_FACTOR))]
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
                 "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR))]
-        if local_in_window:     # inside the local window, with the farm unreachable or its wait over 2 h, the same functions here (the line says LOCAL),
+        if local_in_window:     # at any hour, with the farm unreachable or its wait over 30 min, the same functions here (the line says LOCAL),
             # with the local run's own timeout (2x, 1800 s at the default) and its old cap ceiling, never the farm's raised ones
             argv += ["--local-in-window", "--local-timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
                      "--local-deadline", str(int(timeout * FUNCTEST_FALLBACK_FACTOR * 0.9))]
-    total = timeout * FUNCTEST_FARM_FACTOR + FUNCTEST_FARM_HEADROOM if farm else timeout * FUNCTEST_FACTOR
+    # local: the whole-run cap is functest_par's --deadline, counted from its machine-wide slot (tools/localslot.py) and raised by each rerun's cap
+    # (m7-localload1), so the wait for a slot and the reruns never count against it here: no second clock
+    total = timeout * FUNCTEST_FARM_FACTOR + FUNCTEST_FARM_HEADROOM if farm else math.inf
     code, out, err, secs = run(argv, env, total)
     line = last_line(out)
     if code == 0 and re.match(r"pc-functest (?:FARM|LOCAL)(?: QUICK)?: PASS" if farm else r"pc-functest: PASS", line):
@@ -369,6 +372,8 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     funcs = sorted(set(funcs))              # the headings come in completion order, which varies with the jobs: one fixed order for the label
     label = f"{name} [{', '.join(funcs)}]" if funcs else name
     rep.failed.append(label)
+    if not farm and "; whole-run deadline: " in line:      # functest_par's own --deadline (local): the same words as the farm's total timeout
+        code, total = None, timeout * FUNCTEST_FACTOR
     why = f"timeout after {total:g} s (the failures found before it are below)" if code is None else f"exit {code}: {line[:200]}"
     print(f"pc-san: {label} FAIL: {why}")
     if out.strip():
@@ -520,10 +525,13 @@ def main(argv=None):
     ap.add_argument("--no-disc", action="store_true", help="skip the check programs on the disc image")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: each function twice that, the whole run four times; with --functest-farm each function four times that, the whole run 32 times)")
     ap.add_argument("--functest-farm", action="store_true", help="run pc_functest's functions on the compute farm (tools/pc/functest_farm.py) instead of here; everything else runs here")
-    ap.add_argument("--functest-local-in-window", action="store_true", help="with --functest-farm: functest_farm.py --local-in-window (inside the local window only, "
-                    "an unreachable farm or a farm wait over 2 h runs the functions here; the line says LOCAL)")
+    ap.add_argument("--functest-local-in-window", action="store_true", help="with --functest-farm: functest_farm.py --local-in-window (at any hour (user 2026-12-01), "
+                    "an unreachable farm or a farm wait over 30 min runs the functions here; the line says LOCAL)")
     ap.add_argument("--functest-jobs", type=int, default=FUNCTEST_JOBS, help="pc_functest children at once (default %(default)s, clamped by functest_par to 1..PC_JOBS)")
     args = ap.parse_args(argv)
+    if args.functest_farm:
+        import farm_gate
+        farm_gate.require()
     try:
         build = (ROOT / args.build_dir).resolve()
         if not build.is_relative_to((ROOT / "build").resolve()):

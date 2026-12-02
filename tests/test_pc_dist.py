@@ -1,0 +1,127 @@
+"""tools/pc/dist.py (the release archive's allow-list check, its determinism) and tools/pc/notices.py (the link-map
+classification, the notice cutting) on synthetic inputs; no build, no downloads (m7-relpack1)."""
+import io
+import sys
+import tarfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import dist  # noqa: E402
+import notices  # noqa: E402
+
+ELF = b"\x7fELF\x02\x01\x01" + b"\0" * 11 + b"\x3e\x00" + b"\0" * 64
+
+
+def good_files():
+    return {"pc_game": ELF, "THIRD_PARTY_NOTICES.txt": b"notices\n", "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
+
+
+def write(tmp_path, files, top="mml-pc-1.0-linux-x86_64", extra=None, mode=None):
+    path = tmp_path / f"{top}.tar.gz"
+    with tarfile.open(path, "w:gz") as tar:
+        d = tarfile.TarInfo(top)
+        d.type = tarfile.DIRTYPE
+        tar.addfile(d)
+        for name, data in files.items():
+            ti = tarfile.TarInfo(f"{top}/{name}")
+            ti.size, ti.mode = len(data), (mode or {}).get(name, 0o755 if name == "pc_game" else 0o644)
+            tar.addfile(ti, io.BytesIO(data))
+        for ti in extra or []:
+            tar.addfile(ti)
+    return path
+
+
+def test_check_accepts_the_four_files(tmp_path):
+    rows = dist.check_archive(write(tmp_path, good_files()))
+    assert sorted(r[3].split("/", 1)[1] for r in rows) == sorted(dist.ALLOWED)
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda f: f.update({"extract/SLUS_006.03": b"x"}), "not on the allow-list"),
+    (lambda f: f.update({"asm/main.s": b"x"}), "not on the allow-list"),
+    (lambda f: f.update({"pc_game.map": b"x"}), "not on the allow-list"),
+    (lambda f: f.pop("THIRD_PARTY_NOTICES.txt"), "missing from the archive"),
+    (lambda f: f.update({"pc_game": b"PS-X EXE" + b"\0" * 64}), "not an x86-64 ELF"),
+    (lambda f: f.update({"README-FIRST.txt": b"PS-X EXE\n"}), "PlayStation executable"),
+    (lambda f: f.update({"LICENSE": b"\xff\xfe"}), "not UTF-8"),
+])
+def test_check_refuses(tmp_path, change, message):
+    files = good_files()
+    change(files)
+    with pytest.raises(dist.Refusal, match=message):
+        dist.check_archive(write(tmp_path, files))
+
+
+def test_check_refuses_links_and_bad_names(tmp_path):
+    link = tarfile.TarInfo("mml-pc-1.0-linux-x86_64/LICENSE")
+    link.type, link.linkname = tarfile.SYMTYPE, "/etc/passwd"
+    files = good_files()
+    files.pop("LICENSE")
+    with pytest.raises(dist.Refusal, match="not a regular file"):
+        dist.check_archive(write(tmp_path, files, extra=[link]))
+    with pytest.raises(dist.Refusal, match="not a mml-pc"):
+        dist.check_archive(write(tmp_path, good_files(), top="game"))
+    with pytest.raises(dist.Refusal, match="not executable"):
+        dist.check_archive(write(tmp_path, good_files(), mode={"pc_game": 0o644}))
+
+
+def test_build_archive_is_deterministic_and_passes(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir(), b.mkdir()
+    top = "mml-pc-1.0-linux-x86_64"
+    for d in (a, b):
+        dist.build_archive(d / f"{top}.tar.gz", top, good_files(), 1764547200)
+    assert (a / f"{top}.tar.gz").read_bytes() == (b / f"{top}.tar.gz").read_bytes()
+    assert len(dist.check_archive(a / f"{top}.tar.gz")) == 4
+
+
+MAP = """Archive member included to satisfy reference by file (symbol)
+
+build/pc/libgame.a(a.o)        build/pc/obj/x.o (f)
+/x/build/pc/sdl3/install/lib/libSDL3.a(SDL.c.o)
+                              build/pc/libpcsdl.a(s.o) (SDL_Init)
+/usr/lib/gcc/x86_64-linux-gnu/15/libstdc++.a(new_op.o)
+                              build/pc/libimgui.a(imgui.o) (operator new)
+{extra}
+Discarded input sections
+"""
+
+
+def test_classify_known_and_unknown():
+    comps = notices.classify(notices.archive_members(MAP.format(extra="")), "linux")
+    assert set(comps) == {"project", "sdl3", "gccrt"}
+    with pytest.raises(notices.Refusal, match="libfoo.a"):
+        notices.classify(notices.archive_members(MAP.format(extra="/usr/lib/libfoo.a(f.o)  x.o (g)")), "linux")
+    mingw = "/m/usr/lib/gcc/x86_64-w64-mingw32/13-posix/../../../../x86_64-w64-mingw32/lib/libmingwex.a(a.o)  x.o (g)"
+    assert "mingw" in notices.classify(notices.archive_members(MAP.format(extra=mingw)), "windows")
+    with pytest.raises(notices.Refusal):
+        notices.classify(notices.archive_members(MAP.format(extra=mingw)), "linux")
+
+
+def test_cut_and_marker_refusal(tmp_path):
+    f = tmp_path / "h.h"
+    f.write_text("x\n----------------------------\nALTERNATIVE A - MIT License\nCopyright (c) 2017 Sean Barrett\n"
+                 "Permission is hereby granted\n----------------------------\nALTERNATIVE B\n")
+    notices_root = notices.ROOT
+    notices.ROOT = tmp_path
+    try:
+        text = notices.cut(f, r"^ALTERNATIVE A - MIT License", r"^-{20,}|^ALTERNATIVE B")
+        assert text.splitlines() == ["ALTERNATIVE A - MIT License", "Copyright (c) 2017 Sean Barrett",
+                                     "Permission is hereby granted"]
+        with pytest.raises(notices.Refusal, match="not found"):
+            notices.cut(f, r"^ALTERNATIVE C", r"^-")
+    finally:
+        notices.ROOT = notices_root
+
+
+def test_foreign_notices_skip_sdl_own_header(tmp_path):
+    f = tmp_path / "s.c"
+    f.write_text("/*\n  Simple DirectMedia Layer\n  Copyright (C) 1997-2026 Sam Lantinga\n*/\n"
+                 "/* Copyright (c) 1998-2021 Gareth McCaughan\n * permission notice */\nint x; /* COPYRIGHT_STRING */\n"
+                 "// Public domain murmur3 32-bit hash algorithm\n")
+    found = notices.foreign_notices([f])
+    assert sorted(found) == ["Copyright (c) 1998-2021 Gareth McCaughan\npermission notice",
+                             "Public domain murmur3 32-bit hash algorithm"]

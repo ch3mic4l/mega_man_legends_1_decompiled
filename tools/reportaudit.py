@@ -422,44 +422,59 @@ def pre_rename(tree, base, tip, lines, brief):
 def edited_functions(tree, base, tip):
     """Changed definition text, excluding comments, including identifier-only edits.
 
-    Work from committed files, not a unit index of the current working tree.
+    Union changes in first-parent non-merge commits against their first parents.
+    Merge-only changes, including merge-resolution edits, are out of scope;
+    other lints cover resolutions. A task edit stays counted after later merges
+    or after a later task commit restores it.
+    Parse only touched C paths, caching each (revision, path) within this call.
     Conditional definitions that cannot be separated are an explicit error.
     """
     import decompile
     import formlint
     found = set()
-    paths = git(tree, "diff", "--name-only", base, tip, "--", "src/", ":(exclude)src/pc/").splitlines()
-    for path in paths:
-        if not path.endswith(".c"):
-            continue
-        def bodies(rev):
+    cache = {}
+
+    def bodies(rev, path):
+        key = (rev, path)
+        if key in cache:
+            return cache[key]
+        try:
+            text = git(tree, "show", f"{rev}:{path}")
+        except ValueError:
+            cache[key] = {}
+            return cache[key]
+        code, lit, _ = decompile.scan_source(text)
+        lit = formlint.blank_directives(lit)[0]
+        result = {}
+        # Only declaration-shaped headers: a macro/call followed by a
+        # control block is not another definition of that macro's name.
+        headers, depth, previous = [], 0, 0
+        for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", lit):
+            between = lit[previous:m.start()]
+            depth += between.count("{") - between.count("}")
+            previous = m.start()
+            if depth == 0:
+                headers.append(m[1])
+        for name in set(headers) - {"if", "for", "while", "switch"}:
             try:
-                text = git(tree, "show", f"{rev}:{path}")
-            except ValueError:
-                return {}
-            code, lit, _ = decompile.scan_source(text)
-            lit = formlint.blank_directives(lit)[0]
-            result = {}
-            # Only declaration-shaped headers: a macro/call followed by a
-            # control block is not another definition of that macro's name.
-            headers, depth, previous = [], 0, 0
-            for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", lit):
-                between = lit[previous:m.start()]
-                depth += between.count("{") - between.count("}")
-                previous = m.start()
-                if depth == 0:
-                    headers.append(m[1])
-            for name in set(headers) - {"if", "for", "while", "switch"}:
-                try:
-                    span = formlint.find_definition(lit, name)
-                except formlint.LintError as error:
-                    raise ValueError(f"{path}: {error}") from error
-                if span:
-                    result[name] = re.sub(r"\s+", "", code[span[0]:span[2] + 1])
-            return result
-        old, new = bodies(base), bodies(tip)
-        unit = path.split("/")[2] if path.startswith("src/ovl/") else path.split("/")[1]
-        found.update(f"{unit}:{name}" for name, body in new.items() if old.get(name) != body)
+                span = formlint.find_definition(lit, name)
+            except formlint.LintError as error:
+                raise ValueError(f"{path}: {error}") from error
+            if span:
+                result[name] = re.sub(r"\s+", "", code[span[0]:span[2] + 1])
+        cache[key] = result
+        return result
+
+    for rev, _ in commits(tree, base, tip):
+        parent = git(tree, "rev-parse", f"{rev}^").strip()
+        paths = git(tree, "diff", "--name-only", parent, rev, "--", "src/",
+                    ":(exclude)src/pc/").splitlines()
+        for path in paths:
+            if not path.endswith(".c"):
+                continue
+            old, new = bodies(parent, path), bodies(rev, path)
+            unit = path.split("/")[2] if path.startswith("src/ovl/") else path.split("/")[1]
+            found.update(f"{unit}:{name}" for name, body in new.items() if old.get(name) != body)
     return found
 
 

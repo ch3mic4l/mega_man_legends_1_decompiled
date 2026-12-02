@@ -61,6 +61,9 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); S=${SWARM_S:-$HOME/MML1/.tea
 WD=${SWARM_WORKDIR:-$S/work}; NM=$WD/nearmiss; FARM=${FARM_DIR:-$WD/farm}; SW=${SWARM_SW:-$HOME/MML1-swarm}; BASE=${FARM_BASE:-$HOME/MML1-swarmw}
 RUNS=${FARM_RUNS:-3}; JOBS=${FARM_JOBS:-4}; TIME=${FARM_TIME:-30m}; MEM=${FARM_MEM:-4G}; MAXL=${FARM_MAXLINES:-30}; REF=${FARM_REF:-swarm}
 REMOTE=${FARM_REMOTE:-}; RRUNS=${FARM_REMOTE_RUNS:-3}; RJOBS=${FARM_REMOTE_JOBS:-4}; RMEM=${FARM_REMOTE_MEM:-4G}; SSH=${FARM_SSH:-ssh}
+if [[ -n "$REMOTE" || ${1:-} == cluster-* || ${1:-} == remote-wipe ]]; then
+  "${HERE}/../../.venv/bin/python" "${HERE}/../farm_gate.py" || exit 2
+fi
 WATCH=${FARM_WATCH_SECS:-2}; MARGIN=${FARM_REMOTE_MARGIN:-90}; [ -n "$REMOTE" ] || RRUNS=0
 # the operator's settings are validated before the first use, whatever evaluates them (bash arithmetic would run `a[$(cmd)]`; ssh would read a host
 # `-oProxyCommand=...` as an option; the remote command line takes numbers and sizes): r4c P3. No leading zero: bash arithmetic reads `08` as a bad octal

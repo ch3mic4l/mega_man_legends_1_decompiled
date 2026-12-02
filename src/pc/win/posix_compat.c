@@ -83,51 +83,37 @@ int pc_win_rename(const char *from, const char *to) {
 }
 
 char *pc_win_realpath(const char *path, char *resolved) {
-    char full[PATH_MAX];
-    DWORD n = GetFullPathNameA(path, sizeof(full), full, NULL);
-    char *out;
-
-    if (n == 0 || n >= sizeof(full)) {
-        errno = ENAMETOOLONG;
+    char *out = resolved != NULL ? resolved : malloc(PATH_MAX);
+    if (out == NULL) { errno = ENOMEM; return NULL; }
+    if (pc_win_plain_path(path, 0) != 0 || pc_win_fullpath(path, out, PATH_MAX) != 0) {
+        if (resolved == NULL) free(out);
         return NULL;
     }
-    if (GetFileAttributesA(full) == INVALID_FILE_ATTRIBUTES) {
-        errno = ENOENT;
-        return NULL;
-    }
-    for (char *p = full; *p != '\0'; p++) {     /* one separator, as the callers join with '/' */
-        if (*p == '\\') {
-            *p = '/';
-        }
-    }
-    /* A path on the current drive loses its drive letter: the runtime's path rules (src/pc/runtime/outpath.c) take an absolute path to start
-     * with '/', and "/mml/build" opens on the current drive. A path on another drive keeps "D:/..." and fails those rules (M11: drive-aware
-     * paths; docs/pc-windows.md). */
-    char cwd[PATH_MAX];
-    const char *res = full;
-
-    if (_getcwd(cwd, sizeof(cwd)) != NULL && full[1] == ':' && cwd[1] == ':' && (full[0] | 0x20) == (cwd[0] | 0x20)) {
-        res = full + 2;
-    }
-    out = resolved != NULL ? resolved : malloc(PATH_MAX);
-    if (out == NULL) {
-        errno = ENOMEM;
-        return NULL;
-    }
-    memcpy(out, res, strlen(res) + 1);
     return out;
 }
 
+/* ReOpenFile gives this call its own asynchronous handle: neither WriteFile nor another thread
+ * changes the CRT descriptor's cursor. A synchronous handle with OVERLAPPED would still move it.
+ * https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-reopenfile */
 ssize_t pc_win_pwrite(int fd, const void *buf, size_t n, off_t off) {
-    off_t here = lseek(fd, 0, SEEK_CUR);
-    ssize_t r;
-
-    if (here < 0 || lseek(fd, off, SEEK_SET) < 0) {
-        return -1;
-    }
-    r = write(fd, buf, (unsigned)n);
-    lseek(fd, here, SEEK_SET);
-    return r;
+    HANDLE original = (HANDLE)_get_osfhandle(fd), h;
+    OVERLAPPED ov = {0};
+    DWORD done = 0;
+    BOOL ok;
+    if (off < 0 || n > UINT_MAX) { errno = EINVAL; return -1; }
+    if (original == INVALID_HANDLE_VALUE) { errno = EBADF; return -1; }
+    h = ReOpenFile(original, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, FILE_FLAG_OVERLAPPED);
+    if (h == INVALID_HANDLE_VALUE) { errno = EACCES; return -1; }
+    ov.Offset = (DWORD)(unsigned long long)off;
+    ov.OffsetHigh = (DWORD)((unsigned long long)off >> 32);
+    ov.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (ov.hEvent == NULL) { CloseHandle(h); errno = EIO; return -1; }
+    ok = WriteFile(h, buf, (DWORD)n, &done, &ov);
+    if (!ok && GetLastError() == ERROR_IO_PENDING) ok = GetOverlappedResult(h, &ov, &done, TRUE);
+    CloseHandle(ov.hEvent);
+    CloseHandle(h);
+    if (!ok) { errno = EIO; return -1; }
+    return (ssize_t)done;
 }
 
 ssize_t pc_win_getline(char **line, size_t *cap, FILE *f) {

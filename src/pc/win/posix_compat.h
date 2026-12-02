@@ -1,7 +1,7 @@
 /* The POSIX calls the runtime uses that MinGW-w64's CRT lacks, for the Windows build only (docs/pc-windows.md). The Windows ninja file
  * (tools/pc/win/configure_win.py) force-includes this header (`-include`) into every runtime and test source; the Linux build never sees
  * it (tools/pc/configure_pc.py skips src/pc/win/). Each name maps to the nearest Windows behaviour; where that is weaker than POSIX
- * (no symbolic-link refusal, no O_CLOEXEC) the line says so, and docs/pc-windows.md lists it as an M11 item. */
+ * (no O_CLOEXEC) the line says so, and docs/pc-windows.md lists it as an M11 item. */
 #ifndef PC_WIN_POSIX_COMPAT_H
 #define PC_WIN_POSIX_COMPAT_H
 
@@ -19,17 +19,28 @@
 #ifndef NAME_MAX
 #define NAME_MAX 255
 #endif
-/* O_NOFOLLOW and O_CLOEXEC have no Windows meaning; they carry _O_BINARY instead, so the runtime's file opens (each names one of them)
- * are binary as on Linux: the CRT's default text mode turns each 0x0A written into 0x0D 0x0A (the WAV test, 2026-11-30) */
-#define O_NOFOLLOW _O_BINARY   /* weaker: Windows opens through a link (M11: reparse-point check) */
+/* O_NOFOLLOW selects pc_win_open checks in outpath.c. Both flags include _O_BINARY: the CRT's default text mode
+ * turns each 0x0A into 0x0D 0x0A (the WAV test, 2026-11-30). */
+#define O_NOFOLLOW (0x20000000 | _O_BINARY) /* pc_win_open enforces reparse-point refusal */
 #define O_CLOEXEC _O_BINARY    /* no fork/exec in the Windows build */
 #define O_DIRECTORY 0
-#define S_ISLNK(m) 0        /* weaker: lstat is stat, a link is never seen (M11) */
-#define lstat stat
+#define S_ISLNK(m) 0        /* pc_win_lstat rejects reparse points before returning mode bits */
+int pc_win_lstat(const char *path, struct stat *st);
+#define lstat(path, st) pc_win_lstat((path), (st))
+int pc_win_open(const char *path, int flags, ...);
+/* Full volume serial + 64-bit file index; never use the CRT's folded st_ino for identity. */
+int pc_win_identity(const char *path, int fd, unsigned long long *volume, unsigned long long *index);
+int pc_win_plain_path(const char *path, int missing_leaf);
+int pc_win_fullpath(const char *path, char *out, size_t size);
+const char *pc_win_data_root(void);
+int pc_win_set_data_root(const char *path);
+int pc_win_appdata(char *out, size_t size);
+int pc_win_junction(const char *target, const char *path);
+int pc_win_remove_junction(const char *path);
 /* stat and fstat: the CRT's, with a regular file's size and identity read through a handle. NTFS updates the directory entry, which the
  * CRT's stat reads, lazily while another handle writes the file (a WAV being written, read back by its test); and the CRT gives no file
  * identity (st_ino 0; fstat's st_dev is the fd). Here st_dev is the volume serial and st_ino the file index folded to the CRT's 16 bits
- * (weaker than POSIX: two files can share it; M11: compare full file ids) */
+ * (legacy metadata only; output identity uses pc_win_identity) */
 int pc_win_stat(const char *path, struct stat *st);
 int pc_win_fstat(int fd, struct stat *st);
 #define stat(path, st) pc_win_stat((path), (st))
@@ -43,7 +54,7 @@ FILE *pc_win_fopen(const char *path, const char *mode);
 #define fsync(fd) _commit(fd)
 #define fchmod(fd, mode) ((void)(fd), (void)(mode), 0)
 
-/* realpath: GetFullPathName, with POSIX's failure for a path that does not exist; `resolved` NULL = malloc'd */
+/* realpath: absolute drive path, refusing reparse components; `resolved` NULL = malloc'd. */
 char *pc_win_realpath(const char *path, char *resolved);
 #define realpath pc_win_realpath
 ssize_t pc_win_pwrite(int fd, const void *buf, size_t n, off_t off);
@@ -52,7 +63,7 @@ ssize_t pc_win_getline(char **line, size_t *cap, FILE *f);
 #define getline pc_win_getline
 /* mkdir(path, mode): the mode is ignored (MinGW's mkdir takes the path only) */
 #define mkdir(path, ...) _mkdir(path)
-/* links: refused (EPERM) until M11 decides on reparse points; the tests that make one check the refusal paths only on Linux */
+/* Link creation is unsupported by this shim. Native refusal controls use a directory junction. */
 int pc_win_nolink(const char *target, const char *path);
 #define symlink pc_win_nolink
 #define link pc_win_nolink

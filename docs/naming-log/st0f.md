@@ -58,3 +58,13 @@ Unit-prefix 10 family data names for the shared PC symbol set. Function names an
 - `0x801060BC`: `St0f_near_mode6_step_handlers` mirrors `Stg_near_mode6_step_handlers` (family).
 - `0x801060E8`: `St0f_near_mode8_step_handlers` mirrors `Stg_near_mode8_step_handlers` (family).
 - `0x80106034`: `St0f_wander_state_handlers` mirrors `Stg_wander_state_handlers` (family).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0f.md](../naming/st0f.md#m7-namepass15-r1).
+
+- `D_80105E40` -> `St0f_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
+- `D_80105EFC` -> `St0f_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
+- `D_801060D4` -> `St0f_near_mode7_step_handlers` (role `near_mode7_step_handlers`; identifier-only).
+- `D_801061A0` -> `St0f_talk_camera_target` (role `talk_camera_target`; identifier-only).
+- `D_801061B0` -> `St0f_second_talk_camera_target` (role `second_talk_camera_target`; identifier-only).

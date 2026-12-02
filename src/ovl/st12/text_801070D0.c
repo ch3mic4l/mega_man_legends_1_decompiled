@@ -51,7 +51,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St12_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_80109180[][16];
+extern u8 St12_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -130,7 +130,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_801090C4[];
+extern u8 St12_near_walk_speeds[];
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 St12_npc_rise_away_handlers[];
@@ -146,7 +146,7 @@ void St12_defer_record_10C_free_6BFC(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_route_aim_point(StgRec *);
-extern u8 D_80109428[];
+extern u8 St12_route_segment_origins[];
 s32 func_800302E4(u8 *, u8 *);
 /* The same function as st03's Stg_route_point_event (identical asm: tools/families.py).
  * Slot 3 of the route actor's mode table St12_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -252,7 +252,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(D_80109428 + sub[0x20] /* PS1-layout */ * 8, D_80109428 + 0x10 + sub[0x20] * 8); /* PS1-layout */
+                dist = func_800302E4(St12_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St12_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
                 obj->f44 = 0;
@@ -296,8 +296,8 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
-extern u8 D_80109438[];
-/* When f44 is not 0x140: f44 += f4C (unsigned halfword). When f56 is not 0x800: f56 -= 10, clamped to at least 0x800. Then Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec); the word at 0xDC = func_800302E4(&pos, D_80109438 + byte 0xEC * 8). When that is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_80109438 + byte 0xEC * 8 - 8); f09 = 3; byte 0xED = 0x3C; the halfword at 0xEA = 0x400; f44 = 0.
+extern u8 St12_route_segment_targets[];
+/* When f44 is not 0x140: f44 += f4C (unsigned halfword). When f56 is not 0x800: f56 -= 10, clamped to at least 0x800. Then Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec); the word at 0xDC = func_800302E4(&pos, St12_route_segment_targets + byte 0xEC * 8). When that is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, St12_route_segment_targets + byte 0xEC * 8 - 8); f09 = 3; byte 0xED = 0x3C; the halfword at 0xEA = 0x400; f44 = 0.
  * Slot 4 of the route actor's mode table St12_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
@@ -315,10 +315,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, D_80109438 + sub[0x20] * 8);
+    v = func_800302E4((u8 *)&r->pos, St12_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, D_80109438 + sub[0x20] * 8 - 8);
+        v = func_800302E4((u8 *)&r->pos, St12_route_segment_targets + sub[0x20] * 8 - 8);
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
@@ -479,7 +479,7 @@ void Stg_facing_check(StgRec *obj) {
 }
 
 /* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is obj: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1.
- * Slot 3 of the facing actor's f08 table (the second entry of D_80109428; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of St12_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 record = obj->state;

@@ -79,11 +79,8 @@ there for big runs; delete it at the end and say so in the report.
 - [C18] Wait on a long job with `run_in_background`; never `until ! pgrep -f NAME`.
 - [C19] Stop only your own processes: by a recorded pid, or a pattern with your worktree path after `pgrep -af` and a cwd check; never
   `pkill`/`killall` a bare tool name.
-- [C20] Farm first: never run `make pc-test-quick`, `make pc-test`, `make pc-san-test`, `tools/pc/functest_par.py` or
-  `tools/ci_remote.sh` in the pane. Iterate with `build/pc/pc_functest --only NAME` (your range only); a wider check is
-  `make pc-test-farm 2>&1 | tail -n 3` in the background. `make pc-test-quick` locally once, only inside the local window
-  (`tools/local_window.py`: daily 23:00-24:00, Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm gives no verdict or
-  waits over 2 h; say so in the report.
+- [C20] No farm (user 2026-12-01); suites on this machine until MJS, nice, at most -j16, local runs allowed at any hour.
+  Long ones as `servbot job launch --kind local`; never in the pane (a brief's Codex foreground exception still applies).
 - [C21] Never target a farm host.
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the
@@ -96,17 +93,17 @@ report's summary (which rule, what blocks it, the choices); name the part as not
   you did not otherwise change is inherited: leave it, list it "inherited, not demoted", do not count it; the lints skip the baseline
   (`config/lint_baseline/`) by themselves ([P20]). A finding your own edit introduced still fails. No rename justifies a demotion.
 
-**Finishing a task** [C23]: no farm test of your own: the orchestrator tests the lane tip. Write the report with every check result
-and `Tested: <full sha of HEAD> (make check, make pc-check; farm test: lane tip, orchestrator)`; the claim row says `farm test: lane tip
+**Finishing a task** [C23]: no final suite of your own (farm retired 12-01): the orchestrator tests the lane tip. Write the report with every check result
+and `Tested: <full sha of HEAD> (make check, make pc-check; local test: lane tip, orchestrator)`; the claim row says `local test: lane tip
 (orchestrator)`; end with `STATUS: DONE`, run `servbot done ID --report PATH`, reply one line and stop.
-- [C24] A brief that says "this task runs its own farm test": report without `STATUS:`, `servbot job launch --kind command --type
-  farmtest --arg rev=$(git rev-parse HEAD) --arg steps=pc-check,pc-test-farm --task ID`, `servbot park ID --job jN`; on RESUMED add the
+- [C24] A brief that says "this task runs its own final tests": report without `STATUS:`, `servbot job launch --kind local --task ID
+  --cwd "$PWD" -- nice make pc-check pc-test -j16`, `servbot park ID --job jN`; on RESUMED add the
   summary and `STATUS: DONE`. Codex lanes run the launch outside the sandbox.
 - [C25] A `Tested:` line citing a farm run quotes its whole `pc-functest FARM: ...` line.
 - [C26] `servbot job add --kind farm` takes the exact run folder the submit printed as its cwd.
 - [C27] A task RESUMED from a farm test it started before [C23] follows its brief's resume note.
-- [C28] Waiting on your own `make pc-san-test-farm` (or any local command that submits farm jobs): in every pane, park on the local
-  command, never on its farm group. Run `servbot job launch --kind local --task ID --cwd "$PWD" -- timeout 7200 nice make pc-san-test-farm`,
+- [C28] Waiting on your own `make pc-san-test`: in every pane, park on the local
+  command (farm retired 12-01; nice, at most -j16). Run `servbot job launch --kind local --task ID --cwd "$PWD" -- timeout 7200 nice make pc-san-test -j16`,
   then `servbot park ID --job jN` with the returned job id. Servbot starts the command in its own session/scope with stdin closed and
   retains its log at `<Servbot data dir>/jobs/jN/out.log` and atomic exit file at `<Servbot data dir>/jobs/jN/exit` (normally
   `~/.local/share/servbot/jobs/jN/`); no hand-started background pid is needed. Codex panes run the launch outside the sandbox.

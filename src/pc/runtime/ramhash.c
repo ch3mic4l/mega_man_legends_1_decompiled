@@ -782,6 +782,9 @@ static int publish(PcRamhash *r, Output *o, void (*body)(const PcRamhash *, FILE
     struct stat st;
     FILE *f;
     int fd, ok;
+#ifdef _WIN32
+    unsigned long long volume = 0, index = 0;
+#endif
 
     if (pc_out_confine_dir(r->root, o->dir, normal, sizeof(normal), err, err_size) != 0 ||
         pc_out_final_unchanged(o->name.path, &o->state, err, err_size) != 0) {
@@ -800,6 +803,9 @@ static int publish(PcRamhash *r, Output *o, void (*body)(const PcRamhash *, FILE
     }
     body(r, f);
     ok = fflush(f) == 0 && ferror(f) == 0 && fsync(fd) == 0 && fstat(fd, &st) == 0;
+#ifdef _WIN32
+    if (ok && pc_win_identity(NULL, fd, &volume, &index) != 0) ok = 0;
+#endif
     if (fclose(f) != 0) {
         ok = 0;
     }
@@ -818,8 +824,13 @@ static int publish(PcRamhash *r, Output *o, void (*body)(const PcRamhash *, FILE
         return -1;
     }
     o->state.exists = 1;
+#ifdef _WIN32
+    o->state.dev = volume;
+    o->state.ino = index;
+#else
     o->state.dev = (unsigned long long)st.st_dev;
     o->state.ino = (unsigned long long)st.st_ino;
+#endif
     return 0;
 }
 
