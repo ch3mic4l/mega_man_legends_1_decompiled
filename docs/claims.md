@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane7 | m7-astrafar5 r1 (mml-m7-astrafar5-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar5.md`, `src/main/actor_anim.c` (Actor_anim_decode_frames), `src/ovl/support/text.c` (Support_draw_weapon_list), `src/main/game_800485E4.c` (Map_part_collide) | live |
+| lane7 | m7-astrafar5 r1 (mml-m7-astrafar5-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar5.md`, `src/main/actor_anim.c` (Actor_anim_decode_frames), `src/ovl/support/text.c` (Support_draw_weapon_list), `src/main/game_800485E4.c` (Map_part_collide) | released (F055 MATCHING, F247 and F075 kept FUNCTIONAL, task-owned final sanitizer in MJS) |
 | lane7 | m7-fmperf2fix1 r1 (mml-m7-fmperf2fix1-r1): `tools/fakematch.py` (range head), `tests/test_fakematch.py` (range cache regression), `docs/commands.md` (range sizing), `docs/claims.md` (own row) | released; local test: lane tip (orchestrator) |
 | lane7 | m7-permsweep3 r1 (mml-m7-permsweep3-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-permsweep2.md`, `docs/hard/hard-m7-permsweep3.md` | released (16 submissions, no promotions) |
 | decomp | m7-backlogplan1 r1 (mml-m7-backlogplan1-r1): `docs/claims.md` (own row) | released: 10 drafts in the m7-backlogplan1-r1 report; planning only, no code; local test: lane tip (orchestrator) |
