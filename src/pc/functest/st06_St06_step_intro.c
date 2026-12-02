@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 void st06__St06_step_intro(StgRec *);
-extern u8 D_80123908[], D_8012391C[];
+extern u8 St06_intro_spawn_records[], D_8012391C[];
 #define REC 0x1e0000
 static int calls[16], count, condition, flag, mutate;
 static StgRec *active;
@@ -24,7 +24,7 @@ static long long hook(int kind,long long a,long long b,long long c) {
     if (kind == FTG_E3F0) FT_CHECK(a == 0x12);
     if (kind == FTG_EAE8) {
         u8 *arg = (u8 *)(intptr_t)a;
-        if (active->f04 == 1) FT_CHECK(arg == (count == 2 ? PS1_P(u8, PS1_A(D_80123908) + 0x28) : D_80123908));
+        if (active->f04 == 1) FT_CHECK(arg == (count == 2 ? PS1_P(u8, PS1_A(St06_intro_spawn_records) + 0x28) : St06_intro_spawn_records));
         else FT_CHECK(arg == D_8012391C);
     }
     if (count < 16) calls[count++] = kind;

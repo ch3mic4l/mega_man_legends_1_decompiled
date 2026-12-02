@@ -14,7 +14,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-extern u8 D_80123908[];
+extern u8 St06_intro_spawn_records[];
 extern u8 D_8012391C[];
 void Hud_rows_clear(void);
 
@@ -34,8 +34,8 @@ void St06_step_intro(StgRec *rec) {
             player->kind = 3;
             player->f09 = 0;
             player->f448 = 0;
-            Scene_spawn_record(D_80123908);
-            Scene_spawn_record(PS1_P(u8, PS1_A(D_80123908) + 0x28));
+            Scene_spawn_record(St06_intro_spawn_records);
+            Scene_spawn_record(PS1_P(u8, PS1_A(St06_intro_spawn_records) + 0x28));
             Cd_enqueue_4_id(0x2000000B);
             rec->f04++;
         }

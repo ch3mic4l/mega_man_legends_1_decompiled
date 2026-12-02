@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the word clears of +0xC (f0C..f0F, STG_SET_BYTE_QUAD) in the set-up
  * step of three scene handlers, each run once from that step:
- * - st06 St06_setup_city_hall_intro, f05 0: Camera_init_scene_motion(0, 0, 0); D_800BC7F0[0] = &D_801231F4, +0xA4 = &D_80123240; the clear;
+ * - st06 St06_setup_city_hall_intro, f05 0: Camera_init_scene_motion(0, 0, 0); D_800BC7F0[0] = &St06_city_hall_intro_camera_commands, +0xA4 = &St06_city_hall_intro_scene_cues; the clear;
  *   state = 0; f05++; falls into step 1: func_80042238(player) (0 here: the player is not touched); Camera_step_scene_script(),
  *   Scene_step_script_record().
  * - st06 St06_setup_scene_with_cd_loads, f05 0: Camera_init_scene_motion(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &D_80123A30, +0xA4 =
@@ -31,8 +31,8 @@ extern u8 D_80098788;
 extern u8 D_800BBA90[];
 extern u8 D_800BBAB0[];
 extern u8 D_800BBAB2[];
-extern u8 D_801231F4[];
-extern u8 D_80123240[];
+extern u8 St06_city_hall_intro_camera_commands[];
+extern u8 St06_city_hall_intro_scene_cues[];
 extern u8 D_801239F4[];
 extern u8 D_80123A30[];
 extern u8 D_80123E70[];
@@ -109,7 +109,7 @@ void functest_st06_St06_setup_city_hall_intro(void) {
     w_begin(&sv);
     for (seed = 0; seed < 64; seed++) {
         w_seed(seed, 0, before, plb);
-        w_wr32(0xA4, PS1_A(D_80123240));
+        w_wr32(0xA4, PS1_A(St06_city_hall_intro_scene_cues));
         w_want[0xA] = 0; /* PS1-layout: state */
         w_at = 1; /* func_80042238 */
         st06__St06_setup_city_hall_intro((StgRec *)(ps1ram + W_REC));
@@ -117,7 +117,7 @@ void functest_st06_St06_setup_city_hall_intro(void) {
         for (i = 0; i < 4 && i < w_n; i++) FT_CHECK(w_kind[i] == kinds[i]);
         FT_CHECK(w_arg[0][0] == 0 && w_arg[0][1] == 0 && w_arg[0][2] == 0);
         FT_CHECK((u8 *)(intptr_t)w_arg[1][0] == ps1ram + W_PL);
-        FT_CHECK(D_800BC7F0[0] == PS1_A(D_801231F4));
+        FT_CHECK(D_800BC7F0[0] == PS1_A(St06_city_hall_intro_camera_commands));
         FT_CHECK(memcmp(ps1ram + W_PL, plb, W_PLWIN) == 0);
         w_image(before, &lo, &spill);
     }
