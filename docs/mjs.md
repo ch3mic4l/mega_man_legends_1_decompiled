@@ -47,9 +47,10 @@ directories, the two disc tools, SDL3 source and its checksum marker.
 including when combined with `--check`. Existing differing data fails closed;
 refreshing a dataset needs a separate deliberate operation while jobs are idle.
 The source disc is only read. The copies lose all write bits. Jobs must never
-write under `/mjs/data`. Mode bits prevent accidental writes only: uid 1000
-owns these files and could change their modes. MJS eeef124 mounts `/mjs/data`
-read-only in Linux containers; native Windows jobs do not enforce that mount.
+write under `/mjs/data`. The mode bits only block accidental writes: the
+Docker job uid (1000) owns `/mjs/data/mml` and could change them. What makes
+the data read-only is MJS (since eeef124), which mounts `/mjs/data` read-only
+(`:ro`) in every Linux job container. Native Windows jobs do not enforce it.
 Unrelated downloads (including BIOS, signature data, Windows tools and external
 symlinks) are excluded from bin. Private game inputs stay on the share and are
 never tracked or put in an image. `--check` does not create anything.
@@ -184,6 +185,30 @@ or repeat collection. No source promotion follows from a permuter score alone.
 Timeout/lost/137 gets one retry under the overall deadline (disable with
 `--retries 0`); the retry requests 24G. Unavailable MJS exits 2; use `tools/permute.sh` locally. Searches and sweeps keep
 explicit limits and the sweep defaults to at most four concurrent clients.
+
+`permute_farm.py FUNC --seed FILE` searches from a prepared start (a
+self-contained permuter `base.c`, such as a permsweep batch seed) instead of
+the imported one. The seed is private, so it is not an MJS `--input`, which
+MJS accepts only for portable or Windows jobs. Instead the client copies it to the
+job's own run folder (`pf-TOKEN/seed/base.c`, mode 644) and records its
+sha256 in `request.json`. The worker refuses a missing, changed or symlinked
+seed. It replaces the prepared directory's `base.c` with the seed before the
+start is scored. `compile.sh`, the settings and `target.o` stay the submitted
+revision's. `job.txt` and `result.json` name the seed hash, and `--collect`
+checks it against the request.
+
+## Portable jobs
+
+MJS may send a `--portable` job to the farm. Such a job must use only its own
+folder: no `/mjs/data`, no `/mjs/repos`, no image tools and no private data.
+No MML job qualifies, because every one starts
+`/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
+`/mjs/data/mml/{bin,disks}`. This includes function-test batches, tip tests,
+permuter searches, PC builds and pytest shards. `tools/mjs/run.py` therefore refuses
+`--portable`, `--input` and `--when farm-open` (exit 2, before anything is
+published). Tip tests and every adapter stay non-portable. A future portable
+MML job would need its own submit path that runs without the image and the
+share, and the user's agreement on what it may carry to the farm.
 
 The remaining direct adapters retain their historical filenames:
 
