@@ -2199,32 +2199,31 @@ extern StgSpawnMap D_80117B44[];
 extern StgSpawnTurn D_80117C84[];
 extern u8 D_800C1B8E[];
 
-/* The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80117B44 has an entry for the stage
- * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
- * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
- * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
- * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+/* Stg_obj_squash_run calls this when the object's subtype is 0xFF. D_80117B44 selects the spawn rows for the stage and entry.
+ * Each positive tile in the window supplies a node key. A matching row requests two class 0x2F objects and positions each
+ * with its row offsets and the turn offsets in D_80117C84. Both objects share a row ID. D_800C1B8E advances once for the
+ * match, including when either allocation fails. */
 void Stg_spawn_pass(void) {
     s32 row;
     StgRec *obj;
     StgPos tile_pos; /* the tile's IDX position, copied here and never read (the original's dead 8-byte copy to the stack at sp+0x10) */
     s32 found;
-    s32 map;
-    s32 x0, x1, y0, y1, x, y, which, count, tile_index;
+    s32 entry_index;
+    s32 x0, x1, y0, y1, x, y, kind_index, row_id, tile_index;
     u32 node_key;
-    u32 rows; /* the address of the entry's spawn list (PS1_P); its first value 1 is never followed (a found entry overwrites it, a miss returns) */
+    u32 rows_addr; /* the address of the entry's spawn list (PS1_P); its first value 1 is never followed (a found entry overwrites it, a miss returns) */
 
-    rows = 1;
+    rows_addr = 1;
     found = 0;
-    for (map = 0; D_80117B44[map].stage != 0xFF; map++) {
-        if (Game_stage[0] == D_80117B44[map].stage && Game_stage[1] == D_80117B44[map].entry) {
-            rows = D_80117B44[map].rows;
+    for (entry_index = 0; D_80117B44[entry_index].stage != 0xFF; entry_index++) {
+        if (Game_stage[0] == D_80117B44[entry_index].stage && Game_stage[1] == D_80117B44[entry_index].entry) {
+            rows_addr = D_80117B44[entry_index].rows;
             found = 1;
             break;
         }
     }
     if (found) {
-        count = D_800C1B8E[0];
+        row_id = D_800C1B8E[0];
         y0 = TILEWIN_Y0;
         y1 = TILEWIN_Y1;
         x0 = TILEWIN_X0;
@@ -2236,20 +2235,20 @@ void Stg_spawn_pass(void) {
                     node_key = *PS1_P(u32, IDX_TILES[tile_index].rec.node);
                     row = 0;
                     do {
-                        if (PS1_P(StgSpawnRow, rows)[row].key == node_key) {
-                            for (which = 0; which < 2; which++) {
+                        if (PS1_P(StgSpawnRow, rows_addr)[row].key == node_key) {
+                            for (kind_index = 0; kind_index < 2; kind_index++) {
                                 obj = (StgRec *)Pool_take_classE0_object();
                                 if (obj != NULL) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x2F;
-                                    obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
+                                    obj->f03 = PS1_P(StgSpawnRow, rows_addr)[row].kind[kind_index] >> 4;
                                     func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
-                                    obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
-                                    obj->f0D = count;
+                                    obj->f0C = PS1_P(StgSpawnRow, rows_addr)[row].kind[kind_index] & 0xF;
+                                    obj->f0D = row_id;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
-                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows)[row].dx + D_80117C84[obj->f0C].dx;
-                                    obj->f38.z = D_80117C84[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows)[row].dz);
-                                    obj->f38.y = IDX_TILES[tile_index].rec.b + PS1_P(StgSpawnRow, rows)[row].dy;
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows_addr)[row].dx + D_80117C84[obj->f0C].dx;
+                                    obj->f38.z = D_80117C84[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows_addr)[row].dz);
+                                    obj->f38.y = IDX_TILES[tile_index].rec.b + PS1_P(StgSpawnRow, rows_addr)[row].dy;
                                     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
                                     obj->f1C = 0;
                                     obj->f20 = 0x1000;
@@ -2258,14 +2257,14 @@ void Stg_spawn_pass(void) {
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
                                     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
-                                    obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows)[row].head);
+                                    obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows_addr)[row].head);
                                 }
                             }
-                            count++;
+                            row_id++;
                             D_800C1B8E[0]++;
                         }
                         row++;
-                    } while (PS1_P(StgSpawnRow, rows)[row].head != 0);
+                    } while (PS1_P(StgSpawnRow, rows_addr)[row].head != 0);
                 }
             }
         }
