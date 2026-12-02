@@ -147,6 +147,9 @@ def load_entries(sigs_dir: Path = SIGS_DIR, versions=None, libraries=None) -> li
     stems (e.g. `{"400"}`, `{"LIBETC.LIB"}`) -- default: everything in the pinned snapshot."""
     import json
 
+    if not sigs_dir.is_dir():
+        raise SystemExit(f"psyq_sigs: {sigs_dir} not found (run `make tools-census`)")
+
     entries = []
     version_dirs = sorted(
         d for d in sigs_dir.iterdir() if d.is_dir() and d.name.isdigit() and (versions is None or d.name in versions)
