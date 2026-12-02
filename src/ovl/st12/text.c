@@ -37,26 +37,26 @@ void func_80031824(u8 *arg0);
 
 void func_80031988(u8 *arg0);
 
-extern u8 D_80107E38[];
-extern u8 D_80107FC4[];
-extern u8 D_80107FE0[];
-extern u8 D_80108034[];
-extern u8 D_8010804C[];
-extern u8 D_80108050[];
-/* Stores the addresses of D_80107E38, D_80107FC4, D_80107FE0, D_80108034, D_8010804C, D_80108050 in the scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
+extern u8 St12_pool_20_handler_rows[];
+extern u8 St12_pool_40_handler_rows[];
+extern u8 St12_pool_60_handlers[];
+extern u8 St12_stage_effect_kind_handlers[];
+extern u8 St12_pool_C0_handlers[];
+extern u8 St12_pool_E0_handlers[];
+/* Stores the addresses of St12_pool_20_handler_rows, St12_pool_40_handler_rows, St12_pool_60_handlers, St12_stage_effect_kind_handlers, St12_pool_C0_handlers, St12_pool_E0_handlers in the scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80107E38);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80107FC4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80107FE0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80108034);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010804C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80108050);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St12_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St12_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St12_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St12_stage_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St12_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St12_pool_E0_handlers);
 }
 
 void Stg_clear_entry_word(void);
 void func_8001DA8C(u32 arg0);
-extern u32 D_801080D4[], D_80108160[], D_801081D4[], D_80108330[];
-extern u8 D_801081E8[], D_801082B0[];
+extern u32 St12_entry_backdrop_lists[], St12_entry_spawn_lists[], St12_entry_scratchpad50_words[], St12_entry_environment_block_indices[];
+extern u8 St12_entry_environment_records[], St12_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 
@@ -67,7 +67,7 @@ void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry, entry2;
-    Backdrop_load_layers(PS1_P(u32, D_801080D4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St12_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     off = entry * 8;
     w = STAGE_RECT_W(off);
@@ -87,10 +87,10 @@ void Stg_entry_setup(void) {
         func_8001DA8C(0x31F);
     }
     D_800B55FE[0] = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_801081D4[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_80108160[D_800C1B61[0]]), D_800C356D[0]);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St12_entry_scratchpad50_words[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, St12_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry2 = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_801082B0[D_80108330[entry2] * 8], &D_801081E8[entry2 * 40]);
+    Scene_apply_environment((u8 *)&St12_environment_blocks[St12_entry_environment_block_indices[entry2] * 8], &St12_entry_environment_records[entry2 * 40]);
     Map_overlay_select_stage_row(0);
     Stg_clear_entry_word();
 }
@@ -102,21 +102,21 @@ void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 
-/* The handlers of D_80108410 return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
+/* The handlers of St12_entry_scene_handlers return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
 typedef s32 StgArgFnR(StgRec *);
 extern s8 D_800C1B62[];
 extern u8 D_800989F8[]; /* the controller block (extent unknown) */
-extern u32 D_801083D0[];
-extern u32 D_80108410[];
+extern u32 St12_area_handler_rows[];
+extern u32 St12_entry_scene_handlers[];
 
-/* The title controller's per-frame dispatch for the entry D_800C1B61 selects: while scene flag 0x1FF is clear, calls the entry's handler from the table D_80108410 with the controller
- * block D_800989F8; while it is set, calls the handler the entry picks in the table row D_801083D0[D_800C1B62]. (The same function exists in st0f.) */
+/* The title controller's per-frame dispatch for the entry D_800C1B61 selects: while scene flag 0x1FF is clear, calls the entry's handler from the table St12_entry_scene_handlers with the controller
+ * block D_800989F8; while it is set, calls the handler the entry picks in the table row St12_area_handler_rows[D_800C1B62]. (The same function exists in st0f.) */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
-        PS1_FN(StgArgFnR, D_80108410[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgArgFnR, St12_entry_scene_handlers[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FF) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_801083D0[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, St12_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
@@ -217,7 +217,7 @@ extern u8 D_801087F0[];
 
 /* Spawns the entry record when the scene flags and area permit it.
  * Sets flag 0x1FF after either outcome, closing the entry handler gate. */
-s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through D_80108410 with the controller block D_800989F8; controller */
+s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through St12_entry_scene_handlers with the controller block D_800989F8; controller */
     if (((Sce_flag_test(0x21) == 0) || (Sce_flag_test(0x6A) != 0) || (D_800C1B62[0] != 7)) && (Sce_flag_test(0x238) == 0)) {
         Scene_spawn_preserving_slot(D_801087F0);
     }
