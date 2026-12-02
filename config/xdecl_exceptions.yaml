@@ -11,6 +11,15 @@ exceptions:
     reason: >-
       the pools' in-use words: the -G0 unit (game_800485E4.c) matches only with the unsized-array form (absolute lui/lw addressing), the -G32
       units with scalar u32 ($gp-relative); docs/hard.md ("pool-free pair", func_8002FBF4) and docs/hard-ptrorder.md
+  - globals: [D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, Pool_classC0_pending, Pool_classE0_pending]
+    files:
+      - src/main/game_8002D004.c
+      - src/main/game_80031618.c
+      - src/main/pool_alloc.c
+    reason: >-
+      the pools' pending and counter words (the companions of the in-use words above): Pool_reset_actor_pools in game_8002D004.c clears each by
+      lui/sw and matches only with the unsized-array form (as scalars the eight clears go through $gp: 648 vs 680 B, m7-fablepass6); the other
+      -G32 units read and write them through $gp as scalar u32
   - globals: [D_800C356C]
     files:
       - src/ovl/st12/text.c
