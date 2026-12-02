@@ -279,15 +279,21 @@ def trim_dump(dump, start, size):
     return "\n".join(out)
 
 
-def linked_elf(root, unit):
-    """The linked ELF of the unit's executable or overlay in the build tree (build/us/main.elf, logo.elf,
-    ovl/<id>.elf), which gives the addresses of the symbols an object only names; None if there is none."""
+def linked_elf_path(root, unit):
+    """Where the unit's linked ELF is built (build/us/main.elf, logo.elf, ovl/<id>.elf), whether or not it exists yet;
+    None for a base path of another shape."""
     parts = Path(unit["base"]).parts
     if len(parts) < 4:
         return None
     build = Path(root, *parts[:2])
-    elf = build / "ovl" / f"{parts[3]}.elf" if parts[2] == "ovl" else build / f"{parts[2]}.elf"
-    return elf if elf.is_file() else None
+    return build / "ovl" / f"{parts[3]}.elf" if parts[2] == "ovl" else build / f"{parts[2]}.elf"
+
+
+def linked_elf(root, unit):
+    """The linked ELF of the unit's executable or overlay in the build tree (build/us/main.elf, logo.elf,
+    ovl/<id>.elf), which gives the addresses of the symbols an object only names; None if there is none."""
+    elf = linked_elf_path(root, unit)
+    return elf if elf is not None and elf.is_file() else None
 
 
 def current_linked_elf(root, unit):

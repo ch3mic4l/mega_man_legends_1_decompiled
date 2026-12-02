@@ -11,6 +11,8 @@ The function must already be C (still `INCLUDE_ASM`'d: nothing to permute; a FUN
 C with its `INCLUDE_ASM` in the other branch, is imported as C, since the permuter defines NON_MATCHING). The unit comes
 from tools/diff.py's lookup (`--unit` if several units have the name), so `make` and `make expected` must have run;
 an `expected/` missing or older than its inputs (splat yaml, EXE, symbol files) is an error naming `make expected`.
+In a fresh checkout (an MJS job's clone) the missing parts are built first (build_missing: configure.py, the unit's
+expected object and its linked ELF, each on a `permute: building ...` line); a stale build stays an error.
 
 What it builds, in `build/us/permute/<func>/` (gitignored, like all of build/; never committed):
   permuter_settings.toml  what import.py reads: compiler_type gcc, the compile and assemble commands, the prelude
@@ -503,6 +505,42 @@ def permute_root(root, func, version="us"):
     return Path(root) / "build" / version / "permute" / func
 
 
+def build_jobs():
+    """`-j` of the builds below: the MJS job's cpus (`MJS_CPUS`, set by MJS in a job) when given, else the cap
+    (tools/pc/jobs.py); never above the cap."""
+    value = os.environ.get("MJS_CPUS", "")
+    n = int(value) if value.isdigit() and int(value) >= 1 else DEFAULT_JOBS
+    return min(n, DEFAULT_JOBS)
+
+
+def build_missing(root, func, unit_name=None, version="us", run=None):
+    """Build the linked comparison when it is missing, as in a fresh checkout (an MJS job's clone has run only
+    `make extract`): configure.py when build.ninja or objdiff.json is missing, `ninja expected` when there is no
+    expected object at all and no `--unit` says which one is needed, then the unit's expected object and its linked
+    ELF (build/us/main.elf, logo.elf, ovl/<id>.elf; linking builds the unit's own object too). Each build says so on
+    a `permute: building ...` line and runs under this process's nice, `-j` from build_jobs(). When everything is
+    there nothing runs (the local path); a file that is there but stale stays the error it was."""
+    root = Path(root)
+    run = run or subprocess.run
+
+    def step(cmd, why):
+        print(f"permute: building ({why}): {shlex.join(cmd)}", flush=True)
+        if run(cmd, cwd=root).returncode:
+            raise PermuteError(f"`{shlex.join(cmd)}` failed; the linked comparison needs it ({why})")
+
+    ninja = ["ninja", f"-j{build_jobs()}"]
+    if not (root / "build.ninja").is_file() or not (root / "objdiff.json").is_file():
+        step([sys.executable, str(root / "configure.py"), "--version", version], "build.ninja or objdiff.json missing")
+    if unit_name is None and not any((root / u["target"]).is_file() for u in diff.load_units(root)):
+        step([*ninja, "expected"], "no expected object yet; pass --unit to build only one unit's")
+    unit = diff.resolve(root, func, unit_name)
+    elf = diff.linked_elf_path(root, unit)
+    wanted = [unit["target"]] + ([Path(elf).relative_to(root).as_posix()] if elf is not None else [])
+    missing = [t for t in wanted if not (root / t).is_file()]
+    if missing:
+        step([*ninja, *missing], "linked comparison missing: " + ", ".join(missing))
+
+
 def run_import(root, workdir, settings, c_file, target_src):
     """import.py on the C file and the target `.s`; returns the directory it made (absolute)."""
     cmd = [sys.executable, str(Path(root) / PERMUTER_DIR / "import.py"), "--settings", str(settings),
@@ -788,6 +826,7 @@ def main(argv=None, root=ROOT):
         seconds = parse_time(args.time) if args.time else None
         options = permuter_args(extra)                              # refuse before doing any work
         os.nice(NICE)
+        build_missing(root, func, args.unit, args.version)
         unit, d = prepare(root, func, args.unit, args.version)
         print(f"permute: {check_start(root, unit, func, d, options)}", flush=True)
         print(f"permute: {func} ({unit['name']}): permuter directory {d.relative_to(root)}", flush=True)

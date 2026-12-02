@@ -97,6 +97,85 @@ def test_main_unknown_function_and_missing_objdiff_json(tmp_path, capsys):
     assert "objdiff.json" in capsys.readouterr().err
 
 
+# --- building a missing linked comparison (m7-mjsgap2: an MJS job's fresh clone has no build) -------------------
+
+BUILD_UNIT = {"name": "logo/main_1", "base": "build/us/logo/src/logo/main_1.c.o",
+              "target": "expected/us/logo/src/logo/main_1.c.o", "source": "src/logo/main_1.c"}
+
+
+def build_project(root, monkeypatch, ninja=True, objdiff=True, expected=True, elf=True):
+    """A made-up checkout for build_missing(): which of its build outputs exist is chosen per test."""
+    for name, there in (("build.ninja", ninja), ("objdiff.json", objdiff), (BUILD_UNIT["target"], expected),
+                        ("build/us/logo.elf", elf)):
+        if there:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text("")
+    monkeypatch.setattr(permute.diff, "load_units", lambda r: [BUILD_UNIT])
+    monkeypatch.setattr(permute.diff, "resolve", lambda r, f, u=None: BUILD_UNIT)
+    monkeypatch.delenv("MJS_CPUS", raising=False)
+    calls = []
+
+    def run(cmd, cwd):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    return calls, run
+
+
+def test_build_missing_runs_nothing_when_the_build_is_there(tmp_path, monkeypatch, capsys):
+    """The local path: a tree with build.ninja, objdiff.json, the expected object and the linked ELF builds nothing."""
+    calls, run = build_project(tmp_path, monkeypatch)
+    permute.build_missing(tmp_path, "func_1", run=run)
+    assert calls == [] and "building" not in capsys.readouterr().out
+
+
+def test_build_missing_links_the_elf_and_the_expected_object_with_a_log_line(tmp_path, monkeypatch, capsys):
+    calls, run = build_project(tmp_path, monkeypatch, expected=False, elf=False)
+    monkeypatch.setenv("MJS_CPUS", "1")
+    permute.build_missing(tmp_path, "func_1", "logo/main_1", run=run)
+    assert calls == [["ninja", "-j1", BUILD_UNIT["target"], "build/us/logo.elf"]]
+    out = capsys.readouterr().out
+    assert "permute: building (linked comparison missing: " in out and "build/us/logo.elf" in out
+
+
+def test_build_missing_configures_a_fresh_checkout_first(tmp_path, monkeypatch):
+    calls, run = build_project(tmp_path, monkeypatch, ninja=False, objdiff=False, expected=False, elf=False)
+    permute.build_missing(tmp_path, "func_1", run=run)
+    assert calls[0] == [sys.executable, str(tmp_path / "configure.py"), "--version", "us"]
+    assert calls[1] == ["ninja", f"-j{permute.DEFAULT_JOBS}", "expected"]      # no --unit and no expected object
+    assert calls[2][-1] == "build/us/logo.elf"
+
+
+def test_build_missing_names_the_failed_build(tmp_path, monkeypatch):
+    build_project(tmp_path, monkeypatch, elf=False)
+    failed = lambda cmd, cwd: subprocess.CompletedProcess(cmd, 1)
+    with pytest.raises(permute.PermuteError, match=r"ninja -j\d+ build/us/logo.elf` failed; the linked comparison"):
+        permute.build_missing(tmp_path, "func_1", "logo/main_1", run=failed)
+
+
+@pytest.mark.parametrize("value, jobs", [("1", 1), ("4", 4), ("64", permute.DEFAULT_JOBS), ("", permute.DEFAULT_JOBS),
+                                         ("x", permute.DEFAULT_JOBS), ("0", permute.DEFAULT_JOBS)])
+def test_build_jobs_follow_the_mjs_job_cpus_under_the_cap(monkeypatch, value, jobs):
+    monkeypatch.setenv("MJS_CPUS", value)
+    assert permute.build_jobs() == jobs
+
+
+def test_main_builds_the_missing_linked_comparison_before_preparing(tmp_path, monkeypatch, capsys):
+    """The failure of MJS job 261202-035910-32d3e4: no linked ELF in the job's clone. main() now builds it first."""
+    calls, run = build_project(tmp_path, monkeypatch, elf=False)
+    monkeypatch.setattr(permute.subprocess, "run", run)
+    monkeypatch.setattr(permute.os, "nice", lambda n: 0)
+    monkeypatch.setattr(permute, "permuter_args", lambda extra: list(extra))   # its own parser runs a subprocess
+
+    def prepared(*a, **k):
+        raise permute.PermuteError("stop after the build")
+
+    monkeypatch.setattr(permute, "prepare", prepared)
+    assert permute.main(["func_1", "--unit", "logo/main_1", "-j", "1"], root=tmp_path) == 2
+    assert calls and calls[-1][-1] == "build/us/logo.elf"
+    assert "stop after the build" in capsys.readouterr().err
+
+
 # --- INCLUDE_ASM and the definition ---------------------------------------------------------------------
 
 FOLDER = "asm/us/main/nonmatchings/game"
@@ -808,6 +887,7 @@ def mock_zero_start(tmp_path, monkeypatch, *, full_score, single_score):
         return run(command, **kwargs)
 
     monkeypatch.setattr(permute.subprocess, "run", score_start)
+    monkeypatch.setattr(permute, "build_missing", lambda *args, **kwargs: None)     # main() on the real root
     monkeypatch.setattr(permute.diff, "check_objects", lambda *args, **kwargs: (None, "target.o"))
     monkeypatch.setattr(permute.diff, "diff_elf", lambda *args, **kwargs: ("linked.elf", {}, False))
     monkeypatch.setattr(permute.diff, "compile_at_g", lambda *args, **kwargs: None)
