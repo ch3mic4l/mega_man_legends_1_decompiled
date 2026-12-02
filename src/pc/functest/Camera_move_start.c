@@ -29,7 +29,7 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot);
 void st03__Stg_step_city_gate_unlock_scene(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
 void st0d__Stg_near_mode7_camera_begin(void *rec);  /* a StgRec * in the overlay */
 
-#define CAM 0x000A3958u    /* D_800A3958, the camera block; CAMW(off) = the word at CAM + off */
+#define CAM 0x000A3958u    /* Camera_work, the camera block; CAMW(off) = the word at CAM + off */
 #define G2C 0x00097D2Cu    /* D_80097D2C */
 #define Q 0x000987B0u      /* D_800987B0, the request record */
 #define PTR_B8 0x000987B8u /* D_800987B8, the pointer to the script's target */

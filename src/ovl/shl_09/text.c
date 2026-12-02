@@ -138,14 +138,14 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     pitch = Camera_get_shot_pitch();
-    rec->f54 = pitch;
+    rec->rot_x = pitch;
     /* matching: the halfword through an address formed from the symbol; a plain `pl->rot.y` reads it from the constant address and the call
      * to Weapon_get_slot_range below then loads the record address again instead of deriving it from the one kept in a register */
     yaw = *(u16 *)&((PL_WORK *)D_800B51B0)->rot.y;
     rotation.vx = pitch;
     rec->f56 = yaw;
     rotation.vy = yaw;
-    rec->f58 = 0x680;
+    rec->rot_z = 0x680;
     rotation.vz = 0x680;
     RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout */
     scale.vz = 0x200; /* stored z, y, x: the original's store order */
@@ -194,9 +194,9 @@ void Shl09_update_flying_effect(StgRec *rec) {
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix.x += (u32)(s32)rec->f44 << 8;
-    ((StgMove *)rec)->fix.y += (u32)(s32)rec->f46 << 8;
-    ((StgMove *)rec)->fix.z += (u32)(s32)rec->f48 << 8;
+    ((StgMove *)rec)->fix.x += (u32)(s32)rec->vel_x << 8;
+    ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 8;
+    ((StgMove *)rec)->fix.z += (u32)(s32)rec->vel_z << 8;
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
     y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
@@ -321,7 +321,7 @@ typedef struct {
 } Shl09MatrixRec;
 PS1_LAYOUT(Shl09MatrixRec, 0xC4);
 STATIC_ASSERT(STG_OFF(Shl09MatrixRec, matrix) == 0x8C, shl09_matrix_off_8c);
-STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fAC) == 0xAC, shl09_matrix_off_ac);
+STATIC_ASSERT(STG_OFF(Shl09MatrixRec, anim_id) == 0xAC, shl09_matrix_off_ac);
 STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
 
 #ifdef NON_MATCHING

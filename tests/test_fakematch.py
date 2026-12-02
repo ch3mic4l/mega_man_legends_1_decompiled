@@ -530,12 +530,22 @@ PROOF, SYM = "Name the fields", "[sym] Name the fields"
     ("refused_union_member_appended", "Rec { union { int f10; short h; }; int tail; }",
      "Rec { union { int count; short h; int more[2]; }; int tail; }", "actor->f10", "actor->count", PROOF, 1),
     ("refused_body_token_change", "Rec { int f10; }", "Rec { int count; }", "actor->f10", "actor->count + 1", PROOF, 1),
-    ("refused_inconsistent_map", "Rec { int f10; }|Two { int f10; }", "Rec { int count; }|Two { int total; }",
-     "actor->f10", "actor->count", PROOF, 1),                    # f10 became count and total
-    ("refused_new_name_declared_in_another_record", "typedef struct Wrap { int count; } Wrap;\nRec { int f10; }",
-     "typedef struct Wrap { int count; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 1),  # fresh names
-    ("refused_old_name_kept_elsewhere", "typedef struct Wrap { int f10; } Wrap;\nRec { int f10; }",
-     "typedef struct Wrap { int f10; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 1),
+    # m7-renameproof1 item 4a (NP17F-Q1 option 1): one old name renamed per record. `actor` is a `Rec *` parameter, so its accesses
+    # resolve to Rec's own map (these three were refusals while the proof had one map for every header).
+    ("proof_per_record_two_new_names", "Rec { int f10; }|Two { int f10; }", "Rec { int count; }|Two { int total; }",
+     "actor->f10", "actor->count", PROOF, 0),                    # f10 became count in Rec and total in Two
+    ("proof_per_record_new_name_in_another_record", "typedef struct Wrap { int count; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int count; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 0),
+    ("proof_per_record_old_name_kept_elsewhere", "typedef struct Wrap { int f10; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int f10; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 0),
+    # The same edit through an access the proof cannot type (get()'s result) is refused when another record holds both names
+    # and keeps them apart: the access could name Wrap's other member.
+    ("refused_per_record_unresolved_ambiguous", "typedef struct Wrap { int f10; int count; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int f10; int count; } Wrap;\nRec { int count; }", "get()->f10", "get()->count", PROOF, 1),
+    # ... and through a typed variable of that other record, refused as its own map keeps f10.
+    ("refused_per_record_resolved_other_record", "typedef struct Wrap { int f10; int count; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int f10; int count; } Wrap;\nRec { int count; }", "((Wrap *)actor)->f10", "((Wrap *)actor)->count",
+     PROOF, 1),
     ("refused_rename_not_in_header", "Rec { int f10; int count; }", "Rec { int f10; int count; }", "actor->f10",
      "actor->count", PROOF, 1),
 ])
@@ -616,14 +626,12 @@ CALLBACK = "typedef int Callback(int {0}, int n);\nextern int {0}(int);\n"
     # substitution is consistent, but the preprocessed units differ (`int lead;` drops out), so step 4 refuses.
     ("conditional_switch_command_line", VERSION % ("VERSION_US", "left"), VERSION % ("VERSION_JP", "right"), USE % "left",
      USE % "right", "`VERSION_US` -> `VERSION_JP` in include/rec.h: a #ifdef directive"),
-    # P3: one name in two independent records: renamed in one and kept in the other is a partial rename; renamed to two
-    # names, an inconsistent map. Both are refusals by design (rename the name everywhere, or split the commits).
-    ("fix5_p3_independent_record_kept", SHARED % "f10" + "typedef struct Wrap { int f10; } Wrap;\n",
-     SHARED % "count" + "typedef struct Wrap { int f10; } Wrap;\n", USE % "f10", USE % "count",
+    # P3 (one name in two independent records, renamed in one and kept or renamed otherwise in the other) is proved per record
+    # since m7-renameproof1: test_per_record_rename_proof. Its refusal keeps the global proof's reason as the finding text.
+    ("fix5_p3_unresolved_access_both_records", SHARED % "f10" + "typedef struct Wrap { int f10; int count; } Wrap;\n",
+     SHARED % "count" + "typedef struct Wrap { int f10; int count; } Wrap;\n", "int func_A(void *s) { return ((Shared *)s)->f10 + "
+     "(*(Wrap **)s)->f10; }\n", "int func_A(void *s) { return ((Shared *)s)->count + (*(Wrap **)s)->count; }\n",
      "f10 -> count, but f10 is kept in a header (a partial rename)"),
-    ("fix5_p3_independent_record_renamed", SHARED % "f10" + "typedef struct Wrap { int f10; } Wrap;\n",
-     SHARED % "count" + "typedef struct Wrap { int total; } Wrap;\n", USE % "f10", USE % "count",
-     "f10 -> total and f10 -> count (an inconsistent rename)"),
     # A name renamed in the header but still used unrenamed in the unit (a local of the old name): no bijection.
     ("old_name_left_in_unit", SHARED % "f10", SHARED % "count", "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->f10 + f10;\n}\n",
      "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->count + f10;\n}\n", "f10 -> count: f10 is still a name in the new unit"),
@@ -1144,6 +1152,35 @@ def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
     _commit(tmp_path / "b", "[sym] names")
     r = _range(tmp_path / "b")
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_preprocessed_row_reuses_tokens_with_the_same_location():
+    row = "int x;"
+    parsed = fakematch._preprocessed_row(row, "a.h", 2)
+    assert parsed is fakematch._preprocessed_row(row, "a.h", 2)
+    for path, line in (("a.h", 3), ("b.h", 2)):
+        assert fakematch._preprocessed_row(row, path, line)[0][1] == ("id", "x", path, line)
+    assert fakematch._preprocessed_row("#define ID(x) x", "a.h", 2) == ((), ("ID", (("x",), ("x",))))
+    assert fakematch._preprocessed_row("#undef ID", "a.h", 2) == ((), None)
+
+
+def test_declaration_search_reuses_immutable_revision_and_visible_scope(monkeypatch):
+    calls = []
+    monkeypatch.setattr(fakematch, "git_lines", lambda *args: calls.append(args) or [])
+    commit = "b" * 40
+    for path in ("src/ovl/st01/a.c", "src/ovl/st01/b.c", "src/ovl/st02/a.c"):
+        assert not fakematch.declared_at(commit, path, "", "candidate")
+    assert len(calls) == 2
+    assert calls[0][-3:] == ("src/main", "src/ovl/st01", "include")
+    assert calls[1][-3:] == ("src/main", "src/ovl/st02", "include")
+    for _ in range(2):
+        assert not fakematch.declared_at("HEAD", "misc.c", "", "candidate")
+    assert len(calls) == 4 and calls[-1][-4:] == (*fakematch.SOURCE_DIRS, "include")
+
+
+def test_splice_preserves_physical_lines_through_lf_and_crlf():
+    assert fakematch._splice("a\\\n\\\r\nb\r\nc\\") == ("ab\r\nc\\", [1, 3, 3, 3, 4, 4, 4])
+    assert fakematch._splice("") == ("", [1])
 
 
 def test_tokens_keep_a_splice_without_a_space(tmp_path):
@@ -1992,6 +2029,187 @@ def test_history_keeps_promotion_anchor_when_multiline_marker_and_body_change(tm
     assert "body differs from the body promoted in " + promoted[:12] in r.stdout
 
 
+# m7-renameproof1: the rename-only proof's gaps found by m7-namepass17 (decomp 1cdf902600, 58f331cf4d, 515e45fada) and namepass17fix1
+# (NP17F-Q1): members declared in #define region macros, offset asserts and their labels, per-record maps, header-only split steps.
+CHECKED = ("#ifdef VERSION_PC\n#define OFF(T, f) ((long)__builtin_offsetof(T, f))\n#define CHECK(c, name) _Static_assert(c, #name)\n"
+           "#else\n#define OFF(T, f) ((long)&((T *)0)->f)\n#define CHECK(c, name) typedef char check_##name[(c) ? 1 : -1]\n#endif\n")
+REGION = "#define FIELDS \\\n    int lead; \\\n    {decl}\ntypedef struct Shared {{ FIELDS }} Shared;\n"
+
+
+@pytest.mark.parametrize("case, old_h, new_h, old_body, new_body, reason", [
+    # A member declared in a region macro (the STG_REC_* family) renamed: proven (item 1).
+    ("region_rename", REGION.format(decl="int left;"), REGION.format(decl="int right;"), USE % "left", USE % "right", None),
+    # The same macro region with a type change: refused (not an identifier replacement).
+    ("region_type_change", REGION.format(decl="int left;"), REGION.format(decl="short right;"), USE % "left", USE % "right",
+     "`int` -> `short` in include/rec.h (not an identifier replacement)"),
+    # A declarator list split in the same commit as the rename: refused as before.
+    ("region_split_in_rename_commit", REGION.format(decl="int left, mid;"), REGION.format(decl="int right; int mid;"),
+     USE % "left", USE % "right", "`,` -> `;` in include/rec.h (not an identifier replacement)"),
+    # A plain object-like macro renamed stays a refusal: no member rename.
+    ("object_macro_rename", "#define LEFT_ON 1\n" + SHARED % "left", "#define RIGHT_ON 1\n" + SHARED % "right", USE % "left",
+     USE % "right", "`LEFT_ON` -> `RIGHT_ON` in include/rec.h: a macro name"),
+    # An offset assert on the renamed member, its designator and its label renamed with it: proven.
+    ("offset_assert_and_label", CHECKED + SHARED % "left" + "CHECK(OFF(Shared, left) == 0, shared_off_left);\n",
+     CHECKED + SHARED % "right" + "CHECK(OFF(Shared, right) == 0, shared_off_right);\n", USE % "left", USE % "right", None),
+    # The label changed otherwise than by the designator's rename: refused.
+    ("offset_label_other_change", CHECKED + SHARED % "left" + "CHECK(OFF(Shared, left) == 0, shared_off_left);\n",
+     CHECKED + SHARED % "right" + "CHECK(OFF(Shared, right) == 0, shared_off_other);\n", USE % "left", USE % "right",
+     "`shared_off_left` -> `shared_off_other` in include/rec.h: an ordinary name"),
+    # A label macro that uses the argument as a token (it declares the name): refused.
+    ("offset_label_used_as_token",
+     CHECKED.replace("typedef char check_##name[(c) ? 1 : -1]", "extern int name[(c) ? 1 : -1]") + SHARED % "left"
+     + "CHECK(OFF(Shared, left) == 0, shared_off_left);\n",
+     CHECKED.replace("typedef char check_##name[(c) ? 1 : -1]", "extern int name[(c) ? 1 : -1]") + SHARED % "right"
+     + "CHECK(OFF(Shared, right) == 0, shared_off_right);\n", USE % "left", USE % "right",
+     "CHECK uses its argument `name` as a token, not only through # or ##"),
+])
+def test_rename_proof_regions_and_offset_asserts(tmp_path, case, old_h, new_h, old_body, new_body, reason):
+    r = _rename_probe(tmp_path, old_h, new_h, old_body, new_body)
+    if reason is None:
+        assert r.returncode == 0 and "shared-header rename at" in r.stdout, case + "\n" + r.stdout + r.stderr
+    else:
+        assert r.returncode == 1 and "shared-header rename at" not in r.stdout, case + "\n" + r.stdout + r.stderr
+        assert reason in r.stdout, case + "\n" + r.stdout
+
+
+def test_per_record_rename_proof(tmp_path):
+    # fix5 P3's two shapes, now proven per record: `s` is a `Shared *` parameter, so s->f10 is Shared's member.
+    two = "typedef struct Wrap { int f10; } Wrap;\n"
+    for sub, new_wrap in (("kept", two), ("renamed", "typedef struct Wrap { int total; } Wrap;\n")):
+        (tmp_path / sub).mkdir()
+        r = _rename_probe(tmp_path / sub, SHARED % "f10" + two, SHARED % "count" + new_wrap, USE % "f10", USE % "count")
+        assert r.returncode == 0 and "shared-header rename at" in r.stdout and "f10 -> count" in r.stdout, sub + r.stdout + r.stderr
+
+
+SPAWN_OLD = """typedef struct { signed char f00; unsigned char kind; unsigned char f02; unsigned char f0C; } Row;
+typedef struct { unsigned char f00; unsigned char f02; unsigned char f0C; short f56; } Obj;
+extern void *take(void);
+"""
+SPAWN_NEW = """typedef struct { signed char flag; unsigned char kind; unsigned char obj_kind; unsigned char pos_x; } Row;
+typedef struct { unsigned char flag; unsigned char kind; unsigned char f0C; short heading; } Obj;
+extern void *take(void);
+"""
+SPAWN_BODY = """int func_A(unsigned int table) {
+    Row *row = (Row *)table;
+    Obj *obj = (Obj *)take();
+    obj->%s = row->%s;
+    obj->%s = row->%s;
+    obj->%s = row->%s;
+    obj->%s = row->kind << 4;
+    return row->kind;
+}
+"""
+
+
+def test_per_record_rename_proof_spawn_rows(tmp_path):
+    # The stgrowspawn shape (NP17F-Q1): f02 -> obj_kind in Row but f02 -> kind in Obj, where Row keeps its own `kind`; f0C renamed
+    # in Row and kept in Obj; f00 -> flag in both; f56 -> heading. Every access goes through a typed local.
+    old = SPAWN_BODY % ("f00", "f00", "f02", "f02", "f0C", "f0C", "f56")
+    new = SPAWN_BODY % ("flag", "flag", "kind", "obj_kind", "f0C", "pos_x", "heading")
+    (tmp_path / "ok").mkdir()
+    r = _rename_probe(tmp_path / "ok", SPAWN_OLD, SPAWN_NEW, old, new)
+    assert r.returncode == 0 and "shared-header rename at" in r.stdout, r.stdout + r.stderr
+    # Swapping which record's name the body uses (obj->obj_kind does not exist; obj->kind = row->kind reads the kept member) fails.
+    bad = SPAWN_BODY % ("flag", "flag", "kind", "kind", "f0C", "pos_x", "heading")
+    (tmp_path / "bad").mkdir()
+    r = _rename_probe(tmp_path / "bad", SPAWN_OLD, SPAWN_NEW, old, bad)
+    assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
+    assert "per-record rename proof refused" in r.stdout + r.stderr or "differs from the body promoted" in r.stdout, r.stdout
+
+
+SPLIT_START = "typedef struct Shared { int f00, f04; short f08; } Shared;\n"
+
+
+def _split_then_rename(tmp_path, split_h, start_h=SPLIT_START):
+    """Promote func_A on `start_h`, then a header-only commit to `split_h`, then the rename commit: --check --range HEAD~2."""
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    header.write_text(start_h)
+    body = USE % "f04"
+    r = _promote(tmp_path, include + WRAP.format(body=body, name="func_A"), include + MARK + body)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(split_h)
+    _commit(tmp_path, "[sym] one declarator per line")
+    header.write_text(split_h.replace("f04", "count"))
+    src.write_text(include + MARK + USE % "count")
+    _commit(tmp_path, PROOF)
+    return _check(tmp_path, "--range", "HEAD~2")
+
+
+def test_header_only_split_is_its_own_step(tmp_path):
+    # Item 4b: a header-only commit that splits a declarator list, then the rename: the rename is proven from its own parent (the
+    # split commit), the renamed record being the same before and after the split but for the split list.
+    (tmp_path / "ok").mkdir()
+    r = _split_then_rename(tmp_path / "ok", "typedef struct Shared { int f00; int f04; short f08; } Shared;\n")
+    assert r.returncode == 0 and "proved from its parent" in r.stdout, r.stdout + r.stderr
+    # A header-only commit that changes a type while it splits is no layout-neutral step: the rename stays unproven.
+    (tmp_path / "type").mkdir()
+    r = _split_then_rename(tmp_path / "type", "typedef struct Shared { int f00; short f04; short f08; } Shared;\n")
+    assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
+    # ... and one that adds a member (an offset change).
+    (tmp_path / "offset").mkdir()
+    r = _split_then_rename(tmp_path / "offset", "typedef struct Shared { int f00; int pad; int f04; short f08; } Shared;\n")
+    assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
+
+
+
+SPLIT_TWO = "typedef struct Shared { %s } Shared;\ntypedef struct Other { %s } Other;\n"
+
+
+@pytest.mark.parametrize("start_h, split_h, proves", [
+    # m7-renameproof1fix1 (r2 review P2): a split that also turns the struct into a union (f04 moves from offset 4 to 0) fails:
+    # the records are compared with their kind, not as bare bodies.
+    (SPLIT_START, "typedef union Shared { int f00; int f04; short f08; } Shared;\n", False),
+    # ... and one that exchanges the layouts of two distinct named records (the same multiset of bodies; Shared's f04 moved).
+    (SPLIT_TWO % ("int f00, f04; short f08;", "short f08; int f00, f04;"),
+     SPLIT_TWO % ("short f08; int f00; int f04;", "int f00; int f04; short f08;"), False),
+    # ... and one that moves a layout to another tag (the body's record is now a different one).
+    (SPLIT_START, "typedef struct Other { int f00; int f04; short f08; } Shared;\n", False),
+    # The same two records each split in place (each keeps its own layout) still prove.
+    (SPLIT_TWO % ("int f00, f04; short f08;", "short f08; int f00, f04;"),
+     SPLIT_TWO % ("int f00; int f04; short f08;", "short f08; int f00; int f04;"), True),
+], ids=["struct-to-union", "exchanged-layouts", "tag-change", "two-records-split"])
+def test_header_only_split_keeps_record_identity(tmp_path, start_h, split_h, proves):
+    r = _split_then_rename(tmp_path, split_h, start_h)
+    if proves:
+        assert r.returncode == 0 and "proved from its parent" in r.stdout, r.stdout + r.stderr
+    else:
+        assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
+
+@pytest.mark.parametrize("old, new, same", [
+    ("struct S { u8 a, b, c; };", "struct S { u8 a; u8 b; u8 c; };", True),
+    ("struct S { u16 a[2], b : 3; };", "struct S { u16 a[2]; u16 b : 3; };", True),
+    ("#define R \\\n u8 a, b;\n", "#define R \\\n u8 a; \\\n u8 b;\n", True),
+    ("struct S { u8 *a, b; };", "struct S { u8 *a; u8 *b; };", False),       # the star belongs to the declarator
+    ("struct S { u8 a, b; };", "struct S { u8 a; s8 b; };", False),          # a type change
+    ("struct S { u8 a, b; };", "struct S { u8 b; u8 a; };", False),          # an order (offset) change
+    ("int x = 1, y = 2;", "int x = 1; int y = 2;", False),                   # initializers are not split
+])
+def test_one_declarator_each(old, new, same):
+    import fakematch
+
+    norm = lambda t: fakematch.one_declarator_each(fakematch.flat_tokens(t))
+    assert (norm(old) == norm(new)) == same
+
+
+def test_per_record_rename_name_hygiene(tmp_path):
+    # The per-record proof (Wrap keeps f10, so the one-map proof refuses) still refuses a new name that is a file-scope ordinary
+    # name of the old unit (an extern `count`), but not a block-scope local of that spelling in another function.
+    two = "typedef struct Wrap { int f10; } Wrap;\n"
+    for sub, extra, ok in (("extern", "extern int count;\n", False),
+                           ("local", "static int other(void) {\n    int count = 2;\n    return count;\n}\n", True)):
+        (tmp_path / sub).mkdir()
+        r = _rename_probe(tmp_path / sub, SHARED % "f10" + two, SHARED % "count" + two, USE % "f10", USE % "count", head=extra)
+        if ok:
+            assert r.returncode == 0 and "shared-header rename at" in r.stdout, sub + r.stdout + r.stderr
+        else:
+            assert r.returncode == 1 and "shared-header rename at" not in r.stdout, sub + r.stdout + r.stderr
+            assert "count is an ordinary name in the old unit" in r.stdout + r.stderr or "partial rename" in r.stdout, r.stdout
+
+
 @pytest.mark.parametrize('marker_edit,body_edit,expected', [
     (True, True, True), (True, False, False), (False, True, False), (False, False, False),
 ])
@@ -2006,6 +2224,12 @@ def test_retro_marker_body_commit_distinguishes_new_promotion(marker_edit, body_
     # marker inside the old FUNCTIONAL wrapper.
     assert not list(fakematch.marker_body_edits(WRAP.format(body=body, name='func_A'), after))
     assert not list(fakematch.marker_body_edits(WRAP.format(body=before, name='func_A'), after))
+
+
+def test_unchanged_marker_needs_no_matching_build_parse(monkeypatch):
+    import devicelint
+    monkeypatch.setattr(devicelint, "matching_text", lambda text: pytest.fail("parsed unchanged marker"))
+    assert not list(fakematch.marker_body_edits(MARK + FUNC_A, MARK + FUNC_A.replace("u8 sel", "u16 sel")))
 
 
 def test_retro_marker_body_history_survives_restoration_and_is_range_scoped(tmp_path):
@@ -2054,7 +2278,16 @@ def test_marker_body_history_distinguishes_imported_events_from_merge_resolution
     monkeypatch.chdir(tmp_path)
     # Directly exercise the event detector; separate lineage checks can still
     # reject an inherited body edit, but it is not an event of this lane.
+    compared = []
+    compare = fakematch.marker_body_edits
+
+    def record(before, after):
+        compared.append((before, after))
+        return compare(before, after)
+
+    monkeypatch.setattr(fakematch, 'marker_body_edits', record)
     findings = list(fakematch.marker_body_history(lane, merge))
+    assert len(compared) == (2 if resolution else 0)
     if resolution:
         assert len(findings) == 1 and merge[:12] in findings[0]
     else:
@@ -2075,3 +2308,19 @@ def test_an_entry_alias_line_is_no_definition_and_no_marker_problem():
     above = "void f_host(void) {}\n" + MARK + "PS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n"
     assert fakematch.marked(above) == {}
     assert any("definition" in m for _, m in fakematch.marker_problems(above))
+
+
+def test_definition_chunks_reuse_siblings_and_preserve_parser_context():
+    first = "void a(void) {\n}\n"
+    sibling = "#ifdef NON_MATCHING\nvoid b(void) {\n}\n"
+    # Apparent boundaries in a comment, a directive and an open function.
+    tails = ["/*\n}\n*/\n", "#define CLOSE " + "\\\n" + "}\n",
+             "void nested(void) { if (1) {\n}\n}\n", "int incomplete(\n}\n"]
+    for tail in tails:
+        text = first + sibling + tail + "void c(void) {\n}\n#endif\n"
+        whole, _, _ = fakematch._definition_chunk(text, ())
+        assert fakematch.definitions(text) == whole
+        assert fakematch.definitions(text)["b"][0][2]
+    old = fakematch.definitions(first + sibling)
+    new = fakematch.definitions(first.replace("a(", "renamed(") + sibling)
+    assert new["b"][0][0] is old["b"][0][0]

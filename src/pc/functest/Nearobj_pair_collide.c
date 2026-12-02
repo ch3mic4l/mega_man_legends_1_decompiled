@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, masks, link words and expected words derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Nearobj_pair_collide` (src/main/game_8003450C.c, 2,060 bytes of asm, Nearobj_pair_collide.s of the matching build's split): the pair test of
- * two records of the near-object table. It has no callee. With i = *pi, j = *pj (the caller's two words), the records D_800A2F48[k] (12 bytes: halfwords x, y, z, flags,
- * word link; PS1 address 0x800A2F48), the words G[k] = D_800A32E0[k], and the asm's instruction order:
+ * two records of the near-object table. It has no callee. With i = *pi, j = *pj (the caller's two words), the records Nearobj_table[k] (12 bytes: halfwords x, y, z, flags,
+ * word link; PS1 address 0x800A2F48), the words G[k] = Nearobj_entry_value[k], and the asm's instruction order:
  *
  *   - copy the first 8 bytes of record i to the stack at +0 (A0 = x, y, z, w) and of record j to +0x10 (B0); fa, fb = the flag halfwords; sa = fa & 0x1FF, sb = fb & 0x1FF,
  *     reach = 4 (sa + sb), limit = 2 reach (unsigned), ma = (fa & 0x600) >> 9, mb = (fb & 0x600) >> 9; the copies' w halfwords become 4 sa and 4 sb;
@@ -72,9 +72,9 @@
 
 void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep);
 
-#define TAB_OFF 0x000A2F48u /* D_800A2F48: 64 records of 12 bytes */
+#define TAB_OFF 0x000A2F48u /* Nearobj_table: 64 records of 12 bytes */
 #define NREC 64u
-#define GT_OFF 0x000A32E0u /* D_800A32E0: 64 words */
+#define GT_OFF 0x000A32E0u /* Nearobj_entry_value: 64 words */
 #define TG_LEN (GT_OFF + 4u * NREC - TAB_OFF)
 #define AR_OFF 0x00150000u /* the object arena */
 #define AR_LEN 0x800u

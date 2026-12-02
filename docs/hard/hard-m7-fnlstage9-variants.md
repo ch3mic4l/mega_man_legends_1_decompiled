@@ -1240,7 +1240,7 @@ Normal linked: 4/80, 520/520 B.
 @@ -1406,8 +1404,8 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 +            rec->f00 = rec->f00 & 0xFD;
              rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
@@ -1298,7 +1298,7 @@ Normal linked: 4/80, 520/520 B.
 @@ -1406,8 +1405,9 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 +            next_state = rec->state + 1;
              rec->f00 = rec->f00 & 0xFD;
@@ -1357,7 +1357,7 @@ Normal linked: 4/80, 520/520 B.
 @@ -1406,8 +1405,9 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 +            state = rec->state;
              rec->f00 = rec->f00 & 0xFD;
@@ -1416,7 +1416,7 @@ Normal linked: 4/80, 520/520 B.
 @@ -1406,8 +1405,9 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 +            state = rec->state;
              rec->f00 = rec->f00 & 0xFD;
@@ -1475,7 +1475,7 @@ Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -1537,7 +1537,7 @@ Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -1599,7 +1599,7 @@ Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -1661,7 +1661,7 @@ Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/
 @@ -1406,8 +1405,9 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            flags = rec->f00 & 0xFD;
@@ -1721,7 +1721,7 @@ Normal linked: 0/0, 520/520 B.
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -1783,7 +1783,7 @@ Normal linked: 0/0, 520/520 B.
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -1845,7 +1845,7 @@ Normal linked: 0/0, 520/520 B.
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -1907,7 +1907,7 @@ Normal linked: 0/0, 520/520 B.
 @@ -1406,8 +1405,9 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            flags = rec->f00 & 0xFD;
@@ -1967,7 +1967,7 @@ Normal linked: 1/10, 520/520 B.
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -2029,7 +2029,7 @@ Normal linked: 1/10, 520/520 B.
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -2091,7 +2091,7 @@ Normal linked: 1/10, 520/520 B.
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -2114,7 +2114,7 @@ Normal linked: 2/20, 520/520 B.
 --- src/ovl/st1d/text.c
 +++ src/ovl/st1d/text.c
 @@ -1368,58 +1368,70 @@
-  * offset. Then func_8005D6E8, a screen-fade request Fade_start_task(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
+  * offset. Then func_8005D6E8, a screen-fade request Fade_start_task(0xE), a wait for the fade timer Fade_timer and mask 0x02 of f00
   * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of Subcity_damage_phase_handlers. */
  #ifdef NON_MATCHING
 -void St1d_step_burst_then_fade(StgRec *rec) {
@@ -2194,12 +2194,12 @@ Normal linked: 2/20, 520/520 B.
 +      break;
 +
      case 2:
--        if (D_80098A72 == 0) {
+-        if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 -        }
 -        break;
-+      if (D_80098A72 == 0)
++      if (Fade_timer == 0)
 +    {
 +      rec->state = (position_row = rec->state) + 1;
 +      rec->f00 = rec->f00 & 0xFD;
@@ -2215,12 +2215,12 @@ Normal linked: 2/20, 520/520 B.
 +      break;
 +
      case 4:
--        if (D_80098A72 == 0) {
+-        if (Fade_timer == 0) {
 -            rec->f08 = 2;
 -        }
 -        break;
 -    }
-+      if (D_80098A72 == 0)
++      if (Fade_timer == 0)
 +    {
 +      rec->f08 = 2;
 +    }

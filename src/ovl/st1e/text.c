@@ -140,8 +140,8 @@ extern u8 D_800C3571;
  * The stage and entry bytes are identified by include/stgreq_ids.h. No calls. */
 void Stg_request_entry(s32 value) {
     D_800C356C = -1;
-    D_800C356E = 0x1E;
-    D_800C356F = value;
+    Stage_request_stage = 0x1E;
+    Stage_request_entry = value;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -455,7 +455,7 @@ void Ending_cue_15_reposition_actors(StgRec *ctl) {
 
     /* NEEDED: caching ctl->f10 changes 6 listing lines, 124 -> 120 B (formlint). */
     if (ctl->f10 == 0) {
-        actor = PS1_P(StgRec, *(u32 *)&ctl->f44); /* PS1-layout: actor link at 0x44 */
+        actor = PS1_P(StgRec, *(u32 *)&ctl->vel_x); /* PS1-layout: actor link at 0x44 */
         actor->f56 = 0x4B0;
         actor->f1C = 0xF1DC0000; /* PS1-layout: fixed-point X at 0x1C */
         /* NEEDED: caching ctl->f24 changes 11 listing lines, 124 -> 112 B (formlint). */
@@ -636,9 +636,9 @@ void Ending_cue_1B_set_actor_pose(StgRec *ctl) {
         actor = PS1_P(StgRec, ctl->f24);
         actor->f09 = 2;
         actor->f15C = 0x200;
-        /* NEEDED: caching actor->f158 changes 11 listing lines, 116 -> 128 B (formlint). */
-        ((u16 *)&actor->f158)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
-        ((u16 *)&actor->f158)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
+        /* NEEDED: caching actor->scale_xy changes 11 listing lines, 116 -> 128 B (formlint). */
+        ((u16 *)&actor->scale_xy)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
+        ((u16 *)&actor->scale_xy)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
         actor->f20 = 0xFEA20000;
         actor->state = 0;
         actor->f1C = 0;
@@ -656,7 +656,7 @@ s32 Cd_is_reading(void);
 u8 *func_80031618(void);
 extern u8 D_80098788;
 extern u8 D_80098840;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u16 D_800AD146;
 extern u8 D_800BBA90[];
 
@@ -671,7 +671,7 @@ void Ending_step_script_close(StgRec *rec) {
         rec->f05++;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             *PS1_P(u8, rec->f24) &= 0xFD;
             D_800BBA90[0] &= 0xFC;
             Cd_enqueue_6(0xCB);
@@ -712,7 +712,7 @@ void Ending_step_script_close(StgRec *rec) {
         }
         break;
     case 7:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f04++;
         }
         break;
@@ -721,7 +721,7 @@ void Ending_step_script_close(StgRec *rec) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
@@ -737,7 +737,7 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
     s32 i;
     u8 *fx;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     Scene_start_script(Ending_scene_script, Ending_scene_script_stop_word);
     spawn_row = Ending_scene_spawn_records;
@@ -773,9 +773,9 @@ void func_80042314(u8 *);
 /* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for Cd_is_reading and arms a 30-frame
  * countdown (f0C); state 2 counts it down and plays Fade_start_task with 2; state 3 runs Stg_start_scene_script for the controller; state
- * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays Fade_start_task with 0xB; state 5 runs
- * Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record and, when the state is still 5 and D_80098A72 is zero, hands over to the
- * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
+ * 4 waits for Fade_timer to be zero and the callback's first byte to be 0xFF and plays Fade_start_task with 0xB; state 5 runs
+ * Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record and, when the state is still 5 and Fade_timer is zero, hands over to the
+ * next scene: it sets D_800C356C to 2 and Stage_request_stage to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
  * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
 void Stg_step_scene_controller(TitleCtl *ctl) {
     switch (ctl->state) {
@@ -803,7 +803,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         ctl->state++;
         /* fall through */
     case 4:
-        if (D_80098A72 == 0 && *PS1_P(u8, ctl->cb) == 0xFF) {
+        if (Fade_timer == 0 && *PS1_P(u8, ctl->cb) == 0xFF) {
             Fade_start_task(0xB);
             ctl->state++;
         }
@@ -812,10 +812,10 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         Stg_run_row_handler((StgHdlRec *)ctl);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (ctl->state == 5 && D_80098A72 == 0) {
+        if (ctl->state == 5 && Fade_timer == 0) {
             D_800C356C = 2;
-            D_800C356E = 0x15;
-            D_800C356F = 0;
+            Stage_request_stage = 0x15;
+            Stage_request_entry = 0;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;
@@ -840,7 +840,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
 void Ending_step_kind_09_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -858,7 +858,7 @@ void Ending_step_kind_09_effect(ObjHdr *effect) {
 void Ending_step_kind_13_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -876,7 +876,7 @@ void Ending_step_kind_13_effect(ObjHdr *effect) {
 void Ending_step_kind_17_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -894,7 +894,7 @@ void Ending_step_kind_17_effect(ObjHdr *effect) {
 void Ending_step_kind_26_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -915,7 +915,7 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
 
     if (effect->f08 == 0) {
         func_8002F9C4((u8 *)effect, (u8 *)0);
-        effect->f158 = 0x02000200;
+        effect->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
         effect->f08 += 1;
     }
@@ -943,7 +943,7 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
 void Ending_step_kind_34_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -961,7 +961,7 @@ void Ending_step_kind_34_effect(ObjHdr *effect) {
 void Ending_step_kind_38_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -982,7 +982,7 @@ void Ending_step_kind_5C_effect(ObjHdr *header) {
 
     if (effect->f08 == 0) {
         func_8002F9C4((u8 *)effect, (u8 *)0);
-        effect->f158 = 0x02000200;
+        effect->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
         effect->f08 += 1;
     }
@@ -1069,7 +1069,7 @@ void Stg_step_radial_effect(ObjHdr *obj) {
  * 0 before the actor begins dispatching its movement modes. */
 void Ending_init_forward_actor(StgRec *actor) {
     func_8002F9C4((u8 *)actor, 0);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     func_800322A8((u8 *)actor, 0, 0);
     actor->f08 += 1;
@@ -1133,7 +1133,7 @@ void Ending_refresh_model_and_step_actor(StgRec *arg0);
 /* Sets the actor's scale and colour, advances its update state, and
  * runs the entry-mode driver for its first tick. */
 void Ending_init_entry_mode_actor(StgRec *actor) {
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f08 += 1;
     Ending_refresh_model_and_step_actor(actor);
@@ -1175,7 +1175,7 @@ void Stg_start_animation_3(StgRec *r) {
 
 /* Advances the epilogue actor's Z rotation by 0x11C per tick. */
 void Ending_step_actor_z_rotation(StgRec *actor) {
-    actor->f58 =  (actor->f58 + 0x11C);
+    actor->rot_z =  (actor->rot_z + 0x11C);
 }
 
 extern u32 Ending_model_actor_mode_handlers[];

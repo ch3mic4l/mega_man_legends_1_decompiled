@@ -70,7 +70,7 @@ void Camera_reset_to_player(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -273,7 +273,7 @@ extern u32 D_8011B3EC[];
 void St0b_step_phase_and_animate_a(ObjHdr *h);
 void Stg_start_animation_2(StgRec *arg0);
 void St0b_start_anim_3_once(StgRec *arg0);
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 void St0b_place_below_first_spawned_actor(StgRec *arg0);
 extern u32 D_8011B3FC[];
 void St0b_step_phase_and_animate_b(ObjHdr *h);
@@ -388,7 +388,7 @@ void Stg_spawn_lake_encounter_actor(StgRec *, s32, s32, u8 *);
 s32 Stg_lake_trigger_row_reached(StgRec *, s32);
 void St0b_enter_mode_5_when_health_bar_empty(StgRec *);
 s32 Actor_has_weapon_action(s8 *);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 void Sound_queue_command(u16, s32, s32);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
@@ -424,7 +424,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
             owner->f0C = (u8)owner->f0C + 1;
             owner->f1C = 0;
             if (D_80098A58 & 0x800000) {
-                func_80053AA4(4);
+                Moji_stop_slot(4);
                 Cd_enqueue_2(0, 1, 0);
             }
             func_80053A08(4, 0);
@@ -610,11 +610,11 @@ void func_8001DA8C(u32);
 extern u8 D_80098788;
 
 /* Stg_lake_finish_spawn_waves, row 1 of the lake encounter table D_8011C178 (after Stg_lake_step_spawn_waves): once the
- * health bar locks it starts message 2, waits for the message window, plays sound 0x101, waits for D_80098A72 and D_80098788
+ * health bar locks it starts message 2, waits for the message window, plays sound 0x101, waits for Fade_timer and D_80098788
  * to clear, clears HUD row 5, releases the player with its motion fields cleared and sets flag 0x1B; else f09 = 5. */
 /* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
  * 1: when mask 0x08000000 of D_80098A58 is clear: Sound_queue_command(0x101, 0, 0), state++. 2: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state++.
- * 3: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
+ * 3: when Fade_timer and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
  * 5: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00 cleared, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state = 0. */
 void Stg_lake_finish_spawn_waves(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -643,7 +643,7 @@ void Stg_lake_finish_spawn_waves(StgRec *rec) {
         rec->state = rec->state + 1;
         return;
     case 3:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             Hud_row5_clear();
             rec->state = rec->state + 1;
             return;
@@ -714,10 +714,10 @@ void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_800C1C84[];
 
 /* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, state++; otherwise f09 = 5, state = 0.
- * 1: when Actor_has_weapon_action(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
+ * 1: when Actor_has_weapon_action(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
  * Sound_queue_command(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: func_8002EE90(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
  * otherwise func_80053A08(4, 6), Sound_queue_command(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
- * 4: when mask 0x800000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++.
+ * 4: when mask 0x800000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state++. 5: when Fade_timer and D_80098788 are both 0: Hud_row5_clear(), state++.
  * 6: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 7: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00
  * cleared, func_8001DA8C(0x1F), f08 = 2, f09 = 0, state = 0. */
 /* Stop the active audio when needed and play the next cue.
@@ -738,7 +738,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
         if (Actor_has_weapon_action((s8 *)player) == 0) {
             func_8002EE90(0x7F, 1);
             if (D_80098A58 & 0x08000000) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
             }
             func_80053A08(0, 4);
@@ -777,7 +777,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
         }
         break;
     case 5:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             Hud_row5_clear();
             controller->state = (controller->state + 1);
             return;
@@ -814,10 +814,10 @@ void St0b_step_encounter_sound_cue(StgRec *);
 extern u32 D_80120368;
 
 /* Steps by state (pl is the player; R is the record at D_80120368). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 2) is not 0: func_80053A08(4, 7),
- * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
+ * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, Moji_stop_slot(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
  * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: St0b_step_encounter_sound_cue(rec); once R f6E is 0 or below: when Stg_health_bar_lock_if_alive() is not 0
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
- * 5: when mask 0x08000000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), Sound_queue_command(0x101, 0, 0), Fade_start_task(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
+ * 5: when mask 0x08000000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), Sound_queue_command(0x101, 0, 0), Fade_start_task(0xA), state++. 6: when Fade_timer and D_80098788 are both 0:
  * R f08 = 2, func_8005D87C(), Hud_row_remove_object(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
  * state = 0. While state is below 4 it ends with St0b_enter_mode_5_when_health_bar_empty(rec). */
 /* Register the encounter's HUD row and wait for the tracked actor to lose its HP.
@@ -841,7 +841,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
     case 2:
         if (Stg_lake_trigger_row_reached(controller, 2) != 0) {
             if (D_80098A58 & 0x800000) {
-                func_80053AA4(4);
+                Moji_stop_slot(4);
                 Cd_enqueue_2(0, 1, 0);
             }
             func_80053A08(4, 9);
@@ -858,7 +858,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         if (PS1_P(StgRec, D_80120368)->f6E <= 0) {
             if (Stg_health_bar_lock_if_alive() != 0) {
                 if (D_80098A58 & 0x800000) {
-                    func_80053AA4(4);
+                    Moji_stop_slot(4);
                     Cd_enqueue_2(0, 1, 0);
                 }
                 controller->f0B = 0;
@@ -884,7 +884,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         }
         break;
     case 6:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             PS1_P(StgRec, D_80120368)->f08 = 2;
             Hud_row5_clear();
             Hud_row_remove_object(PS1_P(u8, D_80120368));
@@ -915,7 +915,7 @@ extern s8 D_800B5325;
 extern s8 D_800B55F9;
 extern s8 D_800C1B11;
 
-/* 0: Actor_action_flags_reset(D_800B51B0), D_800B55F9 = 1, D_800B5325 = 0, Sound_request_mix_fade(0x10); when mask 0x8000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0);
+/* 0: Actor_action_flags_reset(D_800B51B0), D_800B55F9 = 1, D_800B5325 = 0, Sound_request_mix_fade(0x10); when mask 0x8000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0);
  * func_80053A08(0, 0x12), state++. 1: when that mask is clear: Sound_queue_command(0x101, 0, 0), D_800C1B10 = 10, D_800C1B11 = 0, f08 = 2, f09 = 0, state = 0. */
 void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
     switch (h->state) {
@@ -925,7 +925,7 @@ void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
         D_800B5325 = 0;
         Sound_request_mix_fade(0x10);
         if (D_80098A58 & 0x8000000) {
-            func_80053AA4(0);
+            Moji_stop_slot(0);
             Cd_enqueue_2(0, 1, 0);
         }
         func_80053A08(0, 0x12);
@@ -1466,12 +1466,12 @@ void Stg_turn_z_variant_update(ObjHdr *arg0) {
 
 extern s8 Game_stage[];
 /* Requests entry point `entry` of the current stage: resets the six bytes at D_800C356C (D_800C356C = -1, D_800C356D = 0,
- * D_800C356E = the current stage, D_800C356F = entry, D_800C3570 = D_800C3571 = 0xFF; include/stgreq_ids.h). The cue
+ * Stage_request_stage = the current stage, Stage_request_entry = entry, D_800C3570 = D_800C3571 = 0xFF; include/stgreq_ids.h). The cue
  * entries call it (Stg_cue_request_entry_place_player with 2 on stage 0xB and 0 elsewhere). */
 void Stg_request_entry_in_current_stage(s32 entry) {
-    D_800C356E = *Game_stage;
+    Stage_request_stage = *Game_stage;
     D_800C356C = -1;
-    D_800C356F = entry;
+    Stage_request_entry = entry;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
@@ -1664,13 +1664,13 @@ void Stg_cue_request_entry_two_links(StgHdlRec *h) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 extern u32 D_800BC7F0;
 extern u8 D_80120214[];
 extern u8 D_80120114[];
 extern u8 D_80120324[];
 extern u8 D_801200D8[10 * 0x14];
-/* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
+/* Step 3 of the stage-start scene: sets up its cue script. Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80), the
  * camera stop-word address D_800BC7F0 = D_80120214 at Lake Jyun (stage 0xB), else D_80120114; the cue script D_80120324 goes
  * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at D_801200D8; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0c (family 907). */
@@ -1679,7 +1679,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     s32 i;
     u8 *p;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     func_8002EE90(0x56, 0x80);
     if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(D_80120214);

@@ -9,6 +9,7 @@
 # (git: ...)`, no MERGE_HEAD, nothing touched, no check run: m7-mergefail1)
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 L=$PWD/.team/orch/mergetip.log
+INTEGRATION=$(python3 tools/branches.py integration) || exit 2
 LANE=$1; SHA=$2; MSG=$3
 [ -n "$MSG" ] || { echo "usage: mergetip.sh LANE SHA MSG"; exit 2; }
 # the gate lock (m7-gatelock1, 2026-11-17): held shared on fd 9 for the whole merge (a gate holds it exclusively and refuses to start
@@ -79,7 +80,7 @@ regular_stages() {
 # A contained tip needs no merge or checks (m7-uptodate1). Test ancestry before the merge and its demotion tripwire;
 # orch_automerge.py owns the tip id and closes it through the same mark_merged call as a real merge.
 if git merge-base --is-ancestor "$SHA" HEAD; then
-  echo "tip $SHA already in master at $(git rev-parse HEAD): no checks" | tee -a "$L"
+  echo "tip $SHA already in $INTEGRATION at $(git rev-parse HEAD): no checks" | tee -a "$L"
   exit 0
 fi
 # the demotion tripwire (m7-demtrip1, user 2026-11-26 "Baseline them"), before anything is merged: a tip that lowers a function's tier

@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are slot numbers, mask bits and expected masks derived by hand. */
-/* Equivalence test of the FUNCTIONAL `func_800319F4` (src/main/game_80031618.c): frees a slot of the 16-slot pool at D_800A2D08 (0x24 bytes per slot): slot n =
- * (arg - D_800A2D08) / 0x24; the word D_80098818 gets the bit 0x80000000 >> n, then is ANDed with the word D_800987EC, and the slot's first byte is cleared (the asm,
+/* Equivalence test of the FUNCTIONAL `func_800319F4` (src/main/game_80031618.c): frees a slot of the 16-slot pool at Pool_classC0_records (0x24 bytes per slot): slot n =
+ * (arg - Pool_classC0_records) / 0x24; the word Pool_classC0_pending gets the bit 0x80000000 >> n, then is ANDed with the word Pool_classC0_in_use, and the slot's first byte is cleared (the asm,
  * func_800319F4.s of the matching build's split: the or-mask is loaded, then the and-mask, then the two stores). Two independent expectations: (1) the literal rows
- * `fixtures` (slot, the two words, the slot's first byte, the expected D_80098818: written from the description above, not from the C); (2) `model()`, the asm's
+ * `fixtures` (slot, the two words, the slot's first byte, the expected Pool_classC0_pending: written from the description above, not from the C); (2) `model()`, the asm's
  * code with its registers over the same bytes (the multiply-by-reciprocal division of the asm replaced by its exact quotient, which is what the C and the asm
  * both compute for an offset that is a multiple of the slot size); for each row the model, the literal and the C must agree on the whole snapshot (the pool's
  * bytes, the four words of the two pools' masks, the byte), the literal being the complete expected image: the start snapshot with only the two changes the asm makes (a collateral
@@ -16,30 +16,30 @@
 #include <string.h>
 
 void func_800319F4(u8 *arg0);
-extern u8 D_800A2D08[];
-extern u32 D_80098818[], D_800987EC[], D_80098A4C[], D_800989CC[];
+extern u8 Pool_classC0_records[];
+extern u32 Pool_classC0_pending[], Pool_classC0_in_use[], Pool_classE0_pending[], D_800989CC[];
 
 #define TOP (1u << 31)
 #define POOL_LEN (16u * 0x24u)
 
 typedef struct {
     u8 pool[POOL_LEN];
-    u32 words[4]; /* D_80098818, D_800987EC, D_80098A4C, D_800989CC */
+    u32 words[4]; /* Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, D_800989CC */
 } Snap;
 
-static u32 *const wp[4] = {D_80098818, D_800987EC, D_80098A4C, D_800989CC};
+static u32 *const wp[4] = {Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, D_800989CC};
 
 static void take(Snap *s) {
     int i;
 
-    memcpy(s->pool, D_800A2D08, POOL_LEN);
+    memcpy(s->pool, Pool_classC0_records, POOL_LEN);
     for (i = 0; i < 4; i++)
         s->words[i] = wp[i][0];
 }
 static void put(const Snap *s) {
     int i;
 
-    memcpy(D_800A2D08, s->pool, POOL_LEN);
+    memcpy(Pool_classC0_records, s->pool, POOL_LEN);
     for (i = 0; i < 4; i++)
         wp[i][0] = s->words[i];
 }
@@ -50,12 +50,12 @@ static void model(int n, u8 *arg0) {
     u32 v1, v0, a1;
 
     v1 = TOP >> ((n + model_broken) & 31);
-    v0 = D_80098818[0];
-    a1 = D_800987EC[0];
+    v0 = Pool_classC0_pending[0];
+    a1 = Pool_classC0_in_use[0];
     v0 |= v1;
-    D_80098818[0] = v0;
+    Pool_classC0_pending[0] = v0;
     v0 &= a1;
-    D_80098818[0] = v0;
+    Pool_classC0_pending[0] = v0;
     *arg0 = 0;
 }
 
@@ -108,7 +108,7 @@ static unsigned fails;
 
 static void run_one(const char *what, int n, const Snap *start, const u32 *want_free) {
     static Snap ms, cs, want, cm, cc;
-    u8 *arg = D_800A2D08 + (u32)n * 0x24u;
+    u8 *arg = Pool_classC0_records + (u32)n * 0x24u;
     const char *d;
 
     put(start);

@@ -53,7 +53,7 @@ void Stg_area_row_handler_run(void);
 void Fade_start_task(u32 a);
 void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
@@ -306,7 +306,7 @@ void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
@@ -363,7 +363,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
             func_8002EE90(0x7E, 0x80);
             scene->f05++;
@@ -392,12 +392,12 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         D_800A395C = 1;
         Camera_reset_to_player();
         D_800C356C = -1;
-        D_800C356E = 0x19;
+        Stage_request_stage = 0x19;
         D_800C3560[0] = -0xCE4;
         D_800C3562[0] = -1;
         D_800C3564[0] = -0x99C;
         D_800C356A[0] = 0xC00;
-        D_800C356F = 0;
+        Stage_request_entry = 0;
         D_800C356D[0] = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 0xFF;
@@ -971,7 +971,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
             func_8002EE90(0x5E, 0x80);
             scene->state = 0x80;
@@ -1007,7 +1007,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         }
         break;
     case 3:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             scene->f10 = 0;
             scene->state &= 1;
             scene->f05++;
@@ -1070,19 +1070,19 @@ typedef struct {
 } Stg3560Tab;
 
 extern Stg3560Tab D_80100468;
-extern u8 D_800C356E;
-extern u8 D_800C356F;
+extern u8 Stage_request_stage;
+extern u8 Stage_request_entry;
 
 /* Copies entry `idx` (four halfwords) of the table at D_80100468 to D_800C3560/3562/3564/356A and sets
- * D_800C356C = -1, D_800C356E = 0x19, D_800C356F = the entry index `entry`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
+ * D_800C356C = -1, Stage_request_stage = 0x19, Stage_request_entry = the entry index `entry`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
  * Called by the f10 state handlers (St19_step_phase_02_stage_request and siblings). The stage request layout is in game_800485E4.c. */
 void St19_load_stage_request(s32 idx, s32 entry) {
     Stg3560Tab tab = D_80100468;
     s16 *row = tab.e[idx].v;
 
     D_800C356C = -1;
-    D_800C356E = 0x19;
-    D_800C356F = entry;
+    Stage_request_stage = 0x19;
+    Stage_request_entry = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
@@ -1308,13 +1308,13 @@ void Stg_script_cursors_advance(void) {
 }
 
 /* Requests stage 7 at entry `value`. Fills the stage request block (`include/stgreq_ids.h`): D_800C356C = -1,
- * the stage index D_800C356E = 7, the entry index D_800C356F = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
+ * the stage index Stage_request_stage = 7, the entry index Stage_request_entry = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
  * (as St02_request_stage_2_entry does for stage 2). The st19 copy of a family of four (the other three in st07,
  * tools/families.py --extent). */
 void Stg_request_stage_7_entry(s32 value) {
     D_800C356C = -1;
-    D_800C356E = 7;
-    D_800C356F = value;
+    Stage_request_stage = 7;
+    Stage_request_entry = value;
     D_800C3564[0] = 0;
     D_800C3562[0] = 0;
     D_800C3560[0] = 0;

@@ -5,7 +5,7 @@
  *   0: D_800C1B6C > 0 (st0b Stg_health_bar_lock_if_alive, real: it also stores 0xFFFF at D_800C1C84): fBD |= 0x40, func_80053A08(0, 2), f1C = 0,
  *      state 1; else f09 = 5, state 0;
  *   1: mask 0x08000000 of D_80098A58 clear: Sound_queue_command(0x101, 0, 0), state 2;   2: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state 3;
- *   3: D_80098A72 and D_80098788 both 0: Hud_row5_clear() (real: D_800BBE2C[0] = 0), state 4;
+ *   3: Fade_timer and D_80098788 both 0: Hud_row5_clear() (real: D_800BBE2C[0] = 0), state 4;
  *   4: func_80042238(pl) not 0: pl kind = 3, pl f09 = 0, state 5;
  *   5: pl f76, f449, the halfwords +0x44/+0x46/+0x48 = 0, pl f00 &= 0xFC, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state 0;
  *   any other state: nothing. The state 0xFF checks the wrap of the u8 state: no case reaches it.
@@ -23,7 +23,7 @@ extern u8 D_800B51B0[];
 extern s16 D_800C1B6C;
 extern u8 D_800C1C84[];
 extern u32 D_80098A58;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_80098788;
 extern s32 D_800BBE2C[];
 
@@ -51,7 +51,7 @@ static int ev_is(unsigned i, int kind, long long a, long long b, long long c) {
 void functest_st0b_Stg_lake_finish_spawn_waves(void) {
     static const u8 states[] = {0, 1, 2, 3, 4, 5, 6, 0x7F, 0xFF};
     u8 rec_saved[REC_LEN], pl_saved[sizeof(PL_WORK)];
-    s16 b6c_saved = D_800C1B6C, a72_saved = D_80098A72;
+    s16 b6c_saved = D_800C1B6C, a72_saved = Fade_timer;
     u32 c84_saved = rd32(D_800C1C84), a58_saved = D_80098A58;
     u8 r788_saved = D_80098788;
     s32 be2c_saved = D_800BBE2C[0];
@@ -77,7 +77,7 @@ void functest_st0b_Stg_lake_finish_spawn_waves(void) {
         D_800C1B6C = (s16)(pass ? (v ? 0x7FFF : 1) : (v == 1 ? 0 : -1));
         wr32(D_800C1C84, 0x12345678u);
         D_80098A58 = pass ? (v ? 0xF7FFFFFFu : 0) : (v == 1 ? 0x08000000u : 0xFFFFFFFFu);
-        D_80098A72 = (s16)(pass ? 0 : (v == 1 ? 1 : 0));
+        Fade_timer = (s16)(pass ? 0 : (v == 1 ? 1 : 0));
         D_80098788 = (u8)(pass ? 0 : (v == 1 ? 0 : 0x80));
         D_800BBE2C[0] = 0x55AA;
         g_ret42238 = pass ? (v ? -1 : 1) : 0;
@@ -133,5 +133,5 @@ void functest_st0b_Stg_lake_finish_spawn_waves(void) {
     memcpy(ps1ram + REC, rec_saved, REC_LEN);
     memcpy(D_800B51B0, pl_saved, sizeof(pl_saved));
     D_800C1B6C = b6c_saved; wr32(D_800C1C84, c84_saved); D_80098A58 = a58_saved;
-    D_80098A72 = a72_saved; D_80098788 = r788_saved; D_800BBE2C[0] = be2c_saved;
+    Fade_timer = a72_saved; D_80098788 = r788_saved; D_800BBE2C[0] = be2c_saved;
 }

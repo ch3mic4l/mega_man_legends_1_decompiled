@@ -15,9 +15,10 @@
 #include "gauge.h"
 #include "gamehelpers.h"
 #include "rec16.h"
+#include "stgreq.h"
 #include "stage_id.h"
 
-extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
+extern u8 Stage_request_stage[], Stage_request_entry[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 
 extern s32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
@@ -52,7 +53,7 @@ typedef struct {
 PS1_LAYOUT(FxDB, 0x90);
 extern u32 D_80098934[];
 
-extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
+extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 
 /* START screen strip effect (kind 0 of Screen_fx_handlers): draws one grey sprite (0x64) per kept 16-byte FxStripEntry behind a draw-mode packet (0xE1000000 | rec->param),
  * built at the scratchpad primitive pointer and linked into ot[rec->mode]. Entry mode 1 is skipped while pad bit 0x10 is set, 2 on odd quarter seconds, 3 shifts the sprite by the
@@ -88,7 +89,7 @@ void Fx_strip_draw(EffectRec *rec) {
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x10) goto skip;
             break;
         case 2:
-            if (((D_800C1B1C[0] / 15) % 60) & 1) goto skip;
+            if (((Game_play_frames[0] / 15) % 60) & 1) goto skip;
             break;
         case 3: {
             /* NEEDED: (s16) is the asm's lh; without it 1 line differs */
@@ -771,7 +772,7 @@ void Save_image_seal(void) {
  * The word at +0x64 and the two counters are reached as Game_work fields (D_800C1B10 + offset), the request bytes through D_800C1B74 / D_800C1B75: cc1
  * then gives each access its own lui, as the asm has it. With the symbols D_800C1B74 / D_800C1B76 / D_800C1B77 throughout cc1 keeps each
  * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
-extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
+extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], D_800B5EDC[], D_800B5F30[], D_800B5F34[], D_800B5F38[], D_800B5F3C[], D_800B5F40[], D_800B5F90[], D_800B7AB0[];
 extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], D_800C1B2C[];
 extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], D_800C1B5C[];
@@ -795,7 +796,7 @@ void Game_restore_saved_work(void) {
     D_800C1B24[0] = D_800B5EDC[0];
     D_800C1B28[0] = D_800B5EE0[0];
     D_800C1B2A[0] = D_800B5EE2[0];
-    D_800C1B1C[0] = D_800B5F30[0];
+    Game_play_frames[0] = D_800B5F30[0];
     D_800C1B2C[0] = D_800B5F34[0];
     D_800C1B30[0] = D_800B5F38[0];
     D_800C1B34[0] = D_800B5F3C[0];
@@ -812,8 +813,8 @@ void Game_restore_saved_work(void) {
     D_800C1B58[0] = D_800B7AD0[0];
     D_800C1B5A[0] = D_800B7AD2[0];
     D_800C1B5C[0] = D_800B5F40[0];
-    Game_stage[0] = D_800C356E[0] = D_800B5F44[0];
-    D_800C1B61[0] = D_800C356F[0] = D_800B5F45[0];
+    Game_stage[0] = Stage_request_stage[0] = D_800B5F44[0];
+    D_800C1B61[0] = Stage_request_entry[0] = D_800B5F45[0];
     D_800C1B62[0] = D_800B5F46[0];
     Game_pending_chapter[0] = D_800B5F47[0];
     D_800C1B70[0] = D_800B5F80[0];
@@ -924,8 +925,7 @@ typedef struct {
 } ResetWork;
 PS1_LAYOUT(ResetWork, 0x210);
 
-extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
-extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
+extern u8 D_800C3570[];      /* the byte at 0x18 of Stage_request (Stg_req b18) */
 
 /* Initialize Game_work for the start path in Game_init_state.
  * The stage and flag 0x80 pick the mode byte. Set the related record's
@@ -933,7 +933,7 @@ extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
  * before its only use (Q2, 2026-11-02). */
 void Game_reset_start_work(void) {
     ResetWork *game = (ResetWork *)D_800C1B10;
-    u8 *rec = D_800C3558;
+    Stg_req *rec = Stage_request;
 
     game->w60 = 0x80;
     game->b79 = -1;
@@ -963,7 +963,7 @@ void Game_reset_start_work(void) {
     game->w62 = 0;
     game->w64 = 0;
     D_800C3570[0] = ((game->b82 & 0x80) || game->stage == STAGE_OPENING_RUIN) ? 0xFF : 2;
-    rec[0x15] = 1; /* PS1-layout */
+    rec->b15 = 1;
 }
 
 extern s16 D_80098910;
@@ -971,7 +971,7 @@ extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute 
 
 /* Boot and both paths back to the title clear the card screen's
  * active halfword and the word containing its state, substate, step
- * and flag bytes. func_800665FC uses the state to select a handler. */
+ * and flag bytes. Card_screen_step uses the state to select a handler. */
 void Card_clear_screen_work(void) {
     D_80098910 = 0;
     D_80098914[0] = 0;
@@ -1014,7 +1014,7 @@ extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte bu
 /* One step of the card screens: takes the mode, the pad edge word (D_800C0C2A) and the pad state word (D_800C0C26) into the work block and
  * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's).
  * PS1_RAM_REF makes the shared block opaque on PC; the separate PS1 names preserve the original address loads. */
-s32 func_800665FC(s32 mode) {
+s32 Card_screen_step(s32 mode) {
     u32 edge = D_800C0C2A[0];
     u32 pad = D_800C0C26[0];
     s32 state = PS1_RAM_REF(s8, *(s8 *)D_80098914);
@@ -1611,7 +1611,7 @@ void Save_slots_init(void) {
 
 extern u8 Moji_digit_glyphs[];  /* glyph per digit */
 
-extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
+extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 extern u8 Play_time_digit_hours_tens[], Play_time_digit_hours_ones[], Play_time_digit_minutes_tens[], Play_time_digit_minutes_ones[], Play_time_digit_seconds_tens[], Play_time_digit_seconds_ones[]; /* the six digits */
 extern u8 Play_time_glyphs[], Play_time_glyph_hours_ones[], Play_time_glyph_minutes_tens[], Play_time_glyph_minutes_ones[], Play_time_glyph_seconds_tens[], Play_time_glyph_seconds_ones[];   /* their glyphs */
 
@@ -1620,7 +1620,7 @@ extern u8 Play_time_glyphs[], Play_time_glyph_hours_ones[], Play_time_glyph_minu
  * copies the glyphs into the card image, and the separator glyphs stay in place. */
 void Game_format_play_time(void) {
     u32 seconds, minutes, hours, digit;
-    seconds = D_800C1B1C[0] / 30;
+    seconds = Game_play_frames[0] / 30;
     minutes = seconds / 60;
     digit = seconds % 10;
     Play_time_glyph_seconds_ones[0] = Moji_digit_glyphs[digit];

@@ -118,8 +118,8 @@ extern u32 D_80098934[];
 extern u32 D_800BC7F0;
 extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
-void func_8001E6C0(s32, s32, s32);
-extern s16 D_80098A72;
+void Camera_init_scene_motion(s32, s32, s32);
+extern s16 Fade_timer;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
@@ -863,7 +863,7 @@ void Stg_tile_trigger_init(StgRec *rec) {
     w[9] = 0;
     w[10] = 0x1000;
     RotMatrixY((s32)((u32)(s32)rec->f0C << 10), (MATRIX *)&w[6]);
-    PS1_SET_HALF_PAIR_WORD(rec->f44, rec->f46, Map_cell_tile((s16 *)&rec->f38));
+    PS1_SET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y, Map_cell_tile((s16 *)&rec->f38));
     rec->f08 += 1;
     w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
@@ -896,7 +896,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
     u32 z_word;
     if (Sce_flag_test(0x7B1U) != 0) {
         s32 tile = Map_cell_tile(D_800B51C4);
-        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
+        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
             func_8001DA8C(0x7B2U);
@@ -1154,14 +1154,14 @@ void St00_init_object_unit_scale(StgRec *rec) {
 /* The word holding f44 and f46 = 0, state++. */
 void St00_init_spin_angle(StgRec *rec) {
     /* PS1-layout: f44/f46 cleared as one word */
-    *(s32 *)&rec->f44 = 0;
+    *(s32 *)&rec->vel_x = 0;
     rec->state++;
 }
 
 /* The word holding f44 and f46 += 0x91A2B. */
 void St00_step_spin_angle(StgRec *rec) {
     /* PS1-layout: f44/f46 as one word */
-    *(s32 *)&rec->f44 += 0x91A2B;
+    *(s32 *)&rec->vel_x += 0x91A2B;
 }
 
 /* Calls the handler St00_spin_matrix_state_handlers[state]; then the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f46, the matrix at word 6). */
@@ -1178,10 +1178,10 @@ void St00_step_spin_matrix_about_y(StgRec *rec) {
     w[11] = 0;
     w[12] = 0;
     w[13] = 0;
-    RotMatrixY(rec->f46, (MATRIX *)&w[6]);
+    RotMatrixY(rec->vel_y, (MATRIX *)&w[6]);
 }
 
-extern u32 D_800C4C6C[32]; /* 32 address words, 0x800C4C6C..0x800C4CEB; only slot 0 read here */
+extern u32 Scene_slot_actors[32]; /* 32 address words, 0x800C4C6C..0x800C4CEB; only slot 0 read here */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 
 /* Rebuilds the attachment matrix from actor slot 0, with a fixed
@@ -1200,7 +1200,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
     if (rec->f0C != 0) {
         func_80031988((u8 *)rec);
     }
-    actor = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
+    actor = PS1_P(u8, Scene_slot_actors[0]); /* PS1-layout: the actor at slot 0 */
     angles.vx = 0x400;
     angles.vy = 0;
     angles.vz = 0;
@@ -1235,7 +1235,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 
-/* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor D_800C4C6C[0]
+/* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor Scene_slot_actors[0]
  * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
  * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
 void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
@@ -1249,7 +1249,7 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
     MATRIX rotation;
     MATRIX product; /* the sibling St00_step_slot0_offset_attachment's slot */
 
-    actor = PS1_P(u8, D_800C4C6C[0]);
+    actor = PS1_P(u8, Scene_slot_actors[0]);
     angle.vx = 0x400;
     angle.vy = 0;
     angle.vz = 0;
@@ -1286,7 +1286,7 @@ STATIC_ASSERT(STG_OFF(St00PointActorRec, colour) == 0x40, st00_point_colour);
 /* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix word-store macros (2026-11-19); same-file sibling St00_step_slot0_offset_attachment frame slots retained. Per-kind member casts use form 2 (2026-11-18). */
 void St00_place_at_actor_point(StgRec *rec) {
     MATRIX *matrix = &((St00PointActorRec *)rec)->matrix; /* PS1-layout: the record's MATRIX at 0x18..0x37 (St00_set_matrix_at_slot0_actor_midpoint builds it with MulMatrix0) */
-    StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
+    StgRec *actor = PS1_P(StgRec, Scene_slot_actors[0]);
     /* sc, res, rot and mul are unused: frame slots of the same-file sibling St00_step_slot0_offset_attachment, whose asm frame holds its sc, res, rot and mul at
      * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
     VECTOR scale;
@@ -1333,13 +1333,13 @@ void St00_step_y_by_scratchpad_parity(StgRec *rec) {
 
 /* The word holding f44 and f46 = f38.y << 16, state++. */
 void St00_init_jitter_base_from_y(StgRec *rec) {
-    *(s32 *)&rec->f44 = rec->f38.y << 16; /* PS1-layout: f44 = 0 and f46 = y as one word */
+    *(s32 *)&rec->vel_x = rec->f38.y << 16; /* PS1-layout: f44 = 0 and f46 = y as one word */
     rec->state++;
 }
 
 /* The word holding f44 and f46 += 0x1999A. */
 void St00_step_sink_jitter_base(StgRec *rec) {
-    *(s32 *)&rec->f44 += 0x1999A; /* PS1-layout: the 16.16 word at 0x44 (f44, f46) */
+    *(s32 *)&rec->vel_x += 0x1999A; /* PS1-layout: the 16.16 word at 0x44 (f44, f46) */
 }
 
 /* Calls the handler St00_vertical_jitter_state_handlers[state]; then f38.y = f46 + 2 when bit 0 of the halfword at SCRATCHPAD(2) is set, else f46 - 2. */
@@ -1347,7 +1347,7 @@ void St00_step_object_vertical_jitter(StgRec *rec) {
     s32 y;
 
     PS1_FN(StgFn, St00_vertical_jitter_state_handlers[rec->state])(rec);
-    y = rec->f46;
+    y = rec->vel_y;
     rec->f38.y = y;
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) {
         rec->f38.y = y + 2;
@@ -1375,7 +1375,7 @@ void St00_reset_identity_matrix(StgRec *rec) {
     w[13] = 0;
 }
 
-/* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f38.y = the halfword at +0x1BA of the record whose address is D_800C4C6C[0]; state++. */
+/* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f38.y = the halfword at +0x1BA of the record whose address is Scene_slot_actors[0]; state++. */
 void St00_init_identity_matrix_at_actor_height(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w = (s32 *)rec;
@@ -1387,16 +1387,16 @@ void St00_init_identity_matrix_at_actor_height(StgRec *rec) {
     w[11] = 0;
     w[12] = 0;
     w[13] = 0;
-    rec->f38.y = *(u16 *)(PS1_P(u8, D_800C4C6C[0]) + 0x1BA); /* PS1-layout: a halfword of the actor at slot 0 */
+    rec->f38.y = *(u16 *)(PS1_P(u8, Scene_slot_actors[0]) + 0x1BA); /* PS1-layout: a halfword of the actor at slot 0 */
     rec->state++;
 }
 
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
 
-/* With a = the record at D_800C4C6C[0], k = its signed byte f0E, h = its halfword at 0x1BA and d = the byte at address D_8011C9FC[k] + (the byte a->f98 points to):
+/* With a = the record at Scene_slot_actors[0], k = its signed byte f0E, h = its halfword at 0x1BA and d = the byte at address D_8011C9FC[k] + (the byte a->f98 points to):
  * if f38.y is not below h - d, f38.y = h - d and, when rand() % 6 == 0, it calls St00_spawn_effect_random_x(rec). */
 void St00_clamp_point_to_actor_height(StgRec *rec) {
-    StgRec *a = PS1_P(StgRec, D_800C4C6C[0]);
+    StgRec *a = PS1_P(StgRec, Scene_slot_actors[0]);
     s8 k = a->f0E; /* formlint: local `k`: s8 -> s32 would give 1 differing line */
     u32 l = a->f98;
     s16 h = *(s16 *)((u8 *)a + 0x1BA); /* PS1-layout: a halfword of the actor */ /* formlint: local `h`: s16 -> s32 would give 12 differing lines, 168 -> 164 B */
@@ -1458,15 +1458,15 @@ void St00_dispatch_state(StgRec *rec) {
 /* f0C = 0x12, the word at 0x44 = f38.y << 16, state++. */
 void St00_init_descent_from_y(StgRec *rec) {
     rec->f0C = 0x12;
-    *(s32 *)&rec->f44 = rec->f38.y << 16; /* PS1-layout: the word at 0x44 */
+    *(s32 *)&rec->vel_x = rec->f38.y << 16; /* PS1-layout: the word at 0x44 */
     rec->state++;
 }
 
 /* The word at 0x44 += 0x14000, f38.y = word >> 16; when rand() % 6 == 0 it calls St00_spawn_effect_random_x(rec); once f38.y > 0: state++. */
 void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
-    s32 v = *(s32 *)&rec->f44 + 0x14000; /* PS1-layout: the word at 0x44 */
+    s32 v = *(s32 *)&rec->vel_x + 0x14000; /* PS1-layout: the word at 0x44 */
     s32 r;
-    *(s32 *)&rec->f44 = v;
+    *(s32 *)&rec->vel_x = v;
     rec->f38.y = v >> 16;
     r = rand();
     if (r % 6 == 0) {
@@ -1516,15 +1516,15 @@ void St00_idle_z_motion_phase(StgRec *actor) {
 
 /* The word at 0x44 = f38.z << 16, state++. */
 void St00_init_z_motion_word(StgRec *rec) {
-    *(s32 *)&rec->f44 = rec->f38.z << 16; /* PS1-layout: the word at 0x44 */
+    *(s32 *)&rec->vel_x = rec->f38.z << 16; /* PS1-layout: the word at 0x44 */
     rec->state++;
 }
 
 /* The word at 0x44 += -0x28000, f38.z = word >> 16. */
 void St00_step_decrease_z_motion_word(StgRec *rec) {
-    s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
+    s32 v = *(s32 *)&rec->vel_x; /* PS1-layout: the word at 0x44 */
     v += -0x28000;
-    *(s32 *)&rec->f44 = v;
+    *(s32 *)&rec->vel_x = v;
     rec->f38.z = v >> 16;
 }
 
@@ -1549,7 +1549,7 @@ void St00_idle_landing_phase(StgRec *actor) {
 /* f0C = 0x12, the word at 0x44 = 0, state++. */
 void St00_init_fall_velocity(StgRec *rec) {
     rec->f0C = 0x12;
-    *(s32 *)&rec->f44 = 0; /* PS1-layout: the word at 0x44 */
+    *(s32 *)&rec->vel_x = 0; /* PS1-layout: the word at 0x44 */
     rec->state++;
 }
 
@@ -1559,9 +1559,9 @@ void St00_spawn_fx_at_random_side(StgRec *rec);
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
-    s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
+    s32 v = *(s32 *)&rec->vel_x; /* PS1-layout: the word at 0x44 */
     v += 0x14E80;
-    *(s32 *)&rec->f44 = v;
+    *(s32 *)&rec->vel_x = v;
     rec->f38.y += v >> 16;
     if (rec->f38.y > 0) {
         St00_spawn_land_fx(rec);
@@ -1881,8 +1881,8 @@ void Stg_shootable_object_init(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
     ((StgStateHw *)obj)->state_f0B = 0;
-    obj->f44 = variant ? 0x22 : 0xA0;
-    obj->f46 = *(u16 *)((u8 *)obj + 0x3E); /* PS1-layout */
+    obj->vel_x = variant ? 0x22 : 0xA0;
+    obj->vel_y = *(u16 *)((u8 *)obj + 0x3E); /* PS1-layout */
     words[1] = 0;
     words[2] = 0;
     Stg_shootable_object_frame_update(obj);
@@ -1972,11 +1972,11 @@ void Stg_shootable_object_die(StgRec *obj) {
             Pool_defer_classE0_free((u8 *)obj);
             if ((obj->f03 & 0xF) == 1) {
                 Stage_pickup_drop_row(obj, &obj->f38, 2);
-                func_8001DA8C(obj->f46);
+                func_8001DA8C(obj->vel_y);
                 return;
             }
             if ((obj->f03 & 0xF) == 2) {
-                func_8001DA8C(obj->f46);
+                func_8001DA8C(obj->vel_y);
             }
             Stage_pickup_drop_row(obj, &obj->f38, PS1_GET_WORD_HI_U16(*flag_hw) & 1);
             return;
@@ -2001,8 +2001,8 @@ s32 Stg_shootable_object_take_hit(StgRec *obj) {
     amount = hit & 0xFFFFFF;
     if (amount != 0) {
         if (hit & 0x1C000000) {
-            hp = (u16)obj->f44 - amount;
-            obj->f44 = hp;
+            hp = (u16)obj->vel_x - amount;
+            obj->vel_x = hp;
             if (hp <= 0) {
                 obj->f09 = 1;
                 ((StgStateHw *)obj)->state_f0B = 0;
@@ -2624,7 +2624,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             }
             break;
         case 2:
-            if (D_80098A72 == 0) {
+            if (Fade_timer == 0) {
                 cue[8] = 3; /* PS1-layout */
                 func_80053A08(0, (s8)cue[1]); /* PS1-layout */
                 func_8002EE90(0x2FF, 5);
@@ -2642,7 +2642,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             }
             break;
         case 4:
-            if (D_80098A72 == 0) {
+            if (Fade_timer == 0) {
                 player->fBD &= 0xBF;
                 func_8001DA8C(0x608);
             }
@@ -2703,7 +2703,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
         rec->f08 = 1;
         *(s16 *)&w[8] = 0;
         v = Map_cell_tile((s16 *)&rec->f38);
-        PS1_SET_HALF_PAIR_WORD(rec->f44, rec->f46, v);
+        PS1_SET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y, v);
         w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
         w[12] = func_8003AC24(0x40500);
     }
@@ -2820,7 +2820,7 @@ void Stg_advance_record_state(StgRec *h) {
 void St00_idle_flag_607_object_state(StgRec *actor) {
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St00_defer_classE0_free_5E50(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
@@ -3207,7 +3207,7 @@ void Stg_advance_record_state_c(StgRec *obj) {
     obj->f08++;
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St00_defer_classE0_free_6A7C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
@@ -3238,7 +3238,7 @@ void Stg_particle_start(StgRec *rec) {
     Stg_particle_fade_step(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St00_defer_record_48_free_6B5C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -3710,7 +3710,7 @@ void Stg_colour_pulse_step(u8 *record_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St00_defer_record_48_free_7B68(u8 *rec) {
     func_80031988(rec);
 }

@@ -1,11 +1,11 @@
-/* Equivalence test of the FUNCTIONAL `Pool_take_classE0_object_at` (src/main/game_80031618.c): the slot `arg0` of the 32-record pool D_800BF118 (records of 0x50 bytes),
+/* Equivalence test of the FUNCTIONAL `Pool_take_classE0_object_at` (src/main/game_80031618.c): the slot `arg0` of the 32-record pool Pool_classE0_records (records of 0x50 bytes),
  * in-use word D_800989CC: when arg0 < 0x20 and bit 31 - arg0 of the word is clear, the bit is set, the record's header fields are cleared and its address is
  * returned; otherwise 0 and nothing is written (arg0 >= 0x20, or the record is in use).
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_classE0_object_at.s of the matching build's split):
  *
  *   - `slti arg0, 0x20` (signed) fails: return 0 with no access; else the in-use word is loaded, shifted left by arg0 (variable shift, the low 5 bits): negative
  *     (bit 31 - arg0 set): return 0;
- *   - else the record is D_800BF118 + arg0 * 0x50, the in-use word gets 0x80000000 >> arg0 or'ed in (a second load) and is stored, then the halfword at +2, the
+ *   - else the record is Pool_classE0_records + arg0 * 0x50, the in-use word gets 0x80000000 >> arg0 or'ed in (a second load) and is stored, then the halfword at +2, the
  *     words at +4, +0xC, +8 are zeroed, the byte at +6 gets 3 and the word at +0x10 is zeroed (in the delay slot of the jump); nothing else of the record is
  *     written; the record's address is returned.
  *
@@ -27,7 +27,7 @@ u8 *Pool_take_classE0_object_at(s32 arg0);
 
 #define NSLOT 32
 #define STRIDE 0x50u
-#define POOL_OFF 0x000BF118u       /* D_800BF118: 32 records of 0x50 bytes */
+#define POOL_OFF 0x000BF118u       /* Pool_classE0_records: 32 records of 0x50 bytes */
 #define POOL_LEN (NSLOT * STRIDE)
 #define INUSE_OFF 0x000989CCu     /* D_800989CC */
 #define AREA_LO (INUSE_OFF & ~0xFFu) /* the words around the in-use word */

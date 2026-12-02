@@ -19,7 +19,7 @@
  * Expectations. (1) The literal rows `lits`: the complete image (the record, the entry list, three target areas, the flag array, the pad copies and the pair array, the four
  * pad words, the player's halfwords, the scratchpad, the handler tables and the first 16 bytes of every pool slot of the four classes) = the initial image with only the changes
  * listed by hand (patches; the flag bytes are ORed, so no sentinel is assumed), plus the list of the handler calls (handler, object address, the object's state byte seen) derived
- * by hand: the object addresses are pool base + slot * stride (D_8009F108 + 0x3C0 * slot, D_800C3580 + 0x5A4 * slot, D_8009CF88 + 0x10C * slot, D_800BF118 + 0x50 * slot), the
+ * by hand: the object addresses are pool base + slot * stride (D_8009F108 + 0x3C0 * slot, D_800C3580 + 0x5A4 * slot, D_8009CF88 + 0x10C * slot, Pool_classE0_records + 0x50 * slot), the
  * flag numbers are 0x100 + 0x20 * area + 3 * (slot + 7) and are below 0x500 (func_8001DA8C has its own test; below 0x500 it sets exactly one bit). (2) `model()`, the asm in its
  * own order (registers as variables, the asm's labels as gotos, loads and stores where the asm has them, the real callees Pool_class_of_id, func_80036294, func_8001DA8C and the
  * handlers through the scratchpad tables), run on the initial image, then the image rebuilt and the C run: model == literal == C on the whole image and on the call log. The

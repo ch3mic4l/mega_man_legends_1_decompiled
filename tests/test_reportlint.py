@@ -136,6 +136,42 @@ def test_audit_item_rows_requires_pending_pool_and_row_identity(tree):
     assert len(found) == 1 and "main:Second" in found[0][2]
 
 
+def _rename_fixture(tree, extra=""):
+    """A unit including include/rec.h, then one commit renaming Rec's member f10 -> count with the body's access (plus `extra`)."""
+    (tree / "config").mkdir(exist_ok=True)
+    (tree / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
+    (tree / "config/compilers.yaml").write_text(
+        "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+        "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")
+    git(tree, "add", "config")
+    audit_commit(tree, "include/rec.h", "typedef struct Rec { int lead; int f10; } Rec;\n", "[docs] header")
+    body = '#include "rec.h"\nint func_A(Rec *r) {\n    return r->%s%s;\n}\n'
+    base = audit_commit(tree, "src/ovl/st05/text.c", body % ("f10", ""), "[st05] func_A")
+    (tree / "include/rec.h").write_text("typedef struct Rec { int lead; int count; } Rec;\n")
+    git(tree, "add", "include/rec.h")
+    tip = audit_commit(tree, "src/ovl/st05/text.c", body % ("count", extra), "[sym] rec: name Rec count")
+    return base, tip
+
+
+def test_audit_item_rows_skips_a_proved_member_rename_with_a_header_row(tree):
+    # m7-renameproof1 item 2: the body's only change is the proved rename of Rec.f10, and a row names the header: no row of its own.
+    base, tip = _rename_fixture(tree)
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    brief = "one obligation table row per edited function"
+    assert not ra.item_rows(tree, base, tip, brief, rows)
+    # Without a row for the header, the body still needs its row.
+    found = ra.item_rows(tree, base, tip, brief, audit_rows("| something else | make check | PASS |"))
+    assert len(found) == 1 and "st05:func_A" in found[0][2]
+
+
+def test_audit_item_rows_keeps_a_rename_with_another_body_change(tree):
+    # The same rename plus another token change: not rename-only, so the body keeps its row although the header has one.
+    base, tip = _rename_fixture(tree, " + 1")
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    found = ra.item_rows(tree, base, tip, "one obligation table row per edited function", rows)
+    assert len(found) == 1 and "st05:func_A" in found[0][2]
+
+
 def variant_fixture(tree, *, prerequisite=False, count=1, figure=True, whitespace=False):
     source = "typedef unsigned char u8;\nextern u8 Pool[];\nint Actor_test(void) {\n    return Pool[0];\n}\n"
     base = audit_commit(tree, "src/main/a.c", source, "[tools] synthetic base")
@@ -3147,9 +3183,59 @@ def test_toolcarry1_f1_sanitizer_waiver_keeps_normal_suite(tree):
     "Not no farm suite.",
     "No farm suite is needed unless game code changes.",
     "Not NO FULL SAN-TEST in this round.",
+    # toolcarry1 review #1 (m7-toolcarry2): a negation further back in the same sentence still cancels the waiver.
+    "Do not say the orchestrator tests the lane tip.",
+    "The lane tip test is not done: the orchestrator tests the lane tip only after merge.",
+    "Never write no farm suite.",
+    "You can't say NO FULL SAN-TEST in this round.",
 ])
 def test_toolcarry1_f1_no_unconditional_waiver(tree, text):
     brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + text
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+def test_toolcarry2_f1_negation_stays_in_its_sentence(tree):
+    """A negation in an earlier sentence does not cancel the next sentence's waiver."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\nDo not push. The orchestrator tests the lane tip."
+    assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
+
+
+@pytest.mark.parametrize("waiver", [
+    "This round changes a tool only (not the game or the PC build): no farm test; finish the report and stop.",
+    "Extend it if it does not already cover the range, and run it (build/pc pc_functest --only; no farm suite: the share is read-only).",
+])
+def test_toolcarry2_f1_negation_in_another_clause_keeps_the_waiver(tree, waiver):
+    """Wording of real briefs (sndreverb2 r3, p123fm1 r1): the negation belongs to a closed parenthesis or an earlier `;` clause."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + waiver
+    assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
+
+
+@pytest.mark.parametrize("text", [
+    "No waiver: the orchestrator tests the lane tip only after merge.",
+    "No exemption: no farm suite.",
+    "There is no farm waiver here, so the orchestrator tests the lane tip only after merge.",
+    "No exemptions: NO FULL SAN-TEST in this round.",
+])
+def test_decompprep1_f1_negative_authorization_cancels_the_waiver(tree, text):
+    """toolcarry2 review #1 (m7-decompprep1): `no waiver` / `no exemption` earlier in the clause denies the waiver that follows."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + text
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+@pytest.mark.parametrize("waiver", [
+    "No farm suite.",
+    "No farm test of your own: the orchestrator tests the lane tip.",
+    "No waiver needed for docs; the orchestrator tests the lane tip.",
+])
+def test_decompprep1_f1_affirmative_no_farm_suite_is_no_negation(tree, waiver):
+    """The affirmative waiver phrase `no farm suite` is not itself a negative authorization; a `no waiver` in an earlier `;` clause
+    leaves the next clause's waiver standing."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + waiver
+    assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
+
+
+def test_toolcarry2_f1_negated_skip_is_no_waiver(tree):
+    brief = FARM_BRIEF + "\nDo not, whatever the range changes, skip the `make pc-test-farm` item."
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
 
 

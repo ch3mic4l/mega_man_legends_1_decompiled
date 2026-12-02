@@ -251,7 +251,7 @@ void Sound_request_mix_fade(u8 value);
 s32 Cd_is_reading(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_80053AA4(s32 slot);
+void Moji_stop_slot(s32 slot);
 extern u8 D_80098788;
 extern s16 D_800AD146;
 extern u16 D_800C0C26;
@@ -310,7 +310,7 @@ void St04_step_held_player_message_music(StgRec *obj) {
             break;
         }
         pl->f448 = 0x31;
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         Sound_request_mix_fade(0x40);
         obj->f09++;
         break;

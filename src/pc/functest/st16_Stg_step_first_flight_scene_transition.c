@@ -1,16 +1,16 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event numbers and values read by hand from the asm. */
 /* Equivalence test of `Stg_step_first_flight_scene_transition(h)` (MATCHING since m7-stagesingle3 r4) of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__Stg_step_first_flight_scene_transition): the state machine of a
  * stage record, a switch on the byte at +4 (a jump table of 11 entries; 7, 8, 9 and every value above 10 only return). The asm, per state:
- *   0: if func_80042238(&Player_work) == 0 return; func_8001E6C0(0,0,0); +4 += 1;
+ *   0: if func_80042238(&Player_work) == 0 return; Camera_init_scene_motion(0,0,0); +4 += 1;
  *   1: Sound_stop_used_slots(); halfword D_8010E050 = (rand() >> 8) & 3; byte D_800C4C48[0xA] = 0; by that value Cd_enqueue_4_id(0x20010010 / 0x20010011 / 0x20010012 (and D_800C4C48[0xA]
  *      = 0xFF) / 0x20010011); +4 += 1;
  *   2: if Cd_is_reading() == 0 return (bit 0x20 of the byte D_80098AB8); word +0xC = 2; +4 += 1;
  *   3: word +0xC -= 1; if it is not 0 return; +4 += 1;
  *   4: Fade_start_task(2); +4 += 1, then the code of state 5;
- *   5: St16_start_camera_script_and_spawn_3_records(h) (func_8001E6C0(0,0,0); D_800BC7F0 = the address of D_80103738; word +0xA4 = the address of D_801038C8; Scene_spawn_record on the three 0x14-byte records from D_801036FC);
+ *   5: St16_start_camera_script_and_spawn_3_records(h) (Camera_init_scene_motion(0,0,0); D_800BC7F0 = the address of D_80103738; word +0xA4 = the address of D_801038C8; Scene_spawn_record on the three 0x14-byte records from D_801036FC);
  *      +4 += 1, then the code of state 6;
- *   6: if D_80098A72[0] == 0 and (the byte at the address in +0xA4 is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA); +4 = 0xA; func_8001DA8C(0x25); then the code of state 10;
- *  10: if byte +8 != 0xFF the handler at word 1 of the table at the address in +0xA4 is called with h; Camera_step_scene_script(); Scene_step_script_record(); if +4 == 0xA and D_80098A72[0] == 0:
+ *   6: if Fade_timer[0] == 0 and (the byte at the address in +0xA4 is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA); +4 = 0xA; func_8001DA8C(0x25); then the code of state 10;
+ *  10: if byte +8 != 0xFF the handler at word 1 of the table at the address in +0xA4 is called with h; Camera_step_scene_script(); Scene_step_script_record(); if +4 == 0xA and Fade_timer[0] == 0:
  *      the block at 0x800C3560 (bytes 0xE, 0xF, 0x70, 0x71, 0x6C, 0x6D and halfwords 0, 2, 4, 0xA), byte +0 = 0, D_800C1B8B = 1, Cd_enqueue_2(0,1,0), func_80042314(&Player_work).
  * The main-file callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`, with `ft_st1a_wrap` set for the three it gates; test doubles of pc_functest only): each logs
  * (kind, arguments) and returns a scripted value. St16_start_camera_script_and_spawn_3_records and Stg_run_row_handler are local C and run for real; the handler is called through the R4 table (a private table with two
@@ -391,7 +391,7 @@ static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
     return ok;
 }
 
-/* the literal row: state 5, D_80098A72 = 0, the first byte of D_801038C8 = 0xFF, byte +8 = 0xFF; the stores and the calls written out by hand */
+/* the literal row: state 5, Fade_timer = 0, the first byte of D_801038C8 = 0xFF, byte +8 = 0xFF; the stores and the calls written out by hand */
 static int lit_row(void) {
     static u8 want[PS1_RAM_SIZE];
     static const Ev ev[] = {

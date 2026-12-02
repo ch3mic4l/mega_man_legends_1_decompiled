@@ -22,7 +22,7 @@ decomp, lane3, lane4, lane6, farmhits) before each commit.
 
 | overlay | function | reason |
 |---|---|---|
-| st06 | `func_801067CC` | 3 lines (score 220/230), `move a0,s1` in the `jal` delay slot of the two-record loop; ten loop forms logged in `docs/hard/hard-m7-stagesingle1.md`; the farm zeros need a non-void prototype for main's `func_8001E6C0` or `do {} while (0)` (a device) |
+| st06 | `func_801067CC` | 3 lines (score 220/230), `move a0,s1` in the `jal` delay slot of the two-record loop; ten loop forms logged in `docs/hard/hard-m7-stagesingle1.md`; the farm zeros need a non-void prototype for main's `Camera_init_scene_motion` or `do {} while (0)` (a device) |
 | st06 | `func_80114988` | unused frame-shaping locals (D5, devicelint) |
 | st06 | `func_80115F34` | single saved sub-record pointer (D7); the device-free form is 108 / 116 B (families18 r2) |
 | st09 | `func_80113878` | a field stored back to itself (D2); the plain form is 8-24 B short |

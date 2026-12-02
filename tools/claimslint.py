@@ -12,8 +12,8 @@ Usage:
   claimslint.py --stale [--tasks FILE] [--rev REV] [FILE]
                            report only: rows whose state is not `released` while their own task (the `m7-NAME rN` its scope cell,
                            else its first cell, starts with; not a task its state note mentions) is done in Servbot and a commit on
-                           REV (default master) names it; prints the row's line, the task and that commit, and counts the rows whose
-                           own task cannot be told (unsure, left out)
+                           REV (default: the configured integration branch) names it; prints the row's line, the task and that
+                           commit, and counts the rows whose own task cannot be told (unsure, left out)
   claimslint.py --archive [--servbot | --tasks FILE] [FILE]
                            the sweep (m7-claimsarch1): move every `released` row of FILE (default docs/claims.md) to the end of
                            docs/claims-archive.md, and drop each row the archive already holds word for word (a union merge brought
@@ -37,6 +37,7 @@ splits the table, and Markdown then shows the rows after it as plain text (m7-fa
 
 Uses only the standard library, like tools/check_hygiene.py.
 """
+from branches import integration_branch
 import argparse
 import functools
 import json
@@ -352,7 +353,7 @@ def servbot_states():
     its own attempt, or a merged tip holding it)."""
     import namepreflight  # noqa: E402 (only the sweep needs it; the hook's plain check stays import-free)
     tasks, tips = servbot_json("ls", "--all"), servbot_json("tip", "ls", "--all")
-    ev = namepreflight.Evidence(".", "master", tasks, None, "master", "master", rule="23", tips=tips)
+    ev = namepreflight.Evidence(".", integration_branch(), tasks, None, integration_branch(), integration_branch(), rule="23", tips=tips)
     byid = {t["id"]: t for t in ev.tasks}
     changes = set()
     for tid, t in byid.items():
@@ -385,7 +386,7 @@ def main():
     ap.add_argument("--ours", metavar="OURS", help="refuse union copies of rows OURS has (mergetip.sh)")
     ap.add_argument("--stale", action="store_true", help="report the rows of done, merged tasks still not released")
     ap.add_argument("--tasks", metavar="FILE", help="with --stale: `ID STATE` lines instead of `servbot show`")
-    ap.add_argument("--rev", default="master", help="with --stale: the branch whose log must name the task (default master)")
+    ap.add_argument("--rev", default=integration_branch(), help="with --stale: the branch whose log must name the task (default: the configured integration branch)")
     ap.add_argument("--archive", action="store_true", help="the sweep: move released rows to docs/claims-archive.md")
     ap.add_argument("--servbot", action="store_true", help="with --archive: also rows whose task is finished in Servbot")
     ap.add_argument("--archive-file", metavar="PATH", help="the archive FILE is compared with (default: docs/claims-archive.md "

@@ -92,7 +92,7 @@ Apply this diff to the FUNCTIONAL body at `12647b6583`. A normal main link with 
 
 ## Fix round 1 linked trials
 
-Base `12647b6583`. Each candidate replaced just the named FUNCTIONAL body in the ordinary main or overlay link. The before count uses `tools/diff.py FUNCTION --unit UNIT --nonmatching`. The best count is aligned differing lines, and sizes are candidate/target bytes. Minutes approximate elapsed row work. The two watch copies share one search, and other rows ran concurrently. All eight remain FUNCTIONAL.
+Base `12647b6583`. Each candidate replaced just the named FUNCTIONAL body in the ordinary main or overlay link. The before count uses `tools/diff.py FUNCTION --unit UNIT --nonmatching`. The best count is aligned differing lines, and sizes are candidate/target bytes. Minutes approximate elapsed row work including queued and running farm time, rather than active trial time. Their roughly 3.2-hour sum includes overlapping rows and is not the 1.27-hour task wall time. The two watch copies share one search, and other rows ran concurrently. All eight remain FUNCTIONAL.
 
 | ID | Function and unit | Before → best | Bytes | Minutes | Trial and remaining difference |
 | --- | --- | --- | --- | ---: | --- |

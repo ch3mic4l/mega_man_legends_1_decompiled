@@ -42,8 +42,10 @@ CAPTURES = '''cards=(); for c in build/pc/cards/release-run-*.mcd; do [ -e "$c" 
 def script(args, disc_option, exe=False, callmap=False, captures=False):
     runargs = ['--no-build', '--config', 'release-config.yaml', '--jobs', str(args.jobs), '--timeout', str(args.timeout)]
     runargs += ['--cd-timing', args.cd_timing]
-    if getattr(args, 'stage_setup_charge', False):
+    if getattr(args, 'stage_setup_charge', True):
         runargs += ['--stage-setup-charge']   # m7-cdcharge1: the farm side merges config/release_charged.yaml again (idempotent)
+    else:
+        runargs += ['--no-stage-setup-charge']   # m7-cdcharge5: the pre-2026-12-01 default, the manifest alone
     if exe:
         # m7-segroute20: an entry's card equipment reads the user's executable, uploaded like the disc into the run folder
         runargs += ['--exe', '../ROCK_NEO.EXE']

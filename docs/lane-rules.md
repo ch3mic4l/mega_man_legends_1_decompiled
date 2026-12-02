@@ -5,12 +5,19 @@ docs (`grep -n`), never read them whole: the name rows (`grep -rn ADDRESS docs/n
 too big. Each rule below is one line tagged `[ID]`; its reason, date and full old wording are under `### ID` in
 `docs/lane-rules-history.md` (not read by tasks). Task-type sheets: index `docs/lane-rules-functions.md`.
 
+## Integration branch
+
+`config/branches.yaml` holds `integration` (currently `master`); Python tools use `from branches import integration_branch` with
+`tools/` on the import path, and shell callers use `python3 tools/branches.py integration`. `MML_INTEGRATION_BRANCH` overrides it for
+tests. After the 1.0 tag, the user performs the cutover to `mml1-1.0`; this setting does not rename or move a branch.
+`release_1_0_tag` is reserved and unused. Servbot and any live-owned follow-ups must be converted before cutover (m7-intbranch1 r1 report).
+
 ## Coder rules
 
 **Your task.**
-- [C1] Work only in the worktree and branch the brief names; never touch `master`, never push; commit per `CLAUDE.md` with `make check`
+- [C1] Work only in the worktree and branch the brief names; never touch the configured integration branch, never push; commit per `CLAUDE.md` with `make check`
   green; use only the `servbot` verbs on your own task that the prompt lists; never add, cancel or reprioritise tasks.
-- [C2] Start with `git merge --no-ff master`, then run `git submodule update --init --recursive --checkout` before building
+- [C2] Start with `git merge --no-ff "$(python3 tools/branches.py integration)"`, then run `git submodule update --init --recursive --checkout` before building
   (`make check` green). That merge is your BASE unless the brief says otherwise. Do a review's
   addendum fixes first. Never reset, amend or rebase commits that are parked, in review or merged. A branch with the old single
   naming files: see [N0] in the naming sheet.
@@ -56,7 +63,7 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
   accounted for); quote `tools/statecmp.py` for every state-identity, field-count or checkpoint figure.
 - [C10] One line of evidence per mandatory brief item (a figure, a commit or a check line); measured tries listed apart from triage
   and skips.
-- **Obligation table.** Cite the final farm job's tested SHA (or explain the tested descendant), evidence for each carried repair's named path or symbol, and each production experiment's own command and result in its row.
+- **Obligation table.** Cite the final MJS job's tested SHA (or explain the tested descendant), evidence for each carried repair's named path or symbol, and each production experiment's own command and result in its row.
 - [C11] Run each required check through `.venv/bin/python tools/checksummary.py run --task ID --check NAME [--label base|tip] --
   COMMAND` and paste `tools/checksummary.py summary --task ID --brief BRIEF` as printed. Never retype results; a failed run is stated as
   failed; a PASS needs the tip's passing run; a required farm check needs a farm run of the final tip; `unchecked` lines are not passes.
@@ -79,8 +86,10 @@ there for big runs; delete it at the end and say so in the report.
 - [C18] Wait on a long job with `run_in_background`; never `until ! pgrep -f NAME`.
 - [C19] Stop only your own processes: by a recorded pid, or a pattern with your worktree path after `pgrep -af` and a cwd check; never
   `pkill`/`killall` a bare tool name.
-- [C20] No farm (user 2026-12-01); suites on this machine until MJS, nice, at most -j16, local runs allowed at any hour.
-  Long ones as `servbot job launch --kind local`; never in the pane (a brief's Codex foreground exception still applies).
+- [C20] Heavy or long jobs run in MJS at a named committed revision in its own clone; follow the MJS skill and dispatch prompt.
+- [C20a] A task parked only on MJS jobs frees its pane for the next unbound task in the same worktree; any worktree-local job holds
+  it. Later commits land above the parked task's, and a tip lists every task it holds. Resume, report and review use each task's own
+  commits and named tested revision (fixes listed); mergetests run on the combined tip (`docs/team.md`, "Parking on the final tests").
 - [C21] Never target a farm host.
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the
@@ -93,20 +102,21 @@ report's summary (which rule, what blocks it, the choices); name the part as not
   you did not otherwise change is inherited: leave it, list it "inherited, not demoted", do not count it; the lints skip the baseline
   (`config/lint_baseline/`) by themselves ([P20]). A finding your own edit introduced still fails. No rename justifies a demotion.
 
-**Finishing a task** [C23]: no final suite of your own (farm retired 12-01): the orchestrator tests the lane tip. Write the report with every check result
+**Finishing a task** [C23]: no final suite of your own: the orchestrator tests the lane tip (in MJS). Write the report with every check result
 and `Tested: <full sha of HEAD> (make check, make pc-check; local test: lane tip, orchestrator)`; the claim row says `local test: lane tip
 (orchestrator)`; end with `STATUS: DONE`, run `servbot done ID --report PATH`, reply one line and stop.
-- [C24] A brief that says "this task runs its own final tests": report without `STATUS:`, `servbot job launch --kind local --task ID
-  --cwd "$PWD" -- nice make pc-check pc-test -j16`, `servbot park ID --job jN`; on RESUMED add the
-  summary and `STATUS: DONE`. Codex lanes run the launch outside the sandbox.
+- [C24] A brief that says "this task runs its own final tests": report without `STATUS:`, submit them to MJS on the committed HEAD
+  (`make pc-test-mjs`, or `tools/mjs/run.py`; no local fallback), launch only the waiter (`servbot job launch --kind local --task ID --
+  python3 .../mjs/scripts/mjswake.py MJS_ID`), `servbot park ID --job jN`; on RESUMED add the summary and `STATUS: DONE`.
+  Codex lanes run the launch outside the sandbox.
 - [C25] A `Tested:` line citing a farm run quotes its whole `pc-functest FARM: ...` line.
 - [C26] `servbot job add --kind farm` takes the exact run folder the submit printed as its cwd.
 - [C27] A task RESUMED from a farm test it started before [C23] follows its brief's resume note.
-- [C28] Waiting on your own `make pc-san-test`: in every pane, park on the local
-  command (farm retired 12-01; nice, at most -j16). Run `servbot job launch --kind local --task ID --cwd "$PWD" -- timeout 7200 nice make pc-san-test -j16`,
-  then `servbot park ID --job jN` with the returned job id. Servbot starts the command in its own session/scope with stdin closed and
-  retains its log at `<Servbot data dir>/jobs/jN/out.log` and atomic exit file at `<Servbot data dir>/jobs/jN/exit` (normally
-  `~/.local/share/servbot/jobs/jN/`); no hand-started background pid is needed. Codex panes run the launch outside the sandbox.
+- [C28] Your own `make pc-san-test` runs in MJS on the committed HEAD (`make pc-san-test-mjs`, or `tools/mjs/run.py`; no local
+  fallback). In every pane, park on its waiter: `servbot job launch --kind local --task ID -- python3
+  /home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py MJS_ID`, then `servbot park ID --job jN` with the returned job id.
+  Servbot keeps the waiter's log at `<Servbot data dir>/jobs/jN/out.log` and its exit file at `<Servbot data dir>/jobs/jN/exit`
+  (normally `~/.local/share/servbot/jobs/jN/`); the result is `mjs logs MJS_ID`. Codex panes run the launch outside the sandbox.
 
 **The report** [C29]: a summary of at most 5 lines first (landed, not landed, questions), then commits, figures and check results;
 end with `STATUS: DONE` or `STATUS: BLOCKED` (reason on the line above); reply one line in the pane. More work found: say so in the report.

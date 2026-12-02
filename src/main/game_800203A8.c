@@ -4249,7 +4249,7 @@ void Actor_draw_pools_10C(void) {
     }
 }
 
-/* The head of a pool slot (PS1-layout, 0x48 bytes per slot in the pool at D_800A3B40). */
+/* The head of a pool slot (PS1-layout, 0x48 bytes per slot in the pool at Pool_class80_records). */
 typedef struct {
     s8 flag;       /* 0x00 */
     u8 pad1[5];
@@ -4257,7 +4257,7 @@ typedef struct {
     u8 pad7[0xD];
     u8 pos[1];     /* 0x14: the position block */
 } PoolSlot;
-extern u8 D_800A3B40[];       /* the pool, as bytes */
+extern u8 Pool_class80_records[];       /* the pool, as bytes */
 
 /* Draws visible slots from the 64-slot actor pool using Model_slot_draw_handlers.
  * MATCHING: walking a slot pointer instead of keeping the index gave
@@ -4266,7 +4266,7 @@ void Actor_draw_pool_48(void) {
     u32 slot_index;
 
     for (slot_index = 0; slot_index < 0x40; slot_index++) { /* PS1-layout: 0x48 bytes per slot */
-        PoolSlot *slot = (PoolSlot *)(D_800A3B40 + slot_index * 0x48);
+        PoolSlot *slot = (PoolSlot *)(Pool_class80_records + slot_index * 0x48);
         s32 flags = slot->flag;
 
         if (flags & slot->mask & 2) {
@@ -4275,7 +4275,7 @@ void Actor_draw_pool_48(void) {
     }
 }
 
-extern u8 D_800BF118[]; /* 32 slots of 0x50 bytes, declared above as bytes */
+extern u8 Pool_classE0_records[]; /* 32 slots of 0x50 bytes, declared above as bytes */
 
 /* Draws visible slots from the 32-slot actor pool using Model_slot_draw_handlers.
  * Uses the same position and flag fields as Actor_draw_pool_48. */
@@ -4283,7 +4283,7 @@ void Actor_draw_pool_50(void) {
     u32 slot_index;
 
     for (slot_index = 0; slot_index < 0x20; slot_index++) { /* PS1-layout: 0x50 bytes per slot */
-        PoolSlot *slot = (PoolSlot *)(D_800BF118 + slot_index * 0x50);
+        PoolSlot *slot = (PoolSlot *)(Pool_classE0_records + slot_index * 0x50);
         s32 flags = slot->flag;
 
         if (flags & slot->mask & 2) {

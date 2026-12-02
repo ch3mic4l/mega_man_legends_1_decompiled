@@ -33,7 +33,7 @@ static void record_call(unsigned call) {
 }
 static void dispatch(StgRec *r) {
     record_call(CALL_DISPATCH);
-    if(changed) { r->fAC=(u8)r->fAC+1; r->sub.flags|=1; }
+    if(changed) { r->anim_id=(u8)r->anim_id+1; r->sub.flags|=1; }
 }
 static long long generic(int kind,long long a,long long b,long long c) {
     if(kind==FTG_FAMPORT2_DAMAGE) { record_call(CALL_DAMAGE); calls_damage++; FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC); return 0; }
@@ -74,7 +74,7 @@ void functest_st0a_Stg_actor_shadow_step(void) {
         /* Exercise the shadow update with zero and nonzero f01. */
         effect_arg=inhibit?0:0x35;
         memset(r,0,sizeof *r); memcpy(ps1ram+tables[member]+modes[m]*4,&target,4);
-        r->f06=inhibit?0x80:0; r->f00=f00; r->f01=effect_arg; r->f09=modes[m]; r->state=7; r->f0B=8; r->fAC=0x7f;
+        r->f06=inhibit?0x80:0; r->f00=f00; r->f01=effect_arg; r->f09=modes[m]; r->state=7; r->f0B=8; r->anim_id=0x7f;
         r->pos=(StgPos){-25,0,45,99}; r->sub.flags=flags[k]; r->f352=cooldown; r->f37E=release_timer; r->f80=speeds[s];
         memset((u8 *)r+0x1c /* PS1-layout */,0x69,16); memset((u8 *)r+0x54 /* PS1-layout */,0x39,8); /* PS1-layout */
         memcpy(oldfix,(u8 *)r+0x1c /* PS1-layout */,16); memcpy(oldrot,(u8 *)r+0x54 /* PS1-layout */,8); /* PS1-layout */
@@ -98,7 +98,7 @@ void functest_st0a_Stg_actor_shadow_step(void) {
         for(j=0;j<n;j++) FT_CHECK(call_sequence[j]==expected[j]);
         FT_CHECK(calls_free==(!release_timer && speeds[s]>0x800000 && !inhibit) && calls_effect==((f00&1)!=0 && (flags[k]&2)!=0));
         FT_CHECK(r->f15E==0x4210 && r->sub.f2==0xaa && r->sub.cnt==0x55);
-        FT_CHECK(r->fAD==0x7f && (u8)r->fAC==0x7f+v);
+        FT_CHECK(r->prev_anim_id==0x7f && (u8)r->anim_id==0x7f+v);
         FT_CHECK(r->f09==((dispatched_flags&1)&&(modes[m]<3||modes[m]==4)?4:modes[m]));
         FT_CHECK(r->state==((dispatched_flags&1)?0:7) && r->f0B==((dispatched_flags&1)?0:8));
         FT_CHECK(r->sub.flags==(dispatched_flags&~1));

@@ -43,7 +43,7 @@ was not committed. If the orchestrator rules it allowed, the conversion is those
 | plus alias externs for the `D_800A3960` store and `D_800A39E4` | 48 (3420) |
 
 What stays: gcc keeps the `D_800A3960` address in a saved register where the target recomputes it; the first copy and its address setup are
-hoisted; the copy temps pair differently; the order of `li 0x96`, `D_800A39B4`, `sb zero`, `lw D_800A3968` and the `D_800A3961` store differs. Prior
+hoisted; the copy temps pair differently; the order of `li 0x96`, `D_800A39B4`, `sb zero`, `lw Camera_yaw` and the `D_800A3961` store differs. Prior
 rows: `docs/hard-ptrorder.md:193-194`, `docs/hard/hard-m7-card-t9zx.md:9`. No device-free form came near; the 48-line form needs three alias devices.
 
 ## `func_80039630` (`src/main/game_80037534.c`, 440 B)

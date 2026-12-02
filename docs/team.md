@@ -30,8 +30,9 @@
 - **Reviews are cross-provider** (Servbot `cross_provider_reviews`): Sol work is reviewed by Opus reviewers, Opus and Neon work by Codex.
   **Neon never reviews** (user 2026-11-26). Until Mon 11-30 13:00 four reviewers run (speedup item 8): mml-reviewer and mml-reviewer2 (Opus)
   and mml-reviewer5 and mml-reviewer6 (Codex); mml-reviewer3 and mml-reviewer4 are closed (`enabled: false`).
-- **Farm retired (user 2026-12-01):** local `make pc-test` / `make pc-san-test` until MJS, nice, at most -j16;
-  long suites use `servbot job launch --kind local` (C20). `make check` and `make pc-check` stay in the lane's own tree.
+- **Farm retired (user 2026-12-01):** `make pc-test` / `make pc-san-test` and every other heavy or long job run in MJS (C20; MJS
+  decides placement, no local fallback); only the `mjswake.py` waiter uses `servbot job launch --kind local`. `make check` and
+  `make pc-check` stay in the lane's own tree.
 - **Usage schedule (user 2026-11-26 about 20:05, speedup item 7):** mml-coder (lane1) and mml-coder5 (swfix) are paused until the Claude
   reset, Mon 2026-11-30 13:00; then the team is re-planned (by the item's plan: four Opus coders and one Sol until the Codex reset Thu 12-03
   07:00).
@@ -78,7 +79,7 @@ started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure i
 (a third, `/rename MML Reviewer 3`, the same way; `MML_REVIEWER3=0`; its failure is not fatal either). The three reviewers share the
 reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`, branch `lane4`; same model and flags as
 coder2) was retired 2026-10-09 and **revived by the user on 2026-10-23** as an extra coding lane whose heavy runs (full pc-test,
-pc-san-test, mutants) now run locally until MJS (farm retired, user 2026-12-01; nice, at most -j16); the user's `.claude/settings.local.json`
+pc-san-test, mutants) now run in MJS (farm retired, user 2026-12-01; no local fallback); the user's `.claude/settings.local.json`
 sets `MML_CODER4=1`. **Its pane is in the Lane 5 tab (user 2026-10-23), below coder5**, not in the main grid; the shared reviewers review it.
 **Lane 5 (user 2026-10-19) lives in a second tab** of the orchestrator's workspace, labelled `MML Lane 5`, and `team.sh` builds it:
 **mml-coder5** (same model and flags as the other coders, `-n "MML Coder 5"`; works in the git worktree `~/MML1-swfix` on branch
@@ -591,9 +592,9 @@ To wait for your own long job, start it with `run_in_background` and let its com
 wait with `until ! pgrep -f NAME` (the loop's own command line contains NAME, so it never ends: a coder
 sat idle for 2.5 hours this way on 2026-10-11); if you must poll, use `pgrep -x` or a PID (`kill -0 $PID`).
 
-**Final-tree function tests (user 2026-12-01).** The compute farm is retired. Use local `make pc-test` /
-`make pc-san-test` until MJS, nice, at most -j16, at any hour. Long suites use `servbot job launch --kind local`
-(C20; a brief may give Codex a foreground exception). Every old farm entry point requires `MML_FARM=1` before
+**Final-tree function tests (user 2026-12-01).** The compute farm is retired. `make pc-test` / `make pc-san-test` run in MJS on a
+committed revision (`tools/mjs/run.py` or the project submit helper; MJS decides placement, no local fallback): long suites run in
+MJS (C20); only the `mjswake.py` waiter uses `servbot job launch --kind local`. Every old farm entry point requires `MML_FARM=1` before
 contacting the farm. Servbot's `farmtest` job type keeps its name but defaults to local steps.
 
 ## Coder 2 brief
@@ -620,7 +621,7 @@ Coder brief says.
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane4`, on branch `lane4`; never touch `master` and never push.
 Your lane (revived 2026-10-23) takes the work the task briefs give it (the per-function loop is in `CLAUDE.md`).
-Heavy runs use local targets until MJS (farm retired, user 2026-12-01; nice, at most -j16; C20);
+Heavy runs go through MJS (farm retired, user 2026-12-01; C20; no local fallback);
 `make check` and `make pc-check` stay local. The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane4` when (and only when) a task
@@ -642,7 +643,7 @@ Coder brief says.
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane6`, on branch `lane6`; never touch `master` and never push.
 Your tasks come from the shared queue (any kind its brief names; the per-function loop is in `CLAUDE.md`).
-Heavy runs use local targets until MJS (farm retired, user 2026-12-01; nice, at most -j16); `make check` and `make pc-check` stay local.
+Heavy runs go through MJS (farm retired, user 2026-12-01; C20; no local fallback); `make check` and `make pc-check` stay local.
 The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/.team/`: write the report there, not under the worktree's own
 `.team/`. Commit on `lane6` when (and only when) a task says so, following CLAUDE.md's commit rules, with `make check` green before each commit.
 Reply in this pane as the Coder brief says.
@@ -673,18 +674,23 @@ report (the review's brief names the commit range).
    so its tasks also say `--worktree ~/MML1-farmhits --set branch=farmhits` (the dispatcher checks the pane's cwd against that binding).
    For list-scoped retries, put `## Retry pool` before `Checks:` with one `- unit:function` line per eligible function and one `Allowed exclusions:` line (reason codes or `none`), as specified in [Coder rules](lane-rules.md#coder-rules).
 2. `servbot dispatch` picks, for each free pane of the matching tier (the `panes` of `config/servbot.yaml`), the next task (ready follow-ups first,
-   then priority, then age; claim overlaps and unfinished deps block). A pane is free only when the queue says it holds no task *and* herdr shows
-   it idle. The pane gets a fresh session (`/clear` for Claude; `/new` plus Enter on the worktree chooser for Codex, then the cwd and model line are
+   then priority, then age; claim overlaps and unfinished deps block). A pane is free when herdr shows it idle and it holds no running task; a parked task permits reuse only under the
+   MJS-only rule in "Parking on the final tests" below. A parked local job in the worktree holds the pane. The pane gets a fresh
+   session (`/clear` for Claude; `/new` plus Enter on the worktree chooser for Codex, then the cwd and model line are
    checked), one prompt that names the brief, the report path and the exact `servbot` commands the worker may run, and the dispatcher reads the pane
    back to see the prompt landed. Before that, a Claude pane running an older Claude Code than `claude --version` is quit and started again
    (Servbot claudefresh1, m7-claudefresh1; user 2026-11-27 ~19:05) with `config/servbot.yaml`'s `claude.start`: the command
    `tools/team_profile.py --start-args NAME`, the active profile's line that team.sh uses; a failed relaunch skips the pane and leaves the task
    queued (event `relaunch-failed`). This replaces the stopgap `.team/orch/claude-refresh.sh` once that Servbot is installed.
-3. The worker works. For a long run it starts and records the job with `servbot job launch --kind local ... --task ID`
-   (farm retired 12-01; nice, at most -j16), and **parks** its task: `servbot park ID --job J`. The pane is free again.
-4. `servbot watch` (zero-token: ssh `farm ls --json`, the runner's exit file via `tools/servbot_ci_remote_check.sh`, a local pid) marks the job done or
-   failed when it finishes; the parked task becomes `ready` with a raised priority, and the dispatcher resumes **the same task** on the lane that ran
-   it with a follow-up prompt (no new task). A lost connection is not a result: the job stays open and one `watch-error` line goes to the events log.
+3. The worker submits heavy or long runs to MJS at a named committed revision with the project submit helper, records each job
+   with `servbot job add --kind command --task ID --type TYPE --arg KEY=VALUE` only where the queue has an MJS job type
+   configured (use that type's argument names), and parks with `servbot park ID --job J`. Otherwise, and for Codex,
+   `servbot job launch --kind local --task ID -- python3 /home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py MJS_ID`
+   records and runs only the waiter; park on its returned job ID. Follow the MJS skill and the dispatch prompt for submission.
+4. The watcher records the job result; the parked task becomes ready with a raised priority, and the dispatcher resumes it on the
+   lane that ran it (the same task, no new one). Reuse of its pane follows the MJS-only rule below;
+   a ready resume waits until the pane's current task has parked or finished and the pane is idle. A lost connection or a waiter
+   timeout is not a job result: keep the MJS ID and retrieve its result, never submit a duplicate because a wait timed out.
 5. At the end the worker writes its report (last line `STATUS: DONE` / `STATUS: BLOCKED`) and runs
    `servbot done ID --report PATH`, which refuses a report without the marker. Codex panes cannot call the queue: the dispatcher reaps their task when
    the review file ends as every MML1 review does (the verdict, then `REVIEW: DONE` as the last line; `done_markers` in `config/servbot.yaml`, which keeps the
@@ -711,21 +717,32 @@ A fix round is never folded into the next large task, and `tools/orch_wake.py` n
 - A dead holder (a pane that crashed with its task `running`): `servbot release ID --orchestrator` (back to the queue) or `servbot fail ID`.
 - Another project adds its own queue with `servbot queue add NAME --config FILE`; panes belong to one queue each.
 
-**Parking on the final tests (user 2026-10-24: lanes work on their next task while their tests run; every task goes through the queue).**
-A coder never waits on local `make pc-test` / `make pc-san-test` (farm retired 12-01; nice, at most -j16) in its pane. When every commit of the task is in and the per-function lints
-and `make check` / `make pc-check` / `make hygiene` have their results:
-1. Write the report with everything except the final-test lines and the `STATUS:` line (a resumed task starts in a fresh session and reads it), and
-   a line `Tested: <full sha of HEAD>`.
-2. `servbot job launch --kind local --task ID --cwd "$PWD" -- nice make pc-check pc-test -j16` (prints `jN`; runs the brief
-   checks locally; use `make pc-san-test` only when the brief requires it), then
-   `servbot park ID --job jN`, reply one line in the pane and stop. The dispatcher gives the pane its next queued task.
-3. The next task may run in the same worktree meanwhile: never reset, amend or rebase the tested commits.
-4. When the job ends, the watcher puts the task back as `ready` (ahead of new tasks) and it resumes in this lane with the result line (PASS, or the
-   failing step and the log folder). PASS: add the final-test lines (from the job's retained `out.log` summary lines)
-   and `STATUS: DONE`, then `servbot done ID --report PATH`. FAIL: read the logs, fix in new commits on top of whatever the lane has committed since
-   (list the fix commits in the report), then launch and park again.
-The orchestrator queues each lane's next task before the current one ends, so a parked lane always has work, and adds review tasks to the
-queue (`--tier codex`) once their build verdict is in.
+**Parking on the final tests (MJS-only pane reuse, user 2026-12-01).**
+Heavy or long jobs run in MJS on a named committed revision in MJS's own clone. Follow the MJS skill, the project submit helper
+and the dispatch prompt; a local `mjswake.py` waiter does not build or test in the worktree and counts as an MJS wait here.
+When every task commit is in and the quick checks have results:
+1. Write the report with everything except the pending job results and `STATUS:`. Record the task's own commits, its review range,
+   `Tested: <full committed revision submitted to MJS>`, and each MJS ID and command. Retain checksummary records for the revision
+   each check actually ran against; a queued or waiting job is not a PASS.
+2. Submit once, record the MJS job and park using the dispatch prompt's recipe. Reply with the report path and stop. If the task is
+   parked **only on MJS jobs**, each testing a named committed revision in MJS's own clone, the pane is free and the dispatcher may
+   give it the next **unbound** task in the same worktree. Any parked local job that uses the worktree keeps the pane held until
+   that job finishes; mixed MJS/local parking also holds it. This covers existing local jobs, not permission to start new heavy local runs.
+3. The next task's commits land above the parked task's commits. Never reset, amend or rebase them. A later tip must list every
+   contained task (`servbot tip add` records that list); tip and queue mutations remain the orchestrator's work.
+4. On resume, read the result for the MJS ID and committed revision originally recorded. Report that revision and its actual result;
+   never label a test of a later revision as the parked revision's test. PASS: add the retained result and finish the report after
+   every required check has a result. FAIL: fix in new commits above the lane's current commits, list those fix commits in this task's
+   report, then submit the required checks at the new committed revision and park again. Identify intervening tasks separately.
+
+The orchestrator queues each lane's next task before the current one ends, so a parked lane always has work, and adds review tasks to
+the queue once their build verdict is in.
+
+**Review evidence with intervening tasks.** Review only the task's own commits (list them explicitly if another task intervenes);
+commits above its tip belong to their own review, not automatically to this task. Check the MJS job's named tested revision against
+the report's `Tested:` line and checksummary records, not the worktree's later HEAD. Fix commits and any later tested revision must be
+explicit. The orchestrator runs mergetests on the combined tip, not once per contained task. These are evidence rules; dispatcher
+eligibility and flow-report alerts need separate tool changes before they implement pane reuse.
 
 **What a coder runs at the end of its task:** the checks its brief lists, then its report, then `servbot done ID --report PATH` (or `park`), then one
 line in the pane with the report path. It never adds tasks; if it finds more work it says so in the report and the orchestrator adds the task.

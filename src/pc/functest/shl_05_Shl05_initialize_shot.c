@@ -49,10 +49,10 @@ void functest_shl_05_Shl05_initialize_shot(void) {
         memcpy(r,&expected,sizeof(expected)); ps1ram[LEVEL]=k; scale=40+k*7; w16(ps1ram+SPEED+4+k*8,scale); w32(ps1ram+TABLE,0x42); w32(ps1ram+TABLE+4,0x53);
         outv[0]=32769+k; outv[1]=-3000-k; outv[2]=1500+k; landing=j==0?0:j==1?1:0x10000;
         expected.f09=expected.f0B=expected.state=expected.f0E=0; expected.fC4=0; memset(e+0xc8,0,4); expected.f06|=0x20; /* PS1-layout */
-        expected.f44=((s16)outv[0]*scale)>>4; expected.f46=((s16)outv[1]*scale)>>4; expected.f48=((s16)outv[2]*scale)>>4;
-        expected.f4C=expected.f50=expected.f7C=0; expected.f88=0x3d48000e; expected.f8C=0x2c808080; expected.f4E=0x200;
+        expected.vel_x=((s16)outv[0]*scale)>>4; expected.vel_y=((s16)outv[1]*scale)>>4; expected.vel_z=((s16)outv[2]*scale)>>4;
+        expected.accel_x=expected.f50=expected.f7C=0; expected.f88=0x3d48000e; expected.f8C=0x2c808080; expected.accel_y=0x200;
         for(i=0;i<3;i++) { pos[i]=(fix[i]>>16)+((fix[i]>>15)&1); } memcpy(e+0x14,pos,6); /* PS1-layout */
-        f2[0]=(s32)((u32)fix[0]-((u32)(s32)expected.f44<<10)); f2[1]=fix[1]; f2[2]=(s32)((u32)fix[2]-((u32)(s32)expected.f48<<10)); memcpy(e+0x34,f2,12); /* PS1-layout */
+        f2[0]=(s32)((u32)fix[0]-((u32)(s32)expected.vel_x<<10)); f2[1]=fix[1]; f2[2]=(s32)((u32)fix[2]-((u32)(s32)expected.vel_z<<10)); memcpy(e+0x34,f2,12); /* PS1-layout */
         for(i=0;i<3;i++) { p2[i]=(f2[i]>>16)+((f2[i]>>15)&1); } memcpy(e+0x2c,p2,6); /* PS1-layout */
         expected.f78=(s32)((1u << 31) + 0xd95b0u); e[0x96]=0x42; e[0x97]=0x53; w16(e+0x98,0x18); expected.f00|=2; expected.f74=1; /* PS1-layout */
         expected.pos.y=-32760; expected.f0E=0xff; w16(e+0x90 /* PS1-layout */,expected.pos.x); w16(e+0x92 /* PS1-layout */,(u16)(expected.pos.y-8)); w16(e+0x94 /* PS1-layout */,expected.pos.z); expected.f0E&=0xfb; expected.f08++; /* PS1-layout */

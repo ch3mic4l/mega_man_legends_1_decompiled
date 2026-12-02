@@ -32,6 +32,9 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Mergeguard test")
     git(r, "config", "user.email", "mergeguard@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    (r / "config").mkdir(exist_ok=True)
+    (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     for f in ("orch/mergetip.sh", "orch/automerge.sh", "orch/mergetests.py", "orch/docunion.py", "claimslint.py"):
         shutil.copyfile(ROOT / "tools" / f, r / "tools" / f)
     shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")

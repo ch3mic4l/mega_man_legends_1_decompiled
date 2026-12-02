@@ -261,7 +261,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
 void Sce_flag_select_in_group(u32 which);
 void Scene_add_fade_step(s32 which);
 void Moji_set_price(s32 value);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s8 D_800C1B88;
 void Sce_flag_clear(u32 id);
 extern s32 D_80106138;
@@ -277,7 +277,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
         actor->f08 += 1;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             actor->f08 += 1;
         }
         break;
@@ -318,15 +318,15 @@ void St0f_init_talk_npc(StgRec *r) {
     s32 v;
 
     r->f56 = 0xC00;
-    r->f54 = 0;
-    r->f58 = 0;
+    r->rot_x = 0;
+    r->rot_z = 0;
     r->f64 = 0x80;
-    r->f48 = 0;
-    r->f46 = 0;
-    r->f44 = 0;
+    r->vel_z = 0;
+    r->vel_y = 0;
+    r->vel_x = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x1D701D7;
+    r->scale_xy = 0x1D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     r->f15E = 0x4210;
     r->f78 = 0;

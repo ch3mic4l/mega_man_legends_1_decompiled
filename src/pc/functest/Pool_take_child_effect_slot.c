@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are pool placements, in-use words and expected values derived by hand from the asm. */
 /* Equivalence test of `Pool_take_child_effect_slot` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays; 128 bytes, the play path's stop after Player_start_hit_effect, m7-userpath23): takes the first free slot of the
- * 16-slot pool D_800BFB20 (slots of 0x10C bytes), in-use word D_800989F0 (bit 31 - n: slot n): the first slot whose bit is clear is marked in use and its header fields are cleared,
+ * 16-slot pool D_800BFB20 (slots of 0x10C bytes), in-use word Pool_child_effect_in_use (bit 31 - n: slot n): the first slot whose bit is clear is marked in use and its header fields are cleared,
  * its address is returned; 0 when all 16 are in use. A sibling of func_80031518 (32 slots, D_8009CF88, D_800987CC), whose test it follows.
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_child_effect_slot.s of the matching build's split):
  *
@@ -26,7 +26,7 @@
 #define STRIDE 0x10Cu
 #define POOL_OFF 0x000BFB20u  /* D_800BFB20: 16 slots of 0x10C bytes */
 #define POOL_LEN (NSLOT * STRIDE)
-#define INUSE_OFF 0x000989F0u /* D_800989F0 */
+#define INUSE_OFF 0x000989F0u /* Pool_child_effect_in_use */
 #define AREA_LO (INUSE_OFF & ~0xFFu) /* the words around the in-use word */
 #define AREA_LO_LEN 0x200u
 #define AREA_HI (POOL_OFF - 0x100u) /* the pool with margins on both sides */

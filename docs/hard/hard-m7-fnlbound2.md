@@ -43,7 +43,7 @@ inspection alone does not certify all earlier slot-1 execution.
 
 The game runs pad handling, the thread slots, then `Moji_run_windows`
 (`src/main/game.c:165–184`). Step 4 enters step 5 with column 0 and a forced
-refresh. On a movement or forced refresh, step 5 calls `func_80053AA4(0)`
+refresh. On a movement or forced refresh, step 5 calls `Moji_stop_slot(0)`
 before opening the new column and before testing buy input
 (`support/text.c:875–943,1590–1649`). The stop clears the shared bit with
 mask `0xBFC1FFFF`. The start initializes the cursor and sets the open flags,

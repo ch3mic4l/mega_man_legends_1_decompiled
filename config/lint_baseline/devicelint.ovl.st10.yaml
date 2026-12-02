@@ -1,4 +1,4 @@
-# Promotion forms at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f.
+# Promotion forms at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f, re-keyed to 3e08e76a8db481b5bc449fd0a7f343d9a1195369 (m7-decompprep1: same body or a rename-only change).
 - id: "bl-devicelint-promotion-ovl.st10-St10_step_message_scene_player_cues-1"
   kind: "baseline"
   tool: "devicelint"
@@ -6,11 +6,11 @@
   file: "src/ovl/st10/text.c"
   function: "St10_step_message_scene_player_cues"
   text: "hand pointer cast outside a registered split accessor: ( PL_WORK * ) D_800B51B0"
-  body_sha256: "f0414b2d9ebacb61101a11ffa53306e2564ca775fe9b8e13939421fc191d2707"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  body_sha256: "cf40b822c2ca749dc4095e1b16fb9cf6e43a56b250d669ddf3c75cd7780a151a"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
 
-# Split alias diagnostics at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f.
+# Split alias diagnostics at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f, re-keyed to 3e08e76a8db481b5bc449fd0a7f343d9a1195369 (m7-decompprep1: same body or a rename-only change).
 - id: "bl-devicelint-split-alias-ovl.st10-St10_step_message_scene_player_cues-1"
   kind: "baseline"
   tool: "devicelint"
@@ -18,6 +18,6 @@
   file: "src/ovl/st10/text.c"
   function: "St10_step_message_scene_player_cues"
   text: "FAKEMATCH(ps1-split) uses unregistered alias STG_SET_BYTE_QUAD for PS1_SET_BYTE_QUAD: `STG_SET_BYTE_QUAD`"
-  body_sha256: "f0414b2d9ebacb61101a11ffa53306e2564ca775fe9b8e13939421fc191d2707"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  body_sha256: "cf40b822c2ca749dc4095e1b16fb9cf6e43a56b250d669ddf3c75cd7780a151a"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"

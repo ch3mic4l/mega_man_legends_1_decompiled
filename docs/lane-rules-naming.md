@@ -11,8 +11,8 @@ that wording decides).
   header (add both for a new task); its prose in `docs/naming/notes.md` under the same heading.
 - A per-task naming section (`## m7-<task> r<N>`) goes at the end of `docs/naming-log/<unit>.md` of the unit the task changed most
   (`general.md` for none). Keep every committed file under 512 KiB.
-- A branch that still has the old single naming files: Step 0 is `git merge --no-ff --no-commit master`, then
-  `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD master)" master`, then `git commit`. On exit 10 resolve the
+- A branch that still has the old single naming files: Step 0 starts with `INTEGRATION=$(python3 tools/branches.py integration)` and `git merge --no-ff --no-commit "$INTEGRATION"`, then
+  `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD "$INTEGRATION")" "$INTEGRATION"`, then `git commit`. On exit 10 resolve the
   conflict markers it left (keep both sides' rows) and `git add` the file. `tools/orch/mergetip.sh` does the same at the merge.
 
 **Naming pass** [N4]: after a function is done (MATCHING, or FUNCTIONAL with its test): a short human comment (about 4 lines: what it

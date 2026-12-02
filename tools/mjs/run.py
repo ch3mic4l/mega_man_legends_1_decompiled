@@ -7,6 +7,8 @@ import subprocess
 import sys
 import uuid
 
+import verdicts
+
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
 
@@ -48,11 +50,14 @@ def submodules(source, rev, prefix, ref):
 
 
 def main(argv):
+    mode = 'map' if argv[:1] == ['--map'] else 'run'
+    if mode == 'map':
+        argv = argv[1:]
     if argv == ['--image-tag']:
         print(image_tag())
         return 0
     if '--' not in argv or argv.index('--') < 1 or not argv[argv.index('--') + 1:]:
-        print('usage: run.py REV [mjs run options] -- CMD ... | --image-tag', file=sys.stderr)
+        print('usage: run.py [--map] REV [mjs options] -- CMD ... | --image-tag', file=sys.stderr)
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
@@ -70,8 +75,19 @@ def main(argv):
         fcntl.flock(lock, fcntl.LOCK_EX)
         submodules(ROOT, sha, Path(), ref)
         publish(ROOT, SHARE / 'mml.git', sha, ref)
+    # The reviewer verdict files config/lint_accepted.yaml names (local .team/ files), content-addressed and
+    # write-once (verdicts.py); the job checks each by hash. A failed publication leaves the rule failing in the job.
+    env = []
+    try:
+        manifest, missing = verdicts.publish_rev(sha, ROOT)
+        for review in missing:
+            print('mjs-submit: verdict file missing locally, not published: ' + review, file=sys.stderr)
+        if manifest:
+            env = ['-e', f'MML_VERDICTS={manifest}']
+    except (OSError, ValueError, verdicts.VerdictError) as error:
+        print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # Explicit entry is needed because MJS starts its own shell wrapper.
-    args = ['mjs', 'run', '--image', image_tag(), *options, '--', '/opt/mml/entry.sh', sha, *command]
+    args = ['mjs', mode, '--image', image_tag(), *env, *options, '--', '/opt/mml/entry.sh', sha, *command]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
     return subprocess.run(args, cwd=ROOT).returncode
 

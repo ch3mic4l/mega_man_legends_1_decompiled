@@ -7,7 +7,7 @@
  * Expected values come from the description of the call, not from the C: entry 0 is the three halfwords 2 * pos - copy (the position halfwords and the copy are negative in some
  * cases), the halfword at +6 is (0x20 >> 2) | 0x200 | flag with flag 0xA000 (bit 6 of the byte +3), 0x6000 (the signed byte +0xC not 0) or 0x4000, entry 1 starts with the record's
  * own position +0x14, the link word of both entries is the tag (0x08000005, or the player's table value | 0x08000000: 0x1000 when D_800B5321 is 0), and the count becomes 2. The mask word
- * D_80098798 is 0, so the helper stops after the two records. */
+ * Nearobj_slot_mask is 0, so the helper stops after the two records. */
 #include "functest.h"
 
 #include "common.h"
@@ -23,10 +23,10 @@ void st05__Stg_near_obj_register(StgRec *obj);
 
 #define REC 0x00140000u       /* the stage record */
 #define TAB_ROW 0x00141000u   /* the player's table row (D_80089EAC[2] points here) */
-#define NEAR_TAB 0x000A2F48u  /* D_800A2F48 */
-#define LINKS 0x000A32E0u     /* D_800A32E0 */
-#define COUNT 0x000988E0u     /* D_800988E0 */
-#define MASK 0x00098798u      /* D_80098798 */
+#define NEAR_TAB 0x000A2F48u  /* Nearobj_table */
+#define LINKS 0x000A32E0u     /* Nearobj_entry_value */
+#define COUNT 0x000988E0u     /* Nearobj_count */
+#define MASK 0x00098798u      /* Nearobj_slot_mask */
 #define SLOTS 0x00089EACu     /* D_80089EAC */
 #define FLAG_5321 0x000B5321u /* D_800B5321 */
 #define PLAYER 0x000B51B0u    /* Player_work */

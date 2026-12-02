@@ -174,7 +174,7 @@ PS1_LAYOUT(SpawnList8, 8);
 extern SpawnList8 D_80123194[];
 extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
 
-/* Spawns every record of spawn list `which` of D_80123194 with Scene_spawn_record, copies each slot's actor address from D_800C4C6C
+/* Spawns every record of spawn list `which` of D_80123194 with Scene_spawn_record, copies each slot's actor address from Scene_slot_actors
  * to D_8012BE88, clears bit 0x20 of the actor's byte +6 and flags the slot in the mask D_801228A4 (bit 31 - slot). */
 void St06_spawn_list_into_slots(s32 which) {
     SpawnList8 *list = &D_80123194[(s8)which]; /* the caller passes a byte-sized list number */
@@ -188,7 +188,7 @@ void St06_spawn_list_into_slots(s32 which) {
             slot = rec[0]; /* PS1-layout: byte 0 of the spawn record is its actor slot */
             Scene_spawn_record(rec);
             i++;
-            addr = D_8012BE88[slot] = D_800C4C6C[slot];
+            addr = D_8012BE88[slot] = Scene_slot_actors[slot];
             PS1_P(StgRec, addr)->f06 &= 0xDF;
             D_801228A4 |= (1U << 31) >> slot;
         } while ((u32)i < list->count);

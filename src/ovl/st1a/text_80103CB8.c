@@ -22,11 +22,11 @@ extern s16 D_800B55EA;
 /* Steps the staged transition through music, owner release and disc readiness.
  * Spawns one of fourteen owner points every fourth frame after age 200.
  * The point copy is one whole StgPos assignment: the effect is a 0x48-byte record
- * of the pool at D_800A3B40 (func_80031618) and the owner f24 a 0x5A4-byte record
+ * of the pool at Pool_class80_records (func_80031618) and the owner f24 a 0x5A4-byte record
  * of the pool at D_800C3580 (Pool_defer_class40_free releases it in case 2), two distinct
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
  * is populated. FUNCTIONAL (m7-ubmisc1fix): f24 is the scene's actor slot 0
- * (D_800C4C6C[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
+ * (Scene_slot_actors[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
  * zeroed by Scene_start_transition's 16-word scene clear, +0x60 down through +0x24); a zero
  * f24 when this runs is not ruled out, and PS1_P rejects the low-RAM point it would read. */
 #ifdef NON_MATCHING
@@ -44,7 +44,7 @@ void Stg_transition_step(StgRec *record) {
         record->f06++;
         return;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Pool_defer_class40_free((u8 *)PS1_P(StgRec, record->f24));
             func_8002EE90(0x60, 0x80);
             record->state = 0x3C;
@@ -150,7 +150,7 @@ void Stg_intro_effect_step(StgRec *obj) {
         obj->f06++;
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Stg_sequence_pair_select_first_9714(4);
             obj->f05++;
             D_80139710 &= ~0x80;
@@ -282,7 +282,7 @@ void MainGate_step_camera_entry(StgRec *scene) {
         *PS1_P(u8, scene->f28) &= lock_clear;
         /* f24 is read twice: one cached local is 26 differing lines, 528 B (formlint). */
         *PS1_P(u8, scene->f24) &= lock_clear;
-        PS1_P(StgRec, scene->f24)->f46 = 0;
+        PS1_P(StgRec, scene->f24)->vel_y = 0;
         MainGate_set_stage1A_entry_request_at(2, 0, -0xC1, 0x780, 0x800U);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
@@ -428,7 +428,7 @@ void MainGate_title_cue_0A_set_actor_motion(StgRec *scene) {
         scene->f06 = 0;
         return;
     case 0x96:
-        actor->f44 = 0x50;
+        actor->vel_x = 0x50;
         actor->f0C = 1;
         actor->f0D = 0x15;
         return;
@@ -521,7 +521,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         D_800B5320 = 0;
         player->f00 &= 0xFD;
         func_8002EE90(0x7E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request_at(0xF, 0, 0, 0, 0U);
         D_800BC7F0 = PS1_A(D_8012FFB4);
         controller->cb = PS1_A(D_80130000);
@@ -618,7 +618,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_800B51B8 = 3;
             D_800B51B9 = 1;
             D_800B55EA = -1;
@@ -675,8 +675,8 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         Stage_idx_swap_node(Map_tile_in_stage_rect(2, effect_pos), 0x40B00);
         Stage_idx_swap_node(Map_tile_in_stage_rect(0xF, effect_pos), 0x40B00);
         D_800C356C = -1;
-        D_800C356E = 0x1A;
-        D_800C356F = 0xF;
+        Stage_request_stage = 0x1A;
+        Stage_request_entry = 0xF;
         D_800C3562 = -1;
         D_800C356A = 0x800;
         D_800C3560 = 0;

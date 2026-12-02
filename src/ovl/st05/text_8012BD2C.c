@@ -74,7 +74,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
@@ -142,7 +142,7 @@ void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
-extern u8 D_800A3B40[];
+extern u8 Pool_class80_records[];
 extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
@@ -831,7 +831,7 @@ void St05_end_message_step(StgRec *arg0);
 void Sound_request_mix_fade(u8);
 void St05_free_pool_kinds_0E_18_19_21(void);
 extern u8 D_80098788;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s16 D_800AD146;
 void St05_step_timed_trial_opening(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
@@ -898,7 +898,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         }
         return;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(0x18, 0x80);
             St05_set_trial_player_start_pose(obj);
             obj->state += 1;
@@ -913,7 +913,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         obj->state += 1;
         break;
     case 4:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 17 differing lines, size 584 -> 588 B. */
                 u32 msg = D_800C1B94[(s8)obj->f0F * 3].zero + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
@@ -945,7 +945,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
 }
 
 extern u8 D_80138018;
-void func_80053AA4(s32 slot);
+void Moji_stop_slot(s32 slot);
 u8 St05_test_gate_crossed(StgRec *r);
 s32 St05_insert_trial_time(StgRec *r);
 /* Counts down f0D before starting the frame timer, with a periodic cue.
@@ -1005,8 +1005,8 @@ void St05_step_timed_trial(StgRec *obj) {
         break;
     }
     if (obj->f09 == 2) {
-        func_80053AA4(2);
-        func_80053AA4(3);
+        Moji_stop_slot(2);
+        Moji_stop_slot(3);
         Sound_request_mix_fade(0x40);
     }
 }
@@ -1119,7 +1119,7 @@ void St05_step_message_36(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].f28);
+            Moji_set_call_index(D_801379E4[(s8)trial->f0F].call_index);
             Scene_add_fade_step(7);
             func_80053A08(0, 0x36);
             trial->f0B += 1;
@@ -1209,7 +1209,7 @@ void St05_step_message_4D(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
+            Moji_set_call_index(D_801379E4[(s8)trial->f0F].call_index); /* u8 table byte, widened by the s32 parameter */
             Scene_add_fade_step(7);
             func_80053A08(0, 0x4D);
             trial->f0B += 1;
@@ -1253,12 +1253,12 @@ extern u32 St05_timed_trial_mode_handlers[];
  * St05_step_timed_trial, ...) and shows the word at f48 as the timer value (Moji_set_timer_value). */
 void St05_update_timed_trial(StgRec *obj) {
     PS1_FN(StgFn, St05_timed_trial_mode_handlers[obj->f09])(obj);
-    Moji_set_timer_value(*(s32 *)&obj->f48); /* PS1-layout */
+    Moji_set_timer_value(*(s32 *)&obj->vel_z); /* PS1-layout */
 }
 
 extern s8 D_800C1B88;
-extern u8 D_800C356E;
-extern u8 D_800C356F;
+extern u8 Stage_request_stage;
+extern u8 Stage_request_entry;
 
 /* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
  * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
@@ -1272,8 +1272,8 @@ void St05_step_message_38_exit_to_stage8(StgRec *obj) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             D_800C356C = 1; /* the request block in the order Stg_run_row_handler_c (st05) fills it too */
-            D_800C356E = 8;
-            D_800C356F = 2;
+            Stage_request_stage = 8;
+            Stage_request_entry = 2;
             D_800C3560 = 0x35F;
             D_800C3562 = -0x41;
             D_800C3564 = 0x160;

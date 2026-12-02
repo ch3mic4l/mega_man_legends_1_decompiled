@@ -27,6 +27,13 @@ This specific reference change does not waive PC/Redux comparisons, child
 replays, milestone facts or tolerances. The route remains pending validation;
 R4's default changes only with the complete passing charged release chain.
 
+**Clear-card live fields** [R3b] (user 2026-12-01 20:2x, CC4-Q1 (a); m7-cdcharge5). On the charged
+`card-lake-earned-mb-street3-clear` card only, `cd` (the boot-relative CD counter), `msg` and `txt` (the message box's state at
+the save) may differ from the committed card: they are live and never replayed (nothing starts from that card). Its place and every
+other field must still match (R3, R3a). It waives no child replay, milestone fact or comparison. Narrow: no other card, and no
+change to `tools/statecmp.py`'s default allow list; a report shows `statecmp.py state ... --allow hp,pass,rand_calls,cd,msg,txt`
+(plus R3a's `zenny_raw`) for this card.
+
 **Route searches** [R2]: use `tools/pc/routesearch.py` (sweeps, the branch-before-each-hit climb, beams, ranking, listing hits,
 cutting a press file), never a new script; your part is one `SPEC.json` (`cmd` runner and `score`). Read `OUT/summary.tsv` with `head`;
 its manual is `sed -n 1,50p tools/pc/routesearch.py`. A search it cannot express: say which in the report.

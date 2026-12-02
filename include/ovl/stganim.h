@@ -21,7 +21,7 @@ typedef struct {
     u8 pad1[2];
     u8 script_id; /* 0x03, the script number: the index into the overlay's table of script addresses */
     u8 pad4[4];
-    u8 f08;        /* 0x08 */
+    u8 mode;       /* 0x08, the index into the pool's handler table (St00_anim_handlers, St00_anim_script_switch_handlers); the spawners set 1 */
     u8 pad9[3];
     s8 entry_ticks; /* 0x0C, ticks of the current entry */
     s8 ticks_shown; /* 0x0D, ticks shown so far */

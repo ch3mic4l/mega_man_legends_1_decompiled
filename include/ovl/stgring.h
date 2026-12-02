@@ -34,7 +34,7 @@ PS1_LAYOUT(StgRingRec, 0xC4);
 STATIC_ASSERT(STG_OFF(StgRingRec, f90) == 0x90, stgring_off_f90);
 STATIC_ASSERT(STG_OFF(StgRingRec, f98) == 0x98, stgring_off_f98);
 STATIC_ASSERT(STG_OFF(StgRingRec, f9C) == 0x9C, stgring_off_f9C);
-STATIC_ASSERT(STG_OFF(StgRingRec, fAC) == 0xAC, stgring_off_fAC);
+STATIC_ASSERT(STG_OFF(StgRingRec, anim_id) == 0xAC, stgring_off_anim_id);
 STATIC_ASSERT(STG_OFF(StgRingRec, fBC) == 0xBC, stgring_off_fBC);
 
 #endif

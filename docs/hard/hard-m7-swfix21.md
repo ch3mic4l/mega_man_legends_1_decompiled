@@ -25,7 +25,7 @@ The original loads `CAMW(0xC)` after the two `0x200` stores (`D_80097D2C` and `C
 both, which also moves the register of the constant. Tried, each still 8 lines or worse: the `0x3C` store as `D_800A3994[0]` (its own
 symbol); the load as `D_800A3964[0]` or `D_800A397C[0]`; the `CAMW(0x24) = CAMW(0xC)` statement at every position of the block; the
 chained `D_80097D2C = CAMW(0x3C) = 0x200` (335); the two `0x200` stores swapped (335). Also no change (8 lines, 140): the `0x3C`
-store, the `0x24` / `0xC` copy, or both, as indexes of the `u32` array (`D_800A3958[0x3C / 4]`); `D_800A3994[0]` and `D_800A3964[0]`
+store, the `0x24` / `0xC` copy, or both, as indexes of the `u32` array (`Camera_work[0x3C / 4]`); `D_800A3994[0]` and `D_800A3964[0]`
 together (block-scope externs); `CAMW(0x3C) = D_80097D2C = 0x200`; and even a `volatile` load of `0xC`. The load always moves above
 both stores.
 

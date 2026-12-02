@@ -15,7 +15,7 @@ static void move(u8 *p, s32 x, s32 y, s32 z) {
     StgRec *r=(StgRec *)p;
     FT_CHECK(p==ps1ram+REC && x==want_x && y==want_y && z==want_z && r->f74==1);
     /* The final velocity update must read the velocity and acceleration after this call. */
-    r->f46=123; r->f4E=-17; called++;
+    r->vel_y=123; r->accel_y=-17; called++;
 }
 void functest_st14_Stg_actor_hit_hop_launch(void) {
     StgRec *r=(StgRec *)(ps1ram+REC);
@@ -24,7 +24,7 @@ void functest_st14_Stg_actor_hit_hop_launch(void) {
     for(member=0;member<2;member++) for(flag=0;flag<2;flag++) for(active=0;active<2;active++)
     for(mode=0;mode<3;mode++) for(state=0;state<2;state++) {
         u32 bits=flag; memset(r,0,sizeof *r); memcpy((u8 *)r+0x35c,&bits,4); /* PS1-layout */
-        r->f44=-31; r->f46=29; r->f48=-23; r->f4E=7;
+        r->vel_x=-31; r->vel_y=29; r->vel_z=-23; r->accel_y=7;
         r->f74=active?0x80:0; r->f09=mode==0?6:mode==1?5:7; r->state=state?255:4;
         want_x=flag?0:-31; want_y=29; want_z=flag?0:-23;
         if(!active) { want_x=64; want_y=mode==0?-224:-160; }
@@ -32,8 +32,8 @@ void functest_st14_Stg_actor_hit_hop_launch(void) {
         if (member == 0) st14__Stg_actor_hit_hop_launch(r);
         else st1a__Stg_actor_hit_hop_launch(r);
         ft_hook_func_8002FEA4=NULL;
-        FT_CHECK(called==1 && r->f74==1 && r->f44==want_x && r->f48==want_z);
-        FT_CHECK(r->f46==106 && r->f4E==-17);
+        FT_CHECK(called==1 && r->f74==1 && r->vel_x==want_x && r->vel_z==want_z);
+        FT_CHECK(r->vel_y==106 && r->accel_y==-17);
         FT_CHECK(r->state==(u8)((state?255:4)+(active?0:1)));
     }
     memcpy(r,saved,sizeof saved);

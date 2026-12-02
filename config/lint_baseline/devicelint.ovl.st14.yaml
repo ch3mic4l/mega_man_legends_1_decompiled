@@ -1,4 +1,4 @@
-# Promotion forms at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f.
+# Promotion forms at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f, re-keyed to 3e08e76a8db481b5bc449fd0a7f343d9a1195369 (m7-decompprep1: same body or a rename-only change).
 - id: "bl-devicelint-promotion-ovl.st14-Stg_chase_player_timed-1"
   kind: "baseline"
   tool: "devicelint"
@@ -6,8 +6,8 @@
   file: "src/ovl/st14/text_80108290.c"
   function: "Stg_chase_player_timed"
   text: "hand pointer cast outside a registered split accessor: ( SVECTOR * ) D_800B51C4"
-  body_sha256: "e0bf7179030ca8217a5ad0f91619197f0625ef5da15b027d934ed2ee8117076b"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  body_sha256: "60e5c7e5bb40271f271080a5bb19b777bb823384ca593686eb66f34ae633aa73"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-devicelint-promotion-ovl.st14-Stg_chase_player_timed-2"
   kind: "baseline"
@@ -16,11 +16,11 @@
   file: "src/ovl/st14/text_80108290.c"
   function: "Stg_chase_player_timed"
   text: "hand pointer cast outside a registered split accessor: ( SVECTOR * ) D_800B51C4"
-  body_sha256: "e0bf7179030ca8217a5ad0f91619197f0625ef5da15b027d934ed2ee8117076b"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  body_sha256: "60e5c7e5bb40271f271080a5bb19b777bb823384ca593686eb66f34ae633aa73"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
 
-# Split alias diagnostics at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f.
+# Split alias diagnostics at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f, re-keyed to 3e08e76a8db481b5bc449fd0a7f343d9a1195369 (m7-decompprep1: same body or a rename-only change).
 - id: "bl-devicelint-split-alias-ovl.st14-Stg_ground_check_flags-1"
   kind: "baseline"
   tool: "devicelint"
@@ -29,5 +29,5 @@
   function: "Stg_ground_check_flags"
   text: "FAKEMATCH(ps1-split) uses unregistered alias STG_SET_HALF_PAIR for PS1_SET_HALF_PAIR: `STG_SET_HALF_PAIR`"
   body_sha256: "ba1a1bc14647754119649dddfd18f4210f1a6cd65be0c05c826ffcd866807261"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"

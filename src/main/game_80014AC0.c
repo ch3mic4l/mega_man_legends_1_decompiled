@@ -316,14 +316,14 @@ void Motion_dispatch_object(ObjHdr *obj) {
     PS1_FN(ActFn, Motion_object_state_handlers[((u8 *)obj)[8]])((u8 *)obj, (u8 *)obj + 0x348);
 }
 
-extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on */
+extern s16 Fade_timer[]; /* the fade-in countdown the title states wait on */
 u8 *Pool_take_class20_actor(void);
 void func_8002EE90(s32 a, s32 b);
 
-/* The scene start object's sub-state machine (s16 at +0xA): step 0 (once D_80098A72 is 0) spawns 16 pool records and sets the
+/* The scene start object's sub-state machine (s16 at +0xA): step 0 (once Fade_timer is 0) spawns 16 pool records and sets the
  * 0x12C-frame countdown (s16 at +6); step 1 counts it down, then plays a sound and advances the index at +8 (0..8); step 2 waits for
- * D_80098A72 and, for kinds 4, 5 and 6, goes back to step 0.
- * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared scalar D_80098A72 (outside the gp
+ * Fade_timer and, for kinds 4, 5 and 6, goes back to step 0.
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared scalar Fade_timer (outside the gp
  * window), the form docs/compiler.md ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only
  * for that declaration. */
 void Title_step_scene_objects(u8 *task) {
@@ -333,7 +333,7 @@ void Title_step_scene_objects(u8 *task) {
 
     switch (*(s16 *)(task + 0xA)) { /* PS1-layout */
     case 0:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             for (slot_index = 0; slot_index < 16; slot_index++) {
                 actor = Pool_take_class20_actor();
                 if (actor != 0) {
@@ -362,7 +362,7 @@ void Title_step_scene_objects(u8 *task) {
         }
         break;
     case 2:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             kind = task[0]; /* PS1-layout */
             /* kind 6 tested as a signed byte: without the (s8) cast, 8 differing lines, size 380 -> 372 B (formlint) */
             if ((u32)(kind - 4) < 2 || (s8)kind == 6) {

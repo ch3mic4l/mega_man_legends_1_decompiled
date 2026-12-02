@@ -82,7 +82,7 @@ typedef struct {
     u32 f48;        /* 0x48, address of an object (PS1_P) */
     u8 pad4C[0x8];
     u32 f54;        /* 0x54, address of the made record (PS1_P) */
-    u32 f58;        /* 0x58, address of the player record (PS1_P) */
+    u32 player;     /* 0x58, address of the player record (PS1_P): Stg_approach_player and Stg_dash_and_slide_attack read it as PL_WORK */
 } Stg1dGrp328C;
 PS1_LAYOUT(Stg1dGrp328C, 0x5C);
 typedef void StgFnU8(u8 *);
