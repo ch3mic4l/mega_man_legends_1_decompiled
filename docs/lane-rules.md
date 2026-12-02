@@ -46,7 +46,8 @@ needs, whole, once, before the first edit; their rules bind whether or not you r
 branch in the report. "Not counted" conflicts are fine. Put the last `branchclash:` line in the report.
 
 **Claims and naming preflight** [N1, N2]: renames follow the naming sheet (ruling 23: no **live** claim of another lane on the file
-or section). Add your own claim row before the first edit and release it in the last commit. `docs/claims.md` holds the live rows only:
+or section). Add your own claim row before the first edit and release it in the last commit; reportlint [X1] (`tools/claimslint.py
+--range BASE..TIP --task ID`) checks every own commit's paths against the row as it stood before that commit. `docs/claims.md` holds the live rows only:
 your released row stays there until the orchestrator's sweep (`tools/claimslint.py --archive`) moves it to the end of
 `docs/claims-archive.md` (append-only, the rows that are over; never edit it by hand).
 
