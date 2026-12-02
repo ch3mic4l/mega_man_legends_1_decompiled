@@ -8,7 +8,7 @@ The player supplies a US SLUS-00603 disc image. Extraction, split assembly, rebu
 
 Use a Git clone with working submodule origins as the source delivery. A plain superproject archive leaves out submodule contents.
 
-**Binary delivery decided (user, 2026-12-01).** 1.0 also ships ready-built programs as two GitHub releases on the project's private repository: **1.0 Linux** and **1.0 Windows**. Nothing is published publicly. The Linux asset is `make dist-linux`'s archive, which holds exactly `pc_game`, `THIRD_PARTY_NOTICES.txt`, `LICENSE` and `README-FIRST.txt`. The Windows asset is m7-winpack1's `make dist-windows` archive, using the same notice generator with `--platform windows`. Contents, notice set and evidence are under [Binary delivery](#binary-delivery-12-01), and the steps under [Release procedure](#release-procedure).
+**Binary delivery decided (user, 2026-12-01).** 1.0 also ships ready-built programs as two GitHub releases on the project's private repository: **1.0 Linux** and **1.0 Windows**. Nothing is published publicly. The Linux asset is `make dist-linux`'s archive, which holds exactly `pc_game`, `THIRD_PARTY_NOTICES.txt`, `LICENSE` and `README-FIRST.txt`. The Windows asset is m7-winpack2's `make dist-windows` archive, using the same notice generator with `--platform windows`. Contents, notice set and evidence are under [Binary delivery](#binary-delivery-12-01), and the steps under [Release procedure](#release-procedure).
 
 ## Libraries in the native game
 
@@ -107,7 +107,7 @@ Assets come from the release revision on master. The tag checklist ([Release che
 2. [ ] Tag it locally: `git tag -a v1.0-linux -m "Mega Man Legends PC 1.0 (Linux)"`, and `v1.0-windows` for the Windows revision.
 3. [ ] Linux asset: on the tagged tree, `make tools` (the pinned licence texts), then `make dist-linux`. The version comes from the tag (`1.0`), giving `build/dist/mml-pc-1.0-linux-x86_64.tar.gz` and its `.sha256`. Keep the printed member list and sha256 for the release notes. Do not accept a `-dirty` or `dev-` name. Address the glibc and checkout-path findings above first.
 4. [ ] Linux proof: unpack the archive into a fresh folder and run the `boot-title` replay and the README's headless command against the unpacked `pc_game`, as above.
-5. [ ] Windows asset: `make dist-windows` (m7-winpack1) on the `v1.0-windows` revision. It uses the same allow-list idea, and its notices come from `tools/pc/notices.py --platform windows --map <pc_game.exe map>`.
+5. [ ] Windows asset: `make dist-windows` (m7-winpack2) on the `v1.0-windows` revision. It uses the same allow-list idea, and its notices come from `tools/pc/notices.py --platform windows --map <pc_game.exe map>`.
 6. [ ] Release notes: [release-notes-1.0.md](release-notes-1.0.md). Fill the revision and date, then use the shared body plus the Linux or Windows section as each release's description.
 7. [ ] **Upload: done by the orchestrator, and only when the user says so.** Push the tags (`git push origin v1.0-linux v1.0-windows`), create the two releases "1.0 Linux" and "1.0 Windows" on the private repository, and attach each archive with its `.sha256`. The GitHub CLI `gh` is not installed on this machine. Alternatives:
    - the repository's web page: Releases, then "Draft a new release", choose the tag, then attach the files;
