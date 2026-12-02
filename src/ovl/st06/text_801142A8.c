@@ -590,11 +590,11 @@ void St06_step_actor_three_bounces(StgRec *actor) {
     func_80032488((u8 *)actor);
 }
 
-/* Sets f15E = 0x4210, then calls the handler D_80125554[f08](record). */
+/* Sets f15E = 0x4210, then calls the handler St06_forward_motion_actor_handlers[f08](record). */
 void St06_step_forward_motion_actor(ObjHdr *h) {
     StgRec *stg_rec = (StgRec *)h;
     stg_rec->f15E = 0x4210;
-    PS1_FN(StgFn, D_80125554[stg_rec->f08])(stg_rec);
+    PS1_FN(StgFn, St06_forward_motion_actor_handlers[stg_rec->f08])(stg_rec);
 }
 
 /* ORs 2 into f00, calls func_8002F9C4(r, 0), sets f56 = 0xC00, the word at +0x15C = 0x200, f158 = 0x02000200, f44 = 0x1640, f46 = -0x10B0,
@@ -927,13 +927,13 @@ void Stg_leash_obj_pick_wander(StgRec *r) {
     r->f66 = (rand() & 0xF) - 8;
 }
 
-/* Per-frame update of the table-cue actor (state table D_801255A0, entry 0 St06_init_table_cue_actor); slot 0 of D_80121BB4. */
-/* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls Stg_step_model_row_halfword_script_pair_2A_40(rec, &f4E0). */
+/* Per-frame update of the table-cue actor (state table St06_table_cue_actor_mode_handlers, entry 0 St06_init_table_cue_actor); slot 0 of D_80121BB4. */
+/* An ObjCall handler: runs the state handler St06_table_cue_actor_mode_handlers[f09], calls func_80032488(rec) when f0D is 0, then calls Stg_step_model_row_halfword_script_pair_2A_40(rec, &f4E0). */
 /* FAKEMATCH(D7, edited body): hold f4E0's address across the state handler and optional update (R2 scope 2026-11-11). */
 void St06_table_cue_actor_update(ObjHdr *hdr) {
     u8 *tab_rec = ((StgRec *)hdr)->f4E0;
 
-    PS1_FN(StgFn, D_801255A0[((StgRec *)hdr)->f09])((StgRec *)hdr);
+    PS1_FN(StgFn, St06_table_cue_actor_mode_handlers[((StgRec *)hdr)->f09])((StgRec *)hdr);
     if (((StgRec *)hdr)->f0D == 0) {
         func_80032488((StgRec *)hdr);
     }
