@@ -30,7 +30,8 @@ def target(args):
 
 
 def run_tests(wdir):
-    commands = [f'set MML_TMPDIR={wdir}\\build', 'set SDL_VIDEO_DRIVER=', 'set SDL_AUDIO_DRIVER=', 'set failed=0']
+    commands = [r'if not exist build\pc mkdir build\pc', r'if not exist build\pc exit /b 2',
+                f'set MML_TMPDIR={wdir}\\build', 'set SDL_VIDEO_DRIVER=', 'set SDL_AUDIO_DRIVER=', 'set failed=0']
     for name in TESTS:
         invocation = fr'bin\{name}.exe'
         if name == 'pc_xaplay':

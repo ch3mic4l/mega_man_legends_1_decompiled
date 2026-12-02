@@ -7,6 +7,7 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/pc/win'))
+import win_window
 import card_run
 import mjs_win as win
 import release_replay as replay
@@ -59,6 +60,7 @@ def test_tests_and_farm_refusal(monkeypatch):
     def step(label, folder, commands, *, inputs):
         assert label == 'tests' and folder == DIR
         assert set(inputs) == {f'bin/{n}.exe' for n in rr.TESTS}
+        assert commands.index(r'if not exist build\pc mkdir build\pc') < commands.index(r'bin\pc_selftest.exe')
         assert commands.index(r'bin\pc_xatest.exe') < next(i for i, c in enumerate(commands) if 'play.args' in c)
         return 0, [n.replace('_', '-').replace('winpathstest', 'winpaths') + ': PASS' for n in rr.TESTS]
 
@@ -125,7 +127,7 @@ def test_unsafe_folder():
         win.folder(DIR + r'\..')
 
 
-@pytest.mark.parametrize('tool', [rr, win, card_run, replay])
+@pytest.mark.parametrize('tool', [rr, win, card_run, replay, win_window])
 def test_no_direct_transport(tool):
     import ast
     import inspect
