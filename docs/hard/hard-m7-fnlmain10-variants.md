@@ -6177,7 +6177,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -            j = i + 1;
 +        for (i = 0, j = 1; i < 32; i++, j++) {
              buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-             q = &Load_screen_ring_quads[buf][i];
+             q = &D_800991D8[buf][i];
 @@ -985,6 +984,5 @@
          outer = left * 16 + 0x10;
          db = PS1_P(ShadeDB, D_80098934[0]);
@@ -6185,7 +6185,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -            j = i + 1;
 +        for (i = 0, j = 1; i < 32; i++, j++) {
              buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-             q = &Load_screen_ring_quads[buf][i];
+             q = &D_800991D8[buf][i];
 ```
 
 ### normalize-next-once
@@ -6201,7 +6201,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -            j = i + 1;
 +            j = (i + 1) & 31;
              buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-             q = &Load_screen_ring_quads[buf][i];
+             q = &D_800991D8[buf][i];
              q->x0 = ((Load_screen_ring_sincos[i].cos * k) >> 12) + 0xA0;
              q->y0 = ((Load_screen_ring_sincos[i].sin * k) >> 12) + 0x78;
 -            q->x1 = ((Load_screen_ring_sincos[j & 0x1F].cos * k) >> 12) + 0xA0;
@@ -6222,7 +6222,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -            j = i + 1;
 +            j = (i + 1) & 31;
              buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-             q = &Load_screen_ring_quads[buf][i];
+             q = &D_800991D8[buf][i];
              q->x0 = ((Load_screen_ring_sincos[i].cos * k) >> 12) + 0xA0;
              q->y0 = ((Load_screen_ring_sincos[i].sin * k) >> 12) + 0x78;
 -            q->x1 = ((Load_screen_ring_sincos[j & 0x1F].cos * k) >> 12) + 0xA0;
@@ -6257,7 +6257,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
              j = i + 1;
 +            next = &Load_screen_ring_sincos[j & 0x1F];
              buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-             q = &Load_screen_ring_quads[buf][i];
+             q = &D_800991D8[buf][i];
              q->x0 = ((Load_screen_ring_sincos[i].cos * k) >> 12) + 0xA0;
              q->y0 = ((Load_screen_ring_sincos[i].sin * k) >> 12) + 0x78;
 -            q->x1 = ((Load_screen_ring_sincos[j & 0x1F].cos * k) >> 12) + 0xA0;
@@ -6277,7 +6277,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
              j = i + 1;
 +            next = &Load_screen_ring_sincos[j & 0x1F];
              buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-             q = &Load_screen_ring_quads[buf][i];
+             q = &D_800991D8[buf][i];
              q->x0 = ((Load_screen_ring_sincos[i].cos * k) >> 12) + 0xA0;
              q->y0 = ((Load_screen_ring_sincos[i].sin * k) >> 12) + 0x78;
 -            q->x1 = ((Load_screen_ring_sincos[j & 0x1F].cos * k) >> 12) + 0xA0;
