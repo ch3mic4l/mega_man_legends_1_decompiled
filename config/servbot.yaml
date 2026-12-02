@@ -136,6 +136,9 @@ farm:
   label_strip: '^mml-pf-[0-9a-f]+-\d+-\d+-s\d+-'
 
 jobs:
+  mjstest:
+    launch: [".venv/bin/python", "tools/mjs/tip_test.py", "launch", "{rev}", "--steps", "{steps|check,pc-check,pc-test}"]
+    check: [".venv/bin/python", "tools/mjs/tip_test.py", "check", "{rev}", "--steps", "{steps|check,pc-check,pc-test}", "--exit-file", "{exit_file}", "--out-file", "{out_file}"]
   runner:                      # servbot job launch --kind command --type runner --arg rev=SHA [--arg steps=base|all|LIST] [--arg wait=SECS] --task ID
     launch: ["tools/ci_remote.sh", "--rev", "{rev}", "--steps", "{steps|base}", "--wait", "{wait|3600}"]
     check: ["tools/servbot_ci_remote_check.sh", "{rev}", "{exit_file}", "{out_file}"]
@@ -149,7 +152,7 @@ jobs:
 # review that approves. `test`: what `servbot tip add --test` launches for the tip's revision (the lane-tip local test; farm retired, user 2026-12-01).
 tips:
   approve: '^VERDICT: APPROVE$'
-  test: {type: farmtest, args: {steps: "pc-check,pc-test"}}
+  test: {type: mjstest, args: {steps: "check,pc-check,pc-test"}}
 # What a tip's revision contains (Servbot sbgaps1, m7-sbgaps1 r1): `tip add` adds every other task with unmerged commits in the lane's
 # merge-base(master, REV)..REV (a task that ran on the lane and whose report's `Tested:` or `tip` SHA is there, or whose commit tag is in a
 # message there); one not approved keeps the tip held. The dispatcher uses the same search to keep unbound tasks off lanes holding unreviewed
