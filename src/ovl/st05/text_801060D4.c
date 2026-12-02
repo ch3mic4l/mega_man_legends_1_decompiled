@@ -2527,11 +2527,11 @@ void Stg_roamer_throw_companion(StgRec *record) {
     }
 }
 
-extern u8 D_80130AA4[8];
-extern u8 D_80130A9C[8];
+extern u8 St05_drift_weights[8];
+extern u8 St05_drift_weights_odd[8];
 
 /* Picks the next drift step of the object from the low nibble of its random halfword at +0x34A: the nibble is weighed against
- * the running sum of a 6-entry weight table (D_80130A9C for an odd f03, D_80130AA4 otherwise), and the band it falls in sets the
+ * the running sum of a 6-entry weight table (St05_drift_weights_odd for an odd f03, St05_drift_weights otherwise), and the band it falls in sets the
  * yaw step f66 (0, +6, -6; +0x10 / -0x10 with mode 4 and a 0x40 countdown); past the table the mode is cleared. Returns 1. */
 s32 Stg_drift_pick_weighted(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -2542,9 +2542,9 @@ s32 Stg_drift_pick_weighted(StgRec *obj) {
     s16 i;   /* a halfword index: the original sign-extends it for the loop test and the switch (widening it changes 26 lines and shrinks the function from 256 to 240 bytes) */
     s32 r;
 
-    tab = D_80130AA4;
+    tab = St05_drift_weights;
     if (obj->f03 & 1) {
-        tab = D_80130A9C;
+        tab = St05_drift_weights_odd;
     }
     r = *(u16 *)((u8 *)obj + 0x34A) & 0xF; /* PS1-layout */
     acc = 0;
