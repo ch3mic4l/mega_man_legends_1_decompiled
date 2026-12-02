@@ -259,9 +259,11 @@ def archived_copies(text, archive):
 
 ANY_TASK = re.compile(r"\bm7-([A-Za-z0-9_-]+?)(?:[ -]r(\d+))?(?![A-Za-z0-9_-])")
 # A row's state is open when its first clause (up to `:`, `;` or `(`) starts with one of these or holds one of the second
-# (namepreflight's rule, the same tuple; m7-claimsarch1 moved it here)
-OPEN_START = ("in progress", "in review", "review", "open", "claimed", "queued", "parked", "blocked", "committed", "waiting")
-OPEN_ANYWHERE = ("in review", "in progress", "awaiting")
+# (namepreflight's rule, the same tuple; m7-claimsarch1 moved it here). `live`, `running`, `active` (lanes write `LIVE: ...`,
+# `LIVE (reopened ...)`) and `review pending` / `parked on` (a done row still waiting) are open too (m7-toolcarry5).
+OPEN_START = ("in progress", "in review", "review", "open", "claimed", "queued", "parked", "blocked", "committed", "waiting",
+              "live", "running", "active")
+OPEN_ANYWHERE = ("in review", "in progress", "awaiting", "review pending", "parked on")
 FINISHED = ("done", "failed", "cancelled")
 
 
