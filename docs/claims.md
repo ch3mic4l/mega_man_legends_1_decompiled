@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | m7-psyqcarry1-r1: tools/fetch.py; tests/test_fetch.py; tools/psyq_detect.py (header); docs/psyq.md (line 3); docs/naming/st12.md; docs/naming/st13.md; docs/naming/st14.md; docs/naming/st1b.md; docs/naming/st1d.md | LIVE |
 | decomp | m7-backlogplan1 r1 (mml-m7-backlogplan1-r1): `docs/claims.md` (own row) | released: 10 drafts in the m7-backlogplan1-r1 report; planning only, no code; local test: lane tip (orchestrator) |
 | lane3 | m7-psyqoptin1 r1 (mml-m7-psyqoptin1-r1): `docs/claims.md` (own row), `tools/fetch.py`, `tools/tools.lock` (psyq-sigs flag only), `Makefile` (tools / tools-census), `tests/test_fetch.py`, `tools/psyq_sigs.py`, `tools/psyq_detect.py` (missing-archive messages), `docs/commands.md` (make tools rows), `docs/release-audit-1.0.md` (psyq-sigs follow-up row) | released: opt-in fetch and synthetic tests committed; fresh player build passes without psyq-sigs; MJS range test follows in task report |
 | lane4 | m7-intbranch1 r1 resumed (mml-m7-intbranch1-r1): `docs/claims.md` (own resumed row), `tools/pc/functest_select.py`, `tests/test_branches.py`, `tests/test_orch_claimsunion.py`, `tests/test_orch_docunion.py` | released: isolated selector import and synthetic cache ignore repaired; MJS validation recorded in task report |
