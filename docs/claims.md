@@ -379,6 +379,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-mjswire1fix1 r1 (mml-m7-mjswire1fix1-r1): `docs/claims.md` (own row), `tests/test_farm_gate.py`, `tests/test_mjs_wire.py`, `tools/permute_sweep.py`, `tools/mjs/tip_test.py`, `tools/mjs/suite.py`, `tools/pc/functest_farm.py`, `tools/permute_farm.py`, `config/servbot.yaml`, `docs/mjs.md`, `docs/commands.md`, `Makefile`; carried failure probes in `tests/test_pc_farm_build.py`, `tests/test_orch_mergetests.py`, `tests/test_san_test.py` | released: five review fixes implemented; committed MJS merge-range validation recorded in task report |
 | lane3 | m7-plan2doc1 r1 (mml-m7-plan2doc1-r1): `docs/claims.md` (own row), `docs/PLAN.md` (Release 2.0 row, record-types paragraph and Releases branch layout only) | released: Release 2.0 entry and branch layout documented; feature README isolated on mml1-2.0-plan2doc1; local test: lane tip (orchestrator) |
 | lane8 | m7-winreplay1 r2 (mml-m7-winreplay1-r2): `docs/claims.md` (own row), `tools/pc/win/release_replay.py`, `docs/commands.md` (release replay command), `docs/pc-windows.md` (shared M11, row 8) | released; local test: lane tip (orchestrator) |
+| lane4 | m7-mjswire1fix2 r1 (mml-m7-mjswire1fix2-r1): `docs/claims.md` (own row), `tests/test_permute_farm.py` (fake farm job env without MJS_CPUS/MJS_NODE, one control) | active |
 
 ## Coordination point: `game_80037534.c`
 
