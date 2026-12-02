@@ -86,18 +86,18 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     scene = (SceneRec *)D_800C4C48;
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
+        obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
-        obj->fAC = 1;
+        obj->anim_id = 1;
         obj->f78 = 0;
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         t->f02 = 0;
         Stg_start_first_script_cursor_f(obj, t, 5);
         Stg_start_second_script_cursor_f(obj, t, 5);
@@ -106,13 +106,13 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
     case 1:
         if (obj->fA4 == 0x1D) {
             Stg_start_first_script_cursor_f(obj, t, 6);
-            obj->fAD = 0xFF;
+            obj->prev_anim_id = 0xFF;
             t->f02 = 0x1D;
             obj->f08 += 1;
         }
         break;
     case 2:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         v = scene->f10;
         if (v == 0x32) {
             Stg_start_second_script_cursor_f(obj, t, 0xA);
@@ -130,7 +130,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
             break;
         case 2:
             if (scene->f10 == 1) {
-                obj->fAC = 2;
+                obj->anim_id = 2;
                 t->f02 = 0;
                 Stg_start_second_script_cursor_f(obj, t, 0);
                 obj->f08 += 1;
@@ -151,7 +151,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         case 0x82:
             Stg_start_first_script_cursor_f(obj, t, 2);
             Stg_start_second_script_cursor_f(obj, t, 2);
-            obj->fAC = 3;
+            obj->anim_id = 3;
             t->f02 = 0;
             obj->f08 += 1;
             break;
@@ -169,7 +169,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
             }
         } else if (scene->f09 == 3) {
             if (scene->f10 == 1) {
-                obj->fAC = 4;
+                obj->anim_id = 4;
                 t->f02 = 0;
                 obj->f08 += 1;
             }
@@ -189,8 +189,8 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
     Stg_step_model_row_script_pair_2A_40_b((u8 *)obj, t);
     /* NEEDED (formlint plain variants): cast (u8) removed: 1 differing lines.
      */
-    a = (u8)obj->fAC;
-    if (a != obj->fAD) {
+    a = (u8)obj->anim_id;
+    if (a != obj->prev_anim_id) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
@@ -363,13 +363,13 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
         if (D_800C4C58 == 1) {
             obj->f00 |= 2;
             func_8002F9C4((u8 *)obj, NULL);
-            obj->f158 = 0x02000200;
+            obj->scale_xy = 0x02000200;
             STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* then f15E again: the original stores the word, then the colour */
             obj->f15E = 0x4210;
             obj->f78 = 0;
-            obj->f44 = 0;
-            obj->f46 = 0;
-            obj->f48 = 0;
+            obj->vel_x = 0;
+            obj->vel_y = 0;
+            obj->vel_z = 0;
             obj->f0C = 0;
             obj->f0D = 0;
             St17_text_pair_select_first_c(cur, 0);
@@ -442,7 +442,7 @@ extern u8 D_800C4C50;
 void St17_group_0B_init_scene_variant_actor(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
@@ -722,19 +722,19 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     u32 i;
     s32 h;
 
-    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->x = 0x200;
-    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->y = 0x200;
-    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->z = 0x200;
-    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->colour = 0x4210;
-    obj->f54 = 0;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, scale_xy)))->x = 0x200;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, scale_xy)))->y = 0x200;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, scale_xy)))->z = 0x200;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, scale_xy)))->colour = 0x4210;
+    obj->rot_x = 0;
     obj->f56 = 0x400;
-    obj->f58 = 0;
-    obj->f48 = 0;
-    obj->f46 = 0;
-    obj->f44 = 0;
+    obj->rot_z = 0;
+    obj->vel_z = 0;
+    obj->vel_y = 0;
+    obj->vel_x = 0;
     obj->f50 = 0;
-    obj->f4E = 0;
-    obj->f4C = 0;
+    obj->accel_y = 0;
+    obj->accel_x = 0;
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     c = (StgSpawnCur *)((u8 *)obj + 0x4E0); /* PS1-layout */
@@ -782,13 +782,13 @@ void St17_step_orbit_actor(StgRec *actor) {
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     actor->f15E = 0x4210;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     St17_apply_first_hit(actor);
     PS1_FN(StgFn, St17_orbit_actor_modes[actor->f09])(actor);
     /* NEEDED: no first cast: 14 lines, 284 vs 276 B; no call-argument cast:
      * 5 lines, 284 vs 276 B (the fAC view is signed, the asm reads it with lbu). */
-    if ((u8)actor->fAC != actor->fAD) {
-        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
+    if ((u8)actor->anim_id != actor->prev_anim_id) {
+        func_800322A8((u8 *)actor, (u8)actor->anim_id, 0);
     } else {
         func_80032488(actor);
     }
@@ -970,9 +970,9 @@ void St17_step_orbit_approach_and_set_center(StgRec *actor) {
     StgCursor *cursor = (StgCursor *)((u8 *)actor + 0x4E0); /* PS1-layout */
     StgPos32 fixed_pos;
 
-    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (cursor->f02 == 0) {
-        actor->fAC = 1;
+        actor->anim_id = 1;
         cursor->pos = actor->pos;
         cursor->f22 = (actor->f56 - 0x400) & 0xFFF;
         fixed_pos.x = (u32)(s32)cursor->pos.x << 0x10;
@@ -998,17 +998,17 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
     /* NEEDED (formlint plain variants): reread obj->fA7 x2 cached in a new local of the field's own
      * type: 11 differing lines, size 416 -> 404 B.
      */
-    if ((u8)obj->fAC == 1 && obj->fA7 != 0) {
-        obj->fAC = 3;
+    if ((u8)obj->anim_id == 1 && obj->fA7 != 0) {
+        obj->anim_id = 3;
     }
     if (c->f02 == 0x14) {
-        obj->fAC = 2;
+        obj->anim_id = 2;
     }
-    if ((u8)obj->fAC == 2 && obj->fA7 != 0) {
-        obj->fAC = 0;
+    if ((u8)obj->anim_id == 2 && obj->fA7 != 0) {
+        obj->anim_id = 0;
     }
     if (c->f02 == 0) {
-        obj->fAC = 0;
+        obj->anim_id = 0;
         Sound_queue_command(0x1A4, 0, 0);
         c->f02 = 0x58;
         c->f04 = 0;
@@ -1037,9 +1037,9 @@ void St17_step_orbit_spread_and_set_center(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     s32 fixed_pos[3];
 
-    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (cursor->f02 == 0) {
-        actor->fAC = 1;
+        actor->anim_id = 1;
         cursor->pos.point = actor->pos;
         cursor->f22 = (actor->f56 - 0x400) & 0xFFF;
         fixed_pos[0] = (u32)(s32)cursor->pos.point.x << 0x10;
@@ -1065,17 +1065,17 @@ void St17_step_orbit_to_exit_pause(StgRec *actor) {
     /* NEEDED (formlint plain variants): reread actor->fA7 x2 cached in a new local of the field's own
      * type: 11 differing lines, size 396 -> 384 B.
      */
-    if ((u8)actor->fAC == 1 && actor->fA7 != 0) {
-        actor->fAC = 3;
+    if ((u8)actor->anim_id == 1 && actor->fA7 != 0) {
+        actor->anim_id = 3;
     }
     if (cursor->f02 == 0x14) {
-        actor->fAC = 2;
+        actor->anim_id = 2;
     }
-    if ((u8)actor->fAC == 2 && actor->fA7 != 0) {
-        actor->fAC = 0;
+    if ((u8)actor->anim_id == 2 && actor->fA7 != 0) {
+        actor->anim_id = 0;
     }
     if (cursor->f02 == 0) {
-        actor->fAC = 0;
+        actor->anim_id = 0;
         cursor->f02 = 0x18;
         actor->state = actor->state + 1;
         return;
@@ -1101,7 +1101,7 @@ void St17_step_orbit_exit_pause(StgRec *actor) {
     /* NEEDED: widening timer to s32 changes 11 lines and shrinks 96 -> 92 B. */
     s16 timer;
 
-    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     timer = ((StgCursor *)((u8 *)actor + 0x4E0))->f02; /* PS1-layout */
     if (timer == 0) {
         St17_restore_orbit_start_pose(actor);
@@ -1121,9 +1121,9 @@ void Stg_dispatch_state_b(StgRec *obj) {
 /* Rise until fA7 signals a cue.
  * Select animation 4 and start a 0x22-tick turning countdown. */
 void St17_step_orbit_rise_until_cue(StgRec *actor) {
-    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (actor->fA7 != 0) {
-        actor->fAC = 4;
+        actor->anim_id = 4;
         ((St17CursorRec *)actor)->cursor.f02 = 0x22;
         actor->state += 1;
     }
@@ -1133,11 +1133,11 @@ void St17_step_orbit_rise_until_cue(StgRec *actor) {
  * At expiry, select animation 7 and advance the alternate path. */
 void St17_step_orbit_turn_countdown(StgRec *actor) {
     if (((St17CursorRec *)actor)->cursor.f02 == 0) {
-        actor->fAC = 7;
+        actor->anim_id = 7;
         actor->state = actor->state + 1;
         return;
     }
-    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (((St17CursorRec *)actor)->cursor.f02 >= 3) {
         actor->f56 = (actor->f56 - 0x20) & 0xFFF;
     }
@@ -1148,9 +1148,9 @@ void St17_step_orbit_turn_countdown(StgRec *actor) {
  * and advance to the 0x20-tick descent. */
 void St17_start_orbit_descent_on_cue(StgRec *actor) {
     if (actor->fA7 != 0) {
-        actor->f44 = 0x400;
-        actor->f46 = 0x900;
-        actor->f48 = 0;
+        actor->vel_x = 0x400;
+        actor->vel_y = 0x900;
+        actor->vel_z = 0;
         ((St17CursorRec *)actor)->cursor.f02 = 0x20;
         Sound_queue_command(0x1A7, 0, 0);
         actor->state += 1;
@@ -1166,7 +1166,7 @@ void St17_step_orbit_descent_countdown(StgRec *actor) {
         actor->state += 1;
         return;
     }
-    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     ((St17CursorRec *)actor)->cursor.f02 -= 1;
 }
 
@@ -1186,8 +1186,8 @@ void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
 
     timer = cursor->f02;
     if (timer == 0) {
-        actor->f44 = 0x500;
-        actor->f46 = 0x180;
+        actor->vel_x = 0x500;
+        actor->vel_y = 0x180;
         cursor->f02 = 0x40;
         Sound_queue_command(0x1A8, 0, 0);
         actor->state += 1;
@@ -1204,11 +1204,11 @@ void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
  * At expiry, select animation 8 and advance to the final turn. */
 void St17_step_orbit_return_move_countdown(StgRec *actor) {
     if (((St17CursorRec *)actor)->cursor.f02 == 0) {
-        actor->fAC = 8;
+        actor->anim_id = 8;
         actor->state += 1;
         return;
     }
-    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     ((St17CursorRec *)actor)->cursor.f02 -= 1;
 }
 
@@ -1274,9 +1274,9 @@ void St17_begin_orbit_approach(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     cursor->home = actor->pos;
     cursor->f02 = 0x40;
-    actor->f44 = 0x600;
-    actor->f46 = 0;
-    actor->f48 = 0;
+    actor->vel_x = 0x600;
+    actor->vel_y = 0;
+    actor->vel_z = 0;
     actor->f09 = 1;
     actor->state = 0;
     cursor->home_heading = actor->f56;
@@ -1298,11 +1298,11 @@ void St17_begin_orbit_opposite_path(StgRec *actor) {
     cursor->home.x = (u32) (rsin(orbit_angle) * 7) >> 3;
     cursor->home.y = cursor->f0A - 0x800;
     cursor->home.z = (u32) (rcos((s32) cursor->angle) * 7) >> 3;
-    actor->fAC = 5;
+    actor->anim_id = 5;
     Sound_queue_command(0x1A6, 0, 0);
-    actor->f46 = -0x600;
-    actor->f44 = 0;
-    actor->f48 = 0;
+    actor->vel_y = -0x600;
+    actor->vel_x = 0;
+    actor->vel_z = 0;
     actor->f09 = 2;
     actor->state = 0;
 }
@@ -1335,9 +1335,9 @@ void St17_cursor_effect_start(StgRec *obj) {
 
     func_800322A8((u8 *)obj, 9, 0);
     *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ = 0x96;
-    obj->f44 = 0x280;
+    obj->vel_x = 0x280;
     *(s16 *)((u8 *)obj + 0x4E4) /* PS1-layout */ = 0;
-    obj->f46 = 1;
+    obj->vel_y = 1;
     Sound_key_off_voice(0x11);
     Sound_key_off_voice(0x13);
     cursor = (StgCursorFx *)((u8 *)obj + 0x4E0); /* PS1-layout */
@@ -1367,7 +1367,7 @@ void St17_step_cursor_effect_group(u8 *record_bytes) {
     StgPos pos; /* the picked point, lowered */
     u32 i;
 
-    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
+    func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
     if (cursor->f04 == 0) {
         /* the table byte is sign-extended into the halfword: without the (s8) it is zero-extended, which shrinks the function from 452 to 444 bytes */
         cursor->f04 = (s8)D_8011BD48[rand() & 7];
@@ -1462,11 +1462,11 @@ void St17_spawn_kind_01_spread_record(StgRec *actor, s32 slot, s32 spread) {
         spawned->f20 = (u32)(s32)spawned->pos.y << 0x10;
         spawned->f24 = (u32)(s32)spawned->pos.z << 0x10;
         Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, D_8011BD6C[slot * 2], 0, D_8011BD6E[slot * 2]);
-        spawned->f44 = (u32)(s32)velocity.point.x << 8;
-        spawned->f46 = 0x3000;
-        spawned->f48 = (u32)(s32)velocity.point.z << 8;
-        spawned->f4C = 0;
-        spawned->f4E = 0;
+        spawned->vel_x = (u32)(s32)velocity.point.x << 8;
+        spawned->vel_y = 0x3000;
+        spawned->vel_z = (u32)(s32)velocity.point.z << 8;
+        spawned->accel_x = 0;
+        spawned->accel_y = 0;
         spawned->f50 = 0;
     }
 }
@@ -1520,11 +1520,11 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
         spawned->f20 = (u32)(s32)spawned->pos.y << 0x10;
         spawned->f24 = (u32)(s32)spawned->pos.z << 0x10;
         Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, D_8011BD74[placement * 2], 0, D_8011BD76[placement * 2]);
-        spawned->f44 = (u32)(u16)velocity.point.x << 8;
-        spawned->f46 = D_8011BDAC[rand() & 7];
-        spawned->f48 = (u32)(u16)velocity.point.z << 8;
-        spawned->f4C = 0;
-        spawned->f4E = 0;
+        spawned->vel_x = (u32)(u16)velocity.point.x << 8;
+        spawned->vel_y = D_8011BDAC[rand() & 7];
+        spawned->vel_z = (u32)(u16)velocity.point.z << 8;
+        spawned->accel_x = 0;
+        spawned->accel_y = 0;
         spawned->f50 = 0;
     }
 }
@@ -1599,11 +1599,11 @@ void St17_step_scene_actor(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     PS1_FN(StgFnScene3, St17_scene_approach_actor_states[obj->f08])(
         obj, (StgRec *)D_800C4C48, &((St17SceneSparkActor *)obj)->spark.effect_handle);
-    if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0D);
+    if ((u8)obj->anim_id != obj->prev_anim_id) {
+        func_800322A8((u8 *)obj, (u8)obj->anim_id, obj->f0D);
     } else {
         func_80032488(obj);
     }
@@ -1617,15 +1617,15 @@ s32 St17_alloc_kind_effect(StgRec *arg0, s32 arg1, void *arg2);
 void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
     obj->f00 = obj->f00 | 2;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->fAD = 0xFF;
+    obj->prev_anim_id = 0xFF;
     obj->f78 = 0;
-    obj->fAC = 0;
-    obj->f44 = 0x300;
-    obj->f46 = 0;
-    obj->f48 = 0;
+    obj->anim_id = 0;
+    obj->vel_x = 0x300;
+    obj->vel_y = 0;
+    obj->vel_z = 0;
     obj->f0C = 0;
     obj->f0D = 0;
     *work = St17_alloc_kind_effect(obj, 2, work + 1);
@@ -1681,33 +1681,33 @@ void St17_step_scene_actor_brake_and_descend(StgRec *actor, StgRec *scene, u32 *
         break;
     case 1:
         if (actor->f0C >= 0x11) {
-            actor->fAC = 5;
+            actor->anim_id = 5;
         }
         if (actor->f0C < 0x40) {
-            actor->f44 -= 0xC;
-            actor->f46 -= 0xC;
+            actor->vel_x -= 0xC;
+            actor->vel_y -= 0xC;
             actor->f0C++;
         } else {
             actor->f09++;
         }
         break;
     case 2:
-        actor->fAC = 4;
+        actor->anim_id = 4;
         actor->f0C = 0;
         actor->f0D = 0;
         actor->f09++;
         return;
     case 3:
         if (scene->f10 < 0x97) {
-            actor->f46 = 0;
+            actor->vel_y = 0;
         } else {
-            actor->f46 = -0x400;
+            actor->vel_y = -0x400;
         }
         break;
     default:
         return;
     }
-    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, 0);
 }
 
 /* Copy the nine model vectors from elements 1 through 9. Each vector

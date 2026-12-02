@@ -692,8 +692,8 @@ void Stg_turning_actor_init(u8 *h) {
     StgTalkSub *sub;
     s32 height;
 
-    rec->f54 = 0;
-    rec->f58 = 0;
+    rec->rot_x = 0;
+    rec->rot_z = 0;
     rec->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)rec + 0x2E8); /* PS1-layout */
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) {
@@ -701,7 +701,7 @@ void Stg_turning_actor_init(u8 *h) {
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }
-    rec->f158 = 0x03000300;
+    rec->scale_xy = 0x03000300;
     STG_SET_SCALEZ_COLOUR(rec, 0x300, 0);
     sub->f4A = 8;
     sub->f28 = 2;
@@ -720,16 +720,16 @@ void Stg_turning_actor_init(u8 *h) {
     kind = rec->f03;
     if (kind != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
         if (kind == 1) {
-            rec->f44 = 0xA0;
+            rec->vel_x = 0xA0;
         }
     }
     sub->f42 = 0;
     Chase_init((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8]; /* PS1-layout */
-    rec->fAC = 0;
+    rec->anim_id = 0;
     rec->f08 = 1;
     rec->f15E = 0x4210;
-    rec->fAD = 0;
+    rec->prev_anim_id = 0;
     rec->f09 = 0;
     rec->f74 = 0;
     rec->f78 = (s32)PS1_A(D_80116188);
@@ -737,7 +737,7 @@ void Stg_turning_actor_init(u8 *h) {
     rec->f6E = height;
     rec->fB0 = height;
     rec->fB2 = height;
-    Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->fAC, 0);
+    Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
     Actor_pose_build_yaw((u8 *)rec);
 }
 
@@ -822,15 +822,15 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
                     case 1:
                         rec->state = r;
                         s->f4B = 8;
-                        rec->f44 = 0x8C;
+                        rec->vel_x = 0x8C;
                         break;
                     case 2:
                         rec->state = 2;
-                        rec->fAC = 3;
+                        rec->anim_id = 3;
                         break;
                     case 3:
                         rec->state = 2;
-                        rec->fAC = 2;
+                        rec->anim_id = 2;
                         break;
                     }
                     id = 0xA2;
@@ -974,14 +974,14 @@ void Stg_turning_actor_step(StgRec *actor) {
                 }
             }
             sub->f44 = (sub->f44 + side) & 0xFFF;
-            actor->f44 = 0xA0;
+            actor->vel_x = 0xA0;
             if (sub->sound_timer == 0) {
                 func_8001A050(0xDB, &actor->pos);
                 sub->sound_timer = 0x10;
             } else {
                 sub->sound_timer--;
             }
-            func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+            func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
             hit = func_8004B414((u8 *)actor);
             if (!(hit & 0x3000)) {
                 ground_y = func_80048E6C((u8 *)actor);
@@ -1017,14 +1017,14 @@ void Stg_turning_actor_step(StgRec *actor) {
             side = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
         }
         sub->f44 = (sub->f44 + side) & 0xFFF;
-        actor->f44 = 0xA0;
+        actor->vel_x = 0xA0;
         if (sub->sound_timer == 0) {
             func_8001A050(0xDB, &actor->pos);
             sub->sound_timer = 0x18;
         } else {
             sub->sound_timer--;
         }
-        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
         Stg_turning_actor_check_attack(actor);
     }
 }
@@ -1049,7 +1049,7 @@ void Stg_turning_actor_approach(StgRec *r) {
         r->f56 = ang;
         cur = *(s16 *)&r->f32C; /* signed read (lh) kept in its own local: the masked sum would otherwise narrow it to lhu */
         turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (ang + cur) & 0xFFF, 0xC);
-        r->f44 = 0xA0;
+        r->vel_x = 0xA0;
         r->f32C = (r->f32C + turn) & 0xFFF;
         func_8002FEA4((u8 *)r, 0xA0, 0, 0);
         r->f32E = r->f32E - 1;
@@ -1089,10 +1089,10 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
     StgFx *fx;
 
     sub->mode = 0;
-    if (actor->fAD != (u8)actor->fAC) {
+    if (actor->prev_anim_id != (u8)actor->anim_id) {
         if (sub->cooldown == 0) {
-            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
-            actor->fAD = actor->fAC;
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
+            actor->prev_anim_id = actor->anim_id;
             shot = (StgRec *)func_80031518();
             if (shot != NULL) {
                 func_8001A050(0xDD, &actor->pos);
@@ -1128,24 +1128,24 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
         } else {
             sub->cooldown--;
             if (!(Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2)) {
-                actor->fAC = 0;
+                actor->anim_id = 0;
                 Actor_anim_select_no_yaw_pose((u8 *)actor, 0, 0);
                 sub->cooldown = 0x1E;
-                actor->fAD = actor->fAC;
+                actor->prev_anim_id = actor->anim_id;
                 actor->f09 = sub->resume_mode;
                 actor->state = sub->resume_state;
             }
         }
     } else if (actor->fA7 == -1) {
         if ((Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2) && sub->timer == 0) {
-            actor->fAC = 1;
-            actor->fAD = 0;
+            actor->anim_id = 1;
+            actor->prev_anim_id = 0;
             sub->flags |= 4;
             sub->timer--;
         } else {
-            actor->fAC = 0;
+            actor->anim_id = 0;
             Actor_anim_select_no_yaw_pose((u8 *)actor, 0, 0);
-            actor->fAD = actor->fAC;
+            actor->prev_anim_id = actor->anim_id;
             actor->f09 = sub->resume_mode;
             actor->state = sub->resume_state;
             sub->cooldown = 0x1E;
@@ -1169,7 +1169,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
         } else {
             sub->sound_timer = timer - 1;
         }
-        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->vel_x, 0, 0);
         if (!(func_8004B414((u8 *)rec) & 0x3000)) {
             height = func_80048E6C((u8 *)rec);
             rec->pos.y = height;
@@ -1202,8 +1202,8 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     case 0:
         if (s->f4B != 0) {
             s->f4B--;
-            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56 + 0x800, rec->f44, 0, 0);
-            rec->f44 = rec->f44 - 0xA;
+            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56 + 0x800, rec->vel_x, 0, 0);
+            rec->vel_x = rec->vel_x - 0xA;
         } else {
             rec->f09 = 1;
             *(u8 *)&rec->f336 = 0;
@@ -1214,8 +1214,8 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     case 1:
         if (s->f4B != 0) {
             s->f4B--;
-            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56, rec->f44, 0, 0);
-            rec->f44 = rec->f44 - 0xA;
+            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56, rec->vel_x, 0, 0);
+            rec->vel_x = rec->vel_x - 0xA;
         } else {
             rec->f09 = 1;
             *(u8 *)&rec->f336 = 0;
@@ -1224,17 +1224,17 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         }
         break;
     case 2:
-        if (rec->fAD != (u8)rec->fAC) {
-            Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->fAC, 0);
-            rec->fAD = rec->fAC;
+        if (rec->prev_anim_id != (u8)rec->anim_id) {
+            Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
+            rec->prev_anim_id = rec->anim_id;
         } else if (rec->fA7 == -1) {
             rec->f09 = 1;
             *(u8 *)&rec->f336 = 0;
             *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
-            rec->fAC = 0;
+            rec->anim_id = 0;
             s->f4A = s->f4A & 0xFB;
             Actor_anim_select_no_yaw_pose((u8 *)rec, 0, 0);
-            rec->fAD = rec->fAC;
+            rec->prev_anim_id = rec->anim_id;
         }
         break;
     }
@@ -1310,7 +1310,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
         }
     }
     if (actor->f09 == 3) {
-        actor->fAC = 1;
+        actor->anim_id = 1;
         s[0x52] = 3; /* PS1-layout */
         s[0x53] = 0; /* PS1-layout */
         s[0x4E] &= 0xF5; /* PS1-layout */
@@ -1434,12 +1434,12 @@ void Stg_shooter_run(StgRec *r) {
  * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
 void Stg_shooter_init(StgRec *r) {
     s32 height;
-    r->f54 = 0;
-    r->f58 = 0;
+    r->rot_x = 0;
+    r->rot_z = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f36A = 8;
     r->f366 = 0x28;
@@ -1827,14 +1827,14 @@ s32 func_80048E6C(u8 *arg0);
 void Stg_leash_obj_init(StgRec *rec) {
     s32 ground_y;
 
-    rec->f54 = 0;
+    rec->rot_x = 0;
     rec->f56 = 0;
-    rec->f58 = 0;
+    rec->rot_z = 0;
     rec->f64 = 0x80;
     rec->f00 |= 2;
     rec->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x01800180;
+    rec->scale_xy = 0x01800180;
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
@@ -1845,9 +1845,9 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
-    rec->f44 = 0x10;
-    rec->f46 = 0;
-    rec->f48 = 0;
+    rec->vel_x = 0x10;
+    rec->vel_y = 0;
+    rec->vel_z = 0;
     rec->sub.f4 = (rand() & 0x7F) | 1;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = 1;
@@ -1922,7 +1922,7 @@ void Stg_leash_obj_hover(StgRec *r) {
     s32 jit;
     s32 lim;
 
-    func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
+    func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
         func_80031824((u8 *)r);
         return;
@@ -1934,13 +1934,13 @@ void Stg_leash_obj_hover(StgRec *r) {
     lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
     if (y > g - lim) {
         r->pos.y = ground + (jit - lim);
-        r->f46 = -0x10;
+        r->vel_y = -0x10;
         return;
     }
     lim = 0x190;
     if (y < g - lim) {
         r->pos.y = ground + (jit - lim);
-        r->f46 = 0x10;
+        r->vel_y = 0x10;
         return;
     }
     r->pos.y = y + jit;
@@ -1950,7 +1950,7 @@ void Stg_leash_obj_hover(StgRec *r) {
  * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
 void Stg_leash_obj_pick_wander(StgRec *r) {
     r->sub.f4 = (rand() & 0x7F) | 1;
-    r->f46 = (rand() & 0xF) + 8;
+    r->vel_y = (rand() & 0xF) + 8;
     r->f66 = (rand() & 0xF) - 8;
 }
 
@@ -1963,24 +1963,24 @@ void Stg_step_woods_turning_actor(ObjHdr *header) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     switch (actor->f08) {
     case 2:
         break;
     case 0:
         actor->f00 |= 0x42;
         func_8002F9C4((u8 *)actor, NULL);
-        actor->f158 = 0x02800280;
+        actor->scale_xy = 0x02800280;
         STG_SET_SCALEZ_COLOUR(actor, 0x280, 0);
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->fAC = 0;
-        actor->fAD = 0xFF;
+        actor->anim_id = 0;
+        actor->prev_anim_id = 0xFF;
         actor->f500 = 0;
         actor->f08++;
         break;
     case 1:
-        actor->fAD = 0xFF;
+        actor->prev_anim_id = 0xFF;
         break;
     case 3:
         if (actor->f500 < 0x40) {
@@ -1993,8 +1993,8 @@ void Stg_step_woods_turning_actor(ObjHdr *header) {
         actor->f500++;
         break;
     }
-    animation = (u8)actor->fAC; /* NEEDED (formlint): without (u8): 1 differing line. */
-    if (animation != actor->fAD) {
+    animation = (u8)actor->anim_id; /* NEEDED (formlint): without (u8): 1 differing line. */
+    if (animation != actor->prev_anim_id) {
         func_800322A8((u8 *)actor, animation, 0);
         return;
     }
@@ -2038,7 +2038,7 @@ void St0a_woods_boss_init(StgRec *rec) {
 
     rec->f00 |= 0x42;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02800280;
+    rec->scale_xy = 0x02800280;
     STG_SET_SCALEZ_COLOUR(rec, 0x280, 0);
     rec->f15E = 0;
     {
@@ -2051,10 +2051,10 @@ void St0a_woods_boss_init(StgRec *rec) {
     rec->f64 = 0xC;
     rec->f66 = 0x400;
     rec->f56 = 0xC00;
-    rec->f54 = 0;
-    rec->f58 = 0;
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->rot_x = 0;
+    rec->rot_z = 0;
+    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     *(u16 *)blk = 0x180C; /* PS1-layout: f440, written through blk like the rest of the block (rec->f440 changes the base register) */
     *(u16 *)(blk + 0xF2) = 0; /* PS1-layout */
     *(u32 *)(blk + 0x4) = 0; /* PS1-layout */
@@ -2181,7 +2181,7 @@ void Stg_woods_boss_step(StgRec *record) {
     normal_shade = 0x4210; /* matching form: a local for the constant loads it before the loop's other set-up */
     slot = 0xE;
     slot_addr = PS1_A(record) + 0x70; /* PS1-layout: an address, so the last decrement does not form a pointer before the record */
-    record->fAD = record->fAC;
+    record->prev_anim_id = record->anim_id;
     ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
     ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
     ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
@@ -2276,8 +2276,8 @@ void Stg_woods_boss_step(StgRec *record) {
     if (boss->fA != 0) {
         boss->fA -= 1;
     }
-    if (record->fAD != (u8)record->fAC) {
-        Actor_anim_select_no_yaw_pose((u8 *)record, (u8)record->fAC, 0);
+    if (record->prev_anim_id != (u8)record->anim_id) {
+        Actor_anim_select_no_yaw_pose((u8 *)record, (u8)record->anim_id, 0);
     } else {
         Actor_anim_step_pose(record);
     }
@@ -2303,9 +2303,9 @@ void Stg_woods_boss_step(StgRec *record) {
     }
     boss->fF2 &= 0xFFFE;
     /* the (u16) casts keep the unsigned halfword loads of the original */
-    record->f44 = ((u32)(u16)record->pos.x - (u16)((StgMove *)record)->pos2.x) << 4;
-    record->f46 = ((u32)(u16)record->pos.y - (u16)((StgMove *)record)->pos2.y) << 4;
-    record->f48 = ((u32)(u16)record->pos.z - (u16)((StgMove *)record)->pos2.z) << 4;
+    record->vel_x = ((u32)(u16)record->pos.x - (u16)((StgMove *)record)->pos2.x) << 4;
+    record->vel_y = ((u32)(u16)record->pos.y - (u16)((StgMove *)record)->pos2.y) << 4;
+    record->vel_z = ((u32)(u16)record->pos.z - (u16)((StgMove *)record)->pos2.z) << 4;
     if (!(boss->f0 & 0x200)) {
         if (record->f00 & 2) {
             func_8002C8CC((u8 *)record, 0x200, 0x200, 1);
@@ -2468,7 +2468,7 @@ void Stg_woods_boss_choose_attack(StgRec *rec) {
     switch (rec->state) {
     case 0:
         rec->state++;
-        rec->fAC = 0;
+        rec->anim_id = 0;
         r->f4 = 0x3C;
         /* fall through */
     case 1:
@@ -2529,7 +2529,7 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
 
     switch (rec->state) {
     case 0:
-        rec->fAC = 2;
+        rec->anim_id = 2;
         rec->state++;
         return;
     case 1: {
@@ -2537,7 +2537,7 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
         r->f42 = (r->f42 - turn) & 0xFFF;
         if (rec->fA7 < 0) {
-            rec->fAC = 3;
+            rec->anim_id = 3;
             rec->state++;
             St0a_woods_boss_spawn_child_at_point(rec, 3);
         }
@@ -2548,13 +2548,13 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
         r->f42 = (r->f42 - turn) & 0xFFF;
         if (r->f80 == 0) {
-            rec->fAC = 4;
+            rec->anim_id = 4;
             rec->state += 2;
             return;
         }
         obj = PS1_P(u8, r->f80);
         if (*(s8 *)(obj + 0xC) != 0) { /* PS1-layout */
-            rec->fAC = 4;
+            rec->anim_id = 4;
             rec->state++;
             r->f4 = 0xE;
         }
@@ -2624,7 +2624,7 @@ void Stg_woods_boss_step_orbit(StgRec *rec) {
     r->fF2 |= 1;
     switch (rec->state) {
     case 0:
-        rec->fAC = 5;
+        rec->anim_id = 5;
         rec->state++;
         r->f4 = 7;
         r->f0 = (r->f0 | 0x20) & 0xFFBF;
@@ -2699,7 +2699,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
 
     switch (rec->state) {
     case 0:
-        rec->fAC = 0;
+        rec->anim_id = 0;
         rec->state++;
         r->f4 = 0xF;
         ((s16 *)r)[0x37] = (u32)ABS(func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x200)) >> 4; /* PS1-layout: the halfword at 0x4AE; ABS calls func_80031BEC twice, as the original does */
@@ -2806,7 +2806,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
 
     switch (record->state) {
     case 0:
-        record->fAC = 0;
+        record->anim_id = 0;
         record->state++;
         boss->f4 = 0xF;
         boss->s68.w = (u32)ABS(func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, 0x200)) >> 4;
@@ -2917,12 +2917,12 @@ void St0a_step_woods_part_flash(StgRec *r) {
     switch (r->state) {
     case 0:
         r->state++;
-        r->fAC = 0xC;
+        r->anim_id = 0xC;
         return;
     case 1:
         if (r->fA7 < 0) {
             r->state++;
-            r->fAC = 8;
+            r->anim_id = 8;
             func_8001A050(0xA1, &r->pos);
             func_8001A050(0xA2, &r->pos);
             r->f440 |= 0x400;
@@ -2934,7 +2934,7 @@ void St0a_step_woods_part_flash(StgRec *r) {
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
         }
         if (r->fA7 < 0) {
-            r->fAC = 0xB;
+            r->anim_id = 0xB;
             r->state++;
         }
         bright = 0x7FFF; /* kept in a local so the constant loads before the loop counter, as in the original */
@@ -2962,12 +2962,12 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
     switch (boss->state) {
     case 0:
         boss->state++;
-        boss->fAC = 0xC;
+        boss->anim_id = 0xC;
         return;
     case 1:
         if (boss->fA7 < 0) {
             boss->state++;
-            boss->fAC = 8;
+            boss->anim_id = 8;
             return;
         }
         return;
@@ -2977,7 +2977,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&boss->pos);
         }
         if (boss->fA7 < 0) {
-            boss->fAC = 0xB;
+            boss->anim_id = 0xB;
             boss->state++;
             return;
         }
@@ -3014,7 +3014,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
     switch (rec->state) {
     case 0:
         rec->state++;
-        rec->fAC = 1;
+        rec->anim_id = 1;
         if (r->f0 & 0x80) {
             rec->f64 = -(u16)rec->f64;
             rec->f66 = -(u16)rec->f66;
@@ -3106,10 +3106,10 @@ void St0a_woods_boss_step_pick_side_anim(StgRec *r) {
     case 0:
         r->state++;
         if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)r)->fix, (r->f56 + 0x400) & 0xFFF, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) {
-            r->fAC = 6;
+            r->anim_id = 6;
             r->f440 = (r->f440 | 0x40) & 0xFFDF;
         } else {
-            r->fAC = 7;
+            r->anim_id = 7;
             r->f440 = (r->f440 | 0x20) & 0xFFBF;
         }
         func_8001A050(0xFC, &r->pos);
@@ -3157,7 +3157,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
     switch (record->state) {
     case 0:
         record->state++;
-        record->fAC = 0xC;
+        record->anim_id = 0xC;
         boss->f4 = 5;
         boss->f6 = 0;
         record->f0B = 0;
@@ -3185,7 +3185,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
             if (boss->f6 >= 8) {
                 record->f0B++;
                 if (record->f0B >= 4) {
-                    record->fAC = 8;
+                    record->anim_id = 8;
                     record->state++;
                     boss->f0 &= 0xF7FD;
                 }
@@ -3200,7 +3200,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&record->pos);
         }
         if (record->fA7 < 0) {
-            record->fAC = 9;
+            record->anim_id = 9;
             record->state++;
         }
         break;
@@ -3212,7 +3212,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
             boss->f0 = 0x200;
             Hud_row_remove_object(record);
         } else if (record->fA7 < 0) {
-            record->fAC = 8;
+            record->anim_id = 8;
             record->state--;
         }
         break;
@@ -3228,7 +3228,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
 /* St0a_woods_boss_set_anim_A, entry 9 of the woods boss table D_80116218 (the row before
  * Stg_woods_boss_step_wait_for_parts): sets the animation fAC = 0xA. */
 void St0a_woods_boss_set_anim_A(StgRec *r) {
-    r->fAC = 0xA;
+    r->anim_id = 0xA;
 }
 
 /* State handler (the group at 0x440 is read as r; pl is the player). State 0: fAC = 0xD. States 1 to 4 turn f56 towards the player each frame (func_80031BEC, step 0x10;
@@ -3244,7 +3244,7 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
 
     switch (record->state) {
     case 0:
-        record->fAC = 0xD;
+        record->anim_id = 0xD;
         record->state++;
         return;
     case 1: {
@@ -3264,7 +3264,7 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
             } else if (boss->f84 != 0) {
                 record->state += 3;
             } else {
-                record->fAC = 0xF;
+                record->anim_id = 0xF;
                 record->state += 5;
             }
         }
@@ -3275,7 +3275,7 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
         boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
         if (*(s8 *)(PS1_P(u8, boss->f80) + 0xC) != 0 && *(s8 *)(PS1_P(u8, boss->f84) + 0xC) != 0) { /* PS1-layout */
-            record->fAC = 0xE;
+            record->anim_id = 0xE;
             record->state += 3;
         }
         return;
@@ -3285,7 +3285,7 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
         boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
         if (*(s8 *)(PS1_P(u8, boss->f80) + 0xC) != 0) { /* PS1-layout */
-            record->fAC = 0xE;
+            record->anim_id = 0xE;
             record->state += 2;
         }
         return;
@@ -3295,14 +3295,14 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
         boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
         if (*(s8 *)(PS1_P(u8, boss->f84) + 0xC) != 0) { /* PS1-layout */
-            record->fAC = 0xE;
+            record->anim_id = 0xE;
             record->state += 1;
         }
         return;
     }
     case 5:
         if (record->fA7 < 0) {
-            record->fAC = 0xF;
+            record->anim_id = 0xF;
             record->state++;
             part = PS1_P(u8, boss->f80); /* taken before the test: the original loads the field once into the register it then tests (0 maps to NULL) */
             if (boss->f80 != 0) {
@@ -3631,12 +3631,12 @@ void St0a_update_timed_scene_actor(ObjHdr *h) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = rec->fAC;
+    rec->prev_anim_id = rec->anim_id;
     PS1_FN(StgFnArgs, St0a_timed_scene_actor_subtype_handlers[rec->f03])(rec, (StgOwnerRec *)D_800C4C48, (StgTimerRec *)((u8 *)rec + 0x480 /* PS1-layout: the sub-record */));
     Stg_step_model_row_script_pair_2A_40(rec, (u8 *)rec + 0x480 /* PS1-layout */);
-    new_anim = rec->fAC;
+    new_anim = rec->anim_id;
     /* the u8 * casts below take h: a cast of the local copy rec adds a register move (4 lines differ) */
-    if (new_anim != rec->fAD) {
+    if (new_anim != rec->prev_anim_id) {
         func_800322A8((u8 *)h, (s32)new_anim, 0);
     } else {
         func_80032488((u8 *)h);

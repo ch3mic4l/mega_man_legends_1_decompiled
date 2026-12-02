@@ -16,7 +16,7 @@ typedef struct {
     u32 dist;       /* 0x08 (StgRec f350), the distance to the player (Actor_position_distance result, stored each frame; walk speed switches at 300) */
     u32 fC;         /* 0x0C (StgRec f354, a flag word) */
     u8 pad10[0xC];
-    s16 f1C;        /* 0x1C (StgRec f364, the speed damper step) */
+    s16 decel;      /* 0x1C (StgRec f364, the speed damper step): taken from vel_x each frame until the speed is below it, then both cleared */
     u8 pad1E[0x6];
     StgPos target;  /* 0x24 (StgRec f36C) */
 } StgSteerSub;

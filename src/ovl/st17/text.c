@@ -169,20 +169,20 @@ void St17_init_and_step_model_clip(ObjHdr *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
+    ((StgRec *)obj)->prev_anim_id = ((StgRec *)obj)->anim_id;
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        ((StgRec *)obj)->f158 = 0x02000200;
+        ((StgRec *)obj)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
         ((StgRec *)obj)->f15E = 0x4210;
         ((StgRec *)obj)->f78 = 0;
-        ((StgRec *)obj)->fAC = 0;
-        ((StgRec *)obj)->fAD = 0xFF;
+        ((StgRec *)obj)->anim_id = 0;
+        ((StgRec *)obj)->prev_anim_id = 0xFF;
         ((StgRec *)obj)->f08++;
     }
-    cur = (u8)((StgRec *)obj)->fAC; /* the (u8) is needed: without it 1 line differs */
-    if (cur != ((StgRec *)obj)->fAD) {
+    cur = (u8)((StgRec *)obj)->anim_id; /* the (u8) is needed: without it 1 line differs */
+    if (cur != ((StgRec *)obj)->prev_anim_id) {
         func_800322A8((u8 *)obj, cur, 0);
         return;
     }
@@ -203,7 +203,7 @@ void func_80032488(void *rec);
  * Saves the current transform and advances the animation every call. */
 void St17_step_actor_axis_motion(StgRec *actor) {
     if (actor->state == 0) {
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, 0);
@@ -248,13 +248,13 @@ void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     grp = (u16 *)((u8 *)obj + 0x328); /* PS1-layout: the group starts at f328 */
     grp[3] = rand();
     PS1_FN(St17Hdl, St17_row_table_actor_states[obj->f08])(obj, (u8 *)grp /* PS1-layout: the 0x328 group */);
-    if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0C);
+    if ((u8)obj->anim_id != obj->prev_anim_id) {
+        func_800322A8((u8 *)obj, (u8)obj->anim_id, obj->f0C);
     } else {
         func_80032488(obj);
     }
     func_80051B68((u8 *)obj, 1, -1, 0);
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
 }
 
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
@@ -281,7 +281,7 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
 
     obj->f00 |= 0x42;
     Table_lookup_entry_alt((u8 *)obj, NULL);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
     blk->f04 = 1;

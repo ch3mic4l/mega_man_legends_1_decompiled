@@ -67,12 +67,12 @@ void Shl03_initialize_shot(u8 *record) {
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
     PS1_RESIDUE(direction.pad); /* the fourth halfword is PS1 stack residue (the 8-byte copy below takes it along) */
-    shot->f44 = 0;
-    shot->f46 = 0;
-    shot->f48 = 0;
+    shot->vel_x = 0;
+    shot->vel_y = 0;
+    shot->vel_z = 0;
     *(SVECTOR *)((u8 *)shot + 0xA4) = direction; /* PS1-layout: the direction at +0xA4 */
-    shot->f4C = direction.vx / 2;
-    shot->f4E = direction.vy / 2;
+    shot->accel_x = direction.vx / 2;
+    shot->accel_y = direction.vy / 2;
     shot->f50 = direction.vz / 2;
     shot->f88 = 0x3D08000E;
     shot->f8C = 0x2C808080;
@@ -136,9 +136,9 @@ void Shl03_update_shot(u8 *record) {
     ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
     ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
     if (shot->f0B < 15) {
-        shot->f44 = (u16)shot->f44 + (u16)shot->f4C;
-        shot->f46 = (u16)shot->f46 + (u16)shot->f4E;
-        shot->f48 = (u16)shot->f48 + (u16)shot->f50;
+        shot->vel_x = (u16)shot->vel_x + (u16)shot->accel_x;
+        shot->vel_y = (u16)shot->vel_y + (u16)shot->accel_y;
+        shot->vel_z = (u16)shot->vel_z + (u16)shot->f50;
     }
     previous_age = shot->f0B++;
     if (previous_age < Weapon_get_slot_range(D_800B51B0, 3)) {
@@ -150,9 +150,9 @@ void Shl03_update_shot(u8 *record) {
             record[0x97] = 0x80; /* PS1-layout */
         }
         /* NEEDED: caching the f1C reread changes 19 lines (496 B baseline). */
-        shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
-        shot->f20 += (u32)(s32)shot->f46 << 8;
-        shot->f24 += (u32)(s32)shot->f48 << 8;
+        shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->vel_x << 8);
+        shot->f20 += (u32)(s32)shot->vel_y << 8;
+        shot->f24 += (u32)(s32)shot->vel_z << 8;
         shot->f8C = 0x2C808080;
         x = (u32)shot->f1C >> 16;
         y = shot->f20 >> 16;

@@ -419,19 +419,19 @@ void St17_step_scene_cued_actor_roll(ObjHdr *header) {
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     scene = D_800C4C48;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     switch (actor->f08) {
     case 0:
         actor->f03 = 1;
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, &actor->f03);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
-        actor->fAD = 0xFF;
+        actor->prev_anim_id = 0xFF;
         actor->f78 = 0;
-        actor->fAC = 0;
-        actor->f58 = -0x13F;
+        actor->anim_id = 0;
+        actor->rot_z = -0x13F;
         actor->f08 += 1;
         break;
     case 1:
@@ -440,19 +440,19 @@ void St17_step_scene_cued_actor_roll(ObjHdr *header) {
         }
         break;
     case 2:
-        actor->f58 += 0x3F;
+        actor->rot_z += 0x3F;
         if (scene[7] == 2) { /* PS1-layout: scene byte +7 */
             actor->f08 += 1;
         }
         break;
     case 3:
-        actor->f58 = 0x1F4;
+        actor->rot_z = 0x1F4;
         if (scene[7] == 3) { /* PS1-layout: scene byte +7 */
             actor->f08 += 1;
         }
         break;
     case 4:
-        actor->f58 -= 0xAB;
+        actor->rot_z -= 0xAB;
         if (scene[7] == 4) { /* PS1-layout: scene byte +7 */
             actor->f08 += 1;
         }
@@ -460,20 +460,20 @@ void St17_step_scene_cued_actor_roll(ObjHdr *header) {
     case 5:
         actor->f03 = 0;
         func_8002F9C4((u8 *)actor, &actor->f03);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->fAC = 0;
-        actor->fAD = 0xFF;
+        actor->anim_id = 0;
+        actor->prev_anim_id = 0xFF;
         actor->f08 += 1;
     /* fall through */
     case 6:
-        actor->f58 -= 0xAB;
+        actor->rot_z -= 0xAB;
         break;
     }
-    clip = actor->fAC;
-    if (clip != actor->fAD) {
+    clip = actor->anim_id;
+    if (clip != actor->prev_anim_id) {
         Actor_anim_select_no_yaw_pose((u8 *)actor, clip, 0);
     } else {
         Actor_anim_step_pose(actor);
