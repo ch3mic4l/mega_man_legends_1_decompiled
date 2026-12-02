@@ -126,7 +126,7 @@ No PC stop or incorrect game behavior was isolated; no game code changed.
 The battle and all underground work remain open: the three key flags
 `0x52e`/`0x52f`/`0x530`, door prerequisite `0x43`, pickup `0x1e`, and scene
 `0x19` have not been earned by this continuation. In st0e `func_80100870`,
-when `D_80098A72 == 0` and `f05 == 2`, the finish sets `0x528` and calls the
+when `Fade_timer == 0` and `f05 == 2`, the finish sets `0x528` and calls the
 chapter/transition sequence. That finish and pending chapter 4 are unobserved.
 No prerequisite has been proved unearnable. The earlier forged underground
 survey remains separate; P-S19.2 stays parked.
@@ -203,7 +203,7 @@ The key/pickup/finish conditions remain those documented in segroute23:
 `func_8010C6B4` counts ownership into `0x609`/`0x60a`/`0x60b`.
 `func_8010B9D0` waits for `0x60b` and the accepted choice before setting
 pickup flag `0x1e`. The chapter-3 controller then requests scene `0x19`.
-`func_80100870` finishes when `D_80098A72 == 0` and `f05 == 2`, setting
+`func_80100870` finishes when `Fade_timer == 0` and `f05 == 2`, setting
 `0x528` and raising the pending chapter. None of those underground rewards,
 scene completion or pending chapter 4 was earned here. P-S19.2 stays parked.
 No PC stop or isolated incorrect behavior was found; no runtime fix is claimed.
@@ -261,7 +261,7 @@ story-route claim. The card recipe is in the battle-win file and P-S31 above.
 | Pickup `0x1e` | `func_8010B9D0`: state 1, nonnegative answer word, `0x60b` set, low answer byte 0; vertical scale reaches zero. |
 | Door lock identifier 3 | `func_80100370`: unlock when `0x43` is set; `func_800519E4` rejects indexed lock `0x7e3` or global lock `0x7e0`. In area 0 this is door-table index 2, the central door to area 1; the southern index-3 door has identifier 7. |
 | Scene `0x19` | `func_80100370`: controller state 3 and `0x1e` set. |
-| Finish `0x528`, pending chapter 4 | `func_80100870`: `D_80098A72 == 0`, finish substep `f05 == 2`; sets `0x528`, requests stage `0x0d`, and calls `Game_advance_pending_chapter`. |
+| Finish `0x528`, pending chapter 4 | `func_80100870`: `Fade_timer == 0`, finish substep `f05 == 2`; sets `0x528`, requests stage `0x0d`, and calls `Game_advance_pending_chapter`. |
 
 **P-S33.1 — key 1 remains unearned.**
 `config/pc_play_seg_cardon_key1_approach.press` preserves all 1576 underground
@@ -467,7 +467,7 @@ asserted by this milestone.
 The area-2 westward probe encounters the first ramp's eastern wall at
 x=-2081..-2047, z=-9217..-8703, y=-2049..513; player x stops at -2015.
 A separate attempt around the south edge dies. The contact records are
-kind `0x17`, selector 4 in the 0x50-byte pool `D_800BF118`, at
+kind `0x17`, selector 4 in the 0x50-byte pool `Pool_classE0_records`, at
 `(-2056,-576,-8960)` and `(-5640,-960,-8960)`, both yaw 0.
 They must not be confused with the floating kind-`0x1b` object at
 `(134,-74,-8964)`. A passive read of the westward probe finds both contact
@@ -1050,7 +1050,7 @@ The manager `func_8010C6B4` reconstructs `0x609`/`0x60a`/`0x60b` from
 one/two/three inventory flags after area loads.
 
 With `0x1e`, `func_80100370` state 3 starts scene `0x19`.
-`func_80100870` state 2, when `D_80098A72==0`, sets `0x528` and calls
+`func_80100870` state 2, when `Fade_timer==0`, sets `0x528` and calls
 `Game_advance_pending_chapter`, which increments Game_work+0x53 (pending chapter).
 This sequence and pending chapter 4 were not reached. No earned chapter-4
 card exists from this task; lane6's `seg_lake_connected_card` remains a
@@ -1375,7 +1375,7 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
   old presses after 45708 follow, shifted +8008. Same end place at 55518 (stage 5, (6177, -1, -1503), yaw 2136), life 80.
 - Stage 5: of 907 compared samples, 15 differ in x for a moment (2688 against 2704 near the old 45990); the end is the same.
 - The saved card differs from the old one only in life (+0x1CC, 33 → 80) and play time: the title text (+0x2F to +0x37),
-  +0x104 to +0x108, and +0x180/+0x181. +0x180 is `D_800C1B1C`, the play-time frame counter (`Save_image_build`,
+  +0x104 to +0x108, and +0x180/+0x181. +0x180 is `Game_play_frames`, the play-time frame counter (`Save_image_build`,
   `src/main/game_80064060.c`: `SV(u32, 0x180) = GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F.
 - The child, `card-earned-forest-604-survey`, replays all 3,093 state lines identically (rand too) from either card and ends at
   life 80 in both; its card differs only in play time, so every later card inherits only play-time differences.

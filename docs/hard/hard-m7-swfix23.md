@@ -85,9 +85,9 @@ the form needs:
 - With the eight counters also declared `[]`: **MATCH**.
 
 The honest version needs two things:
-1. **Struct work:** retype the pools `D_800BFB20`, `D_8009F108`, `D_800C3580`, `D_8009CF88`, `D_800A3B40`, `D_800A2D08` and `D_800BF118`
+1. **Struct work:** retype the pools `D_800BFB20`, `D_8009F108`, `D_800C3580`, `D_8009CF88`, `Pool_class80_records`, `Pool_classC0_records` and `Pool_classE0_records`
    as record arrays across about 8 main files (about 280 uses).
-2. **A ruling:** declare the counters `D_80098A60`, `D_8009880C`, `D_80098B64`, `D_80098808`, `D_800988CC`, `D_80098818`, `D_80098A4C`
+2. **A ruling:** declare the counters `D_80098A60`, `D_8009880C`, `D_80098B64`, `D_80098808`, `D_800988CC`, `Pool_classC0_pending`, `Pool_classE0_pending`
    and `D_8009883C` as `[]`. `game_80031618.c` declares them as scalars, so this needs an extension of `config/xdecl_exceptions.yaml`.
 
 `func_80037440` walks the same pools and is the next candidate once they are typed. The file was restored.

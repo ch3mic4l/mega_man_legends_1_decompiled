@@ -862,7 +862,7 @@ void St06_step_model_byte_cycle(StgRec *r) {
     } while (i < 0x20);
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St06_defer_classE0_free_8E90(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
@@ -3749,11 +3749,11 @@ void St06_dispatch_slot0_follower(ObjHdr *hdr) {
     PS1_FN(StgFn, St06_slot0_follower_handlers[obj->f08])(obj);
 }
 
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 extern VECTOR D_8012B838[1];
-/* src = the record in D_800C4C6C[0]; pos and fix copied from it; f00 |= 6; func_8002F9C4(r, NULL); fB4 = 0x808080; f78 = 0; the matrix words f8C..fA8 = (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0); f08 += 1; ScaleMatrix(matrix at +0x8C, D_8012B838); +0xAC = pos. */
+/* src = the record in Scene_slot_actors[0]; pos and fix copied from it; f00 |= 6; func_8002F9C4(r, NULL); fB4 = 0x808080; f78 = 0; the matrix words f8C..fA8 = (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0); f08 += 1; ScaleMatrix(matrix at +0x8C, D_8012B838); +0xAC = pos. */
 void Stg_follow_slot0_init(StgRec *r) {
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
 
     ((StgMove *)r)->pos = src->pos;
     ((StgMove *)r)->fix = src->fix;
@@ -3776,18 +3776,18 @@ void Stg_follow_slot0_init(StgRec *r) {
     *(StgPos *)((u8 *)r + 0xAC) = ((StgMove *)r)->pos; /* PS1-layout */
 }
 
-/* src = the record in D_800C4C6C[0]; pos and fix copied from it, rot.z = 0, +0xAC = pos. */
+/* src = the record in Scene_slot_actors[0]; pos and fix copied from it, rot.z = 0, +0xAC = pos. */
 void Stg_follow_slot0_step(StgRec *r) {
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
     ((StgMove *)r)->pos = src->pos;
     ((StgMove *)r)->fix = src->fix;
     ((StgMove *)r)->rot.z = 0;
     *(StgPos *)((u8 *)r + 0xAC) = ((StgMove *)r)->pos; /* PS1-layout */
 }
 
-/* src = the record in D_800C4C6C[0]; pos copied from it, the 16 bytes at +0x1C from src's +0x1C, f0C ^= 1, +0xAC = pos; the halfword at +0xAC then gets +8 when f0C has mask 1 or else -8. */
+/* src = the record in Scene_slot_actors[0]; pos copied from it, the 16 bytes at +0x1C from src's +0x1C, f0C ^= 1, +0xAC = pos; the halfword at +0xAC then gets +8 when f0C has mask 1 or else -8. */
 void Stg_follow_slot0_jitter_step(StgRec *r) {
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
     u8 *s = (u8 *)src;
     u32 v;
 
@@ -3947,8 +3947,8 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
         }
         if (r->f09 == 1) {
             D_800C356C = 1;
-            D_800C356E = 3;
-            D_800C356F = 1;
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
             D_800C356D = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
@@ -3961,7 +3961,7 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
             r->f09 = r->f09 + 1;
             return;
         }
-        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+        if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
             func_80042314(D_800B51B0);
         }

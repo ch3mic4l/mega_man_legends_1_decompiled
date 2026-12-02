@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and expected values derived by hand from the asm. */
 /* Equivalence test of `Camera_start_player` (src/main/game_80037534.c, 348 bytes): the camera's start on the player. The asm is Camera_start_player.s of the matching build's split; no argument:
  *
- *   - D_800A3959 = 2, the byte D_800A3962 = 0x40; the 16 bytes D_800A39A0..AF go to D_800A39C0; D_80097D2C = D_800A3994 = 0x200; D_800A39B4 = 0x96; D_800A399C = 0x30; D_800A3961 = 0xFC;
- *   - a = D_800A3968 & 0xFFF; D_800A397C = the word D_800A3964; D_800A3984 = the word D_800A396C; D_800B55FD = 0; D_800A3980 = a;
+ *   - D_800A3959 = 2, the byte Camera_blend_ticks = 0x40; the 16 bytes D_800A39A0..AF go to D_800A39C0; D_80097D2C = D_800A3994 = 0x200; D_800A39B4 = 0x96; D_800A399C = 0x30; D_800A3961 = 0xFC;
+ *   - a = Camera_yaw & 0xFFF; D_800A397C = the word D_800A3964; D_800A3984 = the word D_800A396C; D_800B55FD = 0; D_800A3980 = a;
  *   - the target: D_800A39E0 = (s16) D_800B51C4, D_800A39E4 = (s16) D_800B51C6 - 0x96, D_800A39E8 = (s16) D_800B51C8 (three words; D_800A39EC is not written);
  *   - y = ((s16) D_800B5206 + 0x800) & 0xFFF, D_800A3998 = y; then, with y < a: if (y - (a - 0x1000)) < (a - y) the word D_800A3998 = y + 0x1000; with y >= a: if (a - (y - 0x1000)) < (y - a) the word
  *     D_800A3980 = a + 0x1000.

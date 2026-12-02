@@ -203,7 +203,7 @@ void Stg_dispatch_f04(StgRec *rec) {
 #include "cdqueue.h"
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32 x, s32 y, s32 z);
+void Camera_init_scene_motion(s32 x, s32 y, s32 z);
 u8 *Scene_spawn_record(u8 *arg0);
 void Scene_reset_script_counters(void);
 extern u8 D_80098788;
@@ -217,11 +217,11 @@ extern u32 D_80110128[];
 /* Entry 0 of the cutscene table D_8010FF44 (then St0e_step_skippable_cutscene, St0e_finish_cutscene_and_advance_chapter): sets the cutscene up.
  * State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
  * case 0: when func_80042238(player) is non-zero: Sound_request_mix_fade(0x10), f05++.
- * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
+ * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
  * Scene_spawn_record(D_8010FF50) and Scene_spawn_record(D_8010FF50 + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
- * case 2: f05++ when D_80098A72 is 0.
+ * case 2: f05++ when Fade_timer is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); Fade_start_task(1); f05++.
- * case 4: when Cd_is_reading() is non-zero and D_80098A72 is 0: Scene_reset_script_counters(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
+ * case 4: when Cd_is_reading() is non-zero and Fade_timer is 0: Scene_reset_script_counters(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
  * After the switch: when Scene_check_skip_request() is non-zero, state |= 1. */
 void St0e_setup_cutscene(StgRec *rec) {
     u8 next; /* narrow like the byte it holds: widening it to u32 or s32 changes 5 lines */
@@ -238,7 +238,7 @@ void St0e_setup_cutscene(StgRec *rec) {
             ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
             func_8002EE90(0x56, 5);
             func_8002EE90(0x28, 0x80);
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             rec->state = 2;
             STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010FF78);
@@ -251,7 +251,7 @@ void St0e_setup_cutscene(StgRec *rec) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f05 += 1;
         }
         Camera_step_scene_script();
@@ -265,7 +265,7 @@ void St0e_setup_cutscene(StgRec *rec) {
         rec->f05 += 1;
         break;
     case 4:
-        if ((Cd_is_reading() != 0) && (D_80098A72 == 0)) {
+        if ((Cd_is_reading() != 0) && (Fade_timer == 0)) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_8010FFC8);
             next = rec->f04 + 1; /* read before the store to fA4, as the original does (a plain f04 += 1 at the end reads it after the stores: 5 lines differ) */
@@ -316,15 +316,15 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
 /* The last step (D_8010FF44[2], after St0e_step_skippable_cutscene) of the Cardon Sub-Gate cutscene: it frees the
  * linked actor, gives the camera and the player back, sets scene flag 0x528 (the Refractor, docs/pc-playthrough.md),
  * advances the pending chapter and ends the record.
- * When D_80098A72 is 0, a state machine on f05:
+ * When Fade_timer is 0, a state machine on f05:
  * case 0: Pool_defer_class40_free(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); func_80042314(player); the player's f00 |= 3; f05++.
  * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2).
- * Then, whether or not D_80098A72 was 0, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
+ * Then, whether or not Fade_timer was 0, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
 
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         step = rec->f05;
         switch (step) {
         case 0:

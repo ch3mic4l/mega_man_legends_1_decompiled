@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Subcity_request_area_reentry(rec)` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Subcity_request_area_reentry). The asm:
- *   byte +9 == 0: D_800C356C = 1, D_800C356E = 0x1D; t = (s8)D_800C1B61 * 10; halfwords D_800C3560 = Subcity_reentry_x[t], D_800C3562 = Subcity_reentry_y[t], D_800C3564 = Subcity_reentry_z[t],
- *     D_800C356A = Subcity_reentry_angle[t] (byte offsets); v = the byte Subcity_reentry_entry[t]; D_800C3571 = 0xFF, D_800C356D = 0, D_800C3570 = 2, D_800C356F = v; byte +9 += 1; return;
+ *   byte +9 == 0: D_800C356C = 1, Stage_request_stage = 0x1D; t = (s8)D_800C1B61 * 10; halfwords D_800C3560 = Subcity_reentry_x[t], D_800C3562 = Subcity_reentry_y[t], D_800C3564 = Subcity_reentry_z[t],
+ *     D_800C356A = Subcity_reentry_angle[t] (byte offsets); v = the byte Subcity_reentry_entry[t]; D_800C3571 = 0xFF, D_800C356D = 0, D_800C3570 = 2, Stage_request_entry = v; byte +9 += 1; return;
  *   otherwise, when (s8)D_800C356C == 2: D_800C356C = 3 (stored before the call), func_80042314(&D_800B51B0), byte +8 = 2 (after the call).
  * func_80042314 is a recording double (wraps.c FTG_42314 via ft_gen_hook); it logs its argument and the bytes D_800C356C and +8 seen at the call.
  * Expectations: `model()` replays the asm on a copy of ps1ram; the whole image and the call log must equal the C's. Model-only controls (each must differ from the asm on at least three
- * cases): the test on +9 inverted, row stride 8, D_800C356E = 0x1C, D_800C3570 = 0xFF, D_800C356F from the row byte +9, +9 not stepped, the 2-test as 3, D_800C356C stored after
+ * cases): the test on +9 inverted, row stride 8, Stage_request_stage = 0x1C, D_800C3570 = 0xFF, Stage_request_entry from the row byte +9, +9 not stepped, the 2-test as 3, D_800C356C stored after
  * the call, +8 = 3, D_800C1B61 read unsigned. */
 #include "functest.h"
 #include "wraps.h"

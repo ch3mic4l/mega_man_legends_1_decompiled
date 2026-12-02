@@ -1,10 +1,10 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the word clears of +0xC (f0C..f0F, STG_SET_BYTE_QUAD) in the step 0 of
  * two st0a scene handlers in text.c, each followed by the step 1 wait (func_80042238 returns 0 here, so the player is
  * not touched):
- * - St0a_step_scene_place_player_cd_0A, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80114FE8, the word +0xA4 = &D_80115034; the clear;
+ * - St0a_step_scene_place_player_cd_0A, f05 0: Camera_init_scene_motion(0, 0, 0); D_800BC7F0[0] = &D_80114FE8, the word +0xA4 = &D_80115034; the clear;
  *   func_8002EE90(0xA, 0x80); Scene_spawn_record(D_80114F5C), Scene_spawn_record(D_80114F5C + 0x14); f05++; step 1:
  *   func_80042238(player); then Camera_step_scene_script(), Scene_step_script_record().
- * - St0a_step_scene_place_player_cd_09, f05 0: func_8002EE90(0x5E, 0x80); func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80115558, +0xA4 =
+ * - St0a_step_scene_place_player_cd_09, f05 0: func_8002EE90(0x5E, 0x80); Camera_init_scene_motion(0, 0, 0); D_800BC7F0[0] = &D_80115558, +0xA4 =
  *   &D_801155A4; the clear; D_800AD146 = 0x7F, D_8011B5FC = -0x259, D_8011B600 = 8; state = 0x80, f0B = 0; f05++;
  *   step 1: func_80042238(player); then Camera_step_scene_script(), Scene_step_script_record().
  * The test runs the callees through the generic hook (ft_st1a_wrap on, for the three main routines), checks their

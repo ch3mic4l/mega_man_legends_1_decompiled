@@ -1,9 +1,9 @@
-/* Equivalence test of the FUNCTIONAL `Pool_take_classE0_object` (src/main/game_80031618.c): takes the first free record of the 32-record pool D_800BF118 (records of
+/* Equivalence test of the FUNCTIONAL `Pool_take_classE0_object` (src/main/game_80031618.c): takes the first free record of the 32-record pool Pool_classE0_records (records of
  * 0x50 bytes), in-use word D_800989CC: the first record whose bit is clear is marked in use and its header fields are cleared, its address is
  * returned; 0 when all 32 are in use.
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_classE0_object.s of the matching build's split):
  *
- *   - the in-use word is loaded once before the loop; the index i runs 0..31 and the record cursor starts at D_800BF118, advancing 0x50 per index
+ *   - the in-use word is loaded once before the loop; the index i runs 0..31 and the record cursor starts at Pool_classE0_records, advancing 0x50 per index
  *     (in the delay slot of the loop branch);
  *   - record i is free when the loaded word shifted left by i (variable shift, the low 5 bits of i) is not negative: bit 31 - i clear; all 32
  *     bits are used, the whole word is the pool's;
@@ -33,7 +33,7 @@ u8 *Pool_take_classE0_object(void);
 
 #define NSLOT 32
 #define STRIDE 0x50u
-#define POOL_OFF 0x000BF118u       /* D_800BF118: 32 records of 0x50 bytes */
+#define POOL_OFF 0x000BF118u       /* Pool_classE0_records: 32 records of 0x50 bytes */
 #define POOL_LEN (NSLOT * STRIDE)
 #define INUSE_OFF 0x000989CCu     /* D_800989CC */
 #define AREA_LO (INUSE_OFF & ~0xFFu) /* the words around the in-use word */

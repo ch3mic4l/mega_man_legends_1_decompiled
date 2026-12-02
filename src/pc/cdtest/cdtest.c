@@ -1367,7 +1367,7 @@ static void charge_stage_setup(u32 rec, u32 step, u32 item, u32 skip, u32 prim, 
 static void test_cpu_stage_setup(void) {
     uint64_t t0;
 
-    CHECK(!pc_cpu_setup_charge_enabled());   /* off by default (m7-cdcharge1: opt-in, `pc_game --stage-setup-charge`) */
+    CHECK(!pc_cpu_setup_charge_enabled());   /* off until enabled (pc_game enables it at start since m7-cdcharge5) */
     pc_cpu_time_enable(1);
     t0 = pc_clock_now();
     charge_stage_setup(2048, 37270, 2302, 5456, 11996, 4026, 4166);

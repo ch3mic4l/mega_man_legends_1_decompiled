@@ -334,7 +334,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 }
 
 void Scene_reset_script_counters(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 extern u8 D_800B51B9;
@@ -361,7 +361,7 @@ void St10_step_message_scene_player_cues(StgRec *rec) {
             u32 table_address;
 
             Scene_reset_script_counters();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011014C);
             table_address = PS1_A(D_8011013C);
             PS1_SET_BYTE_QUAD_WORD(rec->fA4, rec->fA5, rec->fA6, rec->fA7, table_address);
@@ -432,8 +432,8 @@ void St10_idle_yass_scene_cue(StgHdlRec *unused) {}
 
 void func_8001F158(void);
 void func_800318D8(u8 *);
-extern s16 D_80098A72;
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern s16 Fade_timer;
+extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
 
 /* First-visit Yass player cue. Restores the scripted position and heading, then opens
  * message entries 6, 7 and 8 in order and waits for the close flag after each.
@@ -444,7 +444,7 @@ void Stg_step_yass_player_cue_sequence(StgRec *record) {
     StgRec *scene_actor;
     StgFx *effect;
 
-    scene_actor = PS1_P(StgRec, D_800C4C6C[0]);
+    scene_actor = PS1_P(StgRec, Scene_slot_actors[0]);
     switch ((s8)player->f0D) { /* lb: the state byte is loaded signed */
     case 0:
         player->savedPos.x = -0x220C;
@@ -462,7 +462,7 @@ void Stg_step_yass_player_cue_sequence(StgRec *record) {
         player->savedFix.z = (u32)player->savedPos.z << 16;
         return;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_80053A08(0, 6);
             player->f0D++;
         }
@@ -527,14 +527,14 @@ extern u8 D_80110174[];
 extern u8 D_801101A0[];
 extern u8 D_801101C8[];
 
-/* func_8001E6C0(0, 0, 0), D_800BC7F0 = the address of D_80110174, the word at +0xA4 = the address
+/* Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = the address of D_80110174, the word at +0xA4 = the address
  * of D_801101C8; clears mask 0x20 of byte +6 of the records Scene_spawn_record returns for D_801101A0
  * and D_801101A0 + 0x14; player kind = 3, f09 = 0, D_800B51BC = 0. */
 void Stg_init_yass_scene_controller(void *obj) {
     u8 *base;
     u8 *linked_record;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     base = D_801101A0;
     D_800BC7F0 = PS1_A(D_80110174);
     *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_801101C8); /* PS1-layout */
@@ -558,12 +558,12 @@ void Cd_enqueue_2(s32, s32, s32);
 s32 Scene_check_skip_request(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 
 /* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, Camera_step_scene_script, f04 += 1.
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when Scene_check_skip_request() is
  * nonzero; falls through to 2. 2: Stg_run_row_handler, Stg_cue_player_run(player), Camera_step_scene_script,
- * Scene_step_script_record; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
+ * Scene_step_script_record; if f04 is still 2 it becomes 0xB. 10: Moji_stop_slot(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, Camera_reset_to_player, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
  * record's own f00 = 0. */
@@ -594,7 +594,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         }
         break;
     case 10:
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         Cd_enqueue_2(0, 1, 0);
         D_800A395C = 1;
         Camera_reset_to_player();

@@ -6,15 +6,15 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## Done this task (each in its commit, the figure at its definition)
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
-- `Hud_row_take` (`game_800485E4.c`, 200 B), 30 lines before (docs/hard.md, m7-card-t9zn). The HUD block `D_800BBD78` gets a row view: `Hud`
+- `Hud_row_take` (`game_800485E4.c`, 200 B), 30 lines before (docs/hard.md, m7-card-t9zn). The HUD block `Hud_work` gets a row view: `Hud`
   is now a union of its six `HudRec`s and six `HudRow`s (the field layout `Hud_row_take` and `func_8005D844` write: mode +0, bytes +0xC /
-  +0xD, the word +0x10, halfwords +0x18 / +0x1A, the object address +0x20). Each store is `D_800BBD78[0].row[i + 2].field`, so cc1
+  +0xD, the word +0x10, halfwords +0x18 / +0x1A, the object address +0x20). Each store is `Hud_work[0].row[i + 2].field`, so cc1
   strength-reduces `(i + 2) * 0x24` into one running offset from 0x48, as the asm does, and keeps the symbol's `%hi` / `%lo` addressing.
   The word +0x10 goes through `D_800BBDC0[i * 9 + 4]` (`extern s32 D_800BBDC0[]`, the row words `func_8005D7C0` clears through the
   same symbol): the asm addresses that one store from `D_800BBDC0`, not from the loop's offset. Figures:
-  - The row as a cast of the symbol, `((HudRow *)D_800BBD78)[i + 2]`: 39 lines (cc1 holds the base in a register).
+  - The row as a cast of the symbol, `((HudRow *)Hud_work)[i + 2]`: 39 lines (cc1 holds the base in a register).
   - The word as `.row[i + 2].w10` (or `.row[2 + i]`): 25 lines, 184 against 200 B.
-  - The rows through an asm-label alias of `D_800BBD78` (a probe only): the loop's registers matched, which pointed at the array type.
+  - The rows through an asm-label alias of `Hud_work` (a probe only): the loop's registers matched, which pointed at the array type.
 - `Actor_texture_select_cells` (`game_8002D004.c`, 204 B), 30 lines before. Each value's quotient and remainder in locals (`row = x / 6; col = x % 6;`),
   scaled in their own statements (`row *= 0x33; col *= 0x2A;`) and joined as `row << 8 | col`. The old FUNCTIONAL comment blamed the
   a2 / a3 temporaries on extra call arguments; they are plain temporaries of the remainder and the multiply-high word. Figures:
@@ -105,7 +105,7 @@ Not tried, with the reason:
   `for` shape the same way).
 - **Re-read what the asm re-reads.** A byte the asm loads again after each byte store (it may alias them) is written as the expression
   at each use, not cached in a local (`func_80017B24`, 61 -> 21).
-- **A row view as a union member, not a cast.** `D_800BBD78[0].row[i + 2]` keeps absolute `%hi` / `%lo` addressing with a running offset;
-  `((HudRow *)D_800BBD78)[i + 2]` puts the base in a register (`Hud_row_take`).
+- **A row view as a union member, not a cast.** `Hud_work[0].row[i + 2]` keeps absolute `%hi` / `%lo` addressing with a running offset;
+  `((HudRow *)Hud_work)[i + 2]` puts the base in a register (`Hud_row_take`).
 - **An unexplained 0x10 frame in a leaf** came with the plain `for` loop form in `func_8002D320` (the do-while form has no frame); it is
   a sign that the loop's form is right, not something to imitate with an unused local.

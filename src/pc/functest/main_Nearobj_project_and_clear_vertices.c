@@ -3,7 +3,7 @@
  * (Nearobj_project_and_clear_vertices.s), run on the real GTE as the oracle of RTPS:
  *
  *   - the eight scratchpad words 0x08..0x24 go into control registers 0..7 (lw + ctc2 each) BEFORE the mask test, so they are loaded even when no object is marked;
- *   - bits = D_80098798 & -0x100; zero returns at once (a mask with only its low byte set: control registers loaded, no RTPS, no store);
+ *   - bits = Nearobj_slot_mask & -0x100; zero returns at once (a mask with only its low byte set: control registers loaded, no RTPS, no store);
  *   - for i = 0..23: when bit 31 of bits is set (sltu 0x7FFFFFFF < bits), the object D_800BE478[i] gets lwc2 $0 / $1 from +0xBC / +0xC0, RTPS, then the zero stores at
  *     +0xBC and +0xC0; bits <<= 1 each step (the low byte reaches bit 31 only at i >= 24, never seen).
  * The test compares all 32 data and 32 control registers of the GTE and the objects' words (the two cleared words, guard words around them, the unmarked objects untouched)
@@ -23,7 +23,7 @@
 
 void Nearobj_project_and_clear_vertices(void);
 
-#define MARK 0x00098798u  /* D_80098798 */
+#define MARK 0x00098798u  /* Nearobj_slot_mask */
 #define SLOTS 0x000BE478u /* D_800BE478[24]: PS1 addresses of the objects */
 #define OBJS 0x000E3000u  /* object i at OBJS + i * 0x100 */
 #define NOBJ 24

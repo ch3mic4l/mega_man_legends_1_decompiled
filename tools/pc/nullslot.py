@@ -14,13 +14,13 @@ Each unit is preprocessed for the PC (`pc_check.py`'s flags) and parsed with m2c
 when neither the argument, nor the local it was assigned from, nor the pointer local that takes the result, is tested
 for 0 anywhere in that function (an `if`/loop/`?:`/`&&`/`||` condition: `x`, `!x`, `x == 0`, `x != 0`). Its kind names
 where the address comes from:
-  field    a record field (`rec->f2C`, `*(u32 *)&rec->f38`)        table   an element of an array (`D_800C4C6C[i]`)
+  field    a record field (`rec->f2C`, `*(u32 *)&rec->f38`)        table   an element of an array (`Scene_slot_actors[i]`)
   deref    a word read through a pointer (`*p`)                    global  a named global word
   param    a parameter (the caller's value)                        call    a call's result
   arith    an address plus an offset (the kind of its base after `+`), e.g. `arith:field`
   local:K  a local assigned from kind K (the first assignment that is not a constant)
 By default only the sites whose source is tested for 0 by some function of the tree are listed (a field or named global
-or table, keyed by the record type: `<StgRec*>->f38`, `D_800C4C6C[]`): code that knows the slot can be empty; `--all` lists
+or table, keyed by the record type: `<StgRec*>->f38`, `Scene_slot_actors[]`): code that knows the slot can be empty; `--all` lists
 every unguarded follow (about 6,200). Each line is `nullslot: FILE:LINE: KIND: FUNC: ARG   [KEY; tested at FILE:LINE FUNC]`;
 the last line is `nullslot: N sites in M files (report only; ...; T unguarded follows in all)`, with the count of each kind
 before it. Each site is triaged by hand (can the address be 0 in play?); the class sweep and its
@@ -133,8 +133,8 @@ class Func:
 
     def key(self, n, gen):
         """The source of an address expression with the function's own names taken out: a local or a parameter becomes
-        its type, an index `[]`, so `rec->f38` in any function of a `StgRec *rec` is `StgRec*->f38`, `D_800C4C6C[i]` is
-        `D_800C4C6C[]`: the same slot wherever it is read."""
+        its type, an index `[]`, so `rec->f38` in any function of a `StgRec *rec` is `StgRec*->f38`, `Scene_slot_actors[i]` is
+        `Scene_slot_actors[]`: the same slot wherever it is read."""
         from m2c_pycparser import c_ast
         if isinstance(n, c_ast.Cast):
             inner = n.expr

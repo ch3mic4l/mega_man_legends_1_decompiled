@@ -2045,8 +2045,8 @@ void Stg_route_actor_request_stage_change(StgRec *rec) {
         }
         if (rec->f09 == 1) {
             D_800C356C = 1;
-            D_800C356E = 3;
-            D_800C356F = 1;
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
             D_800C356D[0] = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
@@ -2059,7 +2059,7 @@ void Stg_route_actor_request_stage_change(StgRec *rec) {
             rec->f09 = rec->f09 + 1;
             return;
         }
-        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+        if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
             func_80042314(D_800B51B0);
         }

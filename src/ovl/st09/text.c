@@ -197,7 +197,7 @@ void Stg_dispatch_f04(StgRec *rec) {
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 void Sound_key_off_voices_15_to_23(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 void Scene_reset_script_counters(void);
 void Stg_run_queued_obj_handlers(void);
 void Player_clear_request(void);
@@ -246,7 +246,7 @@ void Stg_step_junk_shop_husband_scene(StgRec *h) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             Scene_reset_script_counters();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011DD8C);
             cut->fA4 = PS1_A(D_8011DD7C);
             pl->kind = 3;
@@ -334,7 +334,7 @@ void Stg_step_camera_and_scene_scripts(void) {
     Scene_step_script_record();
 }
 
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
 typedef struct {
     u8 slot;
     u8 pad1[0x13];
@@ -344,7 +344,7 @@ extern DispEnt D_8011DD68[];
 u8 *Scene_spawn_record(u8 *arg0);
 extern s32 D_8011DD60;
 
-/* Clears D_8011DD60; if mode is 0, for the one entry D_8011DD68[0]: calls Scene_spawn_record on it, sets D_8011EA60[slot] = D_800C4C6C[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in D_8011DD60. */
+/* Clears D_8011DD60; if mode is 0, for the one entry D_8011DD68[0]: calls Scene_spawn_record on it, sets D_8011EA60[slot] = Scene_slot_actors[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in D_8011DD60. */
 void St09_load_entry_actor_slots(s8 mode) {
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 slot;
@@ -357,7 +357,7 @@ void St09_load_entry_actor_slots(s8 mode) {
             slot = D_8011DD68[i].slot;
             Scene_spawn_record((u8 *)&D_8011DD68[i]);
             i++;
-            addr = D_8011EA60[slot] = D_800C4C6C[slot];
+            addr = D_8011EA60[slot] = Scene_slot_actors[slot];
             PS1_P(StgRec, addr)->f06 &= 0xDF;
             D_8011DD60 |= (1U << 31) >> slot;
         } while (i <= 0);

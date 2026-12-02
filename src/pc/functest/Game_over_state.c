@@ -10,7 +10,7 @@
  * The original passes only a0 to Sound_queue_command (a1 and a2 are whatever the registers held after Cd_wait_idle); the consumer of command 0x41 (kind 1, Sound_command_start_sep) reads the queued word +4 only
  * for being nonzero and the word +8 never, so the PC build passes 0 and 0 (PC_HOOK(sound_request), include/pc_hooks.h, src/pc/runtime/hooks.c). The test runs the PRODUCTION Sound_queue_command (the generic hook forwards to it) and
  * checks the queued 20-byte record: byte 0 = 0 (a plain request), halfword +2 = 0x41, words +4 and +8 = 0, the other bytes as they were (the area is filled with 0xA5 first, so a word that was
- * not stored shows), and the queue's write pointer D_80098938 moved on by 0x14; with the pointer at the full sentinel D_800BE6D8 the request is dropped (the area and the pointer stay). The
+ * not stored shows), and the queue's write pointer Sound_queue_tail moved on by 0x14; with the pointer at the full sentinel D_800BE6D8 the request is dropped (the area and the pointer stay). The
  * other callees are the generic hook's recording doubles. The record check is itself checked against four flawed records (a nonzero word +4, a nonzero word +8, the command 0x42, a
  * misplaced command): each must be rejected. */
 #include "functest.h"
@@ -26,7 +26,7 @@
 
 #define REC 0x00140000u   /* the actor record under test */
 #define RECLEN 0x20u
-#define QPTR 0x00098938u  /* D_80098938: the sound queue's write pointer (a PS1 address) */
+#define QPTR 0x00098938u  /* Sound_queue_tail: the sound queue's write pointer (a PS1 address) */
 #define QBASE 0x000BE4F8u /* D_800BE4F8: the first 0x14-byte record */
 #define QSENT 0x000BE6D8u /* D_800BE6D8: the sentinel, 24 records on */
 #define QLEN (QSENT - QBASE)

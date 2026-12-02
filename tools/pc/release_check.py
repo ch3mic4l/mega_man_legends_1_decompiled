@@ -30,8 +30,9 @@ import savesum_check
 import story_card
 
 CONFIG = 'config/release_milestones.yaml'
-# m7-cdcharge1: with --stage-setup-charge, the entries this file holds replace the manifest's entries of the same id (the routes
-# re-rooted under the opt-in stage set-up charge, pc_game --stage-setup-charge); never read without the option.
+# m7-cdcharge1: with the stage set-up charge (the default since 2026-12-01, m7-cdcharge5), the entries this file holds replace the
+# manifest's entries of the same id (the routes re-rooted under the charge); --no-stage-setup-charge (the pre-2026-12-01 default) never
+# reads it.
 CHARGED = 'config/release_charged.yaml'
 # press files no entry replays, kept as history with a reason each (m7-relcover2): no warning for them
 RETAINED = 'config/release_retained.yaml'
@@ -271,8 +272,8 @@ def command(e, a, work, cards, root=ROOT):
     cmd = ['nice', '-n', '19', str(a.program), *gr.disc_args(a.cue, [], root, a.chd), '--frames', str(e['frames']),
            '--no-audio', '--no-card2', '--press-file', str(script), '--trace-state']
     cmd += ['--cd-timing', e.get('cd_timing', a.cd_timing)]
-    if getattr(a, 'stage_setup_charge', False):
-        cmd += ['--stage-setup-charge']
+    # m7-cdcharge5: the charge is pc_game's default; both states are passed explicitly so the replay never depends on the binary's default
+    cmd += ['--stage-setup-charge' if getattr(a, 'stage_setup_charge', True) else '--no-stage-setup-charge']
     passes = sorted({c['pass'] for c in e.get('checks', [])})
     if passes:
         # Existing Jev observer: sparse arithmetic sampling covers every requested loop top.
@@ -378,7 +379,7 @@ def run_one(e, a, work, cards, guard):
     except (OSError, ValueError, gr.SetupError) as exc:
         why = str(exc)
     return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3),
-            'cd_timing': e.get('cd_timing', a.cd_timing), 'stage_setup_charge': bool(getattr(a, 'stage_setup_charge', False)),
+            'cd_timing': e.get('cd_timing', a.cd_timing), 'stage_setup_charge': bool(getattr(a, 'stage_setup_charge', True)),
             'log': str(log.relative_to(ROOT)),
             'stage_trace': traced, 'stage_visits': visits, **ident}
 
@@ -449,9 +450,10 @@ def run_local(doc, a):
     rows = [results[e['id']] for e in doc['milestones']]
     passed = sum(r['pass'] for r in rows)
     summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; default cd-timing={a.cd_timing}'
-    summary += f'; stage set-up charge on, {len(doc["_charged"])} charged entries)' if getattr(a, 'stage_setup_charge', False) else ')'
+    summary += (f'; stage set-up charge on, {len(doc["_charged"])} charged entries)' if getattr(a, 'stage_setup_charge', True)
+                else '; stage set-up charge off, --no-stage-setup-charge)')
     report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'dirty': dirty(), 'cd_timing': a.cd_timing,
-              'stage_setup_charge': bool(getattr(a, 'stage_setup_charge', False)), 'charged_entries': doc.get('_charged') or []}
+              'stage_setup_charge': bool(getattr(a, 'stage_setup_charge', True)), 'charged_entries': doc.get('_charged') or []}
     (work / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
     print(summary, flush=True)
     if report['dirty']:
@@ -461,12 +463,14 @@ def run_local(doc, a):
     return 0 if passed == len(rows) else 1
 
 
-def check_timing_option(program, charged=False):
+def check_timing_option(program, charged=True):
     usage = subprocess.run([str(program), '--help'], capture_output=True, text=True, timeout=10)
     if '--cd-timing off|cpu' not in usage.stdout + usage.stderr:
         raise ValueError('pc_game lacks --cd-timing off|cpu; rebuild with m7-cdlag3 or later')
     if charged and '--stage-setup-charge' not in usage.stdout + usage.stderr:
         raise ValueError('pc_game lacks --stage-setup-charge; rebuild with m7-cdcharge1 or later')
+    if not charged and '--no-stage-setup-charge' not in usage.stdout + usage.stderr:
+        raise ValueError('pc_game lacks --no-stage-setup-charge; rebuild with m7-cdcharge5 or later')
 
 
 def build():
@@ -483,8 +487,10 @@ def main(argv=None):
     ap.add_argument('--jobs', type=int, default=8, help='parallel replays, 1..8')
     ap.add_argument('--timeout', type=float, default=1800, help='wall seconds per replay')
     ap.add_argument('--cd-timing', choices=('off', 'cpu'), default='cpu', help='mode for entries without cd_timing (default cpu, the game default)')
-    ap.add_argument('--stage-setup-charge', action='store_true',
-                    help=f'opt-in (m7-cdcharge1): pc_game --stage-setup-charge for every entry, and {CHARGED} replaces the entries it re-roots')
+    ap.add_argument('--stage-setup-charge', action=argparse.BooleanOptionalAction, default=True,
+                    help=f'on by default since 2026-12-01 (m7-cdcharge5; opt-in from m7-cdcharge1): pc_game --stage-setup-charge for every '
+                         f'entry, and {CHARGED} replaces the entries it re-roots; --no-stage-setup-charge, the pre-2026-12-01 default, '
+                         f'runs the manifest alone with pc_game --no-stage-setup-charge (for comparisons)')
     ap.add_argument('--no-build', action='store_true')
     ap.add_argument('--exe', type=Path, default=story_card.MAIN_EXE,
                     help="the main executable an entry's card equipment reads its tables from (default the extracted ROCK_NEO.EXE)")

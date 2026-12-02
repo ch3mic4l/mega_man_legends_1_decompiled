@@ -115,7 +115,7 @@ void St17_defer_record_24_free_5014(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DA8C(u32);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 void Hud_row_remove_object(void *);
 void Hud_row5_clear(void);
 s32 func_80042238(u8 *);
@@ -124,7 +124,7 @@ void St17_step_air_battle_hp_messages(StgRec *r);
 s32 Stg_health_bar_lock_if_alive(void);
 s32 func_80053A08(s32, s32);
 extern u32 D_80098A58;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_80098788;
 extern u32 D_80122B50;
 void Sound_request_mix_fade(u8 arg0);
@@ -149,7 +149,7 @@ void St17_step_air_battle_605(StgFx *header) {
         battle->f09 += 1;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             battle->f0E = 0;
             battle->f0F = 5;
             battle->f1C = 0;
@@ -191,7 +191,7 @@ void St17_step_air_battle_605(StgFx *header) {
         battle->f09 += 1;
         break;
     case 6:
-        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
             player->kind = 3;
             player->f09 = 0;
             battle->f09 += 1;
@@ -199,7 +199,7 @@ void St17_step_air_battle_605(StgFx *header) {
         break;
     case 7:
         if (D_80098A58 & 0x800000) {
-            func_80053AA4(4);
+            Moji_stop_slot(4);
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
@@ -232,7 +232,7 @@ void St17_step_air_battle_606(StgFx *header) {
         battle->f09 += 1;
         return;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             player->fBD = player->fBD & 0xBF;
             func_80053A08(4, 5);
             battle->f0B = 0;
@@ -268,9 +268,9 @@ void St17_step_air_battle_606(StgFx *header) {
         battle->f09 += 1;
         return;
     case 5:
-        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
             if (D_80098A58 & 0x08000000) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Screen_fx_stop(-1);
             }
             player->kind = 3;
@@ -280,7 +280,7 @@ void St17_step_air_battle_606(StgFx *header) {
         return;
     case 6:
         if (D_80098A58 & 0x800000) {
-            func_80053AA4(4);
+            Moji_stop_slot(4);
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
@@ -311,7 +311,7 @@ void St17_step_air_battle_607(StgFx *header) {
         battle->f09 += 1;
         return;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             player->fBD = player->fBD & 0xBF;
             func_80053A08(4, 0xC);
             battle->f0B = 0;
@@ -337,7 +337,7 @@ void St17_step_air_battle_607(StgFx *header) {
         battle->f09 += 1;
         return;
     case 4:
-        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
             player->kind = 3;
             player->f09 = 0;
             battle->f09 += 1;
@@ -345,7 +345,7 @@ void St17_step_air_battle_607(StgFx *header) {
         return;
     case 5:
         if (D_80098A58 & 0x800000) {
-            func_80053AA4(4);
+            Moji_stop_slot(4);
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
@@ -567,7 +567,7 @@ void func_80042314(u8 *);
  * the D_80122B48 record and sets state = 3, f0E = 1. Then a switch on state. Cases 0, 1, 2 and 4
  * count f1C up and act at fixed counts: case 0 steps state at 40, case 1 (it sets D_800C0F96[0] to
  * the OR of three PL_WORK halfwords) at 0x6C, case 2 sets state = 6 at 0x140, case 4 steps state
- * at 0xF. Cases 3 and 5 wait for D_80098A72 == 0, case 7 for mask 0x08000000 of D_80098A58 to
+ * at 0xF. Cases 3 and 5 wait for Fade_timer == 0, case 7 for mask 0x08000000 of D_80098A58 to
  * clear; case 8 calls func_80042314(Player_work), clears f1C and state and does f09++. */
 /* Step the air-battle lead-in before the active controller phase.
  * Run the timed cues, wait for the CD conditions and advance the scene. */
@@ -581,7 +581,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
 
     if ((scene->state < 3U) && (Scene_check_skip_request() != 0)) {
         if (D_80098A58 & 0x08000000) {
-            func_80053AA4(0);
+            Moji_stop_slot(0);
             Cd_enqueue_2(0, 1, 0);
         }
         Sound_key_off_voice(0x11);
@@ -636,7 +636,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         }
         return;
     case 3:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_800C0F96[0] = 0;
             scene->f1C = 0;
             scene->f0E = 2;
@@ -653,13 +653,13 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         }
         return;
     case 5:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             scene->state += 1;
         }
         return;
     case 6:
         if (D_80098A58 & 0x08000000) {
-            func_80053AA4(0);
+            Moji_stop_slot(0);
             Cd_enqueue_2(0, 1, 0);
         }
         func_80053A08(0, 0);
@@ -914,7 +914,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 extern u32 D_800BC7F0;
 void Cd_enqueue_4_id(u32);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 
 extern u8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -936,7 +936,7 @@ extern u8 D_801218E0[];
 
 /* The step of the stage sequence in its phase before Stg_run_scene_script (the phase is f04, the sub-step f05): 0 sets up the screen (sound 0x5E, two
  * D_8012123C calls, the tables D_80121318/D_801218D0), 1 waits for func_80042238 on the player, then resets the player and camera words and
- * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once D_80098A72 is 0, 3 waits for Cd_is_reading, switches to the tables
+ * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once Fade_timer is 0, 3 waits for Cd_is_reading, switches to the tables
  * D_80121368/D_801218E0, clears the sub-steps and goes to the next phase. Scene_check_skip_request sets bit 0 of the state byte. */
 void St17_start_cd_scene(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -944,7 +944,7 @@ void St17_start_cd_scene(StgRec *rec) {
     switch (rec->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121318);
@@ -981,7 +981,7 @@ void St17_start_cd_scene(StgRec *rec) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Cd_enqueue_4_id(0x20010002);
             rec->f05 = rec->f05 + 1;
         }
@@ -1057,7 +1057,7 @@ void St17_start_playable_scene(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_800BBA90 = 0;
             D_800BBAC8[0] = 0;
             func_8002EE90(0x5E, 0x80);
@@ -1092,8 +1092,8 @@ void St17_start_playable_scene(StgRec *scene) {
         break;
     case 2:
         D_800C356C[0] = -1;
-        D_800C356E = 0x17;
-        D_800C356F = 3;
+        Stage_request_stage = 0x17;
+        Stage_request_entry = 3;
         D_800C3562[0] = -0x5C1;
         D_800C356A[0] = 0x800;
         D_800C3560[0] = 0;
@@ -1446,13 +1446,13 @@ void St17_cue_0B_01_release_links_and_step_linked_actor(StgRec *obj) {
     }
 }
 
-/* Sets the request globals D_800C356C[0] = -1, D_800C356E = 0x17, D_800C356F = mode, D_800C356D[0]
+/* Sets the request globals D_800C356C[0] = -1, Stage_request_stage = 0x17, Stage_request_entry = mode, D_800C356D[0]
  * = 0, D_800C3571[0] and D_800C3570[0] = 0xFF, and the halfwords D_800C3560, D_800C3562,
  * D_800C3564 and D_800C356A [0] = 0. unused is not used. */
 void St17_request_entry_2arg(s32 unused, s32 mode) {
     D_800C356C[0] = -1;
-    D_800C356E = 0x17;
-    D_800C356F = mode;
+    Stage_request_stage = 0x17;
+    Stage_request_entry = mode;
     D_800C356D[0] = 0;
     D_800C3571[0] = 0xFF;
     D_800C3570[0] = 0xFF;
@@ -1586,7 +1586,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121ABC);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_80121B08);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -1618,7 +1618,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Cd_enqueue_4_id(0x20010003);
             scene->f05 = 0;
             scene->f06 = 0;
@@ -1655,7 +1655,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
         }
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             controller->state = controller->state & 0x7F;
             controller->f05++;
         }
@@ -1704,7 +1704,7 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             player->kind = 3;
             player->f09 = 1; /* stored here, ahead of the saved-position words, so the constant 1 is loaded first as in the original */
             player->savedPos.y = -0x5C1;
@@ -1748,8 +1748,8 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
         break;
     case 3:
         D_800C356C[0] = -1;
-        D_800C356E = 0x17;
-        D_800C356F = 3;
+        Stage_request_stage = 0x17;
+        Stage_request_entry = 3;
         D_800C3562[0] = -0x5C1;
         D_800C356A[0] = 0x800;
         D_800C3560[0] = 0;
@@ -1860,10 +1860,10 @@ void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
 
 extern u8 D_80121A6C[];
 void St17_set_stage17_entry_request_saved_pose_a(u8 *arg0, s32 arg1);
-extern u8 D_800C3558[];
+extern u8 Stage_request[];
 
 /* Two-step handler, step in f10. Step 0 clears the player's f448 byte, clears bit 1 of the flag byte of the player and
- * of the f28 and f24 objects, and issues two Scene_spawn_record calls and a St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 1) request. Step 1
+ * of the f28 and f24 objects, and issues two Scene_spawn_record calls and a St17_set_stage17_entry_request_saved_pose_a(Stage_request, 1) request. Step 1
  * takes a pool slot and initialises its bytes +0, +2 and +0xF. */
 void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
     u8 *obj;
@@ -1877,7 +1877,7 @@ void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
         *PS1_P(u8, stg->f24) &= lock_clear; /* PS1-layout */
         Scene_spawn_record(D_80121A6C);
         Scene_spawn_record(D_80121A6C + 0x14);
-        St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 1);
+        St17_set_stage17_entry_request_saved_pose_a(Stage_request, 1);
     } else if (stg->f10 == 1) {
         obj = Pool_take_classC0_object();
         if (obj != NULL) {
@@ -1921,7 +1921,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
         func_80031824(PS1_P(u8, scene->f30));
         scene->f2C = 0;
         scene->f30 = 0;
-        St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 3);
+        St17_set_stage17_entry_request_saved_pose_a(Stage_request, 3);
         scene->state = scene->state | 0x80;
         Sound_queue_command(0x181, 0, 0);
         Sound_queue_command(0x183, 0, 0);
@@ -1959,7 +1959,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
 extern u8 D_80121A94[];
 
 /* When f10 == 1: f05 = 4, state &= 0x7F, the player's f00 and byte 0 of the f28 object each &= ~2,
- * Pool_defer_class40_free on the f24 object, Scene_spawn_record(D_80121A94), St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2). */
+ * Pool_defer_class40_free on the f24 object, Scene_spawn_record(D_80121A94), St17_set_stage17_entry_request_saved_pose_a(Stage_request, 2). */
 void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
     PL_WORK *pl;
     u8 *linked_bytes;
@@ -1974,7 +1974,7 @@ void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
         *linked_bytes &= mask;
         Pool_defer_class40_free(PS1_P(u8, obj->f24));
         Scene_spawn_record(D_80121A94);
-        St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2);
+        St17_set_stage17_entry_request_saved_pose_a(Stage_request, 2);
     }
 }
 
@@ -2009,14 +2009,14 @@ void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {
     }
 }
 
-/* Requests stage 0x17 at entry `entry`, placed at the player's saved pose: D_800C356F = entry,
- * D_800C356C[0] = -1, D_800C356E = 0x17, D_800C356D[0] = 0, D_800C3571[0] and D_800C3570[0] = 0xFF,
+/* Requests stage 0x17 at entry `entry`, placed at the player's saved pose: Stage_request_entry = entry,
+ * D_800C356C[0] = -1, Stage_request_stage = 0x17, D_800C356D[0] = 0, D_800C3571[0] and D_800C3570[0] = 0xFF,
  * and D_800C3560, D_800C3562, D_800C3564, D_800C356A from PL_WORK savedPos x, y, z and savedRot y
  * (D_800B55E8..EC, D_800B55F2). unused_0 is not used. _b in text_80119474.c is the same code. */
 void St17_set_stage17_entry_request_saved_pose_a(u8 *unused_0, s32 entry) {
-    D_800C356F = entry;
+    Stage_request_entry = entry;
     D_800C356C[0] = -1;
-    D_800C356E = 0x17;
+    Stage_request_stage = 0x17;
     D_800C356D[0] = 0;
     D_800C3571[0] = 0xFF;
     D_800C3570[0] = 0xFF;
@@ -2169,7 +2169,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80122088);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_801220D4);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -2206,7 +2206,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
         }
         break;
     case 3:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Cd_enqueue_4_id(0x20010006);
             scene->f05 = 0;
             scene->f06 = 0;
@@ -2286,7 +2286,7 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             player->kind = 3;
             player->f09 = 1; /* stored here, ahead of the saved-position words, so the constant 1 is loaded first as in the original */
             player->savedPos.y = -0x5C1;
@@ -2328,8 +2328,8 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
         break;
     case 3:
         D_800C356C[0] = -1;
-        D_800C356E = 0x17;
-        D_800C356F = 3;
+        Stage_request_stage = 0x17;
+        Stage_request_entry = 3;
         D_800C3562[0] = -0x5C1;
         D_800C356A[0] = 0x800;
         D_800C3560[0] = 0;
@@ -2356,7 +2356,7 @@ void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);
 
 /* When f10 == 0: the player's f448 = 0, mask ~2 cleared from the player's f00 and from byte 0 of
  * the f24 and f28 objects, Scene_spawn_record on D_80122010 and D_80122010 + 0x14,
- * St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 1). Otherwise, when f10 == 1: obj = Pool_take_classC0_object() and, if it is
+ * St17_set_stage17_entry_request_saved_pose_b(Stage_request, 1). Otherwise, when f10 == 1: obj = Pool_take_classC0_object() and, if it is
  * nonnull, its byte 0 = 1, byte 2 = 6 and byte 0xF = 0. */
 void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
     u8 *obj;
@@ -2374,7 +2374,7 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
         obj[0] &= mask; /* PS1-layout */
         Scene_spawn_record(D_80122010);
         Scene_spawn_record(D_80122010 + 0x14);
-        St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 1);
+        St17_set_stage17_entry_request_saved_pose_b(Stage_request, 1);
     } else if (record->f10 == 1) {
         obj = Pool_take_classC0_object();
         if (obj != NULL) {
@@ -2387,7 +2387,7 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
 
 /* When f10 == 0: the player's f00 |= 2; byte 0 of the f24 object |= 2 and its byte +8 += 1; byte 0
  * of the f28 object |= 2; Pool_defer_class40_free on the f2C object, func_80031824 on the f30 object; f2C
- * and f30 = 0; St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 3). */
+ * and f30 = 0; St17_set_stage17_entry_request_saved_pose_b(Stage_request, 3). */
 void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
     u8 *obj;
     u8 *other;
@@ -2410,7 +2410,7 @@ void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
         func_80031824(PS1_P(u8, record->f30));
         record->f2C = 0;
         record->f30 = 0;
-        St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 3);
+        St17_set_stage17_entry_request_saved_pose_b(Stage_request, 3);
     }
 }
 

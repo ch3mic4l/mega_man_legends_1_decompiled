@@ -10,8 +10,8 @@ no coordinate taken from the disc is written in this file.
 
 The save keeps the player's position and angle. `Save_image_build` copies Player_work `+0x14` (x, y, z and the fourth halfword,
 eight bytes) to the image's `+0x1C0` and `rot.y` (`+0x56`) to `+0x1C8`. On a load the unpacker `func_80065AA8` copies them into the
-spawn record `D_800C3558`: the point `D_800C3560..64` (from the image's `+0x1C0`, `D_800B5F70`), the angle `D_800C356A` (from
-`+0x1C8`), the stage `D_800C356E` and the area `D_800C356F` (the save's `Game_stage` and `D_800C1B61[0]`). It also clears
+spawn record `Stage_request`: the point `D_800C3560..64` (from the image's `+0x1C0`, `D_800B5F70`), the angle `D_800C356A` (from
+`+0x1C8`), the stage `Stage_request_stage` and the area `Stage_request_entry` (the save's `Game_stage` and `D_800C1B61[0]`). It also clears
 `D_800C356D`. Main state 2 (`Game_spawn_state`, step 0) then puts the player at the spawn record's point and angle
 (`Player_place_at_spawn`). Because `D_800C356D` is 0, the stage's `Stg_entry_setup` passes `place` = 0 to `func_8002EA50`, and the
 stage's own spawn list does not move the player again. So the point and the area the save holds are where Continue starts.
@@ -103,10 +103,10 @@ Each stop is written as a proposed task; none of them is fixed here (game code i
 
 1. **Stages 1, 2 and 7: no table names a point (FALLS).** No overlay's door list has an entry whose destination stage is 1, 2
    or 7, and their own spawn lists have no player-0 record. So these stages are entered some other way: by a scene or an event
-   that fills the spawn record `D_800C3558` itself (stage `D_800C356E`, point `D_800C3560`), or by a door list that the two table
+   that fills the spawn record `Stage_request` itself (stage `Stage_request_stage`, point `D_800C3560`), or by a door list that the two table
    symbols don't cover. The origin fallback is over a void, and the player falls through it for the whole run.
-   *Proposed task:* find the writers of `D_800C356E` / `D_800C3560` that set stage 1, 2 or 7 (main and every overlay's C; a Redux
-   write watch on `D_800C356E` during a playthrough that reaches them is the fallback). Add their points to `stage_spawns.py` as a
+   *Proposed task:* find the writers of `Stage_request_stage` / `D_800C3560` that set stage 1, 2 or 7 (main and every overlay's C; a Redux
+   write watch on `Stage_request_stage` during a playthrough that reaches them is the fallback). Add their points to `stage_spawns.py` as a
    third source. If no code names a point, use a ground point read from the stage's collision map at run time.
 2. **Stage 24 (st18), area 0: SIGSEGV.** Continue into area 0 stops in `st18:Stg_step_slot5_vertex_scripts` (`src/ovl/st18/text.c:389`), reading
    `PS1_P(s16, D_801078B4)[1]`. The cursors `D_801078B4`, `D_801078B8` and `D_801078BC` are all still 0 there. Call path:
@@ -138,7 +138,7 @@ and the display area at the same `pass:P` moments as `pc_game --dump-at`. Pictur
 
 - **Stop 1 (stages 1, 2, 7): not play stages.** None has a player spawn record or a door in or out (also counting doors whose
   destination point is all zero, which `stage_spawns.py` skips); the game enters each by code that fills the request record
-  `D_800C3558` itself (stage `D_800C356E`, area `D_800C356F`, point and angle 0):
+  `Stage_request` itself (stage `Stage_request_stage`, area `Stage_request_entry`, point and angle 0):
   - Stage 1 (`st01`) is the title screen. Only the title task `Title_toggle_stage` (`src/main/game.c`) sets it (it toggles `Game_stage`
     between 1 and 7, area 0). A New Game run goes from stage 1 straight to stage 0.
   - Stage 7 (`st07`, 8 areas) runs the title controller (`TitleCtl`), not stage records: the attract demo from the title task, and

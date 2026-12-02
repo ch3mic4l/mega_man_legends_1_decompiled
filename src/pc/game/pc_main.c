@@ -291,7 +291,7 @@ static int usage(const char *why) {
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
-                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--stage-setup-charge]\n");
+                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]\n");
     return 2;
 }
 
@@ -781,6 +781,9 @@ int main(int argc, char **argv) {
      * `--cd-timing off` gives the earlier default back (no CPU time, psx-spx's Seek bit) for comparisons. */
     pc_cpu_time_enable(1);
     pc_cd_set_seek_bit(0);
+    /* The stage set-up charge (cpu_time.h, m7-cdphase1): on by default since 2026-12-01 (m7-cdcharge5: the charged release chain 373/373,
+     * the user's CC2-Q1 (b) and CC4-Q1 (a)); `--no-stage-setup-charge` gives the pre-2026-12-01 default back for comparisons. */
+    pc_cpu_setup_charge_enable(1);
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--play") == 0) {
@@ -909,10 +912,12 @@ int main(int argc, char **argv) {
                 printf("pc_game: cd timing: off (no CPU-time charges, Seek bit shown; the pre-2026-11-11 default, m7-cdflip1)\n");
             }
         } else if (strcmp(argv[i], "--stage-setup-charge") == 0) {
-            /* m7-cdcharge1: the stage set-up's fitted CPU time (cpu_time.h, m7-cdphase1), opt-in until the whole release chain is green
-             * with it (the user's 2026-11-26 gate); it charges only while the CPU-time model is on (--cd-timing cpu, the default) */
+            /* the default since 2026-12-01 (m7-cdcharge5; opt-in from m7-cdcharge1): kept so explicit callers and older scripts run */
             pc_cpu_setup_charge_enable(1);
-            printf("pc_game: stage set-up charge: on (opt-in, m7-cdcharge1)\n");
+        } else if (strcmp(argv[i], "--no-stage-setup-charge") == 0) {
+            /* m7-cdcharge5: the stage set-up takes no modelled time, the pre-2026-12-01 default (for comparisons and the uncharged routes) */
+            pc_cpu_setup_charge_enable(0);
+            printf("pc_game: stage set-up charge: off (the pre-2026-12-01 default, m7-cdcharge5)\n");
         } else if (strcmp(argv[i], "--audio-latency") == 0 && i + 1 < argc) {
             /* D9 S17: the device side's trough target in ms (audio.h) */
             const char *t = argv[++i];

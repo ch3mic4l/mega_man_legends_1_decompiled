@@ -57,7 +57,7 @@ void Stg_area_row_handler_run(void);
 void Fade_start_task(u32 a);
 void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
@@ -1843,8 +1843,8 @@ void Stg_route_actor_request_stage_change(u8 *h) {
         }
         if (((StgRec *)h)->f09 == 1) {
             D_800C356C = 1;
-            D_800C356E = 3;
-            D_800C356F = 1;
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
             D_800C356D[0] = 0;
             D_800C3560[0] = -0xCA0;
             D_800C3562[0] = -1;
@@ -1857,7 +1857,7 @@ void Stg_route_actor_request_stage_change(u8 *h) {
             ((StgRec *)h)->f09 = ((StgRec *)h)->f09 + 1;
             return;
         }
-        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+        if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
             func_80042314(D_800B51B0);
         }

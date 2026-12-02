@@ -18,27 +18,19 @@ SIDE = 'MML_RELEASE_REPLAY_SIDE'
 FOLDER = 'MML_RELEASE_REPLAY_DIR'
 
 
-def checked_ssh(dest, command):
-    status, lines = remote.ssh(dest, command)
-    if status:
-        raise ValueError(f'Windows command exit {status}: {lines[-3:]}')
-    return lines
-
-
 def prepare(a):
-    dest, folder = remote.target(a)
-    if not re.fullmatch(r'C:\\MML1\\mml-[a-zA-Z0-9_-]+', folder):
-        raise ValueError('use a task directory under C:\\MML1')
-    disc = folder + r'\disks\MEGAMAN_LEGENDS.chd'
-    # The operator stages the private disc once. Check contents before uploading the program.
-    lines = checked_ssh(dest, f'certutil -hashfile {disc} SHA256')
+    folder = remote.target(a)
+    if folder.lower() == remote.DEFAULT_DIR.lower():
+        raise ValueError('release replay requires its own task directory')
+    disc = 'disks/' + remote.DISC.name
+    rc, lines = remote.win.step('replay-setup', folder, [
+        r'if not exist build\pc\cards mkdir build\pc\cards',
+        fr'certutil -hashfile {disc.replace("/", chr(92))} SHA256',
+    ], rerun=a.rerun, inputs={disc: remote.DISC, 'bin/pc_game.exe': remote.BUILD / 'pc_game.exe'})
     with remote.DISC.open('rb') as src:
         digest = hashlib.file_digest(src, 'sha256').hexdigest()
-    if digest not in [line.strip().lower() for line in lines]:
+    if rc or digest not in [line.strip().lower() for line in lines]:
         raise ValueError('staged Windows disc SHA-256 differs from the Linux input')
-    for sub in (r'bin', r'build\pc\cards'):
-        checked_ssh(dest, fr'if not exist {folder}\{sub} mkdir {folder}\{sub}')
-    remote.scp(dest, [remote.BUILD / 'pc_game.exe'], folder.replace('\\', '/') + '/bin/')
     return folder
 
 
@@ -54,8 +46,6 @@ def play(args):
         os.execv(LINUX, [str(LINUX), *args])
 
     folder = os.environ[FOLDER]
-    dest, _ = remote.target(argparse.Namespace(dir=folder))
-    prefix = folder.replace('\\', '/')
     token = press.parent.name + '-' + press.stem
     if not re.fullmatch('[A-Za-z0-9_-]+', token):
         raise ValueError('invalid replay name')
@@ -81,17 +71,11 @@ def play(args):
     # All cmd.exe arguments come from the checked manifest or the confined directory above.
     if any(not re.fullmatch(r'[A-Za-z0-9_.,:/\\+-]+', arg) for arg in args):
         raise ValueError('unsupported character in Windows replay argument')
-    for target, local in inputs.items():
-        remote.scp(dest, [local], prefix + '/' + target)
-    cmd = (fr'cd /d {folder} && set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& '
-           fr'set MML_PC_MISSING=abort&& bin\pc_game.exe --data-root {folder} ' + ' '.join(args))
-    status, lines = remote.ssh(dest, cmd)
+    command = fr'bin\pc_game.exe --data-root {folder} ' + ' '.join(args)
+    status, lines = remote.win.step('replay', folder, [*remote.DUMMY, 'set MML_PC_MISSING=abort', command],
+                                    rerun=os.environ.get('MML_REPLAY_RERUN') == '1', inputs=inputs, outputs=outputs, memory='2G', limit='30m')
     for line in lines:
         print(line)
-    for target, local in outputs.items():
-        if not remote.fetch(dest, prefix + '/' + target, local):
-            print(f'missing Windows output {target}', file=sys.stderr)
-            return 1
     return status
 
 
@@ -115,7 +99,8 @@ def compare(linux, windows):
             if not row or not row['pass']:
                 detail = f'{side}: ' + (row['detail'] if row else 'outside selection')
                 break
-            if not path.is_file() or path.with_suffix('.side').read_text() != side:
+            marker = path.with_suffix('.side')
+            if not path.is_file() or not marker.is_file() or marker.read_text() != side:
                 detail = f'{side}: missing or wrong capture'
                 break
         else:
@@ -139,6 +124,18 @@ def compare(linux, windows):
     return int(bool(counts['DIFFER'] or counts['NOT_RUN']))
 
 
+def selected(entries, names):
+    wanted = set(names.split(','))
+    unknown = wanted.difference(e['id'] for e in entries)
+    if unknown:
+        raise ValueError(f'unknown milestone(s): {sorted(unknown)}')
+    # Manifest validation requires producers to precede their consumers.
+    for entry in reversed(entries):
+        if entry['id'] in wanted and entry.get('start', 'new_game') != 'new_game':
+            wanted.add(entry['start'])
+    return [e for e in entries if e['id'] in wanted]
+
+
 def main():
     sys.path.insert(0, str(ROOT / 'tools/pc'))
     if '--press-file' in sys.argv[1:] and SIDE in os.environ:
@@ -148,8 +145,11 @@ def main():
     for side in ('linux', 'windows'):
         sub = mode.add_parser(side)
         sub.add_argument('--jobs', type=int, choices=range(1, 9), default=4)
-        sub.add_argument('--limit', type=int, help='first N manifest entries, including their producers')
+        select = sub.add_mutually_exclusive_group()
+        select.add_argument('--only', help='comma-separated milestone IDs (also replay their card producers)')
+        select.add_argument('--limit', type=int, help='first N manifest entries, including their producers')
         if side == 'windows':
+            sub.add_argument('--rerun', action='store_true', help='submit fresh Windows jobs')
             sub.add_argument('--dir', required=True)
     sub = mode.add_parser('compare')
     sub.add_argument('linux', type=Path)
@@ -165,7 +165,10 @@ def main():
         if not 1 <= a.limit <= len(doc['milestones']):
             raise ValueError('limit outside manifest')
         doc['milestones'] = doc['milestones'][:a.limit]
+    if a.only is not None:
+        doc['milestones'] = selected(doc['milestones'], a.only)
     if a.side == 'windows':
+        os.environ['MML_REPLAY_RERUN'] = '1' if a.rerun else '0'
         os.environ[FOLDER] = prepare(a)
         # The Windows Jev link is a stub. Linux checks the manifest facts. Windows still
         # checks presses, windows, bounds, card seals and independently builds its card chain.
@@ -173,7 +176,9 @@ def main():
             e['checks'] = []
     os.environ[SIDE] = a.side
     a.program, a.chd, a.cue = THIS, remote.DISC, None
-    a.cd_timing, a.timeout = 'cpu', 1800
+    # MJS owns the native process tree and its 30m running-time limit. Queue and
+    # artifact transfer time must not kill the local waiter before MJS reaps it.
+    a.cd_timing, a.timeout = 'cpu', float('inf') if a.side == 'windows' else 1800
     print(f'release-replay: {a.side} {release.revision()} ({len(doc["milestones"])} milestones)', flush=True)
     return release.run_local(doc, a)
 
@@ -181,5 +186,5 @@ def main():
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+    except (ValueError, OSError, remote.win.SetupError, subprocess.SubprocessError) as exc:
         sys.exit(f'release-replay: {exc}')

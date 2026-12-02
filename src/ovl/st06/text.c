@@ -537,7 +537,7 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
 
     switch (controller->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = D_80122894;
         *(u32 *)((u8 *)controller + 0xA4) = PS1_A(D_80122744); /* PS1-layout */
         Scene_spawn_record(D_8012271C);
@@ -582,7 +582,7 @@ extern u32 D_801228A0;
  * have started (f08), the others when the record's first byte is 0xFF (step 4 clears bit 1 of the player's f00, step 7 sets it). Steps 3, 6, 13 and 16 wait for pad bit 27 of
  * D_80098A58 to clear and then, like step 0, call Scene_reset_script_counters and select a new D_800BC7F0 value and the record D_80122754 (step 16 also clears the player byte +0x448); steps 9 and
  * 11 only wait for the pad bit. Steps 2, 5, 8, 10, 12, 15 and 18 start one of the sounds func_80053A08(0, 0xC..0x12) and note which sprite object (h->f0A, 1 or 2) speaks.
- * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for D_80098A72 to reach 0, calls Fade_start_task(1) and goes on; step 21 waits for it again;
+ * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for Fade_timer to reach 0, calls Fade_start_task(1) and goes on; step 21 waits for it again;
  * step 22 shuts the scene down (frees both sprite objects, runs St06_spawn_actor_pair_from_sources, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
  * (Scene_check_skip_request) with f0B bit 7 clear jumps to step 20 and sets f0B |= 0x81. */
 void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
@@ -713,13 +713,13 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 20:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Fade_start_task(1);
             h->sub += 1;
         }
         break;
     case 21:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             h->sub += 1;
         }
         break;
@@ -748,7 +748,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     if ((Scene_check_skip_request() != 0) && !(h->f0B & 0x80)) {
         Fade_start_task(9);
         if (D_80098A58 & 0x08000000) {
-            func_80053AA4(0);
+            Moji_stop_slot(0);
             Cd_enqueue_2(0, 1, 0);
         }
         h->sub = 0x14;
@@ -779,7 +779,7 @@ void St06_step_scene_and_object_slots(StgHdlRec *h) {
     }
 }
 
-/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: Scene_reset_script_counters(), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), Sce_flag_clear on 0x607, 0x608, 0x609 and 0x604, Stg_scene_slots_reset(), Stg_scene_slot_start(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, Sce_flag_clear(0x604), Fade_start_task(0xA), f06 += 1. Case 3: when D_80098A72 is 0: Stg_scene_slot_stop(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, D_800C356E = 6, D_800C356F = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and Scene_check_skip_request() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23(), func_8001DA8C(0x604), f06 = 2. */
+/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: Scene_reset_script_counters(), Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), Sce_flag_clear on 0x607, 0x608, 0x609 and 0x604, Stg_scene_slots_reset(), Stg_scene_slot_start(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, Sce_flag_clear(0x604), Fade_start_task(0xA), f06 += 1. Case 3: when Fade_timer is 0: Stg_scene_slot_stop(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and Scene_check_skip_request() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23(), func_8001DA8C(0x604), f06 = 2. */
 /* Open the scene and spawn three actors after the player is staged.
  * Handle dialogue or skip, then release the slots and restore player control. */
 void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
@@ -789,7 +789,7 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
     case 0:
         if (func_80042238((u8 *)player) != 0) {
             Scene_reset_script_counters();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_80123140);
             controller->fA4 = PS1_A(D_80123130);
             func_80053A08(0, 0xA);
@@ -818,14 +818,14 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
         }
         break;
     case 3:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Stg_scene_slot_stop(0);
             Stg_scene_slot_stop(1);
             Stg_scene_slot_stop(2);
             St06_set_spawned_actors_state_2();
             D_800C356C = 2; /* stored first in the source (the constant 2 gets its register before 6) */
-            D_800C356E = 6;
-            D_800C356F = 1;
+            Stage_request_stage = 6;
+            Stage_request_entry = 1;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;

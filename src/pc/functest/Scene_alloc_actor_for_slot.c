@@ -8,7 +8,7 @@
  *     act+0x50 or act+0x54, d+4 is one of those two halfwords), then act+0x18 = it; the halfword d+6 is read after those stores and goes to act+0x56;
  *   - the position words: +0x1C = (s16 d+0) << 16, +0x20 = (s16 d+2) << 16, +0x24 = (s16 d+4) << 16, each read after the earlier stores (d+0 .. d+4 inside act+0x14..0x18 when d
  *     is act+0x14 minus something: not exercised, only the two aliases above and a block outside the slot);
- *   - D_800C4C6C[a] = the actor's address (KSEG0 form).
+ *   - Scene_slot_actors[a] = the actor's address (KSEG0 form).
  * The block outside the slot is the ordinary case; the two aliases put d at act+0x50 and act+0x54. Every other byte of the slot keeps its sentinel. Data is synthetic, in `ps1ram`. */
 #include "functest.h"
 
@@ -25,7 +25,7 @@ u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d);
 #define POOL 0x0009F108u /* slot 0 of the class 0x20 pool */
 #define SLOT 0x3C0u
 #define INUSE 0x000987E8u
-#define TAB 0x000C4C6Cu /* D_800C4C6C */
+#define TAB 0x000C4C6Cu /* Scene_slot_actors */
 #define BLK 0x000C8000u /* the spawn block outside the slot */
 
 static void put32(u8 *p, u32 v) {
@@ -139,7 +139,7 @@ static void run_case(u32 dsrc, const char *what) {
 
 /* Class 0xE0 (its allocator Pool_take_classE0_object is the real C function, in-use word 0, so slot 0 comes back): the allocator clears +0x10, +4, +0xC, +8 (words), +2
  * (halfword) and sets byte +6 to 3; then act[0] = 1, act[2] = b, act[6] |= 0x20; the words d+0 and d+4 go to +0x38 and +0x3C, nothing else of the slot changes;
- * D_800C4C6C[a] = the actor's address. */
+ * Scene_slot_actors[a] = the actor's address. */
 static void run_e0(void) {
     u8 want[SLOT_E0];
     u8 *act = ps1ram + POOL_E0, *d = ps1ram + BLK, *r;

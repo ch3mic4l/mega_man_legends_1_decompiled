@@ -220,7 +220,7 @@ void St04_defer_record_3C0_free_5794(StgRec *arg0);
 void St04_init_north_gate_camera_actor(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
@@ -244,7 +244,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     if (actor->f08 >= 0x15U && Scene_check_skip_request() != 0) {
         func_8001DA8C(0x618U);
         func_8001DA8C(0x20U);
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         actor->f08 = 0x1D;
     }
     switch (actor->f08) {
@@ -262,7 +262,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         }
         break;
     case 20:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         *(s32 *)(camera + 0x10) = 0xF2180000; /* PS1-layout */
         *(s32 *)(camera + 0x14) = 0xFF380000; /* PS1-layout */
         *(s32 *)(camera + 0x18) = 0x0BDB0000; /* PS1-layout */

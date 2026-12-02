@@ -3724,7 +3724,7 @@ void St0e_step_tilt_z_to_C00(StgRec *rec) {
 /* Slot 2 of the tile tilt table St0e_tilting_object_mode_handlers returns without updating the record. */
 void St0e_idle_tile_tilt_2(StgRec *unused) {}
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0e_defer_classE0_free_857C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }

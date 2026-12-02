@@ -74,7 +74,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
@@ -135,7 +135,7 @@ void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
-extern u8 D_800A3B40[];
+extern u8 Pool_class80_records[];
 extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
@@ -195,9 +195,9 @@ s32 Pool_class_of_id(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
 extern u32 St05_scene_slot_handlers[];
-extern u8 D_800C356E;
-extern u8 D_800C356F;
-extern s16 D_80098A72;
+extern u8 Stage_request_stage;
+extern u8 Stage_request_entry;
+extern s16 Fade_timer;
 extern u32 D_80098A58;
 extern u8 D_800BC730[]; /* the camera object (PS1-layout) */
 extern s8 D_80137E78;
@@ -205,7 +205,7 @@ void Camera_reset_to_player(void);
 
 /* A cut-scene controller (state byte scene->f04): state 0 sets scene flag 0x7E0; state 1 waits for func_80042238 on the player, then gives it
  * kind 3, saves the position (0x400, -1, 0x1D1F) with a zero rotation, sets bit 0x10 of fBD and puts the camera object 0x3840 behind the
- * player's heading; state 2 waits for the fade (D_80098A72); states 3 and 4 start messages 0x2F and 0x31 (4 once the pad word's bit
+ * player's heading; state 2 waits for the fade (Fade_timer); states 3 and 4 start messages 0x2F and 0x31 (4 once the pad word's bit
  * 0x08000000 is clear); state 5 releases the player (func_80042314) and picks D_80137E78 at random below 24; state 6 keeps the camera
  * behind the player (it stays there); state 7 starts message 0x35; state 8 fills the camera request (D_800C3560..D_800C3571, mode 1);
  * state 9 waits for request mode 2, moves it to 3, clears flags 0x7E0 and 0x208, releases the player and ends the controller. */
@@ -238,7 +238,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
             ((PL_WORK *)D_800B51B0)->f448 = 0;
             ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
             *(s32 *)(camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
             camera_yaw = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
@@ -252,7 +252,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             scene->f04++;
         }
         break;
@@ -291,8 +291,8 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             D_800C356C = 1;
-            D_800C356E = 8;
-            D_800C356F = 2; /* stored after 356E, as the request filler of st1b does; written after 356A (the asm's store order) the constant 2 is loaded later (3 differing lines) */
+            Stage_request_stage = 8;
+            Stage_request_entry = 2; /* stored after 356E, as the request filler of st1b does; written after 356A (the asm's store order) the constant 2 is loaded later (3 differing lines) */
             D_800C3560 = -0x21;
             D_800C3562 = -0x41;
             D_800C3564 = 0x20F;
@@ -334,7 +334,7 @@ void Stg_run_row_handler_c(StgHdlRec *handler) {
 
 void Fade_start_task(u32);
 
-/* Title state handler: starts stage program 10 (Fade_start_task), waits for the fade (D_80098A72), then fills the
+/* Title state handler: starts stage program 10 (Fade_start_task), waits for the fade (Fade_timer), then fills the
  * intro camera request (position (-64, -1, 208), yaw 1024, mode 2) and clears h->f00 to stop the controller.
  * The fill is independent stores only, so their order is not a device (user ruling Q3, 2026-11-01). */
 void Title_intro_camera_request(TitleCtl *h) {
@@ -344,14 +344,14 @@ void Title_intro_camera_request(TitleCtl *h) {
         h->state = h->state + 1;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             h->state = h->state + 1;
         }
         break;
     case 2:
         D_800C356C = 2; /* the mode first, as the other request fillers write it */
-        D_800C356E = 0xF;
-        D_800C356F = 1;
+        Stage_request_stage = 0xF;
+        Stage_request_entry = 1;
         D_800C3560 = -0x40;
         D_800C3562 = -1;
         D_800C3564 = 0xD0;
@@ -386,7 +386,7 @@ extern s32 D_80130788[0x1D];
  * save the player's scripted pose. Install the camera commands,
  * start stage program 1 and advance the scene cue. */
 void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         Scene_spawn_record(D_80130774);
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x100;
         ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
@@ -396,7 +396,7 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
         ((PL_WORK *)D_800B51B0)->savedFix.z = 0x0B000000;
         ((PL_WORK *)D_800B51B0)->savedRot.y = 0x200;
         ((StgRec *)scene)->f07 = 1;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130788);
         Fade_start_task(1);
         func_8001F158();
@@ -404,10 +404,10 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
 }
 
 
-/* When D_80098A72 == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (func_80106934) end the scene
+/* When Fade_timer == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (func_80106934) end the scene
  * on a skip press (Scene_check_skip_request). */
 void Stg_scene_cue_arm_skip_after_fade(TitleCtl *h) {
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         ((StgRec *)h)->state = 1;
         func_8001F158();
     }
@@ -470,13 +470,13 @@ void Stg_run_row_handler_d(StgHdlRec *handler) {
     }
 }
 
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 extern u8 D_800B51B9;
 void Scene_add_fade_step(s32);
 
-/* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: St05_init_scene_cue_script(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for D_80098A72 == 0.
- * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
- * D_80098A72 == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when D_80098A72 == 0:
+/* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: St05_init_scene_cue_script(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for Fade_timer == 0.
+ * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and Fade_timer == 0: Moji_stop_slot(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
+ * Fade_timer == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when Fade_timer == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
@@ -496,7 +496,7 @@ void func_80106934(StgRec *h) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             h->f04++;
         }
         break;
@@ -505,8 +505,8 @@ void func_80106934(StgRec *h) {
             h->f04++;
             break;
         }
-        if (Scene_check_skip_request() != 0 && h->state == 1 && D_80098A72 == 0) {
-            func_80053AA4(0);
+        if (Scene_check_skip_request() != 0 && h->state == 1 && Fade_timer == 0) {
+            Moji_stop_slot(0);
             Fade_start_task(9);
             h->f04++;
             break;
@@ -518,7 +518,7 @@ void func_80106934(StgRec *h) {
         Scene_step_script_record();
         break;
     case 4:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Fade_start_task(1);
             D_800A395C = 1;
             Camera_reset_to_player();
@@ -530,7 +530,7 @@ void func_80106934(StgRec *h) {
         }
         break;
     case 5:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_80042314(D_800B51B0);
             h->f00 = 0;
         }

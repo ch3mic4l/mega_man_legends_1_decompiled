@@ -441,12 +441,12 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Fills the stage request (Stg_req at D_800C3558) for a stage entry: mode 2, the given stage and entry, destination and
+/* Fills the stage request (Stg_req at Stage_request) for a stage entry: mode 2, the given stage and entry, destination and
  * angle 0, b15 = 0, branch bytes b19 = 0xA and b18 = 2. St0d_step_entry_flag_606_transition passes (0xD, 4). */
 void St0d_set_stage_entry_request(s8 stage, s8 entry) {
     D_800C356C = 2;
-    D_800C356E = stage;
-    D_800C356F = entry;
+    Stage_request_stage = stage;
+    Stage_request_entry = entry;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -466,7 +466,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 
 void Cd_enqueue_4_id(u32);
 void Sound_request_mix_fade(u8);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
@@ -478,7 +478,7 @@ extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 u8 *Scene_spawn_record(u8 *arg0);
 
-/* Switch on f05. Case 0 calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_8010C8B0
+/* Switch on f05. Case 0 calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of D_8010C8B0
  * and fA4 to the address of D_8010C8FC, clears the word at +0x0C, calls Scene_spawn_record(D_8010C84C)
  * and Scene_spawn_record(D_8010C84C + 0x14), calls Sound_request_mix_fade(0x10), does f05 += 1 and falls into
  * case 1. Case 1, when func_80042238(D_800B51B0) is nonzero, sets D_800B51B8 to 3, D_800B51B9 to
@@ -491,7 +491,7 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
     phase = rec->f05;
     switch (phase) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010C8B0);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C8FC);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -521,7 +521,7 @@ s32 Scene_check_skip_request(void);
 void Scene_reset_script_counters(void);
 void St0d_set_boat_shop_entry_request(s32, s32);
 extern u8 D_80098788;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s32 D_8010C90C[];
 extern u32 D_8010CEEC[];
 
@@ -548,7 +548,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])(ctl);
             if (Scene_check_skip_request() != 0) {
                 flags = ctl->state;
-                if (!(flags & 0x80) && (D_80098788 == 0) && (D_80098A72 == 0)) {
+                if (!(flags & 0x80) && (D_80098788 == 0) && (Fade_timer == 0)) {
                     ctl->state = flags | 1;
                     St0d_set_boat_shop_entry_request(1, 0);
                     ctl->f05 = 0;
@@ -692,7 +692,7 @@ void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
         Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8010C888));
         Fade_start_task(2U);
     }
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         scene->state &= 0x7F;
     }
 }
@@ -790,7 +790,7 @@ void St0d_cue_clear_flag_2_and_set_entry(StgRec *rec) {
  * and the given entry. The scene mode selects the three
  * branch-control bytes. */
 void St0d_set_boat_shop_entry_request(s32 mode, s32 entry) {
-    St0dReq *request = &D_800C3558;
+    St0dReq *request = &Stage_request;
 
     switch (mode) {
     case 0:
@@ -892,7 +892,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
         pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
         pl->fC0 = rec->f24;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         if (rec->f0B == 0) {
             D_800BC7F0 = PS1_A(D_8010D000);
@@ -916,12 +916,12 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         Camera_step_scene_script();
         Scene_step_script_record();
         if (rec->f0B == 0) {
-            if (D_80098A72 == 0 && Cd_is_busy() == 0) {
+            if (Fade_timer == 0 && Cd_is_busy() == 0) {
                 id = 0x20000014;
                 Cd_enqueue_4_id(id);
                 rec->f05 = rec->f05 + 1;
             }
-        } else if (D_80098A72 == 0) {
+        } else if (Fade_timer == 0) {
             id = 0x20000015;
             Cd_enqueue_4_id(id);
             rec->f05 = rec->f05 + 1;
@@ -992,7 +992,7 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         break;
     case 1:
-        if (D_80098788 == 0 && D_80098A72 == 0) {
+        if (D_80098788 == 0 && Fade_timer == 0) {
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
@@ -1003,10 +1003,10 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
         /* D_800C356C is stored first: in the original order (after 356E/3560/3562) the 2 for it is
          * loaded after the 0xB instead of in the branch delay slot */
         D_800C356C = 2;
-        D_800C356E = 0xB;
+        Stage_request_stage = 0xB;
         D_800C3560 = 0x3200;
         D_800C3562 = -0x262;
-        D_800C356F = 2;
+        Stage_request_entry = 2;
         D_800C3564 = 0x400;
         D_800C356A = 0x400;
         D_800C356D = 0;
@@ -1085,16 +1085,16 @@ void St0d_step_boat_shop_entry_short_fade(StgRec *rec) {
     }
 }
 
-/* Fills the stage request (Stg_req at D_800C3558) for a placed return to the Boat Shop: mode -1 (as St19_load_stage_request
+/* Fills the stage request (Stg_req at Stage_request) for a placed return to the Boat Shop: mode -1 (as St19_load_stage_request
  * writes it), stage 0xD, destination (0x700, -0x25C, -0x4AA), angle 0, the given entry, and branch bytes b18/b19 = 0xFF.
  * The Boat Shop scene callbacks pass entries 3 and 5. */
 void St0d_load_boat_shop_stage_request(s8 entry) {
     D_800C356C = -1;
-    D_800C356E = 0xD;
+    Stage_request_stage = 0xD;
     D_800C3560 = 0x700;
     D_800C3562 = -0x25C;
     D_800C3564 = -0x4AA;
-    D_800C356F = entry;
+    Stage_request_entry = entry;
     D_800C356A = 0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
@@ -1158,7 +1158,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
         }
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             preview = Pool_take_class20_actor();
             if (preview != NULL) {
                 /* PS1-layout: in-use flag at +0 and actor kind at +2. */
@@ -1166,7 +1166,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
                 preview[2] = 0x55;
             }
             St0d_set_preview_player_pose();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC740 = 0xFE610000;
             D_800BC744 = 0xFEE90000;
             D_800BC748 = 0xFF130000;
@@ -1178,7 +1178,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             ctl->f04 = ctl->f04 + 1;
         }
         break;

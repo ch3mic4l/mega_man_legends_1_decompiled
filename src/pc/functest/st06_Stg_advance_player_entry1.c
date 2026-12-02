@@ -18,12 +18,12 @@ static void put16(u8 *p, unsigned value) { u16 bits = value; memcpy(p, &bits, 2)
 static void put32(u8 *p, u32 value) { memcpy(p, &value, 4); }
 static void read_request(u8 out[6]) {
     out[0] = D_800C356C; out[1] = D_800C356D;
-    out[2] = D_800C356E; out[3] = D_800C356F;
+    out[2] = Stage_request_stage; out[3] = Stage_request_entry;
     out[4] = D_800C3570; out[5] = D_800C3571;
 }
 static void write_request(const u8 in[6]) {
     D_800C356C = in[0]; D_800C356D = in[1];
-    D_800C356E = in[2]; D_800C356F = in[3];
+    Stage_request_stage = in[2]; Stage_request_entry = in[3];
     D_800C3570 = in[4]; D_800C3571 = in[5];
 }
 static void check_memory(void) {

@@ -57,7 +57,7 @@ void __real_Sce_flag_clear(u32 n);
 #define O_USED_C 0x000989CCu /* D_800989CC: the 0x50-byte pool of Pool_take_classE0_object */
 #define O_POOL_A 0x0009F108u /* D_8009F108: 16 slots */
 #define O_POOL_B 0x0009CF88u /* D_8009CF88: 32 slots */
-#define O_POOL_C 0x000BF118u /* D_800BF118: 32 records */
+#define O_POOL_C 0x000BF118u /* Pool_classE0_records: 32 records */
 #define O_REC 0x001F0000u    /* the stage record */
 #define O_ROWS 0x00171000u   /* the row list */
 #define NUNIT 3

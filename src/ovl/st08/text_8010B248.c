@@ -107,7 +107,7 @@ void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void St08_idle_fade_cue(StgRec *arg0);
 void func_8001F158();
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
@@ -2996,7 +2996,7 @@ void Stg_step_trial_start(StgRec *trial) {
         }
         return;
     case 1:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             Sound_queue_command(0x21, 1, 0);
             func_80053A08(0, 0xD);
             trial->f09 = 0;

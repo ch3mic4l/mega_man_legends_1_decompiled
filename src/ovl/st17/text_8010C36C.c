@@ -1414,7 +1414,7 @@ void St17_refresh_actor_point_positions_and_links(StgRec *actor, StgPoints *poin
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 extern u32 D_80098A58;
 extern s8 D_8011BED0[];
 
@@ -1441,7 +1441,7 @@ void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
             points->f141 |= 1U << points->f13F;
             controller->f0B = 2;
         } else if ((points->f141 >> points->f13F) & 1) {
-            func_80053AA4(4);
+            Moji_stop_slot(4);
             Cd_enqueue_2(0, 1, 0);
             controller->f0B = 0;
         }
@@ -4630,7 +4630,7 @@ extern s8 D_800C1B11;
 
 /* Switch on f09. Case 0: calls Actor_action_flags_reset on the player, sets the player's f449 = 1 and its byte
  * +0x175 = 0, calls Sound_request_mix_fade(0x10); when D_80098A58 has the mask 0x08000000 also calls
- * func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 0x10) and f09++. Case 1: when
+ * Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 0x10) and f09++. Case 1: when
  * D_80098A58 lacks the mask 0x08000000: calls Sound_queue_command(0x182, 0, 0) and Sound_key_off_voice(0x10),
  * sets the bytes D_800C1B10 = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
 void St17_show_message_10_then_play_sound_182(StgRec *obj) {
@@ -4643,7 +4643,7 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
         *((u8 *)pl + 0x175) = 0; /* PS1-layout */
         Sound_request_mix_fade(0x10);
         if (D_80098A58 & 0x08000000) {
-            func_80053AA4(0);
+            Moji_stop_slot(0);
             Cd_enqueue_2(0, 1, 0);
         }
         func_80053A08(0, 0x10);
@@ -4664,7 +4664,7 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St17_defer_record_24_free_5014(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }

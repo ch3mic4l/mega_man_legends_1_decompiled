@@ -22,7 +22,7 @@
 #include "cdqueue.h"
 #include "stgmodel.h"
 
-extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
+extern u8 Stage_request_stage[], Stage_request_entry[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -229,9 +229,9 @@ extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, the
  * Queue the bank first if it differs from the loaded bank. Once the bank
  * is loaded, skip absent entry files and the already loaded entry file. */
 void Stage_queue_sound_file(void) {
-    s16 *stage_sound_ids = PS1_P(s16, D_800893BC[D_800C356E[0]]);
+    s16 *stage_sound_ids = PS1_P(s16, D_800893BC[Stage_request_stage[0]]);
     s32 id = stage_sound_ids[0];
-    s32 entry = D_800C356F[0];
+    s32 entry = Stage_request_entry[0];
 
     if (D_800C1B78[0] == id) {
         id = stage_sound_ids[entry + 1];

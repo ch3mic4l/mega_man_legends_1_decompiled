@@ -48,13 +48,13 @@ extern u16 D_800C1B6E;           /* Lake boat maximum life */
 extern s8 D_800C1B62[];          /* current chapter, Game_work +0x52 */
 extern u8 Game_pending_chapter[];         /* pending chapter, Game_work +0x53 */
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
-extern u8 D_800BBD78[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
+extern u8 Hud_work[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
 extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn list's kind-0x20 entries), as main declares it */
 extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as main declares it */
 extern u8 D_800C3580[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
 extern u8 D_8009CF88[];           /* m7-segroute62: the pool of 32 records of 0x10C (func_80031518; the arena boss's kind-0x30 shots) */
 extern u8 D_800BFB20[];           /* m7-segroute62: the pool of 16 records of 0x10C (Pool_take_child_effect_slot) */
-extern u32 D_800987CC, D_800989F0; /* their in-use bits (bit 31 - n: record n) */
+extern u32 D_800987CC, Pool_child_effect_in_use; /* their in-use bits (bit 31 - n: record n) */
 extern u32 D_80098B20;            /* its in-use bits, as main declares it */
 extern s32 D_80097D08[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */
 
@@ -252,7 +252,7 @@ static void append_recs(char *buf, size_t size) {
     used = strlen(buf);
     snprintf(buf + used, size - used, " shots=");
     if (jev_recs_text(buf, size, 's', D_8009CF88, JEV_SHOT_POOL_RECORDS, JEV_SHOT_POOL_STRIDE, D_800987CC) +
-            jev_recs_text(buf, size, 't', D_800BFB20, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, D_800989F0) == 0) {
+            jev_recs_text(buf, size, 't', D_800BFB20, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, Pool_child_effect_in_use) == 0) {
         used = strlen(buf);
         snprintf(buf + used, size - used, "-");
     }
@@ -334,7 +334,7 @@ void pc_jev_state_text(char *buf, size_t size) {
             snprintf(buf + used, size - used, " foe=-1 fn=0 ftot=0 wen=%d", wen);
         }
     } else if (j.foe) {
-        const JevHudRow *rows = (const JevHudRow *)D_800BBD78;
+        const JevHudRow *rows = (const JevHudRow *)Hud_work;
         size_t used = strlen(buf);
 
         for (i = 2; i < 5; i++) {

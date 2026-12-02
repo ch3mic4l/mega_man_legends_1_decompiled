@@ -174,7 +174,7 @@ def replay(entry, options, work):
         card.fresh()
         data, card_sha = bytes(card.img), hashlib.sha256(card.img).hexdigest()
     else:
-        charged = getattr(options, "stage_setup_charge", False)
+        charged = getattr(options, "stage_setup_charge", True)
         card, card_sha, _ = (frame_card.ensure_release(start, options.program, options.cue, ROOT, options.pc_timeout, charged=True) if charged
                              else frame_card.ensure_release(start, options.program, options.cue, ROOT, options.pc_timeout))
         data = card.read_bytes()
@@ -227,7 +227,7 @@ def replay(entry, options, work):
     result = compare(entry, pc, redux, pc_inputs, observed["presses"])
     return dict(result, leg=name, start=start, start_sha256=card_sha, bios=bios, pc_file=pc_state.name,
                 redux_file=trace.name, press_file=f"{name}.press", redux_run=message, redux_unlimited=options.unlimited,
-                stage_setup_charge=bool(getattr(options, "stage_setup_charge", False)))
+                stage_setup_charge=bool(getattr(options, "stage_setup_charge", True)))
 
 
 def main(argv=None):
@@ -243,9 +243,11 @@ def main(argv=None):
     parser.add_argument("--timeout", type=float, default=4200, help="wall-clock seconds per Redux leg")
     parser.add_argument("--pc-timeout", type=float, default=300, help="wall-clock seconds per PC run")
     parser.add_argument("--unlimited", action="store_true", help="disable Redux's SPU wall-clock pacing")
-    parser.add_argument("--stage-setup-charge", action="store_true",
-                        help="m7-cdcharge3: the PC side only runs pc_game --stage-setup-charge, with config/release_charged.yaml's entries in "
-                             "place of their ids and charged start cards (release_check --stage-setup-charge's); Redux is unchanged")
+    parser.add_argument("--stage-setup-charge", action=argparse.BooleanOptionalAction, default=True,
+                        help="on by default since 2026-12-01 (m7-cdcharge5; opt-in from m7-cdcharge3): the PC side only runs pc_game "
+                             "--stage-setup-charge, with config/release_charged.yaml's entries in place of their ids and charged start cards "
+                             "(the default release check's); --no-stage-setup-charge, the pre-2026-12-01 default, uses the manifest alone; "
+                             "Redux is unchanged")
     a = parser.parse_args(argv)
     if any(not math.isfinite(t) or t <= 0 for t in (a.timeout, a.pc_timeout)):
         parser.error("timeouts must be finite and positive")

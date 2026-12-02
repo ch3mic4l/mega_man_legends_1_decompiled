@@ -140,11 +140,11 @@ extern s8 D_800C356C[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 
-/* D_800C356C[0] = -1, D_800C356E = 0x15, D_800C356F = value, D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0, D_800C3571[0] = D_800C3570[0] = 0xFF. */
+/* D_800C356C[0] = -1, Stage_request_stage = 0x15, Stage_request_entry = value, D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0, D_800C3571[0] = D_800C3570[0] = 0xFF. */
 void St15_set_stage15_entry_request(s8 value) {
     D_800C356C[0] = -1;
-    D_800C356E = 0x15;
-    D_800C356F = value;
+    Stage_request_stage = 0x15;
+    Stage_request_entry = value;
     D_800C3564[0] = 0;
     D_800C3562[0] = 0;
     D_800C3560[0] = 0;
@@ -381,7 +381,7 @@ void func_8002EE90(s32, s32);
 s32 func_8005382C(s32, u32, s32);
 void Moji_work_stop_all(void);
 void Moji_format_clear_time(void);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u32 D_8008CE90;
 extern u8 D_800BBA90[];
 extern u8 D_800BBAC8;
@@ -396,7 +396,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
 
     switch (scene->sub) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_800BBA90[0] &= 0xFC;
             PS1_RAM_REF(u8, D_800BBAC8) |= 3;
             func_8002EE90(0x56, 0x80);
@@ -412,7 +412,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             u8 *flags = D_800BBA90 + 0x38; /* the title record D_800BBAC8; kept as a pointer: the plain `D_800BBAC8 &= 0xFC` reloads the address for the store */
 
             *flags &= 0xFC;
@@ -436,7 +436,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         }
         break;
     case 5:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             scene->state++;
             Moji_work_stop_all();
         }
@@ -445,20 +445,20 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
     scene->f0C = scene->f0C + 1u;
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Scene_start_script(u8 *, u8 *);
 u8 *Scene_spawn_record(u8 *);
 extern u8 D_801027B8[];
 extern u8 D_80102A00[];
 extern u8 D_80102A78[];
 
-/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0),
+/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. Camera_init_scene_motion(0, 0, 0),
  * Scene_start_script(D_80102A78, D_801027B8), then Scene_spawn_record on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
 void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *rec;
     s32 i;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     Scene_start_script(D_80102A78, D_801027B8);
     rec = D_80102A00;
@@ -528,7 +528,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         Stg_run_row_handler((StgHdlRec *)scene);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (scene->state == 5 && D_80098A72 == 0) {
+        if (scene->state == 5 && Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
             scene->f00 = 0;
             ((PL_WORK *)D_800B51B0)->f00 |= 1;

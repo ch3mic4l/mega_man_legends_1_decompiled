@@ -506,7 +506,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 }
 
 s32 func_80042238(u8 *);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void func_80042314(u8 *);
 /* The same function as st08's Stg_walker_appear_at_player (identical asm: tools/families.py). */
 /* Runs a timed sequence that changes the player state and copies the
@@ -536,7 +536,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_80063BC8((s32)PS1_A((u8 *)rec + 0x14) /* PS1-layout */, 2, 0, 5);
             rec->vel_x = 0x200;
             rec->f56 = 0xA8C;

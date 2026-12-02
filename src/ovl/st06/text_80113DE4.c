@@ -53,7 +53,7 @@ void St06_init_grounded_scene_actor(StgRec *rec) {
 void Stg_step_scene_walk_cues(StgRec *actor) {
     switch (actor->f09) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_80053A08(0, 0x12);
             actor->f09 = actor->f09 + 1;
             Sound_queue_command(0x16F, 0, 0);

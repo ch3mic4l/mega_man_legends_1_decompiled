@@ -8,13 +8,13 @@
  *     at +0x40, +0x42, ... +0x4A (six); word 0 at +0x4C; byte 0 at +0x78, +0x7B, +0x7C, +0x7D; halfword 0 at +0x62; word 0 at +0x64. +0x50 (the stage
  *     halfword) is not written;
  *   - the mode: the loaded byte is tested with 0x80 (its sign): set: mode 0xFF; clear: the stage, an UNSIGNED halfword at +0x50, nonzero: mode 2, zero: 0xFF;
- *   - then D_800C3570 (a byte) = mode, and the byte at D_800C3558 + 0x15 = 1. The stage and the byte at +0x82 are read after the stores above but
+ *   - then D_800C3570 (a byte) = mode, and the byte at Stage_request + 0x15 = 1. The stage and the byte at +0x82 are read after the stores above but
  *     no store touches them, so they are the caller's values.
  *
  * Two independent expectations per case: (1) by construction: the zeroed ranges of the record and the four constants, as lists (+0x0C word, +0x1C..+0x4F, +0x62..+0x67,
  * the bytes +0x78 and +0x7B..+0x7D), and the mode from "flag byte negative, or stage zero, gives 0xFF, else 2"; (2) `asm_model()`, the asm's stores in the asm's
  * order on a shadow image. Neither calls the C. Synthetic data in `ps1ram`: the whole 0x210 bytes of Game_work random, margins before and after it,
- * D_800C3558's neighbourhood and D_800C3570's random; every byte must be as predicted. */
+ * Stage_request's neighbourhood and D_800C3570's random; every byte must be as predicted. */
 #include "functest.h"
 
 #include "common.h"
@@ -29,7 +29,7 @@ void Game_reset_start_work(void);
 
 #define GW 0x000C1B10u /* Game_work */
 #define GW_LEN 0x210u
-#define REC 0x000C3558u /* D_800C3558 */
+#define REC 0x000C3558u /* Stage_request */
 #define MODE 0x000C3570u /* D_800C3570 */
 #define MARGIN 0x40u
 #define O_STAGE 0x50u
