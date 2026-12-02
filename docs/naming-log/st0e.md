@@ -374,3 +374,16 @@ Unit-prefix 13 family data names for the shared PC symbol set. Function names an
 - `0x801105D4`: `St0e_spinning_object_handlers` mirrors `Stg_spinning_object_handlers` (family).
 - `0x80110C58`: `St0e_vram_strip_scroll_handlers` mirrors `Stg_vram_strip_scroll_handlers` (family).
 - `0x80110538`: `St0e_watch_handlers` mirrors `Stg_watch_handlers` (family).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0e.md](../naming/st0e.md#m7-namepass15-r1).
+
+- `D_8010FF04` -> `St0e_area_handler_rows` (role `area_handler_rows`; identifier-only).
+- `D_80110CD8` -> `St0e_watch_spawn_pairs` (role `watch_spawn_pairs`; identifier-only).
+- `D_80110348` -> `St0e_approach_states` (role `approach_states`; identifier-only).
+- `D_801102F8` -> `St0e_variant_actor_states` (role `variant_actor_states`; identifier-only).
+- `D_8011032C` -> `St0e_actor_patrol_handlers` (role `actor_patrol_handlers`; identifier-only).
+- `D_8011035C` -> `St0e_close_range_states` (role `close_range_states`; identifier-only).
+- `D_80110378` -> `St0e_actor_hop_handlers` (role `actor_hop_handlers`; identifier-only).
+- `D_80110384` -> `St0e_actor_reaction_handlers` (role `actor_reaction_handlers`; identifier-only).

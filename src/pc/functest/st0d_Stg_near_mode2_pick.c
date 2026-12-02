@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table addresses and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_near_mode2_pick` of the st0d overlay (src/ovl/st0d/text_80104C9C.c; the C symbol of the PC build is st0d__Stg_near_mode2_pick) (m7-stageasm17 r1).
- * 364 bytes of asm, s0 = rec (a0), the tables D_8010E31C (16 bytes, the selector), D_8010E32C (three rows of 16 bytes) and D_8010E168 (read by Stg_near_move_speed):
+ * 364 bytes of asm, s0 = rec (a0), the tables D_8010E31C (16 bytes, the selector), D_8010E32C (three rows of 16 bytes) and St0d_near_walk_speeds (read by Stg_near_move_speed):
  *   sel = byte D_8010E31C[rand() & 0xF]; row = D_8010E32C[0].
  *   sel == 0: state (+0xA) += 1, or 2 when the halfword +0x35E != 0. If byte +0xD & 8: halfword +0x44 = Stg_near_move_speed(rec, 2), byte +0xAC = 2;
  *             else +0x44 = Stg_near_move_speed(rec, 1), +0xAC = Stg_near_walk_anim(+2). row = D_8010E32C[0].
@@ -9,7 +9,7 @@
  *   any other sel: nothing but the final store, with row 0.
  *   halfword +0x350 (the tail at +0x348, field 8) = row[rand() & 0xF] (zero-extended byte). Return.
  * Stg_near_stand_anim, Stg_near_walk_anim and Stg_near_move_speed are plain C of the same unit and run for real; `model()` re-derives their results from their asm (C94: byte == 0x11; CA4: 0 for
- * 0x39, 0x4C, 0x4D else 1; CE4: arg != 1: 0x40 for +2 == 0x2A, 0x140 for 5, else 0x180; arg == 1: byte D_8010E168[+2]).
+ * 0x39, 0x4C, 0x4D else 1; CE4: arg != 1: 0x40 for +2 == 0x2A, 0x140 for 5, else 0x180; arg == 1: byte St0d_near_walk_speeds[+2]).
  *
  * Expectations. (1) `model()`: the asm above on an image of ps1ram; rand is scripted (wraps.h: FTG_RAND through ft_gen_hook, a test double of pc_functest only): two draws per call, the
  * selector index first. The C's whole ps1ram afterwards, the scratchpad and the number of rand draws equal the model's. (2) By construction (independent of the model): the fields each

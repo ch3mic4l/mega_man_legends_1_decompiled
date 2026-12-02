@@ -1321,3 +1321,27 @@ Prior stage-family proposal addresses were checked against the merged symbol con
 - `include/ovl/st1a_decls.h` takes the new names by hand (tools/rename.py lists it for review only). Not changed: the comment of `StgFnRec3` in `include/ovl/stgrec.h` still names `D_80132200` (now St1a_scripted_text_actor_states) by address; that header is under a live namepass8 claim, so it is a proposal for its owner.
 - Not named: the script-pointer and sequence-pair lists (D_8012F74C, D_8012F794, D_8012FF0C, D_8012FF50, D_801314EC, D_8013154C, D_801320F0, D_80132100, D_80132164, D_801321B8, D_8013231C, D_8013258C .. D_80132D64 and the track lists D_80132B2C/D_80132BAC), the two-level D_80132370, D_8012CF28 (rows passed to Map_overlay_select_stage_row), D_8012E4CC, D_8012D62C, D_80131634 and D_801393A0: no reader names their entries.
 - Each family data name of this task carries the unit prefix (`St1a_X`, where other overlays use or would use `Stg_X`): the PC build links all overlay data into one symbol set (tools/pc/gen_syms.py refuses a name at two addresses), so an overlay data name must be unique. The `Stg_` family data names of the parallel namepass8 (st14..st17) and namepass11 (st03..st05) tasks collide the same way (for the orchestrator).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1a.md](../naming/st1a.md#m7-namepass15-r1).
+
+- `St1a_wandering_actor_states` -> `St1a_actor_frame_handlers` (role `actor_frame_handlers`; identifier-only).
+- `D_80131B14` -> `St1a_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
+- `D_80131BD0` -> `St1a_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
+- `St1a_interactive_actor_kinds` -> `St1a_actor_slot_handlers` (role `actor_slot_handlers`; identifier-only).
+- `St1a_sprite_fx_states` -> `St1a_sprite_fx_handlers` (role `sprite_fx_handlers`; identifier-only).
+- `D_8013975C` -> `St1a_watch_spawn_pairs` (role `watch_spawn_pairs`; identifier-only).
+- `St1a_interactive_object_states` -> `St1a_interactive_object_handlers` (role `interactive_object_handlers`; identifier-only).
+- `St1a_watch_states` -> `St1a_watch_handlers` (role `watch_handlers`; identifier-only).
+- `St1a_enemy_shot_states` -> `St1a_enemy_shot_handlers` (role `enemy_shot_handlers`; identifier-only).
+- `D_80131628` -> `St1a_turn_choice_weights` (role `turn_choice_weights`; identifier-only).
+- `St1a_wandering_actor_modes` -> `St1a_actor_mode_handlers` (role `actor_mode_handlers`; identifier-only).
+- `St1a_hoverer_states` -> `St1a_hoverer_handlers` (role `hoverer_handlers`; identifier-only).
+- `St1a_hoverer_modes` -> `St1a_hoverer_mode_handlers` (role `hoverer_mode_handlers`; identifier-only).
+- `St1a_spark_emitter_states` -> `St1a_spark_emitter_handlers` (role `spark_emitter_handlers`; identifier-only).
+- `St1a_wandering_spark_states` -> `St1a_wandering_spark_handlers` (role `wandering_spark_handlers`; identifier-only).
+- `D_80131F44` -> `St1a_gunner_burst_point_indices` (role `gunner_burst_point_indices`; identifier-only).
+- `D_80131F54` -> `St1a_burst_heading_offsets` (role `burst_heading_offsets`; identifier-only).
+- `St1a_gunner_phases` -> `St1a_gunner_mode_handlers` (role `gunner_mode_handlers`; identifier-only).
+- `St1a_gunner_states` -> `St1a_gunner_handlers` (role `gunner_handlers`; identifier-only).

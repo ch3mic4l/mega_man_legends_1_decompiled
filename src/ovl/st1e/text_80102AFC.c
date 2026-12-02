@@ -34,7 +34,7 @@ extern u32 D_800989FC;
 void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8010440C[];
+extern u32 St1e_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Ending_start_scene(StgRec *arg0);
@@ -285,7 +285,7 @@ typedef struct {
     St1eSprite sprites[195];
     u8 list[168][4];
 } St1eSpriteData;
-extern St1eSpriteData Stg_scroll_sprite_data;
+extern St1eSpriteData St1e_scroll_sprite_data;
 
 void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y);
 
@@ -302,7 +302,7 @@ STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
 #endif
 
 /* State 1 of St1e_sprite_scroll_handlers draws three
- * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
+ * sprites per row of St1e_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
  * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
  * The existing st1e_Stg_scroll_sprite_list fixture covers this scrolling body and its sprite stores. */
 #ifdef NON_MATCHING
@@ -319,23 +319,23 @@ void Stg_scroll_sprite_list(StgRec *obj) {
             if ((s16)y < -17)
                 break;
             row_y = y - (s16)line_in_row * 18;
-            Stg_draw_scroll_sprite(0, Stg_scroll_sprite_data.list[row][0], row_y);
-            Stg_draw_scroll_sprite(1, Stg_scroll_sprite_data.list[row][1], row_y);
-            Stg_draw_scroll_sprite(2, Stg_scroll_sprite_data.list[row][2], row_y);
+            Stg_draw_scroll_sprite(0, St1e_scroll_sprite_data.list[row][0], row_y);
+            Stg_draw_scroll_sprite(1, St1e_scroll_sprite_data.list[row][1], row_y);
+            Stg_draw_scroll_sprite(2, St1e_scroll_sprite_data.list[row][2], row_y);
             if (row > 0)
-                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
+                line_in_row = St1e_scroll_sprite_data.list[row - 1][3];
             row--;
             y = row_y - 18;
         } while (row >= 0);
     }
     scroll->frame += 1;
     if (scroll->frame % 18 == 0) {
-        if (Stg_scroll_sprite_data.list[scroll->row][3] == 0) {
+        if (St1e_scroll_sprite_data.list[scroll->row][3] == 0) {
             scroll->row = scroll->row + 1;
             scroll->h = 0;
         } else {
             scroll->h++;
-            if ((s16)scroll->h == Stg_scroll_sprite_data.list[(s16)scroll->row][3] + 1) {
+            if ((s16)scroll->h == St1e_scroll_sprite_data.list[(s16)scroll->row][3] + 1) {
                 scroll->row++;
                 scroll->h = 0;
             }
@@ -371,7 +371,7 @@ typedef struct {
 PS1_LAYOUT(St1eDB, 0x7C);
 extern u32 D_80098934[];
 /* The sprite table: one entry per sprite (entry 0 is "no sprite"): the texture's left u, top v and right u, and its tpage. */
-/* Draws a nonzero sprite index from Stg_scroll_sprite_data for Stg_scroll_sprite_list.
+/* Draws a nonzero sprite index from St1e_scroll_sprite_data for Stg_scroll_sprite_list.
  * Builds a 16-pixel-high textured quad at y: mode 0 right-aligns at x 0x90,
  * mode 1 spans x 0x20..0x11F, others x 0xB0..0x12F; advances the primitive cursor
  * and links the quad into the current display buffer's ordering table. */
@@ -386,16 +386,16 @@ void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y) {
 
     if (sprite_index != 0) {
         primitive_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        u0 = Stg_scroll_sprite_data.sprites[sprite_index].u0;
-        v0 = Stg_scroll_sprite_data.sprites[sprite_index].v0;
-        u1 = Stg_scroll_sprite_data.sprites[sprite_index].u1;
+        u0 = St1e_scroll_sprite_data.sprites[sprite_index].u0;
+        v0 = St1e_scroll_sprite_data.sprites[sprite_index].v0;
+        u1 = St1e_scroll_sprite_data.sprites[sprite_index].u1;
         primitive_address = *primitive_cursor;
         *primitive_cursor = primitive_address + sizeof(POLY_FT4);
         quad = PS1_P(POLY_FT4, primitive_address); /* order kept: taking quad before the pointer update changes 50 lines and shrinks the function from 364 to 360 bytes (the original keeps the pointer in a second register) */
         *(u32 *)quad = 0x09000000; /* tag: 9 words, no link yet */
         *(u32 *)((u8 *)quad + 4) = 0x2C808080; /* PS1-layout: r0, g0, b0 0x80 and the code byte 0x2C as one word */
         quad->clut = 0x7C00;
-        quad->tpage = Stg_scroll_sprite_data.sprites[sprite_index].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
+        quad->tpage = St1e_scroll_sprite_data.sprites[sprite_index].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
         quad->u0 = u0;
         quad->v0 = v0;
         quad->u1 = u1;
@@ -442,27 +442,27 @@ void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y) {
     }
 }
 
-extern u32 Ending_anim_handlers[];
+extern u32 St1e_anim_handlers[];
 
 /* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table Ending_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St1e_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Ending_anim_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St1e_anim_handlers[obj->f08])(obj);
 }
 
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
-extern u32 Ending_anim_scripts[];
+extern u32 St1e_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
- * State 0 of Ending_anim_handlers loads the script and first image
- * selected by script_id from Ending_anim_scripts, resets shown ticks and enters state 1.
+ * State 0 of St1e_anim_handlers loads the script and first image
+ * selected by script_id from St1e_anim_scripts, resets shown ticks and enters state 1.
  * Calls Stg_anim_advance for control handling and releases a completed record. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
-    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = Ending_anim_scripts[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = St1e_anim_scripts[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
     ((StgAnim *)obj)->entry_ticks = cur->dur;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
@@ -475,7 +475,7 @@ void Stg_anim_start(StgRec *obj) {
 }
 void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
- * State 1 of Ending_anim_handlers counts shown ticks, advances an
+ * State 1 of St1e_anim_handlers counts shown ticks, advances an
  * expired entry through Stg_anim_advance and requests release when it reports completion.
  * Always runs the palette update Stg_anim_palette_step. */
 void Stg_anim_update(StgRec *rec) {
@@ -488,11 +488,11 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step((StgAnim *)rec);
 }
 
-extern u16 Ending_anim_palette_bases[];
-extern u16 Ending_anim_palette_fades[];
+extern u16 St1e_anim_palette_bases[];
+extern u16 St1e_anim_palette_fades[];
 extern u16 Ending_anim_palette_counts[];
 /* The palette step of the animation record (called by Stg_anim_update).
- * The script's row in Ending_anim_palette_bases/0E/10 selects
+ * The script's row in St1e_anim_palette_bases/0E/10 selects
  * palette base, colour count and fade mode. Updates D_800AD168 by blending previous/current
  * RGB15 colours by the tick fraction, or copying the previous colours once at tick zero.
  * Called by Stg_anim_update. */
@@ -502,8 +502,8 @@ void Stg_anim_palette_step(StgAnim *anim) {
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
      * is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 palette_base = Ending_anim_palette_bases[anim->script_id * 3];
-    s32 fade = Ending_anim_palette_fades[anim->script_id * 3];
+    s32 palette_base = St1e_anim_palette_bases[anim->script_id * 3];
+    s32 fade = St1e_anim_palette_fades[anim->script_id * 3];
     s32 colour_count = Ending_anim_palette_counts[anim->script_id * 3];
     if (fade != 0) {
         s32 i;
@@ -558,10 +558,10 @@ s32 Stg_anim_advance(StgAnim *a) {
 }
 
 extern s8 Game_stage;
-extern u32 Ending_texture_node_keys[];
+extern u32 St1e_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(Ending_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = func_8003AC24(St1e_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *r) {
     StgFxNode *fx;
@@ -579,7 +579,7 @@ void Stg_texture_spawn_set(StgRec *r) {
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
-            key = Ending_texture_node_keys[i + base];
+            key = St1e_texture_node_keys[i + base];
             fx->f1C = func_8003AC24(key);
             if (r->f06 & 0x20) {
                 fx->f06 |= 0x20;
@@ -593,7 +593,7 @@ s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 0 updates four even bytes
+ * St1e_texture_handlers slot 0 updates four even bytes
  * in table row 0 of node sublist 0, pair 4; mask 0x18 of f0C selects their base.
  * Uses the pair/row helpers Stage_node_pair_read, Table_copy_row8 and Table_set_row8. */
 void Stg_texture_cycle_pair4(StgRec *r) {
@@ -614,12 +614,12 @@ void Stg_texture_cycle_pair4(StgRec *r) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 Ending_texture_frame_cells[][2];
+extern u8 St1e_texture_frame_cells[][2];
 extern u8 Ending_texture_pair4_durations[][2];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 1 uses the fourteen-frame
- * Ending_texture_frame_cells/BE1 cell/tick sequence to update four even bytes of table row 0,
+ * St1e_texture_handlers slot 1 uses the fourteen-frame
+ * St1e_texture_frame_cells/BE1 cell/tick sequence to update four even bytes of table row 0,
  * node sublist 0, pair 4, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
@@ -636,7 +636,7 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    cell_base = Ending_texture_frame_cells[rec->f0D][0] * 0x30;
+    cell_base = St1e_texture_frame_cells[rec->f0D][0] * 0x30;
     uv[0] = cell_base + 1;
     uv[2] = cell_base + 0x2E;
     uv[4] = cell_base + 1;
@@ -647,8 +647,8 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
 extern u8 Ending_texture_pair5_durations[][2];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 2 uses Ending_texture_pair5_durations
- * durations and Ending_texture_frame_cells cells for a five-frame update of four even bytes in row 0,
+ * St1e_texture_handlers slot 2 uses Ending_texture_pair5_durations
+ * durations and St1e_texture_frame_cells cells for a five-frame update of four even bytes in row 0,
  * node sublist 0, pair 5, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
@@ -665,7 +665,7 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    cell_base = Ending_texture_frame_cells[rec->f0D][0] * 0x30;
+    cell_base = St1e_texture_frame_cells[rec->f0D][0] * 0x30;
     uv[0] = cell_base + 0x2E;
     uv[2] = cell_base + 0x2E;
     uv[4] = cell_base + 1;
@@ -675,8 +675,8 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
 
 extern u8 Ending_texture_pair6_durations[];
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 3 uses Ending_texture_pair6_durations
- * durations and Ending_texture_frame_cells cells for a nine-frame update of four even bytes in row 0,
+ * St1e_texture_handlers slot 3 uses Ending_texture_pair6_durations
+ * durations and St1e_texture_frame_cells cells for a nine-frame update of four even bytes in row 0,
  * node sublist 0, pair 6, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair6(StgRec *r) {
     u8 uv[8];
@@ -695,7 +695,7 @@ void Stg_texture_sequence_pair6(StgRec *r) {
             r->f0D = 0;
         }
     }
-    cell_base = Ending_texture_frame_cells[r->f0D][0] * 0x30;
+    cell_base = St1e_texture_frame_cells[r->f0D][0] * 0x30;
     uv[0] = cell_base;
     uv[2] = cell_base + 0x2F;
     uv[4] = cell_base;
@@ -704,10 +704,10 @@ void Stg_texture_sequence_pair6(StgRec *r) {
 }
 
 extern u8 Ending_texture_pair7_durations[];
-extern u8 Ending_texture_pair7_cells[];
+extern u8 St1e_texture_pair7_cells[];
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 4 steps twelve frames
- * from Ending_texture_pair7_cells/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
+ * St1e_texture_handlers slot 4 steps twelve frames
+ * from St1e_texture_pair7_cells/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
  * node sublist 0, pair 7, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair7(StgRec *r) {
     s32 hdr[4];
@@ -725,8 +725,8 @@ void Stg_texture_sequence_pair7(StgRec *r) {
             r->f0D = 0;
         }
     }
-    cell_u = (Ending_texture_pair7_cells[r->f0D * 2] % 6) * 0x28;
-    cell_v = (Ending_texture_pair7_cells[r->f0D * 2] / 6) * 0x28;
+    cell_u = (St1e_texture_pair7_cells[r->f0D * 2] % 6) * 0x28;
+    cell_v = (St1e_texture_pair7_cells[r->f0D * 2] / 6) * 0x28;
     Stage_node_pair_read(hdr, r->f1C, 0, 7);
     Table_copy_row8(uv, hdr[2], 0);
     uv[0] = cell_u + 0x23;
@@ -754,16 +754,16 @@ void Stg_texture_sequence_pair7(StgRec *r) {
 void func_80103D34(void) {}
 
 void Stg_texture_spawn_set(StgRec *arg0);
-extern u32 Ending_texture_kind_handlers[];
+extern u32 St1e_texture_handlers[];
 
 /* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
  * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
  * and then frees itself; otherwise it calls the
- * subtype's handler Ending_texture_kind_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+ * subtype's handler St1e_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0F == 0) {
         Stg_texture_spawn_set((StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, Ending_texture_kind_handlers[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St1e_texture_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }

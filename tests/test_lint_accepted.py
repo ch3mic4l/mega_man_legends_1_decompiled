@@ -282,7 +282,7 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 29
+    assert len(entries) == 30
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
     assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
@@ -347,7 +347,18 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-fnlmain8-r1-review.md", e["id"]
         assert e["ruling"].startswith("orchestrator 2026-11-30 04:1x (") and "m7-fnlmain8 review P2 #2" in e["ruling"], e["id"]
-    assert len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) == len([e for e in entries if e["tool"] == "fakematch"])
+    # st0c Stg_actor_shadow_step: header rename/give-back pair, net zero at the tip (orchestrator 2026-11-30 22:2x, m7-namepass15fix1 r1)
+    shadow = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Stg_actor_shadow_step"]
+    assert [e["id"] for e in shadow] == ["fm-st0c-shadow-giveback"]
+    for e in shadow:
+        commits = e["commits"].split()
+        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0c/text.c", e["id"]
+        assert commits[0].startswith("e117fb084425") and "7136146937da6ea17e69ccbee75e03f480f477ae" in commits, e["id"]
+        assert len(commits) == 7 and all(len(c) == 40 for c in commits), e["id"]
+        assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-namepass15-r1-review.md", e["id"]
+        assert e["ruling"].startswith("rename/give-back pair, net zero at the tip, orchestrator 2026-11-30 22:2x ("), e["id"]
+    assert len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) + len(shadow) == len([e for e in entries if e["tool"] == "fakematch"])
     # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
     timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
     assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]
@@ -494,7 +505,18 @@ void f(void *rec) {
     r = subprocess.run([*command, '--write'], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert (directory / 'fakematch.ovl.st05.yaml').read_text() == history
-    assert (directory / 'fakematch.ovl.st05.split.yaml').is_file()
+    split_path = directory / 'fakematch.ovl.st05.split.yaml'
+    assert split_path.is_file()
+    # The actual cast is solely in the split census, never in plain history output.
+    plain = [sys.executable, str(ROOT / 'tools/lint_accepted.py'), '--baseline', base,
+             '--tool', 'fakematch', '--write']
+    split_text = split_path.read_text()
+    r = subprocess.run(plain, cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert split_path.read_text() == split_text
+    for path in directory.glob('fakematch.*.yaml'):
+        if not path.name.endswith('.split.yaml'):
+            assert '"ps1-split"' not in path.read_text()
     r = subprocess.run([*command, '--check'], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
 
@@ -519,3 +541,32 @@ void f(void *rec) {
     assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
     r = check('--range', base)
     assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
+
+
+def test_history_regeneration_preserves_split_census(tmp_path):
+    """Plain regeneration at a later revision must neither delete nor rebase the split census."""
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.parent.mkdir(parents=True)
+    text = "/* FAKEMATCH(ps1-split): synthetic census */\nvoid f(void) {}\n"
+    src.write_text(text)
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "synthetic base")
+    base = git(tmp_path, "rev-parse", "HEAD")
+    entry = lint_accepted._entry("fakematch", "ps1-split", "src/ovl/st05/text.c", "f",
+                                 "synthetic retained split", base, text)
+    directory = tmp_path / "config/lint_baseline"
+    directory.mkdir(parents=True)
+    split = lint_accepted.baseline_files([entry])["fakematch.ovl.st05.split.yaml"]
+    target = directory / "fakematch.ovl.st05.split.yaml"
+    target.write_text(split)
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "retain older split census")
+    command = [sys.executable, str(ROOT / "tools/lint_accepted.py"), "--baseline", "HEAD",
+               "--tool", "fakematch"]
+    for mode in ("--write", "--check"):
+        r = subprocess.run([*command, mode], cwd=tmp_path, capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert target.read_text() == split
+    assert "reported on master" not in split
+    assert "A range or whole-tree check" in split

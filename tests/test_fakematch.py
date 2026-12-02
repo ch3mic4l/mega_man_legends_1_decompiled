@@ -29,18 +29,18 @@ def test_several_classes_and_their_rules():
     assert fakematch.accepted_rules(["D14", "D16"]) == set()
 
 
-def test_narrow_latch_is_allowed_without_excusing_device_findings():
+def test_narrow_latch_accepts_only_its_narrow_copy_device():
     text = "/* FAKEMATCH(narrow-latch): register-only 0/1 skip (user 2026-11-29 RB1) */\nvoid walk(void) {}\n"
     assert not fakematch.marker_problems(text)
     assert fakematch.marked(text) == {"walk": ["narrow-latch"]}
-    assert fakematch.accepted_rules(["narrow-latch"]) == set()
+    assert fakematch.accepted_rules(["narrow-latch"]) == {"D20"}
 
 
 def test_register_only_height_copy_accepts_marker_and_retains_other_device_checks():
     text = "/* FAKEMATCH(narrow-latch, frame-pad): s16 copy of a signed halfword (2026-11-29 P-Q1) */\nvoid place(void) {}\n"
     assert not fakematch.marker_problems(text)
     assert fakematch.marked(text) == {"place": ["narrow-latch", "frame-pad"]}
-    assert fakematch.accepted_rules(["narrow-latch", "frame-pad"]) == fakematch.accepted_rules(["frame-pad"])
+    assert fakematch.accepted_rules(["narrow-latch", "frame-pad"]) == fakematch.accepted_rules(["frame-pad"]) | {"D20"}
 
 
 def test_edited_body_is_a_modifier_and_needs_an_allowed_class():
@@ -2152,3 +2152,74 @@ def test_per_record_rename_name_hygiene(tmp_path):
         else:
             assert r.returncode == 1 and "shared-header rename at" not in r.stdout, sub + r.stdout + r.stderr
             assert "count is an ordinary name in the old unit" in r.stdout + r.stderr or "partial rename" in r.stdout, r.stdout
+
+
+@pytest.mark.parametrize('marker_edit,body_edit,expected', [
+    (True, True, True), (True, False, False), (False, True, False), (False, False, False),
+])
+def test_retro_marker_body_commit_distinguishes_new_promotion(marker_edit, body_edit, expected):
+    # fnlstage10 P048: u16 -> u32 together with a marker rewrite.
+    body = 'void func_A(void) { u16 mask; mask = read_mask(); consume(mask); }\n'
+    after_body = body.replace('u16 mask', 'u32 mask') if body_edit else body
+    mark = EDITED_MARK.replace('pointer held across a call', 'mask width changed') if marker_edit else EDITED_MARK
+    before, after = EDITED_MARK + body, mark + after_body
+    assert list(fakematch.marker_body_edits(before, after)) == (['func_A'] if expected else [])
+    # A new promotion with marker and edited body is normal, including a retained
+    # marker inside the old FUNCTIONAL wrapper.
+    assert not list(fakematch.marker_body_edits(WRAP.format(body=body, name='func_A'), after))
+    assert not list(fakematch.marker_body_edits(WRAP.format(body=before, name='func_A'), after))
+
+
+def test_retro_marker_body_history_survives_restoration_and_is_range_scoped(tmp_path):
+    body = FUNC_A
+    r = _promote(tmp_path, WRAP.format(body=body, name='func_A'), EDITED_MARK + body)
+    assert r.returncode == 0, r.stdout + r.stderr
+    promotion = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    src = tmp_path / 'src/ovl/st05/text.c'
+    changed = EDITED_MARK.replace('pointer', 'early pointer') + body.replace('u8 sel', 'u32 sel')
+    src.write_text(changed)
+    _commit(tmp_path, 'change marker and body after promotion')
+    bad = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    src.write_text(EDITED_MARK + body)
+    _commit(tmp_path, 'restore both')
+    r = _check(tmp_path, '--range', promotion)
+    assert r.returncode == 1 and 'marker and body edited together after promotion in ' + bad[:12] in r.stdout, r.stdout + r.stderr
+    assert 'body differs from the body promoted' not in r.stdout
+    # A later unrelated commit does not inherit the earlier range's findings.
+    base = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    (tmp_path / 'note').write_text('unrelated')
+    _commit(tmp_path, 'unrelated')
+    r = _check(tmp_path, '--range', base)
+    assert r.returncode == 0 and 'marker and body edited together' not in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize('resolution', [False, True])
+def test_marker_body_history_distinguishes_imported_events_from_merge_resolution(tmp_path, monkeypatch, resolution):
+    before = EDITED_MARK + FUNC_A
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name='func_A'), before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    base = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    git(tmp_path, 'checkout', '-qb', 'side')
+    src = tmp_path / 'src/ovl/st05/text.c'
+    src.write_text(before.replace('pointer', 'side pointer').replace('u8 sel', 'u32 sel'))
+    _commit(tmp_path, 'side marker and body event')
+    side = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    git(tmp_path, 'checkout', '-q', '-b', 'lane', base)
+    (tmp_path / 'note').write_text('lane edit')
+    _commit(tmp_path, 'lane edit')
+    lane = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    git(tmp_path, 'merge', '--no-ff', '--no-commit', 'side')
+    if resolution:
+        src.write_text(before.replace('pointer', 'resolution pointer').replace('u8 sel', 's32 sel'))
+    _commit(tmp_path, 'merge side')
+    merge = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    monkeypatch.chdir(tmp_path)
+    # Directly exercise the event detector; separate lineage checks can still
+    # reject an inherited body edit, but it is not an event of this lane.
+    findings = list(fakematch.marker_body_history(lane, merge))
+    if resolution:
+        assert len(findings) == 1 and merge[:12] in findings[0]
+    else:
+        assert findings == []
+    # The side branch's own range still owns its event.
+    assert len(list(fakematch.marker_body_history(base, side))) == 1

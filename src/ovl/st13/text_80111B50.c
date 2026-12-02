@@ -118,7 +118,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St13_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_80118248[][16];
+extern u8 St13_idle_wait_delays[][16];
 s32 func_8010B7DC(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -197,12 +197,12 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8011818C[];
+extern u8 St13_near_walk_speeds[];
 void St13_defer_record_3C0_free_C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
-extern u32 D_801184E4[];
+extern u32 St13_close_range_states[];
 void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
@@ -1390,17 +1390,17 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St13_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 D_801188C4[];
+extern u32 St13_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
- * Starts the animation script of an st13 object: script and entry are loaded from D_801188C4[script_id], the tick counters are reset, the current image address
+ * Starts the animation script of an st13 object: script and entry are loaded from St13_anim_scripts[script_id], the tick counters are reset, the current image address
  * comes from the first command and the image table D_800AD168; if Stg_anim_advance says the script is already over, the object is freed (func_800319F4). Sets f08 to 1.
  * Argument: the object record. No return value. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
-    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_801188C4[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = St13_anim_scripts[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
     ((StgAnim *)obj)->entry_ticks = cur->dur;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
@@ -1496,21 +1496,21 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-extern u32 D_80118ABC[];
+extern u32 St13_tile_variant_state_rows[];
 
-/* Calls the function whose address is word f08 of the table D_80118ABC[f03] (a PS1 address),
+/* Calls the function whose address is word f08 of the table St13_tile_variant_state_rows[f03] (a PS1 address),
  * with the record. */
 void Stg_variant_state_dispatch(ObjHdr *o) {
     StgRec *r = (StgRec *)o;
 
-    PS1_FN(StgFn, PS1_P(u32, D_80118ABC[r->f03])[r->f08])(r);
+    PS1_FN(StgFn, PS1_P(u32, St13_tile_variant_state_rows[r->f03])[r->f08])(r);
 }
 
 extern s32 D_801189DC[];
-extern u32 D_80118A98[];
+extern u32 St13_tile_scripts[];
 
-/* Initial phase of an st13 object (reached through the table D_80118ABC[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
- * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of D_80118A98[f0C] and moves to the next phase (f08++).
+/* Initial phase of an st13 object (reached through the table St13_tile_variant_state_rows[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
+ * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of St13_tile_scripts[f0C] and moves to the next phase (f08++).
  * Argument: the object record. No return value. */
 void Stg_tile_script_init(StgRec *obj) {
     s32 node;
@@ -1529,7 +1529,7 @@ void Stg_tile_script_init(StgRec *obj) {
         obj->f0C = 1;
     }
     obj->f0D = 0;
-    obj->f0E = *PS1_P(u8, D_80118A98[obj->f0C]);
+    obj->f0E = *PS1_P(u8, St13_tile_scripts[obj->f0C]);
     obj->f08++;
 }
 

@@ -46,7 +46,7 @@ Options:
               pc-check,pc-farm-build,pc-test,pc-san-test,pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib,win-check (run in
               that order, whatever the order given; the -farm steps send the function tests to the compute farm; pc-farm-build
               builds build/pc and build/pc-san as one farm job (tools/pc/pc_farm_build.py --local-in-window: a local build only
-              inside the local window, after a 2 h queue or with the farm unreachable); after its farm PASS (programs fetched)
+              at any hour, after a 30 min queue or with the farm unreachable); after its farm PASS (programs fetched)
               pc-cd, pc-xa, pc-data and pc-gtelib run tools/pc/<name>_check.py --no-build on them (no PC configure step and no
               Ninja here) and the other later steps `make -o pc -o pc-san`; after a LOCAL build every later step runs
               `make -o pc -o pc-san`; none of these three is in `all`; the base steps always run). tools/ci_remote.sh passes its --steps through
@@ -111,6 +111,13 @@ while [[ $# -gt 0 ]]; do
     --steps) [[ $# -ge 2 ]] || die "--steps needs an argument"; set_steps "$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; die "unknown argument: $1" ;;
+  esac
+done
+
+# Refuse requested farm modes before creating a worktree or building anything.
+for s in "${PC_STEPS[@]}"; do
+  case "$s" in
+    pc-farm-build|*-farm) "$ROOT/.venv/bin/python" "$ROOT/tools/farm_gate.py" || exit 2 ;;
   esac
 done
 
@@ -330,7 +337,7 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
     # FARMTEST_SLOT_FD (tools/servbot_farmtest.sh): the fd holding this run's local build slot. It is closed (the flock released)
     # once every remaining step is a farm step, so the ~1 h of farm waits no longer hold a slot that the next run's local
     # setup/build/check needs (user 2026-11-05). The steps before have exited, so no child keeps the lock. A farm step's rare local
-    # fallback (inside the local window, farm down or queued 2 h) then runs without a slot.
+    # fallback (at any hour, farm down or queued 30 min) then runs without a slot.
     if [[ ${FARMTEST_SLOT_FD:-} =~ ^[0-9]+$ ]]; then
       rest=" ${PC_STEPS[*]:si} "
       for f in pc-farm-build pc-test-farm pc-san-test-farm win-check; do rest=${rest// $f / }; done

@@ -427,10 +427,10 @@ extern u8 D_800C4C48[];
 extern s32 Scene_script_second_selector_frames;
 extern s32 St18_vertex5_scripts_10[];
 extern s32 St18_vertex5_scripts_12[];
-extern u32 Stg_vertex5_schedule_10;
-extern u32 Stg_vertex5_schedule_12;
+extern u32 St18_vertex5_schedule_10;
+extern u32 St18_vertex5_schedule_12;
 
-/* For each of two 6-byte entry lists (cursors Stg_vertex5_schedule_10 and Stg_vertex5_schedule_12), when the entry's first
+/* For each of two 6-byte entry lists (cursors St18_vertex5_schedule_10 and St18_vertex5_schedule_12), when the entry's first
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
  * halfword equals Scene_script_second_selector_frames (first list) or the word at +0x1C of D_800C4C48 (second list),
  * stores St18_vertex5_scripts_10[e[2]] in St18_vertex5_script_10 and calls Stg_apply_slot5_vertex_pair_10 (second list, St18_vertex5_scripts_12 into
@@ -441,18 +441,18 @@ void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
     u16 *e;
     u8 *scene;
 
-    e = PS1_P(u16, Stg_vertex5_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
+    e = PS1_P(u16, St18_vertex5_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == Scene_script_second_selector_frames) { /* PS1-layout */
         St18_vertex5_script_10 = St18_vertex5_scripts_10[e[2]];
         Stg_apply_slot5_vertex_pair_10(rec);
-        Stg_vertex5_schedule_10 += 6;
+        St18_vertex5_schedule_10 += 6;
     }
-    e = PS1_P(u16, Stg_vertex5_schedule_12);
+    e = PS1_P(u16, St18_vertex5_schedule_12);
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) { /* PS1-layout: six-byte entries; scene halfword +8, word +0x1C. */
         St18_vertex5_script_12 = St18_vertex5_scripts_12[e[2]];
         Stg_apply_slot5_vertex_pair_12(rec);
-        Stg_vertex5_schedule_12 += 6;
+        St18_vertex5_schedule_12 += 6;
     }
     Stg_step_slot5_vertex_scripts(rec);
 }
@@ -476,8 +476,8 @@ void Stg_init_vertex_schedule_and_brightness(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    Stg_vertex5_schedule_10 = PS1_A(St18_vertex5_schedule_10_entries);
-    Stg_vertex5_schedule_12 = PS1_A(St18_vertex5_schedule_12_entries);
+    St18_vertex5_schedule_10 = PS1_A(St18_vertex5_schedule_10_entries);
+    St18_vertex5_schedule_12 = PS1_A(St18_vertex5_schedule_12_entries);
     {
         /* The fill brightness (0x4210: 16,16,16 in 5:5:5); the asm holds it in its own register ahead of the loop
          * (11-01 named-constant ruling, as st15 func_80101DF8). Not const: const folds it into the loop and breaks the match. */
@@ -846,10 +846,10 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
 void Stg_step_slot6_vertex_scripts(StgRec *r);
 extern s32 St18_vertex6_scripts_10[];
 extern s32 St18_vertex6_scripts_12[];
-extern u32 Stg_vertex6_schedule_10;
-extern u32 Stg_vertex6_schedule_12;
+extern u32 St18_vertex6_schedule_10;
+extern u32 St18_vertex6_schedule_12;
 
-/* For each of two 6-byte entry lists (cursors Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12), when the entry's first
+/* For each of two 6-byte entry lists (cursors St18_vertex6_schedule_10 and St18_vertex6_schedule_12), when the entry's first
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
  * halfword equals Scene_script_second_selector_frames (first list) or the word at +0x1C of D_800C4C48 (second list),
  * stores St18_vertex6_scripts_10[e[2]] in St18_vertex6_script_10 and calls Stg_apply_slot6_vertex_pair_10 (second list, St18_vertex6_scripts_12 into
@@ -860,18 +860,18 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
     u16 *e;
     u8 *scene;
 
-    e = PS1_P(u16, Stg_vertex6_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
+    e = PS1_P(u16, St18_vertex6_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == Scene_script_second_selector_frames) { /* PS1-layout */
         St18_vertex6_script_10 = St18_vertex6_scripts_10[e[2]];
         Stg_apply_slot6_vertex_pair_10(rec);
-        Stg_vertex6_schedule_10 += 6;
+        St18_vertex6_schedule_10 += 6;
     }
-    e = PS1_P(u16, Stg_vertex6_schedule_12);
+    e = PS1_P(u16, St18_vertex6_schedule_12);
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) { /* PS1-layout: six-byte entries; scene halfword +8, word +0x1C. */
         St18_vertex6_script_12 = St18_vertex6_scripts_12[e[2]];
         Stg_apply_slot6_vertex_pair_12(rec);
-        Stg_vertex6_schedule_12 += 6;
+        St18_vertex6_schedule_12 += 6;
     }
     Stg_step_slot6_vertex_scripts(rec);
 }
@@ -879,7 +879,7 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
 extern u8 St18_vertex6_schedule_10_entries[], St18_vertex6_schedule_12_entries[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
- * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Stg_vertex6_schedule_10 / _12)
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (St18_vertex6_schedule_10 / _12)
  * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler Stg_init_and_run_object_b; the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules(StgRec *rec) {
     StgScale *scale;
@@ -888,8 +888,8 @@ void Stg_init_vertex_schedules(StgRec *rec) {
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
-    Stg_vertex6_schedule_10 = PS1_A(St18_vertex6_schedule_10_entries);
-    Stg_vertex6_schedule_12 = PS1_A(St18_vertex6_schedule_12_entries);
+    St18_vertex6_schedule_10 = PS1_A(St18_vertex6_schedule_10_entries);
+    St18_vertex6_schedule_12 = PS1_A(St18_vertex6_schedule_12_entries);
     rec->f08++;
 }
 

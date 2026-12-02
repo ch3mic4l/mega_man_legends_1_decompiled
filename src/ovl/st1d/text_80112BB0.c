@@ -148,10 +148,10 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *rec) {
     func_800319F4((u8 *)rec);
 }
 
-extern u32 Subcity_actor_slot_handlers[];
+extern u32 St1d_actor_slot_handlers[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
- * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler Subcity_actor_slot_handlers[f03] and calls
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St1d_actor_slot_handlers[f03] and calls
  * func_8002C8CC with 0xC and 0x200 when f00 bit 1 is set.
  * Entry of the kind table Subcity_pool_20_kind_35_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
@@ -160,7 +160,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, Subcity_actor_slot_handlers[obj->f03])(obj);
+    PS1_FN(StgFn, St1d_actor_slot_handlers[obj->f03])(obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }

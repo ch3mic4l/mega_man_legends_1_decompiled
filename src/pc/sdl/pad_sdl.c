@@ -3,6 +3,9 @@
 
 #include <stddef.h>
 #include <string.h>
+#ifdef _WIN32
+#include <stdio.h>
+#endif
 
 typedef struct {
     int source;    /* an SDL_Scancode or an SDL_GamepadButton */
@@ -131,6 +134,10 @@ static void open_gamepad(SDL_JoystickID id) {
     for (i = 0; i < PC_PAD_SDL_MAX_GAMEPADS; i++) {
         if (gamepads[i] == NULL) {
             gamepads[i] = SDL_OpenGamepad(id);
+#ifdef _WIN32
+            /* the Windows first-look log (m7-winwindow1, docs/pc-windows.md): each gamepad the game takes, at start or plugged in */
+            fprintf(stderr, "pc_game: gamepad %u \"%s\" opened=%d\n", (unsigned)id, SDL_GetGamepadNameForID(id), gamepads[i] != NULL);
+#endif
             return;
         }
     }
@@ -158,6 +165,19 @@ int pc_pad_sdl_init(void) {
     for (i = 0; i < (int)N_KEYS; i++) {
         key_down[i] = false;
     }
+#ifdef _WIN32
+    {   /* the Windows first-look log (m7-winwindow1): every joystick SDL sees (XInput, DirectInput, ...) and whether it is a gamepad */
+        int njs = 0;
+        SDL_JoystickID *js = SDL_GetJoysticks(&njs);
+
+        fprintf(stderr, "pc_game: joysticks=%d\n", njs);
+        for (i = 0; js != NULL && i < njs; i++) {
+            fprintf(stderr, "pc_game: joystick %u \"%s\" gamepad=%d\n", (unsigned)js[i], SDL_GetJoystickNameForID(js[i]),
+                    (int)SDL_IsGamepad(js[i]));
+        }
+        SDL_free(js);
+    }
+#endif
     ids = SDL_GetGamepads(&count);
     if (ids != NULL) {
         for (i = 0; i < count; i++) {

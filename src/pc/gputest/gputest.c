@@ -37,7 +37,7 @@ static void check(int ok, const char *what, int line) {
 }
 
 /* the word at arena offset `off` (also one outside it: computed on the integer, so no out-of-bounds pointer arithmetic) */
-static u32 *arena_word(long off) {
+static u32 *arena_word(int64_t off) {
     return (u32 *)((uintptr_t)g_arena + (uintptr_t)off);
 }
 
@@ -442,8 +442,8 @@ static void test_fatal(void) {
     ot[0] = 0;
     termPrim(&ot[0]);
     CHECK(!is_fatal(do_walk, &(Args){ot, 0}));
-    for (long k = 1; k <= 2; k++) {
-        long far = (k << 32) + (long)off_of(ot);
+    for (int64_t k = 1; k <= 2; k++) {
+        int64_t far = (k << 32) + (int64_t)off_of(ot);
 
         a.ot = arena_word(far);
         a.n = 1;
@@ -452,7 +452,7 @@ static void test_fatal(void) {
         CHECK(is_fatal(do_clear, &a) && message_has("ClearOTag"));
         CHECK(is_fatal(do_clear_r, &a) && message_has("ClearOTagR"));
     }
-    a.ot = arena_word(0x100000000L);        /* ... and 4 GiB past the arena's first word */
+    a.ot = arena_word(INT64_C(0x100000000));        /* ... and 4 GiB past the arena's first word */
     CHECK(is_fatal(do_walk, &a));
 
     /* a bad link: past the arena (and the largest link of all, 24 bits, that is not the terminator) */

@@ -84,6 +84,8 @@ Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 
 ### explicit-return
 
+WITHDRAWN: a return expression in a void function violates C99 6.8.6.4. Compiler acceptance as an extension does not make this an admissible trial; retained below as measured historical evidence only.
+
 Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/probe.py /home/chris/.cache/mml-tmp/nearpass2/row1.py`; trial `explicit-return`.
 
 Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
@@ -163,6 +165,8 @@ Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 ```
 
 ### void-parameter-return
+
+WITHDRAWN: a return expression in a void function violates C99 6.8.6.4. Compiler acceptance as an extension does not make this an admissible trial; retained below as measured historical evidence only.
 
 Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/probe.py /home/chris/.cache/mml-tmp/nearpass2/row1.py`; trial `void-parameter-return`.
 

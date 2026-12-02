@@ -21,6 +21,7 @@
 
 #include <pthread.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -141,19 +142,19 @@ static void cm_write(void) {
         if (e->fn == 0) {
             continue;
         }
-        fprintf(f, "%lx\t%llu\t%u\t%u\t%d\t%d\t%d\t%d\t%d\t%d\t%llu\t", (unsigned long)e->fn, (unsigned long long)e->count,
+        fprintf(f, "%" PRIxPTR "\t%llu\t%u\t%u\t%d\t%d\t%d\t%d\t%d\t%d\t%llu\t", e->fn, (unsigned long long)e->count,
                 (unsigned)e->first_pass, (unsigned)e->last_pass, (int)e->stage, (int)e->area, (int)e->gmode, (int)e->step,
                 (int)e->scene, (int)e->smode, (unsigned long long)e->site_over);
         for (k = 0; k < e->nsites; k++) {
-            fprintf(f, "%s%lx:%llu", k ? "," : "", (unsigned long)e->site[k], (unsigned long long)e->site_count[k]);
+            fprintf(f, "%s%" PRIxPTR ":%llu", k ? "," : "", e->site[k], (unsigned long long)e->site_count[k]);
         }
         /* ancestry: the first call's site, then fn:site of each frame below it, innermost first */
         fputc('\t', f);
         for (k = 0; k < e->nanc; k++) {
             if (k == 0) {
-                fprintf(f, "%lx", (unsigned long)e->anc_site[0]);
+                fprintf(f, "%" PRIxPTR, e->anc_site[0]);
             } else {
-                fprintf(f, ",%lx:%lx", (unsigned long)e->anc_fn[k], (unsigned long)e->anc_site[k]);
+                fprintf(f, ",%" PRIxPTR ":%" PRIxPTR, e->anc_fn[k], e->anc_site[k]);
             }
         }
         fputc('\n', f);

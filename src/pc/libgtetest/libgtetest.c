@@ -24,8 +24,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <signal.h>
+#ifndef _WIN32
 #include <sys/resource.h>
 #include <sys/wait.h>
+#else
+#include "../win/child_test_win.h"
+#endif
 #include <unistd.h>
 
 /* the library's table (src/pc/psyq/libgte.c): 1,025 halfwords of the first quarter turn */
@@ -1038,6 +1042,15 @@ static void test_stage_calls(void) {
 
 /* runs call number `which` in a child (stderr into a pipe, no core dump): it must die by SIGABRT with `needle` in what it printed */
 static void fatal_case(int which, const char *needle) {
+#ifdef _WIN32
+    char args[64], output[2048];
+    uint32_t code;
+    int timed_out;
+    snprintf(args, sizeof(args), "--test-child %d", which);
+    EQ(pc_test_child_run(args, 20000, &code, output, sizeof(output), &timed_out), 1);
+    EQ(!timed_out && code == PC_TEST_ABORT, 1);
+    EQ(strstr(output, needle) != NULL, 1);
+#else
     int fds[2];
     pid_t pid;
     char buf[512] = "";
@@ -1074,6 +1087,7 @@ static void fatal_case(int which, const char *needle) {
     EQ(pid > 0, 1);
     EQ(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT, 1);
     EQ(n > 0 && strstr(buf, needle) != NULL, 1);
+#endif
 }
 
 /* a zero sum of squares: the original returns (Redux, tools/pc/redux_gtemat.py): S = 0, v1 = 0 (VectorNormalS leaves the fourth halfword alone) */
@@ -1340,6 +1354,17 @@ static int run_replay(const char *in_path, const char *out_path, const char *exe
 }
 
 int main(int argc, char **argv) {
+#ifdef _WIN32
+    if (argc == 3 && strcmp(argv[1], "--test-child") == 0) {
+        VECTOR v = {32767, 32767, 32767, 0}, o;
+        pc_test_child_init();
+        if (strcmp(argv[2], "0") == 0) SetFogNear(5, 0);
+        else if (strcmp(argv[2], "1") == 0) ratan2(0, INT32_MIN);
+        else if (strcmp(argv[2], "2") == 0) ratan2(INT32_MIN, 0);
+        else if (strcmp(argv[2], "5") == 0) VectorNormal(&v, &o);
+        return 10;
+    }
+#endif
     if (argc == 4 && strcmp(argv[1], "--real") == 0) {
         return run_real(argv[2], argv[3]);
     }

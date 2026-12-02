@@ -124,7 +124,7 @@ void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St04_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_8010C77C[][16];
+extern u8 St04_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -203,7 +203,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8010C6C0[];
+extern u8 St04_near_walk_speeds[];
 extern u32 St04_scene_mark_walker_handlers[];
 void St04_dispatch_scene_mark_walker(ObjHdr *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -1723,13 +1723,13 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
     }
 }
 
-/* One 4-byte-stride table; the game names each of the four byte columns separately (PS1-layout: D_8010CBD5..7 lie inside D_8010CBD4). */
-extern u8 D_8010CBD4[13];
+/* One 4-byte-stride table; the game names each of the four byte columns separately (PS1-layout: D_8010CBD5..7 lie inside St04_tile_vertex_0_v_offsets). */
+extern u8 St04_tile_vertex_0_v_offsets[13];
 extern u8 D_8010CBD5[13];
 extern u8 D_8010CBD6[13];
 extern u8 D_8010CBD7[13];
 
-/* While f0B != 0: f0B--, rebuild the matrix at +0x18 (scale (f0B << 12) / 24, RotMatrixY(f0C << 10)) and add the column bytes D_8010CBD4..7 to the 4 colour entries behind +0x44 (stride 0xC);
+/* While f0B != 0: f0B--, rebuild the matrix at +0x18 (scale (f0B << 12) / 24, RotMatrixY(f0C << 10)) and add the column bytes St04_tile_vertex_0_v_offsets..7 to the 4 colour entries behind +0x44 (stride 0xC);
  * otherwise f08++.
  * Slot 2 of the tile cube's handler table St04_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
@@ -1755,7 +1755,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] + D_8010CBD4[tab]; /* PS1-layout */
+            p[1] = p[1] + St04_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] + D_8010CBD5[tab]; /* PS1-layout */
             ent += 0xC;
@@ -1806,7 +1806,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] - D_8010CBD4[tab]; /* PS1-layout */
+            p[1] = p[1] - St04_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] - D_8010CBD5[tab]; /* PS1-layout */
             ent += 0xC;

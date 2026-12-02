@@ -155,3 +155,7 @@ P048 `Stg_linked_slot_create` (276 B): device = the integer round trip on the sl
 - P053 Stg_update_score_scene (st08/text). not attempted (time box). Score state machine assigns the motion base once. At 0x15f8 the target has the player global in s0 while C allocates it in a0; following state-call and motion stores inherit the different live ranges.
 - P079 Stg_draw_slot_pair_spiral (st0b/text_8010A110). not attempted (time box). The 0x58-byte target frame at 0xb670 carries more angle/trig and packet state than the 0x48-byte C frame. Position extraction alone leaves the packet/angle path different.
 - P068 Stg_spawn_pass_class21 (st09/text_801178B4). not attempted (time box). The 0x80-byte frame at 0x1e0c and saved registers differ at entry; the map-selected rows and allocation loop keep different values live.
+
+## Carried marker clarification (m7-carrysweep1)
+
+P080 `Stg_lake_trigger_row_reached` has an **edited body** relative to the original FUNCTIONAL body: stage10 added the F1 one-statement blocks. The fix-round plain-index body was then promoted unchanged at `1eec7b0422`; “unchanged” describes that later promotion step, not the original stage10 edit. This hard-log clarification records the marker history without changing the FAKEMATCH body or marker.

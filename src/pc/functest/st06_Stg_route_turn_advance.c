@@ -7,11 +7,11 @@
  *   - the step is finished when, with n = the new f56, ad' = |n - t| (rechecked for the long-way cases): long way, t < f: ad' < 0x800 and not n < t; long way, not t < f: ad' < 0x800 and not t < n; short
  *     way, t < f: not t < n; short way, not t < f: not n < t. Finished: f56 = t, the byte at +0x09 = 3, Stg_route_point_event(r). Not finished: neither;
  *   - always: with s = r + 0xCC, f44 -= f4C when (s16)the halfword at s+0x1C < (s16)the halfword at s+0x1A, else f44 += f4C (a halfword store, f4C the halfword at +0x4C);
- *     func_8002FEA4(r, (s16)f44, 0, 0); Stg_route_actor_hit_on_contact(r); the halfword at s+0x18 = Bearing_between_svec(r+0x14, D_8012B884 + (u8)s[0x20] * 8) & 0xFFF.
+ *     func_8002FEA4(r, (s16)f44, 0, 0); Stg_route_actor_hit_on_contact(r); the halfword at s+0x18 = Bearing_between_svec(r+0x14, St06_route_points + (u8)s[0x20] * 8) & 0xFFF.
  * Stg_route_point_event, func_8002FEA4, Stg_route_actor_hit_on_contact and Bearing_between_svec are the real functions (their own tests cover them); the model calls them on the same arguments, with the whole memory put back
  * between the model and the C, so what they see is equal. Nothing else is read or written: the whole RAM and scratchpad must equal the model's.
  *
- * Fixture. The table D_8012B884 (8-byte entries, indexed by the byte at +0xEC) holds random bytes; a 16 x 16 map of flat tiles (see st06_Stg_track_actor_tilt_to_ground) is in the scratchpad, and half of the cases
+ * Fixture. The table St06_route_points (8-byte entries, indexed by the byte at +0xEC) holds random bytes; a 16 x 16 map of flat tiles (see st06_Stg_track_actor_tilt_to_ground) is in the scratchpad, and half of the cases
  * keep the positions inside it, so Stg_route_actor_hit_on_contact's probe walks no boxes. Two modes: A (the byte at +0xEC = 2, +0x0A = 1, bit 0 of +0xEE set) in which Stg_route_point_event is a no-op, so the f09 = 3 store and
  * the f56 = t store stay visible; B (+0xEC in 0, 1, 3) in which Stg_route_point_event resets f09 and rewrites f56 from the table (a skipped call is visible).
  *
@@ -41,7 +41,7 @@ void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
 #define NFLAW 14
-#define TAB_OFF 0x0012B884u /* D_8012B884 */
+#define TAB_OFF 0x0012B884u /* St06_route_points */
 
 static FmImg base_img, got_img, want_img, alt_img;
 static unsigned n_far_run, n_far_rejected;
@@ -224,7 +224,7 @@ void functest_st06_Stg_route_turn_advance(void) {
     fm_save(keep);
     ft_hook_func_8001A050 = h_snd;
     fm_pattern();
-    /* the map of flat tiles (as st06_Stg_track_actor_tilt_to_ground), and a random table of 8-byte entries from one entry before D_8012B884 on */
+    /* the map of flat tiles (as st06_Stg_track_actor_tilt_to_ground), and a random table of 8-byte entries from one entry before St06_route_points on */
     g_scratch[0x40] = 0x40;
     g_scratch[0x41] = 0x40;
     wr16g(g_scratch + 0x44, 16);

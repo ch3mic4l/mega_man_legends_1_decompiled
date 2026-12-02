@@ -44,7 +44,7 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
     if (((n + (s16)step + 0x500) & 0xFFF) < 0xA00) {
         s->f3C = n + step;
     }
-    PS1_FN(StgFn, Subcity_linked_actor_modes[rec->f09])(rec); /* reread, not cached in a local: a local is 44 differing lines, 716 -> 720 B (formlint) */
+    PS1_FN(StgFn, St1d_linked_actor_modes[rec->f09])(rec); /* reread, not cached in a local: a local is 44 differing lines, 716 -> 720 B (formlint) */
     if (s->flags & 1) {
         switch (rec->f09) {
         case 6:
@@ -121,7 +121,7 @@ void Stg_obj_links_step_spin(StgRec *rec) {
         Stg_obj_links_check_hit(rec);
     }
     rec->f364 = ((u16)rec->f364 - 0x80 - (u8)rec->f32A) & 0xFFF;
-    PS1_FN(StgFn, Subcity_linked_actor_modes[rec->f09])(rec);
+    PS1_FN(StgFn, St1d_linked_actor_modes[rec->f09])(rec);
     if (grp->flags & 1) {
         switch (rec->f09) { /* the state byte is read again here, not kept from the dispatch call: the call may change it */
         case 6:
@@ -316,7 +316,7 @@ void Stg_walk_chase_player(StgRec *rec) {
 
 extern u32 D_80098844;
 s32 Bearing_in_windows_vec(VECTOR *a, s32 angA, s32 limA, VECTOR *b, s32 angB, s32 limB);
-/* Entry 3 of the f09 table of the linked-object actor (st1d Subcity_linked_actor_modes): charges forward. Animation 2 with the attack value f330 (byte
+/* Entry 3 of the f09 table of the linked-object actor (st1d St1d_linked_actor_modes): charges forward. Animation 2 with the attack value f330 (byte
  * 0xA of the kind record D_80098844[f02]); while group flag 0x100 holds it moves 0x200 a frame on the ground, a height step of 0x21 or
  * more sends it to f09 0xA, a wall to f09 0xB, and far from its target (f80 above 0x480000) facing it to f09 0xD. Without flag 0x100
  * it is done (flag 1). */
@@ -434,7 +434,7 @@ void Stg_obj_links_spin_16_frames(StgRec *rec) {
     }
 }
 
-/* Entry 6 of the linked-object actor's f09 table Subcity_linked_actor_modes (hops back), a six-state handler: state 0 sets up (fAC 0x20, clears two flag bits of group f00, keeps the heading f56 in 0..0xFFF)
+/* Entry 6 of the linked-object actor's f09 table St1d_linked_actor_modes (hops back), a six-state handler: state 0 sets up (fAC 0x20, clears two flag bits of group f00, keeps the heading f56 in 0..0xFFF)
  * and nudges it back; 1 starts the push (f44 = -0x190) with a 3-tick countdown; 2 counts group f04 down and 3 keeps moving by (f44, f46); in 3 and 4
  * the hit mask of func_8004B414 (stored at group +0x5C) clears f44 on bits 0xF00 and leaves for state 4 / 5 on bit 0x1000 (state 4 ramps f46 up by
  * 16 per tick as f04 counts down); 5 counts f04 down and sets bit 0 of group f00 when it runs out. */
@@ -521,7 +521,7 @@ void Stg_obj_links_hop_back(StgRec *actor) {
     }
 }
 
-/* Entry 7 of Subcity_linked_actor_modes (hops forward): the mirror of Stg_obj_links_hop_back (same six states, f44 push and f46 ramp with the opposite sign: f44 = +0x190 then +0xA0, nudge +0x460, fAC 0x1E / 0x1F,
+/* Entry 7 of St1d_linked_actor_modes (hops forward): the mirror of Stg_obj_links_hop_back (same six states, f44 push and f46 ramp with the opposite sign: f44 = +0x190 then +0xA0, nudge +0x460, fAC 0x1E / 0x1F,
  * -0x960 on the first move). State 4 ramps f46 up by 16 per tick as the group's f04 counts down; 5 sets bit 0 of group f00 when f04 runs out. */
 void Stg_obj_links_hop_forward(StgRec *actor) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -1063,13 +1063,13 @@ slide:
     }
 }
 
-/* f64 = 0. For the field at +0x374 counting from 0 while it is below 2: f64 += Subcity_branch_heading_offsets[that field]; stops early if (s16)f64 > (the halfword at +0x32A & 0xF). Returns the field at +0x374. */
+/* f64 = 0. For the field at +0x374 counting from 0 while it is below 2: f64 += St1d_branch_heading_offsets[that field]; stops early if (s16)f64 > (the halfword at +0x32A & 0xF). Returns the field at +0x374. */
 s32 Stg_branch_pick_weighted(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
 
     rec->f64 = 0;
     for (s->f4C = 0; s->f4C < 2; s->f4C++) {
-        rec->f64 += Subcity_branch_heading_offsets[s->f4C];
+        rec->f64 += St1d_branch_heading_offsets[s->f4C];
         if ((s16) rec->f64 > (s->f02 & 0xF)) {
             break;
         }
@@ -1139,10 +1139,10 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
     return 1;
 }
 
-extern u32 Subcity_wandering_actor_states[];
+extern u32 St1d_actor_frame_handlers[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
- * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1d Subcity_wandering_actor_states[f08] (init, modes, ...), then restarts
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1d St1d_actor_frame_handlers[f08] (init, modes, ...), then restarts
  * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
@@ -1156,7 +1156,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     obj->f32A = rand();
-    PS1_FN(StgFn, Subcity_wandering_actor_states[obj->f08])(obj);
+    PS1_FN(StgFn, St1d_actor_frame_handlers[obj->f08])(obj);
     if (obj->fAD != (u8)obj->fAC) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
     } else {
@@ -1237,7 +1237,7 @@ void Stg_actor_setup(StgRec *rec) {
 }
 
 /* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
- * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1d Subcity_wandering_actor_modes[f09]. When the mode sets group
+ * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1d St1d_actor_mode_handlers[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
  * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
@@ -1254,7 +1254,7 @@ void Stg_actor_mode_update(StgRec *rec) {
     if (grp->flags & 2) {
         Stg_actor_take_hit(rec);
     }
-    PS1_FN(StgFn, Subcity_wandering_actor_modes[rec->f09])(rec); /* NEEDED: `rec->f09` is read again at each of its 2 uses, as the original does: a local for it changes 24 differing lines */
+    PS1_FN(StgFn, St1d_actor_mode_handlers[rec->f09])(rec); /* NEEDED: `rec->f09` is read again at each of its 2 uses, as the original does: a local for it changes 24 differing lines */
     if (grp->flags & 1) {
         switch (rec->f09) {
         case 1:
@@ -1363,7 +1363,7 @@ block_16:
     }
 }
 
-/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st1d Subcity_wandering_actor_modes): turns to face the player. State 0 sets the turn limit
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st1d St1d_actor_mode_handlers): turns to face the player. State 0 sets the turn limit
  * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */

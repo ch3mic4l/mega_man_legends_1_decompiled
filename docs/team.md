@@ -20,6 +20,8 @@
   `overlay:`; Servbot, `tools/team_profile.py` and `tools/flowreport.py` lay it on top (mappings merge key by key, other values replace; a
   missing overlay = the tracked defaults). `tools/cfgoverlay.py show FILE` prints the effective config, `set-pane FILE PANE model=M enabled=false`
   edits one pane line of the overlay (comments kept). Edit only the overlays for a day's choices, so master's tree stays clean.
+  The Servbot overlay allows only the top-level keys `panes`, `prompt_extra`, `tips` and `pre_review`; the latter three
+  hold orchestrator overrides. Other top-level keys are rejected by the overlay rule's test.
   The Servbot overlay's pane `agent` key records overrides such as hand-started `mml-reviewer2` running Claude Opus 5.5 medium under `agy`.
 - **mml-coder4 alternates (user 2026-11-26, speedup item 3):** Claude Opus 5.5 (medium) while Gemini 4 Neon's daily allowance is used up, agy
   Gemini 4 Neon (medium) otherwise. Only the orchestrator switches it, and only between tasks: `.team/orch/lane4-switch.sh opus|neon` (it
@@ -28,8 +30,8 @@
 - **Reviews are cross-provider** (Servbot `cross_provider_reviews`): Sol work is reviewed by Opus reviewers, Opus and Neon work by Codex.
   **Neon never reviews** (user 2026-11-26). Until Mon 11-30 13:00 four reviewers run (speedup item 8): mml-reviewer and mml-reviewer2 (Opus)
   and mml-reviewer5 and mml-reviewer6 (Codex); mml-reviewer3 and mml-reviewer4 are closed (`enabled: false`).
-- **Heavy runs go through the farm** (`make pc-test-farm`, `make pc-san-test-farm`, farm jobs; `docs/lane-rules.md` "Farm first"), never
-  `tools/ci_remote.sh` (not used directly since 2026-10-24); `make check` and `make pc-check` stay in the lane's own tree.
+- **Farm retired (user 2026-12-01):** local `make pc-test` / `make pc-san-test` until MJS, nice, at most -j16;
+  long suites use `servbot job launch --kind local` (C20). `make check` and `make pc-check` stay in the lane's own tree.
 - **Usage schedule (user 2026-11-26 about 20:05, speedup item 7):** mml-coder (lane1) and mml-coder5 (swfix) are paused until the Claude
   reset, Mon 2026-11-30 13:00; then the team is re-planned (by the item's plan: four Opus coders and one Sol until the Codex reset Thu 12-03
   07:00).
@@ -76,7 +78,7 @@ started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure i
 (a third, `/rename MML Reviewer 3`, the same way; `MML_REVIEWER3=0`; its failure is not fatal either). The three reviewers share the
 reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`, branch `lane4`; same model and flags as
 coder2) was retired 2026-10-09 and **revived by the user on 2026-10-23** as an extra coding lane whose heavy runs (full pc-test,
-pc-san-test, mutants) go through the farm (`make pc-test-farm`, `make pc-san-test-farm`; the remote runner is not used since 2026-10-24); the user's `.claude/settings.local.json`
+pc-san-test, mutants) now run locally until MJS (farm retired, user 2026-12-01; nice, at most -j16); the user's `.claude/settings.local.json`
 sets `MML_CODER4=1`. **Its pane is in the Lane 5 tab (user 2026-10-23), below coder5**, not in the main grid; the shared reviewers review it.
 **Lane 5 (user 2026-10-19) lives in a second tab** of the orchestrator's workspace, labelled `MML Lane 5`, and `team.sh` builds it:
 **mml-coder5** (same model and flags as the other coders, `-n "MML Coder 5"`; works in the git worktree `~/MML1-swfix` on branch
@@ -589,13 +591,10 @@ To wait for your own long job, start it with `run_in_background` and let its com
 wait with `until ! pgrep -f NAME` (the loop's own command line contains NAME, so it never ends: a coder
 sat idle for 2.5 hours this way on 2026-10-11); if you must poll, use `pgrep -x` or a PID (`kill -0 $PID`).
 
-**Final-tree function tests on the farm.** Where the brief asks for `make pc-test` / `make pc-san-test` on your final tree, you may run `make pc-test-farm` /
-`make pc-san-test-farm` instead: the function tests (`pc_functest`, 266 functions) run as jobs on the compute farm with the same verdict rules, the rest
-(runtime programs, `pc_cardtest`, the negative controls, the disc checks) still runs here. It spends no usage while it waits and frees this machine
-(run it with `run_in_background`; the last line is `pc-functest FARM: PASS (...)`, never the local run's `pc-functest: PASS`). Exit 2 is a farm or setup error,
-never a verdict: fall back to the runner (`tools/ci_remote.sh --rev SHA --steps pc-test,pc-san-test`) or to the local `make pc-test`. Exit 1 is a real FAIL: the
-function is named, the output printed. The binary is kept on the farm's data share (`/farm/data/chris/mml/functest/`, game-derived, user's decision
-2026-10-23; `tools/pc/functest_farm.py --gc N` prunes it), the run's folder is deleted on every exit path. Iterate with single `build/pc/pc_functest --only NAME` runs; suites go to the farm (farm first, user 2026-11-01, `docs/lane-rules.md`).
+**Final-tree function tests (user 2026-12-01).** The compute farm is retired. Use local `make pc-test` /
+`make pc-san-test` until MJS, nice, at most -j16, at any hour. Long suites use `servbot job launch --kind local`
+(C20; a brief may give Codex a foreground exception). Every old farm entry point requires `MML_FARM=1` before
+contacting the farm. Servbot's `farmtest` job type keeps its name but defaults to local steps.
 
 ## Coder 2 brief
 
@@ -621,7 +620,7 @@ Coder brief says.
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane4`, on branch `lane4`; never touch `master` and never push.
 Your lane (revived 2026-10-23) takes the work the task briefs give it (the per-function loop is in `CLAUDE.md`).
-Heavy runs go through the farm, not this machine (`make pc-test-farm`, `make pc-san-test-farm`; `docs/lane-rules.md` "Farm first");
+Heavy runs use local targets until MJS (farm retired, user 2026-12-01; nice, at most -j16; C20);
 `make check` and `make pc-check` stay local. The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane4` when (and only when) a task
@@ -643,7 +642,7 @@ Coder brief says.
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane6`, on branch `lane6`; never touch `master` and never push.
 Your tasks come from the shared queue (any kind its brief names; the per-function loop is in `CLAUDE.md`).
-Heavy runs go through the farm (`make pc-test-farm`, `make pc-san-test-farm`); `make check` and `make pc-check` stay local.
+Heavy runs use local targets until MJS (farm retired, user 2026-12-01; nice, at most -j16); `make check` and `make pc-check` stay local.
 The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/.team/`: write the report there, not under the worktree's own
 `.team/`. Commit on `lane6` when (and only when) a task says so, following CLAUDE.md's commit rules, with `make check` green before each commit.
 Reply in this pane as the Coder brief says.
@@ -681,8 +680,8 @@ report (the review's brief names the commit range).
    (Servbot claudefresh1, m7-claudefresh1; user 2026-11-27 ~19:05) with `config/servbot.yaml`'s `claude.start`: the command
    `tools/team_profile.py --start-args NAME`, the active profile's line that team.sh uses; a failed relaunch skips the pane and leaves the task
    queued (event `relaunch-failed`). This replaces the stopgap `.team/orch/claude-refresh.sh` once that Servbot is installed.
-3. The worker works. For a long run it starts the job (its final tests as `job launch --kind command --type farmtest ...`, a farm job, or a
-   local process), records it with `servbot job add ... --task ID`, and **parks** its task: `servbot park ID --job J`. The pane is free again.
+3. The worker works. For a long run it starts and records the job with `servbot job launch --kind local ... --task ID`
+   (farm retired 12-01; nice, at most -j16), and **parks** its task: `servbot park ID --job J`. The pane is free again.
 4. `servbot watch` (zero-token: ssh `farm ls --json`, the runner's exit file via `tools/servbot_ci_remote_check.sh`, a local pid) marks the job done or
    failed when it finishes; the parked task becomes `ready` with a raised priority, and the dispatcher resumes **the same task** on the lane that ran
    it with a follow-up prompt (no new task). A lost connection is not a result: the job stays open and one `watch-error` line goes to the events log.
@@ -713,16 +712,16 @@ A fix round is never folded into the next large task, and `tools/orch_wake.py` n
 - Another project adds its own queue with `servbot queue add NAME --config FILE`; panes belong to one queue each.
 
 **Parking on the final tests (user 2026-10-24: lanes work on their next task while their tests run; every task goes through the queue).**
-A coder never waits on `make pc-test-farm` / `make pc-san-test-farm` in its pane. When every commit of the task is in and the per-function lints
+A coder never waits on local `make pc-test` / `make pc-san-test` (farm retired 12-01; nice, at most -j16) in its pane. When every commit of the task is in and the per-function lints
 and `make check` / `make pc-check` / `make hygiene` have their results:
 1. Write the report with everything except the final-test lines and the `STATUS:` line (a resumed task starts in a fresh session and reads it), and
    a line `Tested: <full sha of HEAD>`.
-2. `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --task ID` (prints `jN`; `tools/servbot_farmtest.sh` builds
-   that commit in a clean tree of its own, at most two such builds on this machine at once, and sends the function tests to the farm), then
+2. `servbot job launch --kind local --task ID --cwd "$PWD" -- nice make pc-check pc-test -j16` (prints `jN`; runs the brief
+   checks locally; use `make pc-san-test` only when the brief requires it), then
    `servbot park ID --job jN`, reply one line in the pane and stop. The dispatcher gives the pane its next queued task.
 3. The next task may run in the same worktree meanwhile: never reset, amend or rebase the tested commits.
 4. When the job ends, the watcher puts the task back as `ready` (ahead of new tasks) and it resumes in this lane with the result line (PASS, or the
-   failing step and the log folder). PASS: add the final-test lines (from the logs' `pc-test-farm.log` / `pc-san-test-farm.log` summary lines)
+   failing step and the log folder). PASS: add the final-test lines (from the job's retained `out.log` summary lines)
    and `STATUS: DONE`, then `servbot done ID --report PATH`. FAIL: read the logs, fix in new commits on top of whatever the lane has committed since
    (list the fix commits in the report), then launch and park again.
 The orchestrator queues each lane's next task before the current one ends, so a parked lane always has work, and adds review tasks to the
@@ -800,8 +799,8 @@ code still gets a Codex review.
 ## Remote check runner (`tools/ci_remote.sh`)
 
 **Not used directly since 2026-10-24 (user):** chris-compiler is now the farm node `chris-box` (22 threads, 58 GB; farm guide section 14), and
-every heavy run goes through the farm: final tests are `make pc-test-farm` and `make pc-san-test-farm`; builds and `make check` stay in the
-lane's own tree. The text below describes the script, kept for when the user asks for it again.
+the farm is retired 12-01: final tests are local `make pc-test` and `make pc-san-test` (nice, at most -j16),
+parked as `servbot job launch --kind local`; builds and `make check` stay in the lane's own tree. The text below describes the script, kept for when the user asks for it again.
 
 The user's 24-thread box on the LAN (`chris-compiler`, `config/runners.yaml`) runs the reproducibility check so that a review or a
 merge does not use the local CPU. **Reviewers and the orchestrator may use it in place of `tools/ci_local.sh`**:

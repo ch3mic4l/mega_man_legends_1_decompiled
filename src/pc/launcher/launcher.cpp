@@ -25,6 +25,17 @@ namespace fs = std::filesystem;
 enum class Page { Disc, Display, Audio, Controls, Cards, Advanced };
 constexpr const char *pages[] = {"Disc", "Display", "Audio", "Controls", "Memory cards", "Advanced"};
 
+// A path as the UTF-8 text the config, SDL and ImGui take: on Windows a path's native form is UTF-16 (wchar_t), and string() would
+// use the ANSI code page (m7-winwindow1); on POSIX the native form is already the bytes.
+std::string utf8(const fs::path &path)
+{
+#ifdef _WIN32
+    return path.u8string();
+#else
+    return path.string();
+#endif
+}
+
 bool fits_disc_field(const char *path)
 {
     return std::strlen(path) < sizeof(PcUserConfig::disc);
@@ -578,7 +589,7 @@ private:
     void draw_browser(Script &script)
     {
         ImGui::Separator();
-        text_wrapped(browser.directory.string().c_str());
+        text_wrapped(utf8(browser.directory).c_str());
         const auto parent = browser.directory.parent_path();
         ImGui::BeginDisabled(parent.empty() || parent == browser.directory);
         if (ImGui::Button("Up"))
@@ -598,8 +609,8 @@ private:
         Browser::Entry selected{};
         ImGui::BeginChild("Files", ImVec2(0, 0), ImGuiChildFlags_Borders);
         for (const auto &entry : browser.entries) {
-            const auto name = entry.path.filename().string() + (entry.directory ? "/" : "");
-            ImGui::PushID(entry.path.c_str());
+            const auto name = utf8(entry.path.filename()) + (entry.directory ? "/" : "");
+            ImGui::PushID(utf8(entry.path).c_str());
             const auto pos = ImGui::GetCursorScreenPos();
             if (ImGui::Selectable("##file", false, 0, ImVec2(0, ImGui::GetTextLineHeight())))
                 selected = entry;
@@ -612,7 +623,7 @@ private:
         if (selected.directory)
             browser.open(selected.path);
         else if (!selected.path.empty())
-            set_disc(selected.path.c_str());
+            set_disc(utf8(selected.path).c_str());
     }
 
     void draw_display(Script &script)

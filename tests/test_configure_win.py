@@ -31,8 +31,9 @@ def test_the_windows_build_is_standalone():
 
 def test_every_program_links_the_build_s_own_syms():
     text = ninja_text()
-    for name in ("pc_selftest", "pc_threadtest", "pc_game"):
-        block = text.split(f"build build/win/{name}.exe: link ", 1)[1].split("\nbuild ", 1)[0]
+    # pc_game links with g++ (linkxx: the ImGui launcher, m7-winwindow1); the others with gcc (link)
+    for name, rule in (("pc_selftest", "link"), ("pc_threadtest", "link"), ("pc_game", "linkxx")):
+        block = text.split(f"build build/win/{name}.exe: {rule} ", 1)[1].split("\nbuild ", 1)[0]
         assert "build/win/syms.ld" in block, name
 
 

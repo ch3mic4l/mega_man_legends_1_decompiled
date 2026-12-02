@@ -327,3 +327,13 @@ Unit-prefix 18 family data names for the shared PC symbol set. Function names an
 - `0x801124CC`: `St0d_spiral_emitter_handlers` mirrors `Stg_spiral_emitter_handlers` (family).
 - `0x801124D8`: `St0d_spread_emitter_handlers` mirrors `Stg_spread_emitter_handlers` (family).
 - `0x8010E35C`: `St0d_wander_state_handlers` mirrors `Stg_wander_state_handlers` (family).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0d.md](../naming/st0d.md#m7-namepass15-r1).
+
+- `D_8010E168` -> `St0d_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
+- `D_8010E224` -> `St0d_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
+- `D_8010E1F0` -> `St0d_near_actor_mode_handlers` (role `near_actor_mode_handlers`; identifier-only).
+- `D_8010E694` -> `St0d_anim_scripts` (role `anim_scripts`; identifier-only).
+- `D_8010C3FC` -> `St0d_area_handler_rows` (role `area_handler_rows`; identifier-only).

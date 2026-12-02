@@ -53,7 +53,7 @@ extern s32 D_800989FC;
 void St0b_reset_spawn_tracking_and_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_80119814[];
+extern u32 St0b_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
@@ -183,7 +183,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St0b_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_8011B1B0[][16];
+extern u8 St0b_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -218,7 +218,7 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 D_8011B2E8[];
+extern u32 St0b_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
@@ -245,7 +245,7 @@ void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 D_8011B388[];
+extern u32 St0b_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -262,7 +262,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8011B0F4[];
+extern u8 St0b_near_walk_speeds[];
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
 void Stg_spark_class_run(ObjHdr *arg0);
@@ -2881,14 +2881,14 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     }
 }
 
-extern u32 D_8011B634[];
-/* Copies pos, fix, rot to pos2, fix2, rot2, then calls D_8011B634[f08](rec).
+extern u32 St0b_sprite_drop_states[];
+/* Copies pos, fix, rot to pos2, fix2, rot2, then calls St0b_sprite_drop_states[f08](rec).
  * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
 void Stg_sprite_drop_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_8011B634[((StgRec *)h)->f08])(((StgRec *)h));
+    PS1_FN(StgFn, St0b_sprite_drop_states[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 s32 Contact_probe_actor(u8 *rec);
@@ -2900,7 +2900,7 @@ extern u8 D_8011B629[11];
 
 /* The stores of f88/f8C, f0E and f0B sit in each arm of their branches (as the original: shared stores or a local for the value change the code). */
 /* f0F is read again at each test, as the original does: caching it in a local changes 27 lines and shrinks the function from 452 to 432 bytes.
- * Slot 0 of the sprite drop's state table (by f08) D_8011B634. */
+ * Slot 0 of the sprite drop's state table (by f08) St0b_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *rec) {
     s32 next;
 
@@ -2973,7 +2973,7 @@ void Stage_idx_damage_hit_mask(s32 a, s32 b);
  * return. Else func_800341BC(rec + 0x14, halfword +0x98, 0, 0xA000, f01, rec + 0xBC, (s8)f0E |
  * 0x08000000, 0, 0x80); word +0xBC = 0; v = Contact_probe_actor(rec); f08++ when v is nonzero; when
  * f0F mask 0x04 is clear, Stage_idx_damage_hit_mask(v, 0x28).
- * Slot 1 of the sprite drop's state table (by f08) D_8011B634. */
+ * Slot 1 of the sprite drop's state table (by f08) St0b_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 hit;
     s32 idx;
@@ -3035,7 +3035,7 @@ void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 /* fx = func_80031618(). When non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if f0F mask 0x01 is set, else
  * Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case, then func_800318D8(rec).
- * Slot 2 of the sprite drop's state table (by f08) D_8011B634. */
+ * Slot 2 of the sprite drop's state table (by f08) St0b_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
 
@@ -4858,15 +4858,15 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 }
 
 extern u32 D_8011BC6C[];
-extern u32 D_8011BC74[];
+extern u32 St0b_colour_pulse_source_handlers[];
 
-/* Calls D_8011BC74[f03](rec) when f0D == 0, else D_8011BC6C[f08](rec). */
+/* Calls St0b_colour_pulse_source_handlers[f03](rec) when f0D == 0, else D_8011BC6C[f08](rec). */
 void StgFx_dispatch_source_or_child(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 
     if (rec->f0D == 0) {
-        fn = D_8011BC74[rec->f03];
+        fn = St0b_colour_pulse_source_handlers[rec->f03];
     } else {
         fn = D_8011BC6C[rec->f08];
     }
@@ -6305,10 +6305,10 @@ void Stg_anim_run(ObjHdr *hdr) {
 }
 
 extern u8 D_800AD168[]; /* main's image-word table */
-extern u32 D_8011C054[];
+extern u32 St0b_anim_scripts[];
 s32 Stg_anim_advance(StgAnim *a);
 
-/* Starts the animation script of the object (the script table D_8011C054, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
+/* Starts the animation script of the object (the script table St0b_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (Stg_anim_advance then runs the first step; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
  * duration store, as in the st15 copy: the matching form keeps the duration in a local.) */
@@ -6317,7 +6317,7 @@ void Stg_anim_start(StgRec *obj) {
     u32 script;
     u32 ticks;
 
-    script = D_8011C054[((StgAnim *)obj)->script_id];
+    script = St0b_anim_scripts[((StgAnim *)obj)->script_id];
     ((StgAnim *)obj)->entry = script;
     ((StgAnim *)obj)->script = script;
     ticks = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry)->dur;

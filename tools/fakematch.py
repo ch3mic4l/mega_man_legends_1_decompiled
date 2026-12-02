@@ -84,7 +84,7 @@ ALLOWED = {
     "F1": ("a one-statement `do { S; } while (0)` boundary (ruling 2026-11-18)", {"F1"}),
     "D12": ("duplicate identical if/else arms (F2, ruling 2026-11-18)", {"D12"}),
     "carry-temp": ("a carry temp across an unrelated store (refused 2026-11-02)", {"D15"}),
-    "narrow-latch": ("a register-only s8/u8 0/1 latch (RB1), or a register-only narrow local copy whose value provably fits (P-Q1, 2026-11-29 09:4x); no narrow memory access to the local; test latch transitions or source extremes, including both signs for signed copies", set()),
+    "narrow-latch": ("a register-only s8/u8 0/1 latch (RB1), or a register-only narrow local copy whose value provably fits (P-Q1, 2026-11-29 09:4x); no narrow memory access to the local; test latch transitions or source extremes, including both signs for signed copies", {"D20"}),
     "parked-const": ("a constant parked in a local (refused 2026-11-01)", {"D4"}),
     "F354": ("the F354 early table pointer (refused 2026-11-03)", {"D13"}),
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),
@@ -3025,6 +3025,55 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None, trace=
     return [f"{func}: FAKEMATCH lineage unresolved: more than {hops} file moves"]
 
 
+def marker_body_edits(before, after):
+    """Already-promoted functions whose marker and body both change in one commit.
+
+    Removing a FUNCTIONAL wrapper with a new marker is the normal promotion. Compare
+    matching-build definitions to distinguish that from an edit of an existing promotion.
+    Marker whitespace and body comments are not edits of their content.
+    """
+    import devicelint
+    old_defs = definitions(devicelint.matching_text(before))
+    new_defs = definitions(devicelint.matching_text(after))
+    old_marks = {name: (args, " ".join(note.split())) for _, name, args, note in _markers(before, history=True) if name}
+    for _, name, args, note in _markers(after, history=True):
+        if not name:
+            continue
+        pred = predecessor(name, after, before)
+        if pred is None:
+            continue
+        old = pred[0]
+        prior, current = pick_definition(old_defs, old), pick_definition(new_defs, name)
+        if prior is None or current is None or old not in old_marks:
+            continue
+        if old_marks[old] != (args, " ".join(note.split())) and prior[0] != current[0]:
+            yield name
+
+
+def marker_body_history(base, head):
+    """Only commits in this range; inherited marker/body edits do not become new findings.
+
+    Follow the lane's first-parent history. A merge contributes only edits of
+    both marker and body relative to every parent, never an imported side event.
+    """
+    for commit in git_lines("rev-list", "--first-parent", "--reverse", f"{base}..{head}"):
+        parents = git_lines("rev-parse", f"{commit}^@")
+        edges = []
+        for parent in parents:
+            changed = set()
+            for path in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS):
+                if not path.endswith(".c"):
+                    continue
+                before, after = git_show(parent, path) or "", git_show(commit, path) or ""
+                if "FAKEMATCH" not in before or "FAKEMATCH" not in after:
+                    continue
+                for name in marker_body_edits(before, after):
+                    changed.add((path, name))
+            edges.append(changed)
+        for path, name in sorted(set.intersection(*edges) if edges else set()):
+            yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--list", action="store_true")
@@ -3091,6 +3140,10 @@ def main(argv=None):
     for msg in scoped_split_problems(args.head if args.range else None, include_dir=inc):
         print(msg)
         total += 1
+    if args.range:
+        for msg in marker_body_history(base, head):
+            print(msg)
+            total += 1
     for p in files:
         p = os.path.normpath(p)
         text = read(p)

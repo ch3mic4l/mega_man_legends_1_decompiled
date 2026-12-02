@@ -10,13 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc" / "win"))
 import run_remote  # noqa: E402
 
-PROGRAMS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest", "pc_game"]
+PROGRAMS = [*run_remote.TESTS, "pc_game"]     # every test program the farm build brings back, and the game
 
 
 class Fake:
     """Stands in for subprocess.run: the farm build writes build/win/*.exe and prints FARM_LINE; ssh answers each test with PASS."""
 
-    def __init__(self, build, farm_line="pc-farm-build: PASS (win-check: 0123456789ab: job j1 on node, -c 16, 6 programs)", farm_rc=0):
+    def __init__(self, build, farm_line="pc-farm-build: PASS (win-check: 0123456789ab: job j1 on node, -c 16, 7 programs)", farm_rc=0):
         self.build, self.farm_line, self.farm_rc, self.calls = build, farm_line, farm_rc, []
 
     def __call__(self, argv, **kw):
@@ -29,7 +29,8 @@ class Fake:
             return subprocess.CompletedProcess(argv, self.farm_rc, stdout=f"{self.farm_line}\n", stderr="")
         if argv[0] == "ssh":
             name = next((p for p in PROGRAMS if f"bin\\{p}.exe" in argv[-1]), None)
-            out = f"{name.replace('_', '-')}: PASS (1 checks)\n" if name else ""
+            tag = "pc-winpaths" if name == "pc_winpathstest" else (name or "").replace("_", "-")     # its own result prefix
+            out = f"{tag}: PASS (1 checks)\n" if name else ""
             return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
         if argv[0] == "scp":
             return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")

@@ -3,17 +3,27 @@
 - TODO(tag): release revision
 - TODO(tag): release date
 
-1.0 is a native Linux x86-64 port of the US PlayStation release of Mega Man Legends (NTSC-U, SLUS-00603). It keeps the original gameplay and menus. The release is a source checkout. Build it with your own disc image. The repository contains no game data. Windows support is planned for later. [Build guide](building-from-your-disc.md)
+1.0 is a native PC port of the US PlayStation release of Mega Man Legends (NTSC-U, SLUS-00603) for Linux and Windows on x86-64. It keeps the original gameplay and menus. It comes as two GitHub releases on the project's private repository, **1.0 Linux** (tag `v1.0-linux`) and **1.0 Windows** (tag `v1.0-windows`), each with a ready-built program, and as the tagged source checkout to build yourself. No download contains game data: you need your own disc image of the US release (CHD or raw BIN/CUE). [Release procedure](release-audit-1.0.md#release-procedure) · [Build guide](building-from-your-disc.md)
 
-The project’s own work is [MIT-licensed](../LICENSE). The [release audit](release-audit-1.0.md) lists the third-party terms.
+The project’s own work is [MIT-licensed](../LICENSE). Each binary archive carries `THIRD_PARTY_NOTICES.txt`, the licences of the libraries linked into the program, and the [release audit](release-audit-1.0.md) lists the third-party terms.
 
-## Build and play
+## Shared notes (both releases)
 
-Follow the build guide to build `pc_game`, then use the player guide for first-time setup and controls. [Build from your own disc](building-from-your-disc.md) · [Player guide](playing.md)
-
-- The desktop launcher opens on first start. Choose a CHD or raw BIN/CUE image and save your settings.
+- The desktop launcher opens on first start. Choose your CHD or CUE image (Start becomes available when it is recognised as the US release) and save your settings.
 - Configure keyboard and gamepad controls, display and sound. The port saves settings and supports two persistent memory-card slots.
 - Original CD timing is the default, including loading waits. [Player guide](playing.md) · [Release plan](PLAN.md#part-3-incremental-execution)
+- Each archive has `README-FIRST.txt` with the first-run steps; the [player guide](playing.md) has the full controls and options.
+
+## 1.0 Linux
+
+- Download `mml-pc-1.0-linux-x86_64.tar.gz` (and its `.sha256`), unpack it anywhere and run `./pc_game`. The archive holds `pc_game`, `LICENSE`, `THIRD_PARTY_NOTICES.txt` and `README-FIRST.txt`, nothing else.
+- Needs Linux on x86-64 with a desktop session and the glibc version `README-FIRST.txt` names (a build on the current development machine needs glibc 2.43, which only very recent distributions have: see the [release audit](release-audit-1.0.md#binary-delivery-12-01)).
+- To build it yourself instead, follow the [build guide](building-from-your-disc.md) on the `v1.0-linux` tag.
+
+## 1.0 Windows
+
+- Download the Windows archive (`make dist-windows`, m7-winpack1) and its `.sha256`, unpack it anywhere and run `pc_game.exe`. It carries the same notice file with the MinGW-w64 runtime added. [Windows port](pc-windows.md)
+- Needs Windows on x86-64 (tested on Windows 11) and your own disc image. The Windows release may follow the Linux one on a later commit of master (tag `v1.0-windows`).
 
 ## Differences measured against the original in PCSX-Redux
 
