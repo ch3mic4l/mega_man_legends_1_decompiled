@@ -14,9 +14,12 @@ is replaced in every consumer: C (`INCLUDE_ASM` lines, `__wrap_` / `__real_` / `
 wherever no letter or digit touches it), `include/`, `src/pc/` (a test file named after the function moves with it),
 `tools/pc/` (an overlay name also in the `("st05", [...])` name lists of `configure_pc.py`), `tests/`, `config/*.yaml` (`pc_native_data.yaml`, `pc_lint_acknowledged.yaml`, `wrapper_sigs.yaml`), the docs.
 A MAIN name is global (main's symbols are visible to every overlay): every file is searched. A LOGO or overlay name is local to its
-unit: its own source directory is rewritten in full, and everywhere else only the forms that carry the unit (`st05:func_X`,
+unit: its own source directory and its own headers (`include/ovl/<unit>*.h`, `include/<unit>.h`, `include/<unit>_*.h`) are rewritten in
+full, and everywhere else only the forms that carry the unit (`st05:func_X`,
 `st05__func_X`, `st05_func_X`, `st05 func_X`, a `src/pc` file named `st05_...`); any other mention of a local name is listed for
-review (it may be another overlay's function of the same address). A function still `INCLUDE_ASM` is refused (it keeps `func_`
+review (it may be another overlay's function of the same address). Fail closed (m7-renamedecl1): a header the unit's C includes
+(`#include "..."`, transitively) that would still declare the old name outside a comment, and a rewritten header that another unit's C
+includes while that unit's C still uses the old name (a family rename covers both), refuse the rename (exit 1, nothing written). A function still `INCLUDE_ASM` is refused (it keeps `func_`
 until it is C, docs/naming.md) unless `--allow-asm`. `NEW` must not exist in the unit's scope yet (rerun after a merge is fine:
 a symbols line that already says NEW is accepted and the consumers are swept again).
 
@@ -50,6 +53,7 @@ functest link lists or sources still hold), `make pc-test`.
 import argparse
 import ast
 import os
+import posixpath
 import re
 import shlex
 import shutil
@@ -148,11 +152,23 @@ class Unit:
         files.append(self.symbols)
         return files
 
+    def owns_header(self, rel):
+        """Is `rel` one of the overlay's own headers, `include/ovl/<unit>*.h` (`st0c_decls.h`, `st05obj.h`, `st19ent.h`) or
+        `include/<unit>.h` / `include/<unit>_*.h` (`support.h`)? (m7-renamedecl1:
+        before it, `st0c_decls.h` was only listed for review and its `extern` kept the old name)? The ids have a fixed length, so the prefix
+        names one unit; a shared header (`stgrec.h`) is not one."""
+        if self.kind != "ovl" or not rel.endswith(".h"):
+            return False
+        base = rel.rsplit("/", 1)[-1]
+        return (rel.startswith("include/ovl/") and base.startswith(self.id)) \
+            or ("/" not in rel[len("include/"):] and rel.startswith("include/") and re.fullmatch(re.escape(self.id) + r"(_\w+)?\.h", base) is not None)
+
     def owns_symbol_file(self, rel):
         """Is `rel` a file whose names are this unit's (so a rename of the unit's symbol rewrites it)?"""
         if self.is_global:
             return not is_logo_path(rel)
-        return rel.startswith(self.src_dir + "/") or (rel.startswith("src/pc/") and rel.rsplit("/", 1)[-1].startswith(self.id + "_"))
+        return rel.startswith(self.src_dir + "/") or self.owns_header(rel) \
+            or (rel.startswith("src/pc/") and rel.rsplit("/", 1)[-1].startswith(self.id + "_"))
 
 
 # ---------------------------------------------------------------------------------------------------- the file system
@@ -506,7 +522,7 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
         raise RenameError("old and new names are the same")
     src_prefix = unit.src_dir + "/"
     # the C of the unit: the definition and the INCLUDE_ASM check
-    unit_c = [f for f in tree.files() if f.startswith(src_prefix) and f.endswith((".c", ".h"))]
+    unit_c = [f for f in tree.files() if (f.startswith(src_prefix) and f.endswith((".c", ".h"))) or unit.owns_header(f)]
     inc = re.compile(r"INCLUDE_ASM\(\s*\"[^\"]*\"\s*,\s*" + re.escape(old) + r"\s*\)")
     asm_in = [f for f in unit_c if (tree.read(f) and inc.search(strip_c_keep_strings(tree.read(f))))]
     if kind == "func" and asm_in and not allow_asm:
@@ -578,7 +594,7 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
                     report.review.append(rel)
             if not changed:
                 if not unit.is_global and rx.rx.search(text) and rel.startswith(("src/", "include/", "tools/", "tests/", "config/", "docs/")) \
-                        and not rel.startswith(("src/ovl/", "config/symbols")):
+                        and not rel.startswith(("src/ovl/", "config/symbols")) and not other_units_header(rel, unit):
                     report.review.append(rel)
                 continue
             if not unit.is_global and rx.rx.search(new_text) and not rel.startswith("src/ovl/"):
@@ -593,8 +609,91 @@ def strip_c_keep_strings(text):
     return re.sub(r"//[^\n]*|/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
 
 
+INCLUDE_LINE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
+
+
+def included_headers(tree, unit):
+    """The headers the unit's own C reaches through `#include "..."` (transitively; looked up beside the including file, then in
+    `include/`, the build's `-Iinclude`), outside the unit's own files."""
+    files = set(tree.files())
+    todo = [f for f in files if f.startswith(unit.src_dir + "/") and f.endswith((".c", ".h"))]
+    seen, out = set(todo), []
+    while todo:
+        rel = todo.pop()
+        text = tree.read(rel)
+        if not text:
+            continue
+        here = rel.rsplit("/", 1)[0] if "/" in rel else ""
+        for name in INCLUDE_LINE.findall(strip_c_keep_strings(text)):
+            for cand in (posixpath.normpath(posixpath.join(here, name)), posixpath.normpath("include/" + name)):
+                if cand in files:
+                    if cand not in seen:
+                        seen.add(cand)
+                        todo.append(cand)
+                        out.append(cand)
+                    break
+    return sorted(out)
+
+
+def stale_declarations(tree, old, unit):
+    """Fail closed (m7-renamedecl1): a header the unit's C includes that still has the old name as a C identifier (outside comments)
+    after the edits would declare it for the unit's own translation units, so the rename would leave a stale declaration that breaks
+    the build. Each is a leftover. MAIN's renames search every file already."""
+    if unit.is_global:
+        return []
+    rx = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])")
+    found = []
+    for rel in included_headers(tree, unit):
+        text = tree.read(rel)
+        if not text:
+            continue
+        code = strip_c(text).split("\n")
+        found += [f"{rel}:{n} (a header {unit.id}'s C includes still declares `{old}`)" for n, line in enumerate(code, 1) if rx.search(line)]
+    return found
+
+
+def other_units_header(rel, unit):
+    """Another overlay's own header (`include/ovl/st05_decls.h` for an st06 rename): its names are that unit's, like `src/ovl/st05/`."""
+    return any(Unit(uid).owns_header(rel) for uid in ALL_UNITS if uid != unit.id)
+
+
+ALL_UNITS = ["main", "logo"] + [f"st{i:02x}" for i in range(0x1f)] + [f"shl_{i:02x}" for i in range(2, 0xe)] + ["support"]
+
+
+def shared_header_users(tree, done):
+    """Fail closed (m7-renamedecl1): a header the rename rewrites that another unit's C also includes (`st14` includes `st0e_decls.h`),
+    while that unit's own C still uses the old name, would leave that unit without a declaration. Each such header is a leftover; a family
+    rename that covers both units (`--unit st0e --unit st14:D_X`) passes."""
+    edited = [rel for rel in tree.edits if rel.startswith("include/") and rel.endswith(".h")]
+    if not edited:
+        return []
+    renamed = {(unit.id, old) for unit, old, _ in done}
+    olds = {old for _, old, _ in done}
+    files = tree.files()
+    found = []
+    for uid in ALL_UNITS:
+        unit = Unit(uid)
+        if not any(f.startswith(unit.src_dir + "/") for f in files):
+            continue
+        hdrs = set(included_headers(tree, unit)) & set(edited)
+        if not hdrs:
+            continue
+        own = [f for f in files if f.startswith(unit.src_dir + "/") and f.endswith((".c", ".h"))]
+        for old in sorted(olds):
+            if (uid, old) in renamed:
+                continue
+            rx = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])")
+            users = [f for f in own if tree.read(f) and rx.search(strip_c(tree.read(f)))]
+            if users:
+                found += [f"{h} (rewritten, but {uid} also includes it and its C still uses `{old}`: {users[0]}"
+                          + (f" +{len(users) - 1} more" if len(users) > 1 else "") + f"; add --unit {uid}:{old} for a family rename)"
+                          for h in sorted(hdrs)]
+    return found
+
+
 def leftovers_symbol(tree, old, unit):
-    """Files / lines that still hold the old name after the edits (the live consumers)."""
+    """Files / lines that still hold the old name after the edits (the live consumers), and the headers the unit's C includes that still
+    declare it (`stale_declarations`)."""
     rx = Mentions(unit, name_re(old))
     q = qualified_re(unit.id, old)
     found = []
@@ -606,6 +705,8 @@ def leftovers_symbol(tree, old, unit):
             continue
         pat = rx.at(rel) if unit.owns_symbol_file(rel) else q
         found += [f"{rel}:{n}" for n, line in enumerate(text.split("\n"), 1) if pat.search(line) and not kept(rel, line)]
+    seen = set(found)
+    found += [x for x in stale_declarations(tree, old, unit) if x.split(" ", 1)[0] not in seen]
     return found
 
 
@@ -931,6 +1032,8 @@ def run(root, argv, out=sys.stdout):
         left = []
         for unit, old, rules in done:
             left += leftovers_stem(tree, unit, rules) if a.cmd == "file" else leftovers_symbol(tree, old, unit)
+        if a.cmd != "file":
+            left += shared_header_users(tree, done)
         if left:
             raise Leftover("the rename would leave the old name in live files (nothing written):\n" + "\n".join("  " + x for x in left[:60]))
     except Leftover as e:

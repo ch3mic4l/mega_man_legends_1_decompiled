@@ -781,3 +781,92 @@ def test_overlay_rename_reaches_wrapper_unit_file_keys(tree):
         '\"st05/text:Stg_zz\": one\n'
         '\"st06/text:func_80100010\": two\n'
         '\"st05/text:func_801000100\": three\n')
+
+
+# ------------------------------------------------------------------------------- per-unit decls headers (m7-renamedecl1)
+
+def decls_tree(tree, extra=None):
+    """st06's C includes its own split decls headers; st05 has a decls header of its own with a name of the same address."""
+    files = {
+        "include/ovl/st06_decls.h": "/* D_8010C848: the area handler rows */\nextern u32 D_8010C848[];\nextern u32 D_8010C888[];\n",
+        "include/ovl/st06obj.h": '#include "ovl/st06_decls.h"\nvoid st06_use(u32 *p);\n',
+        "include/ovl/st05_decls.h": "extern u32 D_8010C848[];\n",
+        "src/ovl/st06/local.h": "extern u32 D_8010C8C0[];\n",
+        "src/ovl/st06/rows.c": ('#include "ovl/st06obj.h"\n#include "local.h"\nextern u32 D_8010C900[];\n'
+                                "void f(void) { D_8010C848[0] = D_8010C888[0] + D_8010C8C0[0] + D_8010C900[0]; }\n"),
+        "src/ovl/st05/rows.c": '#include "ovl/st05_decls.h"\nvoid g(void) { D_8010C848[0] = 2; }\n',
+    }
+    files.update(extra or {})
+    for rel, text in files.items():
+        p = tree / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    return tree
+
+
+def test_data_rename_reaches_the_units_split_decls_header(tree):
+    """The missed form (namepass25: `extern u32 D_8010C848[];` in include/ovl/st0c_decls.h was only listed for review)."""
+    decls_tree(tree)
+    rc, out = go(tree, "data", "D_8010C848", "St06_area_handler_rows", "--unit", "st06")
+    assert rc == 0, out
+    h = read(tree, "include/ovl/st06_decls.h")
+    assert "extern u32 St06_area_handler_rows[];" in h and "/* St06_area_handler_rows: the area handler rows */" in h
+    assert "D_8010C848" not in h and "D_8010C848" not in read(tree, "src/ovl/st06/rows.c")
+    assert read(tree, "include/ovl/st05_decls.h") == "extern u32 D_8010C848[];\n"     # st05's own name of that address
+    assert "D_8010C848" in read(tree, "src/ovl/st05/rows.c")
+
+
+@pytest.mark.parametrize("old", ["D_8010C8C0", "D_8010C900"])
+def test_data_rename_forms_that_already_worked(tree, old):
+    """A header in the unit's source directory and a file-local extern were rewritten before the fix too."""
+    decls_tree(tree)
+    rc, out = go(tree, "data", old, "St06_zz", "--unit", "st06")
+    assert rc == 0, out
+    assert old not in read(tree, "src/ovl/st06/rows.c") + read(tree, "src/ovl/st06/local.h")
+
+
+def test_new_name_already_in_the_units_decls_header_is_refused(tree):
+    decls_tree(tree, {"include/ovl/st06obj.h": '#include "ovl/st06_decls.h"\nextern u32 St06_taken[];\n'})
+    rc, out = go(tree, "data", "D_8010C848", "St06_taken", "--unit", "st06")
+    assert rc == 2 and "include/ovl/st06obj.h" in out, out
+
+
+def test_stale_declaration_in_a_shared_header_fails_closed(tree):
+    """A header the unit's C includes that is not the unit's own (a shared `stg*.h`) still declares the old name: refused, nothing written."""
+    decls_tree(tree, {"include/ovl/stgshared.h": "extern u32 D_8010C888[];\n",
+                      "include/ovl/st06obj.h": '#include "ovl/st06_decls.h"\n#include "stgshared.h"\n'})
+    before = {rel: read(tree, rel) for rel in ("src/ovl/st06/rows.c", "include/ovl/st06_decls.h", "config/symbols.us.ovl.st06.txt")}
+    rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
+    assert rc == 1, out
+    assert "include/ovl/stgshared.h:1 (a header st06's C includes still declares `D_8010C888`)" in out and "nothing written" in out
+    assert {rel: read(tree, rel) for rel in before} == before
+
+
+def test_shared_header_in_a_comment_only_is_no_stale_declaration(tree):
+    decls_tree(tree, {"include/ovl/stgshared.h": "/* see D_8010C888 */\n",
+                      "include/ovl/st06obj.h": '#include "ovl/st06_decls.h"\n#include "stgshared.h"\n'})
+    rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
+    assert rc == 3, out                                                     # listed for review, not refused
+    assert "stgshared.h" in out
+
+
+def test_own_header_another_unit_includes_fails_closed_then_family_passes(tree):
+    """st05's C also includes st06_decls.h (as st14 includes st0e_decls.h) and uses the name: rewriting the header alone would break st05."""
+    decls_tree(tree, {"src/ovl/st05/rows.c": '#include "ovl/st06_decls.h"\nvoid g(void) { D_8010C888[0] = 2; }\n'})
+    rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
+    assert rc == 1, out
+    assert "include/ovl/st06_decls.h (rewritten, but st05 also includes it" in out and "--unit st05:D_8010C888" in out
+    assert "D_8010C888" in read(tree, "include/ovl/st06_decls.h")
+    rc, out = go(tree, "data", "D_8010C888", "Stg_zz", "--unit", "st06", "--unit", "st05")
+    assert rc == 0, out
+    assert "Stg_zz" in read(tree, "src/ovl/st05/rows.c") and "Stg_zz" in read(tree, "include/ovl/st06_decls.h")
+
+
+def test_owns_header_forms():
+    u = rename.Unit("st0c")
+    for rel in ("include/ovl/st0c_decls.h", "include/ovl/st0cobj.h", "include/st0c.h", "include/st0c_x.h"):
+        assert u.owns_header(rel) and u.owns_symbol_file(rel), rel
+    for rel in ("include/ovl/stgrec.h", "include/ovl/st0d_decls.h", "include/st0cobj.h", "include/ovl/st0c_decls.c", "include/x/st0c.h"):
+        assert not u.owns_header(rel), rel
+    assert rename.Unit("support").owns_header("include/support.h")
+    assert not rename.Unit("main").owns_header("include/ovl/st0c_decls.h")
