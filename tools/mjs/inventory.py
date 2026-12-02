@@ -29,7 +29,7 @@ ROWS = [
     ('Linux release replay', 'tools/pc/win/release_replay.py', 'a.program, a.chd, a.cue', ['.venv/bin/python', 'tools/pc/win/release_replay.py', 'linux'], False,
      'disc CHD, cards, replay captures and endpoint hashes; requires outer MJS job'),
     ('pc-check candidate', 'tools/pc/pc_check.py', 'syms_ld = root /', ['make', 'pc-check'], False,
-     'entry extracts disc; checker reads build/pc/syms.ld and splat disassembly; partial syntax shard not proved'),
+     'entry extracts disc; checker reads build/pc/syms.ld when present; partial syntax shard not proved'),
     ('other PC unit tests', 'tools/mjs/suite.py', "choices=['pc-test'", ['make', 'pc-test-quick'], False,
      'full PC configuration uses main/overlay ELF; isolated source/tool closures unproved'),
     ('pc-gte-unit', 'tools/mjs/suite.py', 'if a.target in portable.KINDS:', ['sh', 'tools/mjs/portable_gte.sh'], False,

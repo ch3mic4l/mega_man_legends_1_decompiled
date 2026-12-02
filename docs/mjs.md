@@ -187,7 +187,7 @@ legacy farm CLI, Windows process or replay. Its table covers these exclusions:
 | Generic `run.py`, `suite.submit_map`, tip tests and `pc-test[-quick/-san]-mjs` make targets | The normal entry links disc inputs and always runs `make extract`. Tip and full PC suites also use the PS1 main/overlay ELF and generated symbols. |
 | Function-test batches / sanitizer function batches | Standard PC function-test binaries depend on that generated build, and retain the normal entry. |
 | Gate pytest shards / general tool pytest | A `class-farm` label does not prove source-only inputs. The entry extracts the disc and workers publish to `/mjs/runs`. A separate source-only tool shard has an MJS GAP: it needs its pinned pytest/Python package closure without `/opt/venv`; no such bundle is proved here. |
-| Whole `make pc-check` / other PC unit programs | The current checker reads generated symbol/disassembly inputs and the normal PC build reads main/overlay ELF. Individual syntax or unit shards need their own closure audit. |
+| Whole `make pc-check` / other PC unit programs | The current checker reads generated `build/pc/syms.ld` when present, the normal entry extracts the disc, and the normal PC build reads main/overlay ELF. Individual syntax or unit shards need their own closure audit. |
 | Permuter and sweep | `expected` objects and game-derived `target.s`/`target.o`, plus shared result paths. |
 | PC build adapter | PS1 main/overlay ELF and generated linker symbols, plus shared result paths. |
 | Linux and Windows release replay | Disc CHD, cards, game captures and endpoint hashes. Linux needs an outer MJS job; Windows uses the native Windows MJS adapter and cannot use Linux portable routing. |
