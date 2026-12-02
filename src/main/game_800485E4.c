@@ -8732,6 +8732,8 @@ extern s8 D_800B5321[];
  * restarts it: at 3 (slide in) when the old value D_80098008 was nonzero, else at 0 (slide out). Counts the two first-record countdowns down,
  * clears D_80098B18, then (not in state 2) runs the update / draw routines of the records that ask for them (record 1's draw only while
  * D_800B5321 is nonzero). */
+/* Native fixture: src/pc/functest/Hud_step.c. */
+/* FAKEMATCH(parked-const, edited body): case 3 holds record 0's off-screen x (-0x48) in the local `x0` for its two stores, as the original keeps it in one register (devicelint D4; parked constants refused 2026-11-01). */
 void Hud_step(void) {
     s32 offset, x0;
     u32 i;
@@ -8744,7 +8746,7 @@ void Hud_step(void) {
         Hud_work[0].rec[0].count1 -= 1;
     }
     D_80098B18 = 0;
-    if (D_80098008 != Scene_work.f00) {
+    if (D_80098008 != Scene_work.f00) { /* NEEDED: `Scene_work.f00` is read again below, as the original does: a local for it changes 53 differing lines, size 1128 -> 1120 B */
         if (D_80098008 != 0) {
             D_8009800C = 3;
         } else {
