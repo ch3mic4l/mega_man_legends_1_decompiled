@@ -6007,7 +6007,7 @@ typedef struct SpiralRec {
  * The first point is at (x + (rsin(first) * radius >> 12), y less (rsin((step << 7) & 0xFFF) * 40 >> 12) while step < 0x11,
  * z + (rcos(first) * radius >> 12)); the second has the angle (first - 0x800 - 32 * step) & 0xFFF and the same y.
  * Word 6 of each packet is D_8011BE38[f0D] - 2 * step. */
-/* FAKEMATCH(ps1-split, parked-const, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the colour bytes r, g, b and the texture corner u, v are constants parked in locals (declared `const` or written in place, cc1 folds them: 67 differing lines, 560 B against 620; 2026-11-18 ruling). Functest st0b_Stg_draw_slot_pair_spiral. */
+/* FAKEMATCH(ps1-split, parked-const, narrow-latch, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the colour bytes r, g, b and the texture corner u, v are constants parked in locals (declared `const` or written in place, cc1 folds them: 67 differing lines, 560 B against 620; 2026-11-18 ruling); `radius2` is a register-only s16 copy of `radius` for the second point, never loaded or stored at halfword width, and its source is 15 times the signed byte step, -1920..1905 (narrow-latch, P-Q1 2026-11-29). Functest st0b_Stg_draw_slot_pair_spiral (steps -128 and 127, both signs). */
 void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     SpiralRec *rec = record;
     SVECTOR pos;

@@ -3683,7 +3683,7 @@ extern s32 D_801124B0[];
 /* Spawns two effect packets (Effect_take_sprite_primitive) on a circle around the record's position: the radius and the angle grow
  * with step, the second point lies at another angle on the same circle, and the first rises in an arc while step < 0x11.
  * Word 6 of each packet is the D_801124B0 entry for f0D less step * 2. */
-/* FAKEMATCH(ps1-split, parked-const, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the colour bytes r, g, b and the texture corner u, v are constants parked in locals (declared `const` or written in place, cc1 folds them: 67 differing lines, 560 B against 620; 2026-11-18 ruling). Functest st0d_Stg_draw_slot_pair_spiral. */
+/* FAKEMATCH(ps1-split, parked-const, narrow-latch, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the colour bytes r, g, b and the texture corner u, v are constants parked in locals (declared `const` or written in place, cc1 folds them: 67 differing lines, 560 B against 620; 2026-11-18 ruling); `radius2` is a register-only s16 copy of `radius` for the second point, never loaded or stored at halfword width, and its source is 15 times the signed byte step, -1920..1905 (narrow-latch, P-Q1 2026-11-29). Functest st0d_Stg_draw_slot_pair_spiral (steps -128 and 127, both signs). */
 void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     SpiralRec *rec = record;
     SVECTOR pos;
