@@ -439,6 +439,10 @@ Ready in `C:\MML1\mml-winwindow1` on the Windows PC (written by `win_window.py`,
 
 `make dist-windows DIST_VERSION=1.0` builds the launcher with the standalone
 MinGW configuration and writes `build/dist/mml-pc-1.0-windows-x86_64.zip`.
+It ships the release program `build/win/release/pc_game.exe` (`-DPC_RELEASE`,
+no `PC_REPO_ROOT`, m7-relpath1fix1), not the developer `build/win/pc_game.exe`,
+and like `dist-linux` refuses an exe or zip member holding a build path (the
+checkout root or the builder's home, as UTF-8 or UTF-16LE; m7-winproof1).
 Like `dist-linux`, it replays the link into a map, requires a byte-identical
 executable and generates notices from the archives actually linked, including
 MinGW-w64 CRT/winpthreads and GCC runtime terms. All runtimes are statically
