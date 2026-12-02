@@ -378,7 +378,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-carrysweep3 r1 (mml-m7-carrysweep3-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-permsweep2.md` (run commands and corrected pool), `docs/release-notes-1.0.md` (Windows), `docs/release-audit-1.0.md` (Windows packaging attribution at lines 11 and 110) | released: corrected permsweep2 pool and commands, Windows release notes and audit; local test: lane tip (orchestrator) |
 | lane3 | m7-plan2doc1 r1 (mml-m7-plan2doc1-r1): `docs/claims.md` (own row), `docs/PLAN.md` (Release 2.0 row, record-types paragraph and Releases branch layout only) | released: Release 2.0 entry and branch layout documented; feature README isolated on mml1-2.0-plan2doc1; local test: lane tip (orchestrator) |
 | lane8 | m7-winreplay1 r2 (mml-m7-winreplay1-r2): `docs/claims.md` (own row), `tools/pc/win/release_replay.py`, `docs/commands.md` (release replay command), `docs/pc-windows.md` (shared M11, row 8) | released; local test: lane tip (orchestrator) |
-| lane7 | m7-fmperf2 r1 (mml-m7-fmperf2-r1): `docs/claims.md` (own row), `tools/fakematch.py` (predecessor and history walk), `tests/test_fakematch.py` (cache controls), `docs/commands.md` (fakematch sizing line) | live |
+| lane7 | m7-fmperf2 r1 (mml-m7-fmperf2-r1): `docs/claims.md` (own row), `tools/fakematch.py` (predecessor and history walk), `tests/test_fakematch.py` (cache controls), `docs/commands.md` (fakematch sizing line) | released; local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
