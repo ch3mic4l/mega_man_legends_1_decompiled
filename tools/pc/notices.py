@@ -191,7 +191,7 @@ def sdl_sources(members, sdl_build):
     ninja = sdl_build / "build.ninja"
     objsrc = {}
     for line in read(ninja).splitlines():
-        m = re.match(r"build (CMakeFiles/SDL3-static\.dir/\S+\.o): \S+ (\S+)", line)
+        m = re.match(r"build (CMakeFiles/SDL3-static\.dir/\S+\.o(?:bj)?): \S+ (\S+)", line)
         if m:
             src = Path(m.group(2).replace("$:", ":"))
             objsrc.setdefault(Path(m.group(1)).name, []).append(src if src.is_absolute() else sdl_build / src)
