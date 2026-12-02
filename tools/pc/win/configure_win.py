@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Windows build's ninja file: `build/win/build.ninja` (M11 D5 spike, docs/pc-windows.md).
 
-    .venv/bin/python tools/pc/win/configure_win.py [--mingw PREFIX] [--build-dir build/win] [--linux-build build/pc] [--elf build/us/main.elf] [--repo-root /mml]
+    .venv/bin/python tools/pc/win/configure_win.py [--mingw PREFIX] [--build-dir build/win] [--elf build/us/main.elf] [--repo-root /MML1/mml]
     ninja -f build/win/build.ninja             # pc_selftest.exe, pc_threadtest.exe, pc_game.exe, ...
 
 Cross-compiles the PC port for Windows x86-64 with MinGW-w64 (GCC 13, `x86_64-w64-mingw32-gcc`; tools/pc/win/mingw_install.sh installs it
@@ -15,8 +15,10 @@ tools/pc/configure_pc.py's Linux build, with these differences:
     src/pc/win/*.c joins the runtime archive in place of the sources WIN_REPLACED lists (the card host and the Jev link: not ported yet);
   * every program links `-static` (no MinGW DLLs to ship), `binmode.o` (stdio streams in binary mode; open() is made binary by
     posix_compat.h's O_NOFOLLOW/O_CLOEXEC, which every runtime open names) and `-mconsole`;
-  * the text outputs of the Linux build's generators are reused, not regenerated: `syms.ld` (gen_syms.py) and the closure's C files
-    (closure.py) are the same for the same sources, and both tools read ELF objects only. So `make pc` must have run first (`--linux-build`);
+  * the generators run on the Windows build's own COFF objects (standalone: no Linux PC build needed; m7-wincfg1): `syms.ld` by
+    gen_syms.py `--nm` (MinGW's nm), the closure's C files by closure.py `--binutils` (MinGW's nm and objdump) `--libc mingw` and
+    `--rename` for each Psy-Q rename below; their syms.ld, stubs.c, r4_main.c and r4_ovl.c are byte-identical to the Linux build's for the
+    same sources (docs/pc-windows.md, dependency 21);
   * the overlays are linked by tools/pc/win/ovl_link_win.py (ovl_link.py's map, MinGW's ld/nm/objcopy);
   * libchdr and SDL3 are cross-built by tools/pc/win/build_deps_win.py into the build directory.
 
@@ -43,9 +45,9 @@ import pc_check  # noqa: E402
 
 TRIPLE = "x86_64-w64-mingw32"
 DEFAULT_MINGW = "bin/mingw-w64"
-# PC_REPO_ROOT of the Windows programs: the folder they run in on the Windows PC, as a drive-less path on the current drive (C:\\mml; the
+# PC_REPO_ROOT of the Windows programs: the folder they run in on the Windows PC, as a drive-less path on the current drive (C:\\MML1\\mml; the
 # runtime's output rules take '/'-rooted paths: src/pc/win/posix_compat.c, pc_win_realpath)
-DEFAULT_REPO_ROOT = "/mml"
+DEFAULT_REPO_ROOT = "/MML1/mml"
 WIN_DIR = "src/pc/win/"
 # runtime sources that have a Windows stand-in in src/pc/win/ (the Linux file is left out of the Windows archive)
 WIN_REPLACED = {"src/pc/card/card_host.c": "src/pc/win/card_host_win.c", "src/pc/game/jev_link.c": "src/pc/win/jev_link_win.c"}
@@ -78,18 +80,12 @@ def win_sources(root):
     return src
 
 
-def generate(root, b, mingw, linux_build, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
+def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     b = b.rstrip("/")
-    lb = linux_build.rstrip("/")
     usr = f"{mingw}/usr"
     tc = f"{usr}/bin/{TRIPLE}-"
     tools = f"{usr}/{TRIPLE}/bin"
     src = win_sources(root)
-    syms = f"{lb}/syms.ld"
-    closure = [f"{lb}/closure/stubs.c", f"{lb}/closure/r4_main.c", f"{lb}/closure/r4_ovl.c"]
-    for p in [syms, *closure]:
-        if not (root / p).is_file():
-            raise cp.SetupError(f"{p} not found: run `make pc` first (the Windows build reuses the Linux build's syms.ld and closure)")
     pc_flags = [f for f in cp.PC_FLAGS if f != "-fno-pie"] + WIN_FLAGS
     sdl_install = f"{b}/sdl3/install"
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h", f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
@@ -119,6 +115,13 @@ def generate(root, b, mingw, linux_build, flags_of, elf, out, repo_root=DEFAULT_
     n.rule("copy_notice", command="cp $in $out", description="NOTICE $out")
     n.rule("linkxx", command=f"{tc}g++ {' '.join(LINK_FLAGS)} {binmode} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs "
                              f"-Wl,--end-group $chdr $syms -T {cp.ARENA_LD} $sdl -lm -mconsole", description="LINK $out")
+    # the generators on this build's COFF objects (m7-wincfg1): MinGW's nm/objdump, MinGW's C library, the Psy-Q renames undone
+    ovl_dir = (Path(elf).parent / "ovl").as_posix()
+    n.rule("gensyms", command=f"{cp.PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {cp.LINK_ALIASES} --nm {tc}nm --out $out "
+                              f"$ovl_elfs $in", description="GEN $out")
+    renames = " ".join(f"--rename {r[len('-D'):]}" for r in PSYQ_RENAMES)     # -DOLD=NEW -> --rename OLD=NEW
+    n.rule("closure", command=f"{cp.PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure "
+                              f"--binutils {tc} --libc mingw {renames}", description="CLOSURE", restat=True)
     n.newline()
 
     def edge(o, rule, inputs, **kw):
@@ -149,6 +152,14 @@ def generate(root, b, mingw, linux_build, flags_of, elf, out, repo_root=DEFAULT_
     libpcovl = edge(f"{b}/libpcovl.a", "ar", ovl_objs)
     libpcrt = edge(f"{b}/libpcrt.a", "ar", rt_objs)
     libpcsdl = edge(f"{b}/libpcsdl.a", "ar", sdl_objs)
+    syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs,
+                implicit=[elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", cp.LINK_ALIASES, *ovl_elfs],
+                variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
+    closure_out = [f"{b}/closure/stubs.c", f"{b}/closure/r4_main.c", f"{b}/closure/r4_ovl.c", f"{b}/closure/closure.json"]
+    n.build(closure_out, "closure", [libgame, *ovl_objs],
+            implicit=[libpcrt, elf, *ovl_elfs, *[e[:-4] + ".bin" for e in ovl_elfs], "objdiff.json", "tools/pc/closure.py",
+                      "tools/pc/gen_syms.py", "tools/ovl_symbols.py", cp.LINK_ALIASES, "tools/pc/redux_fncov.py", "tools/progress.py"])
+    closure = closure_out[:3]
     stub_flags = cp.unique(rt_flags + ["-fno-builtin", "-foptimize-sibling-calls"])
     stub_objs = [edge(f"{b}/closure/{Path(c).stem}.o", "cc", c, variables={"cflags": " ".join(stub_flags)}) for c in closure]
     libpcstubs = edge(f"{b}/libpcstubs.a", "ar", stub_objs)
@@ -197,23 +208,26 @@ def main(argv=None):
     ap.add_argument("--mingw", default=os.environ.get("MML_MINGW", DEFAULT_MINGW),
                     help=f"the toolchain prefix (tools/pc/win/mingw_install.sh's PREFIX; default $MML_MINGW or {DEFAULT_MINGW})")
     ap.add_argument("--build-dir", default="build/win")
-    ap.add_argument("--linux-build", default="build/pc", help="the Linux PC build whose syms.ld and closure are reused (default build/pc)")
     ap.add_argument("--elf", default="build/us/main.elf")
-    ap.add_argument("--repo-root", default=DEFAULT_REPO_ROOT, help=f"PC_REPO_ROOT on the Windows PC (default {DEFAULT_REPO_ROOT}: C:\\mml)")
+    ap.add_argument("--repo-root", default=DEFAULT_REPO_ROOT, help=f"PC_REPO_ROOT on the Windows PC (default {DEFAULT_REPO_ROOT}: C:\\MML1\\mml)")
     args = ap.parse_args(argv)
     try:
         if not (ROOT / args.mingw / "usr/bin" / f"{TRIPLE}-gcc").exists():
             raise cp.SetupError(f"{args.mingw}/usr/bin/{TRIPLE}-gcc not found: run tools/pc/win/mingw_install.sh {args.mingw}")
-        if not (ROOT / args.elf).is_file():
-            raise cp.SetupError(f"{args.elf} not found: run `make` first")
+        for need in (args.elf, "objdiff.json"):
+            if not (ROOT / need).is_file():
+                raise cp.SetupError(f"{need} not found: run `make` first")
         text = io.StringIO()
-        generate(ROOT, args.build_dir, args.mingw, args.linux_build, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text,
+        generate(ROOT, args.build_dir, args.mingw, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text,
                  repo_root=args.repo_root)
     except (cp.SetupError, pc_check.SetupError) as e:
         print(f"configure_win: error: {e}", file=sys.stderr)
         return 2
     path = ROOT / args.build_dir / "build.ninja"
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file() and path.read_text() == text.getvalue():          # up to date: not rewritten (make win, m7-wincfg1)
+        print(f"configure_win: {args.build_dir}/build.ninja is up to date")
+        return 0
     path.write_text(text.getvalue())
     print(f"configure_win: wrote {args.build_dir}/build.ninja")
     return 0

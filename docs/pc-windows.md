@@ -18,19 +18,18 @@ PC build is unchanged (its `build/pc/build.ninja` is byte-identical, and its sel
 ## Building
 
 ```
-make && make pc                                          # the Windows build reuses build/pc's syms.ld and closure stubs
-tools/pc/win/mingw_install.sh bin/mingw-w64              # once
-.venv/bin/python tools/pc/win/configure_win.py           # writes build/win/build.ninja
-nice ninja -f build/win/build.ninja -j16                 # build/win/*.exe
-MML_WIN_HOST=user@host .venv/bin/python tools/pc/win/run_remote.py --tests --game
+make && make tools                                       # the PS1 build and the SDL3 source; no `make pc` (m7-wincfg1)
+tools/pc/win/mingw_install.sh bin/mingw-w64              # once (no root)
+make win                                                 # configure_win.py + ninja: build/win/*.exe
+make win-check                                           # the same, then one verdict line (cross-compile only, no PC)
+make pc && make win-run WIN_DIR='C:\MML1\mml-<task>'     # copy to the PC, the five tests, pc_game's ramhash log vs Linux's
 ```
 
 `configure_win.py` uses `configure_pc.py`'s source lists and flags, with the differences its docstring lists: MinGW's tools, no
 `-fno-pie`, `-D__USE_MINGW_ANSI_STDIO=1 -Wno-format -mcmodel=small`, the Psy-Q `EnterCriticalSection`/`ExitCriticalSection` renamed
 (they collide with kernel32's), `src/pc/win/posix_compat.h` force-included, `src/pc/win/*.c` in place of the card host and the Jev
 link, `-static` links with `-mconsole`. The overlays go through `tools/pc/win/ovl_link_win.py` (ovl_link.py with MinGW's ld, objcopy
-and nm). The text outputs of two generators that read ELF objects only (`syms.ld` from gen_syms.py, the closure's C files from
-closure.py) are taken from the Linux build: they are the same for the same sources.
+and nm). The two generators run on the Windows build's own COFF objects (dependency 21, m7-wincfg1): see "Standalone configure" below.
 
 ## What builds and what runs
 
@@ -68,14 +67,14 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 11 | C11 `fopen` mode `"x"` (player config) | `pc_win_fopen` maps it to `O_CREAT\|O_EXCL` | none |
 | 12 | `pwrite`, `getline`, `setenv`, `mkdir(path, mode)`, `fsync`, `fchmod`, `realpath`, `NAME_MAX`, `geteuid` | stand-ins in `src/pc/win/posix_compat.{h,c}` | `pwrite` as `WriteFile` with an OVERLAPPED offset (thread-safe) |
 | 13 | `/proc/self/maps` (threadtest's leak check) | `pc_win_mapped_bytes`: a VirtualQuery walk | none |
-| 14 | glibc printf (`%zu`, `%p` with `0x`) | `-D__USE_MINGW_ANSI_STDIO=1`; `ps1_from_host` prints `%#llx` | `-Wno-format` hides format checks on Windows only: keep the Linux build's checks as the gate |
+| 14 | glibc printf (`%zu`, `%p` with `0x`) | `-D__USE_MINGW_ANSI_STDIO=1`; `ps1_from_host` prints `%#llx` | `-Wno-format` hides format checks on Windows only: keep the Linux build's checks as the gate. **Confirmed (m7-wincfg1, 2026-12-01):** `build/pc/build.ninja` has no `-Wno-format` and 1,275 compile edges with `-Wall -Wextra -Werror` (`-Wall` enables `-Wformat`; a `%d` given a `long` fails the Linux build with `-Werror=format=`) |
 | 15 | Psy-Q names clash with Win32 (`EnterCriticalSection`, `ExitCriticalSection`; `OpenEvent` in a TU that includes `windows.h`) | `-D` renames on Windows; no Psy-Q-facing TU includes `windows.h` | keep the rule; a lint for `windows.h` outside `src/pc/win` |
 | 16 | the medium code model's `.refptr` stubs break the overlay merge | `-mcmodel=small` | none |
 | 17 | memory card host (flock, signals) | `card_host_win.c` refuses card files (`--no-card1`) | port to `LockFileEx`; the atomic-replace rules of docs/pc-card.md map to `ReplaceFile` |
 | 18 | the Jev link (FIFOs, `poll`) | `jev_link_win.c` refuses `--jev-live` | named pipes, or leave Linux-only (a developer tool) |
 | 19 | player paths from `HOME`/XDG | works (Windows sets `HOME` for OpenSSH; the config went to `%USERPROFILE%/.config/mml-pc`) | `%APPDATA%\mml-pc` via `SHGetKnownFolderPath`, when `HOME` is unset |
 | 20 | `PC_REPO_ROOT` is a compile-time absolute Linux path | `--repo-root /mml` at configure time; `realpath` returns drive-less `/`-rooted paths on the current drive | find the data root at run time (beside the `.exe`, or the launcher's choice) |
-| 21 | the generators `gen_syms.py` and `closure.py` read ELF | the Windows build reuses the Linux build's outputs | read `nm` output so a Windows-only tree configures alone |
+| 21 | the generators `gen_syms.py` and `closure.py` read ELF | **done (m7-wincfg1):** `gen_syms.py --nm` and `closure.py --binutils --libc mingw --rename` read the COFF objects through MinGW's nm/objdump; the Windows build configures and builds alone, its generated files byte-identical to Linux's | none |
 | 22 | `pc_functest`: objcopy `--weaken-symbol`, `--add-symbol` aliases, `ld --wrap` | not built | COFF weak externals need a default definition: build each double as a separate object instead of weakening, or keep functest Linux-only (it tests C, not the platform) |
 | 23 | the ImGui launcher (`-DPC_GAME_LAUNCHER`) | **done (m7-winwindow1):** Dear ImGui's core and SDL3 backends from the pinned `tools/imgui` are compiled by MinGW's g++ in `build/win/build.ninja` (no CMake), `pc_game.exe` links with g++ `-static` (system DLLs only) and `LICENSE.imgui.txt` is copied beside it; `launcher.cpp` takes paths as UTF-8 through `utf8()` (`path::c_str()` is `wchar_t *` on Windows). The launcher window shows in the user's session | non-ASCII paths in the config's disc field (`fs::path(char *)` reads the ANSI code page on Windows): with the data-root task |
 | 24 | dummy video/audio only tested | **done (m7-winwindow1), the pad and the listening are the user's check:** windowed in the user's session through an interactive scheduled task (`tools/pc/win/win_window.py`): video `windows`, renderer `direct3d11`, audio `wasapi` (0 underruns), frame dumps byte-identical to Linux's; `_WIN32`-only log lines name the audio driver/device and every joystick and gamepad SDL sees (no pad was plugged in: `joysticks=0`) | the user's first look (`first_look.bat`, below) |
@@ -103,7 +102,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 
 | # | Task | Size |
 |---|---|---|
-| 1 | Make the Windows configure standalone: read symbols with `nm` in gen_syms.py/closure.py (dependency 21); a `make win` target and a `make win-check` that only cross-compiles | M (1 day) |
+| 1 | Make the Windows configure standalone: read symbols with `nm` in gen_syms.py/closure.py (dependency 21); a `make win` target and a `make win-check` that only cross-compiles | M (1 day); **done (m7-wincfg1, 2026-12-01)**: `make win`, `make win-check`, `make win-run`, the farm's `win-check` (see "Standalone configure") |
 | 2 | Run `pc_game.exe` windowed on the PC: SDL video, WASAPI audio, a pad; the user's first look (dependency 24) | S (half a day + user check). **Done (m7-winwindow1)** but the user check: "Your first look on Windows" |
 | 3 | The ImGui launcher in the Windows build (dependency 23) | S. **Done (m7-winwindow1)** |
 | 4 | Memory cards on Windows: `card_host` with `LockFileEx`/`ReplaceFile` and the cardtest program (dependency 17) | M |
@@ -154,3 +153,59 @@ Ready in `C:\MML1\mml-winwindow1` on the Windows PC (written by `win_window.py`,
    game's messages and its exit code (`pc_game exit code 0`); send it along with anything that looked wrong.
 
 `C:\MML1\mml-winwindow1` (the disc and the programs) stays on the PC until you report this look done; then the orchestrator's cleanup task deletes it (or you may delete it yourself). Orchestrator ruling WW1-R1, 2026-12-01.
+
+## Standalone configure (m7-wincfg1, 2026-12-01)
+
+The Windows build no longer needs a Linux PC build. `configure_win.py` gives `build/win/build.ninja` the two generator edges itself:
+
+- `gen_syms.py --nm <MinGW>/x86_64-w64-mingw32-nm` writes `build/win/syms.ld`. Only the PC objects' defined names come through nm
+  (`nm -f sysv`); the PS1 ELFs are read as before.
+- `closure.py --binutils <MinGW>/x86_64-w64-mingw32- --libc mingw --rename EnterCriticalSection=PsyQ_EnterCriticalSection --rename
+  ExitCriticalSection=PsyQ_ExitCriticalSection` writes `build/win/closure/`. Symbols come through `nm -f sysv`; sections and
+  relocations through `objdump -h`/`-r`, keyed by section name. Two sections with one name in an object are an error. A local label
+  that `ld -r` kept from several sources (an overlay's `.LC0`s) reaches every section it names: only constant sections, so the
+  walk's result stays the same. `--libc mingw` classifies library references against MinGW-w64's static libraries
+  (`closure.MINGW_LIBS`). `--rename` undoes the build's `-D` renames (dependency 15), so the generated C names the Psy-Q functions
+  as Linux's does and the same `-D` compiles it.
+
+Proof, all on the same sources:
+
+| Output | Linux build, before (ELF reader) | Linux build, after | Host binutils on Linux's objects | Windows build (MinGW binutils, COFF) |
+|---|---|---|---|---|
+| `syms.ld` | reference | identical | identical | identical |
+| `closure/stubs.c`, `r4_main.c`, `r4_ovl.c` | reference | identical | identical | identical |
+| `closure/closure.json` | reference | identical | identical | differs in platform facts only: libpcrt names 613 → 625, walked sections 1,250 → 1,183 (main) and 9,422 → 8,922 (overlays), libc names (glibc's `__stack_chk_fail`, `__stpcpy_chk`, `__strcpy_chk` against MinGW's `strcat`, `strcpy`) |
+| `build/pc/build.ninja` | reference | identical | | |
+
+The Linux build keeps its ELF reader (no change to `build/pc/build.ninja`). The binutils reader is checked against the ELF reader
+by `tests/test_gen_syms.py` and `tests/test_closure.py`, which also compile the closure's synthetic sources for Windows and compare
+when MinGW is installed. `tests/test_configure_win.py` checks the ninja file needs nothing from `build/pc`.
+
+- **Make targets:** `make win` (`tools/pc/win/win_check.sh --build`), `make win-check` (then every program of `all` checked to be a
+  PE x86-64 image, one `win-check: PASS|FAIL` line), `make win-run` (`run_remote.py --no-build --tests --game`). `WIN_DIR` is the
+  folder on the PC and also sets the programs' `PC_REPO_ROOT` (`C:\MML1\mml-x` → `/MML1/mml-x`). The default folder is
+  `C:\MML1\mml` (`run_remote.py`; winspike1's `C:\mml` moved there on 2026-12-01). Each task uses its own `C:\MML1\mml-<task>`.
+- **Farm:** `tools/pc/pc_farm_build.py --win-check` runs `win_check.sh` from the packed tree alone (no `build/pc`) with the farm's
+  MinGW-w64 at `/farm/home/chris/tools/mingw-w64`, `--where nfs`. It fetches `build/win/*.exe`. `tools/ci_local.sh --steps
+  ...,win-check` runs it, and so does `tools/servbot_farmtest.sh REV STEPS`. It is not in the default farmtest steps; the
+  orchestrator decides that.
+- **Farm to the PC in one command** (m7-winspike1fix1): build on the farm, fetch, copy, run, compare:
+
+  ```
+  .venv/bin/python tools/pc/win/run_remote.py --farm --tests --game --dir 'C:\MML1\mml-<task>'
+  ```
+
+  `--farm` deletes `build/win/pc_*.exe`, runs `tools/pc/pc_farm_build.py --win-check --repo-root /MML1/mml-<task>` (the folder's
+  drive-less path, the programs' `PC_REPO_ROOT`), prints its `pc-farm-build: PASS (...)` line and then does the usual copy and runs.
+  It needs `make` (build/us, packed for the job) and, for `--game`, `make pc` (`build/pc/pc_game`, the Linux side of the ramhash
+  comparison); no local MinGW or `build/win/build.ninja`. A farm verdict other than PASS is a setup error (exit 2; nothing is copied).
+  `tests/test_run_remote.py` covers the path with the farm and ssh stubbed.
+
+
+Runs (2026-12-01, commit `79eca0d705`):
+
+| Run | Result |
+|---|---|
+| a fresh worktree (`tools/ci_local.sh --rev 79eca0d705 --keep --steps win-check`: setup, tools, extract, `make`, `make check`, hygiene; never `make pc`), its `build/win` deleted, then `MML_MINGW=<this tree>/bin/mingw-w64 make win-check` | `win-check: PASS (6 programs: ...)` in 62 s at -j16 (367 steps, the deps included); still no `build/pc`; its `syms.ld`, `stubs.c`, `r4_main.c`, `r4_ovl.c` identical to the Linux build's |
+| the same ci_local run's `win-check` step, `pc_farm_build.py --win-check --local-in-window` | `pc-farm-build: PASS (win-check: 79eca0d7051e: job 4h7osy3o on newfarm, -c 8 after a fallback from -c 16 (job 4h142mnq cancelled), 6 programs, build 342 s wall, peak 2092 MB, fetched 12.0 MB)`; the step took 52 min, almost all of it queued |
+| `make win-run WIN_DIR='C:\MML1\mml-wincfg1'` (on the Windows PC) | the five tests PASS (selftest 1095, threadtest 619, gtetest 830, datatest 146, sputest 8356 checks); `pc_game.exe` 3000 frames headless: ramhash logs (6 checkpoints) IDENTICAL to Linux's |

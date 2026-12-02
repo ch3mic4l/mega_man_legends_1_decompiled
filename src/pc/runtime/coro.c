@@ -173,6 +173,21 @@ static inline void teb_write(unsigned off, uint64_t v) {
  * space and calls the trampoline, which never returns. */
 void pc_win_swap(void **save_sp, void *new_sp);
 void pc_win_start(void);
+
+/* pc_win_swap's saved frame, lowest address first: a host frame (not a PS1 record), its offsets fixed by the asm below */
+typedef struct PcWinFrame {
+    u8 xmm[10][16];            /* 0x00: xmm6-xmm15 (movaps: the frame is 16-aligned) */
+    u32 mxcsr;                 /* 0xA0: stmxcsr / ldmxcsr */
+    u16 fpucw;                 /* 0xA4: fnstcw / fldcw */
+    u16 pad;                   /* 0xA6 */
+    uint64_t gpr[8];           /* 0xA8: r15, r14, r13, r12, rsi, rdi, rbx, rbp (pop order) */
+    uint64_t ret;              /* 0xE8: the return address (pc_win_start in a new coroutine's first frame) */
+} PcWinFrame;
+_Static_assert(offsetof(PcWinFrame, mxcsr) == 0xA0, "PcWinFrame: MXCSR at 0xA0(%rsp) in pc_win_swap");
+_Static_assert(offsetof(PcWinFrame, fpucw) == 0xA4, "PcWinFrame: x87 control word at 0xA4(%rsp) in pc_win_swap");
+_Static_assert(offsetof(PcWinFrame, gpr) == 0xA8, "PcWinFrame: the pushed registers above `subq $0xA8, %rsp`");
+_Static_assert(offsetof(PcWinFrame, ret) == 0xA8 + 8 * 8, "PcWinFrame: the return address above the eight pushes");
+_Static_assert(sizeof(PcWinFrame) == 0xF0, "PcWinFrame: 0xA8 + 8 pushes + the return address");
 __asm__(".text\n"
         ".globl pc_win_swap\n.def pc_win_swap; .scl 2; .type 32; .endef\n"
         "pc_win_swap:\n"
@@ -208,16 +223,15 @@ static void pc_be_trampoline(void) {
  * running thread's MXCSR and x87 control word; the TEB bounds of its stack (base = top, limit = the lowest usable byte) */
 static void pc_be_prepare(PcCoro *c) {
     u8 *top = c->stack + c->stack_size;
-    uint64_t *ret = (uint64_t *)(top - 24);
-    u8 *frame = (u8 *)ret - 8 * 8 - 0xA8;
+    PcWinFrame *frame = (PcWinFrame *)(top - 24 - offsetof(PcWinFrame, ret));
     u32 mxcsr;
     u16 fpucw;
 
     __asm__ volatile("stmxcsr %0\n\tfnstcw %1" : "=m"(mxcsr), "=m"(fpucw));
-    memset(frame, 0, (size_t)(top - frame));
-    *ret = (uint64_t)(uintptr_t)pc_win_start;
-    memcpy(frame + 0xA0, &mxcsr, sizeof(mxcsr));
-    memcpy(frame + 0xA4, &fpucw, sizeof(fpucw));
+    memset(frame, 0, (size_t)(top - (u8 *)frame));
+    frame->ret = (uint64_t)(uintptr_t)pc_win_start;
+    frame->mxcsr = mxcsr;
+    frame->fpucw = fpucw;
     c->sp = frame;
     c->teb_base = (uint64_t)(uintptr_t)top;
     c->teb_limit = (uint64_t)(uintptr_t)c->stack;
