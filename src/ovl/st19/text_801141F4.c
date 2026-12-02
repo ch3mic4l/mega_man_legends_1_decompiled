@@ -550,24 +550,24 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
     sub->f00 += 1;
 }
 
-extern u32 D_80119CCC[];
-/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_80119CCC[idx]. */
+extern u32 St19_first_script_cursor_scripts[];
+/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from St19_first_script_cursor_scripts[idx]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->fE = 0;
     ini->fC = 0;
     ini->fD = -1;
-    ini->f04 = D_80119CCC[idx];
+    ini->f04 = St19_first_script_cursor_scripts[idx];
 }
 
-extern u32 D_80119D00[];
-/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_80119D00[idx]. */
+extern u32 St19_second_script_cursor_scripts[];
+/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from St19_second_script_cursor_scripts[idx]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;
-    ini->f08 = D_80119D00[idx];
+    ini->f08 = St19_second_script_cursor_scripts[idx];
 }
 
 void Model_rows_copy_with_delta(u32, u32, s32);
@@ -1365,24 +1365,24 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
     sub->f00 += 1;
 }
 
-extern u32 D_8011A308[];
-/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_8011A308[idx]. */
+extern u32 St19_second_script_cursor_scripts_b[];
+/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from St19_second_script_cursor_scripts_b[idx]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_b(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;
-    ini->f08 = D_8011A308[idx];
+    ini->f08 = St19_second_script_cursor_scripts_b[idx];
 }
 
-extern u32 D_8011A378[];
-/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_8011A378[idx]. */
+extern u32 St19_first_script_cursor_scripts_b[];
+/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from St19_first_script_cursor_scripts_b[idx]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_b(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->fE = 0;
     ini->fC = 0;
     ini->fD = -1;
-    ini->f04 = D_8011A378[idx];
+    ini->f04 = St19_first_script_cursor_scripts_b[idx];
 }
 
 /* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py).

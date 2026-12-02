@@ -495,3 +495,7 @@ St19_scene_lock_slot_ids = 0x801171D0;
 St19_area_lock_flag_rows = 0x801171D8;
 St19_pool_20_kind_40_handlers = 0x801161D4;
 St19_pool_20_kind_41_handlers = 0x801161DC;
+St19_first_script_cursor_scripts = 0x80119CCC;
+St19_second_script_cursor_scripts = 0x80119D00;
+St19_first_script_cursor_scripts_b = 0x8011A378;
+St19_second_script_cursor_scripts_b = 0x8011A308;
