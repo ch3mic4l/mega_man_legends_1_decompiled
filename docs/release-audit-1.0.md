@@ -92,12 +92,12 @@ An archive in the map that no component claims makes the generator refuse. A los
 
 `strace` showed that the only checkout paths the player run opened were the disc image it was given and that image's folder. No repo file is needed beside `pc_game`.
 
-**Open findings for the orchestrator (not fixed here).**
+**Findings (both resolved; user rulings 2026-12-01, m7-relpath1).**
 
-| Finding | Effect | Choices |
-| --- | --- | --- |
-| The binary needs **glibc 2.43** (`acosf`, `asinf`, `atan2f`, `log10f` and `sqrtf` bind to `GLIBC_2.43`, and C23 `strtol`/`sscanf` to 2.38) because it is built on Ubuntu 26.04 | It does not start on older systems such as Ubuntu 24.04 (glibc 2.39) | (a) Ship as is and say so (the README names the minimum). (b) Build the release in a container with an older glibc, then check that the PC suites still pass there. (c) Pin older symbol versions in the link. |
-| `pc_game` embeds the build checkout path (`PC_REPO_ROOT`, for example `/home/<user>/<checkout>`) in its developer defaults and messages | The builder's user name appears in a binary that goes to the release page. Player mode does not use it. | (a) Build the release from a neutral path such as `/build/mml1`. (b) Make `PC_REPO_ROOT` a developer-only setting in a release build (PC build change). |
+| Finding | Effect | Choices | Resolution |
+| --- | --- | --- | --- |
+| The binary needs **glibc 2.43** (`acosf`, `asinf`, `atan2f`, `log10f` and `sqrtf` bind to `GLIBC_2.43`, and C23 `strtol`/`sscanf` to 2.38) because it is built on Ubuntu 26.04 | It does not start on older systems such as Ubuntu 24.04 (glibc 2.39) | (a) Ship as is and say so (the README names the minimum). (b) Build the release in a container with an older glibc, then check that the PC suites still pass there. (c) Pin older symbol versions in the link. | **Resolved: RP-Q1 (a).** Shipped as is for the private 1.0. `README-FIRST.txt` says: "Linux on x86-64 with glibc 2.43 or newer, e.g. Ubuntu 26.04 or newer" (the version read from the binary by `tools/pc/dist.py`, the example from its `GLIBC_EXAMPLES`). An older-glibc build ((b) or (c)) is a post-1.0 idea only. |
+| `pc_game` embeds the build checkout path (`PC_REPO_ROOT`, for example `/home/<user>/<checkout>`) in its developer defaults and messages | The builder's user name appears in a binary that goes to the release page. Player mode does not use it. | (a) Build the release from a neutral path such as `/build/mml1`. (b) Make `PC_REPO_ROOT` a developer-only setting in a release build (PC build change). | **Resolved: RP-Q2 (b).** `make dist-linux` ships `build/pc/release/pc_game` (`tools/pc/configure_pc.py` `PCGAME_RELEASE`): pc_game's own sources compiled with `-DPC_RELEASE` and no `PC_REPO_ROOT`, linked with `--strip-debug` (the debug info's `DW_AT_comp_dir` is the checkout). Its developer options find their root at start-up (the executable's folder). The check: `tools/pc/dist.py` refuses when the binary, or any archive member, holds the checkout's root or the builder's home directory (read at run time, never hard-coded; `tests/test_pc_dist.py`). On 2026-12-01 it printed `dist: path check: build/pc/release/pc_game holds none of 2 build path(s) (checkout root, home)`; the developer `build/pc/pc_game` holds each 4 times. |
 
 ## Release procedure
 
