@@ -43,7 +43,7 @@ void Stg_install_kind_handlers(void) {
 }
 
 void Stg_apply_scene_area_locks(void);
-extern u32 D_80114C64[], D_80114E70[], D_80114F7C[], D_80113F94[];
+extern u32 St14_entry_spawn_lists[], St14_entry_scratchpad50_words[], St14_entry_environment_block_indices[], St14_entry_map_rows[];
 extern u8 St14_entry_environment_records[], St14_environment_blocks[];
 extern s8 D_800C356D[], D_800B55FE[];
 void Map_overlay_select_stage_row(s32);
@@ -52,7 +52,7 @@ void Scene_apply_environment(u8 *, u8 *);
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is set to 1 first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(a table word (D_80113F94[entry])) runs and the controller's next step Stg_apply_scene_area_locks follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(a table word (St14_entry_map_rows[entry])) runs and the controller's next step Stg_apply_scene_area_locks follows. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -74,23 +74,23 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_80114E70[D_800C1B61[0]];
+    extra = &St14_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80114C64[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, St14_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&St14_environment_blocks[D_80114F7C[entry] * 8], &St14_entry_environment_records[entry * 40]);
-    Map_overlay_select_stage_row(D_80113F94[D_800C1B61[0]]);
+    Scene_apply_environment((u8 *)&St14_environment_blocks[St14_entry_environment_block_indices[entry] * 8], &St14_entry_environment_records[entry * 40]);
+    Map_overlay_select_stage_row(St14_entry_map_rows[D_800C1B61[0]]);
     Stg_apply_scene_area_locks();
 }
 
-extern u8 D_80114FFC[];
-extern u8 D_80115004[];
+extern u8 St14_scene_lock_slot_ids[];
+extern u8 St14_area_lock_flag_rows[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
-/* Scene_apply_area_lock_rows(D_80114FFC, D_80115004 + D_800C1B62[0] * 8); D_800989FC = 0. */
+/* Scene_apply_area_lock_rows(St14_scene_lock_slot_ids, St14_area_lock_flag_rows + D_800C1B62[0] * 8); D_800989FC = 0. */
 void Stg_apply_scene_area_locks(void) {
-    Scene_apply_area_lock_rows(D_80114FFC, D_80115004 + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows(St14_scene_lock_slot_ids, St14_area_lock_flag_rows + D_800C1B62[0] * 8);
     D_800989FC = 0;
 }
 
@@ -155,10 +155,10 @@ void St14_step_entry_3_flag_7B0_transition(StgRec *scene) {
     }
 }
 
-extern u8 D_80114FF8[];
-extern u8 D_80115064[];
-extern u8 D_8011506C[];
-extern u8 D_80115074[];
+extern u8 St14_scene28_player_cell_box[];
+extern u8 St14_scene28_lock_flags[];
+extern u8 St14_flag50_lock_flags[];
+extern u8 St14_scenes25_28_spawn_record[];
 s32 St14_test_player_in_cell_box(u8 *);
 u8 *Scene_spawn_record(u8 *rec);
 
@@ -172,7 +172,7 @@ void St14_step_scenes_25_and_28(StgRec *scene) {
     switch (scene->f04) {
     case 0:
         if (Sce_flag_test(0x50) == 0) {
-            Scene_spawn_record(D_80115074);
+            Scene_spawn_record(St14_scenes25_28_spawn_record);
             scene->f04 += 1;
         } else {
             scene->f04 = 0xFF;
@@ -185,17 +185,17 @@ void St14_step_scenes_25_and_28(StgRec *scene) {
         }
         break;
     case 2:
-        if (St14_test_player_in_cell_box(D_80114FF8) != 0) {
+        if (St14_test_player_in_cell_box(St14_scene28_player_cell_box) != 0) {
             func_8001DA8C(0x41);
             Scene_start_transition(0x28);
-            Scene_apply_area_lock_rows(D_80114FFC, D_80115064);
+            Scene_apply_area_lock_rows(St14_scene_lock_slot_ids, St14_scene28_lock_flags);
             scene->f04 += 1;
         }
         break;
     case 3:
         if (Sce_flag_test(0x50) != 0) {
             func_80053A08(4, 0x10);
-            Scene_apply_area_lock_rows(D_80114FFC, D_8011506C);
+            Scene_apply_area_lock_rows(St14_scene_lock_slot_ids, St14_flag50_lock_flags);
             scene->f04 = 0xFF;
         }
         break;

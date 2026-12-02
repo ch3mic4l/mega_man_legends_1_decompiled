@@ -52,7 +52,7 @@ void St17_install_scratchpad_tables(void) {
 }
 
 void St17_finish_entry_setup_idle(void);
-extern u32 St17_entry_backdrop_lists[], D_8011AD1C[], D_8011AD44[], St17_entry_environment_indices[];
+extern u32 St17_entry_backdrop_lists[], St17_entry_spawn_lists[], St17_entry_scratchpad50_words[], St17_entry_environment_indices[];
 extern u8 St17_entry_environment_records[], St17_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -87,10 +87,10 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off);
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_8011AD44[D_800C1B61[0]];
+    extra = &St17_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_8011AD1C[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, St17_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St17_environment_blocks[St17_entry_environment_indices[entry] * 8], &St17_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);

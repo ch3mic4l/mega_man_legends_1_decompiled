@@ -436,3 +436,4 @@ St13_environment_blocks = 0x801171E0;
 St13_scene_lock_slot_ids = 0x80117490;
 St13_area_lock_flag_rows = 0x80117498;
 St13_area_handler_rows = 0x80117314;
+St13_entry_scene_handlers = 0x80117354;
