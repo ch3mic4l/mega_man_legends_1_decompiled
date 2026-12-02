@@ -76,7 +76,10 @@ General:
   normal C function, and a table word holding `target`'s address names `target`). The alias has no tier of its own: it counts with
   its owner (form (i)) or its target (form (ii)), whose tiers follow the usual rules. Only addresses `tools/dualentry.py` lists
   (`config/dualentry.us.yaml`) may use it; `make check` fails on an unlisted alias, on an owner, offset, size, target or `nop`
-  prefix that breaks the bounds above, or on an alias whose address or size differs from the split's symbol. No other `.set`,
+  prefix that breaks the bounds above, or on an alias whose address or size differs from the split's symbol. **Spelling:** the
+  line stands in a C file of the matching build, with `alias`, `owner` and `target` plain names and `offset` and `size` plain
+  number literals; any other use of the word (an expression such as `(0)`, a line continuation, a wrapper macro, a header) fails
+  the lint as `unparsed-alias`, because the lint cannot check what it cannot read (m7-dualentry2fix1). No other `.set`,
   linker-script expression or hand-written `func + N` symbol. Supersedes [M39]'s "FUNCTIONAL body per symbol" and [M41] Q2's
   refusal for the rows it lists.
 
