@@ -664,13 +664,13 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
     return 1;
 }
 
-extern u32 D_8011489C[];
+extern u32 St10_homing_shot_states[];
 
-/* Dispatch by f08 through D_8011489C.
+/* Dispatch by f08 through St10_homing_shot_states.
  * The table starts and steps the homing shot. */
 void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011489C[obj->f08])(obj);
+    PS1_FN(StgFn, St10_homing_shot_states[obj->f08])(obj);
 }
 
 extern u8 D_80114758[];
@@ -686,7 +686,7 @@ extern u32 St10_homing_shot_launch_cues[];
  * of its +0x8C matrix, registers it in the stage bank (func_8002F9C4), seeds its trail, and runs
  * Stg_homing_shot_add_near_entry and the row's handler (St10_homing_shot_launch_cues).
  * The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
- * Slot 0 of the homing projectile's state table (by f08) D_8011489C. */
+ * Slot 0 of the homing projectile's state table (by f08) St10_homing_shot_states. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_homing_shot_init(StgRec *obj) {
     SVECTOR sv;
@@ -758,7 +758,7 @@ extern u32 D_80114884[];
 extern u32 D_8011488C[];
 
 /* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
- * Slot 1 of the homing projectile's state table (by f08) D_8011489C, after Stg_homing_shot_init. */
+ * Slot 1 of the homing projectile's state table (by f08) St10_homing_shot_states, after Stg_homing_shot_init. */
 void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
@@ -838,7 +838,7 @@ done:
     PS1_FN(StgFn, D_80114884[D_80114764[proj->f03 * 0x2C]])(proj);
 }
 
-/* Slot 2 of the homing shot table D_8011489C returns without updating the record. */
+/* Slot 2 of the homing shot table St10_homing_shot_states returns without updating the record. */
 void Stg_idle_homing_shot_2(StgRec *unused) {}
 
 /* Calls func_8001A050(0x144, &pos). */

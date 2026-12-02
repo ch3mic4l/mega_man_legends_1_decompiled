@@ -2793,12 +2793,12 @@ void Stg_ground_obj_mode4_pushed(StgRec *rec) {
     }
 }
 
-extern u32 D_8011E134[];
+extern u32 St09_ground_object_mode5_phases[];
 
 /* Slot 5 of the ground-object state table (the one Stg_ground_obj_init heads, run by f08): runs the sub-state by f09 (entry 3 is Stg_push_step).
- * Runs the state handler of a stage record: calls the function that the table D_8011E134 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St09_ground_object_mode5_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_ground_obj_mode5_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8011E134[obj->f09])(obj);
+    PS1_FN(StgFn, St09_ground_object_mode5_phases[obj->f09])(obj);
 }
 
 /* Mode 5 step 0 (the knock-back after a hit, Stg_enemy_hit_step negative): fAC = 0xD with sub flag 8, else 0xA; f74 = 1 (no ground

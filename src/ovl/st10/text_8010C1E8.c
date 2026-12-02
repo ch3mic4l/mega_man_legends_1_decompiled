@@ -162,7 +162,7 @@ void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void St10_defer_record_3C0_free_8C48(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
-extern u32 D_8011489C[];
+extern u32 St10_homing_shot_states[];
 void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
 void Stg_idle_homing_shot_2(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);

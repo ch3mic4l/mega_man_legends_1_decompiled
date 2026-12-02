@@ -945,9 +945,9 @@ void Stg_burst_object_init(StgRec *r) {
     Stg_dispatch_held_burst_phase(r);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110654 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_held_burst_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_dispatch_held_burst_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_80110654[obj->f09])(obj);
+    PS1_FN(StgFn, St0e_held_burst_phases[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1098,9 +1098,9 @@ void Stg_init_and_set_tile_node(StgRec *rec) {
 }
 
 /* Slot 1 of the contact object's state table (run by f08): runs the sub-state by f09, starting with Stg_player_contact (0), which sets f09 to 1 on a hit.
- * Runs the state handler of a stage record: calls the function that the table D_80110668 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St0e_player_contact_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_player_contact_state_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80110668[obj->f09])(obj);
+    PS1_FN(StgFn, St0e_player_contact_phases[obj->f09])(obj);
 }
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
@@ -1134,7 +1134,7 @@ void Stg_player_contact(StgRec *obj) {
     }
 }
 
-/* f09 state 1 of the contact object's sub-state table (D_80110668[1]), after Stg_player_contact sets f09 = 1 on a hit:
+/* f09 state 1 of the contact object's sub-state table (St0e_player_contact_phases[1]), after Stg_player_contact sets f09 = 1 on a hit:
  * each tick turns the Z angle f34 (the SVECTOR at f30 that the frame update turns into its matrix) by -0x50, kept
  * in 0..0xFFF; once it is 0xC00 or less (a quarter turn from 0) clamps it to 0xC00 and f09 = 2, the empty state. */
 void Stg_player_contact_tip_over(StgRec *rec) {
@@ -1148,7 +1148,7 @@ void Stg_player_contact_tip_over(StgRec *rec) {
     }
 }
 
-/* f09 state 2 of the contact object's sub-state table D_80110668 (Stg_player_contact_state_run calls it by f09):
+/* f09 state 2 of the contact object's sub-state table St0e_player_contact_phases (Stg_player_contact_state_run calls it by f09):
  * Stg_player_contact_tip_over moves to it once the Z angle reaches 0xC00. Empty, so the tipped object stays as it is.
  * The same slot and body as st13's copy. */
 void Stg_player_contact_idle_after_tip_over(StgRec *unused) {}

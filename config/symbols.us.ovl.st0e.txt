@@ -322,3 +322,5 @@ St0e_squash_object_states = 0x80110B24;
 St0e_cardon_scene_actor_handlers = 0x801102E0;
 St0e_entry_scratchpad50_words = 0x8010FE18;
 St0e_entry_map_rows = 0x8010F294;
+St0e_held_burst_phases = 0x80110654;
+St0e_player_contact_phases = 0x80110668;

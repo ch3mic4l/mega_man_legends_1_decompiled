@@ -386,3 +386,6 @@ St09_shootable_object_mode_handlers = 0x8011E4E4;
 St09_squash_object_states = 0x8011E914;
 St09_entry_scratchpad50_words = 0x8011DAAC;
 St09_entry_map_rows = 0x8011BBB4;
+St09_ground_object_mode5_phases = 0x8011E134;
+St09_three_tile_offset_handlers = 0x8011E3BC;
+St09_three_tile_positions = 0x8011E3C8;

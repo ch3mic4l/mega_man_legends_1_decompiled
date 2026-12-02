@@ -106,7 +106,7 @@ void Stg_ground_obj_mode2_run(StgRec *arg0);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
 extern u32 St09_ground_object_mode3_phases[];
 void Stg_ground_obj_mode3_run(StgRec *arg0);
-extern u32 D_8011E134[];
+extern u32 St09_ground_object_mode5_phases[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
@@ -391,23 +391,23 @@ void Stg_idle_block_pair_2(StgRec *r) {}
 /* Slot 3 of the block pair table St09_block_pair_handlers returns without updating the record. */
 void Stg_idle_block_pair_3(StgRec *r) {}
 
-extern u32 D_8011E3BC[];
+extern u32 St09_three_tile_offset_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E3BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St09_three_tile_offset_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St09_dispatch_three_tile_trigger_offsets(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8011E3BC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St09_three_tile_offset_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-extern StgPos D_8011E3C8[3];
+extern StgPos St09_three_tile_positions[3];
 
-/* Mode 0 of D_8011E3BC, before St09_step_three_tile_offsets: sets up the three map tiles that the step then offsets.
- * Sets up the three entries: each one's tile index (0xC + 2 * i) from the position D_8011E3C8[i], the halfword at 0x14 + 2 * i to 0x80,
+/* Mode 0 of St09_three_tile_offset_handlers, before St09_step_three_tile_offsets: sets up the three map tiles that the step then offsets.
+ * Sets up the three entries: each one's tile index (0xC + 2 * i) from the position St09_three_tile_positions[i], the halfword at 0x14 + 2 * i to 0x80,
  * the delay byte (5 + i) to i * 64 and the tile row's y to -0x180; then clears the state bytes 8..0xB and steps the mode. */
 void St09_init_three_tile_offsets(StgRec *r) {
     u32 i;
 
     for (i = 0; i < 3; i++) {
-        ((u16 *)r)[6 + i] = Map_cell_tile((s16 *)&D_8011E3C8[i]); /* PS1-layout */
+        ((u16 *)r)[6 + i] = Map_cell_tile((s16 *)&St09_three_tile_positions[i]); /* PS1-layout */
         ((u16 *)r)[10 + i] = 0x80; /* PS1-layout */
         /* base first: `((u8 *)arg0)[5 + i]` gives `addu v1,s1,s3` (1 line) */
         ((u8 *)r + i)[5] = i << 6; /* PS1-layout */

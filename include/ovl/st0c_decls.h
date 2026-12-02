@@ -155,7 +155,7 @@ extern u8 D_8010D6D8[12];
 extern u8 D_8010D6D9[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010D6D8 */
 extern u8 D_8010D6E4[12];
 extern u8 D_8010D6E5[11]; /* PS1-layout: the same for the table D_8010D6E4 */
-extern u32 D_8010D6F0[];
+extern u32 St0c_sprite_drop_states[];
 extern u32 D_8010D6FC[];
 extern u32 St0c_route_actor_handlers[];
 extern u32 St0c_route_actor_mode_handlers[];
