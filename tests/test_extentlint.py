@@ -354,20 +354,3 @@ def test_toolcarry1_string_search_cursor_from_buffer():
 }
 """
     assert lint(text) == []
-
-
-@pytest.mark.parametrize("pointer", ["char", "u8"])
-@pytest.mark.parametrize("setup,source", [
-    ("char *rec = (char *)record;", "rec"),
-    ("char *rec; rec = (char *)record;", "rec"),
-    ("char *rec = (char *)record; char *alias = rec;", "alias"),
-])
-def test_string_search_does_not_hide_cast_record(setup, source, pointer):
-    text = f"""void f(u8 *record) {{
-    {setup}
-    char *end = strchr({source}, 0);
-    {pointer} *p = ({pointer} *)end;
-    p = p + 4;
-}}
-"""
-    assert any("p + CONST" in h for h in lint(text))

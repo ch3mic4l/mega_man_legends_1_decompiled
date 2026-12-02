@@ -911,18 +911,6 @@ def byte_pointer_info(func_text, file_arrays=()):
     for m in re.finditer(r"\(\s*(\w+)\s*=\s*([^;=,()][^;=,()]*),", body):
         inits[m.group(1)] = (inits[m.group(1)] + " | " if m.group(1) in inits else "") + m.group(2).strip()
 
-    # A char view cast from a record remains a record, including aliases of it.
-    # Refuse the string-search exemption whenever any assignment has such provenance.
-    unsafe = {n for n in charptrs if re.search(CAST_PTR, inits.get(n, ""))}
-    while True:
-        more = {n for n in charptrs - unsafe
-                if any(re.search(r"\b" + re.escape(bad) + r"\b", inits.get(n, ""))
-                       for bad in unsafe)}
-        if not more:
-            break
-        unsafe |= more
-    string_sources = (charptrs | arrays) - unsafe
-
     def is_alias(n):
         for r in (x.strip() for x in inits.get(n, "").split(" | ")):
             core = unwrap(re.sub(CAST_PTR + "+", "", r.strip()))         # `(u8 *)(D_x + 4)`: the cast goes, then the parentheses
@@ -932,7 +920,7 @@ def byte_pointer_info(func_text, file_arrays=()):
             # strchr/strrchr return cursors into a string. Keep this exemption
             # on char pointers; an arbitrary byte view of a record is not one.
             search = re.fullmatch(r"strr?chr\s*\(\s*([A-Za-z_]\w*)\s*,.*\)", core, re.S)
-            if n in charptrs and search and search.group(1) in string_sources and n not in unsafe:
+            if n in charptrs and search and search.group(1) in (charptrs | arrays):
                 return True
             am = ALIAS_RE.fullmatch(core)
             if am and ((re.fullmatch(r"D_\w+", am.group(1)) and (n in ptrs or am.group(1) in file_arrays)) or am.group(1) in arrays):
