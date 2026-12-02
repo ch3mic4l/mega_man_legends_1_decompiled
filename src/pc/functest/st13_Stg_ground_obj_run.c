@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Stg_ground_obj_run` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_ground_obj_run): the per-frame step
  * of a stage record. The asm (Stg_ground_obj_run.s of the matching build's split, 828 bytes), in order, s0 = the record, s1 = rec + 0x348:
  *   - byte 0xAD = lbu 0xAC; the motion block saved: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C; v1 = lbu 0x74; halfword 0x15E = 0x4210;
- *     byte 0x75 = v1 (delay slot); rand(); idx = lbu 8 (after rand); halfword 0x34A = the low half of rand's result; the word D_8011852C + 4 * idx, a code address, called with rec;
+ *     byte 0x75 = v1 (delay slot); rand(); idx = lbu 8 (after rand); halfword 0x34A = the low half of rand's result; the word St13_ground_obj_mode_handlers + 4 * idx, a code address, called with rec;
  *   - after the handler: words 0x1C / 0x24 / 0x20 = lh 0x14 / 0x18 / 0x16 << 16 (the last in the delay slot), v0 = func_8003648C(rec + 0x388, rec);
  *     halfword 0x348 = lhu 0x348 | 0x20 when v0 != 0, else & 0xFFDF;
  *   - lbu 0xAD and lbu 0xAC (after the 0x348 store): func_800322A8(rec, lbu 0xAC, 0) when they differ, else func_80032488(rec); func_8004B414(rec); g = func_80048E6C(rec);
@@ -40,7 +40,7 @@ void st13__Stg_ground_obj_run(ObjHdr *h);
 
 #define REC 0x001F0000u
 #define SZ_R 0x400u
-#define TAB 0x0011852Cu /* D_8011852C: the handler table, indexed by lbu 8; 8 entries written */
+#define TAB 0x0011852Cu /* St13_ground_obj_mode_handlers: the handler table, indexed by lbu 8; 8 entries written */
 #define NH 3
 #define HADDR(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
 #define MAXCALL 16
