@@ -861,6 +861,19 @@ VIEW_RE = [          # (what, pattern): `NAME` is group 1, the constant group 2
 
 
 CAST_PTR = r"(?:\(\s*(?:(?:const|volatile)\s+)*\w+\s*\*+\s*\)\s*)"            # `(u8 *)`, `(StgRec *)`
+STRING_SEARCH = r"(?:strr?chr|strstr|strpbrk)"                             # libc searches that return a cursor into their first argument
+
+
+def close_paren(text, i):
+    """The index of the parenthesis that closes the one at TEXT[I], or -1."""
+    depth = 0
+    for j in range(i, len(text)):
+        depth += (text[j] == "(") - (text[j] == ")")
+        if depth == 0:
+            return j
+    return -1
+
+
 ALIAS_RE = re.compile(r"(?:&\s*)?(\w+)\s*(?:\[.*\]|[-+](?![-+=>]).*)?", re.S)
 
 
@@ -869,7 +882,8 @@ def byte_pointer_info(func_text, file_arrays=()):
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
     its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)D_800B51B0`
-    is a record view). Char pointers returned by strchr/strrchr are string cursors; their aliases remain strings."""
+    is a record view). Char pointers returned by strchr/strrchr/strstr/strpbrk over a string (a char pointer or array, plus or minus an offset, or
+    another such search) are string cursors; their aliases remain strings (m7-toolcarry5)."""
     text = blank_noncode(func_text)
     brace = text.find("{")
     head = text[:brace] if brace >= 0 else text
@@ -922,16 +936,46 @@ def byte_pointer_info(func_text, file_arrays=()):
                 return True
         return False
 
+    def plain_offset(suffix):
+        """SUFFIX (the text after a string base) is empty or a plain `+ n` / `- n` offset: outside parentheses and brackets it
+        holds only names, numbers, member access and arithmetic, so no conditional, comma, assignment, comparison or logical
+        operator can swap the whole argument for another pointer (`s + n ? rec : s`; toolcarry5 review #1, m7-toolcarry5fix1).
+        When in doubt it is not one, and the search is no string cursor."""
+        if not suffix.strip():
+            return True
+        flat, prev = suffix, None
+        while flat != prev:                                     # collapse groups, innermost first
+            prev, flat = flat, re.sub(r"\([^()\[\]]*\)|\[[^()\[\]]*\]", "0", flat)
+        flat = flat.replace("->", ".")
+        return (re.fullmatch(r"\s*[-+](?![-+=])[\w\s.+\-*/%]*", flat, re.S) is not None
+                and not re.search(r"[-+*/%]\s*$|\+\+|--", flat))
+
+    def string_cursor(expr, depth=0):
+        """EXPR is a string search over a string: `strchr(s, c)`, `strstr(s + n, "..")`, `strpbrk(strchr(s, c), "..")` (also
+        strrchr), its first argument a char pointer or array (not a cast record view), that pointer plus or minus an offset, or
+        another such search (m7-toolcarry5: carried row 201 #1, the shapes beyond the first exemption)."""
+        call = re.match(STRING_SEARCH + r"\s*\(", expr)
+        if not call or depth > 4 or close_paren(expr, call.end() - 1) != len(expr) - 1:
+            return False
+        first = unwrap(split_top(expr[call.end():-1])[0].strip())
+        base = re.fullmatch(r"([A-Za-z_]\w*)(.*)", first, re.S)
+        if base and plain_offset(base.group(2)):
+            return base.group(1) in (charptrs | arrays) and not cast_view(base.group(1))
+        inner = re.match(STRING_SEARCH + r"\s*\(", first)              # another search, bare or plus an offset
+        end = close_paren(first, inner.end() - 1) if inner else -1
+        if end < 0 or not plain_offset(first[end + 1:]):
+            return False
+        return string_cursor(first[:end + 1], depth + 1)
+
     def is_alias(n):
         for r in (x.strip() for x in inits.get(n, "").split(" | ")):
             core = unwrap(re.sub(CAST_PTR + "+", "", r.strip()))         # `(u8 *)(D_x + 4)`: the cast goes, then the parentheses
             core = unwrap(re.sub(CAST_PTR + "+", "", core))
             if core.startswith('"'):
                 return True
-            # strchr/strrchr return cursors into a string. Keep this exemption
+            # strchr/strrchr/strstr/strpbrk return cursors into a string. Keep this exemption
             # on char pointers; an arbitrary byte view of a record is not one.
-            search = re.fullmatch(r"strr?chr\s*\(\s*([A-Za-z_]\w*)\s*,.*\)", core, re.S)
-            if n in charptrs and search and search.group(1) in (charptrs | arrays) and not cast_view(search.group(1)):
+            if n in charptrs and string_cursor(core):
                 return True
             am = ALIAS_RE.fullmatch(core)
             if am and ((re.fullmatch(r"D_\w+", am.group(1)) and (n in ptrs or am.group(1) in file_arrays)) or am.group(1) in arrays):

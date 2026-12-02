@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "tools" / "claimslint.py"
 sys.path.insert(0, str(ROOT / "tools"))
@@ -355,3 +357,17 @@ def test_finished_states_are_servbots_states_that_hold_no_claim():
         assert m, f"servbot core.{name} not found"
         got[name] = set(re.findall(r'"(\w+)"', m.group(1)))
     assert set(claimslint.FINISHED) == got["TASK_STATES"] - got["HOLDING"] - {"queued"}, got
+
+
+# --- m7-toolcarry5 r1 (carried row 223): lanes write `LIVE` claim rows; they and the other open words lanes use read open -----
+@pytest.mark.parametrize("state", ["LIVE", "live", "LIVE: in progress", "live: step 2 of 4", "LIVE (reopened 2026-12-02)",
+                                   "Live; fix round", "running; BASE abc", "active; review fixes only",
+                                   "done, review pending (decomp)", "done 2026-11-10, parked on the farmtest: R1"])
+def test_live_and_other_open_words_read_open(state):
+    assert not claimslint.is_closed(state)
+
+
+@pytest.mark.parametrize("state", ["released", "released: LIVE work landed", "done 2026-10-09", "dropped", "finished",
+                                   "released 2026-12-01: parked-copy promoted"])
+def test_closed_words_stay_closed(state):
+    assert claimslint.is_closed(state)
