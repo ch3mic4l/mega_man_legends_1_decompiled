@@ -1050,7 +1050,7 @@ void St06_dispatch_city_hall_linked_slots(ObjHdr *hdr) {
     PS1_FN(StgFn, St06_city_hall_linked_slots_handlers[obj->f08])(obj);
 }
 
-/* Switch on f09. Case 0: f09 += 1; for i = 0..6, o = Pool_take_class20_actor(); when non-NULL, e = D_80125924[i], D_8012BAAC[i] = the address of o, o f00/f02/f04/f03 = e f0..f3, the word at +8 = 0, the word at +0xC = e f4 with f0C |= 0x10, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, and the word at +0x328 = 0 (for i == 5: D_8012BAAC[1]). Case 1: when *D_800C4C48 is nonzero, f09 += 1 and the state halfword = 0. Case 2: when *D_800C4C48 is 0, f09 = 0, the state halfword = 0 and f08 += 1. */
+/* Switch on f09. Case 0: f09 += 1; for i = 0..6, o = Pool_take_class20_actor(); when non-NULL, e = St06_city_hall_linked_slot_inits[i], D_8012BAAC[i] = the address of o, o f00/f02/f04/f03 = e f0..f3, the word at +8 = 0, the word at +0xC = e f4 with f0C |= 0x10, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, and the word at +0x328 = 0 (for i == 5: D_8012BAAC[1]). Case 1: when *D_800C4C48 is nonzero, f09 += 1 and the state halfword = 0. Case 2: when *D_800C4C48 is 0, f09 = 0, the state halfword = 0 and f08 += 1. */
 /* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word and the state/f0B clears through the ruled pair macros; functest st06_St06_init_city_hall_linked_slots */
 void St06_init_city_hall_linked_slots(StgRec *r) {
     s32 i;
@@ -1063,7 +1063,7 @@ void St06_init_city_hall_linked_slots(StgRec *r) {
         for (i = 0; i < 7; i++) {
             o = (StgRec *)Pool_take_class20_actor();
             if (o != NULL) {
-                e = &D_80125924[i];
+                e = &St06_city_hall_linked_slot_inits[i];
                 D_8012BAAC[i] = PS1_A(o);
                 o->f00 = e->f0;
                 o->f02 = e->f1;
@@ -1106,10 +1106,10 @@ void St06_init_city_hall_linked_slots(StgRec *r) {
     }
 }
 
-extern StgSpawn7 D_80125994[7];
+extern StgSpawn7 St06_city_hall_linked_slot_places[7];
 extern s8 D_8012BAA8;
 
-/* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = D_80125994[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of St06_init_city_hall_linked_slots, over a second table (no f00..f04, no f0C |= 0x10). */
+/* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = St06_city_hall_linked_slot_places[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of St06_init_city_hall_linked_slots, over a second table (no f00..f04, no f0C |= 0x10). */
 /* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_St06_place_city_hall_linked_slots (in src/pc/functest/st06_St06_init_city_hall_linked_slots.c) */
 void St06_place_city_hall_linked_slots(StgRec *r) {
     s32 i;
@@ -1121,7 +1121,7 @@ void St06_place_city_hall_linked_slots(StgRec *r) {
     D_8012BAA0 = 0;
     for (i = 0; i < 7; i++) {
         o = PS1_P(StgRec, D_8012BAAC[i]);
-        e = &D_80125994[i];
+        e = &St06_city_hall_linked_slot_places[i];
         D_8012BAA0 |= 1 << i;
         STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0); /* one word store over f08..f0B */
         PS1_SET_BYTE_QUAD_WORD(o->f0C, o->f0D, o->f0E, o->f0F, e->f4); /* the flag word f4 of the table entry, stored whole over f0C..f0F */

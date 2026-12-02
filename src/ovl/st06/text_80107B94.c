@@ -141,7 +141,7 @@ void St06_apply_scene_palette_fade_steps(StgRec *r) {
 }
 
 /* The scene actor setup cue table selects this empty callback.
- * D_80124934 word 1, D_80124934 word 3, D_80124934 word 5. */
+ * St06_scene_actors_scene_cues word 1, St06_scene_actors_scene_cues word 3, St06_scene_actors_scene_cues word 5. */
 void St06_step_scene_actor_setup_cue_idle(StgHdlRec *unused) {}
 
 /* Stage the player at (0x206, -0x301, 0x90F) and wait for scene byte 9.
@@ -203,17 +203,17 @@ void Stg_cue_player_run_b(u8 *player) {
     func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
 
-/* Calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
- * of D_80124934, calls Scene_spawn_record on D_801248E4 + 0, + 0x14, + 0x28 and + 0x3C, then sets
+/* Calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of St06_scene_actors_camera_commands and fA4 to the address
+ * of St06_scene_actors_scene_cues, calls Scene_spawn_record on St06_scene_actors_spawn_records + 0, + 0x14, + 0x28 and + 0x3C, then sets
  * D_800B51B8 to 3 and D_800B51B9 and D_800B51BC to 0. */
 void St06_setup_scene_actors(StgHdlRec *h) {
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_80124824);
-    h->fA4 = PS1_A(D_80124934);
-    Scene_spawn_record(D_801248E4);
-    Scene_spawn_record(D_801248E4 + 0x14);
-    Scene_spawn_record(D_801248E4 + 0x28);
-    Scene_spawn_record(D_801248E4 + 0x3C);
+    D_800BC7F0 = PS1_A(St06_scene_actors_camera_commands);
+    h->fA4 = PS1_A(St06_scene_actors_scene_cues);
+    Scene_spawn_record(St06_scene_actors_spawn_records);
+    Scene_spawn_record(St06_scene_actors_spawn_records + 0x14);
+    Scene_spawn_record(St06_scene_actors_spawn_records + 0x28);
+    Scene_spawn_record(St06_scene_actors_spawn_records + 0x3C);
     D_800B51B8 = 3;
     D_800B51B9 = 0;
     D_800B51BC = 0;

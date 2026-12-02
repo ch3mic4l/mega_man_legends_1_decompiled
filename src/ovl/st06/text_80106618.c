@@ -83,19 +83,19 @@ void St06_place_player_for_license_scene(StgHdlRec *handler) {
 }
 
 /* The license scene cue table selects this empty callback.
- * D_801245B0 word 7. */
+ * St06_two_actor_scene_cues word 7. */
 void St06_step_license_scene_cue_03_idle(StgHdlRec *unused) {}
 
 /* The license scene cue table selects this empty callback.
- * D_801245B0 word 3, D_801245B0 word 5, D_801245B0 word 9, D_801245B0 word 11, D_801245B0 word 13. */
+ * St06_two_actor_scene_cues word 3, St06_two_actor_scene_cues word 5, St06_two_actor_scene_cues word 9, St06_two_actor_scene_cues word 11, St06_two_actor_scene_cues word 13. */
 void St06_step_shared_license_scene_cue_idle(StgHdlRec *unused) {}
 
-extern u8 D_80124434[];
-extern u8 D_80124484[];
-extern u8 D_801245B0[];
+extern u8 St06_two_actor_spawn_records[];
+extern u8 St06_two_actor_scene_camera_commands[];
+extern u8 St06_two_actor_scene_cues[];
 
-/* Step 0 of the st06 scene handler: Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_80124484, handler table fA4 = D_801245B0; spawns
- * the actors of the two 0x14-byte records at D_80124434, clears flag 0x20 in byte 6 of each, then sets Player_work +8/+9/+0xC.
+/* Step 0 of the st06 scene handler: Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = St06_two_actor_scene_camera_commands, handler table fA4 = St06_two_actor_scene_cues; spawns
+ * the actors of the two 0x14-byte records at St06_two_actor_spawn_records, clears flag 0x20 in byte 6 of each, then sets Player_work +8/+9/+0xC.
  * The loop is a goto (ruling 2026-11-01): that spelling gives the matching loop, while the C omits the asm's final record
  * step (a delay-slot increment, never read after the loop); for/while/do forms are 3 to 8 lines off. */
 void St06_setup_scene_spawn_two_actors(StgHdlRec *h) {
@@ -103,10 +103,10 @@ void St06_setup_scene_spawn_two_actors(StgHdlRec *h) {
     u8 *spawn_rec;
 
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_80124484);
-    h->fA4 = PS1_A(D_801245B0);
+    D_800BC7F0 = PS1_A(St06_two_actor_scene_camera_commands);
+    h->fA4 = PS1_A(St06_two_actor_scene_cues);
     pass = 0;
-    spawn_rec = D_80124434;
+    spawn_rec = St06_two_actor_spawn_records;
 next:
     Scene_spawn_record(spawn_rec)[6] &= 0xDF;
     pass++;
@@ -678,10 +678,10 @@ void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
 /* Empty: the body does nothing. */
 void func_80107AE8(void) {}
 
-/* Sets fA4 (+0xA4) = &D_801247E4, clears f0B, the state byte (+0x0A), the word at +0x0C and f07, calls func_8002EE90(0x56,
+/* Sets fA4 (+0xA4) = &St06_selection_scene_cues, clears f0B, the state byte (+0x0A), the word at +0x0C and f07, calls func_8002EE90(0x56,
  * 5), f06 = St06_find_set_flag_243_to_245() and St06_collect_flags_243_to_245_mask(record). */
 void St06_init_scene_selection_cues(StgRec *r) {
-    ((StgHdlRec *)r)->fA4 = PS1_A(D_801247E4);
+    ((StgHdlRec *)r)->fA4 = PS1_A(St06_selection_scene_cues);
     r->f0B = 0;
     r->state = 0;
     STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
