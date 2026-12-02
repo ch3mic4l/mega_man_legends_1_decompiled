@@ -309,7 +309,10 @@ void Map_window_draw(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: 118 differing lines, 1708 vs 1700 bytes, score 1,997 (m7-mainbig5; 120, 1712 B before), docs/hard/hard-m7-mainbig5.md.
+ * Byte-identical since m7-fablepass7 (linked comparison MATCH outside the guard; 118 lines before, docs/hard/hard-m7-mainbig5.md): the sine and
+ * cosine variables reused for the window centre and the skip half-width, the term variable for the tile, a table-word store in each branch, and the
+ * second yaw read as D_800A3A10[1]. That last read keeps it FUNCTIONAL: one object through two extern views is refused (FM8-R R1) until
+ * question FP7-Q1 is answered, docs/hard/hard-m7-fablepass7.md.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
 extern u32 Map_tile_queue_count[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
@@ -334,66 +337,67 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (Memory_clear_mask_bits) and Map_draw_queued_tiles runs. */
 void Map_draw_tiles(void) {
-    s32 yaw_sin, yaw_cos, term, k, yaw, left, right, top, bottom, x, y; /* term: the pitch scale, then the half-width, then a skip window base */
+    /* NEEDED (the asm keeps each in one register): col is the yaw's sine, then the window centre's column, then the skip window's half-width;
+     * row is the yaw's cosine, then the centre's row; term is the pitch scale, the half-width, a skip window base, then the tile. */
+    s32 col, row, term, yaw, x, y;
     s32 x_lo, x_hi, z_lo, z_hi, yaw_minus, yaw_plus;
     SVECTOR pos;
 
     Map_tile_queue_count[0] = 0;
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     if ((SP_U8(0x78) & 4) && SP_U8(0x74) < 3) {
-        k = D_80097C84[SP_U8(0x74)];
+        SP_S16(0x76) = D_80097C84[SP_U8(0x74)];
     } else {
-        k = D_80097C78[SP_U8(0x74)];
+        SP_S16(0x76) = D_80097C78[SP_U8(0x74)];
     }
-    SP_S16(0x76) = k;
-    yaw_sin = rsin(D_800A3A12[0]);
-    yaw_cos = rcos(D_800A3A12[0]);
-    if (yaw_sin == 0x1000) {
-        yaw_sin = 0xFFF;
-    } else if (yaw_sin == -0x1000) {
-        yaw_sin = -0xFFF;
+    col = rsin(D_800A3A12[0]);
+    row = rcos(D_800A3A12[0]);
+    if (col == 0x1000) {
+        col = 0xFFF;
+    } else if (col == -0x1000) {
+        col = -0xFFF;
     }
-    if (yaw_cos == 0x1000) {
-        yaw_cos = 0xFFF;
-    } else if (yaw_cos == -0x1000) {
-        yaw_cos = -0xFFF;
+    if (row == 0x1000) {
+        row = 0xFFF;
+    } else if (row == -0x1000) {
+        row = -0xFFF;
     }
     term = ABS(rcos(D_800A3A10[0])) * 2;
-    left = (SP_S16(0x28) + (yaw_sin * term) / 4096) / 512 + 0x40;
-    top = (SP_S16(0x2C) + (yaw_cos * term) / 4096) / 512 + 0x40;
+    col = (SP_S16(0x28) + (col * term) / 4096) / 512 + 0x40;
+    row = (SP_S16(0x2C) + (row * term) / 4096) / 512 + 0x40;
     term = ABS(rcos(D_800A3A10[0])) / 256;
-    x_lo = left - term;
+    x_lo = col - term;
     if (x_lo < SP_U8(0x40)) {
         x_lo = SP_U8(0x40);
     }
-    x_hi = left + term;
+    x_hi = col + term;
     if (SP_U8(0x42) < x_hi) {
         x_hi = SP_U8(0x42);
     }
-    z_lo = top - term;
+    z_lo = row - term;
     if (z_lo < SP_U8(0x41)) {
         z_lo = SP_U8(0x41);
     }
-    z_hi = top + term;
+    z_hi = row + term;
     if (SP_U8(0x43) < z_hi) {
         z_hi = SP_U8(0x43);
     }
-    k = ABS(rsin(D_800A3A10[0]) / 352);
+    col = ABS(rsin(D_800A3A10[0]) / 352);
     term = (D_800A39A0[0] + 0x100) / 512;
-    SP_S16(0x100) = term - k + 0x3D;
+    SP_S16(0x100) = term - col + 0x3D;
     if (SP_S16(0x100) < SP_U8(0x40)) {
         SP_S16(0x100) = SP_U8(0x40);
     }
-    SP_S16(0x104) = term + k + 0x43;
+    SP_S16(0x104) = term + col + 0x43;
     if (SP_U8(0x42) < SP_S16(0x104)) {
         SP_S16(0x104) = SP_U8(0x42);
     }
     term = (D_800A39A8[0] + 0x100) / 512;
-    SP_S16(0x102) = term - k + 0x3D;
+    SP_S16(0x102) = term - col + 0x3D;
     if (SP_S16(0x102) < SP_U8(0x41)) {
         SP_S16(0x102) = SP_U8(0x41);
     }
-    SP_S16(0x106) = term + k + 0x43;
+    SP_S16(0x106) = term + col + 0x43;
     if (SP_U8(0x43) < SP_S16(0x106)) {
         SP_S16(0x106) = SP_U8(0x43);
     }
@@ -403,7 +407,7 @@ void Map_draw_tiles(void) {
     {
         s32 sin_minus = rsin(yaw_minus) + 1, sin_plus = rsin(yaw_plus) + 1, cos_minus = rcos(yaw_minus) + 1, cos_plus = rcos(yaw_plus) + 1;
 
-        if (!((D_800A3A12[0] - 0x200) & 0x400)) {
+        if (!((D_800A3A10[1] - 0x200) & 0x400)) { /* the yaw again, as the angle record's second halfword: the asm takes this address apart from the one above */
             SP_S16(0x108) = (cos_minus * 0x1000) / -sin_minus;
             SP_S16(0x10A) = (cos_plus * 0x1000) / -sin_plus;
             Map_scan_columns(x_lo, x_hi, z_lo, z_hi);
@@ -421,12 +425,10 @@ void Map_draw_tiles(void) {
     for (y = z_lo; y < z_hi; y++) {
         pos.vz = (y * 0x200) - 0x7F00;
         for (x = x_lo; x < x_hi; x++) {
-            s32 tile;
-
             pos.vx = (x * 0x200) - 0x7F00;
-            tile = *(PS1_P(s16, SP_U32(0x48)) + (x - SP_U8(0x40)) + (y - SP_U8(0x41)) * SP_U16(0x44));
-            if (tile != 0) {
-                Map_cell_cull(x, y, tile, &pos);
+            term = *(PS1_P(s16, SP_U32(0x48)) + (x - SP_U8(0x40)) + (y - SP_U8(0x41)) * SP_U16(0x44));
+            if (term != 0) {
+                Map_cell_cull(x, y, term, &pos);
             }
         }
     }
