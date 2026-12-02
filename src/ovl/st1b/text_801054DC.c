@@ -329,10 +329,10 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        Flutter_talk_camera_target[0] = obj->f180[0].vx;
-        Flutter_talk_camera_target[1] = obj->f180[0].vy - 0x20;
-        Flutter_talk_camera_target[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(Flutter_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St1b_talk_camera_target[0] = obj->f180[0].vx;
+        St1b_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St1b_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St1b_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -382,16 +382,16 @@ void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     Actor_pose_build_yxz((u8 *)obj);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_npc_rise_away_handlers[f08](rec). */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_npc_rise_away_handlers[f08](rec). */
 void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, Flutter_npc_rise_away_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St1b_npc_rise_away_handlers[obj->f08])(obj);
 }
 
 /* Stg_talk_npc_setup(rec), func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then func_8001A050(0x109, rec pos).
- * Slot 0 of the rise-away actor's two-entry state table Flutter_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+ * Slot 0 of the rise-away actor's two-entry state table St1b_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 pos_y;
     /* NEEDED (formlint plain variants): local next_step: u8 -> u32: 8 differing lines. local
@@ -414,7 +414,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
 }
 
 /* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): func_80031824(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: func_80032488(rec).
- * Slot 1 of the rise-away actor's two-entry state table Flutter_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table St1b_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
     u32 height_limit;

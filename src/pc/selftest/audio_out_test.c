@@ -2,6 +2,9 @@
  * against bytes written out by hand, the WAV's length after the sound clock's vblanks, the sizes patched on close, a write
  * error and the size limit (the caller runs on), the null output of --no-audio, the --audio-wav path rule, and the device queue's cap on SDL's dummy driver
  * (a put never waits). Synthetic: silence and counted ramps; the test WAVs live in build/selftest-audio/ and are removed. */
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 #include "selftest_cases.h"
 
 #include "audio.h"
@@ -21,9 +24,13 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <sys/resource.h>
+#endif
 #include <sys/stat.h>
+#ifndef _WIN32
 #include <sys/wait.h>
+#endif
 #include <unistd.h>
 
 #ifndef PC_REPO_ROOT
@@ -256,14 +263,18 @@ static void end_hook(int phase) {
 
 static void end_child(const char *file) {
     static const s16 lr[2 * 3000];
+#ifndef _WIN32
     struct rlimit no_core = {0, 0};
     int null_fd = open("/dev/null", O_WRONLY);
+#endif
     PcWavOut *w;
 
+#ifndef _WIN32
     setrlimit(RLIMIT_CORE, &no_core);   /* the abort is expected: no core dump */
     if (null_fd >= 0) {
         dup2(null_fd, 2);
     }
+#endif
     w = open_test_wav(file);
     if (w == NULL || pc_wav_arm_signal(w) != 0) {
         _exit(4);
@@ -282,11 +293,24 @@ static void end_case_run(int which, const char *file, int want_sig, u32 want_dat
     u8 h[PC_WAV_HEADER_BYTES], want_h[PC_WAV_HEADER_BYTES];
     int status = 0;
     long size;
+#ifndef _WIN32
     pid_t pid;
+#else
+    uint32_t code;
+    int timed_out;
+    char args[64];
+#endif
 
     snprintf(path, sizeof(path), "%s/%s", PC_REPO_ROOT, file);
     end_case = which;
     fflush(NULL);
+#ifdef _WIN32
+    (void)want_sig;
+    (void)status;
+    snprintf(args, sizeof(args), "--test-child wav-%d", which);
+    CHECK(pc_test_child_run(args, 20000, &code, NULL, 0, &timed_out));
+    CHECK(!timed_out && code == PC_TEST_ABORT);
+#else
     pid = fork();
     if (pid == 0) {
         end_child(file);
@@ -297,6 +321,7 @@ static void end_case_run(int which, const char *file, int want_sig, u32 want_dat
     }
     waitpid(pid, &status, 0);
     CHECK(WIFSIGNALED(status) && WTERMSIG(status) == want_sig);
+#endif
     size = file_head(path, h);
     pc_wav_header(want_h, want_data);
     CHECK(size >= (long)PC_WAV_HEADER_BYTES);
@@ -307,10 +332,28 @@ static void end_case_run(int which, const char *file, int want_sig, u32 want_dat
 }
 
 static void test_signal_end(void) {
+#ifdef _WIN32
+    puts("pc-selftest: SKIP WAV SIGTERM before/after append: dependency 17, Windows card host has no termination handler");
+#else
     end_case_run(END_TERM_AFTER, TEST_DIR "/term_after.wav", SIGTERM, (3000u + 1024u) * 4u);
     end_case_run(END_TERM_BEFORE, TEST_DIR "/term_before.wav", SIGTERM, 3000u * 4u);
+#endif
     end_case_run(END_FATAL_AFTER, TEST_DIR "/fatal_after.wav", SIGABRT, (3000u + 1024u) * 4u);
 }
+#ifdef _WIN32
+int selftest_audio_child(const char *name) {
+    static const char *names[] = {"wav-0", "wav-1", "wav-2"};
+    static const char *files[] = {TEST_DIR "/term_after.wav", TEST_DIR "/term_before.wav", TEST_DIR "/fatal_after.wav"};
+    int i;
+    for (i = 0; i < 3; i++) {
+        if (strcmp(name, names[i]) == 0) {
+            end_case = i;
+            end_child(files[i]);
+        }
+    }
+    return 10;
+}
+#endif
 
 /* A write error (a full disk, injected) stops the WAV with one message and keeps what the header counts; the sink, so the game,
  * runs on. The size limit: the frames that fit, one message, then nothing. */
@@ -387,12 +430,20 @@ static void test_path_rule(void) {
     CHECK(!resolves(TEST_DIR "/"));
     snprintf(abs_link, sizeof(abs_link), "%s/%s/out", PC_REPO_ROOT, TEST_DIR);
     unlink(abs_link);
+#ifdef _WIN32
+    CHECK(pc_win_junction(PC_REPO_ROOT, abs_link) == 0);
+#else
     CHECK(symlink("/tmp", abs_link) == 0);
+#endif
     CHECK(!resolves(TEST_DIR "/out/x.wav"));
     w = pc_wav_open(PC_REPO_ROOT, TEST_DIR "/out/x.wav", NULL, 0);
     CHECK(w == NULL);
     pc_wav_close(w);
+#ifdef _WIN32
+    CHECK(pc_win_remove_junction(abs_link) == 0);
+#else
     unlink(abs_link);
+#endif
 }
 
 /* The device queue on SDL's dummy driver, paused so nothing drains: puts return at once, the queue never passes the cap, and

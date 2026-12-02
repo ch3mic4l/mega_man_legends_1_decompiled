@@ -5,7 +5,7 @@
  *     row--; y = y2 - 18; stop when row < 0 }.
  *   - f28 += 1; at a multiple of 18: list[row][3] == 0: row += 1, h = 0; else h += 1 and, when (s16)h == list[row][3] + 1, row += 1, h = 0.
  *   - row >= 0xA5: byte 8 = 2.
- * The callee Stg_draw_scroll_sprite (sprite idx of the table Stg_scroll_sprite_data, 4 bytes an entry; idx 0 draws nothing) is modelled by its stores: the primitive (POLY_FT4, 40 bytes) at the scratchpad pointer 0x70, which advances by 40,
+ * The callee Stg_draw_scroll_sprite (sprite idx of the table St1e_scroll_sprite_data, 4 bytes an entry; idx 0 draws nothing) is modelled by its stores: the primitive (POLY_FT4, 40 bytes) at the scratchpad pointer 0x70, which advances by 40,
  * and its link into the ordering table word at the display buffer D_80098934[0] + 0x78.
  *
  * Expectations. (1) `lits`: literal rows written by hand (frame, row, h). (2) `model()`: the asm on a copy of ps1ram and the scratchpad; the whole of both from the C's run must equal the model's. Model-only controls
@@ -29,7 +29,7 @@ void st1e__Stg_scroll_sprite_list(StgRec *arg0);
 #define O_ARG 0x001F0000u   /* the record passed in */
 #define O_DB 0x001F4000u    /* the display buffer: the ordering-table word at +0x78 */
 #define O_PRIM 0x001F8000u  /* the primitive area, 32 KB */
-#define O_SPR 0x00105330u   /* Stg_scroll_sprite_data: 195 sprites of 4 bytes */
+#define O_SPR 0x00105330u   /* St1e_scroll_sprite_data: 195 sprites of 4 bytes */
 #define O_LIST 0x0010563Cu  /* then the list: 168 rows of 4 bytes */
 #define O_DBPTR 0x00098934u /* D_80098934[0] */
 #define NROW 168

@@ -1593,7 +1593,7 @@ def test_quick_when_the_selector_cannot_tell_runs_everything(env, capsys, monkey
 
 @pytest.mark.parametrize("opts", [["--since", "HEAD"], ["--slow-over", "5"], ["--farm-wait", "7300"], ["--quick", "--slow-over", "-1"],
                                   ["--local-in-window", "--farm-wait", "-1"], ["--local-in-window", "--farm-wait", "10"],
-                                  ["--local-in-window", "--farm-wait", "7199"]])
+                                  ["--local-in-window", "--farm-wait", "1799"]])
 def test_option_pairs_and_negatives_are_usage_errors(env, capsys, opts):
     with pytest.raises(SystemExit) as e:
         env.run(*opts)
@@ -1619,7 +1619,7 @@ def test_forced_wait_inside_the_window_runs_locally(env, capsys, monkeypatch):
     monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     assert env.run("--local-in-window", "--avx2") == 0
-    assert_ran_locally(env, capsys, "window + farm wait 2.0h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
+    assert_ran_locally(env, capsys, "window + farm wait 0.5h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
 
 
 def spy_local_run(monkeypatch):
@@ -1643,7 +1643,7 @@ def test_the_local_fallback_keeps_the_local_timeout_policy(env, capsys, monkeypa
     seen = spy_local_run(monkeypatch)
     assert env.run("--local-in-window", "--avx2") == 0              # the harness's farm --timeout 20 is not passed on: the local default 1800
     assert seen == [(1800, {})]
-    assert_ran_locally(env, capsys, "window + farm wait 2.0h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
+    assert_ran_locally(env, capsys, "window + farm wait 0.5h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
 
 
 def test_the_sanitized_local_fallback_gets_its_own_timeout_and_cap_ceiling(env, capsys, monkeypatch):
@@ -1680,6 +1680,7 @@ def test_float_limits_must_be_finite(env, capsys, opt, bad):
 
 
 def test_forced_wait_outside_the_window_stays_on_the_farm(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "window", lambda: (False, "outside the local window (Sun 21:00; next opens 23:00)"))
     monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
     assert env.run("--local-in-window", "--avx2") == 0
@@ -1690,10 +1691,10 @@ def test_forced_wait_outside_the_window_stays_on_the_farm(env, capsys, monkeypat
 
 def test_queued_jobs_inside_the_window_are_cancelled_and_run_locally(env, capsys, monkeypatch):
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
-    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "1800")          # the injected clock: 30 min per look, the real --farm-wait (2 h)
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "1800")          # the injected clock: 30 min per look, the real --farm-wait
     env.cfg(queue=True)
     assert env.run("--local-in-window", "--avx2") == 0
-    assert_ran_locally(env, capsys, "window + farm wait 2.0h")
+    assert_ran_locally(env, capsys, "window + farm wait 0.5h")
     jobs = env.st()["jobs"]
     assert jobs and all(x["state"] == "cancelled" for x in jobs)
     assert sorted(env.st()["cancels"]) == sorted(x["id"] for x in jobs)   # only this run's own job ids, never --all
@@ -1701,19 +1702,19 @@ def test_queued_jobs_inside_the_window_are_cancelled_and_run_locally(env, capsys
 
 def test_the_wait_before_a_local_run_is_the_full_farm_wait(env, capsys, monkeypatch):
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
-    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "900")           # 15 min per look: 8 looks see the jobs queued, only then the local run
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "900")           # 15 min per look: fallback at the second step, never before 30 min
     env.cfg(queue=True)
     assert env.run("--local-in-window", "--avx2") == 0
-    assert_ran_locally(env, capsys, "window + farm wait 2.0h")
+    assert_ran_locally(env, capsys, "window + farm wait 0.5h")
     looks = [c for c in env.calls("ls") if c[1:] == ["-a", "--json"]]
-    assert len(looks) >= 9, looks                                     # 8 looks up to 2 h, then the 2 h look
+    assert len(looks) == 3, looks                                     # queue checked at 0, 15, 30 min
 
 
 def test_a_short_farm_wait_is_refused(capsys):
     with pytest.raises(SystemExit) as e:
         ff.parse(["--local-in-window", "--farm-wait", "60"])
-    assert e.value.code == 2 and "--farm-wait must be at least 7200 s" in capsys.readouterr().err
-    assert ff.parse(["--local-in-window", "--farm-wait", "7200"]).farm_wait == ff.FARM_WAIT
+    assert e.value.code == 2 and "--farm-wait must be at least 1800 s" in capsys.readouterr().err
+    assert ff.parse(["--local-in-window", "--farm-wait", "1800"]).farm_wait == ff.FARM_WAIT
 
 
 def test_the_window_closing_during_the_cleanup_means_no_local_run(env, capsys, monkeypatch):
@@ -1725,17 +1726,19 @@ def test_the_window_closing_during_the_cleanup_means_no_local_run(env, capsys, m
     def slow_cleanup(self):                                          # the cleanup takes the clock past Monday 06:00
         problems = cleanup(self)
         monkeypatch.setenv("LOCAL_WINDOW_NOW", "2026-11-02T06:00:30")
+        monkeypatch.setattr(ff, "window", lambda: (False, "outside the local window (injected closed policy)"))
         return problems
     monkeypatch.setattr(ff.Run, "cleanup", slow_cleanup)
     assert env.run("--local-in-window", "--avx2") == 2
     cap = capsys.readouterr()
-    assert "window + farm wait 2.0h, but the window closed before the local run (outside the local window" in cap.err, cap.err
+    assert "window + farm wait 0.5h, but the window closed before the local run (outside the local window" in cap.err, cap.err
     assert "running locally" not in cap.err and no_verdict_only(cap.out)
     assert "no local run, retry the farm later" in cap.err
     assert runs_left(env) == [] and not any(x["active"] for x in env.st()["jobs"])
 
 
 def test_queued_jobs_outside_the_window_wait_on_until_the_deadline(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "window", lambda: (False, "outside the local window (Sun 21:00; next opens 23:00)"))
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
     # one injected 2 h step, so the second look is past the farm wait, and an 8 s deadline: under load the upload, the submit and
     # four 30-min looks (each a farm call) did not fit in 1 s, and the run ended on its deadline before the line (m7-pcplay55)
@@ -1765,7 +1768,7 @@ def test_quick_runs_locally_with_the_local_quick_label(env, capsys, monkeypatch)
     assert env.run("--quick", "--local-in-window", "--avx2") == 0
     line = last_line(capsys)
     assert re.match(r"^pc-functest LOCAL QUICK: PASS \(\d+ checks, 5 of 6 functions; 1 skipped, full run: make pc-test-farm; "
-                    r"window \+ farm wait 2\.0h \(forced: FUNCTEST_FARM_TEST_FORCE_FULL=1\)\)$", line), line
+                    r"window \+ farm wait 0\.5h \(forced: FUNCTEST_FARM_TEST_FORCE_FULL=1\)\)$", line), line
 
 
 def test_a_local_failure_fails(env, capsys, monkeypatch):
@@ -1824,6 +1827,7 @@ def test_an_ssh_setup_error_inside_the_window_is_exit_2_not_a_local_run(env, cap
 
 
 def test_an_unreachable_farm_outside_the_window_keeps_exit_2(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "window", lambda: (False, "outside the local window (Sun 21:00; next opens 23:00)"))
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
     env.cfg(down=down(-1))
     assert env.run("--local-in-window") == 2
@@ -1982,3 +1986,19 @@ def test_ninjas_lock_file_is_ignored():
     untracked input, so every real build read +dirty."""
     r = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", ".ninja_lock"])
     assert r.returncode == 0
+
+
+def test_daytime_queued_fallback_is_exactly_thirty_minutes(monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", "2026-12-01T10:00")
+    monkeypatch.delenv("LOCALWIN_TEST_FORCE_FULL", raising=False)
+    monkeypatch.delenv("LOCALWIN_TEST_CLOCK", raising=False)
+    assert ff.FARM_WAIT == 1800
+    now = [0.0]
+    monkeypatch.setattr(ff.time, "monotonic", lambda: now[0])
+    ticks = iter([1799.0, 1800.0])
+    monkeypatch.setattr(ff.time, "sleep", lambda seconds: now.__setitem__(0, next(ticks)))
+    queued = []
+    with pytest.raises(ff.FarmFull, match="farm wait 0.5h"):
+        ff.wait_queued(lambda: queued.append(now[0]) or True, ff.FARM_WAIT, 9999,
+                       lambda line: None, "jobs", "LOCALWIN", False)
+    assert queued == [0.0, 1799.0, 1800.0]

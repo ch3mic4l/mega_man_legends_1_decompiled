@@ -53,7 +53,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St11_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_8010A1FC[][16];
+extern u8 St11_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -132,7 +132,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8010A140[];
+extern u8 St11_near_walk_speeds[];
 void Stg_talk_npc_setup(StgRec *r);
 void func_800322A8(u8 *, s32, s32);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -405,7 +405,7 @@ void Stg_set_slot01_flags(u8 *obj_bytes, u8 enabled) {
     }
 }
 
-extern s32 D_8010E274[4];
+extern s32 St11_talk_camera_target[4];
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
@@ -425,10 +425,10 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_8010E274[0] = obj->f180[0].vx;
-        D_8010E274[1] = obj->f180[0].vy - 0x20;
-        D_8010E274[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_8010E274, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St11_talk_camera_target[0] = obj->f180[0].vx;
+        St11_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St11_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St11_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -1578,7 +1578,6 @@ void Stg_launch_from_third_point(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_launch_from_third_point);
 #endif
 
-#ifdef NON_MATCHING
 s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
@@ -1587,56 +1586,65 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
+/* The narrow-latch device (P-Q1, user 2026-11-29): `first = old` copies the masked u32 `old` (range 0..0xFFF, so it fits) into the
+ * register-only u16 local `first`, both live for the two retarget tests; the asm never loads or stores `first` at halfword width,
+ * and widening it breaks the match (formlint: u32 or s32 changes 29 to 54 lines). Functest st0a_Stg_track_player_pitch (it runs
+ * this copy too) feeds the source 0, 0xfff and 0xffff before the mask. */
+/* FAKEMATCH(D7, narrow-latch, edited body): the +0x308 sub-record address is set at the top and used once, for the last store, after the step calls (D7, refused 2026-10-26); `first` is a register-only u16 copy of the masked u32 `old`, range 0..0xFFF (narrow-latch, P-Q1 2026-11-29). */
 void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
-    u16 target, current;
+    /* The two angle arguments of the step calls, in call order, shared by both branches: `first` is the target pitch (f368) in the
+     * unchanged branch and the old pitch in the changed one; `second` is the current pitch (f328) in the unchanged branch and the
+     * new target in the changed one. NEEDED: as u32 or s32 either one changes 29 to 54 lines. */
+    u16 first, second;
+    u32 old; /* the pitch before the new target is stored. NEEDED: u16 changes 13 lines, s32 1 line; 456 B. */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
-        if ((s16)r->f368 != (s16)r->f328) {
-            target = r->f368 & 0xfff;
-            current = r->f328 & 0xfff;
-            if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) {
-                    Stg_step_angle_away(r, target, current);
+        u16 target = r->f368; /* the field's own type. NEEDED: u32 or s32 changes 5 lines. */
+
+        if ((s16)target != (s16)r->f328) {
+            second = r->f328 & 0xfff;
+            /* NEEDED: the assignment inside the test; as its own statement before the test it changes 5 lines. */
+            if ((first = target & 0xfff) < 0x800) {
+                if (second >= 0x800 && second < 0xfff) {
+                    Stg_step_angle_away(r, first, second);
                 } else {
-                    Stg_step_angle_toward(r, target, current);
+                    Stg_step_angle_toward(r, first, second);
                 }
             }
-            if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) {
-                    Stg_step_angle_away(r, target, current);
+            if (first >= 0x800 && first < 0xfff) {
+                if (second < 0x800) {
+                    Stg_step_angle_away(r, first, second);
                 } else {
-                    Stg_step_angle_toward(r, target, current);
+                    Stg_step_angle_toward(r, first, second);
                 }
             }
         }
     } else {
-        current = r->f328 & 0xfff;
+        old = r->f328 & 0xfff;
+        first = old;
         pl->fC4 = pl->pos;
-        target = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
-        r->f368 = target;
-        r->f328 = target;
-        if (current < 0x800) {
-            if (target >= 0x800 && target < 0xfff) {
-                Stg_retarget_angle_away(r, current, target);
+        /* NEEDED: one chained assignment; `second` assigned first and stored twice changes 28 lines (452 B). */
+        second = r->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
+        r->f328 = second;
+        if (old < 0x800) {
+            if (second >= 0x800 && second < 0xfff) {
+                Stg_retarget_angle_away(r, old, second);
             } else {
-                Stg_retarget_angle_toward(r, current, target);
+                Stg_retarget_angle_toward(r, old, second);
             }
         }
-        if (current >= 0x800 && current < 0xfff) {
-            if (target < 0x800) {
-                Stg_retarget_angle_away(r, current, target);
+        if (first >= 0x800 && first < 0xfff) {
+            if (second < 0x800) {
+                Stg_retarget_angle_away(r, first, second);
             } else {
-                Stg_retarget_angle_toward(r, current, target);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
     }
     *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_track_player_pitch);
-#endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
 void Stg_step_angle_away(StgRec *rec, s16 target, s16 current) {
@@ -1705,15 +1713,15 @@ void Stg_retarget_angle_toward(StgRec *obj, s16 value, s16 reference) {
     }
 }
 
-extern u32 D_8010A478[];
+extern u32 St11_sprite_drop_states[];
 /* Per-frame entry of the dropping sprite object (entry 1 of the kind table D_80109584): copies pos, fix and rot to pos2, fix2 and
- * rot2, then runs state f08 of D_8010A478 (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
+ * rot2, then runs state f08 of St11_sprite_drop_states (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
 void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_8010A478[obj->f08])(obj);
+    PS1_FN(StgFn, St11_sprite_drop_states[obj->f08])(obj);
 }
 
 extern u8 D_8010A460[12];
@@ -1724,7 +1732,7 @@ extern u8 D_8010A46D[11];
  * texture bytes: 0x40 / 0x80, or the first pair of D_8010A460 (flag 8 clear) / D_8010A46C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
- * Slot 0 of the sprite drop's state table (by f08) D_8010A478. */
+ * Slot 0 of the sprite drop's state table (by f08) St11_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
 
@@ -1794,7 +1802,7 @@ extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
  * D_8010A460/D_8010A46C with Shadow_queue_at_ground). While f0B runs and pos.y < 0 it moves the record; otherwise it
  * clears f00 (func_800318D8). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
  * (func_800341BC) and processes the record Contact_probe_actor returns (Stage_idx_damage_hit_mask); f08 advances.
- * Slot 1 of the sprite drop's state table (by f08) D_8010A478. */
+ * Slot 1 of the sprite drop's state table (by f08) St11_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *obj) {
     s32 r;
     s32 idx;
@@ -1855,7 +1863,7 @@ void Stg_sprite_drop_step(StgRec *obj) {
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 /* fx = func_80031618(); when it is non-null: calls Stg_sprite_drop_set_end_fx_kind7(obj, fx) when f0F mask 1 is set, else Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
- * Slot 2 of the sprite drop's state table (by f08) D_8010A478. */
+ * Slot 2 of the sprite drop's state table (by f08) St11_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
 

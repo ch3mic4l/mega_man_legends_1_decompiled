@@ -670,7 +670,7 @@ def test_d11_ignores_functional_bodies():
 def test_d14_byte_offset_form_store_and_read():
     assert rules(fn("    *(u32 *)((u8 *)a + 0x15C) = 0;")) == ["D14"]
     assert rules(fn("    *(u32 *) ((u8 *)a + 0x15c) = 0; /* PS1-layout */")) == ["D14"]          # the comment does not allow it
-    assert rules(fn("    a->f10 = *(u32 *)((u8 *)a + 0x15C);")) == ["D14"]
+    assert rules(fn("    a->f10 = *(u32 *)((u8 *)a + 0x15C);")) == ["D14", "D22"]
     assert rules(fn("    *(s32 *)((u8 *)a->f40 + 0x15C) = 0;")) == ["D14"]
     h = lint(fn("    *(u32 *)((u8 *)a + 0x15C) = 0;"))[0]
     assert "store" in h[3] and "*(u32 *)((u8 *)a + 0x15C)" in h[3]
@@ -711,7 +711,8 @@ def test_d14_operand_is_bounded():
     # m7-cast15c1 r1 review P2-1: a later f15C read must not be attached to a word access at another offset
     assert rules(fn("    *(u32 *)&a->f160 = a->f15C;")) == []
     assert rules(fn("    *(u32 *)((u8 *)a + 0x160) = a->f15C;")) == []
-    assert rules(fn("    *(u32 *)&a->f160 = *(u16 *)((u8 *)a + 0x15C);")) == []
+    # Still no D14: the halfword read is now independently refused by M39/D22.
+    assert rules(fn("    *(u32 *)&a->f160 = *(u16 *)((u8 *)a + 0x15C);")) == ["D22"]
     assert rules(fn("    *(u32 *)((u8 *)a + 0x160 + 0x15C) = 0;")) == []                       # 0x2BC
     assert rules(fn("    *(u32 *)((u8 *)a + 0x15C * 2) = 0;")) == []                           # 0x2B8
     assert rules(fn("    *(u32 *)((u8 *)a + i + 0x15C) = 0;")) == []                           # a variable offset
@@ -2472,3 +2473,148 @@ def test_lintcarry1_all_alias(monkeypatch):
 def test_d17_camera_probe_is_registered_split_macro():
     assert "PS1_SET_CAMERA_PROBE" in devicelint.fakematch.split_macros(devicelint.DEFAULT_INCLUDE)
     assert rules(marked("ps1-split, edited body", "    PS1_SET_CAMERA_PROBE(probe, py, pz, a->f04, 2, 3);")) == []
+
+# retrotool15: reduced, project-authored forms from the cited reviews. No game data.
+RETRO_CARRY = '''
+    u32 z_word;
+    z_word = corner.vz_word;
+    p->wC = 0x3EC0E0E0;
+    p->w1C = 0xFFE0;
+    p->w24 = 0xFFFF;
+    p->w14 = 0x25E0FF;
+    p->w18 = 0x20;
+    p->w20 = 0;
+    p->w10 = z_word;
+'''
+RETRO_CARRY_HEAD = '''typedef struct { u32 vz_word; } Corner;
+void f(Corner corner, Packet *p)'''
+RETRO_NARROW = '''
+    u32 old;
+    u16 first;
+    old = r->f328 & 0xfff;
+    first = old;
+    pl->fC4 = pl->pos;
+    r->f328 = second;
+    if (old < 0x800) { Stg_retarget_angle_away(r, old, second); }
+    if (first >= 0x800 && first < 0xfff) { Stg_retarget_angle_toward(r, first, second); }
+'''
+
+
+def test_retro_carry_dot_member_and_correct_marker():
+    text = fn(RETRO_CARRY, RETRO_CARRY_HEAD)
+    assert 'D15' in rules(text)
+    assert 'D15' in rules('/* FAKEMATCH(ps1-split, frame-pad): other devices 2026-11-19 */\n' + text)
+    assert 'D15' not in rules(text.replace('void f', '/* FAKEMATCH(carry-temp): early load, refused 2026-11-02 */\nvoid f'))
+    assert 'D15' not in rules(text.replace('    z_word = corner.vz_word;\n', '').replace('p->w10 = z_word;', 'p->w10 = corner.vz_word;'))
+    # A real snapshot: changing the source object explains the early copy.
+    assert 'D15' not in rules(text.replace('p->w20 = 0;', 'corner.vz_word = 0;'))
+
+
+@pytest.mark.parametrize('narrow', ['u16', 's16', 'u8', 's8', 'uint16', 'sint8'])
+def test_retro_narrow_copy_names_its_own_device(narrow):
+    text = fn(RETRO_NARROW.replace('u16 first', narrow + ' first'), 'void f(StgRec *r, PlWork *pl, u32 second)')
+    assert 'D20' in rules(text)
+    assert 'D20' in rules('/* FAKEMATCH(D7): other device 2026-11-02 */\n' + text)
+    assert 'D20' not in rules('/* FAKEMATCH(narrow-latch): masked 0..0xFFF copy, P-Q1 2026-11-29 */\n' + text)
+    assert 'D20' not in rules(text.replace(narrow + ' first', 'u32 first'))
+    assert 'D20' not in rules(text.replace('if (old < 0x800) { Stg_retarget_angle_away(r, old, second); }', ''))
+    assert 'D20' not in rules(text.replace('r->f328 = second;', 'old = second;'))
+
+
+@pytest.mark.parametrize('expr', [
+    '*PS1_P(u32, PS1_A(table) + index * sizeof(u32)) = PS1_A(slot);',
+    'row = PS1_P(Row, PS1_A(table) + (u32)rec->f0C * sizeof(Row));',
+])
+def test_retro_array_roundtrip_and_plain_index(expr):
+    pre = 'typedef struct { u32 x; } Row;\nextern u32 table[7];\n'
+    text = pre + fn(expr, 'void f(StgRec *rec, u32 index, Row *slot)')
+    assert 'D21' in rules(text)
+    assert 'D21' in rules(text.replace('void f', '/* FAKEMATCH(F1): other device 2026-11-18 */\nvoid f'))
+    assert 'D21' not in rules(pre + fn('table[index] = PS1_A(slot);'))
+    assert 'D21' not in rules(text.replace('extern u32 table[7];', 'extern u32 table;'))
+    assert 'D21' not in rules(text.replace('PS1_A(table)', 'rec->address'))
+
+
+@pytest.mark.parametrize('expr', [
+    '*(u32 *)((u8 *)table + (i + 1) * sizeof(u32) + row)',
+    '*(u32 *)((u8 *)table + off)',
+    '*(u32 *)(off + (u8 *)table)',
+    '*((u32 *)((u8 *)table + off))',
+    '*(u32 *)&((u8 *)table)[off]',
+])
+def test_retro_m39_same_width_byte_offset_read(expr):
+    text = 'extern u32 table[8];\n' + fn('u32 value = ' + expr + '; consume(value);', 'void f(u32 i, u32 row, u32 off)')
+    assert 'D22' in rules(text)
+    assert 'D22' in rules(text.replace('void f', '/* FAKEMATCH(D7): other device 2026-11-02 */\nvoid f'))
+    assert 'D22' not in rules(text.replace(expr, 'table[i + 1]'))
+    assert 'D22' not in rules(text.replace('extern u32 table[8]', 'extern u8 table[32]'))
+    assert 'D22' not in rules(text.replace('u32 value = ' + expr + '; consume(value);', expr + ' = i;'))
+
+
+def test_retro_m39_typed_record_address_and_byte_buffer():
+    text = 'typedef struct { u32 words[2]; } Record;\nextern Record record;\n' + fn(
+        'consume(*(u32 *)((u8 *)&record + off));', 'void f(u32 off)')
+    assert 'D22' in rules(text)
+    assert 'D22' not in rules(text.replace('extern Record record;', 'extern u8 record;'))
+
+
+@pytest.mark.parametrize('body,header,rid', [
+    (RETRO_CARRY, RETRO_CARRY_HEAD, 'D15'),
+    (RETRO_NARROW, 'void f(StgRec *r, PlWork *pl, u32 second)', 'D20'),
+    ('*PS1_P(u32, PS1_A(table) + index * sizeof(u32)) = 0;', 'extern u32 table[7];\nvoid f(u32 index)', 'D21'),
+    ('consume(*(u32 *)((u8 *)table + off));', 'extern u32 table[8];\nvoid f(u32 off)', 'D22'),
+])
+def test_retro_promotions_changes_and_inherited_controls(body, header, rid):
+    text = fn(body, header)
+    functional = '#ifdef NON_MATCHING\n' + text + '#else\nINCLUDE_ASM("x", f);\n#endif\n'
+    assert rid in rules(text, functional)
+    assert rid not in rules(text, text)
+    assert rid not in rules(functional)
+    assert rid in rules(text.rsplit('}', 1)[0] + 'consume(1); }\n', text)
+
+
+@pytest.mark.parametrize('body,header,rid', [
+    ('s32 wide = read_value(); s16 latch; latch = wide; consume(wide); consume(latch);', 'void f(void)', 'D20'),
+    ('consume(PS1_P(u32, PS1_A(table) + index * sizeof(u32)));', 'void f(u32 index)', 'D21'),
+    ('consume(*(u32 *)((u8 *)table + off));', 'void f(u32 off)', 'D22'),
+])
+def test_range_inherited_devices_survive_renames_but_new_sites_fail(repo, body, header, rid):
+    text = 'extern u32 table[8];\n' + fn(body, header)
+    base = commit(repo, 'src/main/a.c', text, 'inherited matching body')
+    renamed = text.replace('table', 'renamed_table').replace('void f(', 'void renamed_f(')
+    tip = commit(repo, 'src/main/a.c', renamed, '[sym] rename inherited body')
+    code, out, err = run('--range', base, tip, cwd=repo)
+    assert code == 0, out + err
+    # Tree census continues to show the inherited site.
+    assert rid in rules(renamed)
+    commented = commit(repo, 'src/main/a.c', renamed.replace('consume(', '/* read */ consume('), 'comments')
+    code, out, err = run('--range', base, commented, cwd=repo)
+    assert code == 0, out + err
+    # An unrelated statement does not make the old flagged statement new.
+    unrelated = commit(repo, 'src/main/a.c', text.replace('\n}', '\n consume(1);\n}'), 'other edit')
+    code, out, err = run('--range', base, unrelated, cwd=repo)
+    assert code == 0, out + err
+    # Promotion of the same body, including a renamed function, is checked whole.
+    functional = commit(repo, 'src/main/a.c', '#ifdef NON_MATCHING\n' + text +
+                        '#else\nINCLUDE_ASM("x", f);\n#endif\n', 'functional')
+    promoted = commit(repo, 'src/main/a.c', renamed, 'promote')
+    code, out, err = run('--range', functional, promoted, cwd=repo)
+    assert code == 1 and '[' + rid + ' ' in out, out + err
+
+
+def test_range_changed_or_duplicated_byte_offset_read_fails(repo):
+    text = 'extern u32 table[8];\n' + fn('consume(*(u32 *)((u8 *)table + 4));', 'void f(void)')
+    base = commit(repo, 'src/main/a.c', text, 'inherited')
+    changed = commit(repo, 'src/main/a.c', text.replace('+ 4', '+ 8'), 'new offset')
+    assert run('--range', base, changed, cwd=repo)[0] == 1
+    duplicated = commit(repo, 'src/main/a.c', text.replace('\n}', '\n consume(*(u32 *)((u8 *)table + 4));\n}'), 'extra read')
+    code, out, err = run('--range', base, duplicated, cwd=repo)
+    assert code == 1 and out.count('[D22 ') == 1, out + err
+
+
+def test_range_switch_to_existing_typed_object_is_not_a_rename(repo):
+    text = 'extern u32 table[8], other[8];\n' + fn('consume(*(u32 *)((u8 *)table + 4));', 'void f(void)')
+    base = commit(repo, 'src/main/a.c', text, 'inherited')
+    tip = commit(repo, 'src/main/a.c', text.replace('(u8 *)table', '(u8 *)other'), 'different object')
+    code, out, err = run('--range', base, tip, cwd=repo)
+    assert code == 1 and '[D22 ' in out, out + err

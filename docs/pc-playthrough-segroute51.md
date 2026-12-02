@@ -8,7 +8,7 @@ area-3 legs now continue the earned card through Clozer area 5.
 ## The moving NPC and Roll
 
 The chapter-7 area-7 NPC is kind 0x25, selector 1, message entry 0x30,
-initially `(1160,-1,236)` (`st1b` spawn row `D_8010D928`). It walks;
+initially `(1160,-1,236)` (`st1b` spawn row `Flutter_scene_07_area_07_spawns`). It walks;
 its initial coordinates are not a reliable talk waypoint. In
 `src/ovl/st1b/text_801079C0.c`, `func_801079C0` draws a random countdown
 and changes its walking speed near the player. `func_801084A0` starts

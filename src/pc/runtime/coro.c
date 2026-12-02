@@ -1,15 +1,22 @@
 /* Coroutines (src/pc/runtime/coro.h; docs/pc-port.md, "Kernel and events"). The file has three parts: the bookkeeping (the records, the
  * stacks, the atexit walk), the sanitizer annotations, and the one ucontext backend section, which is the only place that knows the
- * mechanism: a fiber backend for Windows replaces that section (pc_be_prepare, pc_be_swap, the main context) and nothing above it. */
+ * mechanism: a fiber backend for Windows replaces that section (pc_be_prepare, pc_be_swap, the main context) and nothing above it.
+ * Windows (MinGW-w64, docs/pc-windows.md) has its own backend section and stack mapping (pc_be_map/pc_be_unmap): a hand-written switch
+ * on the same guarded stack, not Windows fibers, which own their stacks (no guard page or stack bounds of ours to check). */
 #include "coro.h"
 
 #include "runtime.h"
 
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
+#ifdef _WIN32
+#include "../win/stack_map_win.h"
+#else
 #include <sys/mman.h>
 #include <ucontext.h>
 #include <unistd.h>
+#endif
 
 #if defined(__SANITIZE_ADDRESS__)
 #define PC_CORO_ASAN 1
@@ -33,7 +40,12 @@ struct PcCoro {
     size_t map_size;
     u8 *stack;                 /* the usable part */
     size_t stack_size;
+#ifdef _WIN32
+    void *sp;                  /* backend: the saved stack pointer of a suspended coroutine (its frame: pc_win_swap) */
+    uint64_t teb_base, teb_limit, teb_dealloc;   /* backend: its TEB stack bounds (gs:0x08, gs:0x10, gs:0x1478) while suspended */
+#else
     ucontext_t uc;             /* backend */
+#endif
     void *fake;                /* ASan: the fake stack saved while this coroutine is suspended */
     const void *bottom;        /* ASan: this coroutine's stack bounds (the main one's are learnt at its first switch away) */
     size_t size;
@@ -137,6 +149,118 @@ static void reap(void) {
     }
 }
 
+#ifdef _WIN32
+/* ---- Windows backend: a hand-written switch (x86-64 Windows ABI) ---- */
+
+static void pc_be_trampoline(void) __attribute__((used));   /* called from pc_win_start only */
+
+/* the running thread's TEB stack fields, by their offsets in the NT_TIB (gs-relative on x86-64) */
+static inline uint64_t teb_read(unsigned off) {
+    uint64_t v;
+
+    __asm__ volatile("movq %%gs:(%1), %0" : "=r"(v) : "r"((uint64_t)off));
+    return v;
+}
+
+static inline void teb_write(unsigned off, uint64_t v) {
+    __asm__ volatile("movq %0, %%gs:(%1)" : : "r"(v), "r"((uint64_t)off) : "memory");
+}
+
+/* pc_win_swap(void **save_sp, void *new_sp): saves the callee-saved state of the Windows x64 ABI (rbx, rbp, rdi, rsi, r12-r15,
+ * xmm6-xmm15, MXCSR, the x87 control word) on the running stack, stores the stack pointer in *save_sp, loads new_sp and restores the
+ * same frame from there. A frame is 0xA8 bytes of vector state (16-aligned) under the eight pushed registers and the return address.
+ * pc_win_start is the return address of a new coroutine's first frame: the stack is 16-aligned there, so it makes the 32-byte shadow
+ * space and calls the trampoline, which never returns. */
+void pc_win_swap(void **save_sp, void *new_sp);
+void pc_win_start(void);
+
+/* pc_win_swap's saved frame, lowest address first: a host frame (not a PS1 record), its offsets fixed by the asm below */
+typedef struct PcWinFrame {
+    u8 xmm[10][16];            /* 0x00: xmm6-xmm15 (movaps: the frame is 16-aligned) */
+    u32 mxcsr;                 /* 0xA0: stmxcsr / ldmxcsr */
+    u16 fpucw;                 /* 0xA4: fnstcw / fldcw */
+    u16 pad;                   /* 0xA6 */
+    uint64_t gpr[8];           /* 0xA8: r15, r14, r13, r12, rsi, rdi, rbx, rbp (pop order) */
+    uint64_t ret;              /* 0xE8: the return address (pc_win_start in a new coroutine's first frame) */
+} PcWinFrame;
+_Static_assert(offsetof(PcWinFrame, mxcsr) == 0xA0, "PcWinFrame: MXCSR at 0xA0(%rsp) in pc_win_swap");
+_Static_assert(offsetof(PcWinFrame, fpucw) == 0xA4, "PcWinFrame: x87 control word at 0xA4(%rsp) in pc_win_swap");
+_Static_assert(offsetof(PcWinFrame, gpr) == 0xA8, "PcWinFrame: the pushed registers above `subq $0xA8, %rsp`");
+_Static_assert(offsetof(PcWinFrame, ret) == 0xA8 + 8 * 8, "PcWinFrame: the return address above the eight pushes");
+_Static_assert(sizeof(PcWinFrame) == 0xF0, "PcWinFrame: 0xA8 + 8 pushes + the return address");
+__asm__(".text\n"
+        ".globl pc_win_swap\n.def pc_win_swap; .scl 2; .type 32; .endef\n"
+        "pc_win_swap:\n"
+        "  pushq %rbp\n  pushq %rbx\n  pushq %rdi\n  pushq %rsi\n  pushq %r12\n  pushq %r13\n  pushq %r14\n  pushq %r15\n"
+        "  subq $0xA8, %rsp\n"
+        "  movaps %xmm6, 0x00(%rsp)\n  movaps %xmm7, 0x10(%rsp)\n  movaps %xmm8, 0x20(%rsp)\n  movaps %xmm9, 0x30(%rsp)\n"
+        "  movaps %xmm10, 0x40(%rsp)\n  movaps %xmm11, 0x50(%rsp)\n  movaps %xmm12, 0x60(%rsp)\n  movaps %xmm13, 0x70(%rsp)\n"
+        "  movaps %xmm14, 0x80(%rsp)\n  movaps %xmm15, 0x90(%rsp)\n  stmxcsr 0xA0(%rsp)\n  fnstcw 0xA4(%rsp)\n"
+        "  movq %rsp, (%rcx)\n"
+        "  movq %rdx, %rsp\n"
+        "  movaps 0x00(%rsp), %xmm6\n  movaps 0x10(%rsp), %xmm7\n  movaps 0x20(%rsp), %xmm8\n  movaps 0x30(%rsp), %xmm9\n"
+        "  movaps 0x40(%rsp), %xmm10\n  movaps 0x50(%rsp), %xmm11\n  movaps 0x60(%rsp), %xmm12\n  movaps 0x70(%rsp), %xmm13\n"
+        "  movaps 0x80(%rsp), %xmm14\n  movaps 0x90(%rsp), %xmm15\n  ldmxcsr 0xA0(%rsp)\n  fldcw 0xA4(%rsp)\n"
+        "  addq $0xA8, %rsp\n"
+        "  popq %r15\n  popq %r14\n  popq %r13\n  popq %r12\n  popq %rsi\n  popq %rdi\n  popq %rbx\n  popq %rbp\n"
+        "  ret\n"
+        ".globl pc_win_start\n.def pc_win_start; .scl 2; .type 32; .endef\n"
+        "pc_win_start:\n"
+        "  subq $32, %rsp\n"
+        "  call pc_be_trampoline\n"
+        "  int3\n");
+
+static void pc_be_trampoline(void) {
+    PcCoro *self = current;
+
+    san_finish(NULL);
+    reap();
+    self->entry();
+    ps1_fatal("coroutine: the entry function returned (a kernel thread never returns)");
+}
+
+/* the first frame of `c`: pc_win_start as the return address (at top - 24, 8 mod 16 as after a call), zeroed registers and the
+ * running thread's MXCSR and x87 control word; the TEB bounds of its stack (base = top, limit = the lowest usable byte) */
+static void pc_be_prepare(PcCoro *c) {
+    u8 *top = c->stack + c->stack_size;
+    PcWinFrame *frame = (PcWinFrame *)(top - 24 - offsetof(PcWinFrame, ret));
+    u32 mxcsr;
+    u16 fpucw;
+
+    __asm__ volatile("stmxcsr %0\n\tfnstcw %1" : "=m"(mxcsr), "=m"(fpucw));
+    memset(frame, 0, (size_t)(top - (u8 *)frame));
+    frame->ret = (uint64_t)(uintptr_t)pc_win_start;
+    frame->mxcsr = mxcsr;
+    frame->fpucw = fpucw;
+    c->sp = frame;
+    c->teb_base = (uint64_t)(uintptr_t)top;
+    c->teb_limit = (uint64_t)(uintptr_t)c->stack;
+    c->teb_dealloc = (uint64_t)(uintptr_t)c->map;
+}
+
+static void pc_be_swap(PcCoro *from, PcCoro *to) {
+    from->teb_base = teb_read(0x08);
+    from->teb_limit = teb_read(0x10);
+    from->teb_dealloc = teb_read(0x1478);
+    teb_write(0x08, to->teb_base);
+    teb_write(0x10, to->teb_limit);
+    teb_write(0x1478, to->teb_dealloc);
+    pc_win_swap(&from->sp, to->sp);
+}
+
+static size_t pc_be_page(void) {
+    return pc_win_stack_page();
+}
+
+static u8 *pc_be_map(size_t size, size_t page) {
+    return pc_win_stack_map(size, page);
+}
+
+static void pc_be_unmap(u8 *map, size_t size) {
+    (void)size;
+    pc_win_stack_unmap(map);
+}
+#else
 /* ---- ucontext backend ---- */
 
 static void pc_be_trampoline(void) {
@@ -161,6 +285,29 @@ static void pc_be_swap(PcCoro *from, PcCoro *to) {
     swapcontext(&from->uc, &to->uc);
 }
 
+static size_t pc_be_page(void) {
+    return (size_t)sysconf(_SC_PAGESIZE);
+}
+
+/* `size` bytes mapped read-write, the first page made inaccessible (the guard); NULL on failure */
+static u8 *pc_be_map(size_t size, size_t page) {
+    u8 *map = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_STACK, -1, 0);
+
+    if (map == MAP_FAILED) {
+        return NULL;
+    }
+    if (mprotect(map, page, PROT_NONE) != 0) {
+        munmap(map, size);
+        ps1_fatal("pc_coro_new: cannot protect the guard page");
+    }
+    return map;
+}
+
+static void pc_be_unmap(u8 *map, size_t size) {
+    munmap(map, size);
+}
+#endif
+
 /* ---- bookkeeping ---- */
 
 /* the one place a coroutine record goes away: off the live list, its stack unmapped, the free hook told, the record freed */
@@ -180,7 +327,7 @@ void pc_coro_set_free_hook(PcCoroFreeHook hook) {
 static void free_stack(PcCoro *c) {
     san_retire(c);
     san_clean(c->stack, c->stack_size);
-    munmap(c->map, c->map_size);
+    pc_be_unmap(c->map, c->map_size);
 }
 
 static void unlink_coro(PcCoro *c) {
@@ -218,7 +365,7 @@ PcCoro *pc_coro_current(void) {
 }
 
 PcCoro *pc_coro_new(void (*entry)(void), size_t stack) {
-    size_t page = (size_t)sysconf(_SC_PAGESIZE);
+    size_t page = pc_be_page();
     PcCoro *c;
     u8 *map;
 
@@ -229,17 +376,13 @@ PcCoro *pc_coro_new(void (*entry)(void), size_t stack) {
         stack = PC_CORO_STACK_SIZE;
     }
     stack = (stack + page - 1) / page * page;
-    map = mmap(NULL, stack + page, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_STACK, -1, 0);
-    if (map == MAP_FAILED) {
+    map = pc_be_map(stack + page, page);
+    if (map == NULL) {
         ps1_fatal("pc_coro_new: cannot map a %zu-byte stack", stack);
-    }
-    if (mprotect(map, page, PROT_NONE) != 0) {
-        munmap(map, stack + page);
-        ps1_fatal("pc_coro_new: cannot protect the guard page");
     }
     c = calloc(1, sizeof(*c));
     if (c == NULL) {
-        munmap(map, stack + page);
+        pc_be_unmap(map, stack + page);
         ps1_fatal("pc_coro_new: out of memory");
     }
     c->entry = entry;

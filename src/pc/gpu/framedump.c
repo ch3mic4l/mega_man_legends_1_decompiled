@@ -139,6 +139,9 @@ static int publish(PcFrameTarget *t, PcFrameFill fill, void *user, char *err, si
     struct stat st;
     FILE *f;
     int fd, ok;
+#ifdef _WIN32
+    unsigned long long volume = 0, index = 0;
+#endif
 
     /* the directory and the destination are looked at again: a link put in since the start is refused */
     if (pc_out_confine_dir(t->root, t->dir, normal, sizeof(normal), err, err_size) != 0 ||
@@ -157,6 +160,9 @@ static int publish(PcFrameTarget *t, PcFrameFill fill, void *user, char *err, si
         return -1;
     }
     ok = fill(f, user, err, err_size) == 0 && fflush(f) == 0 && ferror(f) == 0 && fsync(fd) == 0 && fstat(fd, &st) == 0;
+#ifdef _WIN32
+    if (ok && pc_win_identity(NULL, fd, &volume, &index) != 0) ok = 0;
+#endif
     if (fclose(f) != 0) {
         ok = 0;
     }
@@ -178,8 +184,13 @@ static int publish(PcFrameTarget *t, PcFrameFill fill, void *user, char *err, si
         return -1;
     }
     t->state.exists = 1;
+#ifdef _WIN32
+    t->state.dev = volume;
+    t->state.ino = index;
+#else
     t->state.dev = (unsigned long long)st.st_dev;
     t->state.ino = (unsigned long long)st.st_ino;
+#endif
     return 0;
 }
 

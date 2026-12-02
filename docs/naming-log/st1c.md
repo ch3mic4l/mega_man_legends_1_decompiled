@@ -16,3 +16,21 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 ## m7-namepass2 r1
 
 - st1c `func_80102CB0` (the standing-animation helper) kept its address name: renaming it would bring the existing form finding in its caller `Stg_turn_step` into range (carried from the m7-namepass7 r1 review, item 1).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1c.md](../naming/st1c.md#m7-namepass15-r1).
+
+- `Museum_near_walk_speeds` -> `St1c_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
+- `Museum_idle_wait_delays` -> `St1c_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
+- `Museum_idle_state_handlers` -> `St1c_idle_state_handlers` (role `idle_state_handlers`; identifier-only).
+- `Museum_near_actor_handlers` -> `St1c_near_actor_handlers` (role `near_actor_handlers`; identifier-only).
+- `Museum_near_mode1_state_handlers` -> `St1c_near_mode1_state_handlers` (role `near_mode1_state_handlers`; identifier-only).
+- `Museum_near_mode2_state_handlers` -> `St1c_near_mode2_state_handlers` (role `near_mode2_state_handlers`; identifier-only).
+- `D_8010440C` -> `St1c_near_mode4_step_handlers` (role `near_mode4_step_handlers`; identifier-only).
+- `Museum_near_mode5_step_handlers` -> `St1c_near_mode5_step_handlers` (role `near_mode5_step_handlers`; identifier-only).
+- `Museum_near_mode6_step_handlers` -> `St1c_near_mode6_step_handlers` (role `near_mode6_step_handlers`; identifier-only).
+- `Museum_near_mode7_step_handlers` -> `St1c_near_mode7_step_handlers` (role `near_mode7_step_handlers`; identifier-only).
+- `Museum_near_mode8_step_handlers` -> `St1c_near_mode8_step_handlers` (role `near_mode8_step_handlers`; identifier-only).
+- `D_801043A0` -> `St1c_wander_state_handlers` (role `wander_state_handlers`; identifier-only).
+- `Museum_near_actor_mode_handlers` -> `St1c_near_actor_mode_handlers` (role `near_actor_mode_handlers`; identifier-only).

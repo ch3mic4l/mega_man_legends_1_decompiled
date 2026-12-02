@@ -932,8 +932,6 @@ void Title_toggle_stage(u8 *task) {
     Thread_request_reopen(Game_run_main_task);
 }
 
-extern s32 Frame_skip_draw_otag[]; /* nonzero: skip DrawOTag */
-extern s32 D_80098864[]; /* the scene number */
 extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
 void Pool_reset_actor_pools(s32 arg0);
 void Fog_first_setup(void);

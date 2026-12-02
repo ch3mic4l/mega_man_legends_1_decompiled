@@ -14,6 +14,9 @@
  * tools/pc/redux_rand.py, `make pc-rand`) plays a plan of `op arg` lines (0 rand, 1 srand, 2 no call) and writes one decimal result per line.
  *
  *     pc_threadtest [--rand-replay IN OUT] */
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 #include "psyq/libapi.h"
 
 #include "coro.h"
@@ -27,7 +30,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
 #include <sys/wait.h>
+#endif
 #include <unistd.h>
 
 static int n_checks, n_failed;
@@ -721,7 +726,7 @@ static void test_critical_sections(void) {
 /* ---- 6. the coroutine layer itself: a stack that is really there, and the loud failures ---- */
 
 static u32 big_ok;
-static PcCoro *g_c;
+static PcCoro *g_c;     /* the guard-page cases' coroutine (section 7) */
 
 static void big_stack(void) {
     volatile u8 buf[128 * 1024];
@@ -754,6 +759,12 @@ static void test_coro_api(void) {
  * every restart (review r1, finding 1: 400 restarts left 400 fake stacks mapped). The bound is far below one leaked fake stack per
  * 10 restarts and far above the allocator's own bookkeeping. ---- */
 
+#ifdef _WIN32
+/* Windows: the process's reserved and committed regions (src/pc/win/posix_compat.c; docs/pc-windows.md) */
+static size_t mapped_bytes(void) {
+    return pc_win_mapped_bytes();
+}
+#else
 static size_t mapped_bytes(void) {
     FILE *f = fopen("/proc/self/maps", "r");
     char line[512];
@@ -772,6 +783,7 @@ static size_t mapped_bytes(void) {
     fclose(f);
     return total;
 }
+#endif
 
 /* abandoned mid-function with a live address-taken local (under ASan: a frame on the coroutine's fake stack) */
 static void abandoned(void) {
@@ -868,6 +880,7 @@ static void returns(void) {
  * pc-test`). The child's stderr is dropped (a sanitizer's SEGV report would otherwise reach the program's own stderr, which the
  * sanitizer run scans), and the signals' default action is restored, so the status says how it died whether or not a sanitizer is
  * loaded. */
+#ifndef _WIN32
 static int run_in_child(void (*entry)(void), u32 limit_ms, int *timed_out) {
     pid_t pid;
     int status = -1;
@@ -941,6 +954,22 @@ static void test_guard_page(void) {
     CHECK(timed_out && st == -1);
     CHECK(waitpid(-1, &st, WNOHANG) < 0 && errno == ECHILD);
 }
+#else
+static void test_guard_page(void) {
+    const char *cases[] = {"lowest", "overrun", "returns", "hangs"};
+    const uint32_t expected[] = {0, PC_TEST_ACCESS_VIOLATION, PC_TEST_ABORT};
+    int i;
+    for (i = 0; i < 4; i++) {
+        char args[64];
+        uint32_t code;
+        int timed_out, ok;
+        snprintf(args, sizeof(args), "--test-child %s", cases[i]);
+        ok = pc_test_child_run(args, i == 3 ? 300 : 20000, &code, NULL, 0, &timed_out);
+        if (i == 3) CHECK(!ok && timed_out);
+        else CHECK(ok && !timed_out && code == expected[i]);
+    }
+}
+#endif
 
 /* a thread left suspended at the end: the atexit walk frees it (no leak report under LeakSanitizer) */
 static void idle(void) {
@@ -1028,6 +1057,20 @@ static int rand_replay(const char *in, const char *out) {
 int main(int argc, char **argv) {
     Ps1FatalHook old;
 
+#ifdef _WIN32
+    if (argc == 3 && strcmp(argv[1], "--test-child") == 0) {
+        void (*entry)(void) = NULL;
+        pc_test_child_init();
+        if (strcmp(argv[2], "hangs") == 0) { for (;;) { usleep(5000); } }
+        if (strcmp(argv[2], "lowest") == 0) entry = touch_lowest;
+        if (strcmp(argv[2], "overrun") == 0) entry = overrun_guard;
+        if (strcmp(argv[2], "returns") == 0) entry = returns;
+        if (!entry) return 10;
+        g_c = pc_coro_new(entry, 0);
+        pc_coro_switch(pc_coro_main(), g_c);
+        return 0;
+    }
+#endif
     if (argc == 4 && strcmp(argv[1], "--rand-replay") == 0) {
         return rand_replay(argv[2], argv[3]);
     }

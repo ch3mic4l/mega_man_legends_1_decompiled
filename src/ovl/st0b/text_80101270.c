@@ -52,7 +52,7 @@ extern s32 D_800989FC;
 void St0b_reset_spawn_tracking_and_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_80119814[];
+extern u32 St0b_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
@@ -2509,8 +2509,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
  * waypoints, adjusts its speed near the player, and retires component groups.
  * Reads the waypoint/count tables, updates the actor and calls turn/move/effect
  * helpers. The caller and the component identities are not yet established. */
-#ifdef NON_MATCHING
-extern s16 D_8011AB24[];
+extern StgPos D_8011AB24[];
 extern s16 D_8011AB5C[];
 typedef struct {
     u16 count;
@@ -2565,16 +2564,15 @@ typedef struct {
 } StgWalkerActor;
 /* PS1-layout: fields through +0x463 of the complete actor allocation. */
 PS1_LAYOUT(StgWalkerActor, 0x464);
+/* FAKEMATCH(D7, edited body): the Player_work pointer is set at the top and used once, after func_80031BEC (the asm keeps it in s3; D7, refused 2026-10-26). */
 void Stg_waypoint_component_step(StgRec *obj) {
     StgWalkerActor *actor = (StgWalkerActor *)obj;
     StgWalkerActorTail *tail = &actor->tail;
     StgPos *target;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    s32 px, pz, dx;
-    u16 count;
-    s16 speed;
+    s32 pz;
     s32 turn;
-    s32 component_index;
+    s32 n; /* state 1: the x offset from the waypoint; state 2: the index into the part list (one register in the asm, a1) */
 
     switch (actor->state) {
     case 0:
@@ -2594,8 +2592,7 @@ void Stg_waypoint_component_step(StgRec *obj) {
         actor->fix.x = (u32)(s32)D_8011AB5C[0] << 16;
         actor->fix.y = (u32)(s32)D_8011AB5C[1] << 16;
         actor->fix.z = (u32)(s32)D_8011AB5C[2] << 16;
-        dx = (u16)D_8011AB5C[3];
-        actor->rot.y = dx;
+        actor->rot.y = D_8011AB5C[3];
         actor->parts[0].status = -1; /* PS1-layout: component status byte */
         actor->parts[1].status = -1; /* PS1-layout: component status byte */
         actor->parts[3].status = -1; /* PS1-layout: component status byte */
@@ -2606,33 +2603,25 @@ void Stg_waypoint_component_step(StgRec *obj) {
         actor->parts[8].status = -1; /* PS1-layout: component status byte */
         /* fall through */
     case 1:
-        target = PS1_P(StgPos, (u32)((s8)D_800C1B61[0] * 32) + (PS1_A(D_8011AB24) + (u32)((s16)tail->f384 * 8)));
+        target = &D_8011AB24[D_800C1B61[0] * 4] + (s16)tail->f384;
         tail->end.waypoint = PS1_A(target);
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)target, actor->rot.y, 0x40);
         actor->rot.y = (actor->rot.y + turn) & 0xFFF;
         if (Math_horizontal_distance_squared(&actor->pos, &player->pos) <= 0x7FFFFF) {
-            speed = actor->speed;
-            if (speed != 0) {
-                speed -= 0x40;
-                goto store_speed1;
+            if (actor->speed != 0) {
+                actor->speed -= 0x40;
             }
         } else {
-            speed = actor->speed;
-            if (speed < 0x300) {
-                speed += 0x20;
-store_speed1:
-                actor->speed = speed;
+            if (actor->speed < 0x300) {
+                actor->speed += 0x20;
             }
         }
         func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
-        target = PS1_P(StgPos, tail->end.waypoint);
-        px = actor->pos.x + 0x200;
-        pz = actor->pos.z + 0x200;
-        dx = px - target->x;
-        pz -= target->z;
-        if ((u32)dx < 0x400 && (u32)pz < 0x400) {
+        n = actor->pos.x - (PS1_P(StgPos, tail->end.waypoint)->x - 0x200);
+        pz = actor->pos.z - (PS1_P(StgPos, tail->end.waypoint)->z - 0x200);
+        if ((u32)n < 0x400 && (u32)pz < 0x400) {
             tail->f384++;
-            if (*(s16 *)((u8 *)PS1_P(u8, tail->end.waypoint) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
+            if (PS1_P(StgPos, tail->end.waypoint)[1].w < 0) { /* the next waypoint's fourth halfword ends the list */
                 tail->end.waypoint += 8;
                 actor->f0B = 0;
                 actor->state++;
@@ -2648,32 +2637,25 @@ store_speed1:
         turn = func_80031BEC((SVECTOR *)&actor->pos, PS1_P(SVECTOR, tail->end.waypoint), actor->rot.y, 0x40);
         actor->rot.y = (actor->rot.y + turn) & 0xFFF;
         if (Math_horizontal_distance_squared(&actor->pos, PS1_P(StgPos, tail->end.waypoint)) <= 0x1FFFF) {
-            speed = actor->speed;
-            if (speed != 0) {
-                speed -= 0x40;
-                goto store_speed2;
-            }
-        } else {
-            speed = actor->speed;
-            if (speed < 0x300) {
-                speed += 0x20;
-store_speed2:
-                actor->speed = speed;
-            }
-            speed = actor->speed;
-            if (speed != 0) func_8002FEA4((u8 *)actor, speed, 0, 0);
+            /* [M41] forward goto: nested as `if (speed != 0) { speed -= 0x40; if (speed != 0) move; }` cc1 tests the new speed from its
+             * register (1264 B against 1252); the original stores it, then reloads and tests it in the tail both arms share. */
+            if (actor->speed == 0) goto moved;
+            actor->speed -= 0x40;
+        } else if (actor->speed < 0x300) {
+            actor->speed += 0x20;
         }
+        if (actor->speed != 0) func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
+moved:
         if (actor->f0B != 4) {
             tail->end.brightness -= 0x20;
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) Stg_spawn_lake_actor_forward_burst((StgRec *)actor);
             if (actor->f0B != 4) {
-                count = tail->f384 - 1;
-                tail->f384 = count;
-                if (((u32)count << 16) == 0) {
-                    component_index = 0;
-                    while (D_8011ABA4[actor->f0B].parts[component_index] != 0xFF) {
-                        actor->parts[D_8011ABA4[actor->f0B].parts[component_index]].status = 0;
-                        component_index++;
+                tail->f384--;
+                if ((s16)tail->f384 == 0) {
+                    n = 0;
+                    while (D_8011ABA4[actor->f0B].parts[n] != 0xFF) {
+                        actor->parts[D_8011ABA4[actor->f0B].parts[n]].status = 0;
+                        n++;
                     }
                     actor->f0B++;
                     if (actor->f0B < 4) tail->f384 = D_8011ABA4[actor->f0B].count;
@@ -2689,9 +2671,6 @@ store_speed2:
     }
     tail->f3E4++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_waypoint_component_step);
-#endif
 
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
  * increments its byte 0. */
@@ -3498,13 +3477,13 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St0b_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_8011B1B0[][16];
+extern u8 St0b_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
  * Sets fAC from Stg_near_stand_anim(f02), f350 from a random entry (rand() & 0xF) of the row of
- * D_8011B1B0 picked by f0E & 3, and increments state. */
+ * St0b_idle_wait_delays picked by f0E & 3, and increments state. */
 void Stg_idle_wait_start(StgRec *rec) {
-    u8 *row = D_8011B1B0[rec->f0E & 3];
+    u8 *row = St0b_idle_wait_delays[rec->f0E & 3];
 
     rec->fAC = Stg_near_stand_anim(rec->f02);
     rec->f350 = row[rand() & 0xF];
@@ -3985,12 +3964,12 @@ void Stg_near_mode2_blocked_wait(StgRec *rec) {
     }
 }
 
-extern u32 D_8011B2E8[];
+extern u32 St0b_wander_state_handlers[];
 
 /* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
- * Runs the state handler of a stage record: calls the function that the table D_8011B2E8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St0b_wander_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_wander_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8011B2E8[obj->state])(obj);
+    PS1_FN(StgFn, St0b_wander_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
@@ -4510,12 +4489,12 @@ void Stg_near_mode6_behind_end(StgRec *rec) {
     }
 }
 
-extern u32 D_8011B388[];
+extern u32 St0b_near_mode7_step_handlers[];
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_8011B388 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St0b_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8011B388[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St0b_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51BA;
@@ -4738,10 +4717,10 @@ s32 Stg_near_walk_anim(u8 kind) {
     return 1;
 }
 
-extern u8 D_8011B0F4[];
+extern u8 St0b_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
- * Returns an s16 by the low byte of mode. When it is 1, returns D_8011B0F4[f02]. Otherwise returns
+ * Returns an s16 by the low byte of mode. When it is 1, returns St0b_near_walk_speeds[f02]. Otherwise returns
  * 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. */
 s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
     if ((u8)mode != 1) {
@@ -4754,7 +4733,7 @@ s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
         }
         return 0x180;
     }
-    return D_8011B0F4[rec->f02];
+    return St0b_near_walk_speeds[rec->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56

@@ -64,7 +64,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St10_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_80114464[][16];
+extern u8 St10_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -143,7 +143,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_801143A8[];
+extern u8 St10_near_walk_speeds[];
 extern u32 St10_watcher_handlers[];
 void St10_dispatch_watcher(ObjHdr *arg0);
 void St10_defer_record_3C0_free_5068(StgRec *arg0);
@@ -167,7 +167,7 @@ void Stg_idle_homing_shot_sound_0(StgRec *arg0);
 void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void St10_spawn_kind5_effect_at_pos_A380(StgRec *arg0);
 void St10_spawn_kind5_effect_at_pos_A3A0(StgRec *arg0);
-extern u32 D_801148C0[];
+extern u32 St10_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
@@ -547,12 +547,12 @@ void Stg_puff_particle_burst(StgRec *obj) {
     func_80031988((u8 *)obj);
 }
 
-extern u32 D_80114A80[];
+extern u32 St10_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114A80 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St10_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St10_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80114A80[obj->f08])(obj);
+    PS1_FN(StgFn, St10_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st10/nonmatchings/text_8010DFB8", D_801002D0);

@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
 /* Equivalence test of the FAKEMATCH `Stg_glow_draw` of the st02 overlay (src/ovl/st02/text_80103D8C.c; the C symbol of the PC build is st02__Stg_glow_draw): the ten glow entries
- * (8 bytes each: u8 on, u8 tile, s16 scale, u8 size, u8 r, g, b) at Stg_glow_entries, drawn as POLY_FT4 quads. The expectation comes from the original asm (Stg_glow_draw.s of the matching
+ * (8 bytes each: u8 on, u8 tile, s16 scale, u8 size, u8 r, g, b) at St02_glow_entries, drawn as POLY_FT4 quads. The expectation comes from the original asm (Stg_glow_draw.s of the matching
  * build's split), read instruction by instruction and written as `model()` over an image of ps1ram + the scratchpad, independent of the C:
  *   if the signed byte at record +0x0D is 0: nothing. Else, per entry i = 0..9 whose `on` byte is not 0:
  *     mx = ((s16 at record +0x1C) - 0xA0) * scale / 100 + 0xA0, my = ((s16 at +0x1E) - 0x78) * scale / 100 + 0x78 (scale the signed halfword at entry +2; division truncating toward zero);
@@ -26,7 +26,7 @@
 void st02__Stg_glow_draw(StgRec *a);
 
 #define REC 0x00170000u /* the record: +0x0D the gate, +0x1C / +0x1E the centre */
-#define TBL 0x0010A628u /* Stg_glow_entries */
+#define TBL 0x0010A628u /* St02_glow_entries */
 #define NENT 10u
 #define DBPTR 0x00098934u /* D_80098934 */
 #define DB 0x00172000u

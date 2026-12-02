@@ -18,7 +18,11 @@
 #define PC_MISSING_SECTION __attribute__((section("pc_missing")))
 /* The generated stubs are weak: a test program (src/pc/functest/) that defines a still-asm game function itself (a labelled stand-in, never the
  * production callee) takes the symbol, and the linker drops the stub; in `pc_game` nothing else defines it, so the stub is what is linked. */
+#ifdef _WIN32   /* PE/COFF: a weak definition never pulls its archive member into a link, so the Windows build's stubs are plain (no functest there yet) */
+#define PC_MISSING_STUB __attribute__((section("pc_missing")))
+#else
 #define PC_MISSING_STUB __attribute__((section("pc_missing"), weak))
+#endif
 
 typedef struct {
     const char *name;

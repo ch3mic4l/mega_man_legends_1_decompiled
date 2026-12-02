@@ -54,7 +54,7 @@ void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
-extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
+extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
@@ -374,7 +374,7 @@ extern u32 St00_watch_handlers[];
 void St00_dispatch_watch(ObjHdr *hdr);
 void Stg_watch_init(StgRec *obj);
 void Stg_watch_update(StgRec *rec);
-extern u8 D_801224EC[];
+extern u8 St00_watch_spawn_pairs[];
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *Pool_take_classE0_object(void);
@@ -450,7 +450,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
- * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
+ * (the entry's index in the list, the record's byte 1) is appended to St00_watch_spawn_pairs, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
  * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
 void Stg_watch_spawn_list(StgRec *rec);
 void Stg_tile_trigger_update(ObjHdr *h);
@@ -807,7 +807,8 @@ void St00_dispatch_palette_animation(ObjHdr *h) {
 }
 
 extern u32 D_8011CE7C[];
-extern u8 D_80122640[];
+/* The baseline palette words of the three animation image sets: per set, two 8-word images (sub18's, then sub1C's). */
+extern u32 D_80122640[3][16];
 
 /* A record whose two words at +0x18 and +0x1C address records of the next level (PS1-layout, the animation set loaded for the object). */
 typedef struct {
@@ -841,12 +842,12 @@ void St00_init_palette_anim(StgRec *rec) {
     *(u32 *)((u8 *)anim + 0xC) = 0; /* PS1-layout */
     anim->prev_image = 0;
     *((u8 *)anim + 0xB) = 0; /* PS1-layout */
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[0], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[0][8], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[1], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[1][8], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[2], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[2][8], 1);
 }
 
 /* The animation slot as St00_palette_anim_step uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
@@ -910,8 +911,8 @@ void St00_palette_anim_step(StgRec *rec) {
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
         for (j = 0; j < 8; j += 2) {
-            dst[j] = *(u32 *)(D_80122640 + k * 0x40 + j * 4) + add;
-            dst[j + 1] = *(u32 *)(D_80122640 + 4 + j * 4 + k * 0x40) + add;
+            dst[j] = D_80122640[k][j] + add;
+            dst[j + 1] = D_80122640[k][j + 1] + add;
         }
     }
     for (n = 0; n < 4; n++) {
@@ -1056,11 +1057,11 @@ void St00_dispatch_animation(ObjHdr *h) {
     PS1_FN(StgAnimFn, St00_anim_handlers[a->f08])(a);
 }
 
-/* The sibling of Stg_anim_start_b on the D_8011D10C scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */
+/* The sibling of Stg_anim_start_b on the St00_anim_scripts scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */
 void Stg_anim_start(StgAnim *a) {
     StgAnimCmd *c;
 
-    a->script = a->entry = D_8011D10C[a->script_id];
+    a->script = a->entry = St00_anim_scripts[a->script_id];
     a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
     a->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, a->script);
@@ -1072,7 +1073,7 @@ void Stg_anim_start(StgAnim *a) {
 }
 
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * The sibling of Stg_anim_update_b on the D_8011D10C scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
+ * The sibling of Stg_anim_update_b on the St00_anim_scripts scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
 void Stg_anim_update(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && Stg_anim_advance(a) != 0) {
@@ -1081,7 +1082,7 @@ void Stg_anim_update(StgAnim *a) {
     Stg_anim_palette_step(a);
 }
 
-/* The sibling of Stg_anim_palette16_step on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+/* The sibling of Stg_anim_palette16_step on the St00_anim_scripts scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words). */
 void Stg_anim_palette_step(StgAnim *a) {

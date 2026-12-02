@@ -1323,3 +1323,78 @@ def test_a_rerun_of_the_same_dump_replaces_its_own_earlier_png_but_not_a_linked_
         assert out.read_bytes() == before and out.stat().st_nlink == 2
     finally:
         shutil.rmtree(work)
+
+
+# --- the binutils reader (`--binutils`, `--libc mingw`, `--rename`; m7-wincfg1) ----------------------------------------------------
+
+def binutils_members(ovl_built, tools=""):
+    """run_ovl's members, read through binutils from the object files."""
+    tmp, _arch, objs = ovl_built
+    named = [("main_a", tmp / "obj" / "main_a"), ("main_b", tmp / "obj" / "main_b")] + [(oid, objs[oid]) for oid in ("st01", "st02", "shl_02")]
+    segs = ["main", "main", "st01", "st02", "shl_02"]
+    return [(n, s, o) for (n, _), s, o in zip(named, segs, closure.parse_objects_binutils(named, tools))]
+
+
+def analyse_members(members):
+    kw = inputs()
+    return closure.analyse(members, kw.pop("rt_defs"), kw.pop("funcs"), kw.pop("addrs"), kw.pop("tiers"), kw.pop("hle"), kw.pop("libc"),
+                           kw.pop("data_names"), overlays=dict(OVL_FUNCS), ovl_data_names={"D_80100800"}, **kw)
+
+
+def outputs(c):
+    return closure.render_stubs(c), closure.render_r4(c), closure.render_r4_ovl(c), closure.render_json(c, {})
+
+
+@pytest.mark.skipif(shutil.which("nm") is None or shutil.which("objdump") is None, reason="needs the host nm and objdump")
+def test_the_binutils_reader_gives_the_elf_reader_s_closure(ovl_built):
+    elf, bin_ = run_ovl(ovl_built), analyse_members(binutils_members(ovl_built))
+    assert not elf.errors and not bin_.errors
+    assert outputs(bin_) == outputs(elf)
+
+
+@pytest.mark.skipif(shutil.which("ld") is None or shutil.which("objdump") is None, reason="needs the host ld and objdump")
+def test_a_local_label_of_several_sources_reaches_every_section_it_names(tmp_path):
+    """`ld -r` keeps each source's `.LC0` (an overlay object): the listing cannot tell them apart, so a reference reaches all of them; the
+    ELF reader, which reads symbol indices, reaches its own only."""
+    a = compile_obj(tmp_path, "a.o", "double fa(double x) { return x * 1.2345; }\n")
+    b = compile_obj(tmp_path, "b.o", "float fb(float x) { return x * 2.5f; }\n")
+    merged = tmp_path / "ab.o"
+    subprocess.run(["ld", "-r", "--discard-none", "-o", str(merged), str(a), str(b)], check=True)
+    (obj,) = closure.parse_objects_binutils([("ab.o", merged)], "")
+    elf = closure.parse_object("ab.o", merged.read_bytes())
+    reached = {t for t, _ in obj.relocs[obj.defs["fa"]] if t}
+    own = {elf.sections[t] for t, _ in elf.relocs[elf.defs["fa"]] if t is not None}
+    assert own and own <= reached
+
+
+def test_rename_back_undoes_the_build_s_renames():
+    o = closure.Obj("x.o", {"PsyQ_Enter": ".text$a", "keep": None}, {"PsyQ_Exit"}, {}, {".text$a": [(None, "PsyQ_Exit"), (".rdata", None)]})
+    rt = {"PsyQ_Enter", "other"}
+    closure.rename_back([("x.o", "main", o)], rt, ["Enter=PsyQ_Enter", "Exit=PsyQ_Exit"])
+    assert set(o.defs) == {"Enter", "keep"} and o.undefs == {"Exit"} and rt == {"Enter", "other"}
+    assert o.relocs[".text$a"] == [(None, "Exit"), (".rdata", None)]
+    with pytest.raises(closure.SetupError, match="OLD=NEW"):
+        closure.rename_back([], set(), ["nothing"])
+
+
+MINGW = Path(os.environ.get("MML_MINGW", ROOT / "bin" / "mingw-w64")) / "usr" / "bin" / "x86_64-w64-mingw32-"
+
+
+@pytest.mark.skipif(not Path(str(MINGW) + "gcc").is_file(), reason="needs MinGW-w64 (tools/pc/win/mingw_install.sh)")
+def test_coff_objects_give_the_elf_closure(ovl_built, tmp_path):
+    """The same sources compiled for Windows (COFF) and read through MinGW's binutils: the same stubs and tables as the host's ELF objects;
+    MinGW's C library has the libc name."""
+    _tmp, _arch, _objs = ovl_built
+    named = []
+    for name, src in (("main_a", MAIN_A), ("main_b", MAIN_B), ("st01", ST01), ("st02", ST02), ("shl_02", SHL02)):
+        (tmp_path / f"{name}.c").write_text(src)
+        out = tmp_path / f"{name}.obj"
+        flags = [f for f in CFLAGS if f not in ("-fno-pie", "-fcommon")] + ["-fcommon", "-mcmodel=small"]
+        subprocess.run([str(MINGW) + "gcc", *flags, str(tmp_path / f"{name}.c"), "-o", str(out)], check=True)
+        named.append((name, out))
+    segs = ["main", "main", "st01", "st02", "shl_02"]
+    members = [(n, s, o) for (n, _), s, o in zip(named, segs, closure.parse_objects_binutils(named, str(MINGW)))]
+    coff, elf = analyse_members(members), run_ovl(ovl_built)
+    assert not coff.errors
+    assert outputs(coff)[:3] == outputs(elf)[:3]
+    assert "memcpy" in closure.mingw_libc_names(str(MINGW))

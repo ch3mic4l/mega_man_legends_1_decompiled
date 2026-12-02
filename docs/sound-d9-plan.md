@@ -14,8 +14,8 @@ Rules that hold for every task:
 - The two D-M7 contracts stay green the whole time (`docs/PLAN.md`, D-M7): `SsVabOpenHeadSticky` returns the id, and
   `SsVabTransBodyPartly` returns -2 and then the id. `make pc-libsnd` must not regress past its acknowledged list.
 - A dry render is labeled "no reverb" wherever its output is compared or played, until task S13 lands.
-- `make check` (the PS1 side is untouched), `make pc-check`, and the farm suites `make pc-test-farm` /
-  `make pc-san-test-farm` on the final tree of every task that touches code.
+- `make check` (the PS1 side is untouched), `make pc-check`, and the local suites `make pc-test` /
+  `make pc-san-test` (farm retired 12-01; nice, at most -j16, parked as `servbot job launch --kind local`) on the final tree of every task that touches code.
 
 ## Module layout
 

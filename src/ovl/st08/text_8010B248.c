@@ -132,7 +132,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St08_idle_state_handlers[];
 void Stg_dispatch_state(StgRec *arg0);
-extern u8 D_801138B4[][16];
+extern u8 St08_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -209,7 +209,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_801137F8[];
+extern u8 St08_near_walk_speeds[];
 extern u32 D_80113AAC[];
 void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
@@ -286,7 +286,7 @@ void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 s32 func_8001A050(s32 id, StgPos *pos);
 s32 func_800302E4(u8 *, u8 *);
-extern u8 D_8011402C[];
+extern u8 St08_route_segment_origins[];
 
 /* Behaviour step of a stage object that goes through scripted modes, selected by the byte at +0xEC (the twin of st0c Stg_route_point_event). Mode 2 is a four-state sequence on f0A (sound 0x17, wait for
  * bit 0 of sub[0x22], sound 0x16, effect 0x17C and the handler Stg_route_aim_point); modes 5, 7 and 10 wait for one bit (2, 4, 8) of sub[0x22] to clear, holding the speed f44 at 0 meanwhile; mode 12 is
@@ -394,7 +394,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(D_8011402C + sub[0x20] /* PS1-layout */ * 8, D_8011402C + 0x10 + sub[0x20] * 8); /* PS1-layout */
+                dist = func_800302E4(St08_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St08_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
                 obj->f44 = 0;
@@ -438,8 +438,8 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
-extern u8 D_8011403C[];
-/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (func_800302E4) from pos to waypoint D_8011403C[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
+extern u8 St08_route_segment_targets[];
+/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (func_800302E4) from pos to waypoint St08_route_segment_targets[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
  * Slot 4 of the route actor's mode table St08_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
@@ -457,10 +457,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, D_8011403C + sub[0x20] * 8);
+    v = func_800302E4((u8 *)&r->pos, St08_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, D_8011403C + sub[0x20] * 8 - 8);
+        v = func_800302E4((u8 *)&r->pos, St08_route_segment_targets + sub[0x20] * 8 - 8);
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
@@ -614,7 +614,7 @@ void Stg_facing_check(StgRec *obj, u32 unused_arg) { /* unused_arg is unused: th
 }
 
 /* State byte. 0: state = 1, clears the words at +0x44 and +0x48 and falls into 1. 1: when player f184 is this record it calls func_80063BC8(&pos, 0, 0, f0C) and state++ (the case returns either way). 2: when D_800987B0[0] is 0 state = 1.
- * Slot 3 of the facing actor's f08 table (the second entry of D_8011402C; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of St08_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 st = rec->state; /* a byte: as u32 or s32 the match breaks (9 differing lines) */
@@ -1125,14 +1125,14 @@ typedef struct {
 } St05Fade;
 PS1_LAYOUT(St05Fade, 0x48);
 /* One 16-byte table of four rows (stride 4); the original object names each column as its own symbol (the matching form: one base plus an offset compiles to other code). */
-extern u8 D_80114118[16];
+extern u8 St08_tile_vertex_0_v_offsets[16];
 extern u8 D_80114119[15];
 extern u8 D_8011411A[14];
 extern u8 D_8011411B[13];
 #define FADE ((St05Fade *)rec)
 /* While f0B is nonzero it decrements f0B and rebuilds the matrix at +0x18 (m1, m3 = 0; m0, m2,
  * m4 = 0x1000; low halfword of m2 = (f0B << 12) / 24), calls RotMatrixY(f0C << 10, matrix), then
- * adds the column bytes D_80114118, D_80114119, D_8011411A and D_8011411B (stride 4) to bytes 1,
+ * adds the column bytes St08_tile_vertex_0_v_offsets, D_80114119, D_8011411A and D_8011411B (stride 4) to bytes 1,
  * 3, 5, 7 of each of the four 12-byte entries that f44 points to, and returns. When f0B is 0 it
  * does f08++.
  * Slot 2 of the tile cube's handler table St08_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
@@ -1161,7 +1161,7 @@ void Stg_tile_cube_flatten(StgRec *rec) {
         do {
             /* PS1-layout: e[1], e[3], e[5], e[7] are the four colour bytes of the 12-byte entry */
             e = PS1_P(u8, FADE->f44) + j;
-            e[1] = e[1] + D_80114118[k];
+            e[1] = e[1] + St08_tile_vertex_0_v_offsets[k];
             i++;
             e[3] = e[3] + D_80114119[k];
             j += 12;
@@ -1186,7 +1186,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *r) {
     }
 }
 
-/* While f0B is below 0x18: f0B++, the five matrix words at +0x18 are set to 0x1000, 0, 0x1000, 0, 0x1000, the halfword at +0x20 to (f0B << 12) / 24, and RotMatrixY(f0C << 10) rotates it. Then for the four 12-byte entries of the table at f44 the bytes +1, +3, +5 and +7 each drop by the matching byte of D_80114118/9/A/B (stride 4). When f0B has reached 0x18, f08 = 1.
+/* While f0B is below 0x18: f0B++, the five matrix words at +0x18 are set to 0x1000, 0, 0x1000, 0, 0x1000, the halfword at +0x20 to (f0B << 12) / 24, and RotMatrixY(f0C << 10) rotates it. Then for the four 12-byte entries of the table at f44 the bytes +1, +3, +5 and +7 each drop by the matching byte of St08_tile_vertex_0_v_offsets/9/A/B (stride 4). When f0B has reached 0x18, f08 = 1.
  * Slot 4 of the tile cube's handler table St08_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
@@ -1213,7 +1213,7 @@ void Stg_tile_cube_restore(StgRec *rec) {
         do {
             /* PS1-layout: e[1], e[3], e[5], e[7] are the four colour bytes of the 12-byte entry */
             e = PS1_P(u8, FADE->f44) + j;
-            e[1] = e[1] - D_80114118[k];
+            e[1] = e[1] - St08_tile_vertex_0_v_offsets[k];
             i++;
             e[3] = e[3] - D_80114119[k];
             j += 12;

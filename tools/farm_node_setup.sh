@@ -8,6 +8,8 @@
 # A re-run of the bundle's farm-node-install.sh rebuilds node.json from the bundle's node.json.in and DROPS data_root: run this script again after it.
 # (farm-node-update only patches the image entry: data_root stays.) Nothing game-derived is copied: functest_farm.py uploads the binary itself.
 set -eu
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+"$root/.venv/bin/python" "$root/tools/farm_gate.py" || exit 2
 host=${1:-${FARM_NODE_HOST:-chris@192.168.0.108}}
 ssh -o BatchMode=yes "$host" 'set -e
 python3 - <<PY
