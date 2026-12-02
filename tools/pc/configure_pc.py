@@ -134,6 +134,10 @@ DATACHECK_NAME = "pc_datacheck"
 SANTEST_NAME = "pc_santest"
 THREADTEST_NAME = "pc_threadtest"
 PCGAME_NAME = "pc_game"
+# the release program (`make dist-linux` ships it; user ruling RP-Q2 (b), 2026-12-01): pc_game's link with its own sources compiled with
+# -DPC_RELEASE and no PC_REPO_ROOT, and no debug sections (their DW_AT_comp_dir is the build checkout); tools/pc/dist.py checks the result
+# holds neither the checkout path nor the builder's home directory
+PCGAME_RELEASE = "release/pc_game"
 FUNCTEST_NAME = "pc_functest"
 CARDTEST_NAME = "pc_cardtest"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/card", "-Isrc/pc/sdl", "-Isrc/pc/spu"]
@@ -928,6 +932,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # the static SDL3 (the window and the pad input, src/pc/sdl/: only `pc_game --window` starts its video)
     n.rule("linkpcgame", command=f"$driver {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
                                  f"$syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
+    n.rule("linkpcgame_release", command=f"$driver {' '.join(link_flags)} -Wl,--gc-sections -Wl,--strip-debug -o $out $objs -Wl,--start-group "
+                                         f"$libs -Wl,--end-group $chdr $syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
     # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
     # Debug_text_format_number (the number formatter) is replaced by Debug_text_append's test double, src/pc/functest/Debug_text_append.c: the formatter is defined in the
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
@@ -1025,6 +1031,13 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     with_launcher = not callmap and (root / launcher / "launcher.cpp").is_file()
     pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define] +
                        (["-DPC_GAME_LAUNCHER"] if with_launcher else []))
+    release_objs = []
+    if pcgame and not sanitize and not callmap:
+        # PCGAME_RELEASE's own objects: no root define, -DPC_RELEASE (pc_main.c finds its root at start-up through SDL_GetBasePath)
+        for rel in pcgame:
+            fl = rt_flags + ["-DPC_RELEASE", f"-I{sdl_install}/include"] + (["-DPC_GAME_LAUNCHER"] if with_launcher else [])
+            release_objs.append(edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(unique(fl))},
+                                     order_only=sdl_stamp[1]))
     if callmap:     # the hooks, in pc_game's link only (the call-map tree)
         pcg_objs += objects(sorted(p.relative_to(root).as_posix() for p in (root / CALLMAP_DIR).glob("*.c")), lambda rel: rt_flags)
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
@@ -1174,6 +1187,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                           order_only=[notice] if with_launcher else [],
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms,
                                      "driver": driver}))
+        if release_objs:
+            rel_objs = release_objs + ([launcher_object_file, banner_object] if with_launcher else [])
+            progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
+                              order_only=[notice] if with_launcher else [],
+                              variables={"objs": " ".join(rel_objs), "libs": " ".join(game_libs), "syms": syms,
+                                         "driver": driver}))
     if functest:
         state = f"{b}/functest-build-state"
         n.build(f"{b}/force-build-state", "phony")

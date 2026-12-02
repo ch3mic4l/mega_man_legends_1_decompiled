@@ -189,20 +189,61 @@
 #include <string.h>
 #include <unistd.h>
 
-#ifndef PC_REPO_ROOT
+#define EXE_NAME "ROCK_NEO.EXE"
+
+/* The root of the developer outputs (--ramhash, --dump-frame, --audio-wav, --spu-snaps, --save-card, the Jev feed: each confined to
+ * <root>/build) and of the developer disc default (<root>/disks/us/). A Linux developer build bakes in its checkout (PC_REPO_ROOT, from
+ * tools/pc/configure_pc.py). A release build (PC_RELEASE: build/pc/release/pc_game, the program `make dist-linux` ships, and
+ * build/win/release/pc_game.exe; user ruling RP-Q2 (b), 2026-12-01) holds no build path: the root is the folder the executable is
+ * in, found at start-up. On Windows every build takes that folder (or --data-root; posix_compat.h: pc_win_data_root), a drive-letter
+ * path with '/' separators. Player mode uses neither (its disc and cards come from the player settings). */
+#ifdef PC_RELEASE
+#ifdef PC_REPO_ROOT
+#error "a release build takes no PC_REPO_ROOT (tools/pc/configure_pc.py and tools/pc/win/configure_win.py, the release objects)"
+#endif
+#elif !defined(PC_REPO_ROOT)
 #error "PC_REPO_ROOT must be defined (tools/pc/configure_pc.py passes it)"
 #endif
 
-#define EXE_NAME "ROCK_NEO.EXE"
 #ifdef _WIN32
 #define PC_DATA_ROOT pc_win_data_root()
 static char win_default_cue[PATH_MAX], win_default_chd[PATH_MAX];
 #define DEFAULT_CUE win_default_cue
 #define DEFAULT_CHD win_default_chd
+#define PLAYING_GUIDE "docs/playing.md"
+#elif defined(PC_RELEASE)
+#include <SDL3/SDL_filesystem.h>
+static char dev_root[PATH_MAX];
+static char release_cue[PATH_MAX + 32], release_chd[PATH_MAX + 32];
+#define PC_DATA_ROOT dev_root
+#define DEFAULT_CUE release_cue
+#define DEFAULT_CHD release_chd
+#define PLAYING_GUIDE "README-FIRST.txt beside pc_game"
+
+/* dev_root = the executable's folder (SDL_GetBasePath, '/' separators, no trailing one); 0, or -1 with `err` filled */
+static int dev_root_init(char *err, size_t err_size) {
+    const char *base = SDL_GetBasePath();
+    size_t n, k;
+    if (base == NULL || (n = strlen(base)) == 0 || n >= sizeof(dev_root)) {
+        snprintf(err, err_size, "cannot find the folder of the executable");
+        return -1;
+    }
+    for (k = 0; k < n; k++) {
+        dev_root[k] = base[k] == '\\' ? '/' : base[k];
+    }
+    dev_root[n] = 0;
+    while (n > 1 && dev_root[n - 1] == '/') {
+        dev_root[--n] = 0;
+    }
+    snprintf(release_cue, sizeof(release_cue), "%s/disks/us/MML.cue", dev_root);
+    snprintf(release_chd, sizeof(release_chd), "%s/disks/us/MEGAMAN_LEGENDS.chd", dev_root);
+    return 0;
+}
 #else
 #define PC_DATA_ROOT PC_REPO_ROOT
 #define DEFAULT_CUE PC_REPO_ROOT "/disks/us/MML.cue"
 #define DEFAULT_CHD PC_REPO_ROOT "/disks/us/MEGAMAN_LEGENDS.chd"
+#define PLAYING_GUIDE PC_REPO_ROOT "/docs/playing.md"
 #endif
 
 void Game_run_frame_loop(void);          /* main_TEXT_START: crt0's `main`, an alias in the matching build's link */
@@ -729,6 +770,11 @@ int main(int argc, char **argv) {
 #endif
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
 
+#if defined(PC_RELEASE) && !defined(_WIN32)
+    if (dev_root_init(err, sizeof(err)) != 0) {
+        return setup_error("start-up", err);
+    }
+#endif
     pc_frontend_options_init(&fe_opts);
 
     /* --cd-timing: cpu by default since 2026-11-11 (the user's decision; m7-cdflip1): the CPU-time model on and no Seek bit, as on Redux.
@@ -1254,11 +1300,7 @@ int main(int argc, char **argv) {
                 fprintf(stderr, "pc_game: %s %s. Choose your own disc there with disc=/absolute/path/to/disc.chd (or disc.cue), "
                                 "or run pc_game --play --chd FILE or --play --cue FILE. See %s.\n",
                         config_created ? "created player settings" : "no disc is set in", user_paths.config,
-#ifdef _WIN32
-                        "docs/playing.md");
-#else
-                        PC_REPO_ROOT "/docs/playing.md");
-#endif /* the root is an argument: a % in a clone's name is not a conversion */
+                        PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
                 return 2;
             }
             cue = user_config.disc;
@@ -1317,8 +1359,10 @@ int main(int argc, char **argv) {
 #ifdef _WIN32
                 return setup_error("the disc image", "no disc under the data root's disks/us; give --data-root, --cue or --chd");
 #else
-                return setup_error("the disc image", "neither " DEFAULT_CUE " nor " DEFAULT_CHD
-                                   " exists; give --cue FILE or --chd FILE from your own disc");
+                /* setup_error's form; the paths are run-time strings in a release build, so no literal concatenation */
+                fprintf(stderr, "pc_game: setup error: the disc image: neither %s nor %s exists; give --cue FILE or --chd FILE from "
+                                "your own disc\n", DEFAULT_CUE, DEFAULT_CHD);
+                return 2;
 #endif
             }
             if (default_chd != NULL) {
