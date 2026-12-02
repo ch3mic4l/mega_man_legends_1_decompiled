@@ -1783,27 +1783,47 @@ def chronology(lines, tree, in_fence):
     return found, notes
 
 
+# A negation anywhere earlier in the same sentence ("Do not say the orchestrator tests the lane tip.", "... is not done: the
+# orchestrator tests ...") cancels a waiver phrase; one word of lookbehind missed both (toolcarry1 review #1, m7-toolcarry2).
+WAIVER_NEGATION = re.compile(r"\b(?:not|never|cannot|nor)\b|n't\b", re.I)
+
+
+def brief_affirms(pattern, text):
+    """True when `pattern` matches with no negation before the match's end in its clause: the sentence back to the last `;`,
+    without parentheses closed before the match ("(not the game or the PC build): no farm test" still waives)."""
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        for m in re.finditer(pattern, sentence, re.I):
+            before = sentence[:m.start()].rsplit(";", 1)[-1]
+            while True:
+                shorter = re.sub(r"\([^()]*\)", " ", before)
+                if shorter == before:
+                    break
+                before = shorter
+            if not WAIVER_NEGATION.search(before + m.group(0)):
+                return True
+    return False
+
+
 def brief_waives_farm(brief):
     """Only the brief can explicitly drop a farm obligation; a waiver of one suite keeps the other required."""
     text = re.sub(r"[`*]", "", brief or "")
     text = re.sub(r"\s+", " ", text)
-    if re.search(r"\bNO FARM ITEM\b[^.]*?(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\bdrop that check\b", text, re.I):
+    if brief_affirms(r"\bNO FARM ITEM\b[^.]*?\bdrop that check\b", text):
         return True
     # Current brief templates delegate final suites after the farm's retirement.
     # Read authorization only from the brief, never from the report being judged.
-    affirmative = r"(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )"
-    if re.search(affirmative + r"(?<!the )\b(?:the )?orchestrator tests (?:the |your )?lane tip\b", text, re.I):
+    if brief_affirms(r"(?<!the )\b(?:the )?orchestrator tests (?:the |your )?lane tip\b", text):
         return True
-    if re.search(affirmative + r"\bno farm (?:suite|test)(?: of your own)?(?=\s*(?:[.(;:]|$))", text, re.I):
+    if brief_affirms(r"\bno farm (?:suite|test)(?: of your own)?(?=\s*(?:[.(;:]|$))", text):
         return True
     required = {m.group(0) for kind, cmd in checksummary.brief_required(brief) if kind == "farm"
                 for m in re.finditer(r"make pc-(?:san-)?test-farm\b", cmd)}
     waived = set()
     for command in required:
         name = re.escape(command)
-        if "san-test" in command and re.search(affirmative + r"\bNO FULL SAN-TEST in this round\b", text, re.I):
+        if "san-test" in command and brief_affirms(r"\bNO FULL SAN-TEST in this round\b", text):
             waived.add(command)
-        if (re.search(r"(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text, re.I)
+        if (brief_affirms(r"\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text)
                 or re.search(name + r"\s+(?:check|item|suite)\s+is\s+not\s+(?:needed|required)\b", text, re.I)):
             waived.add(command)
     return bool(required) and required <= waived

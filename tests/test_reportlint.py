@@ -3183,9 +3183,35 @@ def test_toolcarry1_f1_sanitizer_waiver_keeps_normal_suite(tree):
     "Not no farm suite.",
     "No farm suite is needed unless game code changes.",
     "Not NO FULL SAN-TEST in this round.",
+    # toolcarry1 review #1 (m7-toolcarry2): a negation further back in the same sentence still cancels the waiver.
+    "Do not say the orchestrator tests the lane tip.",
+    "The lane tip test is not done: the orchestrator tests the lane tip only after merge.",
+    "Never write no farm suite.",
+    "You can't say NO FULL SAN-TEST in this round.",
 ])
 def test_toolcarry1_f1_no_unconditional_waiver(tree, text):
     brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + text
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+def test_toolcarry2_f1_negation_stays_in_its_sentence(tree):
+    """A negation in an earlier sentence does not cancel the next sentence's waiver."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\nDo not push. The orchestrator tests the lane tip."
+    assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
+
+
+@pytest.mark.parametrize("waiver", [
+    "This round changes a tool only (not the game or the PC build): no farm test; finish the report and stop.",
+    "Extend it if it does not already cover the range, and run it (build/pc pc_functest --only; no farm suite: the share is read-only).",
+])
+def test_toolcarry2_f1_negation_in_another_clause_keeps_the_waiver(tree, waiver):
+    """Wording of real briefs (sndreverb2 r3, p123fm1 r1): the negation belongs to a closed parenthesis or an earlier `;` clause."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + waiver
+    assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
+
+
+def test_toolcarry2_f1_negated_skip_is_no_waiver(tree):
+    brief = FARM_BRIEF + "\nDo not, whatever the range changes, skip the `make pc-test-farm` item."
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
 
 
