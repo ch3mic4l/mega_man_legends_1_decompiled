@@ -3682,7 +3682,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_quads);
 #ifdef NON_MATCHING
 extern s32 D_80098550, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
-extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
+extern u32 D_800A4D40[][0x1000]; /* the big ordering tables, 0x1000 words each (two buffers) */
 s32 Player_get_invulnerability_timer(void);
 
 /* Projects the record's vertex (halfwords +0x3A8, +0x3AA, +0x3AC) with the rotation and translation words at scratchpad 0x08..0x24 (RTPS), takes z =
@@ -3692,36 +3692,40 @@ s32 Player_get_invulnerability_timer(void);
  * When the scratchpad halfword +6 is below z the result is 0. Else hooks the small ordering table `ot` (0x200 words, linked ot[i] -> ot[i - 1]) into
  * the current buffer of the big table (scratchpad byte 0): for every second big slot from t1 = ((z - 0x100) & ~1) + 2 up to t2 = ((z + 0xFF) & ~1)
  * and one past it, ot[j - t0] takes the slot's link and the slot links to ot[j - t0 + 1] (the first slot to ot[t1 - t0 - 1], the last to the end of
- * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. Not matched (docs/hard.md): 118 differing lines (m7-mainuntried3, from 176;
- * the gte_ctc2_rt / _tr, gte_ldv0 and gte_mfc2_sz3q sequences fix the head), 864 bytes against 932; the original is handwritten (named temporaries,
- * the scratchpad base held across the whole body, t0 spilled to the stack). */
+ * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. */
+/* FUNCTIONAL: functest src/pc/functest/Player_draw_prepare.c. This body builds byte-identical (linked outside the guard, `tools/diff.py Player_draw_prepare`:
+ * MATCH, m7-fablepass7; `--nonmatching` shows only the 13 unlinked relocation lines); it stays behind the guard because the vertex's pad halfword is unset on the PS1 (PS1_RESIDUE), which only the ps1-split
+ * class may hold, and that class refuses the body's scratchpad word accesses and the GTE store macro (docs/hard/hard-m7-fablepass7.md; the same
+ * stop as Scene_draw_step, question FP6-Q1). What matched: the table as two 0x1000-word buffers indexed [buffer][slot] and addressed anew at each
+ * use, the depth kept in the slot the GTE macro stores it in, the scratchpad addresses given to the GTE macros as constants (cc1 loads them in $t7). */
 s32 Player_draw_prepare(u8 *pl, u32 *ot) {
-    u16 v[4];
-    u32 *m = MEMMAP_PTR(SCRATCHPAD(0x08));
-    u32 *big;
-    s32 z, t0, t1, t2, t6, j, r0, r1, c;
+    SVECTOR vertex;
+    s32 depth; /* SZ3 / 4, then the index bias depth - 0x100: the slot the GTE macro stores into is read again after the table stores */
+    s32 first, last, end, slot, hit_timer, camo_timer, grey;
+    u32 colour;
 
-    v[0] = *(u16 *)(pl + 0x3A8);
-    v[1] = *(u16 *)(pl + 0x3AA);
-    v[2] = *(u16 *)(pl + 0x3AC);
-    v[3] = 0;
+    PS1_RESIDUE(vertex.pad);
+    vertex.vx = *(u16 *)(pl + 0x3A8);
+    vertex.vy = *(u16 *)(pl + 0x3AA);
+    vertex.vz = *(u16 *)(pl + 0x3AC);
     D_80098554 = 0;
-    gte_ctc2_rt(m);
-    gte_ctc2_tr(m);
-    gte_ldv0(v);
+    gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+    gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
+    gte_ldv0(&vertex);
     gte_ld_wait();
     gte_rtps();
-    gte_mfc2_sz3q(&z);
+    gte_mfc2_sz3q(&depth);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = 0x24808080;
     if (Scene_work.f00 == 0) {
-        r0 = Player_get_invulnerability_timer();
-        r1 = Player_get_camouflage_timer();
-        if (!(r0 < 0x5A && r1 < 0x5A && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1))) {
-            if (r0 != 0) {
-                c = (D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x1F) * 2] >> 6) + 0xBF;
-                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = ((u32)c << 8) | 0x24000000 | c | ((u32)c << 16);
+        hit_timer = Player_get_invulnerability_timer();
+        camo_timer = Player_get_camouflage_timer();
+        if (!(hit_timer < 0x5A && camo_timer < 0x5A && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1))) {
+            if (hit_timer != 0) {
+                grey = (D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x1F) * 2] >> 6) + 0xBF;
+                colour = (grey << 8) | 0x24000000;
+                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = grey | colour | (grey << 16);
             }
-            if (r1 != 0) {
+            if (camo_timer != 0) {
                 *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) |= 0x02000000;
             }
         }
@@ -3730,29 +3734,28 @@ s32 Player_draw_prepare(u8 *pl, u32 *ot) {
     gte_ld_wait();
     gte_dpcs();
     gte_swc2(22, MEMMAP_PTR(SCRATCHPAD(0xE4)), 0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = (u32)D_800C0DC0[(z / 128) & 0x1F] << 16;
-    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) < z) {
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = (u32)D_800C0DC0[(depth / 128) & 0x1F] << 16;
+    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) < depth) {
         return 0;
     }
-    t0 = z - 0x100;
-    t1 = ((t0 >> 1) * 2) + 2;
-    t2 = ((z + 0xFF) >> 1) * 2;
-    t6 = t2 + 2;
-    D_80098550 = t0;
-    big = D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12);
-    if (t1 >= 0) {
-        setaddr(ot, getaddr(&big[t1 >> 1]));
-        catPrim(&big[t1 >> 1], &ot[t1 - t0 - 1]);
+    first = (((depth - 0x100) >> 1) * 2) + 2;
+    last = ((depth + 0xFF) >> 1) * 2;
+    end = last + 2;
+    depth -= 0x100;
+    D_80098550 = depth;
+    if (first >= 0) {
+        setaddr(ot, getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1]));
+        catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1], ot + first - depth - 1);
     }
-    for (j = t1; j < t2; j += 2) {
-        if (j >= 0) {
-            setaddr(&ot[j - t0], getaddr(&big[j >> 1]));
-            catPrim(&big[j >> 1], &ot[j - t0 + 1]);
+    for (slot = first; slot < last; slot += 2) {
+        if (slot >= 0) {
+            setaddr(&ot[slot - depth], getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1]));
+            catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1], &ot[slot - depth + 1]);
         }
     }
-    if (t6 >= 0) {
-        setaddr(&ot[t2 - t0], getaddr(&big[t6 >> 1]));
-        catPrim(&big[t6 >> 1], &ot[0x1FF]);
+    if (end >= 0) {
+        setaddr(ot + last - depth, getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1]));
+        catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1], &ot[0x1FF]);
     }
     return 1;
 }
