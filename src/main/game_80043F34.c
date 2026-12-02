@@ -231,6 +231,7 @@ extern s16 D_8008A1C8[];  /* kind 1: the bound of f3E */
 extern s16 D_8008A1E8[];  /* kind 2: the bound of f3E */
 extern u8 D_8008A1EA[];   /* kind 2: the step added to f0A */
 
+#ifdef NON_MATCHING
 /* The end every kind shares but the reset: the scale matrix at +0x18 (diagonal f3E, no translation) turned about Y by 128 * the counter f0B. */
 static inline void Stg_fx_matrix(StgInitRec *fx) {
     u8 turn = fx->f0B;
@@ -262,7 +263,10 @@ static inline u32 Stg_fx_color(s32 level) {
 /* The per-frame step of the stage fade-effect record (kind f03 & 0xF: 0 (3 and 8 up too), 1, 2, 4, 5 or 6): the speed rate.speed grows by rate.accel, the scale f3E by the speed; each
  * kind then derives a grey level from them (the level is the fade, f40 the colour word) or ends the effect (f3E zero, the stage byte f08 up one), and all
  * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
- * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). Test src/pc/functest/Stage_fade_step.c. The asm's case order (the
+ * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: functest src/pc/functest/Stage_fade_step.c. This body builds
+ * byte-identical (linked outside the guard at `5be2e0cd11`, `tools/diff.py Stage_fade_step`: MATCH, m7-fablepass7fix1); it stays behind the guard because
+ * Stg_fx_matrix stores the three diagonal halfwords through hand casts into fields declared as words and hands record + 0x18 to RotMatrixY as a
+ * byte-offset MATRIX view, neither of which plain C may hold (docs/hard/hard-m7-fablepass7.md, "Fix round"). What matched: the asm's case order (the
  * default first, the end block in kind 2), the rate pair through the one pointer `rate`, the limit and the level in one variable for all kinds (kind 5's is its
  * countdown times 16), each kind's default level in an else branch, the matrix and the colour word inline (m7-lane6big8, m7-fablepass7, m7-fablepass7fix1). */
 void Stage_fade_step(u8 *rec) {
@@ -392,6 +396,9 @@ void Stage_fade_step(u8 *rec) {
     }
     Stg_fx_matrix(fx);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_fade_step);
+#endif
 
 /* Row 1 of StgFx_state_handlers, the stage effect record's per-state handlers (index +9): an empty state.
  * The dispatcher passes the record through ObjFn; nothing is read. */
