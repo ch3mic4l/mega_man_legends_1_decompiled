@@ -130,7 +130,7 @@ extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
-void func_801037CC(u8 *);
+void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
@@ -157,7 +157,7 @@ extern StgCursor D_80137E00;
 extern u16 D_80137E02;
 extern s16 D_80137E04;
 extern u32 D_80137E0C;
-void func_801037CC(u8 *arg0);
+void St05_step_cursor_cue_scripts(u8 *arg0);
 typedef struct {
     u8 flags;
     u8 pad1[3];
@@ -404,7 +404,7 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
 }
 
 
-/* When Fade_timer == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (func_80106934) end the scene
+/* When Fade_timer == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (St05_step_cue_script_scene) end the scene
  * on a skip press (Scene_check_skip_request). */
 void Stg_scene_cue_arm_skip_after_fade(TitleCtl *h) {
     if (Fade_timer == 0) {
@@ -478,7 +478,7 @@ void Scene_add_fade_step(s32);
  * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and Fade_timer == 0: Moji_stop_slot(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
  * Fade_timer == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when Fade_timer == 0:
  * func_80042314(player) and f00 = 0. */
-void func_80106934(StgRec *h) {
+void St05_step_cue_script_scene(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
     switch (h->f04) {
     case 0:

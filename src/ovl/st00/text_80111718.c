@@ -1429,7 +1429,7 @@ void St00_init_rise_set_scene_obj_mode_1(StgRec *rec) {
 
 /* The word holding f0C..f0F (16.16) += -0x14000; once it is <= -0x320000: state++ and the record at D_800C4C94 gets f09 = 0 and state = 0.
  * The word is stored back and f38.y = word >> 16. */
-void func_801132EC(StgRec *rec) {
+void St00_step_vertical_offset_to_minus_32(StgRec *rec) {
     s32 v = *(s32 *)&rec->f0C; /* PS1-layout: f0C..f0F as one 16.16 word */
     v += -0x14000;
     if (v <= -0x320000) {

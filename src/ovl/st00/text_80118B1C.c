@@ -490,7 +490,7 @@ extern u32 St00_identity_matrix_state_handlers[];
 void Stg_dispatch_state_l(StgRec *obj);
 extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object record */
 void St00_init_rise_set_scene_obj_mode_1(StgRec *rec);
-void func_801132EC(StgRec *rec);
+void St00_step_vertical_offset_to_minus_32(StgRec *rec);
 void St00_idle_scene_object_vertical_motion(StgRec *rec);
 extern u32 St00_vertical_motion_state_handlers[];
 void St00_dispatch_state(StgRec *rec);
