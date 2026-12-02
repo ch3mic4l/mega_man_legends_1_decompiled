@@ -1484,5 +1484,7 @@ Card bytes: the new card and cdcharge3's 52976 card differ in 126 bytes (13 runs
 
 **Default.** Not flipped: `tools/statecmp.py state` (committed 29000 against 53719) fails the identity only on `cd`, `msg` and
 `txt` beyond R3's allowed set and R3a's Zenny, and R3 asks for a ruling on those three live fields (the m7-cdcharge4 report). The
-charged release check on the task's pre-flip tip (`658a5cd1d5`, local, `--stage-setup-charge --jobs 8`, run `run-e703liyn`) is
+charged release check on the task's final clean tip (`33f2395a5d397ddb80631fc06b63d568d9b32f64`, local, `--stage-setup-charge --jobs 8`, run `run-g0wjr3ju`) is
 373/373 with 66 charged entries, the clear entry passing. `--stage-setup-charge` stays opt-in.
+
+Earlier run labels separate launch/build from recorded revision: `run-e703liyn` launched/built `658a5cd1d5` and recorded `72abcf014bc6f9f450fa8fb5d8f82cfd522d9024`; `run-4v5hz89i` launched `a7a0ffa3e5` and recorded `33f2395a5d397ddb80631fc06b63d568d9b32f64`. Neither replaces the clean final-tip run above.
