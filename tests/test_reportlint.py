@@ -136,6 +136,42 @@ def test_audit_item_rows_requires_pending_pool_and_row_identity(tree):
     assert len(found) == 1 and "main:Second" in found[0][2]
 
 
+def _rename_fixture(tree, extra=""):
+    """A unit including include/rec.h, then one commit renaming Rec's member f10 -> count with the body's access (plus `extra`)."""
+    (tree / "config").mkdir(exist_ok=True)
+    (tree / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
+    (tree / "config/compilers.yaml").write_text(
+        "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+        "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")
+    git(tree, "add", "config")
+    audit_commit(tree, "include/rec.h", "typedef struct Rec { int lead; int f10; } Rec;\n", "[docs] header")
+    body = '#include "rec.h"\nint func_A(Rec *r) {\n    return r->%s%s;\n}\n'
+    base = audit_commit(tree, "src/ovl/st05/text.c", body % ("f10", ""), "[st05] func_A")
+    (tree / "include/rec.h").write_text("typedef struct Rec { int lead; int count; } Rec;\n")
+    git(tree, "add", "include/rec.h")
+    tip = audit_commit(tree, "src/ovl/st05/text.c", body % ("count", extra), "[sym] rec: name Rec count")
+    return base, tip
+
+
+def test_audit_item_rows_skips_a_proved_member_rename_with_a_header_row(tree):
+    # m7-renameproof1 item 2: the body's only change is the proved rename of Rec.f10, and a row names the header: no row of its own.
+    base, tip = _rename_fixture(tree)
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    brief = "one obligation table row per edited function"
+    assert not ra.item_rows(tree, base, tip, brief, rows)
+    # Without a row for the header, the body still needs its row.
+    found = ra.item_rows(tree, base, tip, brief, audit_rows("| something else | make check | PASS |"))
+    assert len(found) == 1 and "st05:func_A" in found[0][2]
+
+
+def test_audit_item_rows_keeps_a_rename_with_another_body_change(tree):
+    # The same rename plus another token change: not rename-only, so the body keeps its row although the header has one.
+    base, tip = _rename_fixture(tree, " + 1")
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    found = ra.item_rows(tree, base, tip, "one obligation table row per edited function", rows)
+    assert len(found) == 1 and "st05:func_A" in found[0][2]
+
+
 def variant_fixture(tree, *, prerequisite=False, count=1, figure=True, whitespace=False):
     source = "typedef unsigned char u8;\nextern u8 Pool[];\nint Actor_test(void) {\n    return Pool[0];\n}\n"
     base = audit_commit(tree, "src/main/a.c", source, "[tools] synthetic base")
