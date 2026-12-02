@@ -23,6 +23,10 @@ licence comments by marker (a marker that is no longer found is an error too, so
   shared library); on Windows (`--platform windows`, for m7-winpack1) the MinGW-w64 runtime's copyright file (CRT,
   winpthreads, import libraries) from the `--mingw` prefix (default `$MML_MINGW` or `bin/mingw-w64`).
 
+No path in the notice names the build host (m7-winnotice1): a repo file is shown relative to the repo, a MinGW-w64
+file as `<MinGW-w64 prefix>/...`, a system file as `<system>/...`; a home folder, the repo, SDL build or MinGW-w64 path
+anywhere in the text, or an absolute path in a line the generator writes, is a refusal.
+
 `--list` prints the components found in the map and the member counts instead of writing. Exit 0 written, 1 a refusal
 (unknown archive, missing licence file or marker), 2 usage.
 """
@@ -244,6 +248,9 @@ def sdl_section(members, sdl_build):
     files = [f for f in sdl_sources(members, sdl_build)
              if not any(str(f).startswith(str(SDL_SRC.resolve() / d)) for d in SDL_DEDICATED)]
     notices = foreign_notices(files)
+    sdl_build = sdl_build.resolve()
+    wayland = any(f.is_relative_to(sdl_build) and "wayland" in f.relative_to(sdl_build).as_posix().lower()
+                  for f in files)
     body = []
     for block, where in notices.items():
         names = sorted({(f.relative_to(SDL_SRC.resolve()) if f.is_relative_to(SDL_SRC.resolve())
@@ -255,8 +262,8 @@ def sdl_section(members, sdl_build):
                     + read(APACHE_LICENSE).strip("\n"))
     parts.append(section("Other notices in the SDL 3 sources linked into this binary",
                          f"the comment blocks with a copyright or dedication other than SDL's own in the {len(files)} "
-                         f"source files of the {len(members)} SDL archive members this executable links (generated "
-                         "Wayland protocol code included)", *body))
+                         f"source files of the {len(members)} SDL archive members this executable links"
+                         + (" (generated Wayland protocol code included)" if wayland else ""), *body))
     return "\n".join(parts), len(notices)
 
 
@@ -309,10 +316,10 @@ def toolchain_sections(comps, platform, mingw):
         gcc = subprocess.run(["gcc", "-dumpfullversion"], capture_output=True, text=True).stdout.strip() or "?"
         major = gcc.split(".")[0]
         cpy = Path(f"/usr/share/doc/gcc-{major}-base/copyright")
-        rle_src = f"the host compiler GCC {gcc}: {cpy}"
+        rle_src = f"the host compiler GCC {gcc}: {shown(cpy, mingw)}"
     else:
         cpy = mingw / "usr/share/doc/gcc-mingw-w64-base/copyright"
-        rle_src = f"MinGW-w64 GCC: {cpy}"
+        rle_src = f"MinGW-w64 GCC: {shown(cpy, mingw)}"
     if "gccrt" in comps:
         out.append(section("GCC runtime libraries (libstdc++, libgcc), GPLv3 with the GCC Runtime Library Exception",
                            rle_src + " (linked statically; the exception lets this executable be conveyed under its own terms)",
@@ -320,15 +327,48 @@ def toolchain_sections(comps, platform, mingw):
     if platform == "linux":
         libc = Path("/usr/share/doc/libc6/copyright")
         out.append(section("GNU C Library start files and libc_nonshared.a, LGPL-2.1+ with the link exception",
-                           f"{libc} (the host glibc; the C library itself, libc.so.6 and libm.so.6, is the system's shared "
+                           f"{shown(libc, mingw)} (the host glibc; the C library itself, libc.so.6 and libm.so.6, is the system's shared "
                            "library and is not part of this download)", "\n".join(_libc_exception(libc))))
     else:
         mcpy = mingw / "usr/share/doc/mingw-w64-common/copyright"
         out.append(section("MinGW-w64 runtime (CRT, winpthreads, import libraries), linked statically",
-                           f"{mcpy} (the Debian/Ubuntu copyright file of the MinGW-w64 {_mingw_version(mingw)} packages; "
+                           f"{shown(mcpy, mingw)} (the Debian/Ubuntu copyright file of the MinGW-w64 {_mingw_version(mingw)} packages; "
                            "it covers the whole mingw-w64 source tree, of which this executable links the runtime)",
                            read(mcpy)))
     return out
+
+
+def shown(path, mingw=None):
+    """`path` as the notice prints it: never an absolute path of the build host (winnotice1). A file of the repo is
+    relative to it, one of the MinGW-w64 prefix is `<MinGW-w64 prefix>/...`, a system file `<system>/...`."""
+    p = Path(path)
+    for base, label in ((mingw, "<MinGW-w64 prefix>"), (ROOT, None)):
+        if base is not None:
+            base = Path(base)
+            for b in {base, base.resolve()}:
+                if p.is_relative_to(b):
+                    rel = p.relative_to(b).as_posix()
+                    return f"{label}/{rel}" if label else rel
+    return "<system>/" + p.as_posix().lstrip("/") if p.is_absolute() else p.as_posix()
+
+
+# an absolute path where the notice itself names a file (a Source: line, the header): after a blank, "(", a quote or "="
+_ABS_PATH_RE = re.compile(r"(?:^|[\s(\"'=])(?:/[A-Za-z_.]|[A-Za-z]:[\\/]|~/)")
+# a home folder anywhere in the text, the quoted licence texts included
+_HOME_RE = re.compile(r"(?:^|[^\w.-])(?:/home/|/Users/|/root/|[A-Za-z]:[\\/]Users[\\/])")
+
+
+def host_paths(text, *dirs):
+    """The lines of a notice text that name a build-host path: a home folder anywhere, any of `dirs` (the repo root, the
+    SDL build, the MinGW-w64 prefix) or the user's home anywhere, an absolute path in a line the generator writes."""
+    needles = {str(d) for d in (ROOT, Path.home(), *dirs) if d is not None and len(str(d)) > 1}
+    needles |= {str(Path(d).resolve()) for d in needles}
+    bad = []
+    for n, line in enumerate(text.splitlines(), 1):
+        own = line.startswith("Source: ") or n <= HEADER.count("\n") + 1
+        if _HOME_RE.search(line) or any(d in line for d in needles) or (own and _ABS_PATH_RE.search(line)):
+            bad.append(f"{n}: {line.strip()[:120]}")
+    return bad
 
 
 def _rle(path):
@@ -391,6 +431,9 @@ def generate(map_path, platform, sdl_build, mingw):
     sections += toolchain_sections(comps, platform, mingw)
     names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "gccrt", "glibc", "mingw") if c in comps)
     text = HEADER.format(platform=platform.capitalize(), comps=names) + "\n" + "\n".join(sections)
+    bad = host_paths(text, sdl_build, mingw)
+    if bad:
+        raise Refusal("the notice names a build-host path (make it relative or symbolic): " + "; ".join(bad[:5]))
     return text.rstrip() + "\n", comps, nsdl
 
 
