@@ -3294,8 +3294,10 @@ void func_800272C8(void) {
 /* Scene_draw_step's radial mesh. Allocates eleven rings of sixteen textured quads from the packet cursor.
  * Projects radial coordinates through the sine/direction tables; only
  * packets with every UV below 256 are linked to the active ordering table. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: textured radial mesh, retaining partially written rejected quads.
+ * Equivalence test: src/pc/functest/Effect_draw_radial_mesh.c. */
 extern s16 D_800BAEB8[], D_800BBD00[];
-/* FAKEMATCH(ps1-split, parked-const, edited body): two packet header word stores (R1, 2026-11-19) and a UV bound parked in both page arms (D4, 2026-11-04; literal: 24 lines off). */
 void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
     s32 dir_x = 4096, dir_y = 0;
     u32 increment = 0, radius = 0, linear = 0;
@@ -3310,10 +3312,11 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
         linear = (u32)((s32)(phase * delta) >> 10) + (u32)w;
         for (j = 0; j < 16; j++) {
             s32 old_x = dir_x, old_y = dir_y;
-            u32 address = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+            u32 *cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            u32 address = *cursor;
             POLY_FT4 *packet;
             u32 uv, offset, page_width;
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = address + sizeof(*packet);
+            *cursor = address + sizeof(*packet);
             packet = PS1_P(POLY_FT4, address);
             PS1_SET_TAG_WORD(packet->tag, 0x09000000);
             PS1_SET_BYTE_QUAD_WORD(packet->r0, packet->g0, packet->b0, packet->code, 0x2C808080);
@@ -3370,6 +3373,9 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
         accumulated += increment;
     } while (accumulated < 1024);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Effect_draw_radial_mesh);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM.
