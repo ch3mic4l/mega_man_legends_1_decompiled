@@ -531,9 +531,17 @@ def build_missing(root, func, unit_name=None, version="us", run=None):
     ninja = ["ninja", f"-j{build_jobs()}"]
     if not (root / "build.ninja").is_file() or not (root / "objdiff.json").is_file():
         step([sys.executable, str(root / "configure.py"), "--version", version], "build.ninja or objdiff.json missing")
-    if unit_name is None and not any((root / u["target"]).is_file() for u in diff.load_units(root)):
-        step([*ninja, "expected"], "no expected object yet; pass --unit to build only one unit's")
-    unit = diff.resolve(root, func, unit_name)
+    units = diff.load_units(root)
+    if unit_name is not None:
+        # by name, not diff.resolve: that one refuses a unit whose expected object is not built yet
+        chosen = [u for u in units if u["name"] == unit_name]
+        if not chosen:
+            return                                  # prepare()'s diff.resolve names the unknown unit
+        unit = chosen[0]
+    else:
+        if not any((root / u["target"]).is_file() for u in units):
+            step([*ninja, "expected"], "no expected object yet; pass --unit to build only one unit's")
+        unit = diff.resolve(root, func)
     elf = diff.linked_elf_path(root, unit)
     wanted = [unit["target"]] + ([Path(elf).relative_to(root).as_posix()] if elf is not None else [])
     missing = [t for t in wanted if not (root / t).is_file()]

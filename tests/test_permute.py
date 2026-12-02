@@ -111,12 +111,22 @@ def build_project(root, monkeypatch, ninja=True, objdiff=True, expected=True, el
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text("")
     monkeypatch.setattr(permute.diff, "load_units", lambda r: [BUILD_UNIT])
-    monkeypatch.setattr(permute.diff, "resolve", lambda r, f, u=None: BUILD_UNIT)
+    def resolve(r, f, u=None):
+        if not (Path(r) / BUILD_UNIT["target"]).is_file():          # as diff.resolve: needs the expected object
+            raise permute.diff.DiffError("expected object is missing: run `make expected`")
+        return BUILD_UNIT
+
+    monkeypatch.setattr(permute.diff, "resolve", resolve)
     monkeypatch.delenv("MJS_CPUS", raising=False)
     calls = []
 
     def run(cmd, cwd):
         calls.append(cmd)
+        if cmd[0] == "ninja":                       # "builds" its targets (`expected`: the unit's expected object)
+            for target in cmd[2:]:
+                out = Path(cwd) / (BUILD_UNIT["target"] if target == "expected" else target)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text("")
         return subprocess.CompletedProcess(cmd, 0)
 
     return calls, run
@@ -144,6 +154,12 @@ def test_build_missing_configures_a_fresh_checkout_first(tmp_path, monkeypatch):
     assert calls[0] == [sys.executable, str(tmp_path / "configure.py"), "--version", "us"]
     assert calls[1] == ["ninja", f"-j{permute.DEFAULT_JOBS}", "expected"]      # no --unit and no expected object
     assert calls[2][-1] == "build/us/logo.elf"
+
+
+def test_build_missing_with_an_unknown_unit_builds_nothing(tmp_path, monkeypatch):
+    calls, run = build_project(tmp_path, monkeypatch, expected=False, elf=False)
+    permute.build_missing(tmp_path, "func_1", "logo/nope", run=run)
+    assert calls == []
 
 
 def test_build_missing_names_the_failed_build(tmp_path, monkeypatch):
