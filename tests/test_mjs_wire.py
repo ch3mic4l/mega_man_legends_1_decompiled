@@ -461,3 +461,102 @@ def test_remote_real_test_failure_is_fail_not_infrastructure(ff,monkeypatch):
 @pytest.mark.parametrize('args',[['--since','HEAD'],['--quick','--slow-over','nan'],['--quick','--slow-over','-1']])
 def test_invalid_quick_options_refused(ff,args):
     with pytest.raises(SystemExit): ff.mjs_parse(args)
+
+
+@pytest.fixture
+def pcb(tmp_path,monkeypatch):
+    sys.path.insert(0,str(ROOT/'tools/pc'))
+    import pc_farm_build as b
+    monkeypatch.setattr(b,'MJS_RUNS',tmp_path/'runs')
+    return b
+
+
+def synthetic_build_outputs(pcb,root,rev):
+    import hashlib
+    for mode in ('pc','pc-san'):
+        dest=root/'build'/mode
+        dest.mkdir(parents=True,exist_ok=True)
+        (dest/'pc_functest').write_bytes(b'invented executable')
+        (dest/'pc_functest.rev').write_text(json.dumps(dict(rev=rev,dirty=False,sha256=hashlib.sha256(b'invented executable').hexdigest())))
+        (dest/'syms.ld').write_text('invented symbols')
+    for name in pcb.DISC_PROGRAMS: (root/name).write_bytes(b'invented disc check')
+
+
+def test_pc_build_worker_uses_container_cpus_and_host_runtime_root(pcb,tmp_path,monkeypatch):
+    run=pcb.MJS_RUNS/('pcb-'+'c'*16)
+    run.mkdir(parents=True)
+    rev='a'*40
+    (run/'request.json').write_text(json.dumps(dict(rev=rev,repo_root='/invented/runtime/root')))
+    monkeypatch.setattr(pcb.subprocess,'check_output',lambda *a,**k:rev+'\n')
+    monkeypatch.setenv('MJS_CPUS','4')
+    calls=[]
+    def cmd(args,**kw):
+        calls.append(args)
+        if 'ninja' in args: synthetic_build_outputs(pcb,tmp_path,rev)
+        return subprocess.CompletedProcess(args,0)
+    monkeypatch.setattr(pcb.subprocess,'run',cmd)
+    assert pcb.mjs_build_worker(str(run),tmp_path)==0
+    assert len([a for a in calls if 'ninja' in a and a[a.index('-j')+1]=='4'])==2
+    assert len([a for a in calls if '--repo-root' in a and '/invented/runtime/root' in a])==2
+    proof=json.loads((run/'result/manifest.json').read_text())
+    assert proof['rev']==rev and len(proof['files'])==9
+
+
+@pytest.mark.parametrize('fault',['none','checksum','wrong_rev','missing','dirty','sidecar_rev','symlink','active','wrong_key','traversal','ancestor_symlink','destination_symlink'])
+def test_pc_build_collect_requires_complete_hash_bound_revision(pcb,tmp_path,monkeypatch,fault):
+    run=pcb.MJS_RUNS/('pcb-'+'c'*16)
+    result=run/'result'
+    result.mkdir(parents=True)
+    rev='a'*40
+    (run/'request.json').write_text(json.dumps(dict(rev=rev,repo_root=str(tmp_path))))
+    synthetic_build_outputs(pcb,result,rev)
+    files={str(p.relative_to(result)):pcb.build_rev.sha256_file(p) for p in result.rglob('*') if p.is_file()}
+    manifest=dict(rev='b'*40 if fault=='wrong_rev' else rev,repo_root=str(tmp_path),files=files)
+    if fault=='missing': files.pop('build/pc/pc_cdcheck')
+    if fault=='traversal': files['../outside']='invented'
+    if fault=='checksum': (result/'build/pc/pc_functest').write_bytes(b'changed')
+    if fault in ('dirty','sidecar_rev'):
+        path=result/'build/pc/pc_functest.rev'
+        rec=json.loads(path.read_text())
+        if fault=='dirty': rec['dirty']=True
+        else: rec['rev']='a'*12+'b'*28
+        path.write_text(json.dumps(rec))
+        files[str(path.relative_to(result))]=pcb.build_rev.sha256_file(path)
+    if fault=='symlink':
+        p=result/'build/pc/pc_cdcheck'
+        p.unlink(); p.symlink_to(result/'build/pc/pc_functest')
+    (result/'manifest.json').write_text(json.dumps(manifest))
+    if fault=='ancestor_symlink':
+        (result/'build').rename(result/'elsewhere')
+        (result/'build').symlink_to(result/'elsewhere',target_is_directory=True)
+    if fault=='destination_symlink':
+        (tmp_path/'outside').mkdir()
+        (tmp_path/'build').symlink_to(tmp_path/'outside',target_is_directory=True)
+    record=dict(key='mml-mjswire1-pcb-'+rev+'-'+'c'*16,argv=['--mjs-worker',str(run)],state='running' if fault=='active' else 'done',exit=0)
+    if fault=='wrong_key': record['key']='unowned'
+    monkeypatch.setattr(pcb,'mjs_status',lambda _:record)
+    if fault=='none':
+        assert pcb.mjs_build_collect('261201-123456-abcdef',tmp_path)==0
+        assert pcb.mjs_build_collect('261201-123456-abcdef',tmp_path)==0
+        assert (tmp_path/'build/pc/pc_functest').read_bytes()==b'invented executable'
+    else:
+        with pytest.raises(ValueError): pcb.mjs_build_collect('261201-123456-abcdef',tmp_path)
+        assert not (tmp_path/'build/pc/pc_functest').exists()
+
+
+@pytest.mark.parametrize('why',['dirty','offline','inside','requested','windows'])
+def test_pc_builder_local_fallback_never_submits(pcb,tmp_path,monkeypatch,why):
+    monkeypatch.delenv('MJS_NODE',raising=False)
+    monkeypatch.setattr(suite,'committed',lambda *a: (_ for _ in ()).throw(ValueError('dirty')) if why=='dirty' else 'a'*40)
+    monkeypatch.setattr(suite,'reachable',lambda:why!='offline')
+    if why=='inside': monkeypatch.setenv('MJS_NODE','invented')
+    calls=[]
+    monkeypatch.setattr(pcb.subprocess,'run',lambda args,**kw: calls.append(args) or subprocess.CompletedProcess(args,0))
+    args=['--local'] if why=='requested' else ['--win-check'] if why=='windows' else []
+    assert pcb.main(args,root=tmp_path)==0
+    assert calls==[['nice','make','PC_JOBS=8',*(['win-check'] if why=='windows' else ['pc','pc-san'])]]
+
+
+def test_pc_builder_custom_root_local_fallback_refused(pcb,tmp_path,monkeypatch):
+    monkeypatch.setattr(pcb.subprocess,'run',lambda *a,**kw:pytest.fail('must not build with wrong runtime root'))
+    assert pcb.main(['--local','--repo-root','/invented/runtime'],root=tmp_path)==2
