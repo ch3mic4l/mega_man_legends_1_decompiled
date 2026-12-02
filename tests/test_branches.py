@@ -48,6 +48,13 @@ def test_one_line_setting(monkeypatch, tmp_path):
     assert branches.integration_branch() == "mml1-1.0"
 
 
+def test_full_runner_import_needs_no_branch_helper(tmp_path):
+    """The sanitizer's full runner can import its selector in an isolated tree."""
+    selector = tmp_path / "functest_select.py"
+    selector.write_text((ROOT / "tools/pc/functest_select.py").read_text())
+    subprocess.run([sys.executable, "-c", "import functest_select"], cwd=tmp_path, check=True)
+
+
 @pytest.mark.parametrize("value", ["", "--all", "bad..ref", "foo//bar", "foo.lock", "foo/.bar", "foo;echo", "foo bar"])
 def test_invalid_override(monkeypatch, value):
     monkeypatch.setenv("MML_INTEGRATION_BRANCH", value)

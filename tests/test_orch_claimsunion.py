@@ -34,7 +34,7 @@ def repo(tmp_path):
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".venv/bin/python").symlink_to(sys.executable)
     (r / "configure.py").write_text("")
-    (r / ".gitignore").write_text(".venv/\n.team/\n")
+    (r / ".gitignore").write_text(".venv/\n.team/\n__pycache__/\n")
     (r / "docs").mkdir()
     git(r, "add", ".")
     git(r, "commit", "-qm", "init")
