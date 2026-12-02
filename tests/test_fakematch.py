@@ -2339,6 +2339,35 @@ def test_history_reads_follow_moving_head(tmp_path, monkeypatch):
     assert fakematch.git_show("HEAD", path) == src.read_text()
 
 
+@pytest.mark.parametrize("head_arg", ["HEAD", "short"])
+def test_range_reuses_registry_read_for_pinned_head(tmp_path, monkeypatch, head_arg):
+    reg, _ = _repo(tmp_path, [], "int func_A(void) { return 1; }\n")
+    monkeypatch.chdir(tmp_path)
+    head = git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+    arg = head[:10] if head_arg == "short" else head_arg
+    registry_path = reg.relative_to(tmp_path).as_posix()
+    reads = []
+    run = subprocess.run
+
+    def count_reads(command, *args, **kwargs):
+        if command[:2] == ["git", "show"] and command[2].endswith(":" + registry_path):
+            reads.append(command[2])
+        return run(command, *args, **kwargs)
+
+    # Start cold even if another test's synthetic repository has the same commit.
+    monkeypatch.setattr(fakematch, "git_show", fakematch.cache_committed(4096)(fakematch.git_show.__wrapped__))
+    monkeypatch.setattr(subprocess, "run", count_reads)
+    assert fakematch.main(["--check", "--range", head, "--head", arg]) == 0
+    assert reads == [f"{head}:{registry_path}"]
+
+
+def test_range_rejects_invalid_head(tmp_path, monkeypatch, capsys):
+    _repo(tmp_path, [], "int func_A(void) { return 1; }\n")
+    monkeypatch.chdir(tmp_path)
+    assert fakematch.main(["--check", "--range", "HEAD", "--head", "missing-head"]) == 2
+    assert "invalid range head: missing-head" in capsys.readouterr().err
+
+
 def test_predecessor_keys_both_texts_and_name():
     before = "void a(void) {}\nvoid b(void) {}\n"
     after = "void x(void) {}\nvoid b(void) {}\n"

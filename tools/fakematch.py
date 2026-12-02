@@ -3198,6 +3198,7 @@ def main(argv=None):
         return 0
     total = 0
     reg = "src/pc/functest/main.c"
+    head = None
     if args.range:
         # Every FAKEMATCH function of the HEAD tree (not only the files the range changed) must have a registry row at HEAD: a
         # later commit that drops only the row, and a promotion of a function that never had one, are both findings.
@@ -3206,7 +3207,11 @@ def main(argv=None):
             print(f"fakematch: invalid range base: {args.range}", file=sys.stderr)
             return 2
         base = bases[0]
-        head = args.head
+        heads = git_lines("rev-parse", "--verify", f"{args.head}^{{commit}}")
+        if not heads:
+            print(f"fakematch: invalid range head: {args.head}", file=sys.stderr)
+            return 2
+        head = heads[0]
         old, new = registry_names(git_show(base, reg) or ""), registry_names(git_show(head, reg) or "")
         names = subprocess.run(["git", "grep", "-l", "FAKEMATCH", head, "--", *SOURCE_DIRS],
                                capture_output=True, text=True).stdout.split()
@@ -3240,7 +3245,7 @@ def main(argv=None):
     for msg in split_macro_problems(inc):
         print(msg)
         total += 1
-    for msg in scoped_split_problems(args.head if args.range else None, include_dir=inc):
+    for msg in scoped_split_problems(head, include_dir=inc):
         print(msg)
         total += 1
     if args.range:
@@ -3260,7 +3265,7 @@ def main(argv=None):
                 print(f"{p}:{line}: {msg}")
                 total += 1
         for finding in forms:
-            if not devicelint.report(p, finding, text, accepted, baseline, args.head if args.range else None):
+            if not devicelint.report(p, finding, text, accepted, baseline, head):
                 total += 1
         funcs = marked(text)
         split = {f for f, cls in funcs.items() if SPLIT in cls}
@@ -3271,7 +3276,7 @@ def main(argv=None):
                     continue            # the excluded-form walk below names these
                 if msg.startswith("pointer cast over a byte offset"):
                     message = f"FAKEMATCH({SPLIT}) {msg}: `{site}`"
-                    bid = baseline.match("fakematch", "ps1-split", p, func, message, text, args.head if args.range else None)
+                    bid = baseline.match("fakematch", "ps1-split", p, func, message, text, head)
                     if bid:
                         print(f"BASELINE ({bid}): {p}:{line}: {func}: {message}")
                     else:
@@ -3283,7 +3288,7 @@ def main(argv=None):
                     total += 1
                     continue
                 finding = (line, func, "D17", f"FAKEMATCH({SPLIT}) {msg}: `{site}`")
-                if not devicelint.report(p, finding, text, accepted, baseline, args.head if args.range else None):
+                if not devicelint.report(p, finding, text, accepted, baseline, head):
                     total += 1
         if funcs:
             # A marker never stands over a UB-class form (EXCLUDED), whatever classes it names: devicelint's own D14/D16 walk finds them.
