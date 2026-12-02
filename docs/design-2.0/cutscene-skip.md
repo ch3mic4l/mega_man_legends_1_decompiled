@@ -1,7 +1,8 @@
 # 2.0 design study 2/4: cutscene skip and text mashing
 
 Study only: options and a recommendation, no code. Read at `mml1-2.0` `7b8067e1af` (the line numbers below are that
-tree's). Feature definitions and the user's fixed answers: [README](README.md).
+tree's). Feature definitions and the user's fixed answers: [README](README.md). Revised once after its review
+(design2skip1 r1, findings 1 to 4) and after the user's answers of 2026-12-01 23:37: see "Decided".
 
 ## Summary
 
@@ -11,8 +12,9 @@ tree's). Feature definitions and the user's fixed answers: [README](README.md).
 2. **Recommended skip:** use Capcom's own skip paths for every scene where a replay test shows they leave the right
    state, and fall back to "run the scene fast, unseen and muted" for the rest (option C below).
 3. **Text boxes already advance while a face button is held**, after a 10-pass minimum, and Triangle held prints twice as
-   fast and cuts a voiced line. Mashing in 2.0 means: a new press finishes the box at once, the next press closes it,
-   and timed pauses end on a press. Only counters are shortened, so every text command still runs once, in order.
+   fast and cuts a voiced line. Mashing in 2.0 means: a new press finishes the printing of the box at once, the next
+   press closes it, and a press during a timed pause ends the pause. Every text command still runs once, in order; the
+   mechanism is the bounded "finish the current box" mode under Text T1.
 4. **The hold-to-skip prompt** is drawn by the PC layer over the finished picture, never through the game's own drawing
    lists; the PC pad layer decides which presses the game sees while the prompt is up.
 5. Everything sits in `src/pc/` plus two or three `PC_HOOK()` sites; with the options off no hook does anything, so 1.0
@@ -104,9 +106,14 @@ For all of them: 2.0 code in `src/pc/`, reached through `PC_HOOK()` sites; a hoo
 - **How:** the PC layer stops pacing and presenting, mutes the audio output, and feeds the text windows a held face
   button plus Triangle (which closes boxes and cuts voiced lines, as a player holding them would) until the scene record
   goes idle and the windows close. The game runs every pass it would have run.
-- **Sound?** Yes by construction: it is the same sequence of passes as a player who watched while holding the buttons,
-  so the state afterwards is one a 1.0 player can reach. Disc-cued scenes are safe because the CD model runs on the
-  virtual clock, not the wall clock (how the release chain already runs them).
+- **Sound?** Two separate claims, tested separately (see the test below). (1) *Running unpaced and unseen changes
+  nothing*: with the same input, a paced and an unpaced run execute the same passes; disc-cued scenes are safe because
+  the CD model runs on the virtual clock, not the wall clock (how the release chain already runs them). (2) *The
+  injected buttons do change things*: a held face button shortens text waits and Triangle cancels voice streams
+  (`game_800485E4.c:4873`, `:5668`), so the scene takes fewer passes than a plain watch; timers, random-number
+  consumption and actors' progress can differ. The state afterwards is one a 1.0 player holding those buttons can
+  reach, but it is **not** identical to an ordinary watched run. What must be identical is the story state: flags,
+  items, zenny, chapter, stage request.
 - **Breaks / limits:** speed is bounded by the CPU (a three-minute scene at ten times speed still takes 18 seconds; the
   factor is not measured). The sound model must keep running silently (the game reads voice status back) and resume
   without a click. A scene with a choice must stop there and hand control back. A wait that needs real input would hang
@@ -124,31 +131,98 @@ For all of them: 2.0 code in `src/pc/`, reached through `PC_HOOK()` sites; a hoo
 
 ### Skip D: our own per-scene tables (jump to the end and apply recorded effects)
 
-- Record what each scene changes and replay those changes. This duplicates by hand what Capcom's skip blocks already do,
-  for 75 modes, and every miss is a softlock or a lost item. **Size:** 20+ coder-days. **Not recommended.**
+- **The player sees:** the same as A: the scene ends at once.
+- **How it would have to work:** for each of the 75 scene modes, a table in `src/pc/` of the scene's effects in the order
+  the handler applies them (flag sets and clears, items, zenny, the chapter, the stage request block, the player's end
+  position), each tagged with the step of the scene's state machine that applies it. A skip from the middle reads the
+  scene record's step byte, treats every effect tagged with an earlier step as done and applies the rest in table
+  order, then does the scene's cleanup: stop the text windows, cancel the disc stream, key off the voices, release the
+  spawned actors (`Scene_release_spawned_actors`), set the "seen" flag and clear the scene record.
+- **Why it is not sound as it stands (unresolved, and the reason it is rejected):** the step byte does not say which
+  effects have run. Effects also come from text commands inside the scene's dialogue (`0x9A`, `0x9B`, `0xC8`, `0xA6`)
+  and from the scene's actors, whose progress is not in the scene record; handlers apply some effects on conditions
+  (a flag already set, a choice made). A table cannot tell "done" from "pending" for those without re-implementing each
+  handler, which is what Capcom's skip blocks (A) already are. Ordering between a pending flag set and a pending stage
+  request, and actor / voice / CD teardown per scene, would each have to be derived by hand and are not derived here.
+- **Touches:** `src/pc/` (75 tables and the applier), one hook in `Scene_step_transition`; subsystems: scenario flags,
+  inventory, zenny, chapter, stage request, text windows, CD stream, sound, scene actors. PS1-side effect: none.
+- **1.0 mode:** the hook does nothing with the option off, as for A.
+- **Acceptance rule it would need:** the watched-against-skipped comparison below, per scene **and per step it can be
+  skipped from**, with no finding in flags, items, zenny, chapter or stage request. That is several runs per scene
+  where A needs one.
+- **Size:** 20+ coder-days. **Risk:** high: every miss is a softlock or a lost item. **Not recommended.**
 
-### The test for any skip option
+### The tests for any skip option
 
-For each scene: replay the release chain to the scene's start, then run it twice, **watched** and **skipped**, to the
-same later moment (the next area loaded), and compare the game state with `tools/statecmp.py`. Under B the two must be
-identical apart from the pad history. Under A the differences are listed once per scene and each is classed as expected
-(timers, random calls, camera, sound state) or a finding (a flag, an item, zenny, the chapter, the stage request). A
-scene enters C's table only with no finding. All-options-off is covered by the existing release chain.
+Each scene is replayed from the release chain to the scene's start and run to the same later moment (the next area
+loaded); states are compared with `tools/statecmp.py`. There are two different comparisons; they prove different things.
+
+1. **Pacing-neutral (B's machinery):** the scene run **paced and presented** against the same scene run **unpaced,
+   unseen and muted**, with the *identical scripted input* in both (the same buttons on the same passes). The two
+   states must be identical in every field. This proves that switching off pacing, presenting and audio output changes
+   nothing the game can see. It says nothing about the injected buttons.
+2. **Watched against skipped (A, and B with its injected buttons, and text mashing):** the scene watched with no
+   buttons against the scene skipped (or mashed through). The states are *expected* to differ. The differences are
+   listed once per scene and each is classed as **approved** (pass and frame counters, the game's play-time counter,
+   random-number state and call count, camera, sound and CD stream state, text-window scratch, pad history, and actor
+   animation phase where the actor is released at the scene's end) or a **finding** (a scenario flag, an item, zenny,
+   the chapter, the stage request, the player's position and area after the scene, anything kept in the save). A scene
+   passes only with no finding.
+
+A scene enters C's table of native skips only when comparison 2 passes for Capcom's path; a scene on the fallback must
+pass comparison 1 once for the machinery and comparison 2 with B's buttons. All-options-off is covered by the existing
+release chain.
 
 ### Text T1: finish and close on a press (recommended)
 
-- **The player sees:** a press while text is printing completes the box; the next press closes it; a press during a timed
-  pause ends the pause; a press during a voiced line cuts the voice and moves on. Choices, name entry and number entry
-  are untouched.
-- **How:** one `PC_HOOK` in `Moji_run_windows` (per window, per pass) that, on a new press and only when the window's
-  current command is a glyph or one of the timed waits (`0x84`, `0x87`, `0x8B`, `0x9D`, `0x9F`, `0xA4`), zeroes the
-  window's delay counter and lets the stretch print at once. The engine then takes its own exits, including its own
-  "stop the voice stream" in `0x84`. Waits on the game (`0x8D`, `0x8F`, `0xA5`, `0xA8`, `0xB2`, `0xB3`) are never shortened.
-- **Sound?** Yes: only counters are shortened, so every command with an effect still runs once and in order. Risk: a
-  scene that times an actor's move against a text pause by frames could look out of step (no softlock: its handler
-  still waits for its own conditions). To be found by the replay test with mashing input.
-- **Touches:** `src/main/game_800485E4.c` (one hook), `src/pc/`. **1.0 mode:** hook inert; today's "hold a face button"
-  stays as it is. **Size:** 3 to 4 coder-days. **Risk:** low to medium.
+- **The player sees:** a press while text is printing completes the printing of the box; the next press closes it; a
+  press during a timed pause ends the pause; a press during a voiced line cuts the voice (decided, Q4). Choices, name
+  entry and number entry are untouched. Holding a button still runs through boxes as in 1.0 (after each box's 10-pass
+  minimum).
+- **Why zeroing the counter once is not enough** (review finding 1): the print loop reloads the delay `cnt` from `speed`
+  after every glyph (`game_800485E4.c:4880` to `:4902`), so one zeroing prints one glyph; the wait commands load their
+  own delay on first entry and would overwrite a zero written before it (`0x84`: `:5065`; `0x9F`: `:5663`); and `0x9F`,
+  even with its counter spent, closes only with a face button held or a voice playing (`:5668` to `:5677`).
+- **The mechanism: a per-window "finish the current box" mode**, kept in `src/pc/` (not in the window record), driven
+  from hooks in `Moji_run_windows`. Per window and per pass, **at most one press is taken and it does exactly one of
+  the three things below**, chosen by the window's current command at the top of the pass:
+  1. **Printing** (the current command is a glyph, below `0x84`): the mode switches on. While it is on, the print loop
+     treats each glyph's delay as spent and does not leave the loop after a glyph, which is the path the engine already
+     takes for a speed-0 window (`:4893`, `:4901`); the window's `speed` field is not changed. Commands in the stretch
+     (colour, line break, speed, flag set / clear, zenny, sound) run through the unchanged command table, once each, in
+     text order. The mode switches off, and the pass ends for that window, at the **first command that asks to hold**
+     (returns 0): any timed wait, the button wait, a choice, name or number entry, a wait on the game, a window effect.
+     It never acts on that command: the wait starts as usual. Bounds: off when the window closes or is stopped; a cap
+     of one window's worth of glyphs per pass, so a malformed text cannot spin.
+  2. **In a timed wait** (`0x84`, `0x87`, `0x8B`, `0x9D`, `0xA4`) **that is already initialised** (window flag
+     `0x1000000` set, so its own first entry has loaded the delay): the delay counter is set to 0; the command then
+     takes its own exit on this pass, including `0x84`'s own "stop the voice stream". A wait not yet initialised is
+     left alone for this pass (the press is not kept for later).
+  3. **In the button wait** (`0x9F`), **initialised**: the 10-pass counter is set to 0. The pressed button is a face
+     button, so the window's own held-button test (`:5668`) is true on this pass and the command closes the box by its
+     own code. A mash button that is not a face button on the pad (the key bound to OK) is presented to the text
+     windows' pad copy as Cross by the pad layer, so this stays true.
+  A press at any other moment (a choice, an entry, a wait on the game: `0x8D`, `0x8F`, `0xA5`, `0xA8`, `0xB2`, `0xB3`; a
+  window effect) does nothing in the hook and reaches the game as always.
+- **Which presses count:** the window's own copy of the newly pressed buttons (`hBA`, `include/mojislot.h:52`), so a
+  window whose pad the game has zeroed (a choice menu owns the pad, `:4866`) cannot be mashed; buttons per decision Q5.
+  Windows the engine excludes from Triangle's fast print (flag `0x8000000`, `:4873`, `:4881`) are excluded from mashing
+  as well, until that flag's meaning is read.
+- **One press, one action:** a press is an edge that lasts one pass, the hook takes it once per window per pass and
+  keeps no queue. After action 1 the window is at a wait that has not started; after 2 or 3 the command has returned
+  0, which ends the window's pass (`:4901`). So the press that finished the printing cannot also close the box, and the
+  press that closed a box cannot also finish the next one.
+- **Normal printing resumes** by itself: the mode is off at the first hold, and the next box prints at the window's own
+  `speed` until a new press.
+- **Voiced lines (Q4):** a taken press on a window whose voice flag (`0x40000`) is set also presents Triangle in that
+  window's pad copy for that pass, so the engine's own cut (`:4873` to `:4876`: clear the flag, cancel the stream) runs.
+- **Sound?** Every command with an effect still runs once and in text order, because the mode only removes the pauses
+  between glyphs and ends at the first hold; choices and waits on the game are never passed. Risk: a scene that times
+  an actor's move against a text pause by frames could look out of step (no softlock: its handler still waits for its
+  own conditions). Found by comparison 2 with mashing input.
+- **Touches:** `src/main/game_800485E4.c` (hooks in `Moji_run_windows` only: after the pad copy, at the glyph delay, at
+  the loop's exit test; no command function is edited), `src/pc/`. **1.0 mode:** hooks inert; today's "hold a face
+  button" stays as it is. **Size:** 4 to 5 coder-days. **Risk:** low to medium.
 
 ### Text T0: pad-only ("any press counts as a held face button")
 
@@ -175,40 +249,55 @@ scene enters C's table only with no finding. All-options-off is covered by the e
 
 ## Recommendation
 
-**Skip C, text T1, the prompt as above; build order: the scene census and the watch-against-skip test first** (they
-decide how many scenes can use Capcom's path), then the prompt and A, then B as the fallback, then T1. About 15 to 19
-coder-days in all, after the 1.0 tag.
+**Skip C, text T1, the prompt as above; build order: the scene census and the two comparisons first** (they decide how
+many scenes can use Capcom's path), then the prompt and A, then B as the fallback, then T1. About 16 to 20 coder-days
+in all, after the 1.0 tag.
 
 Why C: the user's rule is that a skip must still do everything the scene does. Capcom's skip blocks are the only code
-that was written to do exactly that, and they are instant; B covers every scene they do not, with a state a 1.0 player
-can reach. D is the only option that can silently lose an effect.
+that was written to do exactly that, and they are instant; B covers every scene they do not. Neither gives the state
+of an ordinary watched run: A differs by design, and B differs because of the buttons it holds. Both are accepted on
+the same rule: identical story, item and money effects, with the approved differences of comparison 2. D is the only
+option that can silently lose an effect.
 
-What would change it: if the user wants the state after a skip to be **identical** to watching (question 1 below), the
-answer is B alone. If the census shows nearly every scene has a clean native path, B can be dropped to a later step.
+What would have changed it: a requirement that the state after a skip be **identical** to plain watching. No option
+with injected buttons meets that; only B run with *no* injected input does (comparison 1), and then a skip lasts as
+long as the scene's text waits allow. The user decided otherwise (Q1 below).
 
-## Open questions for the user
+## Decided
 
-1. **May a skipped scene leave Capcom's skip state** (same flags, items and story, but different counters and random
-   numbers than watching)? Recommended: yes, for scenes that pass the test.
-2. **Play time:** the game's own counter runs on under B (the scene's whole length is counted) and not under A.
-   Recommended: leave the game's counter alone; what the 2.0 timer shows is the save-and-timer study's decision.
-3. **With the option on, does a plain Start press still skip at once a scene the game itself lets you skip?**
-   Recommended: no, always the prompt, so there is one behaviour.
-4. **Does a press cut a voiced line?** Recommended: yes (Triangle held does today), with a sub-option "let voices finish".
-5. **Which buttons mash?** Recommended: the four face buttons and whatever is bound to OK; not Start (the prompt), not the
-   pad or shoulders.
-6. **The prompt and the play timer both want the bottom right.** Recommended: the prompt sits above the timer.
-7. **A scene with a choice in it:** recommended: the skip stops at the choice and resumes after it.
-8. **Mashing applies to every text box** (shops, talk), the prompt only to scenes. Recommended: yes.
+The user answered all eight questions on 2026-12-01 23:37 ("go with your recommendations"). As recorded in the plan:
 
-Still open from the plan, laid out without a recommendation, as asked:
+- **Method:** option C. The game's own skip path is used for a scene where a watched-against-skipped replay test finds
+  no difference in flags, items, zenny, chapter or stage request; every other scene is run fast, unseen and muted.
+  Text: a press finishes the box, the next press closes it (T1).
+- **Q1:** yes: a skipped scene may differ from a watched one in counters and random numbers, for scenes that pass the
+  test.
+- **Q2:** the game's own play-time counter is left alone. The 2.0 timer counts real elapsed time, so a skipped scene
+  costs the seconds it really took, whichever way it was skipped (the save-and-timer study builds on this).
+- **Q3:** with the option on, Start always shows the prompt; it never skips at once, even where the game itself would.
+- **Q4:** a press cuts a voiced line. There is no "let voices finish" sub-option; 1.0 mode serves that.
+- **Q5:** the four face buttons and whatever is bound to OK mash; not Start, the d-pad or the shoulder buttons.
+- **Q6:** the prompt sits above the timer, bottom right.
+- **Q7:** a scene with a choice: the skip stops at the choice and resumes after the player chooses.
+- **Q8:** mashing applies to every text box (shops and talk too); the prompt only to scenes. Choices, name entry and
+  number entry are untouched.
+- **Where the new `PC_HOOK()` lines live:** only on `mml1-2.0`, so `mml1-1.0` stays exactly as tagged. The cost is a
+  small merge conflict when 1.0 work edits the same functions, looked at again only if that cost grows. This holds for
+  every 2.0 feature's hook lines, not only the skip's.
 
-- **Renderer (Q3).** The prompt needs an overlay drawn after the game's picture. With the software renderer that is a
-  pass in `video.c`; with a GPU renderer it is a last draw at display resolution; with an upscaler it must be drawn
-  after the upscale. This study assumes none of them.
-- **Where byte-neutral source work lands.** The two or three new `PC_HOOK` lines change no PS1 bytes. They can live (a) on
-  `mml1-1.0` as inert sites, which avoids merge conflicts in those functions but puts 2.0 hook names in the 1.0 source,
-  or (b) only on `mml1-2.0`, which keeps 1.0 free of them and costs a conflict whenever 1.0 edits those functions.
+Settled elsewhere ([README](README.md)): the renderer (a GPU renderer at the display's resolution, Vulkan the likely
+API, upscalers by version) and where byte-neutral source work lands (`mml1-1.0`, reaching 2.0 by the one-way merge).
+
+### Integration details still open (for the implementation tasks, not for the user)
+
+- **The overlay's place in the renderer's frame:** the prompt must be drawn after the game's picture and, with an
+  upscaler on, after the upscale, at display resolution. The renderer study (3/4) has to offer that layer; the timer
+  and the save study's messages use the same one.
+- **Unpaced speed:** how many passes a second B reaches, and whether the rasteriser can be skipped while unseen (only if
+  the game never reads the picture back). Measured when B is built.
+- **The census:** which of the 73 overlay scene modes have a native skip path (27 found, 34 behind step dispatchers,
+  12 none found) is completed by the first implementation task.
+- **Window flag `0x8000000`:** read what sets it before deciding whether those windows may be mashed.
 
 ## Evidence
 
