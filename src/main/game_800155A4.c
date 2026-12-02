@@ -68,7 +68,7 @@ typedef struct GameRec {
 PS1_LAYOUT(GameRec, 0x210);
 typedef void StateCall(GameRec *);
 
-extern SpawnRec Stage_request;
+extern SpawnRec Stage_request[];
 void Player_place_at_spawn(PL_WORK *, SpawnRec *, s32);
 void Sound_wait_for_fade_and_key_off(void);
 void Camera_scene_reset(void);
@@ -173,7 +173,7 @@ void Game_init_state(GameRec *game) {
  * Places the player from the spawn record when its flag allows, then steps
  * the stage and advances the main loop to state 2. */
 void Game_entry_state(GameRec *game) {
-    SpawnRec *spawn = &Stage_request;
+    SpawnRec *spawn = Stage_request;
 
     switch (game->sub) {
     case 0:
@@ -206,7 +206,7 @@ void Game_entry_state(GameRec *game) {
  * Both steps reset the camera block with Camera_scene_reset and run the stage step
  * Stage_enter_selected_area before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
-    SpawnRec *spawn = &PS1_RAM_REF(SpawnRec, Stage_request);
+    SpawnRec *spawn = &PS1_RAM_REF(SpawnRec, Stage_request[0]);
 
     switch (rec->sub) {
     case 0:
@@ -251,7 +251,7 @@ void Game_advance_stage_change_after_fade(u8 *task);
  * (state 4, or 7 / 8 with the pause lock clear), then maps the request byte +0x81 to state 5 or 6; 3 starts the spawn's second sound; 5 steps the
  * pending counter; 6 waits for it to reach 3 and returns to state 1 or 2; 7 goes to state 9. The state change writes the whole word at +0. */
 void Game_play_state(GameRec *rec) {
-    SpawnRec *spawn = &Stage_request;
+    SpawnRec *spawn = Stage_request;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 vec[3];
 

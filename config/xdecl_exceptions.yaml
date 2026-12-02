@@ -176,3 +176,25 @@ exceptions:
       .team/m7-lintdebt2fix1-r1-make-check-array-frame-tip.txt and
       .team/m7-lintdebt2fix1-r1-array-Load_screen_bands_close.txt.
       A single scalar spelling needs a source rewrite (or a D1 `absolute_externs` amendment, user approval).
+  - globals: [Stage_request]
+    files:
+      - src/main/game_800155A4.c
+      - src/main/game_800485E4.c
+      - src/main/game_80064060.c
+    reason: >-
+      the 0x1A-byte stage request record at 0x800C3558, outside the gp window, so every main unit declares it unsized ([]; game_800155A4.c's
+      Game_entry_state, Game_spawn_state and Game_play_state match with SpawnRec[] as with the old scalar, m7-namepass18fix1 r1). The element
+      types still differ: three local views of one record (SpawnRec in game_800155A4.c, Stg_req in game_800485E4.c, raw u8 in game_80064060.c,
+      which sets byte 0x15). One shared struct is struct work for a later naming brief; until then the views are listed here (m7-namepass18fix1 r1).
+  - globals: [Nearobj_count, Nearobj_slot_mask]
+    files:
+      - src/main/actor_anim.c
+      - src/main/game_8003450C.c
+      - src/main/game_800358F0.c
+      - src/main/game_8003545C.c
+      - src/main/nearobj_table.c
+    reason: >-
+      the near-object count and slot mask (0x800988E0, 0x80098798): the -G0 units nearobj_table.c and game_8003545C.c match only with the s32
+      scalar (lui/lw per access); with [] func_800341BC differs in 24 lines (332 vs 336 B), Nearobj_append_pair in 39 (516 vs 512 B),
+      Nearobj_slot_take in 7, Nearobj_mask_clear in 11 (36 vs 40 B), Player_start_hit_effect in 5. The -G32 units need [] for absolute
+      addressing: Nearobj_state_clear (actor_anim.c) with the scalar differs in 4 lines (64 vs 72 B). Measured with tools/diff.py, m7-namepass18fix1 r1.
