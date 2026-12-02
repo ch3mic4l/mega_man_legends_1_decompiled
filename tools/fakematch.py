@@ -710,15 +710,40 @@ def _pp_text(parts):
     return "#" + text[1:].lstrip()
 
 
-@functools.lru_cache(maxsize=512)
+@functools.lru_cache(maxsize=64)
 def definitions(text):
     """{name: [(header+body tokens, line, under_non_matching)]} of the function definitions of a C file's text. A definition is
     `name ( ... ) {` at brace depth 0; its header runs back to the previous `;`, `}` or preprocessor line. under_non_matching:
     one enclosing condition names NON_MATCHING (the FUNCTIONAL wrapper)."""
+    out = {}
+    start, offset, conditions = 0, 0, ()
+    # Most revisions change one function in an otherwise identical unit. Keep
+    # the parsed bodies of its unchanged siblings across whole-file cache misses.
+    for end in re.finditer(r"^}\n", text, re.M):
+        chunk = text[start:end.end()]
+        defs, enclosing, complete = _definition_chunk(chunk, conditions)
+        if not complete:
+            break
+        for name, rows in defs.items():
+            out.setdefault(name, []).extend((body, line + offset, nm) for body, line, nm in rows)
+        start, conditions = end.end(), enclosing
+        offset += chunk.count("\n")
+    if start < len(text):
+        defs, _, _ = _definition_chunk(text[start:], conditions)
+        for name, rows in defs.items():
+            out.setdefault(name, []).extend((body, line + offset, nm) for body, line, nm in rows)
+    return out
+
+
+@functools.lru_cache(maxsize=2048)
+def _definition_chunk(text, conditions):
     toks = tokens(text)
     out = {}
     depth = 0
-    stack = []          # enclosing #if texts
+    stack = list(conditions)
+    # The physical delimiter must survive splicing, comments and directives as
+    # an actual closing brace. Lookahead must also finish within this chunk.
+    complete = bool(toks and toks[-1] == ("op", "}", text.count("\n")))
     i = 0
     n = len(toks)
     while i < n:
@@ -746,6 +771,8 @@ def definitions(text):
                     if par == 0:
                         break
                 j += 1
+            if j == n:
+                complete = False
             if j + 1 < n and toks[j + 1][1] == "{":
                 k, b = j + 1, 0
                 while k < n:
@@ -756,6 +783,8 @@ def definitions(text):
                         if b == 0:
                             break
                     k += 1
+                if k == n:
+                    complete = False
                 h = i
                 while h > 0 and toks[h - 1][0] != "pp" and toks[h - 1][1] not in (";", "}"):
                     h -= 1
@@ -764,7 +793,7 @@ def definitions(text):
                 i = k + 1
                 continue
         i += 1
-    return out
+    return out, tuple(stack), complete and depth == 0
 
 
 def pick_definition(defs, name):

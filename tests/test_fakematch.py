@@ -2070,3 +2070,19 @@ def test_marker_body_history_distinguishes_imported_events_from_merge_resolution
         assert findings == []
     # The side branch's own range still owns its event.
     assert len(list(fakematch.marker_body_history(base, side))) == 1
+
+
+def test_definition_chunks_reuse_siblings_and_preserve_parser_context():
+    first = "void a(void) {\n}\n"
+    sibling = "#ifdef NON_MATCHING\nvoid b(void) {\n}\n"
+    # Apparent boundaries in a comment, a directive and an open function.
+    tails = ["/*\n}\n*/\n", "#define CLOSE " + "\\\n" + "}\n",
+             "void nested(void) { if (1) {\n}\n}\n", "int incomplete(\n}\n"]
+    for tail in tails:
+        text = first + sibling + tail + "void c(void) {\n}\n#endif\n"
+        whole, _, _ = fakematch._definition_chunk(text, ())
+        assert fakematch.definitions(text) == whole
+        assert fakematch.definitions(text)["b"][0][2]
+    old = fakematch.definitions(first + sibling)
+    new = fakematch.definitions(first.replace("a(", "renamed(") + sibling)
+    assert new["b"][0][0] is old["b"][0][0]
