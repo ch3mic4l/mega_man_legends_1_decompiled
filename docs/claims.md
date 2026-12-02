@@ -391,6 +391,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-fmperf2 r1 (mml-m7-fmperf2-r1): `docs/claims.md` (own row), `tools/fakematch.py` (predecessor and history walk), `tests/test_fakematch.py` (cache controls), `docs/commands.md` (fakematch sizing line) | live |
 | lane4 | m7-sbfresh1fix1 r1 (mml-m7-sbfresh1fix1-r1): `docs/claims.md` (own row); ~/servbot worktree sbfresh1, no MML files | released: both P2 fixed in Servbot 158971e (guard again before /new; no before-screen = no screen evidence), 5 new tests; local test: lane tip (orchestrator) |
 | lane4 | m7-xagroup1 r1 (mml-m7-xagroup1-r1): `docs/claims.md` (own row), `tests/test_xa_check.py` (scratch fixture: one directory per test) | released: scratch fixture gives each test its own mkdtemp under build/pc (c37514a472); 5 xdist + 1 serial runs pass; local test: lane tip (orchestrator) |
+| lane4 | m7-mjsenv1 r1 (mml-m7-mjsenv1-r1): `docs/claims.md` (own row), `tools/mjs/entry.sh`, `tools/mjs/Containerfile`, `tools/mjs/run.py`, `tools/mjs/verdicts.py` (new), `tools/lint_accepted.py` (verdict store lookup), `tests/test_lint_accepted.py`, `tests/test_mjs_verdicts.py` (new), `tests/test_mjs_wire.py`, `docs/mjs.md`, `docs/commands.md` (MJS rows only); test env isolation in the failing test files named in the report | live |
 
 ## Coordination point: `game_80037534.c`
 
