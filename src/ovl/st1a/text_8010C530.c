@@ -255,13 +255,9 @@ void Stg_interactive_object_setup(StgRec *obj) {
  * for the scene flag, 6 and 9 run an animation to its end (fA7 negative), 7 leaves through the door selected by f0D (0: a map jump with the byte f0E,
  * 1: a jump with 0, bit 0x80: a timed leave of ((f0D & 0x7F) << 8 | f0E) frames, else a leave to the place f0E unless it is -1, after the sound 0x400 + f0C), and 10
  * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
- * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
 void Stg_interactive_object_state(StgRec *rec) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 next;
 
     switch (rec->f08) {
     case 0:
@@ -294,10 +290,9 @@ void Stg_interactive_object_state(StgRec *rec) {
             pl->f448 = 0x30;
             PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
-            next = rec->f08 + 1;
-            rec->f00 = rec->f00 | 1;
-            rec->f06 = rec->f06 | 1;
-            rec->f08 = next;
+            rec->f00 |= 1;
+            rec->f06 |= 1;
+            rec->f08++; /* `++`: as `rec->f08 = rec->f08 + 1`, 11 differing lines (the loads of f00 and f06 come after the stores) */
         }
         break;
     case 4:
@@ -321,9 +316,9 @@ void Stg_interactive_object_state(StgRec *rec) {
             } else if (v == 1) {
                 func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
             } else if (v & 0x80) {
-                s32 n = ((v & 0x7F) << 8) | rec->f0E;
+                s32 amount = (((v & 0x7F) << 8) | rec->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
-                Moji_start_row_message(2, 1, n, 0);
+                Moji_start_row_message(2, 1, amount / 10, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 Moji_start_row_message(2, 2, 0, 0);
@@ -375,9 +370,6 @@ void Stg_interactive_object_state(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_interactive_object_state);
-#endif
 
 /* Per frame: fAD = fAC and f15E = 0x4210. When f08 is nonzero mask 0x1 of the halfword f308 is
  * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls St1a_interactive_object_handlers[f08](rec),

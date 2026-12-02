@@ -105,9 +105,6 @@
 #define gte_swc2_mac(ptr) \
     __asm__ volatile("swc2 $25, 0(%0)\n\tswc2 $26, 4(%0)\n\tswc2 $27, 8(%0)" : : "r"(ptr) : "memory")
 #define gte_ldv0(ptr) __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(ptr))
-/* The three vertices V0..V2 from six consecutive words at one base (one operand). */
-#define gte_ldv3c(ptr) \
-    __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)\n\tlwc2 $2, 8(%0)\n\tlwc2 $3, 12(%0)\n\tlwc2 $4, 16(%0)\n\tlwc2 $5, 20(%0)" : : "r"(ptr))
 #define gte_swc2_sxy3(p0, p1, p2) \
     __asm__ volatile("swc2 $12, 0(%0)\n\tswc2 $13, 0(%1)\n\tswc2 $14, 0(%2)" : : "r"(p0), "r"(p1), "r"(p2) : "memory")
 #define gte_swc2_sz4(p0, p1, p2, p3) \
@@ -185,8 +182,6 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
 #define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)pc_gte_mfc2(19) >> 2)
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
-#define gte_ldv3c(ptr) \
-    (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4), gte_lwc2(2, ptr, 8), gte_lwc2(3, ptr, 12), gte_lwc2(4, ptr, 16), gte_lwc2(5, ptr, 20))
 #define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
 #define gte_swc2_sz4(p0, p1, p2, p3) (gte_swc2(16, p0, 0), gte_swc2(17, p1, 0), gte_swc2(18, p2, 0), gte_swc2(19, p3, 0))
 
@@ -244,8 +239,6 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
 #define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)gte_mfc2_(19) >> 2)
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
-#define gte_ldv3c(ptr) \
-    (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4), gte_lwc2(2, ptr, 8), gte_lwc2(3, ptr, 12), gte_lwc2(4, ptr, 16), gte_lwc2(5, ptr, 20))
 #define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
 #define gte_swc2_sz4(p0, p1, p2, p3) (gte_swc2(16, p0, 0), gte_swc2(17, p1, 0), gte_swc2(18, p2, 0), gte_swc2(19, p3, 0))
 
