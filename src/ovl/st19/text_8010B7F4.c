@@ -32,7 +32,7 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 St19_scene_lock_slot_ids;
 extern StgEnt8 St19_area_lock_flag_rows[];
-void St19_dispatch_fading_particle(StgRec *);
+void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
 void Stg_particle_fade_step(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -2034,7 +2034,7 @@ void St19_defer_record_48_free_E798(StgRec *rec) {
 extern u32 St19_fading_particle_states[];
 
 /* Runs the state handler of a stage record: calls the function that the table St19_fading_particle_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void St19_dispatch_fading_particle(StgRec *obj) {
+void func_8010E7B8(StgRec *obj) {
     PS1_FN(StgFn, St19_fading_particle_states[obj->f08])(obj);
 }
 
@@ -2043,7 +2043,7 @@ u8 *func_80031618(void);
  * byte 0xD = (rand() & 7) * 2 + 0x40, u16 0x1C = rec u16 0x1C + (rand() & 0xF), u16 0x1E = rec u16 0x1E,
  * u16 0x20 = rec u16 0x20 + (rand() & 0xF), word 0x14 = 0x3D48004E, byte 0x22 = (rand() & 3) * 0x20 + 0x20,
  * byte 0x23 = 0, u16 0x24 = signed f0E, byte 0xF = f0F, word 0x28 = f28, word 0x2C = a pointer to rec;
- * then St19_dispatch_fading_particle(p) is called rec u16 0x26 times, rec u16 0x26 = 0 and f0B = rand() & 3. */
+ * then func_8010E7B8(p) is called rec u16 0x26 times, rec u16 0x26 = 0 and f0B = rand() & 3. */
 void Stg_particle_emitter_step(StgRec *rec) {
     u8 *p;
     s32 i;
@@ -2069,7 +2069,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
             *(u32 *)(p + 0x28) = rec->f28;
             *(u32 *)(p + 0x2C) = PS1_A(rec);
             for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) {
-                St19_dispatch_fading_particle((StgRec *)p);
+                func_8010E7B8((StgRec *)p);
             }
             *(u16 *)((u8 *)rec + 0x26) = 0;
             rec->f0B = rand() & 3;
@@ -2080,7 +2080,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 /* An object-loop handler (St19_effect_kind_handlers[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
-        St19_dispatch_fading_particle((StgRec *)h);
+        func_8010E7B8((StgRec *)h);
         return;
     }
     if (((StgRec *)h)->f08 != 2) {

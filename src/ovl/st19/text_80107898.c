@@ -30,7 +30,7 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 St19_scene_lock_slot_ids;
 extern StgEnt8 St19_area_lock_flag_rows[];
-void St19_dispatch_fading_particle(StgRec *);
+void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
