@@ -684,7 +684,7 @@ void Stg_step_painter_talk(StgRec *painter) {
 void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *target;
-    s32 cam[3];
+    s32 cam[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words (x, y, z and a pad word) */
     /* The asm holds ~2 in its own register (li a0,-3) for both masked stores of case 0;
      * `const` folds it back to andi (user ruling 2026-11-03, lock_clear mask local). */
     s32 lock_clear = ~2;
@@ -695,6 +695,7 @@ void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
         cam[0] = target->pos.x + 0x20;
         cam[1] = target->pos.y - 0x79;
         cam[2] = target->pos.z + 0x18;
+        PS1_RESIDUE(cam[3]); /* m7-winproof1: stack residue on the PS1; the host read past a three-word array; zero there */
         Camera_move_start_scene_hold(cam, 0x107, target->f56 - 0x800, 0x12);
         pl->f00 &= lock_clear;
         rec->f00 &= lock_clear;
