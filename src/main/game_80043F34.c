@@ -24,6 +24,14 @@ void StgFx_dispatch_effect(u8 *rec) {
     PS1_FN(ObjFn, StgFx_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
+/* The fade effect's rate pair at +0x44 of StgInitRec. StgFx_init_effect picks both from its tables; Stage_fade_step adds `accel` to `speed`
+ * and `speed` to the scale f3E every frame, through one pointer to the pair (the asm forms record + 0x44 once and reads both at 0 and 2). */
+typedef struct {
+    s16 speed; /* +0x44: what the scale f3E changes by every frame */
+    s16 accel; /* +0x46: what `speed` changes by every frame */
+} StgFxRate;
+STATIC_ASSERT(sizeof(StgFxRate) == 4, stgfxrate_size);
+
 typedef struct {
     u8 f00;
     u8 f01;
@@ -49,8 +57,7 @@ typedef struct {
     s32 f34;
     StgPos f38;
     u32 f40;
-    s16 f44;
-    s16 f46;
+    StgFxRate rate; /* +0x44 */
 } StgInitRec; /* PS1-layout: the stage effect record StgFx_init_effect sets up (offsets as the field names) */
 STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
 
@@ -61,8 +68,8 @@ void Camera_set_shake_offset(s32 arg0);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
 /* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher StgFx_dispatch_effect: kind 0xFE becomes 0xC2 (f0C 0,
- * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
- * f46, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
+ * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to rate.speed and
+ * rate.accel, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
  * ground height Map_ground_height gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
@@ -88,7 +95,7 @@ void StgFx_init_effect(u8 *rec) {
     kind = fx->f03 & 0xF;
     mode = kind;
     /* f0D is read for each table (the original rereads it; a local for it gives 23 differing lines) */
-    fx->f44 = *(u16 *)(D_8008A138 + fx->f0D * 4 + kind * 16);
+    fx->rate.speed = *(u16 *)(D_8008A138 + fx->f0D * 4 + kind * 16);
     fade_accel = *(u16 *)(D_8008A13A + fx->f0D * 4 + kind * 16);
     flags = fx->f03;
     fx->f40 = 0x02808080;
@@ -105,7 +112,7 @@ void StgFx_init_effect(u8 *rec) {
     *(s16 *)&fx->f28 = 0;
     *(s16 *)&fx->f20 = 0;
     *(s16 *)&fx->f18 = 0;
-    fx->f46 = fade_accel;
+    fx->rate.accel = fade_accel;
     if (!(flags & 0x80)) {
         if (flags & 0x20) {
             func_8001A050(0xA4, &fx->f38);
@@ -218,7 +225,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_step_effect);
 #endif
 
 extern s16 D_8008A1A8[]; /* 8-byte entries per f0D, the first of three tables 0x20 bytes apart: the limit of the default kind */
-extern u16 D_8008A1AA[];  /* the value f44 restarts at (the default kind) */
+extern u16 D_8008A1AA[];  /* the value rate.speed restarts at (the default kind) */
 extern s16 D_8008A1AC[];  /* the upper bound of f3E for the fade (the default kind) */
 extern s16 D_8008A1C8[];  /* kind 1: the bound of f3E */
 extern s16 D_8008A1E8[];  /* kind 2: the bound of f3E */
@@ -252,15 +259,15 @@ static inline u32 Stg_fx_color(s32 level) {
     return level | colour | ((u32)level << 16);
 }
 
-/* The per-frame step of the stage fade-effect record (kind f03 & 0xF: 0 (3 and 8 up too), 1, 2, 4, 5 or 6): the counter f44 grows by f46, f3E by f44; each
+/* The per-frame step of the stage fade-effect record (kind f03 & 0xF: 0 (3 and 8 up too), 1, 2, 4, 5 or 6): the speed rate.speed grows by rate.accel, the scale f3E by the speed; each
  * kind then derives a grey level from them (the level is the fade, f40 the colour word) or ends the effect (f3E zero, the stage byte f08 up one), and all
  * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
  * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). Test src/pc/functest/Stage_fade_step.c. The asm's case order (the
- * default first, the end block in kind 2), f44/f46 through `fade_rates`, the limit and the level in one variable for all kinds (kind 5's is its
+ * default first, the end block in kind 2), the rate pair through `fade_rates`, the limit and the level in one variable for all kinds (kind 5's is its
  * countdown times 16), each kind's default level in an else branch, the matrix and the colour word inline (m7-lane6big8, m7-fablepass7). */
 void Stage_fade_step(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
-    s16 *fade_rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
+    s16 *fade_rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: rate.speed, then rate.accel */
     s32 level; /* one variable for every kind's level (the asm keeps it in one register throughout) */
 
     switch (fx->f03 & 0xF) {
