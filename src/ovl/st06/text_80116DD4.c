@@ -108,14 +108,14 @@ void Stg_step_scene_actor_flight(StgRec *actor, u8 *scene_p, u8 *counters) {
     }
 }
 
-extern u32 D_80125884[];
+extern u32 St06_flyer_handlers[];
 
-typedef void StgU8Fn(u8 *); /* the D_80125884 handlers take the record as a byte pointer */
+typedef void StgU8Fn(u8 *); /* the St06_flyer_handlers handlers take the record as a byte pointer */
 
-/* Calls the D_80125884 handler picked by f08 (+0x08) with the record, then zeroes the words at +0x458, +0x4A0 and +0x4B0. */
+/* Calls the St06_flyer_handlers handler picked by f08 (+0x08) with the record, then zeroes the words at +0x458, +0x4A0 and +0x4B0. */
 void St06_step_flyer_modes(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    PS1_FN(StgU8Fn, D_80125884[r->f08])((u8 *)h);
+    PS1_FN(StgU8Fn, St06_flyer_handlers[r->f08])((u8 *)h);
     *(u32 *)((u8 *)r + 0x458) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x4A0) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x4B0) = 0; /* PS1-layout */
@@ -126,7 +126,7 @@ extern u8 D_801258AC[];
 void Chase_init(u8 *arg0, u8 arg1, u32 arg2);
 void Stg_update_flyer(u8 *);
 
-/* Mode 0 of D_80125884 (St06_step_flyer_modes's table): sets up the flyer. Clears its motion words and the work fields at +0x440..+0x4CC,
+/* Mode 0 of St06_flyer_handlers (St06_step_flyer_modes's table): sets up the flyer. Clears its motion words and the work fields at +0x440..+0x4CC,
  * sets the scale/colour words, f440 = 0x26, +0x4CC = Map_cell_tile(&D_801258B8), f6E/fB0/fB2 from byte +8 of its D_8009884C descriptor,
  * f78 = D_801258AC and the modes f08 = 1 (Stg_update_flyer), f09 = 6; calls func_8002F9C4, Chase_init and func_800322A8, then runs
  * mode 1, Stg_update_flyer, once. */
