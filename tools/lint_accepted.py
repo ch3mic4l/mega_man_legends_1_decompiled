@@ -15,7 +15,8 @@ No lint rule is relaxed for a shape a reviewer has cleared: the one finding is l
   commits      fakematch history: the full shas, space-separated, of the finding's causal commits: the promotion and every later
                commit on the history walk that changed the definition's tokens (m7-linttool1fix3 #1). The walk at the checked head
                must give exactly this set, and the text must name each commit it cites (first 12 digits) from it
-  review       the reviewer verdict file that cleared the finding (it must exist)
+  review       the reviewer verdict file that cleared the finding (it must exist; in an MJS job, its published copy, checked by hash:
+               tools/mjs/verdicts.py)
   ruling       the orchestrator ruling that accepted it
 
 A finding matches an entry only when tool, rule, file, function and text are all equal and the body hash (and, for a history finding,
@@ -99,9 +100,25 @@ def validate(entries, where=PATH, root="."):
         if tool == "devicelint" and not re.fullmatch(r"D\d+ [\w-]+", e["rule"]):
             raise LoadError(f"{where}: entry {name}: rule must be `<Dn> <name>`")
         review = e["review"] if os.path.isabs(e["review"]) else os.path.join(root, e["review"])
-        if not os.path.isfile(review):
+        if not os.path.isfile(review) and not published_verdict(e["review"], where, name):
             raise LoadError(f"{where}: entry {name}: no reviewer verdict file {e['review']}")
     return entries
+
+
+def published_verdict(review, where, name):
+    """In an MJS job (`MML_VERDICTS` set by tools/mjs/run.py): True when the job's content-addressed manifest names `review` and both the
+    manifest and the file's bytes match their hashes (tools/mjs/verdicts.py, docs/mjs.md). Outside a job: False. A hash mismatch is a
+    load error; the rule itself (the verdict file must exist, unchanged) is the same."""
+    if not os.environ.get("MML_VERDICTS"):
+        return False
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mjs_verdicts", os.path.join(os.path.dirname(os.path.abspath(__file__)), "mjs", "verdicts.py"))
+    verdicts = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verdicts)
+    try:
+        return verdicts.resolve(review) is not None
+    except verdicts.VerdictError as err:
+        raise LoadError(f"{where}: entry {name}: {err}") from None
 
 
 def body_sha256(source_text, func):
