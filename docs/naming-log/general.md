@@ -481,8 +481,8 @@ Fix round of m7-maincopy3 r1 (its review, 2 findings). BASE of this round: `71ca
 
 ## m7-namepass17 r1
 
-Named 62 offset-named members of the stage record headers by their readers and writers (identifier-only, byte-identical):
-15 StgRec fields (velocity, acceleration, rotation x/z, previous rotation, animation id, scale, root matrix; 0x56 kept
+Named 61 offset-named members of the stage record headers by their readers and writers (identifier-only, byte-identical):
+14 StgRec fields (velocity, acceleration, rotation x/z, previous rotation, animation id, scale, root matrix; 0x56 kept
 for a branchclash with swfix), 27 in the row-spawn walker's records, 10 in St05Rec328/St05Row, and 1 to 6 each in
 StgSteerSub, StgActTail, StgNear4E0, StgAnim and Stg1dGrp328C. The rows are in `docs/naming/other.md`, `st05.md` and
 `st1d.md`; held fields and their blockers are in `.team/m7-namepass17-r1-report.md`.

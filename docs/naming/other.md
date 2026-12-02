@@ -301,7 +301,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 ### m7-namepass17 r1: the spawn-row walker's records (include/ovl/stgrowspawn.h)
 
-Source for every row: the walker `Stg_row_spawn_walk` (st13 `text_80104F90.c`, st0e `text_80109094.c`, st14 `text_801011D4.c`; same body, FUNCTIONAL, functest `st13_Stg_row_spawn_walk`) and `Stg_row_spawn_walk_all` in the same files. Bytes 0, 2 and 4 of a pool slot are main's `ObjHdr` `flag`, `kind` and `sub` (`include/objhdr.h`; `Actor_step_pool_20` dispatches on `kind` then `sub`).
+Source for every row: the walker `Stg_row_spawn_walk` (st13 `text_80104F90.c`, st0e `text_80109094.c`, st14 `text_801011D4.c`; same body, FAKEMATCH(narrow-latch) in all three, C in the PS1 build, functest `st13_Stg_row_spawn_walk`) and `Stg_row_spawn_walk_all` in the same files. Bytes 0, 2 and 4 of a pool slot are main's `ObjHdr` `flag`, `kind` and `sub` (`include/objhdr.h`; `Actor_step_pool_20` dispatches on `kind` then `sub`).
 
 | Address | Name | Kind | Source |
 |---|---|---|---|

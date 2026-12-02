@@ -69,7 +69,7 @@ typedef struct {
 } StgSpawnFlags2C;
 PS1_LAYOUT(StgSpawnFlags2C, 0xC);
 
-/* The walker (FUNCTIONAL in the three overlays, PS1 build INCLUDE_ASM; the functest src/pc/functest/st13_Stg_row_spawn_walk.c runs all three). `rec` is the stage record whose words +0x2C, +0x30 and +0x34 are the
+/* The walker (FAKEMATCH(narrow-latch) in the three overlays, C in both builds; the functest src/pc/functest/st13_Stg_row_spawn_walk.c runs all three). `rec` is the stage record whose words +0x2C, +0x30 and +0x34 are the
  * three scene flag numbers of its stage (set by its caller, `Stg_flag_tally_spawn_rows` and its copies), `table` the address of the row list. For each row, by its kind:
  *   - 0x20: a spawn from Pool_take_class20_actor. A row of sub-kind 0x35 sets the latch when the scene flag `flag_latch` is set, and a 0x20 row with the latch set is skipped; before the
  *     object is made scene flag 0x60C is cleared if it is set;
