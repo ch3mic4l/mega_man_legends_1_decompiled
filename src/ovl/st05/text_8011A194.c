@@ -6626,6 +6626,20 @@ typedef struct St05Coord {
 PS1_LAYOUT(St05Coord, 0x2C);
 STATIC_ASSERT(STG_OFF(St05Coord, matrix) == 4, st05coord_off_matrix);
 STATIC_ASSERT(STG_OFF(St05Coord, saved) == 0x24, st05coord_off_saved);
+/* The record Stg_hit_spin_step steps, typed for the areas it reaches as a whole (PS1-layout): the rotation (rot_x, f56, rot_z, f5A
+ * of StgRec as one SVECTOR for RotMatrixYXZ), the coordinate block and the hit-status word (StgRec fBC/fBE as one word). */
+typedef struct St05SpinRec {
+    u8 pad00[0x54];
+    SVECTOR rot;     /* 0x54 */
+    u8 pad5C[0x2C];
+    St05Coord coord; /* 0x88 */
+    u8 padB4[0x8];
+    u32 hit;         /* 0xBC: the status bits (0x08000000 hit, 0x20000000 ignored, 0x02000000 touched) over a 24-bit amount */
+} St05SpinRec;
+PS1_LAYOUT(St05SpinRec, 0xC0);
+STATIC_ASSERT(STG_OFF(St05SpinRec, rot) == 0x54, st05spinrec_off_rot);
+STATIC_ASSERT(STG_OFF(St05SpinRec, coord) == 0x88, st05spinrec_off_coord);
+STATIC_ASSERT(STG_OFF(St05SpinRec, hit) == 0xBC, st05spinrec_off_hit);
 void Stg_hit_spin_step(StgRec *obj) {
     St05Coord *coord;
     PL_WORK *player;
@@ -6642,12 +6656,12 @@ void Stg_hit_spin_step(StgRec *obj) {
 
     PS1_FN(St05HitStep, St05_hit_spin_mode_handlers[obj->f09])(obj);
     player = (PL_WORK *)D_800B51B0;
-    coord = (St05Coord *)((u8 *)obj + 0x88); /* PS1-layout: coordinate block */
+    coord = &((St05SpinRec *)obj)->coord; /* the record typed for the three areas it reaches as a whole ([M34]) */
     if (obj->f0B != 0 && obj->f03 == 0) {
         Stg_dispatch_f0B_handler(obj);
         St05_dispatch_f0C_handler_b(obj);
     } else {
-        hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
+        hit = ((St05SpinRec *)obj)->hit;
         if ((hit & 0x28000000) == 0x08000000 && (hit & 0x00FFFFFF) != 0) {
             obj->fCC = (u32)obj->fCC + 0x100;
             if (!(D_80098A58 & 0x08000000)) {
@@ -6675,7 +6689,7 @@ void Stg_hit_spin_step(StgRec *obj) {
         }
         cooldown = obj->f0E;
         if (cooldown == 0) {
-            if (*(u32 *)((u8 *)obj + 0xBC) & 0x02000000) { /* PS1-layout */
+            if (((St05SpinRec *)obj)->hit & 0x02000000) {
                 delta = player->pos.y - obj->pos.y;
                 if ((delta < 0 ? -delta : delta) < 0x10) {
                     if (obj->f03 == 0 && (obj->f0C = obj->f0C - 1) == 0) {
@@ -6699,7 +6713,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     coord->saved = obj->pos;
     heading = obj->f56;
     obj->f56 = heading + ((u32)obj->fCC & 0xFFF);
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), &coord->matrix); /* PS1-layout: rotation triple */
+    RotMatrixYXZ(&((St05SpinRec *)obj)->rot, &coord->matrix);
     scale.vz = scale.vy = scale.vx = 0x200;
     ScaleMatrix(&coord->matrix, &scale);
     decay = (s32)obj->f64;
@@ -6714,8 +6728,8 @@ void Stg_hit_spin_step(StgRec *obj) {
     effectPos.x += (rsin((s16)heading) * 0) >> 12;
     effectPos.z += (rcos((s16)heading) * 0) >> 12;
     func_800341BC((u8 *)&effectPos, 0x80, 0, 0x8000, obj->f01,
-                 (u8 *)obj + 0xBC, 0x08880000, 0, 0x80); /* PS1-layout: hit-status output */
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+                 (u8 *)&((St05SpinRec *)obj)->hit, 0x08880000, 0, 0x80);
+    ((St05SpinRec *)obj)->hit = 0;
 }
 
 /* Calls Contact_clear_carry_links with the record's address, then frees the record with func_800318D8. */
