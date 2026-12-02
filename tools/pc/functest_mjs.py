@@ -198,17 +198,41 @@ def ensure_binary(binary, rev, *, san, timeout):
     return build_binary(rev, san=san, timeout=timeout)
 
 
+def prepare_checkout():
+    """Ignore only the entry's verified tool links in this private MJS clone.
+
+    Directory-only .gitignore patterns do not match symlinks. Keep the normal
+    clean-tree and build_rev checks intact, including unrelated untracked files.
+    """
+    if not os.environ.get('MJS_NODE'):
+        return
+    for name, target in {'.venv':'/opt/venv', 'bin':'/mjs/data/mml/bin',
+                         'disks':'/mjs/data/mml/disks'}.items():
+        path = ROOT / name
+        if not path.is_symlink() or os.readlink(path) != target:
+            raise ValueError('unexpected prepared MJS link: ' + name)
+    exclude = Path(subprocess.check_output(['git', 'rev-parse', '--git-path', 'info/exclude'],
+                                          cwd=ROOT, text=True).strip())
+    if not exclude.is_absolute():
+        exclude = ROOT / exclude
+    with exclude.open('a') as stream:
+        stream.write('\n# Verified links installed by tools/mjs/entry.sh\n/.venv\n/bin\n/disks\n')
+
+
 def build_worker(run, rev, san):
     run = Path(run)
     if run.parent != RUNS or not re.fullmatch(r'build-[0-9a-f]{24}', run.name):
         raise ValueError('invalid binary output namespace')
+    prepare_checkout()
     if suite.committed(ROOT) != rev:
         raise ValueError('binary build revision differs')
+    subprocess.run(['bash', 'tools/maspsx-patch.sh', 'status'], check=True)
     subprocess.run(['nice', 'make', 'all'], check=True)
     subprocess.run(['.venv/bin/python', 'tools/pc/configure_pc.py', *(['--sanitize'] if san else [])], check=True)
     build = ROOT / ('build/pc-san' if san else 'build/pc')
     binary = build / 'pc_functest'
     subprocess.run(['nice', 'ninja', '-f', str(build / 'build.ninja'), '-j', os.environ.get('MJS_CPUS', '8'), str(binary.relative_to(ROOT))], check=True)
+    subprocess.run(['bash', 'tools/maspsx-patch.sh', 'status'], check=True)
     if binary_digest(binary, rev) is None:
         raise ValueError('built binary lacks clean revision/hash provenance')
     subprocess.run(['ldd', str(binary)], check=True)

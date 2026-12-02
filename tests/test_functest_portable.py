@@ -114,6 +114,35 @@ def test_valid_caller_binary_avoids_build(fm, binary, monkeypatch):
     assert fm.ensure_binary(binary, REV, san=False, timeout=60) == binary
 
 
+@pytest.mark.parametrize('fault', [None, 'extra', 'wrong-link'])
+def test_prepared_checkout_ignores_only_verified_mjs_links(fm, tmp_path, monkeypatch, fault):
+    root = tmp_path / 'repo'
+    root.mkdir()
+    subprocess.run(['git', 'init', '-q', str(root)], check=True)
+    subprocess.run(['git', '-C', str(root), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                    'commit', '-qm', 'synthetic', '--allow-empty'], check=True)
+    for name, target in {'.venv':'/opt/venv', 'bin':'/mjs/data/mml/bin', 'disks':'/mjs/data/mml/disks'}.items():
+        (root / name).symlink_to(target)
+    if fault == 'extra':
+        (root / 'uncommitted.c').write_text('invented input')
+    elif fault == 'wrong-link':
+        (root / 'bin').unlink()
+        (root / 'bin').symlink_to('/invented/wrong-tools')
+    monkeypatch.setattr(fm, 'ROOT', root)
+    monkeypatch.setenv('MJS_NODE', 'invented-node')
+    prepare = getattr(fm, 'prepare_checkout', None)
+    assert prepare is not None, 'prepared MJS checkout support absent'
+    if fault:
+        with pytest.raises(ValueError):
+            prepare()
+            fm.suite.committed(root)
+    else:
+        prepare()
+        assert fm.suite.committed(root) == subprocess.check_output(
+            ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
+        assert fm.build_rev.git_state(root)[1] is False
+
+
 def test_retry_is_nonportable_at_old_size(monkeypatch, tmp_path):
     import functest_farm as ff
     fm = getattr(ff, 'mjs_binary', None)

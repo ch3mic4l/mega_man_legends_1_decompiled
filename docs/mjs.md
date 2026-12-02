@@ -229,6 +229,10 @@ with group IDs and the full tested revision. Group IDs look like
 
 `--only NAME` (repeatable) selects exact registered functions for a small proof.
 `--non-portable` compares the same selection and binary through the house entry.
+The binary-build worker checks the entry's three tool symlink targets before
+excluding those exact paths in its private clone's Git info/exclude. Other
+untracked or changed inputs still fail the clean-tree check; the pinned maspsx
+patch is checked before and after the build, and the sidecar remains hash-bound.
 Sanitizer batches stay nonportable until native farm `libasan`/`libubsan`
 compatibility is proved. Build logs include `ldd`; portable logs print Python,
 libc, node and executable hash. House PASS does not establish farm ABI support.
