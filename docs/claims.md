@@ -377,6 +377,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-plan2doc1 r1 (mml-m7-plan2doc1-r1): `docs/claims.md` (own row), `docs/PLAN.md` (Release 2.0 row, record-types paragraph and Releases branch layout only) | released: Release 2.0 entry and branch layout documented; feature README isolated on mml1-2.0-plan2doc1; local test: lane tip (orchestrator) |
 | lane8 | m7-winreplay1 r2 (mml-m7-winreplay1-r2): `docs/claims.md` (own row), `tools/pc/win/release_replay.py`, `docs/commands.md` (release replay command), `docs/pc-windows.md` (shared M11, row 8) | released; local test: lane tip (orchestrator) |
 | swfix | m7-dualentry2fix1 r1 (mml-m7-dualentry2fix1-r1): `docs/claims.md` (own row), `tools/dualentry.py` (source scan: reject every `PS1_ENTRY_ALIAS` use it cannot parse), `tests/test_dualentry.py`, `docs/commands.md` (dualentry row), `docs/lane-rules-promotion.md` ([M42] spelling clause); no game C | released: review finding #1 fixed (`unparsed-alias`: every use of the word is parsed or fails; `0daca0322a`), docs `7e2cd5021a`; local test: lane tip (orchestrator) |
+| lane6 | m7-winnotice1 r1 (mml-m7-winnotice1-r1): `docs/claims.md` (own row), `tools/pc/notices.py` (symbolic source paths, host-path guard, Wayland line), `tests/test_pc_dist.py` (notice path tests) | released: no build-host path in either notice (symbolic Source paths + generate() refusal), Windows Wayland line only when linked; local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
