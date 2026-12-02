@@ -1461,7 +1461,7 @@ extern u32 D_80098958;
 extern u32 Sound_queue_tail; /* the address of the write end: a u32 (a PS1 address), not a `u8 *`, so it keeps its 4 bytes on the PC */
 extern u8 D_800BE4F8[]; /* the 0x14-byte command records Sound_queue_command/func_8001A050 append; Sound_queue_tail is the write end */
 
-/* One 8-byte sound-channel slot at D_800C1CC8: a halfword (-1 = free) and a byte (0xFF = none). */
+/* One 8-byte sound-channel slot at Sound_bank_slots: a halfword (-1 = free) and a byte (0xFF = none). */
 typedef struct {
     s16 v;
     u8 id;
@@ -1469,9 +1469,9 @@ typedef struct {
     u32 w4; /* the chunk loader stores a word here (record type 5) */
 } SndSlot;
 PS1_LAYOUT(SndSlot, 8);
-extern SndSlot D_800C1CC8[5];
+extern SndSlot Sound_bank_slots[5];
 extern u8 D_80098788; /* gp-relative */
-extern s16 D_800AD14E[]; /* CD volume */
+extern s16 Sound_serial_fade[]; /* CD volume */
 
 /* Five resource slots, with the ID at +0 and the loaded data address at +4. */
 typedef struct {
@@ -1492,7 +1492,7 @@ typedef struct {
     s16 cmd;
 } SepSlot;
 PS1_LAYOUT(SepSlot, 8);
-extern SeqSlot D_80098AD0[5];
+extern SeqSlot Sound_sequence_slots[5];
 extern SepSlot D_80098AF8[4];
 
 #ifdef NON_MATCHING
@@ -1504,13 +1504,13 @@ extern SepSlot D_80098AF8[4];
  * and mutant checks in src/pc/functest/Sound_init.c. */
 extern u8 D_800C1010[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
-extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD152[];
+extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], Sound_master_fade[], D_800AD152[];
 extern s16 D_800AD150;
-extern u8 D_800AD158[], D_800AD159[], D_800AD15A[];
-extern u32 D_800AD160[];
+extern u8 Sound_reserved_voices[], Sound_previous_reserved_voices[], Sound_reverb_step[];
+extern u32 Sound_current_reverb[];
 extern u8 D_80098840; /* gp-relative */
 extern u32 Sound_listener_actor;            /* the address of the player's actor record */
-extern s8 D_80098AFA[]; /* as declared below */
+extern s8 Sound_player_slot_mode[]; /* as declared below */
 
 /* The two-word record SpuSetEnv gets. */
 typedef struct {
@@ -1539,22 +1539,22 @@ void Sound_init(void) {
     D_800AD146 = 0x7F;
     D_800AD152[0] = 0x7F;
     D_800AD150 = 0x7F;
-    D_800AD14E[0] = 0x7F;
-    D_800AD14C[0] = 0x7F;
-    D_800AD158[0] = 0xF;
-    D_800AD159[0] = 0;
+    Sound_serial_fade[0] = 0x7F;
+    Sound_master_fade[0] = 0x7F;
+    Sound_reserved_voices[0] = 0xF;
+    Sound_previous_reserved_voices[0] = 0;
     SsSetSerialAttr(0, 0, 1);
     SsSetSerialVol(0, 0x7F, 0x7F);
-    D_800AD15A[0] = 0;
-    D_800AD160[0] = 0;
+    Sound_reverb_step[0] = 0;
+    Sound_current_reverb[0] = 0;
     D_800AD15C[0] = PS1_A(Sound_reverb_presets);
     for (i = 0; i < 5; i++) {
-        D_800C1CC8[i].v = -1;
-        D_800C1CC8[i].id = 0xFF;
+        Sound_bank_slots[i].v = -1;
+        Sound_bank_slots[i].id = 0xFF;
     }
     for (i = 0; i < 0x20; i += 8) { /* i: the slot's byte offset */
-        D_80098AFA[i] = -1;
-        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
+        Sound_player_slot_mode[i] = -1;
+        ((u8 *)&Sound_sequence_slots)[i] = 0xFF; /* PS1-layout */
     }
     Sound_listener_actor = PS1_A(D_800B51B0);
     env.mask = 1;
@@ -1627,8 +1627,8 @@ s32 func_8001A050(s32 id, StgPos *at) {
 }
 
 /* Separate linker labels for the player slot mode and sequence bytes. */
-extern s8 D_80098AFA[];
-extern u8 D_80098AFC[];
+extern s8 Sound_player_slot_mode[];
+extern u8 Sound_player_slot_sequence[];
 
 /* Return the sequence slot's playback flag from SsIsEos.
  * The flag is nonzero during normal playback. Return zero if either the
@@ -1636,15 +1636,15 @@ extern u8 D_80098AFC[];
 s32 Sound_seq_slot_is_playing(s32 slot_index) {
     s32 playing = 0;
 
-    if (D_80098AFA[slot_index * 8] != -1) {
+    if (Sound_player_slot_mode[slot_index * 8] != -1) {
         if (D_80098AF8[slot_index].acc != -1) {
-            playing = SsIsEos(D_80098AF8[slot_index].acc, D_80098AFC[slot_index * 8]);
+            playing = SsIsEos(D_80098AF8[slot_index].acc, Sound_player_slot_sequence[slot_index * 8]);
         }
     }
     return playing;
 }
 
-extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached through its own symbol */
+extern u8 Sound_player_slot_playing[]; /* the sequence-state byte of each 8-byte slot: reached through its own symbol */
 extern u8 Sound_command_records[]; /* per command: 4-byte record, the kind in the top two bits of the first byte */
 extern u32 Sound_command_handlers[]; /* per kind: PS1 code address of its handler */
 typedef void CmdFn(u8 *rec);
@@ -1661,7 +1661,7 @@ void Sound_frame_step(void) {
     if (D_80098958 != 0) {
         Sound_mixer_step();
         for (slot = 0, slot_offset = 0; slot < 4; slot++, slot_offset += 8) {
-            D_80098AFD[slot_offset] = Sound_seq_slot_is_playing(slot);
+            Sound_player_slot_playing[slot_offset] = Sound_seq_slot_is_playing(slot);
         }
         command = D_800BE4F8;
         if (PS1_P(u8, Sound_queue_tail) != D_800BE4F8) {
@@ -1674,7 +1674,7 @@ void Sound_frame_step(void) {
     }
 }
 
-extern u8 D_800C1CCA[]; /* PS1-layout: 5 records of 8 bytes, id byte first */
+extern u8 Sound_bank_slot_id[]; /* PS1-layout: 5 records of 8 bytes, id byte first */
 
 /* Find the loaded VAB slot for a command's bank ID. Return its index
  * (0..4), or -1 if no slot matches. Key-on handlers use the slot to fetch
@@ -1684,7 +1684,7 @@ s32 Sound_find_bank_slot(s32 bank_id) {
     s32 slot_offset;
 
     for (slot = 0, slot_offset = 0; slot < 5; slot++, slot_offset += 8) {
-        if (D_800C1CCA[slot_offset] == bank_id) {
+        if (Sound_bank_slot_id[slot_offset] == bank_id) {
             return slot;
         }
     }
@@ -1698,7 +1698,7 @@ s32 Sound_find_sequence_slot(s32 sequence_id) {
     s32 slot;
 
     for (slot = 0; slot < 5; slot++) {
-        if (D_80098AD0[slot].id == sequence_id) {
+        if (Sound_sequence_slots[slot].id == sequence_id) {
             return slot;
         }
     }
@@ -1927,7 +1927,7 @@ void Sound_command_start_voices(u8 *sreq) {
     voice = cmd[3] & 0x1F;
     tone = (u8 *)MEMMAP_PTR(VAB_AREA + 0x820) + slot * 0x1820 + ((((cmd[2] >> 4) + (cmd[1] & 0x7F) * 0x10) << 5));
     extra = (cmd[3] & 0x60) >> 5;
-    vab = D_800C1CC8[slot].v;
+    vab = Sound_bank_slots[slot].v;
     for (; extra >= 0; tone += 0x20, extra--, voice++) {
         if (voice >= 0x18) {
             break;
@@ -1942,7 +1942,7 @@ void func_80070114(s32 voice);
 void _SsSndPlay_8007013c(s32 voice, s32 seq);
 void SsSeqClose(s16 access_num);
 void SsSepClose(s16 access_num);
-extern u8 D_80098AD4[]; /* sequence table addresses at stride eight */
+extern u8 Sound_sequence_slot_data[]; /* sequence table addresses at stride eight */
 extern u8 D_800AD140[];
 extern s16 D_800AD152[];
 s16 SsSeqOpen(u32 address, s16 bank);
@@ -1974,7 +1974,7 @@ void Sound_command_start_sequence(u8 *request) {
         }
     }
     /* PS1-layout: command priority is the low nibble at +2. */
-    slot->acc = SsSeqOpen(D_80098AD0[sequence].addr, D_800C1CC8[bank].v);
+    slot->acc = SsSeqOpen(Sound_sequence_slots[sequence].addr, Sound_bank_slots[bank].v);
     slot->prio = command[2] & 15;
     slot->mode = 0;
     if (slot->acc != -1) {
@@ -2033,7 +2033,7 @@ void Sound_command_start_sep(u8 *request) {
         }
     }
     sep_offset = sep_index * 8;
-    slot->acc = SsSepOpen(*(u32 *)(D_80098AD4 + sep_offset), D_800C1CC8[bank_index].v, D_80098AD1[sep_offset]);
+    slot->acc = SsSepOpen(*(u32 *)(Sound_sequence_slot_data + sep_offset), Sound_bank_slots[bank_index].v, D_80098AD1[sep_offset]);
     slot->prio = cmd[2] & 0xF;
     slot->mode = 1;
     if (slot->acc != -1) {
@@ -2096,8 +2096,8 @@ typedef struct {
 } SndCtl;
 PS1_LAYOUT(SndCtl, 0x24); /* the view's extent (the fields the mixer uses from D_800AD140), not the size of the whole object */
 extern s8 D_800C1B68[];
-extern s8 D_80098AFA[];
-extern u8 D_80098AFC[];
+extern s8 Sound_player_slot_mode[];
+extern u8 Sound_player_slot_sequence[];
 void func_80070974(s32 arg0);
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
@@ -2153,9 +2153,9 @@ void Sound_mixer_step(void) {
     }
     sl = D_80098AF8;
     for (i = 0; i < 4; i++, sl++) {
-        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
+        if (sl->acc != -1 && Sound_player_slot_mode[i * 8] != -1) {
             v = (s16)s->levelA * (s16)s->fade12 / 127;
-            if (D_80098AFA[i * 8] == 0) {
+            if (Sound_player_slot_mode[i * 8] == 0) {
                 func_80070634(sl->acc, v, v);
             } else {
                 func_80070694(sl->acc, sl->seq, v, v);
@@ -2247,7 +2247,7 @@ typedef struct CdFileEntry {
     s32 first4; /* first word of the file's data, checked against the first sector read */
 } CdFileEntry;
 
-extern u16 D_800AD142[];
+extern u16 Sound_mixer_flags[];
 extern u8 Cd_audio_level_saved;
 extern s32 Cd_ring_write_idx;
 extern volatile u8 D_800988C0;
@@ -2377,7 +2377,7 @@ void Cd_fade_pause_for_reseek(void) {
             Cd_set_mix_volume(volume);
             volume--;
         } while (volume > 0);
-        D_800AD142[0] |= 0x8000;
+        Sound_mixer_flags[0] |= 0x8000;
         Cd_pause_drive();
         D_800988D0 = 1;
         Cd_state += 1;
@@ -2402,7 +2402,7 @@ void Cd_fade_pause_without_reseek(void) {
             Cd_set_mix_volume(volume);
             volume--;
         } while (volume > 0);
-        D_800AD142[0] |= 0x8000;
+        Sound_mixer_flags[0] |= 0x8000;
         Cd_pause_drive();
         D_800988D0 = 1;
         Cd_state += 1;
@@ -2427,7 +2427,7 @@ void Cd_toggle_saved_audio_level(void) {
         Cd_set_mix_volume(mix_volume);
         mix_volume--;
     } while (mix_volume > 0);
-    D_800AD142[0] |= 0x8000;
+    Sound_mixer_flags[0] |= 0x8000;
     if (Cd_audio_level_saved != 0) {
         Cd_audio_level_saved = 0;
         D_800AD146 = Cd_saved_audio_level;
@@ -2485,7 +2485,7 @@ c1:
     if (D_80098964 == 0) {
         return;
     }
-    D_800AD14E[0] = 0x7F;
+    Sound_serial_fade[0] = 0x7F;
     Cd_set_mode(0xC8);
     Cd_state += 1;
 c2:
@@ -2523,7 +2523,7 @@ c3:
         Cd_set_mix_volume(i);
     }
     D_80098B42 = 0;
-    D_800AD142[0] &= 0x7FFF;
+    Sound_mixer_flags[0] &= 0x7FFF;
     Cd_request_finish();
 }
 #else
@@ -2536,7 +2536,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
  * the absolute address, through D_800C5604 itself; the sector address as `(D_800987A8 << 11) + ring`; the texture-page row written out twice; the
- * sequence table through its own symbols (D_80098AD4, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
+ * sequence table through its own symbols (Sound_sequence_slot_data, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
  * from 237 to 228 differing lines (score 3890 to 2480), at 3232 B against 3236 B. Left: the record pointer and x in each other's registers, the shared 0x20
  * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state D_800989C8 0 reads a record header (type,
@@ -2701,7 +2701,7 @@ void Cd_state_read_chunks(void) {
                     q[4] = rec[3] * 0x1820 + VAB_AREA;
                     *(u8 *)&q[5] = 1;
                     if (rec[3] == 4) {
-                        if (D_800C1CC8[4].id == rec[4]) {
+                        if (Sound_bank_slots[4].id == rec[4]) {
                             *(u8 *)&q[5] = 0;
                         }
                         if (D_80098958 & 0x800) {
@@ -2710,20 +2710,20 @@ void Cd_state_read_chunks(void) {
                         }
                     }
                     if (*(u8 *)&D_800C5604[7] == 1) {
-                        D_800C1CC8[rec[3]].id = rec[4];
-                        D_800C1CC8[rec[3]].w4 = rec[5];
-                        if (D_800C1CC8[rec[3]].v != -1) {
-                            SsVabClose(D_800C1CC8[rec[3]].v);
+                        Sound_bank_slots[rec[3]].id = rec[4];
+                        Sound_bank_slots[rec[3]].w4 = rec[5];
+                        if (Sound_bank_slots[rec[3]].v != -1) {
+                            SsVabClose(Sound_bank_slots[rec[3]].v);
                         }
                     }
                     cnt = &D_800C5604[1];
                     *cnt -= 1;
                     break;
                 case 7: {
-                    D_800C5604[4] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[5] + SEQ_AREA;
+                    D_800C5604[4] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[5] + SEQ_AREA;
                     *(u8 *)&D_800C5604[5] = 0;
-                    if (D_80098AD0[rec[3]].id != rec[4]) {
-                        D_80098AD0[rec[3]].id = rec[4];
+                    if (Sound_sequence_slots[rec[3]].id != rec[4]) {
+                        Sound_sequence_slots[rec[3]].id = rec[4];
                         *(u8 *)&D_800C5604[5] = 1;
                     }
                     break;
@@ -2731,11 +2731,11 @@ void Cd_state_read_chunks(void) {
                 case 8: {
                     u32 offset;
 
-                    D_800C5604[5] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[6] + SEQ_AREA;
+                    D_800C5604[5] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[6] + SEQ_AREA;
                     *(u8 *)&D_800C5604[6] = 0;
                     offset = rec[3] * 8;
-                    if (((u8 *)&D_80098AD0)[offset] != rec[4]) { /* PS1-layout */
-                        ((u8 *)&D_80098AD0)[offset] = rec[4]; /* PS1-layout */
+                    if (((u8 *)&Sound_sequence_slots)[offset] != rec[4]) { /* PS1-layout */
+                        ((u8 *)&Sound_sequence_slots)[offset] = rec[4]; /* PS1-layout */
                         D_80098AD1[offset] = rec[5];
                         *(u8 *)&D_800C5604[6] = 1;
                     }
@@ -2809,9 +2809,9 @@ void Cd_state_read_chunks(void) {
                 } else if (r[-2] != 0) {
                     Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
                     r[-2] = 0;
-                    D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
+                    Sound_bank_slots[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {
-                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, Sound_bank_slots[r[-5]].v) == Sound_bank_slots[r[-5]].v) {
                         D_800989C8 = 0;
                     }
                     SsVabTransCompleted(1);
@@ -3025,7 +3025,7 @@ void Cd_pause_plain(void) {
 }
 
 
-/* Like Cd_pause_plain, but first fades the CD audio out (mix volume 0x7F down to 1) and sets bit 15 of D_800AD142[0]; also clears D_800988D0 and the status byte D_80098AB8[0]. */
+/* Like Cd_pause_plain, but first fades the CD audio out (mix volume 0x7F down to 1) and sets bit 15 of Sound_mixer_flags[0]; also clears D_800988D0 and the status byte D_80098AB8[0]. */
 void Cd_pause_drive(void) {
     s32 volume = 0x7F;
 
@@ -3034,7 +3034,7 @@ void Cd_pause_drive(void) {
         volume--;
     } while (volume > 0);
     Cd_error_flags = 0;
-    D_800AD142[0] |= 0x8000;
+    Sound_mixer_flags[0] |= 0x8000;
     CdReadyCallback(NULL);
     CdSyncCallback(Cd_sync_cb);
     Cd_control_retry(9, NULL, D_80098A98);
@@ -3251,11 +3251,11 @@ extern u8 D_800AD155;
 extern u8 D_800AD156;
 extern u8 D_800AD157;
 
-/* Sets the CD audio mix to level `vol` (CdMix): all four volumes when bit 0 of D_800AD142[0] is set (mono), else left to left and right to right only (stereo). */
+/* Sets the CD audio mix to level `vol` (CdMix): all four volumes when bit 0 of Sound_mixer_flags[0] is set (mono), else left to left and right to right only (stereo). */
 void Cd_set_mix_volume(u8 vol) {
     u8 *base = D_800AD140;
 
-    if (D_800AD142[0] & 1) {
+    if (Sound_mixer_flags[0] & 1) {
         PS1_RAM_REF(u8, D_800AD154) = vol;
         PS1_RAM_REF(u8, D_800AD155) = vol;
         PS1_RAM_REF(u8, D_800AD156) = vol;
