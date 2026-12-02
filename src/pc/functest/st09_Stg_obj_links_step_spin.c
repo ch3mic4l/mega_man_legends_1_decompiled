@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic actor images, handler addresses and handler effects. m7-d16sweep5fix r1: st09 Stg_obj_links_step_spin,
  * the path through its D16 site (the halfword +0xA = 0 over state and f0B, now STG_SET_BYTE_PAIR).
  * ASM: group flags +0x328 & 2 calls Stg_obj_links_check_hit (seeded clear here, so that same-unit call is skipped); f364 =
- * (f364 - 0x80 - byte +0x32A) & 0xFFF; calls the f09 handler of D_8011DDE8 (synthetic entries through pc_r4_install);
+ * (f364 - 0x80 - byte +0x32A) & 0xFFF; calls the f09 handler of St09_linked_actor_modes (synthetic entries through pc_r4_install);
  * then reads flags and f09 again: flags & 1 sets f09 (6 -> 8, 7 -> 9, else 2), the site, flags &= 0xFFFE; fA (+0x332)
  * counts down when non-zero; flags & 0x800 (never set here) runs the timed effect. The handler checks the whole record
  * image (+0..+0x37F) at its call, then writes new flags and a new f09, so the reads after the call are tested.
@@ -19,7 +19,7 @@
 #include <string.h>
 
 void st09__Stg_obj_links_step_spin(StgRec *);
-extern u32 D_8011DDE8[];
+extern u32 St09_linked_actor_modes[];
 
 #define SP_REC 0x140000u
 #define SP_WIN 0x380u
@@ -66,8 +66,8 @@ void functest_st09_Stg_obj_links_step_spin(void) {
     unsigned h, pf, fl, pfl, a, s, i, seed = 0, sites = 0, kept = 0, st_ctl = 0, b_ctl = 0, w_ctl = 0;
 
     memcpy(saved, ps1ram + SP_REC, SP_WIN);
-    memcpy(saved_tab, D_8011DDE8, sizeof saved_tab);
-    for (h = 0; h < 5; h++) D_8011DDE8[f09s[h]] = sp_entries[h].addr;
+    memcpy(saved_tab, St09_linked_actor_modes, sizeof saved_tab);
+    for (h = 0; h < 5; h++) St09_linked_actor_modes[f09s[h]] = sp_entries[h].addr;
     pc_r4_install(&sp_table);
     for (h = 0; h < 5; h++)
     for (pf = 0; pf < 5; pf++)
@@ -114,6 +114,6 @@ void functest_st09_Stg_obj_links_step_spin(void) {
     }
     FT_CHECK(sites > 0 && kept > 0 && st_ctl == sites && b_ctl == sites && w_ctl == sites);
     pc_r4_install(NULL);
-    memcpy(D_8011DDE8, saved_tab, sizeof saved_tab);
+    memcpy(St09_linked_actor_modes, saved_tab, sizeof saved_tab);
     memcpy(ps1ram + SP_REC, saved, SP_WIN);
 }

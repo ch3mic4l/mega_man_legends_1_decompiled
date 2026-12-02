@@ -1000,7 +1000,7 @@ void Stg_hopper_init(u8 *hdr) {
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
-extern u32 St0c_shadow_handlers[];
+extern u32 St0c_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state.
@@ -1017,7 +1017,7 @@ void Stg_actor_shadow_step(u8 *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         Stg_actor_shadow_take_hit(actor);
-    PS1_FN(StgFn, St0c_shadow_handlers[actor->f09])(actor);
+    PS1_FN(StgFn, St0c_shadow_actor_mode_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
@@ -1574,9 +1574,9 @@ void Stg_idle_run(StgRec *obj) {
 }
 
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * fAC = Stg_near_stand_anim(f02), f350 = D_8010D454[f0E & 3][rand() & 0xF], state += 1. */
+ * fAC = Stg_near_stand_anim(f02), f350 = St0c_idle_wait_delays[f0E & 3][rand() & 0xF], state += 1. */
 void Stg_idle_wait_start(StgRec *rec) {
-    u8 *row = D_8010D454[rec->f0E & 3];
+    u8 *row = St0c_idle_wait_delays[rec->f0E & 3];
 
     rec->fAC = Stg_near_stand_anim(rec->f02);
     rec->f350 = row[rand() & 0xF];
@@ -2740,7 +2740,7 @@ s32 Stg_near_walk_anim(u8 id) {
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When (u8)mode is not 1: returns 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. When
- * (u8)mode is 1: returns D_8010D398[f02]. */
+ * (u8)mode is 1: returns St0c_near_walk_speeds[f02]. */
 s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
     if ((u8)mode != 1) {
         /* matching form: `rec->f02` read 3 times (cached in a local: 5 differing lines, same size) */
@@ -2752,7 +2752,7 @@ s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
         }
         return 0x180;
     }
-    return D_8010D398[rec->f02];
+    return St0c_near_walk_speeds[rec->f02];
 }
 
 /* Whether the player is within a box in front of the object (the same function as st05's Stg_player_in_front_box): the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead`

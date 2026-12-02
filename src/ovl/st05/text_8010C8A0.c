@@ -820,12 +820,12 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St05_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_80131128[][16];
+extern u8 St05_idle_wait_delays[][16];
 s32 func_8010FCC8(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * fAC = func_8010FCC8(f02); f350 = the byte D_80131128[f0E & 3][rand() & 0xF]; state += 1. */
+ * fAC = func_8010FCC8(f02); f350 = the byte St05_idle_wait_delays[f0E & 3][rand() & 0xF]; state += 1. */
 void Stg_idle_wait_start(StgRec *obj) {
-    u8 *row = D_80131128[obj->f0E & 3];
+    u8 *row = St05_idle_wait_delays[obj->f0E & 3];
 
     obj->fAC = func_8010FCC8(obj->f02);
     obj->f350 = row[rand() & 0xF];
@@ -2046,10 +2046,10 @@ s32 Stg_near_walk_anim(u8 kind) {
     return 1;
 }
 
-extern u8 D_8013106C[];
+extern u8 St05_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
- * When (u8)mode == 1: returns D_8013106C[f02]. Otherwise returns 0x40 when f02 == 0x2A, 0x140 when f02 == 5, else
+ * When (u8)mode == 1: returns St05_near_walk_speeds[f02]. Otherwise returns 0x40 when f02 == 0x2A, 0x140 when f02 == 5, else
  * 0x180. */
 s16 Stg_near_move_speed(StgRec *obj, s32 mode) {
     /* NEEDED (formlint): cast `(u8)` removed (expression): 5 differing lines, size 80 -> 76 B. */
@@ -2064,7 +2064,7 @@ s16 Stg_near_move_speed(StgRec *obj, s32 mode) {
         }
         return 0x180;
     }
-    return D_8013106C[obj->f02];
+    return St05_near_walk_speeds[obj->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56

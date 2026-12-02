@@ -49,7 +49,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St11_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_8010A1FC[][16];
+extern u8 St11_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -128,14 +128,14 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8010A140[];
+extern u8 St11_near_walk_speeds[];
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 St11_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St11_defer_record_3C0_free_5214(StgRec *arg0);
 void St11_defer_record_3C0_free_67A0(u8 *arg0);
-extern u32 D_8010A478[];
+extern u32 St11_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
@@ -412,7 +412,7 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
     }
 }
 
-extern u8 D_8010E168[13];
+extern u8 St11_tile_vertex_0_v_offsets[13];
 extern u8 D_8010E169[13];
 extern u8 D_8010E16A[13];
 extern u8 D_8010E16B[13];
@@ -441,7 +441,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] + D_8010E168[tab]; /* PS1-layout */
+            p[1] = p[1] + St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] + D_8010E169[tab]; /* PS1-layout */
             ent += 0xC;
@@ -493,7 +493,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] - D_8010E168[tab]; /* PS1-layout */
+            p[1] = p[1] - St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] - D_8010E169[tab]; /* PS1-layout */
             ent += 0xC;

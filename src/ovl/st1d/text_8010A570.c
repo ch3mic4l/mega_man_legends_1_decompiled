@@ -126,7 +126,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-/* Calls Subcity_actor_reaction_handlers[state](rec). When f387 == 0, rebuilds f15E from the 5-bit fields of the bytes
+/* Calls St1d_actor_reaction_handlers[state](rec). When f387 == 0, rebuilds f15E from the 5-bit fields of the bytes
  * at +0x64..+0x66 and subtracts 4 from the first two (both zeroed and mask 0x8000 set in f15E when
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. Otherwise f387 -= 1 and f15E = 0x4210. */
@@ -135,7 +135,7 @@ void Stg_actor_reaction_step(StgRec *rec) {
     s8 v; /* kept s8: s32 gives 10 differing lines (256 -> 252 B) */
     s32 r, g, b;
 
-    PS1_FN(StgFn, Subcity_actor_reaction_handlers[rec->state])(rec);
+    PS1_FN(StgFn, St1d_actor_reaction_handlers[rec->state])(rec);
     v = *(s8 *)&rec->f387;
     if (v == 0) {
         r = c[0] & 0x1F; /* PS1-layout */
@@ -630,7 +630,7 @@ void St1d_step_countdown_point_fx(StgRec *rec) {
 }
 
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
- * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at Subcity_gunner_handlers[byte +8] runs on the record, and
+ * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at St1d_gunner_handlers[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */
 void Stg_gunner_run(ObjHdr *h) {
     u8 *raw = (u8 *)h;
@@ -642,7 +642,7 @@ void Stg_gunner_run(ObjHdr *h) {
     *(Bytes8U *)&raw[0x5C] = *(Bytes8U *)&raw[0x54]; /* PS1-layout: an unaligned 8-byte copy from +0x54 to +0x5C (see the comment above the function) */
     ((StgRec *)raw)->f15E = 0x4210;
     ((StgRec *)raw)->f3B2 = rand();
-    PS1_FN(StgFn, Subcity_gunner_handlers[((StgRec *)raw)->f08])((StgRec *)raw);
+    PS1_FN(StgFn, St1d_gunner_handlers[((StgRec *)raw)->f08])((StgRec *)raw);
     *(u32 *)&raw[0x350] = 0; /* PS1-layout: a word over f350 and f352 */
 }
 
@@ -725,10 +725,10 @@ void Stg_init_actor_record(StgRec *actor) {
 }
 
 
-/* Slot 1 (the per-frame update) of the gunner's mode table (st1d Subcity_gunner_handlers; slot 0 Stg_init_actor_record). Takes the hit damage
+/* Slot 1 (the per-frame update) of the gunner's mode table (st1d St1d_gunner_handlers; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
  * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
- * runs its f09 state (Subcity_gunner_mode_handlers), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
+ * runs its f09 state (St1d_gunner_mode_handlers), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
  * object append func_800341BC (+0x3B4 mask 0x08). */
 void Stg_gunner_update(StgRec *rec) {
     StgActTail *s;
@@ -799,7 +799,7 @@ void Stg_gunner_update(StgRec *rec) {
             rec->f09 = 1;
         }
     }
-    PS1_FN(StgFn, Subcity_gunner_mode_handlers[rec->f09])(rec);
+    PS1_FN(StgFn, St1d_gunner_mode_handlers[rec->f09])(rec);
     func_80032488(rec);
     if (rec->fA6 & 0x40) {
         func_8001A050(0x1BD, &rec->pos);
@@ -905,7 +905,7 @@ void Stg_gunner_turn_home(StgRec *rec) {
     }
 }
 
-extern u32 Subcity_gunner_attack_handlers[];
+extern u32 St1d_gunner_attack_pickers[];
 void Stg_gunner_fire_shot(StgRec *rec, s32 mode);
 
 /* The gunner's attack state (entry 2 of its f09 table): turns to the player and walks (f0B 0), runs the pattern pick
@@ -934,7 +934,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
         }
         tm = rec->f1D8;
         if (tm == 0) {
-            PS1_FN(StgFn, Subcity_gunner_attack_handlers[rec->f03 & 0xF])(rec);
+            PS1_FN(StgFn, St1d_gunner_attack_pickers[rec->f03 & 0xF])(rec);
             if (rec->f0B == 1) {
                 if (rec->fA6 & 1) {
                     rec->f0E = 1;
@@ -1097,7 +1097,7 @@ void Stg_gunner_pick_attack(StgRec *rec) {
     }
 }
 
-/* Entry 1 of the gunner's attack-pattern table (by f03; st1d Subcity_gunner_attack_handlers, called by Stg_gunner_attack_step): with f0B 0, picks the
+/* Entry 1 of the gunner's attack-pattern table (by f03; st1d St1d_gunner_attack_pickers, called by Stg_gunner_attack_step): with f0B 0, picks the
  * single (f0B 1, animation 2) or burst (f0B 2, animation 3) pattern from f3B2's low nibble (below 5: single). Its volley arm is
  * unreachable (a (f3B2 & 7) < 0xA test). */
 void Stg_gunner_pick_attack_no_volley(StgRec *rec) {
@@ -1127,7 +1127,7 @@ void Stg_gunner_pick_attack_no_volley(StgRec *rec) {
     }
 }
 
-/* Entry 2 of the gunner's attack-pattern table (by f03; st1d Subcity_gunner_attack_handlers, called by Stg_gunner_attack_step): with f0B 0, picks from
+/* Entry 2 of the gunner's attack-pattern table (by f03; st1d St1d_gunner_attack_pickers, called by Stg_gunner_attack_step): with f0B 0, picks from
  * f3B2 & 7 the single (0-3: f0B 1, animation 2), burst (4-5: f0B 2, animation 3) or volley (6-7: f0B 3, animation 6) pattern. */
 void Stg_gunner_pick_attack_mostly_single(StgRec *rec) {
     u32 k;
@@ -1224,7 +1224,7 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
             Stage_pickup_drop_first(r, r->f180);
             r->f08 = 2;
         } else {
-            point_index = Subcity_gunner_burst_point_indices[animation_marker * 2];
+            point_index = St1d_gunner_burst_point_indices[animation_marker * 2];
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 5;
@@ -1297,8 +1297,8 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
             mode = rcos(rec->f56 + 0x800);
             sinv = rsin(rec->f56 + 0x800);
         } else {
-            mode = rcos(rec->f56 + Subcity_burst_heading_offsets[e[6]] /* PS1-layout */);
-            sinv = rsin(rec->f56 + Subcity_burst_heading_offsets[e[6]] /* PS1-layout */);
+            mode = rcos(rec->f56 + St1d_burst_heading_offsets[e[6]] /* PS1-layout */);
+            sinv = rsin(rec->f56 + St1d_burst_heading_offsets[e[6]] /* PS1-layout */);
         }
         if (o->fF == 0x10) {
             o->pos.x = rec->f180[0].vx;

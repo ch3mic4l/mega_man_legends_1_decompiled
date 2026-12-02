@@ -22,7 +22,10 @@ tools/pc/configure_pc.py's Linux build, with these differences:
   * the overlays are linked by tools/pc/win/ovl_link_win.py (ovl_link.py's map, MinGW's ld/nm/objcopy);
   * libchdr and SDL3 are cross-built by tools/pc/win/build_deps_win.py into the build directory.
 
-Programs: pc_game (without the ImGui launcher), the native test programs listed below, and the CD/XA/data diagnostic tools.
+Programs: pc_game (with the ImGui launcher: `-DPC_GAME_LAUNCHER`, m7-winwindow1), the native test programs listed below, and the
+CD/XA/data diagnostic tools. pc_game.exe carries the launcher as on Linux: Dear ImGui's core and SDL3 backends from the pinned
+tools/imgui, compiled with MinGW's g++ in this ninja file (LAUNCHER_IMGUI), the banner embedded, and the program linked by g++
+(`-static` takes libstdc++ and libgcc in; no extra DLLs). LICENSE.imgui.txt is copied beside the programs.
 pc_cardtest belongs to wincard1. pc_functest stays Linux-only (user ruling 2026-12-01); the deliberate sanitizer faults in pc_santest
 belong to the Linux sanitizer build. Windows fatal/guard tests use child_test_win.c and CreateProcessW.
 Exit 0; 2 for a setup error.
@@ -60,6 +63,10 @@ WIN_FLAGS = ["-D__USE_MINGW_ANSI_STDIO=1", "-Wno-format", "-mcmodel=small", *PSY
 COMPAT = ["-include", "src/pc/win/posix_compat.h", "-Isrc/pc/win/include"]
 LINK_FLAGS = ["-m64", "-static"]
 # runtime test programs (configure_pc's directory and program names) that build on Windows as they are; linked with libpcrt.a and arena.ld
+# the ImGui launcher in pc_game.exe (m7-winwindow1): configure_pc's upstream file list and C++ flags without -fno-pie
+LAUNCHER_DIR = "src/pc/launcher"
+LAUNCHER_IMGUI = ["imgui", "imgui_draw", "imgui_tables", "imgui_widgets", "backends/imgui_impl_sdl3", "backends/imgui_impl_sdlrenderer3"]
+LAUNCHER_CXX = ["-m64", "-std=c++17", "-O2", "-g", "-fdata-sections", "-ffunction-sections"]
 WIN_RT_TESTS = [("gtetest", cp.GTETEST_NAME), ("datatest", cp.DATATEST_NAME), ("sputest", cp.SPUTEST_NAME)]
 
 
@@ -112,6 +119,12 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     renames = " ".join(f"--rename {r[len('-D'):]}" for r in PSYQ_RENAMES)     # -DOLD=NEW -> --rename OLD=NEW
     n.rule("closure", command=f"{cp.PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure "
                               f"--binutils {tc} --libc mingw {renames}", description="CLOSURE", restat=True)
+    # the launcher (m7-winwindow1): C++ objects, the banner embedded, the licence notice; pc_game.exe links with g++ (linkxx)
+    n.rule("cxx", command=f"{tc}g++ $cxxflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc", description="CXX $in")
+    n.rule("embed", command=f"{cp.PYTHON} tools/pc/embed_file.py $in $out $symbol", description="EMBED $out")
+    n.rule("copy_notice", command="cp $in $out", description="NOTICE $out")
+    n.rule("linkxx", command=f"{tc}g++ {' '.join(LINK_FLAGS)} {binmode} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs "
+                             f"-Wl,--end-group $chdr $syms -T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole -lshell32 -lole32 -luuid", description="LINK $out")
     n.newline()
 
     def edge(o, rule, inputs, **kw):
@@ -163,9 +176,9 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
 
     progs = []
 
-    def program(name, objs, libs, with_syms=True, with_sdl=False):
+    def program(name, objs, libs, with_syms=True, with_sdl=False, rule="link", order_only=None):
         exe = f"{b}/{name}.exe"
-        progs.append(edge(exe, "link", objs, implicit=[*libs, *chdr_libs, cp.ARENA_LD, *([syms] if with_syms else []),
+        progs.append(edge(exe, rule, objs, order_only=order_only, implicit=[*libs, *chdr_libs, cp.ARENA_LD, *([syms] if with_syms else []),
                                                          *(sdl_stamp if with_sdl else [])],
                           variables={"objs": " ".join(objs), "libs": " ".join(libs), "syms": syms if with_syms else "",
                                      "sdl": f"$$({sdl_libs})" if with_sdl else ""}))
@@ -184,8 +197,24 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     card_objs = objects(card_sources, lambda rel: rt_flags + [root_define] +
                        (["-Dmain=pc_cardtest_main"] if rel.endswith("/cardtest.c") else []))
     program(cp.CARDTEST_NAME, card_objs, [libpcrt], with_syms=False)
-    pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1])
-    program(cp.PCGAME_NAME, pcg_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs], with_sdl=True)
+    pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"], order_only=sdl_stamp[1])
+    # the ImGui launcher (m7-winwindow1), as configure_pc's with_launcher block
+    imgui = "tools/imgui"
+    cxx_flags = [*LAUNCHER_CXX, sdl_inc, f"-I{imgui}", f"-I{imgui}/backends"]
+
+    def cxx_object(source, extra):
+        return edge(f"{b}/obj/{source}.o", "cxx", f"{source}.cpp", order_only=sdl_stamp[1],
+                    variables={"cxxflags": " ".join([*cxx_flags, *extra])})
+
+    libimgui = edge(f"{b}/libimgui.a", "ar", [cxx_object(f"{imgui}/{name}", []) for name in LAUNCHER_IMGUI])
+    banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg", implicit=["tools/pc/embed_file.py"],
+                    variables={"symbol": "pc_launcher_banner_jpg"})
+    banner_o = edge(f"{b}/obj/gen/launcher_banner.o", "cc", banner_c,
+                    variables={"cflags": " ".join(["-m64", "-std=gnu17", "-O2", "-fdata-sections", *cp.OWN_WARN])})
+    notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
+    pcg_objs += [cxx_object(f"{LAUNCHER_DIR}/launcher", cp.OWN_WARN), banner_o]
+    program(cp.PCGAME_NAME, pcg_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs, libimgui], with_sdl=True, rule="linkxx",
+            order_only=[notice])
     # Synthetic backtrace probe has no game, SDL, arena or disc dependency.
     n.rule("link_backtrace", command=f"{base} -Wl,--gc-sections -o $out $in -ldbghelp -mconsole",
            description="LINK $out")

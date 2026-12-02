@@ -24,11 +24,11 @@
  * flag byte sub[0x22] (+0xEE) and the D_80098A58 bit to clear and calls Cd_enqueue_7_id (0x140006); state 2 plays sound 0x16; state 3 waits for the D_80098A58 bit, plays effect 0x17C and
  * calls the handler Stg_route_aim_point, back to state 0. Modes 5, 7 and 10 each wait for one bit (2, 4, 8) of sub[0x22] to clear (while it is set the speed is held at 0 and effect 0x17D
  * plays once, sub[0x23] marks it), then reset f09, play effect 0x17C if stopped and call Stg_route_aim_point (mode 10 also calls Cd_enqueue_7_id (0x140009)). Mode 12 is a three-state
- * sequence: state 0 plays effect 0x17D, then (D_80098A58 bit clear) sound 0x18 and stores the distance func_800302E4 gives between two entries of the table D_8010D730 (index sub[0x20])
+ * sequence: state 0 plays effect 0x17D, then (D_80098A58 bit clear) sound 0x18 and stores the distance func_800302E4 gives between two entries of the table St0c_route_segment_origins (index sub[0x20])
  * in the words at +0xDC and +0xE0; state 1 plays effect 0x17B with f09 = 4; state 2 counts the byte sub[0x21] down, then f09 = 1, f4C = 0xF, effect 0x17E. Mode 13 slows the speed f44 by f4C
  * while it is positive (moving the record, func_8002FEA4), then stops: f03 = 1, f08, f09 and f0A cleared and D_800C1B89/D_800C1B8A set to 0xC and 0. Any other mode resets f09 and calls
  * Stg_route_aim_point.
- * Slot 3 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 3 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* NEEDED: u8; u32 or s32 changes 35 lines, 1036 -> 1032 B (formlint) */
@@ -131,7 +131,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(D_8010D730 + sub[0x20] /* PS1-layout */ * 8, D_8010D730 + 0x10 + sub[0x20] * 8); /* PS1-layout */
+                dist = func_800302E4(St0c_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St0c_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
                 obj->f44 = 0;
@@ -175,9 +175,9 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 /* When f44 is not 0x140: f44 += the halfword f4C. When f56 is not 0x800: f56 -= 10, floored at 0x800.
- * Position_add_rotated_offset(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r), then the word at 0xDC = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8).
- * When that result is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0.
- * Slot 4 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Position_add_rotated_offset(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r), then the word at 0xDC = func_800302E4(&pos, St0c_route_segment_targets + the byte at 0xEC * 8).
+ * When that result is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, St0c_route_segment_targets + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0.
+ * Slot 4 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
@@ -194,10 +194,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact(r);
-    v = func_800302E4((u8 *)&r->pos, D_8010D740 + sub[0x20] * 8); /* PS1-layout */
+    v = func_800302E4((u8 *)&r->pos, St0c_route_segment_targets + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, D_8010D740 + sub[0x20] * 8 - 8); /* PS1-layout */
+        v = func_800302E4((u8 *)&r->pos, St0c_route_segment_targets + sub[0x20] * 8 - 8); /* PS1-layout */
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
@@ -333,7 +333,7 @@ void Stg_facing_check(StgRec *obj) {
 
 /* By state. 0: state++, the words at 0x44 and 0x48 = 0, falls into 1. 1: when the player's f184 is this record's address, func_80063BC8(&pos, 0, 0, f0C) and state++.
  * 2: when D_800987B0[0] is 0, state = 1.
- * Slot 3 of the facing actor's f08 table (the second entry of D_8010D730; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of St0c_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 cur = rec->state;
@@ -367,13 +367,13 @@ void St0c_defer_record_10C_free_A570(StgRec *rec) {
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
-    PS1_FN(StgFn, D_8010D7D0[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St0c_aimed_shot_handlers[((StgRec *)h)->f08])((StgRec *)h);
     Hit_queue_target((u8 *)(StgRec *)h);
 }
 
 extern u8 D_8010D7C4[];
 
-/* The set-up of a shot (entry 0 of the table D_8010D7D0; the same function as st05's Stg_shot_init, identical asm: tools/families.py): points the record at its table D_8010D7C4 (+0x78), clears +0xC4 and +0xC8,
+/* The set-up of a shot (entry 0 of the table St0c_aimed_shot_handlers; the same function as st05's Stg_shot_init, identical asm: tools/families.py): points the record at its table D_8010D7C4 (+0x78), clears +0xC4 and +0xC8,
  * aims it with a pitch (the player's heading, or +0x66 for the shots with bit 6 of the byte +3) and a yaw (+0x64) each spread by a random amount (by the level D_800B56B8 unless
  * bit 6), turns the unit vector (0, 0, -0x1000) with the matrix at +0x8C and takes 15/2 (25/4 for the shots with bit 6, or while D_800B56B7 is below 3) of it as the velocity
  * (+0x44, +0x46, +0x48). The shots with bit 6 start 0x1C0 velocities ahead. The position halfwords come from the high halves of the fixed-point words, the words 0x1C..0x28 are
@@ -583,13 +583,13 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     }
 }
 
-/* Calls the handler D_8010D7E0[f03](rec) when f0D is 0, else D_8010D7D8[f08](rec). */
+/* Calls the handler St0c_colour_pulse_source_handlers[f03](rec) when f0D is 0, else D_8010D7D8[f08](rec). */
 void StgFx_dispatch_source_or_child(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 handler;
 
     if (rec->f0D == 0) {
-        handler = D_8010D7E0[rec->f03];
+        handler = St0c_colour_pulse_source_handlers[rec->f03];
     } else {
         handler = D_8010D7D8[rec->f08];
     }

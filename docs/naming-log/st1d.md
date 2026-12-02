@@ -498,3 +498,46 @@ from the two findings introduced by that incomplete transition. No history was r
 ## m7-namepass10 r1
 
 92 overlay data names. [Addresses, readers and linked slots](../naming/st1d.md#m7-namepass10-r1). All defined functions already have names.
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1d.md](../naming/st1d.md#m7-namepass15-r1).
+
+- `Subcity_wandering_actor_states` -> `St1d_actor_frame_handlers` (role `actor_frame_handlers`; identifier-only).
+- `Subcity_gunner_attack_handlers` -> `St1d_gunner_attack_pickers` (role `gunner_attack_pickers`; identifier-only).
+- `Subcity_anim_palette_fades` -> `St1d_anim_palette_fades` (role `anim_palette_fades`; identifier-only).
+- `Subcity_actor_slot_handlers` -> `St1d_actor_slot_handlers` (role `actor_slot_handlers`; identifier-only).
+- `Subcity_anim_scripts` -> `St1d_anim_scripts` (role `anim_scripts`; identifier-only).
+- `Subcity_anim_handlers` -> `St1d_anim_handlers` (role `anim_handlers`; identifier-only).
+- `Subcity_area_handler_rows` -> `St1d_area_handler_rows` (role `area_handler_rows`; identifier-only).
+- `Subcity_sprite_drop_handlers` -> `St1d_sprite_drop_states` (role `sprite_drop_states`; identifier-only).
+- `Subcity_watch_spawn_pairs` -> `St1d_watch_spawn_pairs` (role `watch_spawn_pairs`; identifier-only).
+- `Subcity_interactive_actor_states` -> `St1d_interactive_object_handlers` (role `interactive_object_handlers`; identifier-only).
+- `Subcity_approach_states` -> `St1d_approach_states` (role `approach_states`; identifier-only).
+- `D_80114F08` -> `St1d_enemy_shot_handlers` (role `enemy_shot_handlers`; identifier-only).
+- `Subcity_turn_choice_weights` -> `St1d_turn_choice_weights` (role `turn_choice_weights`; identifier-only).
+- `Subcity_wandering_actor_modes` -> `St1d_actor_mode_handlers` (role `actor_mode_handlers`; identifier-only).
+- `Subcity_variant_actor_states` -> `St1d_variant_actor_states` (role `variant_actor_states`; identifier-only).
+- `Subcity_actor_patrol_handlers` -> `St1d_actor_patrol_handlers` (role `actor_patrol_handlers`; identifier-only).
+- `Subcity_close_range_states` -> `St1d_close_range_states` (role `close_range_states`; identifier-only).
+- `Subcity_actor_hop_handlers` -> `St1d_actor_hop_handlers` (role `actor_hop_handlers`; identifier-only).
+- `Subcity_actor_reaction_handlers` -> `St1d_actor_reaction_handlers` (role `actor_reaction_handlers`; identifier-only).
+- `Subcity_linked_actor_modes` -> `St1d_linked_actor_modes` (role `linked_actor_modes`; identifier-only).
+- `Subcity_branch_heading_offsets` -> `St1d_branch_heading_offsets` (role `branch_heading_offsets`; identifier-only).
+- `Subcity_actor_with_children_handlers` -> `St1d_actor_with_children_handlers` (role `actor_with_children_handlers`; identifier-only).
+- `Subcity_actor_with_children_modes` -> `St1d_actor_with_children_modes` (role `actor_with_children_modes`; identifier-only).
+- `Subcity_gunner_burst_point_indices` -> `St1d_gunner_burst_point_indices` (role `gunner_burst_point_indices`; identifier-only).
+- `Subcity_burst_heading_offsets` -> `St1d_burst_heading_offsets` (role `burst_heading_offsets`; identifier-only).
+- `Subcity_gunner_mode_handlers` -> `St1d_gunner_mode_handlers` (role `gunner_mode_handlers`; identifier-only).
+- `Subcity_gunner_handlers` -> `St1d_gunner_handlers` (role `gunner_handlers`; identifier-only).
+- `Subcity_anim_palette_bases` -> `St1d_anim_palette_bases` (role `anim_palette_bases`; identifier-only).
+
+## m7-namepass15fix1 r1
+
+Fix round of m7-namepass15 r1 (review P2 #1, #2 and the slot census it asked for). Each table copy's ordered slot handlers were read
+from the linked `build/us/ovl/st??.elf` files; a copy whose slots differ by name from the stem source leaves the family and gets its
+earlier spelling back (identifier-only, `make check` byte-identical per commit).
+- st1b `St1b_actor_slot_handlers` -> `D_8010E700` (slots `Stg_roaming_npc_step`, `Stg_talk_npc_step`; st00's are the interactive-object pair).
+- st1d `St1d_actor_patrol_handlers` -> `Subcity_actor_patrol_handlers` (slot 6 `Stg_chase_player_timed_b`; the others `Stg_chase_player_timed`).
+- Patrol stem re-counted over st09, st0e, st13, st14: the only earlier spelling is `St14_patrol_states`, so `St<NN>_actor_patrol_handlers` -> `St<NN>_patrol_states` in those four units (st14 back to its earlier name).
+- st0e `St0e_variant_actor_states` -> `D_801102F8`, st13 `St13_variant_actor_states` -> `D_80118480`, st1d `St1d_variant_actor_states` -> `Subcity_variant_actor_states` (slot 2 `Stg_actor_variant_release`; st09 and st14 have their own `St<NN>_defer_record_3C0_free_*` there). st09 keeps `St09_variant_actor_states` (same slots as st14).

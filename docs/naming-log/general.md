@@ -468,3 +468,13 @@ Fix round of m7-maincopy3 r1 (its review, 2 findings). BASE of this round: `71ca
   eligible. No rename reverts.
 - Finding 2 (the third master merge): accepted by the orchestrator (2026-11-24 19:42): item 3's skip condition only kept item 1 from
   running before m7-mainname24 was in master, and it was (4969630b9b) before the rename commits, so d9064199d7 and item 1 stand.
+
+## m7-namepass15fix2 r1
+
+- Review m7-namepass15fix1 r1 P2 #1 (placeholder `<own defer_record free>` in the slot census): the eight families that used it
+  (`actor_frame_handlers`, `gunner_handlers`, `hoverer_handlers`, `interactive_object_handlers`, `route_actor_handlers`,
+  `route_segment_origins`, `variant_actor_states`, `walker_handlers`) were read again from the linked stage ELFs at `39f8b8d0c5`,
+  slot by slot with exact names. Each has exactly one slot whose names differ, and that slot's functions are byte-identical across
+  the family's copies (43 functions, two bodies: the `_3C0_` and `_10C_` free wrappers). The orchestrator's ruling of 2026-12-01
+  01:4x accepts that proof, so no copy is reverted and no name changes. The proof table is in `docs/naming/notes.md`,
+  "m7-namepass15fix2 r1". Every other handler family of the census has identical ordered names in all copies (46 rows).

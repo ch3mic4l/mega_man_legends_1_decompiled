@@ -214,3 +214,18 @@ Unit-prefix 19 family data names for the shared PC symbol set. Function names an
 - `0x80116530`: `St0a_throwable_handlers` mirrors `Stg_throwable_handlers` (family).
 - `0x801162B0`: `St0a_timed_scene_actor_subtype_handlers` mirrors `Stg_timed_scene_actor_subtype_handlers` (family).
 - `0x80115960`: `St0a_woods_partner_mode_handlers` mirrors `Stg_woods_partner_mode_handlers` (family).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0a.md](../naming/st0a.md#m7-namepass15-r1).
+
+- `D_801161E8` -> `St0a_ground_height_jitter` (role `ground_height_jitter`; identifier-only).
+- `D_80115E74` -> `St0a_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
+- `D_80115F30` -> `St0a_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
+- `D_8011600C` -> `St0a_near_mode2_state_handlers` (role `near_mode2_state_handlers`; identifier-only).
+- `D_80116108` -> `St0a_near_mode7_step_handlers` (role `near_mode7_step_handlers`; identifier-only).
+- `D_80116068` -> `St0a_wander_state_handlers` (role `wander_state_handlers`; identifier-only).
+- `D_80114B08` -> `St0a_area_handler_rows` (role `area_handler_rows`; identifier-only).
+- `D_8011B608` -> `St0a_talk_camera_target` (role `talk_camera_target`; identifier-only).
+- `D_801163EC` -> `St0a_sprite_drop_states` (role `sprite_drop_states`; identifier-only).
+- `St0a_shadow_handlers` -> `St0a_shadow_actor_mode_handlers` (role `shadow_actor_mode_handlers`; identifier-only).

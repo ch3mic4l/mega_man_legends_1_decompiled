@@ -1,7 +1,7 @@
 # m7-segroute4-r1: the ending from a forged chapter-11 story card at st1e (stage 30): the ending scenes, the staff credits, the
 # st15 epilogue (stage 21) and the return to the title (stage 1). It does not establish the route from the Main Gate to it (P-S4.1).
 # Start: build/pc/segroute4/ending.mcd, a fresh game_run save forged to stage 30, entry/area 0, the origin (0,-1,0,0; stage_spawns.py's
-# fallback, no table names a point of this stage), then story_card.py --chapter 11 only (st1e D_8010440C[11]).
+# fallback, no table names a point of this stage), then story_card.py --chapter 11 only (st1e St1e_area_handler_rows[11]).
 # Recipe and card SHA-256: docs/pc-playthrough.md, Segments / Main Gate. Made by hand: the Continue presses only, no input after them.
 # Passes (pc_game --cd-timing cpu, the default): st1e areas 3, 1 (5366), 2 (6968), 1, 5 (8438), 3 (credits text at 12000); stage 21 at
 # 19034 (the epilogue scene); the title, stage 1, at 24128.

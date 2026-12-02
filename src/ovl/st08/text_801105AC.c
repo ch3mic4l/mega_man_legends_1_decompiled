@@ -129,7 +129,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St08_idle_state_handlers[];
 void Stg_dispatch_state(StgRec *arg0);
-extern u8 D_801138B4[][16];
+extern u8 St08_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -206,7 +206,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_801137F8[];
+extern u8 St08_near_walk_speeds[];
 extern u32 D_80113AAC[];
 void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
@@ -871,11 +871,11 @@ void Stg_anim_run(ObjHdr *hdr) {
 }
 
 extern u8 D_800AD168[]; /* main's image-word table */
-extern u32 D_8011822C[];
+extern u32 St08_anim_scripts[];
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* Starts the animation script of the object (the script table D_8011822C, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
+/* Starts the animation script of the object (the script table St08_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (Stg_anim_advance then runs the first step; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
  * duration store: the matching form keeps the duration in a local.) */
@@ -884,7 +884,7 @@ void Stg_anim_start(StgRec *obj) {
     u32 script;
     u32 ticks;
 
-    script = D_8011822C[((StgAnim *)obj)->script_id];
+    script = St08_anim_scripts[((StgAnim *)obj)->script_id];
     ((StgAnim *)obj)->entry = script;
     ((StgAnim *)obj)->script = script;
     ticks = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry)->dur;

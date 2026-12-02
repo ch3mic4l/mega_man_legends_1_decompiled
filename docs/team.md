@@ -20,6 +20,8 @@
   `overlay:`; Servbot, `tools/team_profile.py` and `tools/flowreport.py` lay it on top (mappings merge key by key, other values replace; a
   missing overlay = the tracked defaults). `tools/cfgoverlay.py show FILE` prints the effective config, `set-pane FILE PANE model=M enabled=false`
   edits one pane line of the overlay (comments kept). Edit only the overlays for a day's choices, so master's tree stays clean.
+  The Servbot overlay allows only the top-level keys `panes`, `prompt_extra`, `tips` and `pre_review`; the latter three
+  hold orchestrator overrides. Other top-level keys are rejected by the overlay rule's test.
   The Servbot overlay's pane `agent` key records overrides such as hand-started `mml-reviewer2` running Claude Opus 5.5 medium under `agy`.
 - **mml-coder4 alternates (user 2026-11-26, speedup item 3):** Claude Opus 5.5 (medium) while Gemini 4 Neon's daily allowance is used up, agy
   Gemini 4 Neon (medium) otherwise. Only the orchestrator switches it, and only between tasks: `.team/orch/lane4-switch.sh opus|neon` (it
