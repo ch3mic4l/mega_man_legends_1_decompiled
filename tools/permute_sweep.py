@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Many `tools/permute_farm.py` runs at once over a pool of functions, with a resumable ledger (docs/commands.md).
+"""Many committed MJS `tools/permute_farm.py` runs over a pool, with a resumable ledger (docs/commands.md).
+
+The default client uses MJS status/key resolution/cancel and shared result collection; no node copies. The explicit custom-client seam retains the old synthetic protocol controls below.
 
   .venv/bin/python tools/permute_sweep.py POOL --ledger LEDGER.tsv [--jobs 24] [--seeds 1] [--where any] [--time 25m] [--deadline 1800]
                                           [--cores 8] [--mem 1G] [--queue-wait S] [--work DIR] [--prepare-slots 8] [--attempts 2]
@@ -206,6 +208,45 @@ class Farm:
         if ended is not True:
             return "unconfirmed"
         return "cancelled" if st == "cancelled" else "ended"
+
+
+class MJSFarm:
+    """Scheduler operations for the default MJS client; never uses SSH/farm."""
+    def state(self, job):
+        sys.path.insert(0, str(ROOT / 'tools/mjs'))
+        from tip_test import status
+        try:
+            r = status(job)
+            return not (r.get('active') or r.get('state') in ACTIVE), r.get('state')
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            say(f'MJS status {job}: {error}')
+            return None, None
+
+    def ended(self, job):
+        return self.state(job)[0]
+
+    def resolve(self, key, cwd):
+        try:
+            p = subprocess.run(['mjs','ls','-a','--json'], text=True, capture_output=True, timeout=60)
+            if p.returncode:
+                return None
+            import json
+            records = json.loads(p.stdout)
+            # MJS cwd is the submitting checkout; worker argv pins its private run.
+            ids = {r['id'] for r in records if r.get('key') == key and cwd in (r.get('argv') or [])}
+            return next(iter(ids)) if len(ids) == 1 else None
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return None
+
+    def cancel(self, job):
+        ended, state = self.state(job)
+        if ended is not True:
+            try:
+                subprocess.run(['mjs','cancel','--wait','--timeout','60',job], timeout=90, check=True)
+            except (OSError, subprocess.SubprocessError):
+                return 'unconfirmed'
+            ended, state = self.state(job)
+        return ('cancelled' if state == 'cancelled' else 'ended') if ended else 'unconfirmed'
 
 
 # --- one client -----------------------------------------------------------------------------------------
@@ -477,7 +518,7 @@ class Sweep:
 
     def farm(self):
         if self._farm is None:
-            self._farm = Farm(self.a.ssh, self.a.remote)
+            self._farm = (MJSFarm() if Path(self.a.client).resolve() == (ROOT / 'tools/permute_farm.py').resolve() else Farm(self.a.ssh, self.a.remote))
         return self._farm
 
     def add_rows(self, pool):
@@ -804,14 +845,14 @@ def parse(argv=None):
     ap.add_argument("pool", nargs="?", help="pool file: `- unit:function` lines")
     ap.add_argument("--ledger", required=True, help="the sweep's ledger (TSV); its lock is LEDGER.lock")
     ap.add_argument("--status", action="store_true", help="print the ledger's counts, hits and active rows, then exit")
-    ap.add_argument("--jobs", type=int, default=24, help="clients at once (default %(default)s)")
+    ap.add_argument("--jobs", type=int, default=4, help="clients at once (default %(default)s)")
     ap.add_argument("--seeds", type=int, default=1, help="runs per function (default %(default)s)")
     ap.add_argument("--where", choices=("any", "nfs", "local"), default="any")
     ap.add_argument("--time", default="25m", help="permuter search time per job (default %(default)s)")
     ap.add_argument("--deadline", type=float, default=MAX_DEADLINE, help=f"permute_farm --deadline (default and at most {MAX_DEADLINE})")
     ap.add_argument("--queue-wait", type=float, default=None, help="permute_farm --queue-wait (default its own)")
     ap.add_argument("--cores", type=int, default=8)
-    ap.add_argument("--mem", default="1G")
+    ap.add_argument("--mem", default="12G")
     ap.add_argument("--work", default=str(Path.home() / ".cache/mml-tmp/permsweep"), help="one folder per row under this (default %(default)s)")
     ap.add_argument("--prepare-slots", type=int, default=8, help="clients before their submit (preparation and staging) at once (default %(default)s)")
     ap.add_argument("--attempts", type=int, default=2, help="launches per row before a failure is final (default %(default)s)")
@@ -845,7 +886,13 @@ def main(argv=None, root=ROOT, resolver=None):
     a = parse(argv)
     if a.status:
         return status(a.ledger)
-    farm_gate.require()
+    if Path(a.client).resolve() == (ROOT / 'tools/permute_farm.py').resolve():
+        if a.jobs > 4 or a.where != 'any':
+            print('permute_sweep: MJS allows --jobs at most 4; retired placement options are refused', file=sys.stderr)
+            return 2
+    else:
+        # Explicit custom-client seam used by the retained fake-SSH controls.
+        farm_gate.require()
     if resolver:
         a.resolver = resolver
     Path(a.work).mkdir(parents=True, exist_ok=True)

@@ -184,3 +184,78 @@ def test_map_submission_and_retained_group_result(fake, monkeypatch):
     result = suite.wait_group(group, 1)
     assert result['finished'] and result['jobs'][0]['item'] == 'synthetic'
     assert suite.group_result(group) == result
+
+
+@pytest.fixture
+def pf(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import permute_farm
+    monkeypatch.setattr(permute_farm, 'MJS_RUNS', tmp_path / 'runs')
+    return permute_farm
+
+
+def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypatch, capsys):
+    run=pf.MJS_RUNS / ('pf-'+'a'*16)
+    run.mkdir(parents=True)
+    spec=dict(rev='b'*40,func='Synthetic',unit='main/synthetic',version='us',seconds=1)
+    (run/'request.json').write_text(json.dumps(spec))
+    pkg=tmp_path/'pkg'
+    pkg.mkdir()
+    for name in pf.FILES: (pkg/name).write_bytes(b'synthetic package')
+    (pkg/'output-7-1').mkdir()
+    for name in ('source.c','score.txt','diff.txt'): (pkg/'output-7-1'/name).write_bytes(b'synthetic result')
+    monkeypatch.setattr(pf.subprocess,'run',lambda *a,**kw: subprocess.CompletedProcess(a,0))
+    monkeypatch.setattr(pf.pm,'prepare',lambda *a,**k: (dict(name='main/synthetic'),pkg))
+    monkeypatch.setattr(pf.pm,'check_start',lambda *a: 'synthetic preflight')
+    monkeypatch.setattr(pf.pm,'run_permuter',lambda *a: 0)
+    assert pf.mjs_permute_worker(str(run),tmp_path)==0
+    job='261201-123456-abcdef'
+    record=dict(id=job,key='mml-mjswire1-pm-'+spec['rev']+'-token',argv=['--mjs-worker',str(run)],state='done',exit=0)
+    monkeypatch.setattr(pf,'mjs_status',lambda _: record)
+    dest=tmp_path/'collected'
+    assert pf.mjs_collect(job,dest,tmp_path)==0
+    assert pf.mjs_collect(job,dest,tmp_path)==0
+    assert (dest/'output-7-1/source.c').read_bytes()==b'synthetic result'
+    assert 'permuter score 7' in capsys.readouterr().out
+    proof=run/'result/result.json'
+    proof.write_text(json.dumps(dict(rev='wrong',func='Synthetic',rc=0)))
+    with pytest.raises(ValueError,match='provenance'):
+        pf.mjs_collect(job,dest,tmp_path)
+
+
+@pytest.mark.parametrize('state,exit_code', [('failed',1),('failed',124),('done',1),('lost',0)])
+def test_permuter_collection_never_succeeds_for_bad_scheduler_record(pf,tmp_path,monkeypatch,state,exit_code):
+    run=pf.MJS_RUNS/('pf-'+'a'*16)
+    record=dict(key='mml-mjswire1-pm-test',argv=['--mjs-worker',str(run)],state=state,exit=exit_code)
+    monkeypatch.setattr(pf,'mjs_status',lambda _:record)
+    with pytest.raises(ValueError): pf.mjs_collect('261201-123456-abcdef',tmp_path/'out',tmp_path)
+
+
+def test_permuter_partial_and_wrong_job_are_not_collected(pf,tmp_path,monkeypatch):
+    run=pf.MJS_RUNS/('pf-'+'a'*16)
+    record=dict(key='mml-mjswire1-pm-test',argv=['--mjs-worker',str(run)],state='running',active=True)
+    monkeypatch.setattr(pf,'mjs_status',lambda _:record)
+    assert pf.mjs_collect('261201-123456-abcdef',tmp_path/'out',tmp_path)==2
+    record['key']='unrelated'
+    with pytest.raises(ValueError,match='not an MML'): pf.mjs_collect('261201-123456-abcdef',tmp_path/'out',tmp_path)
+
+
+def test_sweep_mjs_status_resolve_and_cancel_without_ssh(monkeypatch):
+    import permute_sweep as ps
+    job='261201-123456-abcdef'
+    record=dict(id=job,key='own-key',argv=['--mjs-worker','/mjs/own-run'],state='running',active=True)
+    monkeypatch.setattr(tip,'status',lambda _:record)
+    commands=[]
+    def command(args,**kw):
+        commands.append(args)
+        if args[1]=='ls': return subprocess.CompletedProcess(args,0,json.dumps([record]))
+        assert args[:2]==['mjs','cancel']
+        record.update(state='cancelled',active=False)
+        return subprocess.CompletedProcess(args,0)
+    monkeypatch.setattr(ps.subprocess,'run',command)
+    scheduler=ps.MJSFarm()
+    assert scheduler.state(job)==(False,'running')
+    assert scheduler.resolve('own-key','/mjs/own-run')==job
+    assert scheduler.resolve('other','/mjs/own-run') is None
+    assert scheduler.cancel(job)=='cancelled'
+    assert all(args[0]=='mjs' for args in commands)

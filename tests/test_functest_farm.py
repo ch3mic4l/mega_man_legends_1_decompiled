@@ -1084,7 +1084,7 @@ def test_stale_folder_removal_is_verified(env, capsys):
 
 def test_sigint_cancels_and_cleans_up(env, tmp_path):
     env.cfg(hold=True)
-    argv = [sys.executable, str(ROOT / "tools/pc/functest_farm.py")] + env.args("--deadline", "120")
+    argv = [sys.executable, "-c", "import sys; sys.path.insert(0, " + repr(str(ROOT / "tools/pc")) + "); import functest_farm; sys.exit(functest_farm.legacy_main())"] + env.args("--deadline", "120")
     p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=dict(os.environ, PYTHONPATH=""))
     t0 = time.time()
     while time.time() - t0 < 60:

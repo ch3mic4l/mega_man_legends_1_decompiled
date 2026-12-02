@@ -223,7 +223,7 @@ class Env:
         # the sweep lists the node's copy whatever the placement: an nfs run finds this fake node too, never the real default one
         node = () if "--node-host" in extra else ("--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs), "--node-tool-dir", str(self.node_tool))
         argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs")), *node, *extra]
-        return pf.main(argv, root=self.tmp)
+        return pf.legacy_main(argv, root=self.tmp)
 
 
 @pytest.fixture
@@ -925,7 +925,7 @@ def add_record(env, job="j0000002", token=TOKEN, key=None, ended=None):
 
 def collect(env, *extra):
     argv = [*extra, "--runs-dir", str(env.runs), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs"))]
-    return pf.main(argv, root=env.tmp)
+    return pf.legacy_main(argv, root=env.tmp)
 
 
 def test_collect_by_the_farms_record_lands_in_the_prepared_folder(env, capsys):
