@@ -869,15 +869,16 @@ def byte_pointer_info(func_text, file_arrays=()):
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
     its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)D_800B51B0`
-    is a record view)."""
-    text = strip_comments(func_text)
+    is a record view). Char pointers returned by strchr/strrchr are string cursors; their aliases remain strings."""
+    text = blank_noncode(func_text)
     brace = text.find("{")
     head = text[:brace] if brace >= 0 else text
     body = text[brace + 1:] if brace >= 0 else ""
-    ptrs, arrays, inits, anyptr = {}, set(), {}, set()
+    ptrs, arrays, inits, anyptr, charptrs = {}, set(), {}, set(), set()
     quals = r"(?:(?:" + "|".join(QUALS) + r")\s+)*"
 
     def add(chunk):
+        chunk = re.sub(r"^\s*for\s*\(\s*", "", chunk)
         m = re.match(r"\s*" + quals + r"([A-Za-z_]\w*)(?:\s+|(?=\*))(.+)$", chunk, re.S)
         if not m or m.group(1) in KEYWORDS:
             return
@@ -891,6 +892,8 @@ def byte_pointer_info(func_text, file_arrays=()):
                 arrays.add(nm.group(2))
             elif nm:
                 anyptr.add(nm.group(2))
+                if m.group(1) == "char":
+                    charptrs.add(nm.group(2))
                 if "=" in d:
                     inits[nm.group(2)] = d.split("=", 1)[1].strip()
                 if is_byte:
@@ -908,11 +911,28 @@ def byte_pointer_info(func_text, file_arrays=()):
     for m in re.finditer(r"\(\s*(\w+)\s*=\s*([^;=,()][^;=,()]*),", body):
         inits[m.group(1)] = (inits[m.group(1)] + " | " if m.group(1) in inits else "") + m.group(2).strip()
 
+    # A char view cast from a record remains a record, including aliases of it.
+    # Refuse the string-search exemption whenever any assignment has such provenance.
+    unsafe = {n for n in charptrs if re.search(CAST_PTR, inits.get(n, ""))}
+    while True:
+        more = {n for n in charptrs - unsafe
+                if any(re.search(r"\b" + re.escape(bad) + r"\b", inits.get(n, ""))
+                       for bad in unsafe)}
+        if not more:
+            break
+        unsafe |= more
+    string_sources = (charptrs | arrays) - unsafe
+
     def is_alias(n):
         for r in (x.strip() for x in inits.get(n, "").split(" | ")):
             core = unwrap(re.sub(CAST_PTR + "+", "", r.strip()))         # `(u8 *)(D_x + 4)`: the cast goes, then the parentheses
             core = unwrap(re.sub(CAST_PTR + "+", "", core))
             if core.startswith('"'):
+                return True
+            # strchr/strrchr return cursors into a string. Keep this exemption
+            # on char pointers; an arbitrary byte view of a record is not one.
+            search = re.fullmatch(r"strr?chr\s*\(\s*([A-Za-z_]\w*)\s*,.*\)", core, re.S)
+            if n in charptrs and search and search.group(1) in string_sources and n not in unsafe:
                 return True
             am = ALIAS_RE.fullmatch(core)
             if am and ((re.fullmatch(r"D_\w+", am.group(1)) and (n in ptrs or am.group(1) in file_arrays)) or am.group(1) in arrays):
