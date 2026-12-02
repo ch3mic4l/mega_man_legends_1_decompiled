@@ -182,3 +182,31 @@ def test_missing_census_archive_names_tools_census(tmp_path):
     assert result.stdout == ""
     assert len(result.stderr.splitlines()) == 1
     assert "make tools-census" in result.stderr
+
+
+def test_update_lock_skips_pinned_optional_url(fake_fetch, monkeypatch):
+    requested, tools = fake_fetch
+    monkeypatch.setattr(sys, "argv", ["fetch.py", "--update-lock"])
+    assert fetch.main() == 0
+    assert requested == [tools[0]["url"]]
+    assert not (fetch.BIN / "psyq-sigs").exists()
+    assert not (fetch.BIN / ".psyq-sigs.sha256").exists()
+
+
+@pytest.mark.parametrize("census", [False, True])
+def test_update_lock_pins_optional_but_only_census_installs(fake_fetch, monkeypatch, census):
+    import json
+
+    requested, tools = fake_fetch
+    expected = tools[1].pop("sha256")
+    fetch.LOCK.write_text(json.dumps({"tools": tools}))
+    monkeypatch.setattr(sys, "argv", ["fetch.py", "--update-lock"] + (["--census"] if census else []))
+    assert fetch.main() == 0
+    assert requested == [tool["url"] for tool in tools]
+    assert json.loads(fetch.LOCK.read_text())["tools"][1]["sha256"] == expected
+    assert (fetch.BIN / "psyq-sigs").exists() == census
+    assert (fetch.BIN / ".psyq-sigs.sha256").exists() == census
+    # Once pinned, maintenance alone must skip it, even with its archive cached.
+    monkeypatch.setattr(sys, "argv", ["fetch.py", "--update-lock"])
+    assert fetch.main() == 0
+    assert requested == [tool["url"] for tool in tools]
