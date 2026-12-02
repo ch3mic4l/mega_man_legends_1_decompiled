@@ -3294,10 +3294,9 @@ void func_800272C8(void) {
 /* Scene_draw_step's radial mesh. Allocates eleven rings of sixteen textured quads from the packet cursor.
  * Projects radial coordinates through the sine/direction tables; only
  * packets with every UV below 256 are linked to the active ordering table. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: textured radial mesh, retaining partially written rejected quads.
- * Equivalence test: src/pc/functest/Effect_draw_radial_mesh.c. */
 extern s16 D_800BAEB8[], D_800BBD00[];
+/* FAKEMATCH(ps1-split, parked-const, edited body): the packet header uses two split word stores (R1, 2026-11-19).
+ * Both texture pages park the same UV bound in a register (D4, 2026-11-04). Using a literal gives 24 lines off. */
 void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
     s32 dir_x = 4096, dir_y = 0;
     u32 increment = 0, radius = 0, linear = 0;
@@ -3372,9 +3371,6 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
         accumulated += increment;
     } while (accumulated < 1024);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Effect_draw_radial_mesh);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM.
