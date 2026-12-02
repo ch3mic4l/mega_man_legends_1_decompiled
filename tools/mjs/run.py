@@ -49,13 +49,39 @@ def submodules(source, rev, prefix, ref):
         submodules(checkout, sha, full, ref)
 
 
+# The long options of `mjs run` and `mjs map` (identical sets; mjs/cli.py, parser()). MJS's argparse accepts any unique prefix
+# of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
+MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
+                    '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
+                    '--input', '--desktop', '--when', '--help')
+
+
+def mjs_option(spelling):
+    """The MJS long option SPELLING (before any '=') names, as argparse resolves it: an exact name, else the one option it is
+    a prefix of. A prefix of several options gives 'ambiguous'; anything else (short options, values, unknown names) None."""
+    if not spelling.startswith('--') or spelling == '--':
+        return None
+    if spelling in MJS_LONG_OPTIONS:
+        return spelling
+    matches = [name for name in MJS_LONG_OPTIONS if name.startswith(spelling)]
+    if len(matches) > 1:
+        return 'ambiguous'
+    return matches[0] if matches else None
+
+
 def non_portable(options):
-    """The first MJS option that would make the job portable (farm-eligible, own folder only), or None."""
+    """The first MJS option that would make the job portable (farm-eligible, own folder only), or None.
+
+    Abbreviations count as MJS reads them ('--port' is --portable, '--w=farm-open' is --when farm-open); an ambiguous prefix
+    is refused too, since the guard cannot tell what it means."""
     for i, opt in enumerate(options):
-        name, _, value = opt.partition('=')
+        spelling, eq, value = opt.partition('=')
+        name = mjs_option(spelling)
+        if name == 'ambiguous':
+            return spelling + ' (ambiguous MJS option prefix)'
         if name in ('--portable', '--input'):
             return name
-        if name == '--when' and (value or (options[i + 1] if i + 1 < len(options) else '')) != 'now':
+        if name == '--when' and (value if eq else (options[i + 1] if i + 1 < len(options) else '')) != 'now':
             return '--when'
     return None
 

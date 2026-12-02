@@ -755,3 +755,60 @@ def test_submit_helpers_build_non_portable_runs():
                 'tools/pc/functest_farm.py', 'tools/permute_sweep.py', 'tools/orch/gate_pytest_farm.py'):
         text = (ROOT / rel).read_text()
         assert "'--portable'" not in text and '"--portable"' not in text and "'--input'" not in text, rel
+
+
+@pytest.mark.parametrize('mode', [[], ['--map']])
+@pytest.mark.parametrize('options,refused', [
+    (['--portable'], '--portable'),
+    (['--port'], '--portable'),
+    (['--por'], '--portable'),
+    (['--p'], '--p (ambiguous MJS option prefix)'),
+    (['--inp=seed'], '--input'),
+    (['--when', 'farm-open'], '--when'),
+    (['--w', 'farm-open'], '--when'),
+    (['--w=farm-open'], '--when'),
+    (['--wh', 'farm-open'], '--when'),
+    (['--n', 'x'], '--n (ambiguous MJS option prefix)'),
+    (['--w', 'now', '--key', 'k', '--det'], None),
+    (['--w=now', '--host', 'h', '--notify', 'u'], None),
+])
+def test_run_helper_refuses_portable_abbreviations(mode, options, refused, monkeypatch, capsys):
+    """toolcarry3fix1 (review P2): MJS's run and map parsers accept unique prefixes of long options (argparse allow_abbrev), so
+    '--port' is --portable and '--w farm-open' / '--w=farm-open' is --when farm-open: the guard resolves spellings the same way
+    and refuses them in both modes before publishing; an ambiguous prefix is refused too."""
+    helper = load_run_helper()
+    assert helper.non_portable(options) == refused
+    if refused:
+        monkeypatch.setattr(helper, 'git', lambda *a, **k: pytest.fail('published before refusing'))
+        assert helper.main([*mode, 'b' * 40, *options, '--', 'true']) == 2
+        assert refused + ' refused' in capsys.readouterr().err
+
+
+def test_run_helper_option_list_matches_mjs_parser():
+    """When the MJS source is installed here, its run and map parsers have exactly the helper's long options, and every
+    spelling MJS reads as portable or farm-open is one the helper refuses (read-only parser probe; no job is submitted)."""
+    source = Path('/home/chris/mega_job_scheduler')
+    if not (source / 'mjs/cli.py').is_file():
+        pytest.skip('MJS source not installed')
+    sys.path.insert(0, str(source))
+    try:
+        cli = pytest.importorskip('mjs.cli')
+        root = cli.parser()
+    finally:
+        sys.path.remove(str(source))
+    helper = load_run_helper()
+    subs = next(a for a in root._actions if a.__class__.__name__ == '_SubParsersAction').choices
+    for mode in ('run', 'map'):
+        sub = subs[mode]
+        names = {s for a in sub._actions for s in a.option_strings if s.startswith('--')}
+        assert names == set(helper.MJS_LONG_OPTIONS), mode
+        for option in sorted(names):
+            for cut in range(3, len(option) + 1):
+                spelling = option[:cut]
+                for args in ([spelling], [spelling, 'farm-open'], [spelling + '=farm-open']):
+                    try:
+                        parsed = sub.parse_args([*args, '--', 'true'])
+                    except SystemExit:
+                        continue
+                    if parsed.portable or parsed.input or parsed.when != 'now':
+                        assert helper.non_portable(args), (mode, args)
