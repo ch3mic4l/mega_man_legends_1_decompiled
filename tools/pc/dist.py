@@ -3,6 +3,7 @@
 
     .venv/bin/python tools/pc/dist.py [--platform linux|windows] [--version V] [--out DIR]     # after `make pc`
     .venv/bin/python tools/pc/dist.py --check ARCHIVE                # only the allow-list check of an archive
+    .venv/bin/python tools/pc/dist.py --check-exe EXE                # only the build-path check of one executable (ELF or PE)
 
 Writes `build/dist/mml-pc-<version>-linux-x86_64.tar.gz` (and `<archive>.sha256`) holding one folder
 `mml-pc-<version>-linux-x86_64/` with exactly: `pc_game`, `THIRD_PARTY_NOTICES.txt`, `LICENSE` (the project's MIT licence)
@@ -170,6 +171,32 @@ def build_paths():
 def embedded_paths(data, paths):
     """The entries of `paths` that occur in `data` (bytes)."""
     return [p for p in paths if p.encode() in data]
+
+
+def exe_kind(data):
+    """'ELF' (x86-64), 'PE' (an MZ image whose e_lfanew points at `PE\\0\\0` with machine x86-64) or None."""
+    if data[:4] == b"\x7fELF" and len(data) > 19 and data[4] == 2 and data[18:20] == b"\x3e\x00":
+        return "ELF"
+    if data[:2] == b"MZ" and len(data) >= 0x40:
+        pe = int.from_bytes(data[0x3C:0x40], "little")
+        if data[pe:pe + 4] == b"PE\0\0" and data[pe + 4:pe + 6] == b"\x64\x86":
+            return "PE"
+    return None
+
+
+def check_exe(path, forbidden=None):
+    """`--check-exe` (m7-relpath1fix1; RP-Q2 (b) covers both release binaries): a release executable (build/pc/release/pc_game or the
+    Windows build/win/release/pc_game.exe; m7-winpack2's zip still ships build/win/pc_game.exe) is an x86-64 ELF or PE image holding none of `forbidden` (default
+    `build_paths()`), searched as UTF-8 and as UTF-16LE (Windows wide strings). Returns (kind, the paths searched); raises Refusal."""
+    forbidden = build_paths() if forbidden is None else forbidden
+    data = Path(path).read_bytes()
+    kind = exe_kind(data)
+    if kind is None:
+        raise Refusal(f"{path}: not an x86-64 ELF or PE executable")
+    found = embedded_paths(data, forbidden) + [p for p in forbidden if p.encode("utf-16-le") in data]
+    if found:
+        raise Refusal(f"{path} holds the build path {found[0]}: a release build bakes in no checkout or home path")
+    return kind, forbidden
 
 
 class Refusal(Exception):
@@ -383,8 +410,14 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, default=ROOT / "build/dist", help="output folder (default build/dist)")
     ap.add_argument("--check", type=Path, metavar="ARCHIVE", help="only check an existing archive")
     ap.add_argument("--platform", choices=("linux", "windows"), default="linux")
+    ap.add_argument("--check-exe", type=Path, metavar="EXE", help="only the build-path check of one executable (ELF or PE, e.g. "
+                    "build/win/release/pc_game.exe)")
     a = ap.parse_args(argv)
     try:
+        if a.check_exe:
+            kind, paths = check_exe(a.check_exe)
+            print(f"dist: path check: {a.check_exe} ({kind}) holds none of {len(paths)} build path(s) (checkout root, home; UTF-8 and UTF-16LE)")
+            return 0
         if a.check:
             print_check(a.check)
             return 0
