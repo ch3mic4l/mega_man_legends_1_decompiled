@@ -3722,8 +3722,8 @@ s32 Player_draw_prepare(u8 *pl, u32 *ot) {
         if (!(hit_timer < 0x5A && camo_timer < 0x5A && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1))) {
             if (hit_timer != 0) {
                 grey = (D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x1F) * 2] >> 6) + 0xBF;
-                colour = (grey << 8) | 0x24000000;
-                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = grey | colour | (grey << 16);
+                colour = ((u32)grey << 8) | 0x24000000;
+                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = grey | colour | ((u32)grey << 16);
             }
             if (camo_timer != 0) {
                 *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) |= 0x02000000;
