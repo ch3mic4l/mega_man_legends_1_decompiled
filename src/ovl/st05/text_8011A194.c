@@ -6634,12 +6634,16 @@ typedef struct St05SpinRec {
     u8 pad5C[0x2C];
     St05Coord coord; /* 0x88 */
     u8 padB4[0x8];
-    u32 hit;         /* 0xBC: the status bits (0x08000000 hit, 0x20000000 ignored, 0x02000000 touched) over a 24-bit amount */
+    struct {
+        u32 status;  /* 0xBC: the hit status (0x08000000 hit, 0x20000000 ignored, 0x02000000 touched) over a 24-bit amount */
+        s32 f04;     /* 0xC0: the word after it, which func_800341BC also reads and writes through the area it is given */
+    } hit;           /* 0xBC: the area func_800341BC links the collision effect to */
 } St05SpinRec;
-PS1_LAYOUT(St05SpinRec, 0xC0);
+PS1_LAYOUT(St05SpinRec, 0xC4);
 STATIC_ASSERT(STG_OFF(St05SpinRec, rot) == 0x54, st05spinrec_off_rot);
 STATIC_ASSERT(STG_OFF(St05SpinRec, coord) == 0x88, st05spinrec_off_coord);
 STATIC_ASSERT(STG_OFF(St05SpinRec, hit) == 0xBC, st05spinrec_off_hit);
+STATIC_ASSERT(sizeof(((St05SpinRec *)0)->hit) == 8, st05spinrec_hit_size);
 void Stg_hit_spin_step(StgRec *obj) {
     St05Coord *coord;
     PL_WORK *player;
@@ -6661,7 +6665,7 @@ void Stg_hit_spin_step(StgRec *obj) {
         Stg_dispatch_f0B_handler(obj);
         St05_dispatch_f0C_handler_b(obj);
     } else {
-        hit = ((St05SpinRec *)obj)->hit;
+        hit = ((St05SpinRec *)obj)->hit.status;
         if ((hit & 0x28000000) == 0x08000000 && (hit & 0x00FFFFFF) != 0) {
             obj->fCC = (u32)obj->fCC + 0x100;
             if (!(D_80098A58 & 0x08000000)) {
@@ -6689,7 +6693,7 @@ void Stg_hit_spin_step(StgRec *obj) {
         }
         cooldown = obj->f0E;
         if (cooldown == 0) {
-            if (((St05SpinRec *)obj)->hit & 0x02000000) {
+            if (((St05SpinRec *)obj)->hit.status & 0x02000000) {
                 delta = player->pos.y - obj->pos.y;
                 if ((delta < 0 ? -delta : delta) < 0x10) {
                     if (obj->f03 == 0 && (obj->f0C = obj->f0C - 1) == 0) {
@@ -6729,7 +6733,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     effectPos.z += (rcos((s16)heading) * 0) >> 12;
     func_800341BC((u8 *)&effectPos, 0x80, 0, 0x8000, obj->f01,
                  (u8 *)&((St05SpinRec *)obj)->hit, 0x08880000, 0, 0x80);
-    ((St05SpinRec *)obj)->hit = 0;
+    ((St05SpinRec *)obj)->hit.status = 0;
 }
 
 /* Calls Contact_clear_carry_links with the record's address, then frees the record with func_800318D8. */
