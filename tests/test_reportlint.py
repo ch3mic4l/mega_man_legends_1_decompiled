@@ -3776,3 +3776,69 @@ def test_x1_a_later_tasks_commit_is_left_out_as_info(ntree):
     tip = git(ntree, "rev-parse", "HEAD")
     found, infos = x1c(ntree, base, tip)
     assert found == [] and any(x.startswith("[X1-info] 1 commit(s) of other tasks left out") for x in infos)
+
+
+# mjswire1 r1's shape (m7-mjswire1-r1-review.md:10-21, report line 145): a capped range run with failures, no BASE run, and the
+# failing files carried in a table under "time-box" wording; tests/test_farm_gate.py passed at BASE.
+X2_MJSWIRE1 = """# m7-demo r1 report
+## Summary
+- tooling landed
+### Current-tip range regressions: failed, carried
+
+`make mergetests-range BASE=e141fd5138822a40a5c55c47385d6c48e46c7666` at b1b6492aa0 exited 2. Pytest: **17 failed, 5221 passed**. This is an unresolved regression result, carried under the brief's time-box/C12 rule.
+
+| Carried finding / path | Result and next work |
+|---|---|
+| `tests/test_farm_gate.py` retired-backend assumptions | Eleven Python entry cases failed. Not fixed here. |
+| `tests/test_xa_check.py` image-agreement control | Failed `test_check_image_passes_when_the_program_agrees`. |
+STATUS: DONE
+"""
+
+# mjswire1fix1 r1's shape (m7-mjswire1fix1-r1-review.md:11-33): a BASE run is named (192 at the tip, 136 at BASE), but the 56
+# tip-only tests/test_permute_farm.py failures (BASE: 0 in that file) are carried as "environment-sensitive".
+X2_MJSWIRE1FIX1 = """# m7-demo r1 report
+## Summary
+- MJS comparison: mergetests at the tip 192 failed, 5100 passed; at BASE 136 failed, 5150 passed (MJS 261201-234417-9d4c76).
+## Carried
+- 56 `tests/test_permute_farm.py` failures under MJS are environment-sensitive (MJS_CPUS in the job environment); carried.
+STATUS: DONE
+"""
+
+
+def x2(text, rbase=None):
+    return [(n, m) for r, n, m in rp.carried_failures(text.split("\n"), rbase) if r == "X2"]
+
+
+def test_x2_mjswire1_shape_no_base_run_and_carried_files():
+    found = x2(X2_MJSWIRE1)
+    assert found[0][0] == 6 and "no BASE run of the same files named" in found[0][1]
+    assert [m.split(" ")[0] for _, m in found[1:]] == ["tests/test_farm_gate.py", "tests/test_xa_check.py"]  # "Not fixed here" is no exemption
+
+
+def test_x2_mjswire1fix1_shape_a_tip_only_file_called_environment_sensitive():
+    found = x2(X2_MJSWIRE1FIX1)
+    assert len(found) == 1 and found[0][1].startswith("tests/test_permute_farm.py fails at the tip and is carried")
+    assert "no line shows it failing at BASE" in found[0][1]
+    stated = X2_MJSWIRE1FIX1.replace("carried.", "carried; `tests/test_permute_farm.py` passes at BASE (0 failures there).")
+    found = x2(stated)
+    assert len(found) == 1 and "the report has it passing at BASE" in found[0][1]
+
+
+def test_x2_clean_controls():
+    # the same carried file shown failing at BASE too: no finding
+    same = X2_MJSWIRE1FIX1.replace("carried.", "carried: `tests/test_permute_farm.py` fails at BASE too (56 failed there).")
+    assert x2(same) == []
+    # no failures cited, or a failure the report says was fixed: no finding
+    assert x2("# r\n- pytest tests/test_a.py: 12 passed\n- mergetests: 0 failed\nSTATUS: DONE\n") == []
+    assert x2("# r\n- an earlier pytest run had 3 failed (fixed in abc1234); rerun 12 passed at BASE and at the tip\nSTATUS: DONE\n") == []
+    # a passing file on the line that counts another file's failures is not carried (hardsplit r1's shape); the failing one is
+    line = ("# r\n## Carried (environment)\n- `tests/test_next.py`: 81 passed. Full pytest: 6866 passed, 8 failed at BASE and tip. "
+            "The 8 are all in `tests/test_smoke.py`.\n")
+    assert [m.split(" ")[0] for _, m in x2(line)] == ["tests/test_smoke.py"]
+    # a BASE run named by its sha instead of the word
+    assert x2("# r\n- pytest tests/test_a.py: 2 failed at the tip; 2 failed, 10 passed at 1234567abc too\n", "1234567abcdef") == []
+
+
+def test_x2_through_lint_text():
+    found = [x for x in rp.lint_text(X2_MJSWIRE1, None, None) if x[0] == "X2"]
+    assert len(found) == 3

@@ -115,6 +115,11 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         --range BASE..TIP --task ID`: exact path, `dir/` prefix, glob or `a` to `b` span; docs/claims.md itself always
                         allowed; master merges skipped). An edit after the release commit, a path never claimed and a path claimed only
                         later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info).
+  [X2] carried failures (m7-retrotool16 r1, retro 2026-12-02 #2) A report citing a mergetests or pytest run with failures names a BASE
+                        run of the same files with its counts; and a test file it carries under time-box, environment, flake or
+                        infrastructure wording is shown failing at BASE too: one that fails at the tip and passes at BASE is the
+                        range's regression, fixed in the range, not carried (mjswire1 r1 `tests/test_farm_gate.py`, mjswire1fix1 r1
+                        56 tip-only `tests/test_permute_farm.py` failures called "environment-sensitive").
   [A1] exact file set   With --brief: an `Exact files:` / `Files (exact):` / `Acceptance files:` / `Touch only these files:` line
                         lists what the range's own commits may change (paths, `dir/`, globs; docs/claims.md always); others are a
                         finding. An exact line it cannot parse, and a plain `Files:` list the range goes past, are unchecked notes.
@@ -2249,6 +2254,79 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
     return out, []
 
 
+X2_FAIL_RE = re.compile(r"\b([1-9]\d*)\s+(?:failed|failures?|errors?)\b", re.I)
+X2_SUITE_RE = re.compile(r"mergetests|pytest|tests/test_\w+\.py", re.I)
+X2_BASE_RE = re.compile(r"\bBASE\b|\bbase run\b", re.I)
+X2_COUNT_RE = re.compile(r"\b\d+\s+(?:passed|failed)\b|\b0 failures?\b", re.I)
+X2_DONE_RE = re.compile(r"(?<!not )\bfixed\b|\b(?:superseded|earlier|historical|original tip|before the fix)\b", re.I)
+X2_CARRY_RE = re.compile(r"time[- ]?box|environment|flak(?:e|y|iness)|infrastructure", re.I)
+X2_FILE_RE = re.compile(r"tests/test_\w+\.py")
+X2_FAILWORD_RE = re.compile(r"\bfail|\bred\b", re.I)
+X2_BASE_FAIL_RE = re.compile(r"\b(?:fail(?:s|ed|ing|ures?)?|red)\b[^.;|]*\bBASE\b|\bBASE\b[^.;|]*\b(?:fail(?:s|ed|ing|ures?)?|red)\b"
+                             r"|pre-?existing", re.I)
+X2_BASE_PASS_RE = re.compile(r"\b(?:0 fail(?:ed|ures?)|pass(?:es|ed)?)\b[^.;|]*\bBASE\b|\bBASE\b[^.;|]*\b(?:0 fail(?:ed|ures?)|pass(?:es|ed)?)\b",
+                             re.I)
+
+
+def carried_failures(lines, rbase=None):
+    """[X2] (m7-retrotool16 r1, retro 2026-12-02 #2): a mergetests/pytest run with failures needs a BASE run of the same files, and
+    a test file carried under time-box / environment / flake / infrastructure wording must be shown failing at BASE too.
+    Lines that call a failure fixed, superseded, earlier or historical are not a cited run. A `BASE=<sha>` command argument is
+    not a BASE run; `at <BASE sha>` counts as `at BASE`. Sections run from one Markdown heading to the next; carry wording
+    anywhere in a section covers its rows; a file counts as failing when its own clause says so (or names no pass on a line that
+    counts failures: `81 passed` beside another file's failures is not one). Advisory like [D1]: settle a wrong one with a `reportlint ack [X2]` line."""
+    clean = [re.sub(r"\bBASE=`?[0-9a-f]{7,40}`?", "", x) for x in lines]
+    if rbase:
+        clean = [re.sub(rf"\b(?:at|on)\s+`?{rbase[:7]}[0-9a-f]*`?", "at BASE", x) for x in clean]
+    sections, sec, heading = [], 0, {}
+    for x in lines:
+        if x.lstrip().startswith("#"):
+            sec += 1
+            heading[sec] = x
+        sections.append(sec)
+    section_text = {}
+    for i, x in enumerate(clean):
+        section_text.setdefault(sections[i], []).append(x)
+    fails = []
+    for i, x in enumerate(clean):
+        m = X2_FAIL_RE.search(x)
+        if not m or X2_DONE_RE.search(x) or "reportlint" in x:
+            continue
+        if X2_SUITE_RE.search(x) or X2_SUITE_RE.search(heading.get(sections[i], "")):
+            fails.append((i + 1, m.group(0)))
+    if not fails:
+        return []
+    out = []
+    if not any(X2_BASE_RE.search(x) and X2_COUNT_RE.search(x) for x in clean):
+        n, what = fails[0]
+        out.append(("X2", n, f"a mergetests/pytest run with failures ({what}) and no BASE run of the same files named: run them at "
+                    "BASE with the same command and give both counts; a file that fails only at the tip is this range's regression, "
+                    "fixed in the range, not carried"))
+    seen = set()
+    for i, x in enumerate(clean):
+        files = X2_FILE_RE.findall(x)
+        if not files or not (X2_FAILWORD_RE.search(x) or X2_FAIL_RE.search(x)) or X2_DONE_RE.search(x):
+            continue
+        if not (X2_CARRY_RE.search(x) or X2_CARRY_RE.search(" ".join(section_text[sections[i]]))):
+            continue
+        clauses = [x] if x.lstrip().startswith("|") else re.split(r"(?<=[.;])\s+", x)    # a table row is one clause
+        for f in files:
+            own = [c for c in clauses if f in c]
+            # the file's own clause says it fails, or it says nothing of passing on a line that counts failures
+            if f in seen or not any(X2_FAILWORD_RE.search(c) or X2_FAIL_RE.search(c)
+                                    or (X2_FAIL_RE.search(x) and not re.search(r"\bpass", c, re.I)) for c in own):
+                continue
+            about = [y for y in clean if f in y]
+            if any(X2_BASE_FAIL_RE.search(y) and not X2_BASE_PASS_RE.search(y) for y in about):
+                continue
+            seen.add(f)
+            why = ("the report has it passing at BASE" if any(X2_BASE_PASS_RE.search(y) for y in about)
+                   else "no line shows it failing at BASE")
+            out.append(("X2", i + 1, f"{f} fails at the tip and is carried under time-box/environment/flake wording, but {why}: "
+                        "a tip-only failure is the range's regression; fix it in the range (or show the same failure at BASE)"))
+    return out
+
+
 def _g2_root(path):
     return next((r for r in G2_PROTECTED if path == r or r.endswith("/") and path.startswith(r)), None)
 
@@ -3427,6 +3505,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos)
         out += found
         notes += unchecked
+    out += carried_failures(lines, rbase)
     # m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] the obligation table against the brief and the tree
     o_rows_, o_carried_ = obligation_rows(lines)
     named_tip = rtip or full or (tested[-1][1] if tested else None)
