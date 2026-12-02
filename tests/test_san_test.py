@@ -557,6 +557,7 @@ def san_root(tmp_path, monkeypatch):
     for f in ("functest_par.py", "functest_select.py", "jobs.py"):
         shutil.copy(ROOT / "tools" / "pc" / f, pc / f)
     shutil.copy(ROOT / "tools/mml_temp.py", pc.parent)
+    shutil.copy(ROOT / "tools/localslot.py", pc.parent)
     monkeypatch.setenv("MML_TMPDIR", str(tmp_path / "scratch"))
     build = tmp_path / "build" / "pc-san"
     build.mkdir(parents=True)
@@ -690,12 +691,13 @@ def test_a_total_timeout_keeps_the_failures_found_before_it(san_root, capsys, mo
     monkeypatch.setattr(san_test, "FUNCTEST_FACTOR", 1)
     build = san_root(["a_bad", "slow1", "slow2", "slow3"], {"a_bad": "halt", "slow1": "sleep", "slow2": "sleep", "slow3": "sleep"})
     rep = san_test.Report()
-    san_test.run_functest(rep, build, san_test.environment(), 3, 1)
+    san_test.run_functest(rep, build, san_test.environment(), 10, 1)      # 10 s (was 3): `a_bad` must finish first on a loaded machine
     out = capsys.readouterr().out
     assert rep.failed == ["pc_functest [a_bad]"]
-    assert "pc-san: pc_functest [a_bad] FAIL: timeout after 3 s" in out
+    assert "pc-san: pc_functest [a_bad] FAIL: timeout after 10 s" in out
     assert "--- a_bad: FAIL" in out and "member access within misaligned address" in out      # the finished failure's whole output
-    assert "slow" not in out.split("FAIL: timeout", 1)[1].split("\n", 1)[1].replace("functest_par: interrupted", "")  # the unfinished ones are not blamed
+    assert "--- slow" not in out and "failed: a_bad (" in out                    # the unfinished ones are not blamed (m7-localload1: functest_par's
+    assert "whole-run deadline: 10 s passed, stopped: slow1, not run: slow2, slow3" in out     # own --deadline now stops them and names them apart)
 
 
 def test_a_total_timeout_without_any_finished_failure_is_still_the_program_failing(san_root, capsys, monkeypatch):

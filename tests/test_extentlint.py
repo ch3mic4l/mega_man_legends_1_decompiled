@@ -319,3 +319,38 @@ def test_check10_range_honours_the_ruled_path_only(repo):
     assert rc == 1
     assert "LINT src/ovl/st99/text.c: func_801021D4: declared `func_801021D4()`" in out
     assert "src/ovl/st0e/" not in out
+
+
+@pytest.mark.parametrize("search", ["strchr", "strrchr"])
+@pytest.mark.parametrize("qual", ["", "const "])
+def test_toolcarry1_string_search_cursor(search, qual):
+    text = f"""void f({qual}char *line) {{
+    {qual}char *p, *end;
+    end = {search}(line, ';');
+    p = end + 1;
+    p = p + 1;
+}}
+"""
+    assert lint(text) == []
+
+
+def test_toolcarry1_string_search_keeps_byte_record_checks():
+    text = """void f(u8 *record) {
+    u8 *end = strchr(record, ';');
+    u8 *p = end + 1;
+}
+"""
+    assert any("end + CONST" in h for h in lint(text))
+
+
+def test_toolcarry1_string_search_cursor_from_buffer():
+    text = """void f(void) {
+    char input[80];
+    for (const char *p = input; *p;) {
+        const char *end = strchr(p, ';');
+        if (!end) break;
+        p = end + 1;
+    }
+}
+"""
+    assert lint(text) == []

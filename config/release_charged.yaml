@@ -4597,22 +4597,22 @@ milestones:
   milestone: seg_lake_earned_mb_street3_clear
   start: card-lake-earned-mb-street3
   cd_timing: cpu
-  frames: 52996
-  evidence: 'm7-cdcharge3: the committed route''s charged replay splits at pass 13237 (x/z/yaw; the Main Gate entry''s split, m7-cdcharge2) and the player
-    dies at 13785. Re-rooted as a prefix of one press run from card-lake-earned-mb-street3: m7-cdphase6/7''s charged train controller (engine360 prefix,
-    engine-window1/v023, post1/v001, key1/v000, exit2/v000; the train endpoint the user accepted on 2026-11-27: stage 8 at 66022, life 12, 548z), whose
-    presses equal the committed route''s to pass 13224. The engine destroyed (48965), the small records killed; flags 0x68/0x618 at 52796, life 12, 548z
-    (the accepted endpoint''s), buster; saved live at 52976 (the committed card''s 180 passes after the flags). Not accepted: no Redux comparison of the
-    controller. Was: docs/pc-playthrough.md (m7-pcplay63): street 3 cleared by inputs: pcplay62''s engine0 line to 24800, a one-press dodge of its 24918
-    hit, then the window walker destroys the engine and kills the last eight small records; flags 0x68/0x618 at 28820, life 36, 3,180z, buster (the Active
-    Buster spent); saved live at 29000; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
-    no new forge; no damage cut'
-  press_file: config/release_inputs/charged/cdcharge3-street3-train-controller.press
-  input_sha256: 628ce43ba447bd067a7c4ab5ccdebd48a602145df9048b1cba79c75a82d63451
-  press_count: 7855
+  frames: 53740
+  evidence: 'm7-cdcharge4: saved at the committed card''s place. m7-cdcharge3 re-rooted this card as a prefix of m7-cdphase6/7''s charged train controller
+    (the committed route''s charged replay splits at 13237 and the player dies at 13785) and saved it at 52976, at (-3144, 4431) yaw 2433, where the
+    controller killed the last small record; the committed card (m7-pcplay63, saved at 29000) stands at (5188, -1787) yaw 3894. Here the controller''s
+    presses to 52788 hold R2 for 4 passes at 52722 (yaw 2438, the only residue mod 4 that reaches 3894: L1/R1 turn in steps of 4); flags 0x68/0x618
+    still at 52796, life 12, 548z (the accepted endpoint''s, R3a), buster. After the clear message (53005) the controller''s own walk from the clear
+    spot (its presses 59024-59510, 6000 passes earlier), a detour round the wall at z -607, two forward legs at yaw 2194 and 3490 and a turn in place
+    reach (5188, -1787) yaw 3894 at 53711; saved live at 53720. statecmp against the committed card: place equal; save pass, life, rand_calls, Zenny
+    (R3a) and the live cd/msg/txt differ (the committed card was saved during the clear message, 180 passes after its flags, where the player
+    cannot move). Not accepted: no Redux comparison of the controller. Was: docs/pc-playthrough.md (m7-pcplay63): street 3 cleared by inputs,
+    flags 0x68/0x618 at 28820, life 36, 3,180z, buster; saved live at 29000; no forge inherited; no new forge; no damage cut'
+  press_file: config/release_inputs/charged/cdcharge4-street3-clear.press
+  input_sha256: 6672b137c1e3e9c7bbad723d94eda118ed01b323ca34b1c15f9fd61c034c17ac
   card:
     generate: true
-    at: 52976
+    at: 53720
     files: 1
     chain: copy
   checks:
@@ -4847,10 +4847,10 @@ milestones:
       stage: 29
       win: 48
       area: 2
-      x: -3144
+      x: -3141
       y: -1
-      z: 4431
-      yaw: 2433
+      z: 4428
+      yaw: 2438
       hp: 12
       gmode: 3
       msg: 0
@@ -4869,16 +4869,16 @@ milestones:
       sp_energy: 0
       flag68: 0
       flag618: 0
-    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-3144, 4431), life 12, 548z, engine HUD row -1 (-1 none)'
+    evidence: 'm7-cdcharge4 charged PC replay of config/release_inputs/charged/cdcharge4-street3-clear.press: the controller with R2 held 4 passes at 52722; stage 29 area 2 (-3141, 4428) yaw 2438, life 12, 548z. Was: m7-cdcharge3, (-3144, 4431) yaw 2433'
   - pass: 52796
     facts:
       stage: 29
       win: 48
       area: 2
-      x: -3144
+      x: -3141
       y: -1
-      z: 4431
-      yaw: 2433
+      z: 4428
+      yaw: 2438
       hp: 12
       gmode: 3
       msg: 0
@@ -4897,16 +4897,16 @@ milestones:
       sp_energy: 0
       flag68: 1
       flag618: 1
-    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-3144, 4431), life 12, 548z, engine HUD row -1 (-1 none)'
+    evidence: 'm7-cdcharge4 charged PC replay: flags 0x68/0x618 at 52796 as in cdcharge3; stage 29 area 2 (-3141, 4428) yaw 2438, life 12, 548z. Was: m7-cdcharge3, (-3144, 4431) yaw 2433'
   - pass: 52966
     facts:
       stage: 29
       win: 48
       area: 2
-      x: -3144
+      x: -3141
       y: -1
-      z: 4431
-      yaw: 2433
+      z: 4428
+      yaw: 2438
       hp: 12
       gmode: 3
       msg: 16
@@ -4925,7 +4925,35 @@ milestones:
       sp_energy: 0
       flag68: 1
       flag618: 1
-    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-3144, 4431), life 12, 548z, engine HUD row -1 (-1 none)'
+    evidence: 'm7-cdcharge4 charged PC replay: the clear message (msg 16); stage 29 area 2 (-3141, 4428) yaw 2438, life 12, 548z. Was: m7-cdcharge3, (-3144, 4431) yaw 2433'
+  - pass: 53716
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5188
+      y: -1
+      z: -1787
+      yaw: 3894
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge4 charged PC replay: after the clear message the walk and the turn in place end at the committed card''s place, stage 29 area 2 (5188, -1787) yaw 3894 (m7-pcplay63''s card saved there at 29000), life 12, 548z, flags 0x68/0x618 set'
 - id: card-lake-earned-mb-key3room
   milestone: seg_lake_earned_mb_key3room
   start: card-lake-earned-mb-street3
