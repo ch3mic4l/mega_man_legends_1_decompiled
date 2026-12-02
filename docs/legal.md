@@ -32,6 +32,8 @@ game itself. These rules apply to every commit, human- or AI-written.
   an old commit is still refused; the layout rules (task hard logs in `docs/hard/`, the old single `docs/naming.md` /
   `docs/naming-log.md` past 512 KB) check only the tree of each pushed tip, so commits from before a layout rule existed
   still push. Historical blobs of the two naming files keep their pre-split allowance of 4 MiB (m7-pushhyg1).
+- Local lane and session files (`.team/`, `handoffs/`, `HANDOFF.md`) are gitignored and never tracked, even force-added: a layout
+  rule refuses them (pre-commit, `--all`, each pushed tip; m7-pubaudit1).
 - Never bypass the hooks with `--no-verify`. If a rule is wrong, fix the rule.
 
 Task hard logs live in `docs/hard/hard-m7-*.md`. Hygiene rejects the old top-level location and prints the `git mv` fix.

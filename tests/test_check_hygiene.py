@@ -158,3 +158,37 @@ def test_binary_allowed_only_for_the_banner_path(tmp_path, path, rejected):
     result = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == int(rejected), result.stderr
     assert ("is a binary file" in result.stderr) == rejected
+
+
+# Local lane/session files (m7-pubaudit1): .team/, handoffs/ and the top-level HANDOFF.md are never tracked.
+@pytest.mark.parametrize("path,rejected", [
+    (".team/m7-x-r1-report.md", True),
+    (".team/orch/notes.txt", True),
+    ("handoffs/HANDOFF-2026-12-02-0100.md", True),
+    ("HANDOFF.md", True),
+    ("docs/team.md", False),
+    ("docs/HANDOFF.md", False),
+    ("tools/orch/handoffs.py", False),
+    (".teamrc", False),
+])
+def test_local_only_files_refused(tmp_path, path, rejected):
+    r = Repo(tmp_path)
+    r.write(path, b"synthetic\n")
+    res = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
+    assert res.returncode == int(rejected), res.stderr
+    r.commit("tracked")
+    res_all = subprocess.run([sys.executable, str(TOOL), "--all"], cwd=tmp_path, capture_output=True, text=True)
+    res_push = r.pre_push()
+    for res in (res_all, res_push):
+        assert res.returncode == int(rejected), res.stderr
+        assert ("local lane/session file" in res.stderr) == rejected
+
+
+def test_pre_push_historical_local_file_untracked_passes(tmp_path):
+    r = Repo(tmp_path)
+    r.write(".team/m7-x-r1-report.md", b"synthetic\n")
+    r.commit("slipped in")
+    r.git("rm", "-q", "--cached", ".team/m7-x-r1-report.md")
+    r.commit("untracked again")
+    res = r.pre_push()
+    assert res.returncode == 0, res.stderr
