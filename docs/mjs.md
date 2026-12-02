@@ -9,7 +9,9 @@ configuration, never this repository.
 
 `tools/mjs/Containerfile` uses Ubuntu 24.04, the runner apt package set, pinned
 CMake 3.28.3 and mipsel binutils 2.42, CPython 3.14.3, and requirements.txt in
-`/opt/venv`. Downloads have the runner's SHA-256 pins (Python also pinned).
+`/opt/venv`, plus the tools the test suite needs: `time` (`/usr/bin/time`), `jq`
+(`tools/team.sh`) and git 2.53.0 built from source (`merge-file
+--diff-algorithm` needs 2.44; Ubuntu 24.04 has 2.43). Downloads have the runner's SHA-256 pins (Python also pinned).
 The image contains no PS1 compiler, game data, bin tree, or extract. Build it
 with a minimal context, never the repository root (the latter contains private
 inputs). Run runtime, SSH, MJS and share-writing commands outside the sandbox.
@@ -61,6 +63,37 @@ the submitter does not need to unshallow them from the internet. Initialize the
 submitter's submodules before publishing. A share lock serializes mirror initialization/configuration/publication across
 helpers; it is released before submission or waiting. Private refs are
 retained so queued jobs can still clone; pruning these refs is future work.
+
+## Reviewer verdict files
+
+`config/lint_accepted.yaml` names each accepted finding's verdict file by its
+local path under `.team/` (gitignored, never committed), and `make hygiene`
+refuses an entry whose file does not exist. `run.py` therefore publishes, at
+each submission, exactly the files the submitted revision's list names:
+`/mjs/data/mml-verdicts/objects/<sha256>` (the bytes, unchanged) and
+`/mjs/data/mml-verdicts/manifests/<sha256>.json` (path to object hash), both
+written once, read-only, and re-hashed when they already exist. The job gets
+`MML_VERDICTS=<manifest>`; `tools/lint_accepted.py` resolves a missing local
+path only through it, after checking the manifest's hash against its name and
+the object's hash against its address. The rule is unchanged: a file missing
+on the submitting host is left out and the job fails as a local run would.
+No other `.team/` file, game data or asm is published. Entries are never
+deleted; a changed verdict file gets a new object.
+
+## Job environment
+
+The entry gives jobs a generic git identity (`MML MJS job <mjs@localhost>`,
+global config in the container's HOME) for tests that commit or merge, and
+puts `TMPDIR` in `$scratch/t`, beside the clone in `$scratch/repo`, so the
+checkout never lies under the temp directory. `tests/conftest.py` removes the
+job's CPU allocation (`MJS_CPUS`, `JOBS`/`PC_JOBS` in `MAKEFLAGS`, ...) from
+each test, which then sees a workstation's defaults. A whole-suite run builds
+`make expected` first (`tests/test_next.py` reads expected objects):
+
+```sh
+.venv/bin/python tools/mjs/run.py REV -d -c 8 -m 16G -t 4h -n NAME --key KEY -- \
+    bash -c 'make check && make pc-check && make hygiene && make expected && .venv/bin/python -m pytest tests -q -n 8'
+```
 
 ## Submit
 
