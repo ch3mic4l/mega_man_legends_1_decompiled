@@ -2131,10 +2131,7 @@ typedef struct {
     StgMultipartTail tail;
 } StgMultipartActor;
 PS1_LAYOUT(StgMultipartActor, 0x464);
-/* FAKEMATCH(parked-const, edited body): the colour 0x4210 is parked in a local ahead of the parts loop (target `li v1,0x4210` before the counter;
- * the plain constant loads it after the counter), and the same local then holds the mode byte f09 for its toggle
- * test (target `lbu v1`); a constant parked in a local, refused 2026-11-01. Found in m7-opusform1 (MJS permuter 261202-115728-cba3c8).
- * Functest: st0b_Stg_update_multi_part_actor. */
+/* FAKEMATCH(parked-const, edited body): the colour 0x4210 is parked in a local ahead of the parts loop (target `li v1,0x4210` before the counter; the plain constant loads it after it), and the same local then holds the mode byte f09 for its toggle test (target `lbu v1`); a constant parked in a local, refused 2026-11-01. Found in m7-opusform1 (MJS permuter 261202-115728-cba3c8). Functest: st0b_Stg_update_multi_part_actor. */
 void Stg_update_multi_part_actor(StgRec *obj) {
     StgMultipartActor *actor = (StgMultipartActor *)obj;
     StgMultipartTail *tail = &actor->tail;
@@ -2166,11 +2163,11 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     actor->rot.y = (actor->rot.y - 2) & 0xFFF;
     phase = tail->phase;
     tail->phase = phase + 1;
-    y = (s8)((u16)D_800BBCF8[phase] >> 8) - 1;
+    y = (s8)(D_800BBCF8[phase] >> 8) - 1;
     actor->pos.y = y;
     actor->fix.y = (u32)(s32)y << 16;
     tail->phase &= 0x3F;
-    PS1_FN(StgFn, D_8011AB08[actor->f09])((StgRec *)actor);
+    PS1_FN(StgFn, D_8011AB08[actor->f09])((StgRec *)actor); /* f09 read here and again below: one cached local of its type gives 33 differing lines (formlint) */
     i = 0;
     bit = 0x10;
     handlers = D_8011AB30;
@@ -2192,6 +2189,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     if (tail->timerC) --tail->timerC;
     if (tail->timerA) --tail->timerA;
     if (tail->flags & 0x200) {
+        /* both (u8) casts needed (formlint: without the first 31 differing lines, without the second 13, 2084 B each) */
         if (actor->fAD != (u8)actor->fAC) Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
         else Actor_anim_step_pose((StgRec *)actor);
         y = tail->components[0].f04;
@@ -2211,7 +2209,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
             PS1_P(StgMultipartActor, tail->companion)->fix = actor->fix;
             PS1_P(StgMultipartActor, tail->companion)->rot.y = actor->rot.y;
             companion = PS1_P(StgMultipartActor, tail->companion);
-            Position_add_rotated_offset(&companion->pos.x, &companion->fix.x, actor->rot.y,
+            Position_add_rotated_offset((s16 *)&companion->pos, (s32 *)&companion->fix, actor->rot.y,
                          D_8011AB54[0] * 16, D_8011AB54[1] * 16, D_8011AB54[2] * 16);
             tail->effects2[2].pos = PS1_P(StgMultipartActor, tail->companion)->pos;
             tail->effects2[2].pos.y = PS1_P(StgMultipartActor, tail->companion)->pos.y - 0x40;
@@ -2240,7 +2238,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
             func_800341BC((u8 *)&tail->effects2[1].pos, 0x60, 0, 0x8000, actor->f01, tail->effects2[1].args, 0x04080000, 0, 0); /* PS1-layout */
         }
     }
-    if ((s8)actor->f0E != 0 && (s32)D_80098A58 >= 0) {
+    if ((s8)actor->f0E != 0 && (s32)D_80098A58 >= 0) { /* (s8) needed: 1 differing line without it (formlint) */
         if (!(tail->messages & 8) && actor->f0D >= 4) {
             tail->messages |= 15;
             func_80053A08(4, 0x10);
