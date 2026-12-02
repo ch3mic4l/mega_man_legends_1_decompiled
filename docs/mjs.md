@@ -205,7 +205,9 @@ revision/function proof and a complete package before copying results locally.
 An interrupted client retains these identities for the sweep's reconciliation
 or repeat collection. No source promotion follows from a permuter score alone.
 Timeout/lost/137 gets one retry under the overall deadline (disable with
-`--retries 0`); the retry requests 24G. Unavailable MJS exits 2; use `tools/permute.sh` locally. Searches and sweeps keep
+`--retries 0`); the retry requests 24G. Unavailable MJS exits 2: report it
+(the brief's item, what MJS would need), never fall back to a local permuter run (heavy jobs run in MJS only;
+user 2026-12-01 22:11). Searches and sweeps keep
 explicit limits and the sweep defaults to at most four concurrent clients.
 
 `permute_farm.py FUNC --seed FILE` searches from a prepared start (a
