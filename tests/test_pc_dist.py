@@ -163,3 +163,45 @@ def test_readme_names_the_glibc_minimum():
     assert dist.glibc_example("2.99") == ""
     text = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example=dist.glibc_example("2.43"))
     assert "glibc 2.43 or newer, e.g. Ubuntu 26.04 or newer" in text
+
+
+def pe_blob(body=b""):
+    """A synthetic PE-like image: MZ, e_lfanew at 0x3C pointing at `PE\\0\\0` with machine 0x8664 (x86-64), then `body`."""
+    head = bytearray(0x80)
+    head[:2] = b"MZ"
+    head[0x3C:0x40] = (0x40).to_bytes(4, "little")
+    head[0x40:0x46] = b"PE\0\0\x64\x86"
+    return bytes(head) + body
+
+
+def test_check_exe_on_a_pe_like_blob(tmp_path):
+    """m7-relpath1fix1: --check-exe takes the Windows release exe (PE) as well as an ELF; a build path as UTF-8 or as a UTF-16LE wide
+    string is refused, the clean blob passes; not an executable is refused."""
+    forbidden = ["/home/a/repo", "/home/a"]
+    clean = tmp_path / "clean.exe"
+    clean.write_bytes(pe_blob(b"pc_game: data root: %s\0"))
+    assert dist.check_exe(clean, forbidden) == ("PE", forbidden)
+    for i, body in enumerate((b"x/home/a/repo/src/pc/game/pc_main.c\0", "C:/x/home/a/y".encode("utf-16-le"))):
+        bad = tmp_path / f"bad{i}.exe"
+        bad.write_bytes(pe_blob(body))
+        with pytest.raises(dist.Refusal, match="holds the build path /home/a"):
+            dist.check_exe(bad, forbidden)
+    other = tmp_path / "i386.exe"
+    other.write_bytes(pe_blob()[:0x44] + b"\x4c\x01" + pe_blob()[0x46:])     # machine i386: refused
+    for blob in (other, tmp_path / "text.txt"):
+        if not blob.exists():
+            blob.write_bytes(b"MZ not a PE")
+        with pytest.raises(dist.Refusal, match="not an x86-64 ELF or PE"):
+            dist.check_exe(blob, forbidden)
+    elf = tmp_path / "elf"
+    elf.write_bytes(b"\x7fELF\x02" + bytes(13) + b"\x3e\x00" + bytes(8))
+    assert dist.check_exe(elf, forbidden)[0] == "ELF"
+
+
+def test_check_exe_cli(tmp_path, capsys):
+    exe = tmp_path / "pc_game.exe"
+    exe.write_bytes(pe_blob())
+    assert dist.main(["--check-exe", str(exe)]) == 0
+    assert "(PE) holds none of" in capsys.readouterr().out
+    exe.write_bytes(pe_blob(str(dist.ROOT).encode()))
+    assert dist.main(["--check-exe", str(exe)]) == 1
