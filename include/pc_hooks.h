@@ -42,6 +42,9 @@ void pc_hook_cpu_mask_halfword(int set);
  * three translation words are set to 0 so the copy is defined. The rotation part is not touched. `m` is a `MATRIX *`. */
 void pc_hook_matrix_trans_zero(void *m);
 
+/* Actor_joint_pose_build copies the entire local MATRIX after RotMatrix writes only its rotation. */
+void pc_hook_pose_matrix_init(void *m);
+
 /* The sound request with the command alone (Game_over_state, step 2, command 0x41): the original calls Sound_queue_command with a0 only, so the queued words +4 and +8 are whatever a1 and
  * a2 held after Cd_wait_idle (a frame's worth of code ran since their last write: no value to reproduce) and a prototyped C call cannot be written. The PC side makes the typed
  * call (cmd, 0, 0): see src/pc/runtime/hooks.c for why 0 and 0. */
@@ -84,5 +87,8 @@ void pc_hook_break_trap(int hi, int lo) __attribute__((noreturn));
  * func_80102F6C (st14) are stale copies of st0e's calls to its spark ring. The PC build has no such tail, so entering the symbol stops with the missing-function report (`sym` is "<unit>:func_8010D9F8";
  * src/pc/runtime/missing.c, pc_missing_stop). */
 void pc_hook_stale_tail(const char *sym) __attribute__((noreturn));
+/* The same stop for a PS1_ENTRY_ALIAS(..., STOP) line (include/entryalias.h, [M42]): `file` is the C file's __FILE__ and `name` the entry's symbol. The unit is the
+ * file's folder (src/ovl/st13/x.c: "st13"), so the report's symbol is "<unit>:<name>", the form pc_hook_stale_tail takes. */
+void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__((noreturn));
 
 #endif /* PC_HOOKS_H */

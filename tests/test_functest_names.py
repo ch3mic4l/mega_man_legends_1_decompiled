@@ -199,3 +199,15 @@ def test_a_template_name_bound_in_another_unit_does_not_define_this_one(tree):
     edit(tree, "src/pc/functest/func_80010030.c", '#include "walk.inc"\n', "")
     rc, out = run(tree)
     assert rc == 1 and "registered `func_80010030` calls `functest_func_80010030`, which no C file" in out, out
+
+
+def test_a_dual_entry_alias_is_a_function_of_its_file_with_a_c_body(tree):
+    """[M42]: PS1_ENTRY_ALIAS(alias, ...) replaces the alias's INCLUDE_ASM and stub; the PC build defines it (include/entryalias.h), so
+    a test that links it by name, and a double of it, stay live. A commented-out line does not count."""
+    edit(tree, "src/ovl/st05/text.c", "void func_80100040(void) {}\n",
+         "void func_80100040(void);\nPS1_ENTRY_ALIAS(func_80100040, St05_live, 8, 12, STOP);\n")
+    assert run(tree) == (0, "functest_names: 0 stale name(s)\n")
+    edit(tree, "src/ovl/st05/text.c", "PS1_ENTRY_ALIAS(func_80100040, St05_live, 8, 12, STOP);",
+         "/* PS1_ENTRY_ALIAS(func_80100040, St05_live, 8, 12, STOP); */")
+    rc, out = run(tree)
+    assert rc == 1 and "func_80100040" in out, out

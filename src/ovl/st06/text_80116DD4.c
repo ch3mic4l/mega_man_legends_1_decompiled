@@ -28,7 +28,7 @@ void Stg_step_scene_actor_flight(StgRec *actor, u8 *scene_p, u8 *counters) {
 
     switch (actor->f09) {
     case 0:
-        actor->fAD = 0xFF;
+        actor->prev_anim_id = 0xFF;
         if (scene->f09 == 0 && scene->f10 == 0x5B) {
             actor->f09++;
         }
@@ -41,18 +41,18 @@ void Stg_step_scene_actor_flight(StgRec *actor, u8 *scene_p, u8 *counters) {
         actor->f20 = (u32)(s32)actor->pos.y << 16;
         timing->f00++;
         if (scene->f09 == 1 && scene->f10 == 0x3C) {
-            actor->f46 = 4;
+            actor->vel_y = 4;
             timing->f00 = 0;
             actor->f09++;
         }
         break;
     case 2:
-        actor->pos.y -= actor->f46;
+        actor->pos.y -= actor->vel_y;
         actor->f20 = (u32)(s32)actor->pos.y << 16;
         if (timing->f00 < 6) {
-            actor->f46 += 2;
+            actor->vel_y += 2;
         } else if (timing->f00 >= 0x55) {
-            actor->f46 -= 2;
+            actor->vel_y -= 2;
         }
         timing->f00++;
         if (scene->f10 == 0x78) {
@@ -63,15 +63,15 @@ void Stg_step_scene_actor_flight(StgRec *actor, u8 *scene_p, u8 *counters) {
     case 3:
         if (scene->f10 == 0x96) {
             timing->f00 = 0;
-            actor->f44 = 8;
+            actor->vel_x = 8;
             actor->f09++;
         }
         break;
     case 4:
         if (scene->f09 == 1 && scene->f10 > 0) {
-            func_8002FEA4((u8 *)actor, (s16)((u32)actor->f44 << 4), 0, 0);
+            func_8002FEA4((u8 *)actor, (s16)((u32)actor->vel_x << 4), 0, 0);
             if (timing->f00 < 10) {
-                actor->f44 += 2;
+                actor->vel_x += 2;
             }
             timing->f00++;
         } else if (scene->f09 == 2 && scene->f10 == 1) {
@@ -90,15 +90,15 @@ void Stg_step_scene_actor_flight(StgRec *actor, u8 *scene_p, u8 *counters) {
             }
             actor->f20 = (u32)(s32)actor->pos.y << 16;
         } else if (scene->f09 == 3 && scene->f10 == 1) {
-            actor->f46 = 0x10;
+            actor->vel_y = 0x10;
             actor->f09++;
         }
         break;
     case 6:
-        actor->pos.y += actor->f46;
+        actor->pos.y += actor->vel_y;
         actor->f20 = (u32)(s32)actor->pos.y << 16;
-        if (actor->f46 >= 9) {
-            actor->f46 -= 4;
+        if (actor->vel_y >= 9) {
+            actor->vel_y -= 4;
         }
         if (actor->pos.y >= -0x4B0) {
             actor->pos.y = -0x4B0;
@@ -136,14 +136,14 @@ void St06_init_flyer_then_update(u8 *rec) {
 
     obj->f00 |= 2;
     func_8002F9C4(rec, NULL);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     obj->f440 = 0x26;
     *(u32 *)((u8 *)obj + 0x444) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x448) = 0; /* PS1-layout */

@@ -178,6 +178,10 @@ static void lib_sincos(s32 a, s32 *c, s32 *s) {
  * word stores (little-endian, like the host), so the pad receives the upper half of the value. PS1-layout. */
 _Static_assert(sizeof(MATRIX) == 32 && offsetof(MATRIX, t) == 20, "MATRIX is nine halfwords, a pad halfword, three words");
 
+void pc_hook_pose_matrix_init(void *m) {
+    memset(m, 0, sizeof(MATRIX));
+}
+
 static void store_m22_word(MATRIX *m, u32 w) {
     memcpy((u8 *)m + 16, &w, 4);
 }

@@ -82,7 +82,8 @@ help:
 	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (make uninstall-desktop removes them)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
-	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use local targets until MJS (MML_FARM=1 opt-in)"
+	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use *-mjs for committed HEAD or local targets"
+	@echo "make pc-test-mjs / pc-test-quick-mjs / pc-san-test-mjs  clean committed HEAD on MJS"
 	@echo "make pc-test-quick  make pc, the same runtime programs as pc-test, then only the changed and the fast functions of pc_functest (~1 min"
 	@echo "               instead of ~7; the last functest line names what was skipped); iterate with this, run make pc-test before a merge"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"
@@ -162,6 +163,7 @@ check: disc
 	$(PYTHON) tools/absrefs.py --version $(VERSION) --check --summary || rc=1; \
 	$(PYTHON) tools/pc/functest_names.py || rc=1; \
 	$(PYTHON) tools/dataclash.py --version $(VERSION) || rc=1; \
+	$(PYTHON) tools/dualentry.py --version $(VERSION) --quiet || rc=1; \
 	exit $$rc
 
 # SHIFT_CHECK_ARGS: extra options for `tools/shift.py check`, for tests only (e.g. --ack FILE, a copy of the acknowledged list)
@@ -342,7 +344,8 @@ pc-launcher-test: pc-launcher-demo
 	cmp tools/imgui/LICENSE.txt build/pc/LICENSE.imgui.txt
 
 # The release archive (docs/release-audit-1.0.md, "Release procedure"): build/dist/mml-pc-<version>-linux-x86_64.tar.gz with
-# pc_game, THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
+# pc_game (the release program build/pc/release/pc_game: no PC_REPO_ROOT, no debug sections; dist.py refuses it, or any member,
+# holding the checkout's root or the builder's home directory; m7-relpath1), THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
 # DIST_VERSION=1.0 overrides the version (default: the v*-linux tag on HEAD, else dev-<sha>). Needs `make tools` (the pinned licence texts).
 .PHONY: dist-linux
 dist-linux: pc
@@ -405,14 +408,14 @@ endef
 
 pc-test: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS)
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py -j $(PC_JOBS)
 	build/pc/pc_cardtest
 
 # the quick tier (docs/commands.md, "make pc-test-quick"): the same runtime programs, then only part of pc_functest's functions (the changed ones and the
 # fast ones; the last line says how many were skipped). Not a substitute for pc-test before a merge or a commit that touches PC code or tests.
 pc-test-quick: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS) --quick
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py -j $(PC_JOBS) --quick
 	build/pc/pc_cardtest
 
 # the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in
@@ -526,3 +529,8 @@ redux:
 # boot smoke test (tools/smoke.py): the rebuilt image must boot to the first stage in PCSX-Redux. Too slow for make check.
 smoke: disc
 	$(PYTHON) tools/smoke.py --cue build/$(VERSION)/MML.cue --elf build/$(VERSION)/main.elf
+
+# MJS builds and tests only the clean committed HEAD; no local build prerequisite.
+.PHONY: pc-test-mjs pc-test-quick-mjs pc-san-test-mjs
+pc-test-mjs pc-test-quick-mjs pc-san-test-mjs:
+	$(PYTHON) tools/mjs/suite.py $(patsubst %-mjs,%,$@)

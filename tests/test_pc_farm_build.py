@@ -332,7 +332,7 @@ def env(tmp_path, monkeypatch):
 
     def main(*extra):
         # --where nfs unless the test asks for the node (a later --where wins): the node's paths are this test's own
-        return pfb.main(["--runs-dir", str(runs), "--tag", "", "--repo-root", str(tree), "--where", "nfs", "--node-host", "nodefake",
+        return pfb.legacy_main(["--runs-dir", str(runs), "--tag", "", "--repo-root", str(tree), "--where", "nfs", "--node-host", "nodefake",
                          "--node-config", str(conf), "--node-runs-dir", str(fake.node_runs), *extra], root=tree)
 
     return {"tree": tree, "runs": runs, "fake": fake, "main": main, "made": made, "node_runs": fake.node_runs, "conf": conf}
@@ -2230,11 +2230,11 @@ def test_win_check_defaults(monkeypatch, tmp_path):
     monkeypatch.setattr(pfb, "Build", build)
     monkeypatch.setattr(pfb, "find_zstd", lambda: "zstd")
     with pytest.raises(Stop):
-        pfb.main(["--win-check", "--tag", ""], root=tmp_path)
+        pfb.legacy_main(["--win-check", "--tag", ""], root=tmp_path)
     assert seen["where"] == "nfs" and seen["repo_root"] == "/MML1/mml" and seen["mingw"] == pfb.WIN_MINGW
     assert pfb.LOCAL_TARGETS == ["win-check"]
     with pytest.raises(Stop):
-        pfb.main(["--tag", ""], root=tmp_path)
+        pfb.legacy_main(["--tag", ""], root=tmp_path)
     assert seen["where"] == "any" and seen["repo_root"] == str(tmp_path) and pfb.LOCAL_TARGETS == ["pc", "pc-san"]
 
 

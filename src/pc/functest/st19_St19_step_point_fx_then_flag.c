@@ -9,7 +9,7 @@
  *     else f35E = 0x78.
  *
  * Expectations. `model()` replays that on the synthetic image as a log of the three callees that are **recording doubles** (wraps.h: the per-function hook for func_8001A050 and the generic hook
- * `ft_gen_hook` for func_8001DA8C; test doubles of pc_functest only) and stores into an image: the pool bookkeeping of func_80031618 (first free bit of the two words at D_80098838, set; the
+ * `ft_gen_hook` for func_8001DA8C; test doubles of pc_functest only) and stores into an image: the pool bookkeeping of func_80031618 (first free bit of the two words at Pool_class80_in_use, set; the
  * record's halfword 2, words 4, 8, 0xC and 0x10 cleared, byte 6 = 3) is replayed by the model itself. The C's call log and the compared ranges of ps1ram (the record and its table, the gauge and
  * flag, the pool words, the pool) must equal the model's. Model-only controls (each must differ from the asm model on at least three cases): the sound played every time, sound 0x1B4, the byte
  * set to 2, the spark gate & 7, the table index & 3, the stride 9, the copy from +3, the slot from +1, fx kind 4, 0x81, 0x41, fx[0xD] = & 7, y with f30C, f35E not stepped, f35E stepped only on
@@ -34,8 +34,8 @@ void st19__St19_step_point_fx_then_flag(StgRec *arg0);
 #define REC 0x001F0000u
 #define RECLEN 0xA00u
 #define TAB 0x00117B84u   /* D_80117B84 */
-#define POOLW 0x00098838u /* D_80098838: the pool's two in-use words */
-#define POOL 0x000A3B40u  /* D_800A3B40 */
+#define POOLW 0x00098838u /* Pool_class80_in_use: the pool's two in-use words */
+#define POOL 0x000A3B40u  /* Pool_class80_records */
 #define GAUGE 0x000B521Eu /* D_800B521E */
 #define FLAG 0x000B55F9u  /* D_800B55F9 */
 #define NFLAW 27

@@ -81,7 +81,7 @@ void functest_st17_St17_step_part_spiral(void){
         for(i=0;i<sizeof(obj);++i)((u8 *)&obj)[i]=(u8)(i*17+k*13);
         for(i=0;i<sizeof(sub);++i)((u8 *)sub)[i]=(u8)(i*7+k);
         obj.f0B=k%4;obj.f0E=(k&4)?2:3;obj.f0F=(k&8)?0:0x80;
-        obj.f48=(s16)(k*29-1500);obj.f80=depths[d];
+        obj.vel_z=(s16)(k*29-1500);obj.f80=depths[d];
         w((u8 *)sub,0xE,timers[t]);w((u8 *)sub,4,k);w((u8 *)sub,6,k);
         w((u8 *)sub,0x16,k%3-1);w((u8 *)sub,0x18,k%3*20-20);
         sine=k&16?2048:-2048;cosine=k&32?4096:-4096;

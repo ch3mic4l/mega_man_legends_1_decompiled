@@ -12,12 +12,12 @@
 #include "plwork.h"
 #include "nearobj.h"
 
-extern s32 D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relative */
+extern s32 Nearobj_slot_mask; /* -G0 file: reached by lui/lw per access, not $gp-relative */
 
 /* MATCHING (farm permuter form); its pc_functest test src/pc/functest/Nearobj_slot_take.c stays as the equivalence test. codegen: the mask word is read again per slot, through an
  * s32 local, and the result is an s32 (an s8 result adds a sign extension at the return).
  *
- * Takes one slot of the near-object table for the record `effect` (Player_start_hit_effect passes the effect record it just made): finds the first clear bit among the top 24 of D_80098798 (bit 31 is
+ * Takes one slot of the near-object table for the record `effect` (Player_start_hit_effect passes the effect record it just made): finds the first clear bit among the top 24 of Nearobj_slot_mask (bit 31 is
  * slot 0), sets it there, sets the same bit in the word at row address + 4 (`row_addr`, a KUSEG address with its top bits masked: the row of D_800A2F50, whose word +4 is a mask of the slots
  * its objects use), stores the record's PS1 address in D_800BE478[slot] and returns the slot. When the top 24 bits are all set it returns -1 without a store. The row word is read
  * before the mask store and written after it, the table entry last (a row over the entry loses its mask bit to the record address).
@@ -28,17 +28,17 @@ s32 Nearobj_slot_take(u8 *effect, s32 row_addr) {
     s32 slot_index = 0;
     u32 in_use;
 
-    if (D_80098798 >= (u32) -0x100) {
+    if (Nearobj_slot_mask >= (u32) -0x100) {
         return -1;
     }
     for (bit = 1u << 31; slot_index < 0x18; slot_index++, bit >>= 1) {
-        signed_mask = D_80098798; /* codegen: the mask is read again per slot, through an s32 local */
+        signed_mask = Nearobj_slot_mask; /* codegen: the mask is read again per slot, through an s32 local */
         in_use = signed_mask;
         if (!(in_use & bit)) {
             u32 row_mask = *PS1_KUSEG_P(u32, row_addr + 4);
 
             in_use |= bit;
-            D_80098798 = in_use;
+            Nearobj_slot_mask = in_use;
             *PS1_KUSEG_P(u32, row_addr + 4) = row_mask | bit;
             D_800BE478[slot_index] = PS1_A(effect);
             return slot_index;
@@ -47,16 +47,16 @@ s32 Nearobj_slot_take(u8 *effect, s32 row_addr) {
     return -1;
 }
 
-/* Takes one slot out of the near-object mask: clears bit (31 - id) of D_80098798 (the 24 top bits select near objects, func_800341BC reads the mask), id the signed byte the caller
+/* Takes one slot out of the near-object mask: clears bit (31 - id) of Nearobj_slot_mask (the 24 top bits select near objects, func_800341BC reads the mask), id the signed byte the caller
  * passes (the object's id, the byte +0xD of a stage record); the shift uses the low 5 bits (the PS1 instruction; PS1_SHIFT_COUNT masks the count on the host only, a count of 32 or
  * more or a negative one being undefined in C, and the test covers all 256 byte values). MATCHING at -G0 (lui/lw and lui/sw per access; at -G32 the scalar
  * would be $gp-relative); its pc_functest test stays as the equivalence test. */
 void Nearobj_mask_clear(s8 id) {
-    D_80098798 &= ~((1u << 31) >> PS1_SHIFT_COUNT(id));
+    Nearobj_slot_mask &= ~((1u << 31) >> PS1_SHIFT_COUNT(id));
 }
 
 /* Loads the GTE rotation matrix and control registers 0-7 from the eight scratchpad words at 0x08..0x24, then for each of the
- * 24 objects whose bit (31 - n of D_80098798, low byte ignored) is set transforms the vertex at object+0xBC with RTPS and clears the
+ * 24 objects whose bit (31 - n of Nearobj_slot_mask, low byte ignored) is set transforms the vertex at object+0xBC with RTPS and clears the
  * two words at +0xBC and +0xC0. The original also leaves SZ3 / 4 and SXY2 in two stack slots no one reads (z, sxy); the object's
  * address is read from D_800BE478 again after each store, as the asm does. */
 /* FAKEMATCH(frame-pad): the unused pad word sxy[1] gives the empty frame word between SXY2 (sp+0) and the depth (sp+8); no same-file sibling frame covers it (unused pad locals, refused 2026-11-03 / 11-07) */
@@ -68,7 +68,7 @@ void Nearobj_project_and_clear_vertices(void) {
 
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
-    bits = D_80098798 & ~0xFF;
+    bits = Nearobj_slot_mask & ~0xFF;
     if (bits == 0) {
         return;
     }

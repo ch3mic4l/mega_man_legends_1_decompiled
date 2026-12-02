@@ -1154,6 +1154,35 @@ def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_preprocessed_row_reuses_tokens_with_the_same_location():
+    row = "int x;"
+    parsed = fakematch._preprocessed_row(row, "a.h", 2)
+    assert parsed is fakematch._preprocessed_row(row, "a.h", 2)
+    for path, line in (("a.h", 3), ("b.h", 2)):
+        assert fakematch._preprocessed_row(row, path, line)[0][1] == ("id", "x", path, line)
+    assert fakematch._preprocessed_row("#define ID(x) x", "a.h", 2) == ((), ("ID", (("x",), ("x",))))
+    assert fakematch._preprocessed_row("#undef ID", "a.h", 2) == ((), None)
+
+
+def test_declaration_search_reuses_immutable_revision_and_visible_scope(monkeypatch):
+    calls = []
+    monkeypatch.setattr(fakematch, "git_lines", lambda *args: calls.append(args) or [])
+    commit = "b" * 40
+    for path in ("src/ovl/st01/a.c", "src/ovl/st01/b.c", "src/ovl/st02/a.c"):
+        assert not fakematch.declared_at(commit, path, "", "candidate")
+    assert len(calls) == 2
+    assert calls[0][-3:] == ("src/main", "src/ovl/st01", "include")
+    assert calls[1][-3:] == ("src/main", "src/ovl/st02", "include")
+    for _ in range(2):
+        assert not fakematch.declared_at("HEAD", "misc.c", "", "candidate")
+    assert len(calls) == 4 and calls[-1][-4:] == (*fakematch.SOURCE_DIRS, "include")
+
+
+def test_splice_preserves_physical_lines_through_lf_and_crlf():
+    assert fakematch._splice("a\\\n\\\r\nb\r\nc\\") == ("ab\r\nc\\", [1, 3, 3, 3, 4, 4, 4])
+    assert fakematch._splice("") == ("", [1])
+
+
 def test_tokens_keep_a_splice_without_a_space(tmp_path):
     # review #3: `#define M\` + `(x) 0` is a function-like macro, `#define M \` + `(x) 0` an object-like one
     fn = fakematch.tokens("#define M\\\n(x) 0\nint z;\n")
@@ -2197,6 +2226,12 @@ def test_retro_marker_body_commit_distinguishes_new_promotion(marker_edit, body_
     assert not list(fakematch.marker_body_edits(WRAP.format(body=before, name='func_A'), after))
 
 
+def test_unchanged_marker_needs_no_matching_build_parse(monkeypatch):
+    import devicelint
+    monkeypatch.setattr(devicelint, "matching_text", lambda text: pytest.fail("parsed unchanged marker"))
+    assert not list(fakematch.marker_body_edits(MARK + FUNC_A, MARK + FUNC_A.replace("u8 sel", "u16 sel")))
+
+
 def test_retro_marker_body_history_survives_restoration_and_is_range_scoped(tmp_path):
     body = FUNC_A
     r = _promote(tmp_path, WRAP.format(body=body, name='func_A'), EDITED_MARK + body)
@@ -2243,10 +2278,49 @@ def test_marker_body_history_distinguishes_imported_events_from_merge_resolution
     monkeypatch.chdir(tmp_path)
     # Directly exercise the event detector; separate lineage checks can still
     # reject an inherited body edit, but it is not an event of this lane.
+    compared = []
+    compare = fakematch.marker_body_edits
+
+    def record(before, after):
+        compared.append((before, after))
+        return compare(before, after)
+
+    monkeypatch.setattr(fakematch, 'marker_body_edits', record)
     findings = list(fakematch.marker_body_history(lane, merge))
+    assert len(compared) == (2 if resolution else 0)
     if resolution:
         assert len(findings) == 1 and merge[:12] in findings[0]
     else:
         assert findings == []
     # The side branch's own range still owns its event.
     assert len(list(fakematch.marker_body_history(base, side))) == 1
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+def test_an_entry_alias_line_is_no_definition_and_no_marker_problem():
+    """The macro line after a marked host changes nothing: the marker still names the host only, and a plain comment above the
+    line is not read as a loose FAKEMATCH comment."""
+    text = MARK + "void f_host(void) {}\n\n/* the second entry: the last 12 bytes of f_host */\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n"
+    assert fakematch.marked(text) == {"f_host": ["D7"]}
+    assert fakematch.marker_problems(text) == []
+    # a marker put above the line itself names no function: the alias has no body to carry a device
+    above = "void f_host(void) {}\n" + MARK + "PS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n"
+    assert fakematch.marked(above) == {}
+    assert any("definition" in m for _, m in fakematch.marker_problems(above))
+
+
+def test_definition_chunks_reuse_siblings_and_preserve_parser_context():
+    first = "void a(void) {\n}\n"
+    sibling = "#ifdef NON_MATCHING\nvoid b(void) {\n}\n"
+    # Apparent boundaries in a comment, a directive and an open function.
+    tails = ["/*\n}\n*/\n", "#define CLOSE " + "\\\n" + "}\n",
+             "void nested(void) { if (1) {\n}\n}\n", "int incomplete(\n}\n"]
+    for tail in tails:
+        text = first + sibling + tail + "void c(void) {\n}\n#endif\n"
+        whole, _, _ = fakematch._definition_chunk(text, ())
+        assert fakematch.definitions(text) == whole
+        assert fakematch.definitions(text)["b"][0][2]
+    old = fakematch.definitions(first + sibling)
+    new = fakematch.definitions(first.replace("a(", "renamed(") + sibling)
+    assert new["b"][0][0] is old["b"][0][0]

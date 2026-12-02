@@ -649,16 +649,16 @@ DEFAULT_NAME_RE = re.compile(rf"^(?:func_[0-9A-Fa-f]{{8}}|D_[0-9A-Fa-f]{{8}}\w*|
 def _splice(text):
     """(text, lines): `text` with each backslash-newline removed (C phase 2, no space put in) and the original line of each of its
     characters (one more entry for the end)."""
-    out, lines, line, i, n = [], [], 1, 0, len(text)
-    while i < n:
-        k = 2 if text.startswith("\\\n", i) else 3 if text.startswith("\\\r\n", i) else 0
-        if k:
-            i, line = i + k, line + 1
-            continue
-        out.append(text[i])
-        lines.append(line)
-        line += text[i] == "\n"
-        i += 1
+    out, lines = [], []
+    start, line = 0, 1
+    for newline in re.finditer(r"\\\r?\n|\n", text):
+        end = newline.end() if newline[0] == "\n" else newline.start()
+        out.append(text[start:end])
+        lines.extend([line] * (end - start))
+        start = newline.end()
+        line += 1
+    out.append(text[start:])
+    lines.extend([line] * (len(text) - start))
     lines.append(line)
     return "".join(out), lines
 
@@ -710,15 +710,40 @@ def _pp_text(parts):
     return "#" + text[1:].lstrip()
 
 
-@functools.lru_cache(maxsize=512)
+@functools.lru_cache(maxsize=64)
 def definitions(text):
     """{name: [(header+body tokens, line, under_non_matching)]} of the function definitions of a C file's text. A definition is
     `name ( ... ) {` at brace depth 0; its header runs back to the previous `;`, `}` or preprocessor line. under_non_matching:
     one enclosing condition names NON_MATCHING (the FUNCTIONAL wrapper)."""
+    out = {}
+    start, offset, conditions = 0, 0, ()
+    # Most revisions change one function in an otherwise identical unit. Keep
+    # the parsed bodies of its unchanged siblings across whole-file cache misses.
+    for end in re.finditer(r"^}\n", text, re.M):
+        chunk = text[start:end.end()]
+        defs, enclosing, complete = _definition_chunk(chunk, conditions)
+        if not complete:
+            break
+        for name, rows in defs.items():
+            out.setdefault(name, []).extend((body, line + offset, nm) for body, line, nm in rows)
+        start, conditions = end.end(), enclosing
+        offset += chunk.count("\n")
+    if start < len(text):
+        defs, _, _ = _definition_chunk(text[start:], conditions)
+        for name, rows in defs.items():
+            out.setdefault(name, []).extend((body, line + offset, nm) for body, line, nm in rows)
+    return out
+
+
+@functools.lru_cache(maxsize=2048)
+def _definition_chunk(text, conditions):
     toks = tokens(text)
     out = {}
     depth = 0
-    stack = []          # enclosing #if texts
+    stack = list(conditions)
+    # The physical delimiter must survive splicing, comments and directives as
+    # an actual closing brace. Lookahead must also finish within this chunk.
+    complete = bool(toks and toks[-1] == ("op", "}", text.count("\n")))
     i = 0
     n = len(toks)
     while i < n:
@@ -746,6 +771,8 @@ def definitions(text):
                     if par == 0:
                         break
                 j += 1
+            if j == n:
+                complete = False
             if j + 1 < n and toks[j + 1][1] == "{":
                 k, b = j + 1, 0
                 while k < n:
@@ -756,6 +783,8 @@ def definitions(text):
                         if b == 0:
                             break
                     k += 1
+                if k == n:
+                    complete = False
                 h = i
                 while h > 0 and toks[h - 1][0] != "pp" and toks[h - 1][1] not in (";", "}"):
                     h -= 1
@@ -764,7 +793,7 @@ def definitions(text):
                 i = k + 1
                 continue
         i += 1
-    return out
+    return out, tuple(stack), complete and depth == 0
 
 
 def pick_definition(defs, name):
@@ -928,6 +957,12 @@ def _scope_includes(rev, scope, header):
     return False
 
 
+@functools.lru_cache(maxsize=4096)
+def _declaration_files(commit, scope, name):
+    sources = tuple(f"src/{s}" for s in sorted(_visible_scopes(scope))) if scope else SOURCE_DIRS
+    return git_lines("grep", "-l", "-w", "-e", name, commit, "--", *sources, "include")
+
+
 def declared_at(rev, path, text, name):
     """`name` is a file-scope symbol at `rev` in `path`'s link scope (m7-fmscope1): in `path` (whose text is `text`), in another
     source file of its scope or of main (for an overlay or logo), or in a header that scope sees (include/, but an include/ovl/
@@ -935,7 +970,9 @@ def declared_at(rev, path, text, name):
     if name in file_scope_names(text):
         return True
     scope = scope_of(path)
-    for h in git_lines("grep", "-l", "-w", "-e", name, rev, "--", *SOURCE_DIRS, "include"):
+    # Historical proof uses immutable commit IDs. A caller may also pass a moving ref.
+    search = _declaration_files if re.fullmatch(r"[0-9a-f]{40}", rev) else _declaration_files.__wrapped__
+    for h in search(rev, scope, name):
         q = h.split(":", 1)[1]
         if q == path:
             continue
@@ -1395,21 +1432,26 @@ def preprocessed_unit(rev, path, mode="ps1", edits=()):
             if where.endswith(".h") and not os.path.isabs(where):      # the repo's headers (the PC view also reads the host's own)
                 headers.add(where)
             continue
-        m = re.match(r"#define (\w+)(\([^)]*\))?(.*)$", row)
-        if m:
-            params = tuple(p.strip() for p in m[2][1:-1].split(",") if p.strip()) if m[2] else None
-            body = tuple(t for k, t in flat_tokens(m[3]) if k != "eol")
-            macros.setdefault(m[1], []).append((params, body))
-            line += 1
-            continue
-        if re.match(r"#undef \w+", row):
-            line += 1
-            continue
-        for kind, text in flat_tokens(row):
-            if kind != "eol":
-                toks.append((kind, text, where, line))
+        if row:
+            located, macro = _preprocessed_row(row, where, line)
+            toks.extend(located)
+            if macro is not None:
+                macros.setdefault(macro[0], []).append(macro[1])
         line += 1
     return frozenset(headers), tuple(toks), {k: tuple(v) for k, v in macros.items()}
+
+
+@functools.lru_cache(maxsize=16384)
+def _preprocessed_row(row, where, line):
+    """Immutable tokens or a macro from one non-marker row in cpp output."""
+    m = re.match(r"#define (\w+)(\([^)]*\))?(.*)$", row)
+    if m:
+        params = tuple(p.strip() for p in m[2][1:-1].split(",") if p.strip()) if m[2] else None
+        body = tuple(t for k, t in flat_tokens(m[3]) if k != "eol")
+        return (), (m[1], (params, body))
+    if re.match(r"#undef \w+", row):
+        return (), None
+    return tuple((k, t, where, line) for k, t in flat_tokens(row) if k != "eol"), None
 
 
 def flat_tokens(text, spans=None):
@@ -3051,8 +3093,7 @@ def marker_body_edits(before, after):
     Marker whitespace and body comments are not edits of their content.
     """
     import devicelint
-    old_defs = definitions(devicelint.matching_text(before))
-    new_defs = definitions(devicelint.matching_text(after))
+    old_defs = new_defs = None
     old_marks = {name: (args, " ".join(note.split())) for _, name, args, note in _markers(before, history=True) if name}
     for _, name, args, note in _markers(after, history=True):
         if not name:
@@ -3061,10 +3102,13 @@ def marker_body_edits(before, after):
         if pred is None:
             continue
         old = pred[0]
-        prior, current = pick_definition(old_defs, old), pick_definition(new_defs, name)
-        if prior is None or current is None or old not in old_marks:
+        if old not in old_marks or old_marks[old] == (args, " ".join(note.split())):
             continue
-        if old_marks[old] != (args, " ".join(note.split())) and prior[0] != current[0]:
+        if old_defs is None:
+            old_defs = definitions(devicelint.matching_text(before))
+            new_defs = definitions(devicelint.matching_text(after))
+        prior, current = pick_definition(old_defs, old), pick_definition(new_defs, name)
+        if prior is not None and current is not None and prior[0] != current[0]:
             yield name
 
 
@@ -3076,20 +3120,28 @@ def marker_body_history(base, head):
     """
     for commit in git_lines("rev-list", "--first-parent", "--reverse", f"{base}..{head}"):
         parents = git_lines("rev-parse", f"{commit}^@")
-        edges = []
+        # An inherited path is equal to at least one parent, so none of its
+        # functions can have changed against every parent.
+        paths = None
         for parent in parents:
-            changed = set()
-            for path in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS):
-                if not path.endswith(".c"):
-                    continue
-                before, after = git_show(parent, path) or "", git_show(commit, path) or ""
-                if "FAKEMATCH" not in before or "FAKEMATCH" not in after:
-                    continue
-                for name in marker_body_edits(before, after):
-                    changed.add((path, name))
-            edges.append(changed)
-        for path, name in sorted(set.intersection(*edges) if edges else set()):
-            yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
+            modified = {p for p in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS)
+                        if p.endswith(".c")}
+            paths = modified if paths is None else paths & modified
+            if not paths:
+                break
+        for path in sorted(paths or ()):
+            after = git_show(commit, path) or ""
+            if "FAKEMATCH" not in after:
+                continue
+            names = None
+            for parent in parents:
+                before = git_show(parent, path) or ""
+                edits = set(marker_body_edits(before, after)) if "FAKEMATCH" in before else set()
+                names = edits if names is None else names & edits
+                if not names:
+                    break
+            for name in sorted(names):
+                yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
 
 
 def main(argv=None):

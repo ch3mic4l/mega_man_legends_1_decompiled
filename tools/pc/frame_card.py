@@ -174,7 +174,9 @@ def replay_release(entry, options, cards, guard, cache, carddir, key):
 
 def ensure_release(source, program, cue, root, timeout, save_at=None, charged=False):
     """charged (m7-cdcharge3): every card of the chain replayed with pc_game --stage-setup-charge from the charged overlay's
-    entries; the flag is part of the cache key only when on, so uncharged keys are unchanged."""
+    entries; the flag is part of the cache key only when on, so uncharged keys are unchanged. Not charged (the default here, and
+    `make pc-frame`'s release_card moments, whose save_at passes are the manifest's): pc_game --no-stage-setup-charge from the
+    manifest (m7-cdcharge5: the pre-2026-12-01 cards)."""
     if not program.is_file():
         raise SetupError(f"{program} not found: run `make pc-frame` first")
     chain = release_chain(source, root, save_at, charged)

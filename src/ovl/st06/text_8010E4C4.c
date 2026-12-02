@@ -292,7 +292,7 @@ void St06_end_city_hall_contribution_dialogue(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
 
-    delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
@@ -370,8 +370,8 @@ void St06_step_talk_npc_14(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFn, St06_talk_npc_14_subtype_handlers[rec->f03])(rec);
-    anim = rec->fAC;
-    if (rec->fAD != anim) {
+    anim = rec->anim_id;
+    if (rec->prev_anim_id != anim) {
         func_800322A8((u8 *)rec, anim, 0);
     } else {
         func_80032488(rec);
@@ -379,7 +379,7 @@ void St06_step_talk_npc_14(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    rec->fAD = rec->fAC;
+    rec->prev_anim_id = rec->anim_id;
 }
 
 /* Slot 0 of the two-entry handler table St06_talk_npc_14_subtype_handlers (slot 1 is St06_step_talk_npc_message_14); St06_talk_npc_13_init_mode is the same function. */

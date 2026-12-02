@@ -231,11 +231,11 @@ extern s16 D_800C3564[];
 extern s16 D_800C356A[];
 extern s8 D_800C356C[];
 
-/* D_800C356C[0] = -1; D_800C356E = 0xC; D_800C356F = mode; D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0. */
+/* D_800C356C[0] = -1; Stage_request_stage = 0xC; Stage_request_entry = mode; D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0. */
 void St12_set_stage0C_entry_request(s8 mode) {
     D_800C356C[0] = -1;
-    D_800C356E = 0xC;
-    D_800C356F = mode;
+    Stage_request_stage = 0xC;
+    Stage_request_entry = mode;
     D_800C3564[0] = 0;
     D_800C3562[0] = 0;
     D_800C3560[0] = 0;
@@ -410,19 +410,19 @@ void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u32 D_800BC7F0;
 extern u8 D_80108804[];
 extern u8 D_801088F4[];
 extern u8 D_80108AF0[];
 
-/* func_8001E6C0(0, 0, 0); D_800BC7F0 = PS1_A(D_801088F4); fA4 = PS1_A(D_80108AF0); then Scene_spawn_record on each of the 12 entries of D_80108804 (stride 0x14). */
+/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = PS1_A(D_801088F4); fA4 = PS1_A(D_80108AF0); then Scene_spawn_record on each of the 12 entries of D_80108804 (stride 0x14). */
 void St12_init_entry_scene_records(StgHdlRec *controller) {
     u8 *entry;
     s32 i;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     entry = D_80108804;
     D_800BC7F0 = PS1_A(D_801088F4);
@@ -453,7 +453,7 @@ void Scene_step_script_record(void);
 void func_80030150(s32 *, s16 *);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s8 D_800C3570[];
 extern u8 D_800C3571[];
 
@@ -468,7 +468,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
             player->kind = 3;
             player->f09 = 1;
             player->fBD |= 0x10;
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             scene->state++;
             player->f00 ^= 2;
         }
@@ -505,7 +505,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         scene->state++;
         /* fallthrough */
     case 6:
-        if (D_80098A72 == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             scene->state = 0xA;
         }
@@ -514,15 +514,15 @@ void St12_step_entry_scene(TitleCtl *scene) {
         Stg_run_row_handler((StgHdlRec *)scene);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (scene->state == 0xA && D_80098A72 == 0) {
+        if (scene->state == 0xA && Fade_timer == 0) {
             D_800C356C[0] = 2; /* stored first: the original loads the constant 2 before 0x13 (fixed store order) */
-            D_800C356E = 0x13;
+            Stage_request_stage = 0x13;
             D_800C3560[0] = 0x100;
             D_800C3562[0] = -0x61;
             D_800C3564[0] = 0x80;
             D_800C356A[0] = 0x800;
             D_800C3571[0] = 0xFF;
-            D_800C356F = 2;
+            Stage_request_entry = 2;
             D_800C356D[0] = 0;
             D_800C3570[0] = 2;
             scene->f00 = 0;
@@ -637,7 +637,7 @@ void Stg_colour_pulse_step(u8 *obj_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St12_defer_record_48_free_1298(u8 *rec) {
     func_80031988(rec);
 }

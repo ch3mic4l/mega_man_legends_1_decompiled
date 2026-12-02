@@ -59,7 +59,7 @@ void St06_step_intro(StgRec *rec) {
     case 4:
         if (rec->f08 == 0xFF) {
             rec->f04++;
-        } else if (Scene_check_skip_request() && rec->state == 1 && !D_80098A72 && !D_80098788) {
+        } else if (Scene_check_skip_request() && rec->state == 1 && !Fade_timer && !D_80098788) {
             Fade_start_task(10);
             rec->f04++;
         } else {
@@ -69,7 +69,7 @@ void St06_step_intro(StgRec *rec) {
         }
         break;
     case 5:
-        if (!D_80098A72 && !D_80098788) {
+        if (!Fade_timer && !D_80098788) {
             D_800A395C = 1;
             Camera_reset_to_player();
             rec->f04++;
@@ -83,8 +83,8 @@ void St06_step_intro(StgRec *rec) {
             Camera_reset_to_player();
             func_8002EE90(0x56, 0x80);
             D_800C356C = -1;
-            D_800C356E = 6;
-            D_800C356F = 5;
+            Stage_request_stage = 6;
+            Stage_request_entry = 5;
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
@@ -114,9 +114,9 @@ extern u8 D_80123E70[];
 extern u8 D_80123E80[];
 extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
 
-/* Four-step sequence on f05: step 0 initialises (func_8001E6C0, Scene_spawn_record, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
+/* Four-step sequence on f05: step 0 initialises (Camera_init_scene_motion, Scene_spawn_record, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
  * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
- * D_80098A72 are 0); step 3 waits for Cd_is_reading, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
+ * Fade_timer are 0); step 3 waits for Cd_is_reading, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
  * sets state mask 0x01 when Scene_check_skip_request is not 0 and calls Camera_step_scene_script and Scene_step_script_record. */
 void St06_setup_scene_with_cd_loads(StgRec *r) {
     StgHdlRec *h = (StgHdlRec *)r;
@@ -124,7 +124,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
 
     switch (r->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80123A30);
@@ -141,7 +141,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
         r->f05 = r->f05 + 1;
         break;
     case 2:
-        if (D_80098A72 == 0 && Cd_is_busy() == 0) {
+        if (Fade_timer == 0 && Cd_is_busy() == 0) {
             Cd_enqueue_4_id(0x20000007);
             r->f05 = r->f05 + 1;
         }
@@ -188,14 +188,14 @@ skip_reset:
     Scene_step_script_record();
 }
 
-/* While D_80098A72 is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
+/* While Fade_timer is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
  * Fog_first_setup(), D_800A395C = 1, Camera_reset_to_player(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
- * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls Camera_step_scene_script()
+ * D_800BBA90[0] and sets f00 = 0. Regardless of Fade_timer, when state (+0x0A) is non-zero calls Camera_step_scene_script()
  * and Scene_step_script_record(). */
 void St06_finish_cd_scene(StgRec *r) {
     u32 step;
 
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         step = r->f05;
         switch (step) {
         case 0:
@@ -450,12 +450,12 @@ void St06_start_scene_actor_mode_12_at_50(StgHdlRec *h) {
     }
 }
 
-/* Resets the D_800C356x block: D_800C356C = -1, D_800C356E = 6, D_800C356F = value, D_800C3560/62/64/6A/6D = 0 and
+/* Resets the D_800C356x block: D_800C356C = -1, Stage_request_stage = 6, Stage_request_entry = value, D_800C3560/62/64/6A/6D = 0 and
  * D_800C3570/71 = 0xFF. */
 void St06_set_stage_6_entry_request(s8 value) {
     D_800C356C = -1;
-    D_800C356E = 6;
-    D_800C356F = value;
+    Stage_request_stage = 6;
+    Stage_request_entry = value;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -519,13 +519,13 @@ void St06_cue_spawn_and_face_actor_800_a(StgHdlRec *h) {
 void St06_cue_walk_actor_then_place_actor_and_player_a(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x140;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0x140;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 2;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 2;
     }
     if (((StgRec *)h)->f10 == 0x5B) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0;
     }
     if (((StgRec *)h)->f10 >= 0x5B && !(D_80098A58 & 0x08000000)) {
         pl->savedPos.x = 0x329;
@@ -545,7 +545,7 @@ void St06_cue_walk_actor_then_place_actor_and_player_a(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0xCF6;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0;
         func_8001F158();
     }
 }
@@ -590,14 +590,14 @@ void Stg_advance_player_entry1(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)hdr)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)hdr)->f24)->f44 = 0x40;
+        PS1_P(StgRec, ((StgRec *)hdr)->f24)->vel_x = 0x40;
     }
     player->savedFix.z = (u32)player->savedFix.z + 0x50000u;
     player->savedPos.z = player->savedFix.z >> 16; /* integer copy read back from the stored 16.16 field */
     if (((StgRec *)hdr)->f10 == 0x96) {
         D_800C356C = 1;
-        D_800C356E = 6;
-        D_800C356F = 1;
+        Stage_request_stage = 6;
+        Stage_request_entry = 1;
         D_800C356D = 0;
         D_800C3571 = 0xA;
         D_800C3570 = 0xFF;
@@ -640,16 +640,16 @@ void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f56 = 0x800;
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
-        PS1_P(StgRec, r->f24)->f44 = 0;
+        PS1_P(StgRec, r->f24)->vel_x = 0;
         Scene_spawn_record(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
         Scene_spawn_record(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
         Scene_spawn_record(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
         PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f28)->f44 = 0;
+        PS1_P(StgRec, r->f28)->vel_x = 0;
         PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f2C)->f44 = 0;
+        PS1_P(StgRec, r->f2C)->vel_x = 0;
         PS1_P(StgRec, r->f30)->f56 = 0x800; /* likewise r->f30: 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f30)->f44 = 0;
+        PS1_P(StgRec, r->f30)->vel_x = 0;
     }
 }
 
@@ -803,13 +803,13 @@ void St06_step_message_3D_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0x3C;
+        PS1_P(StgRec, ((StgRec *)h)->f30)->vel_x = 0x3C;
         func_80053A08(0, 0x3D);
     }
     if (((StgRec *)h)->f10 >= 0x56) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f30)->vel_x = 0;
     }
     if ((((StgRec *)h)->f10 >= 0x57) && !(D_80098A58 & 0x08000000)) {
         func_8001F158();
@@ -914,13 +914,13 @@ void St06_cue_spawn_and_face_actor_800_b(StgHdlRec *h) {
 void St06_cue_walk_actor_then_place_actor_and_player_b(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x140;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0x140;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 2;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 2;
     }
     if (((StgRec *)h)->f10 == 0x5B) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0;
     }
     if (((StgRec *)h)->f10 >= 0x5B && !(D_80098A58 & 0x08000000)) {
         pl->savedPos.x = 0x329;
@@ -940,7 +940,7 @@ void St06_cue_walk_actor_then_place_actor_and_player_b(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0xCF6;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0;
         func_8001F158();
     }
 }
@@ -1009,14 +1009,14 @@ void Stg_advance_player_entry4(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)hdr)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)hdr)->f24)->f44 = 0x40;
+        PS1_P(StgRec, ((StgRec *)hdr)->f24)->vel_x = 0x40;
     }
     player->savedFix.z = (u32)player->savedFix.z + 0x50000u;
     player->savedPos.z = player->savedFix.z >> 16; /* integer copy read back from the stored 16.16 field */
     if (((StgRec *)hdr)->f10 == 0x96) {
         D_800C356C = 1;
-        D_800C356E = 6;
-        D_800C356F = 4;
+        Stage_request_stage = 6;
+        Stage_request_entry = 4;
         D_800C356D = 0;
         D_800C3571 = 0xA;
         D_800C3570 = 0xFF;
@@ -1059,16 +1059,16 @@ void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f56 = 0x800;
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
-        PS1_P(StgRec, r->f24)->f44 = 0;
+        PS1_P(StgRec, r->f24)->vel_x = 0;
         Scene_spawn_record(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
         Scene_spawn_record(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
         Scene_spawn_record(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
         PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f28)->f44 = 0;
+        PS1_P(StgRec, r->f28)->vel_x = 0;
         PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f2C)->f44 = 0;
+        PS1_P(StgRec, r->f2C)->vel_x = 0;
         PS1_P(StgRec, r->f30)->f56 = 0x800; /* likewise r->f30: 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f30)->f44 = 0;
+        PS1_P(StgRec, r->f30)->vel_x = 0;
     }
 }
 
@@ -1222,13 +1222,13 @@ void St06_step_message_3D_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0x3C;
+        PS1_P(StgRec, ((StgRec *)h)->f30)->vel_x = 0x3C;
         func_80053A08(0, 0x3D);
     }
     if (((StgRec *)h)->f10 >= 0x56) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f30)->vel_x = 0;
     }
     if ((((StgRec *)h)->f10 >= 0x57) && !(D_80098A58 & 0x08000000)) {
         func_8001F158();
@@ -1287,11 +1287,11 @@ void St06_advance_scene_script_record_5C14(void) {
 /* Empty: the body does nothing. */
 void func_80105C34(void) {}
 
-/* Calls func_8001E6C0(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
+/* Calls Camera_init_scene_motion(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
  * (+0xA4) = &D_80124374 and Sce_flag_select_in_group(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
  * Then clears f0B, the state byte (+0x0A) and the word at +0x0C, and calls func_8001DA8C(0x52C). */
 void St06_select_scene_script_by_flag_629(StgRec *r) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     if (Sce_flag_test(0x629U) != 0) {
         D_800BC7F0 = PS1_A(&D_8012411C);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80124374);

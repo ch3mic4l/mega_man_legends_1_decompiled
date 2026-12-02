@@ -15,8 +15,9 @@ docs/lane-rules-history.md`**: a ruling may already have decided it (stays FUNCT
   the fixture exercises every branch check of the asm and verifies its call order; the report claims only what the test proves. Big
   path stops (over 1,000 B) go FUNCTIONAL first.
 - [P16] `.venv/bin/python tools/pc/untested_functional.py --untested` lists FUNCTIONAL functions with no functest (largest first).
-- [P17] Time box: 45 min plus the permuter, then FUNCTIONAL or a row in your hard doc (`docs/hard/hard-m7-<task>.md`). Farm permuter: `tools/permute_farm.py --where
-  any` (`nfs` leaves chris-box out); start several jobs at once (seeds, start forms), each at most 1800 s; give a generous deadline.
+- [P17] Time box: 45 min plus the permuter, then FUNCTIONAL or a row in your hard doc (`docs/hard/hard-m7-<task>.md`). Permuter runs go through MJS
+  (`tools/permute_farm.py` / `tools/permute_sweep.py`, `docs/mjs.md` "Phase 4 adapters"; MJS places them, no `--where`, no local fallback);
+  start several jobs at once (seeds, start forms), each at most 1800 s; give a generous deadline.
 - [P11] Big functions: never print a whole asm file, function, `tools/decompile.py` or `tools/diff.py` output; `grep -n`, then at most
   120 lines at a time; keep block notes in `~/.cache/mml-tmp/<task>`.
 - [P18] Before each commit: `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`; a
@@ -59,9 +60,29 @@ General:
 - [M3] Allowed: a defined unused memory read with its reason in a comment; unsized `[]` externs and externs with their real type; a dead
   variable reused as a loop counter (NEEDED comment); a narrow counter when the asm shows the width (evidence in the comment).
 - [M39] Refused as earlier: a carry temp across a store, a byte-offset cast read, a two-word copy through `(u32 *)&p`. A stale-jal tail
-  entered only from copies gets a FUNCTIONAL body per symbol that stops on PC; PS1 keeps `INCLUDE_ASM`.
+  entered only from copies gets a FUNCTIONAL body per symbol that stops on PC; PS1 keeps `INCLUDE_ASM` (superseded by [M42] for the
+  rows `tools/dualentry.py` lists, as each one's promotion lands).
 - [M41] Refused for now: a build-defined symbol inside a function ("func + N") so one C body covers a second entry (dual entry, e.g.
-  st13 `func_8010D9F8` = `Stg_chase_player_timed` + 208). Such rows stay FUNCTIONAL until one dual-entry strategy is decided for all.
+  st13 `func_8010D9F8` = `Stg_chase_player_timed` + 208). Decided: the listed dual-entry rows use [M42]'s `PS1_ENTRY_ALIAS` line; any
+  other build-defined symbol inside a function stays refused.
+- [M42] Dual entries (user DE-Q1 (a), 2026-12-01; `docs/dualentry-survey.md`). Code entered at a second address that another C
+  function's bytes hold gets one line after the C functions it names: `PS1_ENTRY_ALIAS(alias, owner, offset, size, pc)`
+  (`include/entryalias.h`). **PS1 address:** `alias` is defined at `owner + offset` (a `FUNC` symbol of its own size, so every `jal`
+  and table word resolves to the original address); `owner` is the C function whose bytes hold the alias's first word,
+  `0 <= offset < sizeof(owner)`, `offset % 4 == 0`. **Extent:** either (i) **inside**, `offset + size <= sizeof(owner)`; or (ii)
+  **shared prefix**, `pc` is `FORWARD(target)`, `target` is the C function that starts at the owner's end in the same file,
+  `offset + size == sizeof(owner) + sizeof(target)`, and every owner word from `offset` to its end is a `nop`. **PC body:** `STOP`
+  (form (i) only: a stale tail entered on another function's frame; the alias stops through `pc_hook_stale_tail`) or
+  `FORWARD(target)` (form (ii) only: the prefix does nothing, so the alias calls `target` with its own arguments; `target` is a
+  normal C function, and a table word holding `target`'s address names `target`). The alias has no tier of its own: it counts with
+  its owner (form (i)) or its target (form (ii)), whose tiers follow the usual rules. Only addresses `tools/dualentry.py` lists
+  (`config/dualentry.us.yaml`) may use it; `make check` fails on an unlisted alias, on an owner, offset, size, target or `nop`
+  prefix that breaks the bounds above, or on an alias whose address or size differs from the split's symbol. **Spelling:** the
+  line stands in a C file of the matching build, with `alias`, `owner` and `target` plain names and `offset` and `size` plain
+  number literals; any other use of the word (an expression such as `(0)`, a line continuation, a wrapper macro, a header) fails
+  the lint as `unparsed-alias`, because the lint cannot check what it cannot read (m7-dualentry2fix1). No other `.set`,
+  linker-script expression or hand-written `func + N` symbol. Supersedes [M39]'s "FUNCTIONAL body per symbol" and [M41] Q2's
+  refusal for the rows it lists.
 
 Pointers (D7 family):
 - [M4] Allowed: a named typed pointer to a sub-record used for two or more distinct field accesses, also across a call. A raw `(u8 *)obj

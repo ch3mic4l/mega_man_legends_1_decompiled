@@ -87,7 +87,7 @@ extern s8 D_800C1B64[];
  * record through their own `extern u8 D_800C4C48[]` (the byte-array declaration of each overlay unit) with a `(SceneRec *)D_800C4C48` view.
  * f04 is the state word (D_800C4C4C), f08 / f09 the two bytes at D_800C4C50 / D_800C4C51 (f0A / f0B: D_800C4C52 / D_800C4C53), f10 the scene
  * counter word (D_800C4C58), f14 / f18 Scene_script_total_frames / Scene_script_first_selector_frames, f1C Scene_script_second_selector_frames (the stage triggers read it).
- * f24 and f28[] are the slot table D_800C4C6C (f24 is slot 0, the object address the stage triggers read; f28[6] is D_800C4C88, f28[14]
+ * f24 and f28[] are the slot table Scene_slot_actors (f24 is slot 0, the object address the stage triggers read; f28[6] is D_800C4C88, f28[14]
  * D_800C4CA8), f64 the record address st00 passes to func_80031988 (D_800C4CAC), fA0 the record St17_alloc_kind_effect makes for st17's
  * linked object, fA4 Scene_script_record_address. Every address word is C1 (a PS1 address, followed with PS1_P). The rest is padding. */
 typedef struct {

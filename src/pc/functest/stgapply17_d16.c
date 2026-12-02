@@ -43,7 +43,7 @@ void st0b__St0b_step_timed_matrix_spin(StgRec *rec);
 void st0d__St0d_step_boat_repair_scene_start(StgRec *rec);
 void st0d__Stg_step_boat_shop_opening(StgRec *rec);
 extern u32 D_800BC7F0[];
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 
 #define REC 0x1c0000u
 #define OTHER 0x1c0800u
@@ -359,13 +359,13 @@ static void case_st0b_entry(unsigned s) {
 }
 
 static void case_st0b_table(unsigned s) {
-    s16 fade = D_80098A72;
+    s16 fade = Fade_timer;
     seed(s + 37);
-    D_80098A72 = 1;
+    Fade_timer = 1;
     ps1ram[REC + 5] = 2;
     memcpy(seedrec, ps1ram + REC, RSIZE);
     st0b__St0b_step_entry_scene_table_switch((StgRec *)(ps1ram + REC));
-    D_80098A72 = fade;
+    Fade_timer = fade;
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);
     FT_CHECK(ps1ram[REC + 5] == 3);
     FT_CHECK(logged(1) && kinds[0] == FTG_E6C0 && called(FTG_17C30) && last_kind() == FTG_F070);

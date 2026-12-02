@@ -1,11 +1,11 @@
 # m7-mainretry2 (lane 3, r1, 2026-10-28): seven small main FUNCTIONALs, device-free MATCHING retry
 
-Range base: the master merge `206a22c12`. Each function's earlier rows (`docs/hard*.md`) were read first. Result: **`func_8001E6C0` matched device-free** (MATCHING, `34d494271`); the other six stay
+Range base: the master merge `206a22c12`. Each function's earlier rows (`docs/hard*.md`) were read first. Result: **`Camera_init_scene_motion` matched device-free** (MATCHING, `34d494271`); the other six stay
 FUNCTIONAL, one row each. Size cells are the symbol sizes of the expected object (`func_800176A4` 56, `func_80017734` 152, `func_80036C50` 240, `func_80062028` 240, `func_80037440` 244, `func_800433FC` 244).
-Superseded: the `func_8001E6C0` rows in `docs/hard/hard-m7-mainsmall1.md` and `docs/hard/hard-m7-devsweep2.md` (the parked x/y/a/ang2 reads are not needed; the natural source order matches).
+Superseded: the `Camera_init_scene_motion` rows in `docs/hard/hard-m7-mainsmall1.md` and `docs/hard/hard-m7-devsweep2.md` (the parked x/y/a/ang2 reads are not needed; the natural source order matches).
 
 Tool note: `tools/diff.py --nonmatching` compiles the whole file with `NON_MATCHING` into a scratch object; FUNCTIONAL neighbours in the file shift the function's offset, `reloc_resolve.rewrite_dump` then keys the
-expected side's relocs to the wrong offsets and prints literal immediates where ours prints `%lo(sym)`. Those show as spurious `i` lines (a false negative: `func_8001E6C0` showed 7 lines and matched in the real build).
+expected side's relocs to the wrong offsets and prints literal immediates where ours prints `%lo(sym)`. Those show as spurious `i` lines (a false negative: `Camera_init_scene_motion` showed 7 lines and matched in the real build).
 For a function in a file with FUNCTIONAL neighbours, make it plain C and diff the real build before judging an `i`-only diff.
 
 | Function | Size (expected / ours) | Best device-free form | Notes |

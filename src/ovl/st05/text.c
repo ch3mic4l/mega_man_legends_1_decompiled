@@ -355,7 +355,7 @@ extern s32 D_8012E790[0x16];
 extern u32 D_80138088;
 extern u32 D_8013808C;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
  * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it).
@@ -365,7 +365,7 @@ void Title_init_object_tables(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Title_step_glyph_cues, Stg_leash_obj_hover, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     if (Sce_flag_test(0x641) != 0) {
         D_800BC7F0 = PS1_A(D_8012E4DC);
         ((StgHdlRec *)obj)->fA4 = PS1_A(D_8012E740);
@@ -401,7 +401,7 @@ extern s16 D_800AD146;
 extern u8 D_80098788;
 void Title_init_object_tables(StgRec *);
 void Sound_request_mix_fade(u8);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 s32 Camera_move_end_scene_restore(void);
 void Camera_set_move_start(VECTOR *, s32, s32, s32);
 
@@ -431,7 +431,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
     case 2:
         if (rec->f08 != 0xFF) {
             if (Scene_check_skip_request() != 0 && (rec->state & 1)) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04++;
                 break;
@@ -631,12 +631,12 @@ extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 u8 *Scene_spawn_record(u8 *arg0);
 
-/* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
+/* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), Camera_init_scene_motion(0, 0, 0),
    sets D_800BC7F0 = D_8012E874, Scene_spawn_record(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
 void St05_init_title_scene_script(StgRec *rec) {
     rec->f0B = D_800A395A;
     rec->state = D_800A395B;
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E874);
     Scene_spawn_record(D_8012E7E8 + 0x14);
     ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012EE28);
@@ -662,7 +662,7 @@ extern s8 D_80137DD6;
 void Title_setup_after_disc_load(StgRec *loader) {
     TILE *tiles = PS1_P(TILE, PS1_A(D_80137DC0));
     STG_SET_HALF_PAIR(loader->pos.x, loader->pos.y, 0, 0); /* the position's first word */
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
     Scene_spawn_record(D_8012E7E8);
     Scene_spawn_record(D_8012E7E8 + 0x28);
@@ -709,11 +709,11 @@ void St05_set_stage_5_entry_request(s32);
 void func_8002EE90(s32, s32);
 void Camera_reset_to_player(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_8012EDE0[];
 
 /* A state handler of the title (case 6 of Title_step_disc_loader's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
- * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
+ * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for Fade_timer and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
  * func_8002EE90(0x156, 0x80), D_800BC7F0 = D_8012EDE0, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
  * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
  * and f0A to D_800A395A / D_800A395B and calls Sound_queue_command(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
@@ -730,7 +730,7 @@ void Title_step_place_player_after_load(StgRec *record) {
                 Fade_start_task(0xA);
                 Sound_request_mix_fade(0x40);
             }
-            if (D_80098A72 != 0) {
+            if (Fade_timer != 0) {
                 return;
             }
             if (D_80098788 != 0) {
@@ -779,8 +779,8 @@ void Title_step_place_player_after_load(StgRec *record) {
             obj->f04 = 0;
             obj->f03 = 0;
             STG_SET_BYTE_QUAD(obj->f08, obj->f09, obj->state, obj->f0B, 0, 0, 0, 0); /* f08..f0B */
-            STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0); /* f44, f46 */
-            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0); /* f48, f4A */
+            STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0); /* f44, f46 */
+            STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0); /* f48, f4A */
             obj->f1C = (u32)(s32)obj->pos.x << 16;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
             obj->f24 = (u32)(s32)obj->pos.z << 16;
@@ -1160,8 +1160,8 @@ void Title_place_linked_scene_actor(TitleCtl *controller) {
         placed_actor->f09 = 1;
         placed_actor->f0F = 1;
         placed_actor->pos.z = 0x2108;
-        STG_SET_HALF_PAIR(placed_actor->f44, placed_actor->f46, 0, 0);
-        STG_SET_HALF_PAIR(placed_actor->f48, placed_actor->f4A, 0, 0);
+        STG_SET_HALF_PAIR(placed_actor->vel_x, placed_actor->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(placed_actor->vel_z, placed_actor->f4A, 0, 0);
         placed_actor->f1C = (u32)(s32)placed_actor->pos.x << 16;
         placed_actor->f20 = (u32)(s32)placed_actor->pos.y << 16;
         placed_actor->f24 = (u32)(s32)placed_actor->pos.z << 16;
@@ -1304,17 +1304,17 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-/* Fills the D_800C3560..D_800C3571 block: D_800C356C = -1, D_800C356E = 5, D_800C3560 = 0x400, D_800C3562 = -1,
-   D_800C3564 = 0x1BE0, D_800C356A = 0x800, D_800C356F = entry, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF: the stage
-   request record at D_800C3558 for stage 5 (index D_800C356E) at entry `entry`, like st06's St06_set_stage_6_entry_request. */
+/* Fills the D_800C3560..D_800C3571 block: D_800C356C = -1, Stage_request_stage = 5, D_800C3560 = 0x400, D_800C3562 = -1,
+   D_800C3564 = 0x1BE0, D_800C356A = 0x800, Stage_request_entry = entry, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF: the stage
+   request record at Stage_request for stage 5 (index Stage_request_stage) at entry `entry`, like st06's St06_set_stage_6_entry_request. */
 void St05_set_stage_5_entry_request(s32 entry) {
     D_800C356C = -1;
-    D_800C356E = 5;
+    Stage_request_stage = 5;
     D_800C3560 = 0x400;
     D_800C3562 = -1;
     D_800C3564 = 0x1BE0;
     D_800C356A = 0x800;
-    D_800C356F = entry;
+    Stage_request_entry = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
@@ -1367,7 +1367,7 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
         /* fallthrough */
     case 1:
         if (func_80042238((u8 *)player) != 0) {
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8012EF50);
             *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
             STG_SET_BYTE_QUAD(ctl->f0C, ctl->f0D, ctl->f0E, ctl->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
@@ -1457,12 +1457,12 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
             actor->pos.x = -0x1C0;
             actor->pos.z = 0x1978;
             actor->pos.y = -1;
-            actor->f54 = 0;
+            actor->rot_x = 0;
             actor->f56 = 0x140;
             actor->f1C = (s32)((u32)actor->pos.x << 0x10);
             actor->f20 = (u32)actor->pos.y << 0x10;
             actor->f24 = (u32)actor->pos.z << 0x10;
-            actor->f58 = 0;
+            actor->rot_z = 0;
             scene->f07 = 0;
             scene->f05 += 1;
         }
@@ -1739,7 +1739,7 @@ void St05_finish_intro_cursor_cues(TitleCtl *header) {
 }
 
 void func_80031988(u8 *arg0);
-extern u8 D_800A3B40[];
+extern u8 Pool_class80_records[];
 extern u8 D_8012EF28[0x14];
 
 /* Intro cue D_8012F3B8 + 0x1C. At tick zero, queue all 64 effect slots
@@ -1750,7 +1750,7 @@ void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
 
     entry_index = 0;
     if (((StgRec *)scene)->f10 == 0) {
-        entry = D_800A3B40;
+        entry = Pool_class80_records;
         do {
             func_80031988(entry);
             entry_index += 1;
@@ -1941,7 +1941,6 @@ void St05_run_scene_0E_with_slots(TitleCtl *c) {
 extern u32 D_800BC7F0;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
-void func_8001E6C0(s32, s32, s32);
 void func_8001F158(void);
 void Player_clear_request(void);
 void Sound_key_off_voices_15_to_23(void);
@@ -1969,7 +1968,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
     case 0:
         if (func_80042238((u8 *)player) != 0) {
             Scene_reset_script_counters();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_801302AC);
             controller->cb = PS1_A(D_80130224);
             Stg_spawn_list_by_index(3);
@@ -2893,7 +2892,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         }
         Sound_request_mix_fade(0x10);
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130194);
         controller->cb = PS1_A(D_80130184);
         controller->f06++;
@@ -3233,10 +3232,10 @@ void Stg_step_camera_and_scene_scripts(TitleCtl *ctl) {
 
 extern StgEnt8 D_80130668[];
 extern u32 D_8012F454;
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 /* Loads the entry list_index (low byte, as s8) of the table D_80130668: entry f0 is a count and entry f4 the address of that many 20-byte
    records. Clears D_8012F454, then for each record: idx = its first byte, Scene_spawn_record on the record, D_80138038[idx] =
-   D_800C4C6C[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
+   Scene_slot_actors[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
 void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
     StgEnt8 *e = &D_80130668[(s8)list_index];
@@ -3252,7 +3251,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
             idx = *p;
             Scene_spawn_record(p);
             i++;
-            rec = D_80138038[idx] = D_800C4C6C[idx];
+            rec = D_80138038[idx] = Scene_slot_actors[idx];
             PS1_P(u8, rec)[6] &= 0xDF;
             D_8012F454 |= (1u << 31) >> idx;
         } while ((u32)i < e->f0);

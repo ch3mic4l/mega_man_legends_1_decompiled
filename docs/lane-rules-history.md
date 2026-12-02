@@ -683,7 +683,7 @@ still apply.
       after it). The local gets a neutral honest name. Raised for main `func_8002CB18` (+6, then +8).
     - Allowed, under the named-constant-local limits above: a one-use pointer local set once at the top from a global when the asm holds
       that address in its own register from there, with no call between the set and the use; a real name, never reassigned. A pointer that
-      survives a call stays the D7 device. Raised for main `func_800664BC` (`D_800C3558`, used at `[0x15]`).
+      survives a call stays the D7 device. Raised for main `func_800664BC` (`Stage_request`, used at `[0x15]`).
     - Frame gaps: a sibling counts by its original asm, whatever its tier; the slot must sit at the same offsets in the sibling's asm frame,
       and the comment names the sibling. Raised for main `func_8002786C` (sibling `Contact_carry_position`, FUNCTIONAL).
     - Refused: copying a record through a pair of locals (two loads into two locals, then two stores) only to steer registers; main
@@ -1091,6 +1091,26 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
     `func_8010D9F8` stays under [M39]. Same class as the open dual-entry rows (nearpass2 F140/F141, fnlstage3 P020); one later survey task
     proposes a single dual-entry strategy for the user.
 
+### M42: User 2026-12-01, DE-Q1 (a) (dual entries, `PS1_ENTRY_ALIAS`)
+
+(added lines only; [M39]'s stale-tail sentence and [M41] Q2 get a pointer to it; m7-dualentry2 r1)
+
+  - Question DE-Q1 (`docs/dualentry-survey.md`, m7-dualentry1 and its fix round): one strategy for every dual-entry row, after [M41] Q2
+    refused a one-off "func + N" symbol. Choices: (a) S1, one `PS1_ENTRY_ALIAS(alias, owner, offset, size, STOP | FORWARD(target))`
+    line per site (a sized `.set` alias on PS1, a stop or a forwarder on PC); (b) S2, the same contract as a linker-script list; (c)
+    S5, leave the six symbols FUNCTIONAL. **The user chose (a), S1 with the survey's [M42] text** (2026-12-01).
+  - The rule's wording in `docs/lane-rules-promotion.md` is the survey's proposed text, as approved; the one addition is the allowlist's
+    path (`config/dualentry.us.yaml`).
+  - Rows it covers (the survey's inventory): DE1 st03 `Stg_face_near_obj_step` (D400, form (ii), `FORWARD` to the face body at D404),
+    DE2 st13 `func_8010D9F8` (`Stg_chase_player_timed` + 208, 60 B, form (i), `STOP`), DE3 st14 `St14_stop_at_crossing_fx_tail`
+    (`St14_spawn_crossing_fx` + 116, 56 B, form (i), `STOP`). Measured byte-identical with a `.set` alias: DE2 and DE1 (scratch
+    experiments in the survey). DE3 waits for its host's codegen (172 B).
+  - Supersedes, for those rows only and as each promotion lands: [M39]'s "a FUNCTIONAL body per symbol that stops on PC; PS1 keeps
+    `INCLUDE_ASM`" and [M41] Q2's refusal. Until a row's promotion adds its line the row is "pending" on the allowlist and its
+    symbols keep their present tiers. Any other build-defined symbol inside a function stays refused.
+  - Tooling: m7-dualentry2 (`include/entryalias.h`, `tools/dualentry.py` in `make check`, the tools that count functions learn the
+    macro).
+
 ### N3: A rename resolves its exposed formlint findings
 
 (old: `docs/lane-rules-functions.md` lines 328-329)
@@ -1197,3 +1217,13 @@ differences. This specific acceptance waives no PC/Redux comparison, child repla
 milestone fact or tolerance; R4 changes only with the complete passing charged chain.
 
 2026-12-01: user retired the compute farm; C20 now requires local suites (nice, at most -j16, any hour) until MJS; farm entry points require `MML_FARM=1`.
+
+2026-12-01: MJS phase 4 wires committed long suites and tip checks to MJS; C20 permits MJS on committed revisions, otherwise local nice, at most -j16, at any hour. The compute farm remains retired.
+
+### R3b
+
+2026-12-01, user 20:2x, CC4-Q1 (a) (asked in m7-cdcharge4's report; rule added in m7-cdcharge5): "accept `cd`, `msg` and `txt` as
+live, never-replayed fields on this card" (the charged `card-lake-earned-mb-street3-clear`; same class as the 11-17 `rand_calls`
+ruling). The re-rooted card stands at the committed place (x, z, yaw 5188, -1787, 3894), but the committed card was saved during the
+stage-clear message box (`msg` 16, `txt` 1388983) and one CD request later (`cd` 14 -> 15), which no save at that place can catch.
+Nothing starts from the card. It unblocked the charge flip (CC2-Q1 (b), at 373/373).

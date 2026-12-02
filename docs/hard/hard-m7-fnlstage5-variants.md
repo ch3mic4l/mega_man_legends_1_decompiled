@@ -4290,10 +4290,10 @@ Read player position after copying the three owner coordinates, reducing overlap
 --- src/ovl/st1a/text_80127AE4.c
 +++ src/ovl/st1a/text_80127AE4.c
 @@ -1271 +1271 @@
--    player = PS1_P(StgRec, D_800C4C6C[0]);
+-    player = PS1_P(StgRec, Scene_slot_actors[0]);
 +
 @@ -1274,0 +1275 @@
-+    player = PS1_P(StgRec, D_800C4C6C[0]);
++    player = PS1_P(StgRec, Scene_slot_actors[0]);
 ```
 
 ### P171-two-scene-reads
@@ -5350,12 +5350,12 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 -        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
 -        D_800C3564[0] = *(u16 *)(D_8011525C + row_offset);
 -        D_800C356A[0] = *(u16 *)(D_8011525E + row_offset);
--        D_800C356F = D_80115260[row_offset];
+-        Stage_request_entry = D_80115260[row_offset];
 +        D_800C3560[0] = *PS1_P(u16, PS1_A(D_80115258) + (u32)row_offset);
 +        D_800C3562[0] = *PS1_P(u16, PS1_A(D_8011525A) + (u32)row_offset);
 +        D_800C3564[0] = *PS1_P(u16, PS1_A(D_8011525C) + (u32)row_offset);
 +        D_800C356A[0] = *PS1_P(u16, PS1_A(D_8011525E) + (u32)row_offset);
-+        D_800C356F = *PS1_P(u8, PS1_A(D_80115260) + (u32)row_offset);
++        Stage_request_entry = *PS1_P(u8, PS1_A(D_80115260) + (u32)row_offset);
 ```
 
 ### P184-ram-bytes
@@ -5374,12 +5374,12 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 -        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
 -        D_800C3564[0] = *(u16 *)(D_8011525C + row_offset);
 -        D_800C356A[0] = *(u16 *)(D_8011525E + row_offset);
--        D_800C356F = D_80115260[row_offset];
+-        Stage_request_entry = D_80115260[row_offset];
 +        D_800C3560[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_80115258) + (u32)row_offset));
 +        D_800C3562[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525A) + (u32)row_offset));
 +        D_800C3564[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525C) + (u32)row_offset));
 +        D_800C356A[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525E) + (u32)row_offset));
-+        D_800C356F = *PS1_P(u8, PS1_A(D_80115260) + (u32)row_offset);
++        Stage_request_entry = *PS1_P(u8, PS1_A(D_80115260) + (u32)row_offset);
 ```
 
 ## P185 · Stg_spawn_pass_nodes

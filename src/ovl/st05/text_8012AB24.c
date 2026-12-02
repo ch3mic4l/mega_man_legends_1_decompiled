@@ -73,7 +73,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
@@ -141,7 +141,7 @@ void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
-extern u8 D_800A3B40[];
+extern u8 Pool_class80_records[];
 extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
@@ -856,7 +856,7 @@ void St05_step_scene_670(StgRec *record) {
         }
         break;
     case 1:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         *(s32 *)(obj + 0x10) = (u32)(s32)record->f38.x << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x14) = (u32)(s32)record->f38.y << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x18) = (u32)(s32)record->f38.z << 0x10; /* PS1-layout */
@@ -900,7 +900,7 @@ void St05_step_scene_670(StgRec *record) {
                 func_8001DA8C(0x672);
             }
             St05_finish_scene_from_flags();
-            STG_SET_HALF_PAIR_WORD(record->f44, record->f46, PS1_A(fx));
+            STG_SET_HALF_PAIR_WORD(record->vel_x, record->vel_y, PS1_A(fx));
             record->f00 &= 0xFD;
             record->f09++;
         }
@@ -1102,7 +1102,7 @@ void St05_step_object_toss_tumble_and_land(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
     switch (obj->f09) {
     case 0:
-        STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0x40); /* the fixed-point toss speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
+        STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0x40); /* the fixed-point toss speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
         *(s32 *)((u8 *)obj + 0x48) = (u32)(s32)obj->f38.y << 0x10; /* PS1-layout */
         obj->f09++;
         /* fallthrough */
@@ -1142,5 +1142,5 @@ void St05_wait_object_interaction_target(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_800341BC((u8 *)obj + 0x38, 0x28, 0, 0x8000, (s32) *((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
     /* PS1-layout: record views use the explicit byte offsets below. */
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }

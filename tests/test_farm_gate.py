@@ -38,14 +38,10 @@ def test_exact_opt_in(value, offline, monkeypatch):
 
 
 @pytest.mark.parametrize('args', [
-    ['tools/pc/functest_farm.py'], ['tools/pc/functest_farm.py', '--gc', '0'],
-    ['tools/pc/pc_farm_build.py'], ['tools/pc/walk_farm.py'],
-    ['tools/permute_farm.py'], ['tools/permute_farm.py', '--collect-all'],
+    ['tools/pc/walk_farm.py'],
     ['tools/autodecomp_farm.py'],
-    ['tools/permute_sweep.py', 'missing-pool', '--ledger', 'missing-ledger'],
     ['tools/pc/san_test.py', '--functest-farm'],
     ['tools/pc/release_check.py', '--farm'],
-    ['tools/orch/gate_pytest_farm.py', 'tests/test_farm_gate.py', '--out', 'missing-out'],
 ])
 def test_python_entry_refuses_before_contact_or_preparation(args, offline):
     r = subprocess.run([sys.executable, *args], cwd=ROOT, capture_output=True, text=True, timeout=20)
@@ -67,7 +63,6 @@ def test_make_refuses_before_build(target, offline):
 
 
 @pytest.mark.parametrize('command', [
-    ['bash', 'tools/ci_local.sh', '--steps', 'pc-farm-build'],
     ['bash', 'tools/ci_local.sh', '--steps', 'pc-test-farm'],
     ['bash', 'tools/servbot_farmtest.sh', 'HEAD', 'pc-test-farm'],
     ['bash', 'tools/swarm/permfarm.sh', 'run'],
@@ -90,10 +85,11 @@ def test_release_library_guard(offline):
     assert not offline.exists()
 
 
-def test_servbot_defaults_are_local():
+def test_servbot_defaults_use_mjs():
     config = yaml.safe_load((ROOT / 'config/servbot.yaml').read_text())
     assert config['jobs']['farmtest']['launch'][-1] == '{steps|pc-check,pc-test,pc-san-test}'
-    assert config['tips']['test']['args']['steps'] == 'pc-check,pc-test'
+    assert config['tips']['test'] == {'type': 'mjstest', 'args': {'steps': 'check,pc-check,pc-test'}}
+    assert 'tools/mjs/tip_test.py' in config['jobs']['mjstest']['launch']
     script = (ROOT / 'tools/servbot_farmtest.sh').read_text()
     assert 'steps=${2:-pc-check,pc-test,pc-san-test}' in script
     assert 'steps="$steps,pc-farm-build"' not in script
@@ -127,3 +123,26 @@ def test_report_lint_no_longer_requires_farm_evidence(offline):
     brief = 'Checks: `make pc-test-farm` and `make pc-san-test-farm`'
     assert reportlint.farm_evidence([], None, brief, ROOT, 'a' * 40, []) == []
     assert reportlint.o_farm_rows([], brief, [], None, 'a' * 40) == []
+
+
+@pytest.mark.parametrize('args', [
+    ['tools/pc/functest_farm.py', '--mjs-worker', 'missing-request'],
+    ['tools/pc/pc_farm_build.py', '--collect', '261201-123456-abcdef'],
+    ['tools/permute_farm.py', '--collect', '261201-123456-abcdef'],
+    ['tools/permute_sweep.py', 'missing-pool', '--ledger', 'missing-ledger'],
+    ['tools/orch/gate_pytest_farm.py', 'tests/test_farm_gate.py', '--out', 'missing-out'],
+])
+def test_mjs_adapters_have_no_verdict_offline(args, offline, tmp_path, monkeypatch):
+    # Prevent real scheduler contact as well as retired-backend contact.
+    mjs = tmp_path / 'mjs'
+    mjs.write_text('#!/bin/sh\necho scheduler-offline >&2\nexit 2\n')
+    mjs.chmod(0o755)
+    # Absolute script path permits an isolated working directory for missing inputs.
+    args = [str(ROOT / args[0]), *args[1:]]
+    r = subprocess.run([sys.executable, *args], cwd=tmp_path,
+                       capture_output=True, text=True, timeout=20)
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert 'Traceback' not in r.stderr
+    assert not offline.exists()
+    assert not (tmp_path / 'missing-ledger.lock').exists()
+    assert not (tmp_path / 'missing-out').exists()

@@ -104,7 +104,7 @@ void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void St08_idle_fade_cue(StgRec *arg0);
 void func_8001F158();
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
@@ -346,7 +346,7 @@ s32 St08_trial_round_over(StgRec *);
  * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
  * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call Fade_start_task(9); 7 func_8002EE90(0x18, 0x80);
- * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and Fade_start_task(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
+ * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and Fade_start_task(1); 9 wait for Fade_timer to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to Moji_set_timer_value. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
 /* Start a round, count its frames and compare the result with its time limit.
@@ -372,7 +372,7 @@ void Stg_step_timed_trial(StgRec *trial) {
             func_8001A050(0x16D, &player->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
-            STG_SET_HALF_PAIR(trial->f48, trial->f4A, 0, 0);
+            STG_SET_HALF_PAIR(trial->vel_z, trial->f4A, 0, 0);
             trial->f0C = 0;
             func_80053A08(2, 0x1A);
             func_80053A08(3, D_800C1C60[0] + 0x28);
@@ -392,8 +392,8 @@ void Stg_step_timed_trial(StgRec *trial) {
         if (func_80042238((u8 *)player) != 0) {
             func_8001A050(0x16D, &player->pos);
             Sound_request_mix_fade(0x40);
-            func_80053AA4(2);
-            func_80053AA4(3);
+            Moji_stop_slot(2);
+            Moji_stop_slot(3);
             /* two calls: the original sets the message number in each arm and shares one jal */
             if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[D_800C1C60[0] * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x20);
@@ -468,7 +468,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         }
         break;
     case 7:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(0x18, 0x80);
             trial->f09 = trial->f09 + 1;
         }
@@ -480,7 +480,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         trial->f09 = trial->f09 + 1;
         break;
     case 9:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             trial->f09 = 0;
         }
         break;
@@ -488,8 +488,8 @@ void Stg_step_timed_trial(StgRec *trial) {
     Moji_set_timer_value(*(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
 }
 
-extern u8 D_800C356E;
-extern u8 D_800C356F;
+extern u8 Stage_request_stage;
+extern u8 Stage_request_entry;
 
 /* Row 2 of the timed-trial step table D_80114394, after Stg_step_timed_trial: puts up message 0x15, then (with the
  * D_80098A58 bit 0x08000000 clear) requests stage 8 entry 2 at (-0xBE, -0x41, 0x296), angle 0x800, through the Stg_req
@@ -504,8 +504,8 @@ void St08_step_trial_exit_request(StgRec *obj) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             D_800C356C = 1;
-            D_800C356E = 8;
-            D_800C356F = 2; /* stored in the order of the other request fillers (356C, 356E, 356F, then the position): written after D_800C356A, the li v1,2 lands later than in the original (3 differing lines) */
+            Stage_request_stage = 8;
+            Stage_request_entry = 2; /* stored in the order of the other request fillers (356C, 356E, 356F, then the position): written after D_800C356A, the li v1,2 lands later than in the original (3 differing lines) */
             D_800C3560 = -0xBE;
             D_800C3562 = -0x41;
             D_800C3564 = 0x296;
@@ -541,7 +541,7 @@ extern u32 D_801143A0[];
 void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_801143A0[rec->f08])(rec);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
 extern u8 D_801143A8[];
@@ -895,7 +895,7 @@ void Stg_anim_start(StgRec *obj) {
     if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
-    ((StgAnim *)obj)->f08 = 1;
+    ((StgAnim *)obj)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgAnim *);

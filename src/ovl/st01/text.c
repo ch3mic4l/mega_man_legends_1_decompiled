@@ -25,7 +25,7 @@ extern u32 D_80100DA8[], D_80100E20[]; /* 40-byte and 8-byte records, passed on 
 extern u32 D_80100F1C[], D_80100F30[], D_80100F7C[];
 extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
 extern TitleCtl D_800989F8;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_80098A8C, D_80098AA8[], D_80098AA9, D_800A395C;
 extern u8 D_800BBA90[]; /* the 0x264-byte record; its byte 0 and the halfword at +0xC are addressed through a register (array form) */
 extern s16 D_800BBA9C[]; /* separate symbols inside the 0x264-byte record at D_800BBA90 (+0xC, +0x58, +0x90): the original addresses each on its own */
@@ -35,7 +35,7 @@ extern u32 D_80098934[1];
 
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 s32 func_80042238(void *);
 void func_80042314(void *);
 void Cd_enqueue_4_id(u32);
@@ -118,7 +118,7 @@ void Stg_title_start_sound(TitleCtl *ctl) {
         Fade_start_task(8);
         ctl->state++;
     }
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         Scene_start_transition(0x47);
         D_80098A8C = 0;
         ctl->state++;
@@ -173,10 +173,10 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
     }
 }
 
-/* Calls func_8001E6C0(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
+/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
  * controller's callback field cb, then calls Scene_spawn_record with D_80100F1C. */
 void St01_start_scene_script(TitleCtl *c) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
     c->cb = PS1_A(D_80100F7C);
     Scene_spawn_record((u8 *)D_80100F1C);
@@ -201,7 +201,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             ctl->state++;
         }
         return;
@@ -227,7 +227,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         ctl->state++;
         /* fall through */
     case 5:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             if (PS1_P(u8, ctl->cb)[0] == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(10);
                 ctl->state = 10;
@@ -238,7 +238,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         Stg_run_row_handler(ctl);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (ctl->state == 10 && D_80098A72 == 0) {
+        if (ctl->state == 10 && Fade_timer == 0) {
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
@@ -305,7 +305,7 @@ void Stg_title_sprite_slide(StgRec *sprite) {
 void Stg_title_sprite_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x200020;
+        ((StgRec *)h)->scale_xy = 0x200020;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x20, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f56 = 0x400;

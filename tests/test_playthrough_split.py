@@ -113,6 +113,9 @@ def test_mergetip_leaves_hub_conflict_in_working_tree(repo, outcome):
     commit_hub(repo, ours_intro + SPLIT, "master side")
 
     (repo / "tools/orch").mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/branches.py", repo / "tools/branches.py")
+    (repo / "config").mkdir(exist_ok=True)
+    (repo / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     (repo / ".venv/bin").mkdir(parents=True)
     (repo / ".venv/bin/python").symlink_to(sys.executable)
     splitter = repo / "tools/playthrough_split.py"

@@ -549,3 +549,61 @@ def test_a_header_shaped_string_is_not_an_old_style_header(tmp_path):
             'int g = sizeof(int) + 1; /* not a header */\n'
             'void after(void) {}\n')
     assert classify(tmp_path, text) == {"actual": "matching", "f_char": "matching", "after": "matching"}
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42], include/entryalias.h) ---------------------------------------
+
+ALIAS_HEAD = '#include "entryalias.h"\n'
+
+
+def test_an_entry_alias_counts_with_its_owner(tmp_path):
+    """form (i): the alias has no tier of its own; it is neither C nor INCLUDE_ASM'd, and takes its owner's tier."""
+    text = ALIAS_HEAD + "void f_host(void) {}\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n"
+    assert classify(tmp_path, text) == {"f_host": "matching", "f_tail": "matching"}
+    aliases = {}
+    p = write(tmp_path, "g2.c", '#include "include_asm.h"\n' + text)
+    progress.classify_source(p.name, [*FLAGS, f"-I{tmp_path}"], tmp_path, aliases)
+    assert aliases == {"f_tail": "f_host"}
+
+
+def test_an_entry_alias_with_forward_counts_with_its_target(tmp_path):
+    """form (ii): the alias counts with FORWARD's target, not with the owner whose nop prefix holds its first word."""
+    text = (ALIAS_HEAD + "void f_idle(void) {}\n"
+            "#ifdef NON_MATCHING\nvoid f_body(void) {}\n#else\nINCLUDE_ASM(\"d\", f_body);\n#endif\n"
+            "PS1_ENTRY_ALIAS(f_face, f_idle, 28, 192, FORWARD(f_body));\n")
+    assert classify(tmp_path, text) == {"f_idle": "matching", "f_body": "functional", "f_face": "functional"}
+
+
+def test_an_entry_alias_in_a_g_unit_is_read_too(tmp_path):
+    text = ALIAS_HEAD + "void f_host(void) {}\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n"
+    assert classify(tmp_path, text, [*FLAGS, HACK]) == {"f_host": "matching", "f_tail": "matching"}
+
+
+@pytest.mark.parametrize("text, message", [
+    ("PS1_ENTRY_ALIAS(f_tail, f_gone, 8, 12, STOP);\n", "names f_gone, which this file does not define"),
+    ("void f_host(void) {}\nvoid f_tail(void) {}\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n", "also defined in C or INCLUDE_ASM'd"),
+    ("void f_host(void) {}\nINCLUDE_ASM(\"d\", f_tail);\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n",
+     "also defined in C or INCLUDE_ASM'd"),
+    ("void f_host(void) {}\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n",
+     "appears twice"),
+    ("void f_host(void) {}\n#ifndef NON_MATCHING\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n#endif\n",
+     "differs between the matching and the NON_MATCHING build"),
+])
+def test_a_broken_entry_alias_is_an_error(tmp_path, text, message):
+    with pytest.raises(progress.ScanError, match=message):
+        classify(tmp_path, ALIAS_HEAD + text)
+
+
+@needs_as
+def test_measure_unit_counts_an_alias_with_its_owner_and_its_own_size(tmp_path):
+    """The expected object has f_a (8 B) and f_b (4 B): with f_b an alias into f_a nothing is "neither defined in C nor INCLUDE_ASM'd",
+    f_b keeps its own symbol's size, and under the fakematch tier it follows its owner's marker."""
+    text = ALIAS_HEAD + "void f_a(void) {}\nPS1_ENTRY_ALIAS(f_b, f_a, 4, 4, STOP);\n"
+    unit = project(tmp_path, text)
+    assert progress.measure_unit(tmp_path, unit, cpp_flags=CPP) == {"f_a": ("matching", 8), "f_b": ("matching", 4)}
+    marked = ALIAS_HEAD + "/* FAKEMATCH(D7): a pointer across a call (refused 2026-11-02) */\nvoid f_a(void) {}\nPS1_ENTRY_ALIAS(f_b, f_a, 4, 4, STOP);\n"
+    unit = project(tmp_path, marked)
+    assert progress.measure_unit(tmp_path, unit, cpp_flags=CPP, fakematch_tier=True) == {"f_a": ("fakematch", 8), "f_b": ("fakematch", 4)}
+    without = project(tmp_path, "void f_a(void) {}\n")
+    with pytest.raises(progress.MissingFunctionsError, match="neither defined in C nor INCLUDE_ASM'd, e.g. f_b"):
+        progress.measure_unit(tmp_path, without, cpp_flags=CPP)

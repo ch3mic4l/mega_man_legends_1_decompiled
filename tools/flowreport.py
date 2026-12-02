@@ -1836,7 +1836,14 @@ def disposition_accepts(text, key, subject, coder=None):
         if named and keyed:
             other_panes = any(p.lower() not in subject_names for p in panes)
             direct = subject_pattern + r"\s+(?:" + re.escape(key) + r"|starved)(?![\w-])"
-            if not other_panes or re.search(direct, clause, re.I):
+            # A later pane starts a new disposition even without a clause separator.
+            accepted_direct = direct + r"(?:(?!" + pane_pattern + r").)*?\bACCEPTED\b"
+            # ACCEPTED as the clause's leading label (`ACCEPTED: coder3 starved, coder2 waits`), and a pane named only in a closed
+            # aside (`coder3 starved (coder2 holds X) ACCEPTED`) also accept the subject (flowcarry1 review #1, m7-toolcarry2).
+            accepted_label = r"^\s*ACCEPTED\b[\s:\-]*" + direct
+            unaside = re.sub(r"\([^()]*\)", " ", clause)
+            if (not other_panes or re.search(accepted_direct, clause, re.I) or re.search(accepted_direct, unaside, re.I)
+                    or re.search(accepted_label, clause, re.I)):
                 return True
         if key == "coder_starved_minutes" and coder:
             # Keep the existing model/alias matching, but an explicitly named pane narrows the disposition.

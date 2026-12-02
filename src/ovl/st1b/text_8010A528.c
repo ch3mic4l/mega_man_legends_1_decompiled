@@ -33,7 +33,7 @@ void Stg_route_point_event(StgRec *obj) {
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
                 func_80053A08(0, 0x17);
-                obj->f44 = 0;
+                obj->vel_x = 0;
                 obj->state = obj->state + 1;
             }
         } else if (st == 1) {
@@ -48,7 +48,7 @@ void Stg_route_point_event(StgRec *obj) {
             if (!(D_80098A58 & 0x08000000)) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
-                obj->f44 = 0;
+                obj->vel_x = 0;
                 Stg_route_aim_point(obj);
                 obj->state = 0;
             }
@@ -62,11 +62,11 @@ void Stg_route_point_event(StgRec *obj) {
                 func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (obj->state != 0) {
             obj->f09 = 0;
-            if (obj->f44 == 0) {
+            if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -82,11 +82,11 @@ void Stg_route_point_event(StgRec *obj) {
                 func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (obj->state != 0) {
             obj->f09 = 0;
-            if (obj->f44 == 0) {
+            if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -102,11 +102,11 @@ void Stg_route_point_event(StgRec *obj) {
                 func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (obj->state != 0) {
             obj->f09 = 0;
-            if (obj->f44 == 0) {
+            if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -128,7 +128,7 @@ void Stg_route_point_event(StgRec *obj) {
                 dist = func_800302E4(St1b_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St1b_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
-                obj->f44 = 0;
+                obj->vel_x = 0;
             }
         } else if (obj->state == 1) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -141,19 +141,19 @@ void Stg_route_point_event(StgRec *obj) {
                 *(s8 *)(sub + 0x21) = *(s8 *)(sub + 0x21) - 1; /* PS1-layout */
             } else {
                 obj->f09 = 1;
-                obj->f4C = 0xF;
+                obj->accel_x = 0xF;
                 func_8001A050(0x17E, &obj->pos);
                 obj->state = 0;
             }
         }
         break;
     case 13:
-        if (obj->f44 > 0) {
-            func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-            obj->f44 = (u16)obj->f44 - (u16)obj->f4C;
+        if (obj->vel_x > 0) {
+            func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+            obj->vel_x = (u16)obj->vel_x - (u16)obj->accel_x;
         } else {
             obj->f03 = 1;
-            obj->f44 = 0;
+            obj->vel_x = 0;
             obj->f08 = 0;
             obj->f09 = 0;
             obj->state = 0;
@@ -175,8 +175,8 @@ void Stg_route_curve_to_point(StgRec *r) {
     s32 v;
 
     sub = (u8 *)r + 0xCC /* PS1-layout */;
-    if (r->f44 != 0x140) {
-        r->f44 = r->f44 + (u16)r->f4C;
+    if (r->vel_x != 0x140) {
+        r->vel_x = r->vel_x + (u16)r->accel_x;
     }
     if (r->f56 != 0x800) {
         r->f56 = r->f56 - 10;
@@ -184,7 +184,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, St1b_route_segment_targets + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -195,7 +195,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         r->f09 = 3;
         sub[0x21] = 0x3C; /* PS1-layout */
         *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
-        r->f44 = 0;
+        r->vel_x = 0;
     }
 }
 
@@ -260,10 +260,10 @@ void Stg_facing_actor_run(StgFx *fx) {
 void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
-    obj->f54 = 0;
-    obj->f58 = 0;
-    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    obj->rot_x = 0;
+    obj->rot_z = 0;
+    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
@@ -333,8 +333,8 @@ void Stg_facing_actor_select_request(StgRec *obj) {
     switch (state_index) {
     case 0:
         obj->state = record + 1;
-        STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+        STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(obj)) {
@@ -938,7 +938,7 @@ void Stg_life_refill_run(StgRec *rec) {
 
 #include "stgreq_ids.h"
 extern u32 Flutter_stage16_exit_flags[];
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_80098788;
 extern u8 D_800B526D[];
 extern s16 D_800C3560;
@@ -950,10 +950,10 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Switch on f08. 0: if Sce_flag_test(Flutter_stage16_exit_flags[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); Sound_request_mix_fade(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
+/* Switch on f08. 0: if Sce_flag_test(Flutter_stage16_exit_flags[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); Sound_request_mix_fade(0x10); f08++. 2: if Fade_timer == 0 and D_80098788 == 0: D_800C356C = 2; Stage_request_stage = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; Stage_request_entry = 2 if f03 == 0 else 0; func_800319F4(rec). */
 /* A stage exit (named m7-stgapply43 r1; the owning actor is still unidentified): once the scene flag is set it sets bit 0x40 of the
- * player's fBD, calls Fade_start_task(0xA) and Sound_request_mix_fade(0x10), and when D_80098A72 and D_80098788 are 0 it requests stage 0x16,
- * entry 2 when f03 is 0 else entry 0 (D_800C356E stage, D_800C356F entry), then calls func_800319F4(rec). */
+ * player's fBD, calls Fade_start_task(0xA) and Sound_request_mix_fade(0x10), and when Fade_timer and D_80098788 are 0 it requests stage 0x16,
+ * entry 2 when f03 is 0 else entry 0 (Stage_request_stage stage, Stage_request_entry entry), then calls func_800319F4(rec). */
 void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
 
@@ -972,12 +972,12 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *header) {
         }
         break;
     case 2:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             D_800C356C = 2;
-            D_800C356E = 0x16;
+            Stage_request_stage = 0x16;
             /* Carry Q1 (user 2026-11-11): rec may alias the camera globals. The asm
              * loads f03 before the clears; a later byte load cannot move above them. */
-            D_800C356F = (rec->f03 == 0) * 2;
+            Stage_request_entry = (rec->f03 == 0) * 2;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;

@@ -19,7 +19,7 @@ and every swarm worker reads it on each turn): details live in the docs it names
 Full reference (every command, option, output, exit code, safety rule): **`docs/commands.md`**. Read a command's row there before
 you run it for the first time or change it. Most used:
 - `make` (build into `build/us/`), `make check` (byte-identical rebuild + disc verify + -G tripwire + shift census; green before every commit),
-  `make pc-check` (64-bit syntax check + PC lint), `make pc` / `make pc-test` (full; local suites: farm retired (user 2026-12-01), until MJS), `make hygiene`, `make progress`.
+  `make pc-check` (64-bit syntax check + PC lint), `make pc` / `make pc-test` (full; long suites run in MJS on a committed revision; farm retired), `make hygiene`, `make progress`.
 - Per function: `.venv/bin/python tools/next.py`, `tools/decompile.py FUNC [--write]`, `tools/diff.py FUNC` (`-G N`, `--nonmatching`, `--unit`),
   `tools/permute.sh FUNC`, `tools/tablecheck.py` (table handlers' types), `tools/wrappers.py` (one-call wrappers in bulk).
 - Slow or system-touching (`make redux`, `tools/pc/jev_play.py` (paid API), `build/pc/pc_padinput --interactive` (the user's own check)): read
@@ -86,7 +86,7 @@ states (unmerged commits there, or files only that worktree has). Coders: **mml-
 **mml-coder3** (`~/MML1-lane3`, `lane3`), **mml-coder4** (`~/MML1-lane4`, `lane4`: Claude Opus 5.5 while Neon's daily allowance is used up, agy Gemini 4 Neon
 otherwise; only the orchestrator switches it, between tasks: `.team/orch/lane4-switch.sh opus|neon`), **mml-coder5** (`~/MML1-swfix`, `swfix`, tab "MML Lane 5")
 and **mml-coder6** (`~/MML1-lane6`, `lane6`, tab "MML Lane 6" with **mml-reviewer6**). Reviewers **mml-reviewer** to **mml-reviewer6** review every diff,
-always from another provider than the code (Neon never reviews), never editing or committing. The farm is retired (user 2026-12-01): use local `make pc-test` / `make pc-san-test` until MJS, nice, at most -j16. At the end of a session the orchestrator writes `HANDOFF.md`, then runs
+always from another provider than the code (Neon never reviews), never editing or committing. The farm is retired (user 2026-12-01): committed long suites (`make pc-test`, `make pc-san-test`) run in MJS (`docs/mjs.md`), no local fallback. At the end of a session the orchestrator writes `HANDOFF.md`, then runs
 `tools/session_cycle.py --pane "$HERDR_PANE_ID"`.
 **If your own pane is named** `mml-coder`, `mml-coder2` to `mml-coder6`, `mml-reviewer`, `mml-reviewer2` to `mml-reviewer6` or
 `mml-automater` (or titled `MML Automater`) (the authoritative check; `MML_ROLE` is only a hint), you are not the orchestrator: read `docs/team.md` and don't start the team.

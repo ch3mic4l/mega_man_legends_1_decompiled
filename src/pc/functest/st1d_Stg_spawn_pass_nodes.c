@@ -14,7 +14,7 @@
  *     (the row's +0xA is not used), RotMatrixY(lb p0[0xC] << 10, p0 + 0x18), sw p0[0x44] = cell, sw p0[0x2C] = the word D_8015C008[off] (after the update above), sw p0[0x30] = func_8003AC24(the word at p + 0);
  *   - group 1 (when sp40 == 0): the same with the rows one place on (s5 + 0x10, the pointer p = s5 + 0x10, s5 + 0x30; s3 = 1, 3, so p0[3] = (s3 == 1 ? 0 : 2)), the key compared is Subcity_spawn_node_key **read again**
  *     (group 0 may have retargeted it), the done flag is sp40. Nothing else is written but the stack.
- * The callees run for real (Pool_take_classE0_object: the first free record of the pool D_800BF118 and its in-use word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one
+ * The callees run for real (Pool_take_classE0_object: the first free record of the pool Pool_classE0_records and its in-use word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one
  * entry for each f03 value so that a hit stores the entry's word at record + 0x88, f03 or the byte at +0xD deciding which; RotMatrixY, the library routine; Sce_flag_clear) except func_8003AC24, a
  * recording double (the hook of wraps.h): it logs its key and returns the address of node (key + number of calls so far) % 4, so the order and the keys show and the result is a valid node address.
  *
@@ -46,7 +46,7 @@ void Sce_flag_clear(u32 n);
 #define O_KEY 0x0011A758u   /* Subcity_spawn_node_key */
 #define O_MAP 0x00115220u   /* Subcity_node_spawn_maps: the stage table */
 #define O_USED 0x000989CCu  /* D_800989CC, the in-use word of the pool */
-#define O_POOL 0x000BF118u  /* D_800BF118: 32 records of 0x50 bytes */
+#define O_POOL 0x000BF118u  /* Pool_classE0_records: 32 records of 0x50 bytes */
 #define O_IDX 0x0015C000u   /* D_8015C000: the 12-byte tile records */
 #define O_NODE 0x00170000u  /* the nodes (0x10 bytes each; the first word is the key) */
 #define O_ROWS 0x00171000u  /* the spawn row lists (0x100 bytes each) */

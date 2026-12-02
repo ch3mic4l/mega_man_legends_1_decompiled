@@ -53,7 +53,7 @@ void Stg_area_row_handler_run(void);
 void Fade_start_task(u32 a);
 void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
@@ -768,7 +768,7 @@ void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
@@ -797,11 +797,11 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 
-/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), Sound_key_off_voices_15_to_23(), func_8001E6C0(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
+/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), Sound_key_off_voices_15_to_23(), Camera_init_scene_motion(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
  * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls Scene_spawn_record on D_80118544[0] and [0x14], f05 += 1. 1: when
  * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
- * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 set to the
+ * Fade_timer is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * Scene_check_skip_request() is nonzero, then Camera_step_scene_script() and Scene_step_script_record(). */
 void St19_start_cd_scene(StgRec *r) {
@@ -811,7 +811,7 @@ void St19_start_cd_scene(StgRec *r) {
     case 0:
         func_8002EE90(0x7E, 0x80);
         Sound_key_off_voices_15_to_23();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         r->f0B = 0;
@@ -844,7 +844,7 @@ void St19_start_cd_scene(StgRec *r) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Cd_enqueue_4_id(0x20000019);
             r->f05++;
         }

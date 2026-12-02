@@ -143,9 +143,10 @@ A release tag must pass all of the following at that exact revision:
 - A fresh Linux x86-64 clone builds using this guide and the user's own disc, then a second fresh
   clone confirms any setup fixes. No generated assets or tools are copied from another checkout.
 - `make check`, `make pc-check`, `make hygiene`, tool tests and the range lints pass. The
-  orchestrator's lane-tip farm suites and merge-gate sanitizer suite pass for the release revision.
-- From outside the clone, no-argument `pc_game` creates a new player's config, then opens the title
-  in a desktop window after `disc` is configured. New Game reaches the first ruin; input, sound,
+  orchestrator runs `make pc-test` and `make pc-san-test` at the release revision through
+  [MJS](mjs.md). Submit the default Linux replay below through MJS as well.
+- From outside the clone, no-argument `pc_game` opens the launcher. Choose the disc and select **Start**
+  to save the player's settings and reach the title. New Game reaches the first ruin; input, sound,
   persistent save, Continue and clean window shutdown are checked. A dummy-driver run is recorded as headless evidence
   and does not replace the desktop check.
   The headless evidence and the desktop steps are in [First-run check](#first-run-check) below.
@@ -181,21 +182,19 @@ are closed. The original [P12 story gate and P13 walker stall](pc-playthrough.md
 | Headless first-run evidence (table above) | every row reproduced: first run exit 2 + `config.ini`, title at pass 142, SIGINT 130 / SIGTERM 143, first ruin exit 0, Save 2 saves 0 bad, Continue 3 saves 0 bad |
 | Desktop first-run check, release listening | the user's; not run |
 
-**Still open for 1.0.** See [What still blocks 1.0](playthrough/README.md#what-still-blocks-10) for the current list of open 1.0 items (CD-phase and pad-phase decisions, Redux chain replay, desktop first-run check, release listening/reverb, release tag checklist, and M11 Windows validation).
-The four earlier listening samples passed the user's check, and the Redux reverb comparison remains open.
+See [What still blocks 1.0](playthrough/README.md#what-still-blocks-10) for release status.
 Run the release checklist at the tag revision. Release 1.0 keeps the original gameplay and menus.
 
 ## First-run check
 
-**Headless evidence** (m7-freshrun1fix, binary `f6835924e`, dummy SDL drivers (`SDL_VIDEO_DRIVER=dummy
-SDL_AUDIO_DRIVER=dummy`), an empty `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME` in a scratch folder, the working
-directory an empty folder outside the clone; the scratch folder was deleted afterwards). `R` is the clone's absolute
-path; every path given to the game is absolute, nothing is linked into the working directory:
+**Headless check.** Set `SDL_VIDEO_DRIVER=dummy` and `SDL_AUDIO_DRIVER=dummy` in the environment. Use empty
+scratch directories for `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Run from an empty directory outside the
+clone and set `R` to its absolute checkout path. The first command skips the interactive disc picker.
 
 | Step | Command (from the scratch working directory) | Result |
 | --- | --- | --- |
-| First run | `"$R/build/pc/pc_game"` | exit 2, one line `pc_game: created player settings …/mml-pc/config.ini. Choose your own disc there …`; only `config.ini` is made |
-| Title | `"$R/build/pc/pc_game" --play --trace-state` with `disc=$R/disks/us/MEGAMAN_LEGENDS.chd` set | window on the dummy driver; `stage=1 window=0x00000014` (the title) at pass 142; SIGINT exits 130, SIGTERM 143 |
+| First run | `"$R/build/pc/pc_game" --no-launcher` | exit 2, one line `pc_game: created player settings …/mml-pc/config.ini. Choose your own disc there …`; only `config.ini` is made |
+| Title | `"$R/build/pc/pc_game" --play --headless --frames 600 --trace-state` with `disc=$R/disks/us/MEGAMAN_LEGENDS.chd` set | trace reaches `stage=1 window=0x00000014` (the title), then exits at the frame limit |
 | First ruin | `"$R/build/pc/pc_game" --play --headless --frames 5000 --press-file "$R/config/pc_r5_bgm.press" --trace-state` | exit 0, `stage=0 window=0x00000013` (first ruin, area 1); `card1.mcd` and its `.lock` made in `$XDG_DATA_HOME/mml-pc/` |
 | Save | the support-car card (below) copied to `$XDG_DATA_HOME/mml-pc/card1.mcd`; `"$R/build/pc/pc_game" --play --headless --frames 12500 --press-file "$R/config/pc_play_savepoint.press"` | exit 0; `savesum_check.py`: DASH00, DASH01 ok |
 | Continue | a second process, `"$R/build/pc/pc_game" --play --headless --frames 15000 --press-file "$R/config/pc_play_savepoint_load.press" --trace-state` | exit 0; stage 3 window 0x16 from file 2, saves file 3: 3 saves, 0 bad |
@@ -227,25 +226,23 @@ your own settings and card are not touched. First set `R` to the clone's absolut
    (its `presses: … never went down` line is expected: the route goes on past the save).
 2. Make the scratch folder, then point the settings at it (two commands: `T` is set before it is used):
    `T=$(mktemp -d) && export XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data"`
-   then `cd /tmp && "$R/build/pc/pc_game"; echo $?`:
-   see `pc_game: created player settings <T>/config/mml-pc/config.ini. …`, `2`, no window.
+   then `cd "$T" && "$R/build/pc/pc_game"`. The launcher opens.
    (If `mktemp` fails, nothing is exported: stop there.) The two exports last until step 7 unsets them.
-3. Add `disc=` and the absolute disc path (`$R/disks/us/MEGAMAN_LEGENDS.chd` written out) under `[game]` in
-   `"$T/config/mml-pc/config.ini"` and run `"$R/build/pc/pc_game"` again:
-   a 640 × 480 window opens with the logos, then the title, with music. F11 goes fullscreen and back.
+3. Choose your own CHD or CUE on the Disc page and select **Start**. The launcher saves
+   `"$T/config/mml-pc/config.ini"` and opens the game. The logos lead to the title with music. F11 goes fullscreen and back.
 4. Press Return, choose New Game with the arrow keys, press Z. The opening scene plays (Return skips it).
    In the first ruin: the arrow keys walk, Q/W turn, Z advances Roll's messages, sound effects play. A
    gamepad, if one is plugged in, moves Mega Man too.
 5. Press Escape: the window closes, the terminal shows `pc_game: window closed`, `echo $?` prints 0, and
    `"$T/data/mml-pc/card1.mcd"` exists (131,072 bytes).
-6. `cp "$R/build/pc/cards/desk-sp.mcd" "$T/data/mml-pc/card1.mcd"` and run `"$R/build/pc/pc_game"`. At the title:
+6. `cp "$R/build/pc/cards/desk-sp.mcd" "$T/data/mml-pc/card1.mcd"` and run `"$R/build/pc/pc_game" --no-launcher`. At the title:
    Return, Down to Continue, Z, then Z on Memory card 1, file 1 and the confirmations. Mega Man stands by
    Roll's support car: press X (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
    file 2, "Yes". Press Escape.
-7. Run `"$R/build/pc/pc_game"` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
+7. Run `"$R/build/pc/pc_game" --no-launcher` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
    Press Escape; `echo $?` prints 0. Then end the scratch session in the same terminal:
-   `rm -rf "$T"; unset XDG_CONFIG_HOME XDG_DATA_HOME T`. Without the `unset`, a later `pc_game` in that
-   terminal looks for its settings in the deleted folder, makes a new one without a disc, and exits 2.
+   `cd "$R" && rm -rf "$T"; unset XDG_CONFIG_HOME XDG_DATA_HOME T`. Unsetting these variables restores
+   the usual settings and card locations.
 
 Write down anything that differs (no sound, a key that does nothing, a window that does not close).
 

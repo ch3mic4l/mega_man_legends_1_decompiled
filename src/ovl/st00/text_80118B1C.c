@@ -113,8 +113,8 @@ extern u32 D_80098934[];
 extern u32 D_800BC7F0;
 extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
-void func_8001E6C0(s32, s32, s32);
-extern s16 D_80098A72;
+void Camera_init_scene_motion(s32, s32, s32);
+extern s16 Fade_timer;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
@@ -468,7 +468,7 @@ void Stg_init_or_step_object_f(ObjHdr *h);
 void St00_init_spin_angle(StgRec *rec);
 void St00_step_spin_angle(StgRec *rec);
 void St00_step_spin_matrix_about_y(StgRec *rec);
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 void St00_step_slot0_offset_attachment(StgRec *rec);
 void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec);
@@ -838,7 +838,7 @@ void St00_init_palette_anim(StgRec *rec) {
         }
         *(u32 *)((u8 *)anim + 0x18 + set * 4) = (u32)image_addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
     }
-    anim->f08++;
+    anim->mode++;
     *(u32 *)((u8 *)anim + 0xC) = 0; /* PS1-layout */
     anim->prev_image = 0;
     *((u8 *)anim + 0xB) = 0; /* PS1-layout */
@@ -940,7 +940,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", St00_palette_anim_step
 /* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte
  * at +8 selects from St00_anim_script_switch_handlers (StgAnimFn, on the slot viewed as a StgAnim). */
 void St00_dispatch_animation_script_switch(ObjHdr *h) {
-    PS1_FN(StgAnimFn, St00_anim_script_switch_handlers[((StgAnim *)h)->f08])((StgAnim *)h);
+    PS1_FN(StgAnimFn, St00_anim_script_switch_handlers[((StgAnim *)h)->mode])((StgAnim *)h);
 }
 
 /* The Stg_anim_start family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_start. The second copy in st00 (the suffix rule, docs/naming.md), for the D_8011CF28 scripts: it calls Stg_anim_advance_b and frees a finished slot with func_80031988 (the 0x48-byte pool) where the named copies call func_800319F4. */
@@ -957,7 +957,7 @@ void Stg_anim_start_b(StgAnim *a) {
     if (Stg_anim_advance_b(a) != 0) {
         func_80031988((u8 *)a);
     }
-    a->f08 = 1;
+    a->mode = 1;
 }
 
 /* Tick the animation and update its palette. Script 1 switches
@@ -971,7 +971,7 @@ void St00_step_animation_script_switch(StgAnim *anim) {
     }
     if (anim->script_id == 1 && command->lo == 0x70) {
         u32 next_script = D_8011CF2C;
-        anim->f08 = 2;
+        anim->mode = 2;
         anim->entry = next_script;
         anim->script = next_script;
     }
@@ -1054,7 +1054,7 @@ s32 Stg_anim_advance_b(StgAnim *a) {
 /* Runs the handler St00_anim_handlers[f08] on the slot viewed as a StgAnim. */
 void St00_dispatch_animation(ObjHdr *h) {
     StgAnim *a = (StgAnim *)h;
-    PS1_FN(StgAnimFn, St00_anim_handlers[a->f08])(a);
+    PS1_FN(StgAnimFn, St00_anim_handlers[a->mode])(a);
 }
 
 /* The sibling of Stg_anim_start_b on the St00_anim_scripts scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */
@@ -1069,7 +1069,7 @@ void Stg_anim_start(StgAnim *a) {
     if (Stg_anim_advance(a) != 0) {
         func_800319F4((u8 *)a);
     }
-    a->f08 = 1;
+    a->mode = 1;
 }
 
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.

@@ -2,9 +2,9 @@
 /* Equivalence test of the `Nearobj_slot_take` (MATCHING since m7-farmperm4) (src/main/game_8003545C.c, 132 bytes, the play path's stop after Actor_aim_pitch_step on the UP-TRIANGLE variant, m7-userpath35): takes one slot
  * of the near-object table. The asm is Nearobj_slot_take.s of the matching build's split. With fx (a0, kept in a3) and addr (a1):
  *
- *   - a0 = the word D_80098798 (read once); when it is >= 0xFFFFFF00 (unsigned) the function returns -1 at once, nothing written;
+ *   - a0 = the word Nearobj_slot_mask (read once); when it is >= 0xFFFFFF00 (unsigned) the function returns -1 at once, nothing written;
  *   - v1 = 0, a2 = 0x80000000; while (a0 & a2): v1 = v1 + 1, ending with -1 (nothing written) when v1 reaches 0x18, else a2 >>= 1;
- *   - found (v0 = v1): v1 = the word at addr + 4 (read here, before every store), a0 |= a2, D_80098798 = a0, v1 |= a2, the word at addr + 4 = v1, D_800BE478[v0] = fx (the PS1 address),
+ *   - found (v0 = v1): v1 = the word at addr + 4 (read here, before every store), a0 |= a2, Nearobj_slot_mask = a0, v1 |= a2, the word at addr + 4 = v1, D_800BE478[v0] = fx (the PS1 address),
  *     return v0 (0..23).
  *
  * The word at addr + 4 is read before the first store and written after the mask store and before the table store: a row word over the chosen table entry ends as the record address, over the
@@ -27,7 +27,7 @@
 _Static_assert(FT_SAME_TYPE(FtFxLookup, Nearobj_slot_take), "the lookup hook type of wraps.h is the declaration of Nearobj_slot_take (include/actorhelpers.h)");
 
 #define HI (1u << 31) /* the top bit: slot 0, and the KSEG0 base of a PS1 address */
-#define MASK_OFF 0x00098798u /* D_80098798 */
+#define MASK_OFF 0x00098798u /* Nearobj_slot_mask */
 #define TAB_OFF 0x000BE478u  /* D_800BE478, 24 words */
 #define FX_OFF 0x00130000u
 
@@ -100,7 +100,7 @@ static s32 model(FmImg *im, u32 fxoff, u32 addr, int flaw) {
 
 /* a literal row: the entry (the mask word, the row word and where it sits) and what the asm leaves: the return value and the word stores, written out by hand */
 typedef struct {
-    u32 mask;    /* D_80098798 at entry */
+    u32 mask;    /* Nearobj_slot_mask at entry */
     u32 rowoff;  /* RAM offset of the word at addr + 4 */
     u32 rowval;  /* its value at entry */
     u32 fxoff;   /* the record's RAM offset */

@@ -1,4 +1,4 @@
-# Promotion forms at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f.
+# Promotion forms at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f, re-keyed to 3e08e76a8db481b5bc449fd0a7f343d9a1195369 (m7-decompprep1: same body or a rename-only change).
 - id: "bl-devicelint-promotion-ovl.st1a-MainGate_start_cursor_script-1"
   kind: "baseline"
   tool: "devicelint"
@@ -7,10 +7,10 @@
   function: "MainGate_start_cursor_script"
   text: "hand pointer cast outside a registered split accessor: ( s8 * ) & cursor -> f09"
   body_sha256: "bb3350d2cd8785e75034a9abc387a18b560de3211949db87808b59627d8e3c47"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
 
-# Split alias diagnostics at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f.
+# Split alias diagnostics at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f, re-keyed to 3e08e76a8db481b5bc449fd0a7f343d9a1195369 (m7-decompprep1: same body or a rename-only change).
 - id: "bl-devicelint-split-alias-ovl.st1a-Stg_enemy_hit_step-1"
   kind: "baseline"
   tool: "devicelint"
@@ -19,7 +19,7 @@
   function: "Stg_enemy_hit_step"
   text: "FAKEMATCH(ps1-split) uses unregistered alias STG_SET_HALF_PAIR_WORD for PS1_SET_HALF_PAIR_WORD: `STG_SET_HALF_PAIR_WORD`"
   body_sha256: "9deae6fc6f814ac4b8a2ee75acfcf6004c6a9b664d447fa7d6f85ddc7feda21a"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-devicelint-split-alias-ovl.st1a-Stg_ground_check_flags-1"
   kind: "baseline"
@@ -29,5 +29,5 @@
   function: "Stg_ground_check_flags"
   text: "FAKEMATCH(ps1-split) uses unregistered alias STG_SET_HALF_PAIR for PS1_SET_HALF_PAIR: `STG_SET_HALF_PAIR`"
   body_sha256: "ba1a1bc14647754119649dddfd18f4210f1a6cd65be0c05c826ffcd866807261"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"

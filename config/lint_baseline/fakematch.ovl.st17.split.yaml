@@ -1,8 +1,8 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
-# reported at a96f0269f4303190398b1f50cf7abb1627134e12 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported at 3e08e76a8db481b5bc449fd0a7f343d9a1195369 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st17. A range or whole-tree check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline a96f0269f4303190398b1f50cf7abb1627134e12 --tool fakematch --split-casts --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 3e08e76a8db481b5bc449fd0a7f343d9a1195369 --tool fakematch --split-casts --write` rewrites it, `--check` compares it.
 
 - id: "bl-fakematch-ovl.st17-split-St17_group_06_step_scene_scripts-1"
   kind: "baseline"
@@ -11,8 +11,8 @@
   file: "src/ovl/st17/text_80106B70.c"
   function: "St17_group_06_step_scene_scripts"
   text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( StgTabRec * ) ( ( u8 * ) obj + 0x4E0 )`"
-  body_sha256: "591065229ac023b70171d2e09c2b3ddcac13c48e94bdac0b69b543fb740ff609"
-  base: "a96f0269f4303190398b1f50cf7abb1627134e12"
+  body_sha256: "d8c9e3815a5fa98d5c58a9a8eb72920cfc4a27ec430e09ad4590704e70336d78"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
   commits: "-"
 - id: "bl-fakematch-ovl.st17-split-St17_transform_18_model_points-1"
@@ -23,7 +23,7 @@
   function: "St17_transform_18_model_points"
   text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( SVECTOR * ) ( ( u8 * ) obj + 0x54 )`"
   body_sha256: "3c3fe71d26cb699df7ef50e3d29f5ac3e342c65739259995a40c0ff2fb252fc5"
-  base: "a96f0269f4303190398b1f50cf7abb1627134e12"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
   commits: "-"
 - id: "bl-fakematch-ovl.st17-split-St17_transform_18_model_points-2"
@@ -34,7 +34,7 @@
   function: "St17_transform_18_model_points"
   text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( SVECTOR * ) ( record_bytes + ( offset + 8 ) )`"
   body_sha256: "3c3fe71d26cb699df7ef50e3d29f5ac3e342c65739259995a40c0ff2fb252fc5"
-  base: "a96f0269f4303190398b1f50cf7abb1627134e12"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
   commits: "-"
 - id: "bl-fakematch-ovl.st17-split-St17_transform_18_model_points-3"
@@ -45,6 +45,6 @@
   function: "St17_transform_18_model_points"
   text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( SVECTOR * ) ( record_bytes + offset )`"
   body_sha256: "3c3fe71d26cb699df7ef50e3d29f5ac3e342c65739259995a40c0ff2fb252fc5"
-  base: "a96f0269f4303190398b1f50cf7abb1627134e12"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
   commits: "-"

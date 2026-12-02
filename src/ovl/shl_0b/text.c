@@ -121,25 +121,25 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     angles.vy = 0;
     angles.vz = -0x1000;
     ApplyMatrix(matrix, &angles, &vector);
-    effect->f44 = (u32)(vector.vx * 5) >> 1;
-    effect->f46 = (u32)(vector.vy * 5) >> 1;
-    effect->f48 = (u32)(vector.vz * 5) >> 1;
-    effect->f4C = 0;
-    effect->f4E = 0x200;
+    effect->vel_x = (u32)(vector.vx * 5) >> 1;
+    effect->vel_y = (u32)(vector.vy * 5) >> 1;
+    effect->vel_z = (u32)(vector.vz * 5) >> 1;
+    effect->accel_x = 0;
+    effect->accel_y = 0x200;
     effect->f50 = 0;
     x = *(u16 *)((u8 *)effect + 0x1E); /* PS1-layout: the upper halves of fix */
     y = *(u16 *)((u8 *)effect + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)effect + 0x26); /* PS1-layout */
     ((StgMove *)effect)->pos.x = x;
-    PS1_SET_BYTE_PAIR_HALF(effect->fAC, effect->fAD, x); /* the halfword at +0xAC (fAC is a byte in StgRec) */
+    PS1_SET_BYTE_PAIR_HALF(effect->anim_id, effect->prev_anim_id, x); /* the halfword at +0xAC (fAC is a byte in StgRec) */
     ((StgMove *)effect)->pos.y = y;
     effect->fAE = y;
     ((StgMove *)effect)->pos.z = z;
     effect->fB0 = z;
     ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
-    ((StgMove *)effect)->fix2.x -= (u32)(s32)effect->f44 << 8;
-    ((StgMove *)effect)->fix2.y -= (u32)(s32)effect->f46 << 8;
-    ((StgMove *)effect)->fix2.z -= (u32)(s32)effect->f48 << 8;
+    ((StgMove *)effect)->fix2.x -= (u32)(s32)effect->vel_x << 8;
+    ((StgMove *)effect)->fix2.y -= (u32)(s32)effect->vel_y << 8;
+    ((StgMove *)effect)->fix2.z -= (u32)(s32)effect->vel_z << 8;
     /* The upper halves of fix2 as signed halfword loads (lh): the shift form gives them, a halfword view gives lhu. */
     ((StgMove *)effect)->pos2.x = ((StgMove *)effect)->fix2.x >> 16;
     ((StgMove *)effect)->pos2.y = ((StgMove *)effect)->fix2.y >> 16;
@@ -188,7 +188,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
     effect->f3C = effect->f24;
     effect->f40 = effect->f28;
     *(B8 *)effect->f2C = *(B8 *)((u8 *)effect + 0x14); /* PS1-layout */
-    /* `effect->f46` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
+    /* `effect->vel_y` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
     effect->f46 = (effect->f46 + effect->f4E);
     effect->f1C = effect->f1C + (s32)((u32)(s32)effect->f44 << 8);
     effect->f24 = effect->f24 + (s32)((u32)(s32)effect->f48 << 8);

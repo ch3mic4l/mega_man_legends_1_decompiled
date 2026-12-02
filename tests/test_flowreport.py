@@ -2923,6 +2923,35 @@ def test_first_coder_acceptance_does_not_borrow_other_panes(text, match):
     assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder") == match
 
 
+@pytest.mark.parametrize("text,model,match", [
+    ("20:2x coder3 starved ACCEPTED: ... resume on a free Sol coder ...", "sol", False),
+    ("01:4x pane_idle mml-coder (wincfg1) + ... coder2 starved (Opus) = accepted: ...", "opus", False),
+    ("Opus coder starved, backlog dry ACCEPTED", "opus", True),
+])
+def test_first_coder_acceptance_with_coder_record(text, model, match):
+    coder = {"pane": "mml-coder", "model": model}
+    assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder", coder) == match
+
+
+@pytest.mark.parametrize("text,subject,match", [
+    ("mml-coder starved, coder3 ACCEPTED", "mml-coder", False),
+    ("mml-coder starved, coder3 ACCEPTED", "mml-coder3", False),
+    ("mml-coder starved, coder3 starved ACCEPTED", "mml-coder", False),
+    ("mml-coder starved, coder3 starved ACCEPTED", "mml-coder3", True),
+    ("coder3 starved, mml-coder ACCEPTED", "mml-coder3", False),
+    ("coder3 starved, mml-coder ACCEPTED", "mml-coder", False),
+    ("coder3 starved, mml-coder starved ACCEPTED", "mml-coder3", False),
+    ("coder3 starved, mml-coder starved ACCEPTED", "mml-coder", True),
+    ("mml-coder starved ACCEPTED, coder3 starved", "mml-coder", True),
+    ("mml-coder starved ACCEPTED, coder3 starved", "mml-coder3", False),
+    ("MML-CODER coder_starved_minutes, CODER3 ACCEPTED", "mml-coder", False),
+    ("mml-coder starved, coder3 waits, coder1 starved ACCEPTED", "mml-coder", True),
+])
+def test_comma_acceptance_stops_at_other_pane(text, subject, match):
+    coder = {"pane": subject, "model": "sol"}
+    assert fr.disposition_accepts(text, "coder_starved_minutes", subject, coder) == match
+
+
 @pytest.mark.parametrize("text,match", [
     ("coder2 waits, coder3 starved ACCEPTED", False),
     ("coder2 starved ACCEPTED, coder3 waits", True),
@@ -2932,6 +2961,25 @@ def test_first_coder_acceptance_does_not_borrow_other_panes(text, match):
 ])
 def test_multi_pane_acceptance_requires_direct_alert(text, match):
     assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder2", CODERS[0]) == match
+
+
+@pytest.mark.parametrize("text,subject,match", [
+    # flowcarry1 review #1: a leading ACCEPTED label, and a pane named only in an aside, accept the subject they name directly
+    ("ACCEPTED: coder3 starved, coder2 waits", "mml-coder3", True),
+    ("ACCEPTED: coder3 starved, coder2 waits", "mml-coder2", False),
+    ("ACCEPTED coder3 coder_starved_minutes, coder2 waits", "mml-coder3", True),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED", "mml-coder3", True),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED", "mml-coder2", False),
+    # the order rule still holds: a mid-clause ACCEPTED belongs to the pane before it, and an open aside is no aside
+    ("mml-coder starved ACCEPTED, coder3 starved", "mml-coder3", False),
+    ("ACCEPTED: coder2 waits, coder3 starved", "mml-coder3", False),
+    ("mml-coder starved, coder3 ACCEPTED", "mml-coder", False),
+    ("coder3 starved (coder2 holds wincfg1 ACCEPTED", "mml-coder3", False),
+    ("coder3 starved (coder2 ACCEPTED)", "mml-coder2", False),
+])
+def test_multi_pane_acceptance_label_and_aside(text, subject, match):
+    coder = {"pane": subject, "model": "sol"}
+    assert fr.disposition_accepts(text, "coder_starved_minutes", subject, coder) == match
 
 
 @pytest.mark.parametrize("legacy_fields", [(), ("reason",)])

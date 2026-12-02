@@ -1,18 +1,18 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Moji_cmd_B8_answer_list_build` (src/main/game_800485E4.c, 928 bytes, a message window's list command: it collects into D_800BE2F8 the entries of list
+/* Equivalence test of the FUNCTIONAL `Moji_cmd_B8_answer_list_build` (src/main/game_800485E4.c, 928 bytes, a message window's list command: it collects into Moji_list_items the entries of list
  * D_80098850 whose scene flags say so, then picks the window's next text by the count, a MojiCmdFn; m7-mainbig2). The asm is Moji_cmd_B8_answer_list_build.s of the matching build's split, in the
  * order of its accesses (b = the slot, MojiSlot of include/mojislot.h; L = the byte D_80098850, re-read at each use):
  *
- *   - the word D_800989A8 (the count) = 0; the byte D_8009899C = the byte D_800988F4; first = the halfword D_80097F64[L]; seen = Sce_flag + (first >> 3), known = Sce_flag +
+ *   - the word Moji_list_count (the count) = 0; the byte D_8009899C = the byte D_800988F4; first = the halfword D_80097F64[L]; seen = Sce_flag + (first >> 3), known = Sce_flag +
  *     ((s32)(first - 0x80) >> 3) (an arithmetic shift: a first below 0x80 points below Sce_flag), both once;
  *   - h = the signed halfword D_800B5260: >= 0xA0: D_8008FD82 = FE40[2], else FE40[3 - (0xA0 - h) / 16] (FE40 = the halfwords D_8008FE40); c = the byte D_800C1B8D: >= 0x12:
  *     D_8008FD86 = FE40[0x11], else FE40[c];
  *   - for i = 0 while i < the byte D_80097F68[L] (re-read each turn), mask = 0x80 >> (i & 7), Sce_flag_test(0x2EE) each turn:
  *       clear: (known[i>>3] | ~seen[i>>3]) & mask: L != 1 skips; L == 1: i == 3 appends unless h (read again) == 0xA0; i == 5 appends when 0 < c (read again) < 0x63; others skip;
  *              else appends;
- *       set:   known[i>>3] & seen[i>>3] & mask == 0 skips; L != 1 appends; L == 1: the byte i is stored at D_800BE2F8[count], count + 1 stored, then the old count stored back when
+ *       set:   known[i>>3] & seen[i>>3] & mask == 0 skips; L != 1 appends; L == 1: the byte i is stored at Moji_list_items[count], count + 1 stored, then the old count stored back when
  *              i < 0x20, 0x24 <= i < 0x38 or 0x4C <= i < 0x51;
- *       append = the byte i at D_800BE2F8[count], count + 1 (the count read again). D_800BE2F8 + 0x80 is Sce_flag: a long list overwrites the flags it reads afterwards;
+ *       append = the byte i at Moji_list_items[count], count + 1 (the count read again). Moji_list_items + 0x80 is Sce_flag: a long list overwrites the flags it reads afterwards;
  *   - the count: 0: e = the byte +2 of the record at b+0x6C; 1..4 (unsigned): e = the byte (+0x6C - count)[7]; else +0x6C += 7, returns 1. e == 0xFF: +0x6C += 7; else the halfword
  *     +0xC2 = e, text = +0x44 != 0 ? +0x44 + the halfword at (+0x44 + 2e) : D_8008CACC[e], +0x48 = +0x6C = text, the bytes +0x3E, +0x3C, +0x72 = 0. Returns 1.
  *
@@ -30,7 +30,7 @@
 /* the function is a handler of the message command table: the one handler type MojiCmdFn */
 _Static_assert(FT_SAME_TYPE(Moji_cmd_B8_answer_list_build, MojiCmdFn), "Moji_cmd_B8_answer_list_build vs MojiCmdFn");
 
-#define O_CNT 0x000989A8u   /* D_800989A8, the count (word) */
+#define O_CNT 0x000989A8u   /* Moji_list_count, the count (word) */
 #define O_X 0x0009899Cu     /* D_8009899C */
 #define O_XSRC 0x000988F4u  /* D_800988F4 */
 #define O_L 0x00098850u     /* D_80098850, the list */
@@ -42,7 +42,7 @@ _Static_assert(FT_SAME_TYPE(Moji_cmd_B8_answer_list_build, MojiCmdFn), "Moji_cmd
 #define O_FD86 0x0008FD86u
 #define O_FE40 0x0008FE40u
 #define O_TEXT 0x0008CACCu  /* D_8008CACC[], words */
-#define O_OUT 0x000BE2F8u   /* D_800BE2F8[] */
+#define O_OUT 0x000BE2F8u   /* Moji_list_items[] */
 #define O_SCE 0x000BE378u   /* Sce_flag */
 #define FLAG_BYTE 0x5Du     /* flag 0x2EE: byte 0x5D, bit 0x02 */
 #define ROW_SLOT 0x00130000u
@@ -261,7 +261,7 @@ typedef struct {
     s16 i82;  /* the FE40 index stored to D_8008FD82 */
     u8 i86;   /* ... to D_8008FD86 */
     u8 cnt;   /* the final count */
-    u8 nb;    /* the bytes stored from D_800BE2F8 */
+    u8 nb;    /* the bytes stored from Moji_list_items */
     u8 bytes[16];
     u8 run_to; /* nonzero: the bytes 0..run_to stored instead */
     u8 out, ent;
@@ -289,7 +289,7 @@ static const Row ROWS[] = {
     {{1, 0x26, 1, 0x12, 0x200, 0xA0, 0, 0, {{5, 0x44, 0x44}}, 0, REC0}, 2, 0x11, 1, 2, {0x21, 0x25}, 0, OUT_TEXT, 0x36},
     /* S, list 0, first 0x1000, every flag: appends i until 0xDD lands on the flag byte (Sce_flag + 0x5D, bit 0x02 clear): then clear, list 0 skips; count 0xDE */
     {{0, 0xF0, 1, 0x12, 0x1000, 0xA0, 0xFF, 0xFF, {{0}}, 0, REC0}, 2, 0x11, 0xDE, 0, {0}, 0xDD, OUT_ADV, 0},
-    /* S, list 0, first 0x40: known = Sce_flag - 8 (in D_800BE2F8): A5, 5A -> 0, 2, 5, 7, 9, 11, 12, 14: 8 -> +7 */
+    /* S, list 0, first 0x40: known = Sce_flag - 8 (in Moji_list_items): A5, 5A -> 0, 2, 5, 7, 9, 11, 12, 14: 8 -> +7 */
     {{0, 16, 1, 0x12, 0x40, 0xA0, 0, 0, {{1, 0xFF, 0xA5}, {2, 0xFF, 0x5A}}, 0, REC0}, 2, 0x11, 8, 8, {0, 2, 5, 7, 9, 11, 12, 14}, 0, OUT_ADV, 0},
     /* C, list 3: first = the halfword at D_80097F6A = 0x0300 (its high byte is the limit 3): seen E0 -> 0..2; count 3: e = rec[4] */
     {{3, 3, 0, 0x12, 0x300, 0xA0, 0, 0, {{1, 0xE0, 0x00}}, 0, REC0}, 2, 0x11, 3, 3, {0, 1, 2}, 0, OUT_TEXT, 0x34},

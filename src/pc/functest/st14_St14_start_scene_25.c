@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, call arguments and addresses read by hand from the C and the asm. */
 /* Focused test of step 1 of `St14_start_scene_25(rec)` of the st14 overlay (src/ovl/st14/text.c, MATCHING; the C symbol of the PC build is st14__St14_start_scene_25): the scene 0x25 phase 0
  * step whose f0C-f0F clear goes through STG_SET_BYTE_QUAD (m7-stgsingle19 r1, devicelint D16; review m7-stgsingle19 r1 P3 #3). With f05 = 1:
- *   - D_80098788 == 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state (+0x0A) = 2; the four bytes +0x0C..+0x0F = 0;
+ *   - D_80098788 == 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state (+0x0A) = 2; the four bytes +0x0C..+0x0F = 0;
  *     D_800BC7F0 = the address of D_801150BC; word +0xA4 = the address of D_80115214; Scene_spawn_record(D_80115094); Scene_spawn_record(D_80115094 + 0x14); Camera_step_scene_script(); Scene_step_script_record();
  *     f05 = 2;
  *   - D_80098788 != 0: nothing of the above;

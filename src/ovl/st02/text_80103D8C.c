@@ -203,48 +203,48 @@ void Stg_sync_linked_roll_to_anim(StgRec *source) {
 
     target->f0C = 1;
     /* NEEDED: caching the f98 address changes 58 lines (380 -> 340 B); each arm reads the source frame. */
-    switch ((u8)source->fAC) { /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
+    switch ((u8)source->anim_id) { /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
     case 0:
         return;
     case 1:
         sample = D_801079E4[*PS1_P(u8, source->f98)]; /* NEEDED: reread source->f98 x6 cached in a new local of the field's own type; 58 differing lines, size 380 -> 340 B (formlint). */
-        target->f58 = -sample;
+        target->rot_z = -sample;
         return;
     case 2: /* the same body as case 1, kept as its own arm: merging the labels changes 56 listing lines */
         sample = D_801079E4[*PS1_P(u8, source->f98)];
-        target->f58 = -sample;
+        target->rot_z = -sample;
         return;
     case 3: /* as case 1 and 2, through the shared samples pointer */
         samples = &D_801079E4[*PS1_P(u8, source->f98)];
         sample = *samples;
-        target->f58 = -sample;
+        target->rot_z = -sample;
         return;
     case 4:
         sample = D_80107A26[*PS1_P(u8, source->f98)];
-        target->f58 = -sample;
+        target->rot_z = -sample;
         return;
     case 5:
-        target->f58 = 0x13E;
+        target->rot_z = 0x13E;
         return;
     case 6:
-        target->f58 = -0x3F;
+        target->rot_z = -0x3F;
         return;
     case 7:
         frame = *PS1_P(u8, source->f98);
         samples = D_80107A6C;
         if (frame < 0x1F) {
             sample = samples[frame];
-            target->f58 = -sample;
+            target->rot_z = -sample;
             return;
         }
         target->f0C = 0;
-        target->f58 -= 0x11C;
+        target->rot_z -= 0x11C;
         return;
     case 8:
-        target->f58 = -0x13E;
+        target->rot_z = -0x13E;
         return;
     case 9:
-        target->f58 = -0x13E;
+        target->rot_z = -0x13E;
         if (*PS1_P(u8, source->f98) >= 0x12) {
             target->f0C = 0;
         }
@@ -264,7 +264,7 @@ void St02_init_flight_motion_object(StgRec *rec) {
 #else
     PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)rec, NULL, 0);
 #endif
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f08 += 1;
 }
@@ -375,7 +375,7 @@ void Stg_particle_start(StgRec *rec) {
     Stg_particle_fade_step(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St02_defer_record_48_free_4244(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -1393,7 +1393,7 @@ void Stg_anim_start(StgRec *rec) {
     if (Stg_anim_advance((StgAnim *)rec) != 0) {
         func_800319F4((u8 *)rec);
     }
-    ((StgAnim *)rec)->f08 = 1;
+    ((StgAnim *)rec)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);

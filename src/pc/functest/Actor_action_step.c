@@ -82,7 +82,7 @@ void Actor_action_first_nop_19(void);
 void Actor_action_first_nop_20(void);
 extern u32 Actor_action_second_handlers[21];
 extern u32 Actor_action_first_handlers[21];
-extern u32 D_80098898[1];
+extern u32 Hit_target_queue_tail[1];
 
 #define REC 0x00124000u
 #define T_ROWS 0x00089A88u /* D_80089A88 in ps1ram: the 12-byte rows Actor_try_weapon_request reads (first byte) by the signed bytes R+0x170 / R+0x171 */
@@ -448,7 +448,7 @@ static void take(Snap *s) {
     memcpy(s->rec, ps1ram + REC, REC_LEN);
     memcpy(s->sp, g_scratch + SP_LO, SP_LEN);
     memcpy(s->cnt, ps1ram + CNT_LO, CNT_LEN);
-    s->qptr = D_80098898[0];
+    s->qptr = Hit_target_queue_tail[0];
     memcpy(s->qbuf, ps1ram + QBUF, QLEN);
     memcpy(s->log, hlog, sizeof(hlog));
     s->log_n = hlog_n;
@@ -457,7 +457,7 @@ static void put(const Snap *s) {
     memcpy(ps1ram + REC, s->rec, REC_LEN);
     memcpy(g_scratch + SP_LO, s->sp, SP_LEN);
     memcpy(ps1ram + CNT_LO, s->cnt, CNT_LEN);
-    D_80098898[0] = s->qptr;
+    Hit_target_queue_tail[0] = s->qptr;
     memcpy(ps1ram + QBUF, s->qbuf, QLEN);
     hlog_n = 0;
 }
@@ -722,7 +722,7 @@ static void common_setup(int scene, int prod) {
             Actor_action_second_handlers[k] = k & 1 ? HAO_ADDR : HA_ADDR;
         }
     }
-    D_80098898[0] = PS1_KSEG0_BASE + QBUF;
+    Hit_target_queue_tail[0] = PS1_KSEG0_BASE + QBUF;
     memset(ps1ram + QBUF, 0xEE, QLEN);
     for (k = 0; k < 17; k++)
         ps1ram[T_ROWS + (s32)(k - 8) * 12] = 0;
@@ -826,7 +826,7 @@ static void fx_run(const Fx *x) {
     apply_init(start.rec, x->init, 18);
     memcpy(start.sp, g_scratch + SP_LO, SP_LEN);
     memcpy(start.cnt, ps1ram + CNT_LO, CNT_LEN);
-    start.qptr = D_80098898[0];
+    start.qptr = Hit_target_queue_tail[0];
     memcpy(start.qbuf, ps1ram + QBUF, QLEN);
     run_pair(x->name, &ms, &cs, &st, &start);
     /* the literal record: the copies by construction, then the row's patches */
@@ -1042,7 +1042,7 @@ static void run_case(void) {
     }
     memcpy(start.sp, g_scratch + SP_LO, SP_LEN);
     memcpy(start.cnt, ps1ram + CNT_LO, CNT_LEN);
-    start.qptr = D_80098898[0];
+    start.qptr = Hit_target_queue_tail[0];
     memcpy(start.qbuf, ps1ram + QBUF, QLEN);
     snprintf(what, sizeof(what), "random case %u%s", ct.n, prod ? " prod" : "");
     run_pair(what, &ms, &cs, &st, &start);

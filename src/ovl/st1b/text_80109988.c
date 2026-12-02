@@ -130,15 +130,15 @@ void Stg_route_actor_init(StgRec *obj) {
     s32 scale[3];
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
-    obj->f54 = 0;
+    obj->rot_x = 0;
     obj->f56 = 0;
-    obj->f58 = 0;
-    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    obj->rot_z = 0;
+    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
-    obj->f4C = 2;
+    obj->accel_x = 2;
     func_8002F9C4((u8 *)obj, NULL);
     *(u8 *)((u8 *)obj + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0xEA) = 0x140; /* PS1-layout */
@@ -224,8 +224,8 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
         }
         if (obj->f09 == 1) {
             D_800C356C = 1;
-            D_800C356E = 3;
-            D_800C356F = 1;
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
             D_800C356D = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
@@ -238,7 +238,7 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
             obj->f09 = obj->f09 + 1;
             return;
         }
-        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+        if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
             func_80042314(D_800B51B0);
         }
@@ -277,11 +277,11 @@ void Stg_route_walk_to_point(StgRec *obj) {
      */
     u8 next_point;
 
-    speed = obj->f44;
+    speed = obj->vel_x;
     if (speed != *(s16 *)((u8 *)obj + 0xEA) /* PS1-layout */) {
-        obj->f44 = speed + (u16) obj->f4C;
+        obj->vel_x = speed + (u16) obj->accel_x;
     }
-    func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
+    func_8002FEA4((u8 *)obj, (s32) obj->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
@@ -292,7 +292,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
         *((u8 *)obj + 0xEC) /* PS1-layout */ = next_point;
         if (next_point == 0xD) {
             *((u8 *)obj + 0x9) /* PS1-layout */ = 3;
-            obj->f4C = 0x200;
+            obj->accel_x = 0x200;
             func_8001A050(0x180, (StgPos *) pos_bytes);
             return;
         }
@@ -363,11 +363,11 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     /* NEEDED (formlint): caching the f4C speed step across the two branches changes 7 lines, 424 to 420 bytes. */
     if (route->f1A > route->f1C) {
-        rec->f44 = rec->f44 - rec->f4C;
+        rec->vel_x = rec->vel_x - rec->accel_x;
     } else {
-        rec->f44 = rec->f44 + rec->f4C;
+        rec->vel_x = rec->vel_x + rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + route->point * 8)) & 0xFFF;
 }

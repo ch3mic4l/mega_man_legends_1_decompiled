@@ -43,7 +43,7 @@ void functest_shl_02_Shl_initialize_aimed_shot(void) {
         r->f00|=6; r->f06|=0x20; r->fC4=0; memcpy(expected+0xc8,&zero,4); r->f78=(1u << 31)+TABLE; /* PS1-layout */
         memset(expected+0x8c,0x3c,32); /* PS1-layout */
         for(i=0;i<3;i++) vel[i]=(u16)(((u32)output[i]*(bit||power<3?0x19:0xf))>>(bit||power<3?2:1));
-        r->f44=vel[0]; r->f46=vel[1]; r->f48=vel[2]; r->f4C=r->f4E=r->f50=r->f7C=0;
+        r->vel_x=vel[0]; r->vel_y=vel[1]; r->vel_z=vel[2]; r->accel_x=r->accel_y=r->f50=r->f7C=0;
         if(bit) {r->f1C=(u32)r->f1C+(u32)(s32)vel[0]*0x1c0; r->f20+=(u32)(s32)vel[1]*0x1c0; r->f24+=(u32)(s32)vel[2]*0x1c0;}
         x=(u32)r->f1C>>16; r->pos.x=x; memcpy(expected+0xac,&x,2); r->pos.y=r->fAE=r->f20>>16; r->pos.z=r->fB0=r->f24>>16; /* PS1-layout */
         memcpy(expected+0x34 /* PS1-layout */,expected+0x1c /* PS1-layout */,16); memcpy(expected+0x2c /* PS1-layout */,expected+0x14 /* PS1-layout */,8); r->fB4=0x02808080; r->f0B=0x91; r->f08++; /* PS1-layout */

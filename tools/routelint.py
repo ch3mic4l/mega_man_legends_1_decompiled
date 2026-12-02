@@ -64,7 +64,7 @@ ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "config/release_milestones.yaml"
-CHARGED = "config/release_charged.yaml"     # --charged (m7-cdcharge2): the opt-in stage set-up charge overlay, entries replace by id
+CHARGED = "config/release_charged.yaml"     # --charged (m7-cdcharge2): the stage set-up charge overlay (the default release check's since m7-cdcharge5), entries replace by id
 FORGE = ("stage", "entry", "pos", "car", "chapter", "set_flags", "clear_flags", "equipment", "player_bytes")   # tools/pc/forge_census.py FORGE
 LINE_RE = re.compile(r"^# Inherited forges:\s*(.*?)\s*$")
 PASS_RE = re.compile(r"^pass:(\d+)\s")
@@ -198,7 +198,7 @@ def fix_header(text, want):
     return "\n".join(lines[:n] + [want] + lines[n:])
 
 
-def lint(entries, chosen, root=ROOT, fix=False, docs=(), logs_root=None, where=None):
+def lint(entries, chosen, root=ROOT, fix=False, docs=(), logs_root=None, where=None, docs_rev=None):
     """-> [(rule, file, line, text)] for the entries whose ids are in `chosen`, and [V1] over the `docs` (paths in the tree).
     Press files and docs are read from `root`; the evidence logs they cite resolve against `logs_root` (default `root`): logs are
     build output, never committed, so a lint of a commit's snapshot still reads them from the worktree that made them. A press
@@ -267,7 +267,7 @@ def lint(entries, chosen, root=ROOT, fix=False, docs=(), logs_root=None, where=N
                         f"route's end (add a check at pass {top} or later)"))
     for d in docs:
         try:
-            text = inside(root, d).read_bytes().decode("utf-8")
+            text = (rev_blob(root, docs_rev, d) if docs_rev else inside(root, d).read_bytes()).decode("utf-8")
         except (OSError, UnicodeDecodeError) as err:
             out.append(("V1", d, 1, f"cannot read the changed document ({unreadable(err)}): its evidence claims are unchecked"))
             continue
@@ -282,6 +282,27 @@ def inside(root, f):
     if not full.resolve().is_relative_to(Path(root).resolve()):
         raise OSError(f"{f} resolves outside the tree, to {full.resolve()}")
     return full
+
+
+def rev_blob(root, rev, f):
+    """The bytes of `f` at commit `rev` (`git cat-file`), or an OSError: a symlink there is never followed, like `inside()`."""
+    r = subprocess.run(["git", "ls-tree", "-z", rev, "--", f], cwd=root, capture_output=True)
+    mode, _, rest = r.stdout.partition(b" ")
+    if r.returncode != 0 or not rest:
+        raise OSError(f"{f} is not in {rev}")
+    if mode != b"100644" and mode != b"100755":
+        raise OSError(f"{f} is not a regular file in {rev} (mode {mode.decode()})")
+    blob = rest.split(b"\t", 1)[0].split()[-1].decode()
+    return subprocess.run(["git", "cat-file", "blob", blob], cwd=root, capture_output=True, check=True).stdout
+
+
+def docs_revision(root, head):
+    """The commit [V1] reads the range's changed docs from: --range's HEAD when it is not the checked-out commit (a reviewer
+    linting a branch tip from another checkout, design2skip1 review #5), else None (the checkout, which [R2] holds to the tip)."""
+    if not head:
+        return None
+    h = subprocess.run(["git", "rev-parse", "--verify", "--quiet", head + "^{commit}"], cwd=root, capture_output=True, text=True).stdout.strip()
+    return h if h and h != git(root, "rev-parse", "HEAD").strip() else None
 
 
 def unreadable(err):
@@ -429,7 +450,7 @@ def main(argv=None, root=ROOT, logs_root=None):
     ap.add_argument("--fix", action="store_true", help="write the [F1] header lines")
     ap.add_argument("--report", metavar="FILE", help="with --range: [R1], the range must cover the report's review range")
     ap.add_argument("--charged", action="store_true", help=f"lint the manifest with {CHARGED}'s entries in place of the same ids "
-                    "(the opt-in stage set-up charge's routes, tools/pc/release_check.py --stage-setup-charge)")
+                    "(the stage set-up charge's routes, which the default release check runs since 2026-12-01, m7-cdcharge5)")
     a = ap.parse_args(argv)
     print(f"routelint: {ADVISORY}")
     root = Path(root)
@@ -469,7 +490,7 @@ def main(argv=None, root=ROOT, logs_root=None):
             chosen |= changed_ids(entries, root, a.range[0], a.range[1] if len(a.range) == 2 else None, CHARGED, set(where))
     head = a.range[1] if a.range and len(a.range) == 2 else None
     docs = range_docs(root, a.range[0], head) if a.range else []
-    found = lint(entries, chosen, root, a.fix, docs, logs_root, where)
+    found = lint(entries, chosen, root, a.fix, docs, logs_root, where, docs_revision(root, head) if a.range else None)
     if a.range:
         found = tag_imported(found, root, a.range[0], head, owners(root, a.range[0], head, entries))
     if a.report:

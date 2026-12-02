@@ -26,6 +26,8 @@ Programs: pc_game (with the ImGui launcher: `-DPC_GAME_LAUNCHER`, m7-winwindow1)
 CD/XA/data diagnostic tools. pc_game.exe carries the launcher as on Linux: Dear ImGui's core and SDL3 backends from the pinned
 tools/imgui, compiled with MinGW's g++ in this ninja file (LAUNCHER_IMGUI), the banner embedded, and the program linked by g++
 (`-static` takes libstdc++ and libgcc in; no extra DLLs). LICENSE.imgui.txt is copied beside the programs.
+The release program build/win/release/pc_game.exe (m7-relpath1fix1, RP-Q2 (b)) is pc_game.exe without the build path: its own
+objects (obj-release/) take -DPC_RELEASE and no PC_REPO_ROOT, its link --strip-debug; the developer pc_game.exe and the tests are unchanged.
 pc_cardtest belongs to wincard1. pc_functest stays Linux-only (user ruling 2026-12-01); the deliberate sanitizer faults in pc_santest
 belong to the Linux sanitizer build. Windows fatal/guard tests use child_test_win.c and CreateProcessW.
 Exit 0; 2 for a setup error.
@@ -67,6 +69,8 @@ LINK_FLAGS = ["-m64", "-static"]
 LAUNCHER_DIR = "src/pc/launcher"
 LAUNCHER_IMGUI = ["imgui", "imgui_draw", "imgui_tables", "imgui_widgets", "backends/imgui_impl_sdl3", "backends/imgui_impl_sdlrenderer3"]
 LAUNCHER_CXX = ["-m64", "-std=c++17", "-O2", "-g", "-fdata-sections", "-ffunction-sections"]
+# the release program (m7-relpath1fix1): build/win/release/pc_game.exe, as build/pc/release/pc_game on Linux
+PCGAME_RELEASE = "release/" + cp.PCGAME_NAME
 WIN_RT_TESTS = [("gtetest", cp.GTETEST_NAME), ("datatest", cp.DATATEST_NAME), ("sputest", cp.SPUTEST_NAME)]
 
 
@@ -215,6 +219,21 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     pcg_objs += [cxx_object(f"{LAUNCHER_DIR}/launcher", cp.OWN_WARN), banner_o]
     program(cp.PCGAME_NAME, pcg_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs, libimgui], with_sdl=True, rule="linkxx",
             order_only=[notice])
+    # The release pc_game.exe (m7-relpath1fix1; user ruling RP-Q2 (b), 2026-12-01; configure_pc's PCGAME_RELEASE on Linux): pc_game's own
+    # sources and the launcher compiled again into obj-release/ with -DPC_RELEASE and no root define (pc_main.c takes the executable's
+    # folder, pc_win_data_root), linked with --strip-debug (the debug sections name the build checkout). The developer pc_game.exe and the
+    # test programs keep the root define. tools/pc/dist.py (--check-exe) checks it holds neither the checkout path nor $HOME.
+    n.rule("linkxx_release", command=f"{tc}g++ {' '.join(LINK_FLAGS)} {binmode} -Wl,--gc-sections -Wl,--strip-debug -o $out $objs "
+                                     f"-Wl,--start-group $libs -Wl,--end-group $chdr $syms -T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole "
+                                     f"-lshell32 -lole32 -luuid", description="LINK $out")
+    release_flags = rt_flags + [sdl_inc, "-DPC_GAME_LAUNCHER", "-DPC_RELEASE"]
+    rel_objs = [edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(cp.unique(release_flags))},
+                     order_only=sdl_stamp[1]) for rel in src["pcgame"]]
+    rel_objs.append(edge(f"{b}/obj-release/{LAUNCHER_DIR}/launcher.o", "cxx", f"{LAUNCHER_DIR}/launcher.cpp", order_only=sdl_stamp[1],
+                         variables={"cxxflags": " ".join([*cxx_flags, *cp.OWN_WARN, "-DPC_RELEASE"])}))
+    rel_objs.append(banner_o)
+    program(PCGAME_RELEASE, rel_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs, libimgui], with_sdl=True,
+            rule="linkxx_release", order_only=[notice])
     # Synthetic backtrace probe has no game, SDL, arena or disc dependency.
     n.rule("link_backtrace", command=f"{base} -Wl,--gc-sections -o $out $in -ldbghelp -mconsole",
            description="LINK $out")

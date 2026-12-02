@@ -62,7 +62,7 @@ void functest_st0b_St0b_step_timed_player_chase(void) {
         for (n = 0; n < REC_LEN; n++) r[n] = (u8)(n * 13 + si + fi);
         memset(D_800B51B0, 0, sizeof(pl_saved));
         rec->state = st;
-        rec->f44 = f44;
+        rec->vel_x = f44;
         rec->f56 = (s16)(0x0F00 + ci);
         rec->pos.x = 0x100; rec->pos.y = 0x55; rec->pos.z = -0x100;
         pl->pos.x = (s16)(0x100 + dx); pl->pos.y = -0x700; pl->pos.z = (s16)(-0x100 + dz);

@@ -17,7 +17,7 @@
 
 /* Entry 0 of D_801231D4, the set-up of the City Hall intro (entries 1 and 2 are St06_step_intro_cues_until_skip and
  * Stg_finish_city_hall_intro): places the player, queues CD id 0xB000A, waits for Cd_is_reading, then f04 += 1.
- * Switch on f05, then always Camera_step_scene_script() and Scene_step_script_record(). Case 0: func_8001E6C0(0, 0,
+ * Switch on f05, then always Camera_step_scene_script() and Scene_step_script_record(). Case 0: Camera_init_scene_motion(0, 0,
  * 0), sets D_800BC7F0 and fA4 to addresses of D_801231F4 and D_80123240, clears the word at +0xC
  * and state, f05 += 1 and falls into 1. Case 1: when func_80042238(player) is nonzero, sets
  * player kind = 3, f09 = 1, saved position (0, -1, -0x2580), saved rot.y = 0x800, f448 = 0x30,
@@ -31,7 +31,7 @@ void St06_setup_city_hall_intro(StgRec *r) {
     pl = (PL_WORK *)D_800B51B0;
     switch (r->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(&D_801231F4);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80123240);
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
@@ -258,7 +258,7 @@ void St06_step_load_variant_scene_script(StgRec *r) {
         break;
     case 1:
         if (Cd_is_reading() != 0) {
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = D_801238CC[r->f0B];
             ((StgHdlRec *)r)->fA4 = D_801238E0[r->f0B];
             STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
@@ -313,7 +313,7 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
 
     player = (PL_WORK *)D_800B51B0;
     func_8002EE90(0x1A, 0x80);
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = D_801238CC[scene->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
     ((StgHdlRec *)scene)->fA4 = D_801238E0[scene->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
     STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -514,10 +514,10 @@ void St06_step_city_hall_actor_cues(StgHdlRec *scene) {
 /* Empty: the body does nothing. */
 void func_80103384(void) {}
 
-/* func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123944, fA4 (+0xA4) = D_801239C0, clears f0B, state (+0x0A) and the word at
+/* Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_80123944, fA4 (+0xA4) = D_801239C0, clears f0B, state (+0x0A) and the word at
  * +0x0C (f0C..f0F), then func_8002EE90(0x56, 0x80). */
 void St06_setup_intro_scene_cues(StgRec *r) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80123944);
     ((StgHdlRec *)r)->fA4 = PS1_A(D_801239C0);
     r->f0B = 0;

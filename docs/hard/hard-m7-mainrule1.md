@@ -244,8 +244,8 @@ none of the others was within 8 lines with an honest form not searched before.
 - `func_8002CB18` (196 B): MATCH held, not committed. The asm reads +6 before +8 because one local holds +6 and is then reused for +8
   (`v = rec.f6; b = ...; c = ...; v = rec.f8;`). The committed FUNCTIONAL is 18 lines off; a dead var is allowed only as a loop
   counter, so the reuse needs a ruling.
-- `func_800664BC` (300 B): MATCH held, not committed. It matches with `u8 *rec = D_800C3558;` set at the top and used once at the end
-  (`rec[0x15] = 1;`): a one-use pointer, though it survives no call (D7 covers the call case). The honest form (`D_800C3558[0x15] = 1;`)
+- `func_800664BC` (300 B): MATCH held, not committed. It matches with `u8 *rec = Stage_request;` set at the top and used once at the end
+  (`rec[0x15] = 1;`): a one-use pointer, though it survives no call (D7 covers the call case). The honest form (`Stage_request[0x15] = 1;`)
   is 11 lines off (score 635), the committed FUNCTIONAL 24.
 - `func_80042094` (192 B): no MATCH, 27 lines (184 vs 192 B, score 752). Tried the plain form and a `register u16` for the held
   value. Not within 8 lines, so no permuter run.

@@ -151,6 +151,7 @@ Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line 
 
 The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
+from branches import integration_branch
 import argparse
 import contextlib
 import copy
@@ -365,7 +366,7 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     compare. The paste's one result line must equal the real one byte for byte; each pasted skipped entry must be an entry the
     real run prints, for a file the range changes (so its owners are the real ones); every real UNRELEASED row must be a pasted
     table row or have such an entry; every pasted table row must be one the run prints."""
-    lane, master = (meta.group(1), meta.group(2)) if meta else (None, "master")
+    lane, master = (meta.group(1), meta.group(2)) if meta else (None, integration_branch())
     real, why = np_real(tree, rbase, rtip, lane, master, report_text)
     if real is None:
         return [f"cannot run tools/namepreflight.py over {rbase[:10]}..{rtip[:10]} (master {master}) to check the paste: {why}; "
@@ -914,7 +915,7 @@ def naming_evidence(text, lines, brief, tree, rng):
     if blocks:
         names = {x.strip() for x in (git(tree, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").split()} \
             if tree else set()
-        names = {n for n in names if n != "master"} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits", "neon"}
+        names = {n for n in names if n != integration_branch()} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits", "neon"}
         alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
         pair = re.compile(rf"(?<![\w/-])(?:{alt})(?:['’]s)?`?\s*(?:@|=|:|\bat\b)?\s*`?[0-9a-f]{{7,40}}\b")
         name_re = re.compile(rf"(?<![\w/.~-])({alt})(?![\w/-])")
@@ -1782,33 +1783,55 @@ def chronology(lines, tree, in_fence):
     return found, notes
 
 
+# A negation anywhere earlier in the same sentence ("Do not say the orchestrator tests the lane tip.", "... is not done: the
+# orchestrator tests ...") cancels a waiver phrase; one word of lookbehind missed both (toolcarry1 review #1, m7-toolcarry2). A negative
+# authorization ("No waiver: the orchestrator tests the lane tip only after merge.", "no farm exemption") cancels it too; the
+# affirmative waiver `no farm suite` itself is no negation (toolcarry2 review #1, m7-decompprep1).
+WAIVER_NEGATION = re.compile(r"\b(?:not|never|cannot|nor)\b|n't\b|\bno\s+(?:\w+\s+)?(?:waiver|exemption)s?\b", re.I)
+
+
+def brief_affirms(pattern, text):
+    """True when `pattern` matches with no negation before the match's end in its clause: the sentence back to the last `;`,
+    without parentheses closed before the match ("(not the game or the PC build): no farm test" still waives)."""
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        for m in re.finditer(pattern, sentence, re.I):
+            before = sentence[:m.start()].rsplit(";", 1)[-1]
+            while True:
+                shorter = re.sub(r"\([^()]*\)", " ", before)
+                if shorter == before:
+                    break
+                before = shorter
+            if not WAIVER_NEGATION.search(before + m.group(0)):
+                return True
+    return False
+
+
 def brief_waives_farm(brief):
     """Only the brief can explicitly drop a farm obligation; a waiver of one suite keeps the other required."""
     text = re.sub(r"[`*]", "", brief or "")
     text = re.sub(r"\s+", " ", text)
-    if re.search(r"\bNO FARM ITEM\b[^.]*?(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\bdrop that check\b", text, re.I):
+    if brief_affirms(r"\bNO FARM ITEM\b[^.]*?\bdrop that check\b", text):
         return True
     # Current brief templates delegate final suites after the farm's retirement.
     # Read authorization only from the brief, never from the report being judged.
-    affirmative = r"(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )"
-    if re.search(affirmative + r"(?<!the )\b(?:the )?orchestrator tests (?:the |your )?lane tip\b", text, re.I):
+    if brief_affirms(r"(?<!the )\b(?:the )?orchestrator tests (?:the |your )?lane tip\b", text):
         return True
-    if re.search(affirmative + r"\bno farm (?:suite|test)(?: of your own)?(?=\s*(?:[.(;:]|$))", text, re.I):
+    if brief_affirms(r"\bno farm (?:suite|test)(?: of your own)?(?=\s*(?:[.(;:]|$))", text):
         return True
     required = {m.group(0) for kind, cmd in checksummary.brief_required(brief) if kind == "farm"
                 for m in re.finditer(r"make pc-(?:san-)?test-farm\b", cmd)}
     waived = set()
     for command in required:
         name = re.escape(command)
-        if "san-test" in command and re.search(affirmative + r"\bNO FULL SAN-TEST in this round\b", text, re.I):
+        if "san-test" in command and brief_affirms(r"\bNO FULL SAN-TEST in this round\b", text):
             waived.add(command)
-        if (re.search(r"(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text, re.I)
+        if (brief_affirms(r"\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text)
                 or re.search(name + r"\s+(?:check|item|suite)\s+is\s+not\s+(?:needed|required)\b", text, re.I)):
             waived.add(command)
     return bool(required) and required <= waived
 
 
-STEP0_MASTER_MERGE_RE = re.compile(r"^Merge branch 'master'(?: into \S+)?$")
+STEP0_MASTER_MERGE_RE = re.compile(r"^Merge branch '(?:master|" + re.escape(integration_branch()) + r")'(?: into \S+)?$")
 
 
 def own_task_id(text, report_path=None):
@@ -2032,7 +2055,7 @@ def later_task_moves(tree, tip, head, own_task, report_path=None):
             is_step0 = bool(STEP0_MASTER_MERGE_RE.match(subj))
             if not is_step0 and len(parents) == 2:
                 if master_fp is None:
-                    raw_fp = git(tree, "rev-list", "--first-parent", "master")
+                    raw_fp = git(tree, "rev-list", "--first-parent", integration_branch())
                     master_fp = set(raw_fp.splitlines()) if raw_fp else set()
                 is_step0 = parents[1] in master_fp
             if is_step0:
@@ -2159,7 +2182,7 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
     log = git(tree, "log", "--first-parent", "--merges", "--format=%H%x00%P%x00%s", f"{rbase}..{rtip}")
     if not log:
         return [], []
-    raw = git(tree, "rev-list", "--first-parent", "master")
+    raw = git(tree, "rev-list", "--first-parent", integration_branch())
     if not raw:
         return [], [("G1", line, "the review range holds merge commits and the tree has no `master` ref: whether each is a Step 0 "
                      "master merge is unchecked, not a pass; run reportlint in a worktree that has the `master` branch")]

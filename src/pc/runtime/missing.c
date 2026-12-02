@@ -141,3 +141,21 @@ PC_MISSING_SECTION void pc_missing_stop(const char *name, const char *why) {
 PC_MISSING_SECTION void pc_hook_stale_tail(const char *sym) {
     pc_missing_stop(sym, "tail entered from a stale st0e copy");
 }
+
+/* The stop of a PS1_ENTRY_ALIAS(..., STOP) line: builds "<unit>:<name>" from the C file's path (the unit is the folder the file is in)
+ * and stops as above. */
+PC_MISSING_SECTION void pc_hook_stale_tail_entry(const char *file, const char *name) {
+    char sym[160];
+    const char *end = strrchr(file, '/');
+    const char *unit = end;
+
+    if (end == NULL) {
+        snprintf(sym, sizeof(sym), "%s", name);          /* no folder in the path: the name alone */
+    } else {
+        while (unit > file && unit[-1] != '/') {
+            unit--;
+        }
+        snprintf(sym, sizeof(sym), "%.*s:%s", (int)(end - unit), unit, name);
+    }
+    pc_hook_stale_tail(sym);
+}

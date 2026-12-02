@@ -18,5 +18,5 @@ and no logged attempt was repeated. Result: **no function matched device-free**;
   init-order variants were 9-14 lines; the struct-array form is 208 B against 240 B (score 1555). The farm permuter's score-0 form is the same device (`docs/hard/hard-m7-devsweep1.md`).
 - `func_80035508` (`game_8003545C.c`): needs the pad `sxy[2]`, plus the accepted reload deviation: a device.
 - `func_800433FC` (`game_800426F8.c`): needs `s32 pad[6]`: a device.
-- `func_8001E6C0` (`game_8001DDE4.c`): needs parked reads of `x`, `y`, `a` and `ang2`: a device.
+- `Camera_init_scene_motion` (`game_8001DDE4.c`): needs parked reads of `x`, `y`, `a` and `ang2`: a device.
 - `func_800175D8`, `func_800175FC` (`game_800155A4.c`): stack-switch stubs, not expressible in C.

@@ -75,7 +75,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
@@ -143,7 +143,7 @@ void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
-extern u8 D_800A3B40[];
+extern u8 Pool_class80_records[];
 extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
@@ -1065,9 +1065,9 @@ void St05_set_message_value_by_count(StgRec *rec) {
     u32 distance;
     if (count == 3) {
         distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
-        Moji_set_price(D_801379E4[index].f18[3] + distance * distance);
+        Moji_set_price(D_801379E4[index].prices[3] + distance * distance);
     } else {
-        Moji_set_price(D_801379E4[index].f18[count]);
+        Moji_set_price(D_801379E4[index].prices[count]);
     }
 }
 #else
@@ -1108,12 +1108,12 @@ s32 St05_insert_trial_time(StgRec *trial) {
 }
 
 extern u32 D_800989CC;
-extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
+extern u8 Pool_classE0_records[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
 
-/* Frees every live record of the 0x50-byte pool D_800BF118 (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
+/* Frees every live record of the 0x50-byte pool Pool_classE0_records (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
  * address is handed to Contact_clear_carry_links, then the pool's release function runs on it. */
 void St05_free_pool_kinds_0E_18_19_21(void) {
-    u8 *rec = D_800BF118;
+    u8 *rec = Pool_classE0_records;
     u32 bits = D_800989CC;
     s32 i;
     s32 kind;
@@ -1137,12 +1137,12 @@ void St05_free_pool_kinds_0E_18_19_21(void) {
 void Sound_request_mix_fade(u8);
 void St05_free_pool_kinds_0E_18_19_21(void);
 extern u8 D_80098788;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s16 D_800AD146;
 
 /* Switch on f09. Case 0 calls Sound_request_mix_fade(0x10), func_8001DA8C(0x7E0) and St05_free_pool_kinds_0E_18_19_21(),
  * then f09++. Case 1 does f09++ once func_80042238(D_800B51B0) is nonzero. Case 2, when
- * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls Sound_queue_command(0x1D, 1, 0)
+ * Fade_timer and D_80098788 are both 0, sets D_800AD146 = 0x50, calls Sound_queue_command(0x1D, 1, 0)
  * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
  * f0E = 0 and f09 = 0 and does f08++. */
 void St05_step_timed_trial_opening(StgRec *obj) {
@@ -1159,7 +1159,7 @@ void St05_step_timed_trial_opening(StgRec *obj) {
         }
         return;
     case 2:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             D_800AD146 = 0x50;
             Sound_queue_command(0x1D, 1, 0);
             func_80053A08(0, 0x2F);

@@ -1,8 +1,8 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
-# reported at a96f0269f4303190398b1f50cf7abb1627134e12 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported at 3e08e76a8db481b5bc449fd0a7f343d9a1195369 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st00. A range or whole-tree check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline a96f0269f4303190398b1f50cf7abb1627134e12 --tool fakematch --split-casts --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 3e08e76a8db481b5bc449fd0a7f343d9a1195369 --tool fakematch --split-casts --write` rewrites it, `--check` compares it.
 
 - id: "bl-fakematch-ovl.st00-split-Stg_shootable_object_die-1"
   kind: "baseline"
@@ -11,7 +11,7 @@
   file: "src/ovl/st00/text_80111718.c"
   function: "Stg_shootable_object_die"
   text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( MATRIX * ) ( ( u8 * ) obj + 0x18 )`"
-  body_sha256: "3a1167bd4ab3d92c46082992e4e47491f5e0669b5c49ac32af1a837a24829eed"
-  base: "a96f0269f4303190398b1f50cf7abb1627134e12"
+  body_sha256: "25b4fe26f8b8c6d198b7717a3a04cd41a4aa83b44fa6afa03a35dcf3e47d4a2b"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
   commits: "-"

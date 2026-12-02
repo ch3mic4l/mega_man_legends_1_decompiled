@@ -54,7 +54,7 @@ void Stg_area_row_handler_run(void);
 void Fade_start_task(u32 a);
 void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
@@ -307,7 +307,7 @@ void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
@@ -444,17 +444,17 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     sub = &((St19ScriptRec *)h)->cur;
     scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
+        ((StgRec *)h)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
+        ((StgRec *)h)->anim_id = 0;
+        ((StgRec *)h)->prev_anim_id = 0xFF;
         sub->f02 = 0;
         sub->f00 = 0;
         Stg_start_first_script_cursor(h, sub, 0);
@@ -741,15 +741,15 @@ void St19_step_group_0A_actor(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, (u8 *)0);
-        ((StgRec *)h)->f158 = 0x02000200;
+        ((StgRec *)h)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
+        ((StgRec *)h)->anim_id = 0;
+        ((StgRec *)h)->prev_anim_id = 0xFF;
         ((StgRec *)h)->f08++;
     }
     St19_dispatch_actor_clip_phase((StgRec *)h);
@@ -791,10 +791,10 @@ void St19_init_group_actor_script_cursors(StgRec *r) {
     u8 *sub = r->f4E0;
 
     if (r->state == 0) {
-        r->f54 = 0;
+        r->rot_x = 0;
         r->f56 = 0x400;
-        r->f58 = 0;
-        r->f158 = 0x02000200;
+        r->rot_z = 0;
+        r->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, NULL);
@@ -1177,17 +1177,17 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     sub = &((St19ScriptRec *)h)->cur;
     scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
+        ((StgRec *)h)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
+        ((StgRec *)h)->anim_id = 0;
+        ((StgRec *)h)->prev_anim_id = 0xFF;
         sub->f02 = 0;
         sub->f00 = 0;
         Stg_start_first_script_cursor_b(h, sub, 0);
