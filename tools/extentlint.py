@@ -912,9 +912,10 @@ def byte_pointer_info(func_text, file_arrays=()):
         inits[m.group(1)] = (inits[m.group(1)] + " | " if m.group(1) in inits else "") + m.group(2).strip()
 
     # A char pointer set from a cast (`char *rec = (char *)r;`) is a byte view of a record, not a string, and so is a copy of
-    # one: the strchr cursor exemption below never takes it as its source (toolcarry1 review #2, m7-toolcarry2).
+    # one: the strchr cursor exemption below never takes it as its source (toolcarry1 review #2, m7-toolcarry2). Enclosing
+    # parentheses hide neither (`((char *)r)`, a copy `(v)`; toolcarry2 review #2, m7-decompprep1).
     def cast_view(n, seen=()):
-        for r in (x.strip() for x in inits.get(n, "").split(" | ")):
+        for r in (unwrap(x) for x in inits.get(n, "").split(" | ")):
             if re.match(r"\(\s*(?:const\s+|volatile\s+|unsigned\s+|signed\s+)*char\s*\*", r):
                 return True
             if r in charptrs and r not in seen and r != n and cast_view(r, seen + (n,)):
