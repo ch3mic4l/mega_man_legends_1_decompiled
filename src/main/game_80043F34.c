@@ -224,7 +224,6 @@ extern s16 D_8008A1C8[];  /* kind 1: the bound of f3E */
 extern s16 D_8008A1E8[];  /* kind 2: the bound of f3E */
 extern u8 D_8008A1EA[];   /* kind 2: the step added to f0A */
 
-#ifdef NON_MATCHING
 /* The end every kind shares but the reset: the scale matrix at +0x18 (diagonal f3E, no translation) turned about Y by 128 * the counter f0B. */
 static inline void Stg_fx_matrix(StgInitRec *fx) {
     u8 turn = fx->f0B;
@@ -248,24 +247,26 @@ static inline void Stg_fx_matrix(StgInitRec *fx) {
 
 /* The fade colour word from a level: the grey `level` in all three bytes under the code 2 (a negative level is 0 where the kind clamps it first). */
 static inline u32 Stg_fx_color(s32 level) {
-    return ((u32)level << 8) | (0x02000000 | (u32)level) | ((u32)level << 16);
+    u32 colour = ((u32)level << 8) | 0x02000000;
+
+    return level | colour | ((u32)level << 16);
 }
 
 /* The per-frame step of the stage fade-effect record (kind f03 & 0xF: 0 (3 and 8 up too), 1, 2, 4, 5 or 6): the counter f44 grows by f46, f3E by f44; each
  * kind then derives a grey level from them (the level is the fade, f40 the colour word) or ends the effect (f3E zero, the stage byte f08 up one), and all
  * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
- * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: test src/pc/functest/Stage_fade_step.c. m7-lane6big8 brought it from
- * 327 differing lines, 1,008 of 1,296 bytes, score 24,658 to 105 lines, 1,308 bytes, score 1,300 (tools/diff.py --nonmatching): the asm's case order (the
- * default first, the end block in kind 2), f44/f46 through `fade_rates`, the limit and the level in one variable, the matrix and the colour word inline.
- * The residue is the register choice (the asm keeps the f44 pointer in a0 and the level in a2, the C the other way round) and kind 2's delay slot. */
+ * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). Test src/pc/functest/Stage_fade_step.c. The asm's case order (the
+ * default first, the end block in kind 2), f44/f46 through `fade_rates`, the limit and the level in one variable for all kinds (kind 5's is its
+ * countdown times 16), each kind's default level in an else branch, the matrix and the colour word inline (m7-lane6big8, m7-fablepass7). */
 void Stage_fade_step(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     s16 *fade_rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
-    s32 level, intensity_nibble;
+    s32 level; /* one variable for every kind's level (the asm keeps it in one register throughout) */
 
     switch (fx->f03 & 0xF) {
     case 0:
     default:
+    {
         fade_rates[0] += fade_rates[1];
         fx->f38.w += fade_rates[0];
         level = 0x80;
@@ -287,7 +288,9 @@ void Stage_fade_step(u8 *rec) {
         }
         fx->f40 = Stg_fx_color(level);
         break;
+    }
     case 1:
+    {
         fade_rates[0] += fade_rates[1];
         fx->f38.w += fade_rates[0];
         if (fx->f38.w <= 0) {
@@ -307,7 +310,9 @@ void Stage_fade_step(u8 *rec) {
         }
         fx->f40 = Stg_fx_color(level);
         break;
+    }
     case 2:
+    {
         fade_rates[0] += fade_rates[1];
         fx->f38.w += fade_rates[0];
         if (fade_rates[0] <= 0) {
@@ -324,10 +329,11 @@ void Stage_fade_step(u8 *rec) {
         }
         fx->f40 = Stg_fx_color(level);
         break;
+    }
     case 4:
+    {
         fade_rates[0] += fade_rates[1];
         fx->f38.w += fade_rates[0];
-        level = 0x80;
         if (fade_rates[0] <= 0) {
             if (fx->f38.w < 0x64) {
                 fx->f38.w = 0;
@@ -335,13 +341,17 @@ void Stage_fade_step(u8 *rec) {
             }
             fade_rates[1] = 0;
             fade_rates[0] = -0x14;
-            level = fx->f38.w >> 3;
             if (fx->f38.w > 0x400) {
                 level = 0x80;
+            } else {
+                level = fx->f38.w >> 3;
             }
+        } else {
+            level = 0x80;
         }
         fx->f40 = Stg_fx_color(level);
         break;
+    }
     case 5:
         fade_rates[0] += fade_rates[1];
         fx->f38.w += fade_rates[0];
@@ -352,10 +362,11 @@ void Stage_fade_step(u8 *rec) {
             fx->f0A = 8;
             fx->f08++;
         }
-        intensity_nibble = 8 - fx->f0A;
-        fx->f40 = ((u32)intensity_nibble << 12) | (0x02000000 | ((u32)intensity_nibble << 4)) | ((u32)intensity_nibble << 20);
+        level = (8 - fx->f0A) << 4;
+        fx->f40 = Stg_fx_color(level);
         break;
     case 6:
+    {
         fade_rates[0] += fade_rates[1];
         fx->f38.w += fade_rates[0];
         if (fx->f38.w > 0x800) {
@@ -371,11 +382,9 @@ void Stage_fade_step(u8 *rec) {
         }
         break;
     }
+    }
     Stg_fx_matrix(fx);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_fade_step);
-#endif
 
 /* Row 1 of StgFx_state_handlers, the stage effect record's per-state handlers (index +9): an empty state.
  * The dispatcher passes the record through ObjFn; nothing is read. */
