@@ -519,7 +519,7 @@ Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ### unsigned-wide-cross
 
-Reverse the initial wide cross-product operands together with the Z numerator operand order. Test which low-word multiply at 0x79f8 still differs after the fnlmain9 wide product.
+Use unsigned long long widening for the cross product, then retain its low word. This unsigned widening lever reaches 2 / 20, compared with compound-cross-owner's signed-wide form at 3 / 30.
 
 Linked result 2 / 20 / 724:724.
 

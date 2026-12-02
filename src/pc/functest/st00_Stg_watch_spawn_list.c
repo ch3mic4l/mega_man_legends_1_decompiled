@@ -12,7 +12,7 @@
  *     +0x24, the entry's bytes +0xC..+0x13 (both words loaded first) into +0x2C..+0x33 and, read back, into +0x14..+0x1B, the halfwords +0x5C and +0x54 = 0, then the
  *     entry's byte 7 and o's byte 1 are loaded, the halfwords +0x60 and +0x58 = 0, +0x5E and +0x56 = byte7 << 4; the class 0xE0: bytes 0, 2, 3, the word +0xC, the
  *     entry's bytes +0xC..+0x13 (both words first) into +0x38..+0x3F, o's byte 1 loaded, then the halfwords x, y, z into +0x1C, +0x1E, +0x20;
- *   - a spawned object appends (the entry's index, o's byte 1) to the pair array D_801224EC; at the end the pair array gets 0xFF, 0xFF, R's bytes 0x1C and 0x1D get the
+ *   - a spawned object appends (the entry's index, o's byte 1) to the pair array St00_watch_spawn_pairs; at the end the pair array gets 0xFF, 0xFF, R's bytes 0x1C and 0x1D get the
  *     low bytes of the header's halfwords +2 and (loaded after the first store) +0, and R's byte +8 = 1.
  *
  * Expectations. (1) The literal rows: the complete image (R, the header, the list, the flag area, the pair area, the four in-use words and the four pools with margins)
@@ -47,7 +47,7 @@ void st00__Stg_watch_spawn_list(StgRec *rec);
 #define HDR 0x001F1000u
 #define LST 0x001F2000u
 #define FLG 0x000BE378u  /* Sce_flag */
-#define PAIR 0x001224ECu /* D_801224EC */
+#define PAIR 0x001224ECu /* St00_watch_spawn_pairs */
 
 typedef struct {
     u32 off, len;

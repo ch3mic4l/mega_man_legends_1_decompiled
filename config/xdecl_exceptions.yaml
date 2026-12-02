@@ -162,3 +162,17 @@ exceptions:
       two reads after calls are each their own lui (the [] form keeps the address in s0 across the calls: 32 lines differ, 548 vs 540 B); the -G32
       unit game_80064060.c needs the unsized form for absolute addressing (the scalar is $gp-relative and the link fails on R_MIPS_GPREL16), and
       the -G0 unit game_800155A4.c keeps its [] form (its MATCHING frame step was matched with it)
+  - globals: [Frame_skip_draw_otag]
+    files:
+      - src/main/game.c
+      - src/main/game_800155A4.c
+      - src/main/game_80017618.c
+    reason: >-
+      one signed 4-byte word at 0x80098810 (next symbol 0x80098814); game.c at -G32 needs [] for absolute
+      addressing, the two -G0 units use the scalar. Unifying to s32 scalar fails make check: Game_run_frame_loop
+      is 624 vs 628 B (9 differing lines), Title_start_scene 212 vs 220 B (8); m7-lintdebt2 r1.
+      Unifying to s32 array in both -G0 units also fails make check: first differing function
+      Load_screen_bands_close is 692 vs 692 B (17 differing lines); m7-lintdebt2fix1 r1,
+      .team/m7-lintdebt2fix1-r1-make-check-array-frame-tip.txt and
+      .team/m7-lintdebt2fix1-r1-array-Load_screen_bands_close.txt.
+      A single scalar spelling needs a source rewrite (or a D1 `absolute_externs` amendment, user approval).

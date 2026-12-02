@@ -117,7 +117,7 @@ void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *rec);
 extern u32 St03_idle_state_handlers[];
 void Stg_idle_run(StgRec *obj);
-extern u8 D_80116E68[][16];
+extern u8 St03_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *rec);
 s32 Stg_near_action_anim(s32);
@@ -194,7 +194,7 @@ void Stg_near_mode8_face_begin(StgRec *rec);
 void Stg_near_mode8_face_track(StgRec *rec);
 void Stg_near_mode8_face_end(StgRec *rec);
 void Stg_near_selected_mode_set(StgRec *rec);
-extern u8 D_80116DAC[];
+extern u8 St03_near_walk_speeds[];
 extern u32 St03_forest_script_actor_handlers[];
 void St03_dispatch_forest_script_actor(ObjHdr *h);
 extern u32 St03_forest_script_actor_mode_handlers[];
@@ -329,9 +329,9 @@ void Stg_actor_init_on_floor(StgRec *rec) {
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-extern s32 D_8011CAE8[4]; /* the camera copies four words from its target (Camera_move_start): this handler updates x, y, z and preserves the fourth */
+extern s32 St03_second_talk_camera_target[4]; /* the camera copies four words from its target (Camera_move_start): this handler updates x, y, z and preserves the fourth */
 
-/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b and st03's own Stg_talk_npc_wait_select. The second copy in st03 (the suffix rule, docs/naming.md), with its own camera target D_8011CAE8. */
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b and st03's own Stg_talk_npc_wait_select. The second copy in st03 (the suffix rule, docs/naming.md), with its own camera target St03_second_talk_camera_target. */
 /* The player's interaction with this object: when D_800B5334 holds the record's own address, sets the turn step +0x64 to an eighth of the
  * (positive) angle func_80031BEC measures toward the player, unbinds the player (+0x184 = 0, flag bit 2 off, +0xBD bit 0x40 on), builds the
  * camera target from the object's first 8-byte vector (+0x180; y lifted by 0x20) and aims the camera (Camera_move_start_scene_hold) at the player's heading
@@ -352,10 +352,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *rec) {
         pl->f184 = 0;
         pl->f00 &= ~2;
         pl->fBD |= 0x40;
-        D_8011CAE8[0] = rec->f180[0].vx;
-        D_8011CAE8[1] = rec->f180[0].vy - 0x20;
-        D_8011CAE8[2] = rec->f180[0].vz;
-        Camera_move_start_scene_hold(D_8011CAE8, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos) + 0x800, D_800A396C);
+        St03_second_talk_camera_target[0] = rec->f180[0].vx;
+        St03_second_talk_camera_target[1] = rec->f180[0].vy - 0x20;
+        St03_second_talk_camera_target[2] = rec->f180[0].vz;
+        Camera_move_start_scene_hold(St03_second_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -465,7 +465,7 @@ void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u16 D_80117188[];
+extern u16 St03_ground_height_jitter[];
 s32 Map_test_point_outside(StgPos *);
 
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
@@ -487,7 +487,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
     }
     ground = func_80048E6C((u8 *)rec);
     g = ground;
-    jit = D_80117188[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+    jit = St03_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = rec->pos.y;
     lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
     if (y > g - lim) {

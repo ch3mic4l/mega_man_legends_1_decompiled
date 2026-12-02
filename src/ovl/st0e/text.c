@@ -113,10 +113,10 @@ void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 
-/* Calls a handler: the table D_8010FF04[D_800C1B62[0]] is indexed by the signed byte D_800C1B61, and the handler gets the record D_800989F8.
+/* Calls a handler: the table St0e_area_handler_rows[D_800C1B62[0]] is indexed by the signed byte D_800C1B61, and the handler gets the record D_800989F8.
  * Stg_area_handler_run without its scene-flag-0x1FF first table: the row is always D_800C1B62[0]. */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8010FF04[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St0e_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void Scene_update_paired_slot_flags(s32 a, s32 b, s32 c);

@@ -101,7 +101,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, Flutter_route_and_facing_actor_kinds[obj->f3])(obj);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_route_actor_handlers[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: func_80051B68(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_route_actor_handlers[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: func_80051B68(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
  * Kind 0 of the two-entry kind table Flutter_route_and_facing_actor_kinds (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
     s32 scale[3];
@@ -109,7 +109,7 @@ void Stg_route_actor_run(StgFx *fx) {
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
     ((StgMove *)fx)->fix2 = ((StgMove *)fx)->fix;
     ((StgMove *)fx)->rot2 = ((StgMove *)fx)->rot;
-    PS1_FN(St1bStepFn, Flutter_route_actor_handlers[((StgRec *)fx)->f08])((StgRec *)fx);
+    PS1_FN(St1bStepFn, St1b_route_actor_handlers[((StgRec *)fx)->f08])((StgRec *)fx);
     RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)fx + 0x8C) /* PS1-layout */);
     scale[0] = 0x200;
     scale[1] = 0x200;
@@ -125,7 +125,7 @@ void Stg_route_actor_run(StgFx *fx) {
 }
 
 /* Init: pos is copied to +0xAC; f54, f56, f58 = 0; the words at +0x44, +0x48, +0x64 = 0; f70 = 0; the word at +0x74 = 0; f4C = 2; func_8002F9C4(rec, NULL); the byte at +0xEC = 1; the halfword at +0xEA = 0x140; RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C), then ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); f6E = 0x400; f78 = D_8010EB0C; f10 = D_8010EB18; f08 = 1; f09 = 0; fB4 = 0x808080; the byte at +0xEE = 0xF; the bytes at +0xEF..+0xF2 = 0; Stg_route_actor_step(rec).
- * Slot 0 of the route actor's four-entry f08 table Flutter_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+ * Slot 0 of the route actor's four-entry f08 table St1b_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *obj) {
     s32 scale[3];
 
@@ -161,18 +161,18 @@ void Stg_route_actor_init(StgRec *obj) {
     Stg_route_actor_step(obj);
 }
 
-/* If f0C == 0: Stg_route_actor_check_links(rec); Flutter_route_actor_mode_handlers[f09](rec).
+/* If f0C == 0: Stg_route_actor_check_links(rec); St1b_route_actor_mode_handlers[f09](rec).
  If the byte at +0xF0 == 0, the player halfword at +0x6E < (s16)player fB0 / 2 and D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x15), byte +0xF0 = 1.
  With sub = the record at +0xCC: if sub.f25 != 0 and player f71 >= 0: sub.f25 = 0. If player f71 < 0, sub.f25 == 0 and the mask is clear: func_80053A08(0, D_8010EB08[sub.f26]), sub.f25 = 1, and if sub.f26 != 2: sub.f26++.
  If player f184 == rec: player f184 = 0; if the mask is clear: player fBD |= 0x40, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
- * Slot 1 of the route actor's f08 table Flutter_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
+ * Slot 1 of the route actor's f08 table St1b_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (obj->f0C == 0) {
         Stg_route_actor_check_links(obj);
-        PS1_FN(StgFn, Flutter_route_actor_mode_handlers[obj->f09])(obj);
+        PS1_FN(StgFn, St1b_route_actor_mode_handlers[obj->f09])(obj);
         /* fB0 is read as u16 then cast to s16 (lhu + sll 16 in the original); the plain s16 field loads with lh */
         if (*((u8 *)obj + 0xF0) == 0 /* PS1-layout */ && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)*(u16 *)&pl->fB0 / 2 &&
             !(D_80098A58 & 0x08000000)) {
@@ -245,24 +245,24 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
     }
 }
 
-/* f56 = Bearing_between_svec(rec+0x14, Flutter_route_points + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(Flutter_route_points + i * 8 - 8, Flutter_route_points + i * 8), with i = the byte at +0xEC.
- * Slot 0 of the route actor's mode table Flutter_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
+/* f56 = Bearing_between_svec(rec+0x14, St1b_route_points + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(St1b_route_points + i * 8 - 8, St1b_route_points + i * 8), with i = the byte at +0xEC.
+ * Slot 0 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *obj) {
     s32 point_offset;
     s32 distance;
 
-    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(Flutter_route_points + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)obj + 0x9) /* PS1-layout */ = 1;
     point_offset = *((u8 *)obj + 0xEC) /* PS1-layout */ * 8;
-    distance = func_800302E4(Flutter_route_points + point_offset - 8, Flutter_route_points + point_offset);
+    distance = func_800302E4(St1b_route_points + point_offset - 8, St1b_route_points + point_offset);
     STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = distance;
 }
 
-/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, Flutter_route_points + byte(+0xEC) * 8).
+/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, St1b_route_points + byte(+0xEC) * 8).
  If the old +0xE0 < d: i = ++byte(+0xEC). If i == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, rec+0x14), return.
- Otherwise f09 = 2; a = Bearing_between_svec(rec+0x14, Flutter_route_points + i * 8) & 0xFFF, stored at the halfword +0xE4; h = |f56 - a| & 0xFFF, stored at the halfword +0xE6, and if h >= 0x800 it becomes 0x1000 - h; the halfword at +0xE8 = (the halfword at +0xE6) / 2.
- * Slot 1 of the route actor's mode table Flutter_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
+ Otherwise f09 = 2; a = Bearing_between_svec(rec+0x14, St1b_route_points + i * 8) & 0xFFF, stored at the halfword +0xE4; h = |f56 - a| & 0xFFF, stored at the halfword +0xE6, and if h >= 0x800 it becomes 0x1000 - h; the halfword at +0xE8 = (the halfword at +0xE6) / 2.
+ * Slot 1 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *obj) {
     s32 heading;
     /* NEEDED (formlint plain variants): local speed: s16 -> s32: 12 differing lines.
@@ -285,7 +285,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
     Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
-    distance = func_800302E4(pos_bytes, Flutter_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
+    distance = func_800302E4(pos_bytes, St1b_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
     STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     if (*(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ < distance) {
         next_point = *((u8 *)obj + 0xEC) /* PS1-layout */ + 1;
@@ -297,7 +297,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
             return;
         }
         *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
-        heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (Flutter_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (St1b_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = heading;
         turn = obj->f56 - heading;
         wrapped_turn = (turn < 0 ? -turn : turn) & 0xFFF;
@@ -316,7 +316,7 @@ typedef struct {
     s16 f1A;     /* 0x1A */
     s16 f1C;     /* 0x1C */
     u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into Flutter_route_points (8 B each) */
+    u8 point;    /* 0x20, index into St1b_route_points (8 B each) */
 } St1bRoute;
 PS1_LAYOUT(St1bRoute, 0x22);
 
@@ -324,7 +324,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point Flutter_route_points[point]. */
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St1b_route_points[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St1bRoute *route = (St1bRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff;
@@ -369,5 +369,5 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(Flutter_route_points + route->point * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + route->point * 8)) & 0xFFF;
 }

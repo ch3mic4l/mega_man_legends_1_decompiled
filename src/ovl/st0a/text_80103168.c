@@ -38,7 +38,7 @@ extern s32 D_80114EF0;
 extern s8 D_800C1B62[];
 void St0a_setup_area_locks(void);
 extern s8 D_800C1B61[];
-extern u32 D_80114B08[];
+extern u32 St0a_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St0a_idle_area_row_0(StgRec *arg0);
@@ -1190,13 +1190,13 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St0a_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_80115F30[][16];
+extern u8 St0a_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC = Stg_near_stand_anim(f02), f350 to a random entry (rand() & 0xF) of the row D_80115F30[f0E
+ * Sets fAC = Stg_near_stand_anim(f02), f350 to a random entry (rand() & 0xF) of the row St0a_idle_wait_delays[f0E
  * & 3], and state++. */
 void Stg_idle_wait_start(StgRec *r) {
-    u8 *row = D_80115F30[r->f0E & 3];
+    u8 *row = St0a_idle_wait_delays[r->f0E & 3];
 
     r->fAC = Stg_near_stand_anim(r->f02);
     r->f350 = row[rand() & 0xF];
@@ -1464,12 +1464,12 @@ void Stg_near_mode1_anim_wait(StgRec *r) {
     }
 }
 
-extern u32 D_8011600C[];
+extern u32 St0a_near_mode2_state_handlers[];
 
 /* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
- * Runs the state handler of a stage record: calls the function that the table D_8011600C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St0a_near_mode2_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode2_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8011600C[obj->state])(obj);
+    PS1_FN(StgFn, St0a_near_mode2_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
@@ -1677,12 +1677,12 @@ void Stg_near_mode2_blocked_wait(StgRec *r) {
     }
 }
 
-extern u32 D_80116068[];
+extern u32 St0a_wander_state_handlers[];
 
 /* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
- * Runs the state handler of a stage record: calls the function that the table D_80116068 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St0a_wander_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_wander_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80116068[obj->state])(obj);
+    PS1_FN(StgFn, St0a_wander_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
@@ -2203,12 +2203,12 @@ void Stg_near_mode6_behind_end(StgRec *r) {
     }
 }
 
-extern u32 D_80116108[];
+extern u32 St0a_near_mode7_step_handlers[];
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80116108 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St0a_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80116108[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St0a_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51BA;
@@ -2430,11 +2430,11 @@ s32 Stg_near_walk_anim(u8 kind) {
     return 1;
 }
 
-extern u8 D_80115E74[];
+extern u8 St0a_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * Returns a halfword: when (u8)sel != 1, 0x40 if f02 == 0x2A, 0x140 if f02 == 5, else 0x180;
- * when sel == 1, the byte D_80115E74[f02]. */
+ * when sel == 1, the byte St0a_near_walk_speeds[f02]. */
 s16 Stg_near_move_speed(StgRec *r, s32 sel) {
     if ((u8)sel != 1) {
         if (r->f02 == 0x2A) { /* f02 reread, not cached: a local gives 5 differing lines */
@@ -2445,7 +2445,7 @@ s16 Stg_near_move_speed(StgRec *r, s32 sel) {
         }
         return 0x180;
     }
-    return D_80115E74[r->f02];
+    return St0a_near_walk_speeds[r->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56

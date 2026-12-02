@@ -240,10 +240,10 @@ void St14_spawn_scene_hud_actor(void) {
     }
 }
 
-extern u32 St14_watch_states[];
+extern u32 St14_watch_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table St14_watch_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_watch_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St14_watch_states[obj->f08])(obj);
+    PS1_FN(StgFn, St14_watch_handlers[obj->f08])(obj);
 }

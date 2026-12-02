@@ -44,7 +44,7 @@ extern u8 D_8010BF30[];
 void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
-extern u32 D_8010C3FC[];
+extern u32 St0d_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Sce_flag_clear(u32 arg0);
@@ -487,7 +487,7 @@ void Stg_near_actor_init(StgRec *actor) {
 }
 
 extern s32 D_8010DC88[];
-extern u32 D_8010E1F0[];
+extern u32 St0d_near_actor_mode_handlers[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -495,7 +495,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler D_8010E1F0[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * mode handler St0d_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
  * changed or else steps the current one (func_80032488), draws with the three words of the row D_8010DC88[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
@@ -516,7 +516,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (sub->flags & 2) {
             Stg_near_selected_mode_set(actor);
         }
-        PS1_FN(StgFn, D_8010E1F0[actor->f09])(actor);
+        PS1_FN(StgFn, St0d_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             move->pos.y = func_80048E6C((u8 *)actor);
             actor->f20 = (u32)(s32)move->pos.y << 16;
@@ -553,12 +553,12 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St0d_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_8010E224[][16];
+extern u8 St0d_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * fAC = Stg_near_stand_anim(f02); f350 = D_8010E224[f0E & 3][rand() & 0xF]; state++. */
+ * fAC = Stg_near_stand_anim(f02); f350 = St0d_idle_wait_delays[f0E & 3][rand() & 0xF]; state++. */
 void Stg_idle_wait_start(StgRec *rec) {
-    u8 *row = D_8010E224[rec->f0E & 3];
+    u8 *row = St0d_idle_wait_delays[rec->f0E & 3];
 
     rec->fAC = Stg_near_stand_anim(rec->f02);
     rec->f350 = row[rand() & 0xF];
@@ -1791,11 +1791,11 @@ s32 Stg_near_walk_anim(u8 kind) {
     return 1;
 }
 
-extern u8 D_8010E168[];
+extern u8 St0d_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When (u8)a1 != 1: returns 0x40 if f02 == 0x2A, 0x140 if f02 == 5, else 0x180. When (u8)a1 == 1,
- * returns D_8010E168[f02]. */
+ * returns St0d_near_walk_speeds[f02]. */
 s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
     if ((u8)mode != 1) {
         /* matching form: `rec->f02` read 3 times (cached in a local: 5 differing lines, same size) */
@@ -1807,7 +1807,7 @@ s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
         }
         return 0x180;
     }
-    return D_8010E168[rec->f02];
+    return St0d_near_walk_speeds[rec->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
@@ -2859,18 +2859,18 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St0d_anim_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-extern u32 D_8010E694[];
+extern u32 St0d_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* entry = D_8010E694[script_id]; script = entry; entry_ticks = entry->dur; ticks_shown = 0;
+/* entry = St0d_anim_scripts[script_id]; script = entry; entry_ticks = entry->dur; ticks_shown = 0;
  * cur_image = the address of D_800AD168 + (lo + (hi << 8)) * 2 of the script's first command.
  * When Stg_anim_advance() != 0, func_800319F4(rec). Then f08 = 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *c;
 
-    ((StgAnim *)rec)->entry = D_8010E694[((StgAnim *)rec)->script_id];
+    ((StgAnim *)rec)->entry = St0d_anim_scripts[((StgAnim *)rec)->script_id];
     ((StgAnim *)rec)->script = ((StgAnim *)rec)->entry;
     ((StgAnim *)rec)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)rec)->entry)->dur;
     ((StgAnim *)rec)->ticks_shown = 0;

@@ -45,7 +45,7 @@ extern s32 D_80114EF0;
 extern s8 D_800C1B62[];
 void St0a_setup_area_locks(void);
 extern s8 D_800C1B61[];
-extern u32 D_80114B08[];
+extern u32 St0a_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St0a_idle_area_row_0(StgRec *arg0);
@@ -177,7 +177,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St0a_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_80115F30[][16];
+extern u8 St0a_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -203,7 +203,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 D_8011600C[];
+extern u32 St0a_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80116038[][16];
@@ -212,7 +212,7 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 D_80116068[];
+extern u32 St0a_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
@@ -238,7 +238,7 @@ void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 D_80116108[];
+extern u32 St0a_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -254,7 +254,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_80115E74[];
+extern u8 St0a_near_walk_speeds[];
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -1907,7 +1907,7 @@ void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u16 D_801161E8[];
+extern u16 St0a_ground_height_jitter[];
 s32 Map_test_point_outside(StgPos *);
 
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
@@ -1929,7 +1929,7 @@ void Stg_leash_obj_hover(StgRec *r) {
     }
     ground = func_80048E6C((u8 *)r);
     g = ground;
-    jit = D_801161E8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+    jit = St0a_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = r->pos.y;
     lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
     if (y > g - lim) {

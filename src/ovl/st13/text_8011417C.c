@@ -117,7 +117,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St13_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_80118248[][16];
+extern u8 St13_idle_wait_delays[][16];
 s32 func_8010B7DC(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -196,12 +196,12 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8011818C[];
+extern u8 St13_near_walk_speeds[];
 void St13_defer_record_3C0_free_C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
-extern u32 D_801184E4[];
+extern u32 St13_close_range_states[];
 void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
@@ -234,13 +234,13 @@ void Stg_anim_palette_step(StgAnim *);
 void Stg_anim_update(StgRec *arg0);
 s32 func_80042238(u8 *);
 void Stg_tile_event_post_request(void);
-extern u32 D_80118A98[];
+extern u32 St13_tile_scripts[];
 void Stg_tile_script_step(StgRec *arg0);
 void func_80042314(u8 *);
 /* The same function as the st1b and st03 copies of Stg_tile_script_event_run: one masked instruction fingerprint (tools/families.py),
  * 344 bytes each; not byte-identical (the three raw hashes differ in their call and data addresses). */
 /* Runs the player and actor sequence through Stg_tile_script_step and waits
- * on D_80098A58 before picking a script from D_80118A98. Calls
+ * on D_80098A58 before picking a script from St13_tile_scripts. Calls
  * func_80042314 for the player and clears event flag 0x60D at the end. */
 void Stg_tile_script_event_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -263,7 +263,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             rec->f0C = 2;
             rec->f0D = 0;
-            rec->f0E = *PS1_P(u8, D_80118A98[rec->f0C]);
+            rec->f0E = *PS1_P(u8, St13_tile_scripts[rec->f0C]);
             rec->f09 += 1;
         }
         return;
@@ -280,7 +280,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
         Sce_flag_clear(0x60DU);
         rec->f0C = 1;
         rec->f0D = 0;
-        rec->f0E = *PS1_P(u8, D_80118A98[rec->f0C]);
+        rec->f0E = *PS1_P(u8, St13_tile_scripts[rec->f0C]);
         rec->f08 = 1;
         return;
     default:
@@ -294,7 +294,7 @@ void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_80118AE8[];
 extern u8 D_801189E8[][8];
 
-/* One tick of a tile script (byte pairs at D_80118A98[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
+/* One tick of a tile script (byte pairs at St13_tile_scripts[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_801189E8
  * into row 0 of pair D_80118AE8[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_80118AA8; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
@@ -303,7 +303,7 @@ void Stg_tile_script_step(StgRec *rec) {
     u8 *entry;
 
     /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2 */
-    entry = PS1_P(u8, D_80118A98[rec->f0C]) + rec->f0D * 2;
+    entry = PS1_P(u8, St13_tile_scripts[rec->f0C]) + rec->f0D * 2;
     if (*entry != 0) {
         Stage_node_pair_read(pair_info, rec->f20, 0, D_80118AE8[rec->f03]);
         rec->f0E = rec->f0E - 1;
@@ -312,11 +312,11 @@ void Stg_tile_script_step(StgRec *rec) {
             rec->f0D = (u8)rec->f0D + 1;
             if (*entry == 0xFF) {
                 rec->f0D = 0;
-                entry = PS1_P(u8, D_80118A98[rec->f0C]);
+                entry = PS1_P(u8, St13_tile_scripts[rec->f0C]);
             } else if (*entry == 0) {
                 return;
             }
-            rec->f0E = *PS1_P(u8, D_80118A98[rec->f0C]);
+            rec->f0E = *PS1_P(u8, St13_tile_scripts[rec->f0C]);
         }
         Table_copy_row8(uvs, pair_info[2], 0);
         /* PS1-layout: entry[1] is the tile index (read as s8), the row of D_801189E8 copied into uvs[0..7] */

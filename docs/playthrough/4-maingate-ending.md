@@ -709,7 +709,7 @@ about 700 passes and lost 43 HP for it, and died at pass 7820 after a second fig
 
 **The roof records (0x0E) are not cleared.** St1d area 0's spawn list (`D_80113E10`, kind 0x20) puts the three 0x0E records on
 roofs: (-4610, -897, -2903), (2560, -401, 2560) and (4096, -577, -813), each inside a building's tile block. Their handler is
-`Stg_actor_with_children_frame` (pool table `D_801140A4[0x0E]` -> `Subcity_pool_20_kind_0E_subhandlers`), with the state rows `Subcity_actor_with_children_handlers`. The set-up `func_80107AF0` gives
+`Stg_actor_with_children_frame` (pool table `D_801140A4[0x0E]` -> `Subcity_pool_20_kind_0E_subhandlers`), with the state rows `St1d_actor_with_children_handlers`. The set-up `func_80107AF0` gives
 each one child records, among them the 0x02 record at +0x374 (life 480; segroute20's census counted three; `--jev-foe-sel 0x02`
 never sees them run). In state 1 / sub 0 (`Stg_actor_with_children_turn_in_place`) a roof record only turns in place at its ground height. Damage reaches it
 only through its hit word f33C, read by `func_801083E4` while bit 2 of f328 is set. Tried from the ground at the nearest open tile:

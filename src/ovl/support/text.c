@@ -1371,14 +1371,6 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_list);
 #undef sup_st8
 #undef sup_st16
 #undef sup_st32
-static inline u8 sup_ld8(const u8 *p) {
-    u8 v;
-
-    PS1_ORDER();
-    v = *p;
-    PS1_ORDER();
-    return v;
-}
 static inline s16 sup_ld16s(const s16 *p) {
     s16 v;
 

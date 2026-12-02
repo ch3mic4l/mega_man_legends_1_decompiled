@@ -1,0 +1,170 @@
+/* Windows filesystem services. Kept away from Psy-Q-facing translation units. */
+#include "posix_compat.h"
+#include <errno.h>
+#include <stdarg.h>
+#include <string.h>
+#include <wchar.h>
+#include <windows.h>
+#include <shlobj.h>
+
+static int wide(const char *path, wchar_t out[PATH_MAX]) {
+    if (!MultiByteToWideChar(CP_ACP, 0, path, -1, out, PATH_MAX)) {
+        errno = ENAMETOOLONG;
+        return -1;
+    }
+    return 0;
+}
+
+static int narrow(const wchar_t *path, char *out, size_t size) {
+    BOOL lost = FALSE;
+    if (!WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, path, -1, out, (int)size, NULL, &lost) || lost) {
+        errno = ENAMETOOLONG;
+        return -1;
+    }
+    for (char *p = out; *p; p++) if (*p == '\\') *p = '/';
+    return 0;
+}
+
+int pc_win_fullpath(const char *path, char *out, size_t size) {
+    wchar_t input[PATH_MAX], full[PATH_MAX];
+    DWORD n;
+    if (wide(path, input) != 0) return -1;
+    n = GetFullPathNameW(input, PATH_MAX, full, NULL);
+    if (n == 0 || n >= PATH_MAX) { errno = ENAMETOOLONG; return -1; }
+    return narrow(full, out, size);
+}
+
+/* Check every component, including ancestors of build/. A missing final file is allowed only for creation.
+ * Refuse device/UNC names and alternate data streams: these are not ordinary output files. */
+int pc_win_plain_path(const char *path, int missing_leaf) {
+    char full[PATH_MAX];
+    wchar_t w[PATH_MAX];
+    size_t n;
+    if (pc_win_fullpath(path, full, sizeof(full)) != 0 || wide(full, w) != 0) return -1;
+    if (w[1] != L':' || w[2] != L'/') { errno = EACCES; return -1; }
+    n = wcslen(w);
+    for (size_t i = 3; i <= n; i++) {
+        wchar_t save = w[i];
+        DWORD attrs;
+        if (save == L':') { errno = EACCES; return -1; }
+        if (save != L'/' && save != 0) continue;
+        w[i] = 0;
+        attrs = GetFileAttributesW(w);
+        w[i] = save;
+        if (attrs == INVALID_FILE_ATTRIBUTES) {
+            DWORD e = GetLastError();
+            if (missing_leaf && i == n && e == ERROR_FILE_NOT_FOUND) return 0;
+            errno = e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? ENOENT : EACCES;
+            return -1;
+        }
+        if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) { errno = ELOOP; return -1; }
+        if (i < n && !(attrs & FILE_ATTRIBUTE_DIRECTORY)) { errno = ENOTDIR; return -1; }
+    }
+    return 0;
+}
+
+/* Also validate the opened object, so a final reparse point is never followed and an ancestor redirect
+ * between the name check and open is detected before bytes are written or truncated. */
+static int checked_handle(HANDLE h, const char *path, BY_HANDLE_FILE_INFORMATION *info) {
+    wchar_t actual[PATH_MAX], expected[PATH_MAX], input[PATH_MAX];
+    DWORD n;
+    if (h == INVALID_HANDLE_VALUE || !GetFileInformationByHandle(h, info) ||
+        (info->dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) || wide(path, input) != 0) return -1;
+    n = GetFullPathNameW(input, PATH_MAX, expected, NULL);
+    if (n == 0 || n >= PATH_MAX) return -1;
+    n = GetFinalPathNameByHandleW(h, actual, PATH_MAX, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+    if (n == 0 || n >= PATH_MAX) return -1;
+    for (wchar_t *p = expected; *p; p++) if (*p == L'/') *p = L'\\';
+    return _wcsicmp(wcsncmp(actual, L"\\\\?\\", 4) == 0 ? actual + 4 : actual, expected) == 0 ? 0 : -1;
+}
+
+int pc_win_identity(const char *path, int fd, unsigned long long *volume, unsigned long long *index) {
+    HANDLE h;
+    BY_HANDLE_FILE_INFORMATION info;
+    wchar_t w[PATH_MAX];
+    if (path != NULL) {
+        if (pc_win_plain_path(path, 0) != 0 || wide(path, w) != 0) return -1;
+        h = CreateFileW(w, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                        OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    } else h = (HANDLE)_get_osfhandle(fd);
+    int ok = path != NULL ? checked_handle(h, path, &info) :
+        (h != INVALID_HANDLE_VALUE && GetFileInformationByHandle(h, &info) ? 0 : -1);
+    if (path != NULL && h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    if (ok != 0) { errno = EACCES; return -1; }
+    *volume = info.dwVolumeSerialNumber;
+    *index = ((unsigned long long)info.nFileIndexHigh << 32) | info.nFileIndexLow;
+    return 0;
+}
+
+int pc_win_lstat(const char *path, struct stat *st) {
+    if (pc_win_plain_path(path, 0) != 0) return -1;
+    return pc_win_stat(path, st);
+}
+
+int pc_win_open(const char *path, int flags, ...) {
+    int mode = 0;
+    HANDLE h;
+    wchar_t w[PATH_MAX];
+    BY_HANDLE_FILE_INFORMATION info;
+    if (flags & O_CREAT) {
+        va_list ap;
+        va_start(ap, flags); mode = va_arg(ap, int); va_end(ap);
+    }
+    if (!(flags & 0x20000000)) return _open(path, flags, mode);
+    if (pc_win_plain_path(path, !!(flags & O_CREAT)) != 0 || wide(path, w) != 0) return -1;
+    DWORD access = (flags & O_RDWR) ? GENERIC_READ | GENERIC_WRITE : (flags & O_WRONLY) ? GENERIC_WRITE : GENERIC_READ;
+    DWORD create = (flags & O_CREAT) ? ((flags & O_EXCL) ? CREATE_NEW : OPEN_ALWAYS) : OPEN_EXISTING;
+    h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, create,
+                    FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (checked_handle(h, path, &info) != 0 || (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || info.nNumberOfLinks != 1) {
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+        errno = EACCES; return -1;
+    }
+    int fd = _open_osfhandle((intptr_t)h, (flags & ~0x20000000) | _O_BINARY);
+    if (fd < 0) CloseHandle(h);
+    else if ((flags & O_TRUNC) && _chsize_s(fd, 0) != 0) { _close(fd); return -1; }
+    return fd;
+}
+
+static char data_root[PATH_MAX];
+
+int pc_win_set_data_root(const char *path) {
+    char full[PATH_MAX];
+    struct stat st;
+    if (pc_win_fullpath(path, full, sizeof(full)) != 0 || pc_win_stat(full, &st) != 0 || !S_ISDIR(st.st_mode)) return -1;
+    strcpy(data_root, full);
+    return 0;
+}
+
+const char *pc_win_data_root(void) {
+    if (data_root[0] == 0) {
+        wchar_t module[PATH_MAX], *slash;
+        DWORD n = GetModuleFileNameW(NULL, module, PATH_MAX);
+        if (n == 0 || n >= PATH_MAX || (slash = wcsrchr(module, L'\\')) == NULL) return NULL;
+        *slash = 0;
+        if (narrow(module, data_root, sizeof(data_root)) != 0) return NULL;
+    }
+    return data_root;
+}
+
+int pc_win_appdata(char *out, size_t size) {
+    PWSTR path = NULL;
+    int rc = -1;
+    if (SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, NULL, &path))) rc = narrow(path, out, size);
+    CoTaskMemFree(path);
+    return rc;
+}
+
+/* Test-only junction creation: cmd's built-in mklink /J needs no elevation. */
+int pc_win_junction(const char *target, const char *path) {
+    char command[PATH_MAX * 2 + 64], target_win[PATH_MAX], path_win[PATH_MAX];
+    if (strpbrk(target, "\"%&|<>^!\r\n") || strpbrk(path, "\"%&|<>^!\r\n") ||
+        strlen(target) >= sizeof(target_win) || strlen(path) >= sizeof(path_win)) return -1;
+    strcpy(target_win, target); strcpy(path_win, path);
+    for (char *p = target_win; *p; p++) if (*p == '/') *p = '\\';
+    for (char *p = path_win; *p; p++) if (*p == '/') *p = '\\';
+    snprintf(command, sizeof(command), "cmd /d /c mklink /J \"%s\" \"%s\" >nul", path_win, target_win);
+    return system(command) == 0 ? 0 : -1;
+}
+
+int pc_win_remove_junction(const char *path) { return _rmdir(path); }

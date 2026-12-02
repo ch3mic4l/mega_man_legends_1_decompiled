@@ -114,7 +114,7 @@ void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *rec);
 extern u32 St03_idle_state_handlers[];
 void Stg_idle_run(StgRec *obj);
-extern u8 D_80116E68[][16];
+extern u8 St03_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *rec);
 s32 Stg_near_action_anim(s32);
@@ -192,7 +192,7 @@ void Stg_near_mode8_face_track(StgRec *rec);
 void Stg_near_mode8_face_end(StgRec *rec);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
-extern u8 D_80116DAC[];
+extern u8 St03_near_walk_speeds[];
 extern u32 St03_forest_script_actor_handlers[];
 void St03_dispatch_forest_script_actor(ObjHdr *h);
 typedef struct {

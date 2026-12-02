@@ -6,7 +6,7 @@
  *   - the record R (the argument): the word +0x14 is the address E of a list of 12-byte entries, the halfword -1 at +0 of an entry ends it; the signed byte +0x1C is R's key.
  *     Each entry has the halfword +2 (its key), the signed bytes +4 and +5 (x, z), the bytes +6 and +7 (w, h) and the word +8 (the address of 24-byte target records, whose
  *     word +0x14 is a flag number). A list whose first halfword is -1 does nothing but the final copies;
- *   - an entry whose key (signed halfword) equals R's key (the signed byte): branch A, when the byte D_801224ED is not 0xFF: for each pair of the array at D_801224EC (a signed
+ *   - an entry whose key (signed halfword) equals R's key (the signed byte): branch A, when the byte D_801224ED is not 0xFF: for each pair of the array at St00_watch_spawn_pairs (a signed
  *     slot byte, a code byte; the list ends at the code 0xFF, read after every pair) the class of the code (Pool_class_of_id) names a pad word and its copy (0x20: D_800987E8 /
  *     D_801224E0, 0x40: D_80098B20 / D_801224DC, 0x60: D_800987CC / D_801224E4, 0xE0: D_800989CC / D_801224E8; any other class skips the pair); when ((cur ^ prev) & prev) has
  *     the bit PS1_KSEG0_BASE >> (code & 0x1F), func_8001DA8C sets the flag at +0x14 of the entry's target record `slot` (the entry's own target address);
@@ -78,7 +78,7 @@ void func_8001DA8C(u32 n);
 #define TB_OFF 0x001F4000u /* the handler tables: table t at +0x50 * t, its sub-tables at +0x10 + 0x10 * kind */
 #define TB_LEN 0x100u
 
-#define CODE_ARR (0x001224ECu - g_shift) /* D_801224EC: slot of pair j at +2j, its code at +1+2j */
+#define CODE_ARR (0x001224ECu - g_shift) /* St00_watch_spawn_pairs: slot of pair j at +2j, its code at +1+2j */
 
 static const u32 curoff[4] = {0x000987E8u, 0x00098B20u, 0x000987CCu, 0x000989CCu};   /* classes 0x20, 0x40, 0x60, 0xE0 */
 static u32 g_shift;                /* the unit's data lies g_shift below st00's (st13: 0x9850): every address the function reads is st00's minus it */

@@ -433,10 +433,10 @@ void MainGate_step_cue_0F_vertical_motion(StgRec *actor, s32 *scene) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table St1a_sprite_fx_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St1a_sprite_fx_states[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
@@ -452,7 +452,7 @@ INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
  * first table entry, f0C = second table entry; kind |= 0x20. Case 4: f14 = 0x3D08000E, f22 = 0xE0,
  * f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24
  * = 0x28, kind |= 0x20.
- * Slot 0 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 0 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
@@ -542,7 +542,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
 
 /* f0B--; when f0B == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
  * and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 1 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *record) {
     record->f0B--;
     if (record->f0B == 0) {
@@ -557,7 +557,7 @@ void Stg_sprite_fx_fade_grow(StgRec *record) {
  * 0x2E008000 and 0x800, 2 gives 0x2E008080 and 0x808; then continues below. When 1: continues
  * below. Other values return. Below: when the s16 f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise
  * f24 += 6 and f18 += f26.
- * Slot 2 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 2 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 ramp_progress; /* matching: ramp_progress stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
@@ -598,7 +598,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 3 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -610,7 +610,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 
 /* When f09 == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
  * halfword at +0x24 += f0C (a signed byte), f09--.
- * Slot 4 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
+ * Slot 4 of the sprite effect's state table (by f08) St1a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *record) {
     if (record->f09 == 0) {
         func_80031988((u8 *)record);
@@ -626,9 +626,9 @@ void Stg_dispatch_subtype_g(ObjHdr *h) {
     PS1_FN(StgFxFn, St1a_wandering_spark_subtypes[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-/* Runs the state handler of a stage record: calls the function that the table St1a_wandering_spark_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_wandering_spark_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_wandering_spark(StgFx *hdr) {
-    PS1_FN(StgFn, St1a_wandering_spark_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_wandering_spark_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as the spark initialiser fills it in. */
@@ -1034,37 +1034,39 @@ void St1a_defer_record_48_free_96F4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-#ifdef NON_MATCHING
-/* Draws nine adjacent textured panels using the record's current y coordinate.
- * Captures each point before allocation and writes both coordinate words;
- * the original unassigned point halfword is defined as zero in C. */
+/* Draws nine adjacent textured panels, 50 units apart, at the record's current y coordinate.
+ * The four texture corners come from the named rectangle (0x40..0x5F, 0..0x1F). */
+/* FAKEMATCH(ps1-split, parked-const, edited body): each panel's point is copied into the primitive as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the four texture corners are constants parked in locals ahead of the loop (declared `const`, cc1 folds them: 35 lines; 2026-11-18 ruling). Promoted anew in m7-fablepass5fix1 with the bottom corner's unsigned shifts. Functest: st1a_St1a_draw_packet_row. */
 void St1a_draw_packet_row(void *record) {
     StgFx *rec = record;
-    u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 54 lines, 188/252 B versus 44 lines, 204/252 B. */
+    u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter. */
     u32 *packet;
+    StgPos point;
+    /* NEEDED (formlint): named texture corners ahead of the loop ([M10]); as literal words in the loop the function is 204 B, not 252.
+     * u8, not u32, for the left, right and bottom corners: each as u32 gives 26 differing lines (256 B); top is plain u32. */
+    u8 texLeft = 0x40;
+    u32 texTop = 0;
+    u8 texRight = 0x5F; /* NEEDED (formlint): u8, not u32: 26 differing lines. */
+    u8 texBottom = 0x1F; /* NEEDED (formlint): u8, not u32: 26 differing lines. */
 
+    PS1_RESIDUE(point.w); /* never written: the primitive copies the whole word */
     for (panelIndex = 0; panelIndex < 9; panelIndex++) {
-        union { s16 half[4]; u32 word[2]; } point;
-        point.half[0] = panelIndex * 50 - 200;
-        point.half[1] = rec->f1E;
-        point.half[2] = 512;
-        point.half[3] = 0;
+        point.x = panelIndex * 50 - 200;
+        point.z = 512;
+        point.y = rec->f1E;
         packet = Effect_take_sprite_primitive();
-        /* Texture/color fields, then the captured point and panel coordinates. */
+        /* Colour, then the texture corners with the CLUT and texture page words. */
         packet[1] = 0x2E202020;
-        packet[3] = 0x3D480040;
-        packet[5] = 0x002E005F;
-        packet[7] = 0x1F40;
-        packet[9] = 0x1F5F;
-        packet[2] = point.word[0];
-        packet[4] = point.word[1];
+        packet[3] = (0x3D48 << 16) | (texTop << 8) | texLeft;
+        packet[5] = (0x2E << 16) | (texTop << 8) | texRight;
+        packet[7] = ((u32)texBottom << 8) | texLeft;
+        packet[9] = ((u32)texBottom << 8) | texRight;
+        packet[2] = PS1_GET_HALF_PAIR_WORD(point.x, point.y);
+        packet[4] = PS1_GET_HALF_PAIR_WORD(point.z, point.w);
         packet[6] = 0x40;
         packet[8] = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", St1a_draw_packet_row);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table St1a_owner_sprite_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_owner_sprite(StgFx *hdr) {

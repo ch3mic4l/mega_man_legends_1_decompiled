@@ -116,13 +116,13 @@ void Stg_entry_finish_tracking_and_flags(void) {
     D_800989FC = 0;
 }
 
-extern u32 D_8010C3FC[];
+extern u32 St0d_area_handler_rows[];
 extern u8 D_800989F8[];
-/* Calls the function at PS1_P(u32, D_8010C3FC[D_800C1B62[0]])[*(s8 *)&D_800C1B61] with D_800989F8
+/* Calls the function at PS1_P(u32, St0d_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61] with D_800989F8
  * as its argument.
  * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8010C3FC[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St0d_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 extern u8 D_8010C770[];

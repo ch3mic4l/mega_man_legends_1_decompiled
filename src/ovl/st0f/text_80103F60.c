@@ -69,7 +69,7 @@ void Stg_near_actor_run(ObjHdr *hdr);
 void Stg_near_actor_release(StgRec *rec);
 extern u32 St0f_idle_state_handlers[];
 void Stg_idle_run(StgRec *obj);
-extern u8 D_80105EFC[][16];
+extern u8 St0f_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *r);
 s32 Stg_near_action_anim(s32);
@@ -131,7 +131,7 @@ void Stg_near_mode6_run(StgRec *obj);
 void Stg_near_mode6_begin(StgRec *rec);
 void Stg_near_mode6_behind_wait(StgRec *r);
 void Stg_near_mode6_behind_end(StgRec *r);
-extern u32 D_801060D4[];
+extern u32 St0f_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *obj);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *r);
@@ -148,7 +148,7 @@ void Stg_near_mode8_face_track(StgRec *r);
 void Stg_near_mode8_face_end(StgRec *r);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *r);
-extern u8 D_80105E40[];
+extern u8 St0f_near_walk_speeds[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 extern u32 D_801060F4[];
@@ -342,11 +342,11 @@ void St0f_init_talk_npc(StgRec *r) {
     r->f09 = 0;
 }
 
-extern s32 D_801061B0[4];
+extern s32 St0f_second_talk_camera_target[4];
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The second copy in st0f (the suffix rule, docs/naming.md), with its own camera target D_801061B0. */
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The second copy in st0f (the suffix rule, docs/naming.md), with its own camera target St0f_second_talk_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select_b(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -362,10 +362,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_801061B0[0] = r->f180[0].vx;
-        D_801061B0[1] = r->f180[0].vy - 0x20;
-        D_801061B0[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_801061B0, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        St0f_second_talk_camera_target[0] = r->f180[0].vx;
+        St0f_second_talk_camera_target[1] = r->f180[0].vy - 0x20;
+        St0f_second_talk_camera_target[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(St0f_second_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

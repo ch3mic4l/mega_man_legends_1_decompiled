@@ -542,16 +542,16 @@ void St12_step_entry_scene(TitleCtl *scene) {
 }
 
 extern u32 D_80108B38[];
-extern u32 D_80108B40[];
+extern u32 St12_colour_pulse_source_handlers[];
 
 typedef void Fn8(u8 *);
 
-/* Index: when the byte at 0xD is 0, D_80108B40[byte 3], else D_80108B38[byte 8]; calls that function with obj. */
+/* Index: when the byte at 0xD is 0, St12_colour_pulse_source_handlers[byte 3], else D_80108B38[byte 8]; calls that function with obj. */
 void StgFx_dispatch_source_or_child(ObjHdr *obj) {
     u32 fn;
 
     if (*(s8 *)((u8 *)obj + 0xD) == 0) { /* PS1-layout */
-        fn = D_80108B40[*(u8 *)((u8 *)obj + 0x3)]; /* PS1-layout */
+        fn = St12_colour_pulse_source_handlers[*(u8 *)((u8 *)obj + 0x3)]; /* PS1-layout */
     } else {
         fn = D_80108B38[*(u8 *)((u8 *)obj + 0x8)]; /* PS1-layout */
     }
@@ -744,12 +744,12 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
     }
 }
 
-extern u8 D_80108B84[];
+extern u8 St12_tile_vertex_0_v_offsets[];
 extern u8 D_80108B85[];
 extern u8 D_80108B86[];
 extern u8 D_80108B87[];
 
-/* When f0B is non-zero: f0B--; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] += D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. When f0B is 0: f08++.
+/* When f0B is non-zero: f0B--; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] += St12_tile_vertex_0_v_offsets[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. When f0B is 0: f08++.
  * Slot 2 of the tile cube's handler table St12_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
@@ -776,7 +776,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         prim_off = 0;
         do {
             prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
-            prim[1] += D_80108B84[tbl_off]; /* PS1-layout */
+            prim[1] += St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
             i++;
             prim[3] += D_80108B85[tbl_off]; /* PS1-layout */
             prim_off += 0xC;
@@ -801,7 +801,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     }
 }
 
-/* When f0B < 0x18: f0B++; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] -= D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. Otherwise: f08 = 1.
+/* When f0B < 0x18: f0B++; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] -= St12_tile_vertex_0_v_offsets[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. Otherwise: f08 = 1.
  * Slot 4 of the tile cube's handler table St12_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
@@ -828,7 +828,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         prim_off = 0;
         do {
             prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
-            prim[1] -= D_80108B84[tbl_off]; /* PS1-layout */
+            prim[1] -= St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
             i++;
             prim[3] -= D_80108B85[tbl_off]; /* PS1-layout */
             prim_off += 0xC;

@@ -3075,10 +3075,7 @@ s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move_nearer.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
- * Map_edge_move. Not matched: 22 differing lines (1,016 B against 1,032): the last of the three x / z tests, whose branches cc1 lays out as one shared test where
- * the asm keeps a test and a jump per sign of edge_delta[2] (docs/hard/hard-m7-lane6.md). The asm evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
+/* A callee of Map_edge_move (pc_functest Map_edge_move_nearer.c). The original evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
  * Moves the position pos (halfwords x y z; pos2 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: edge_delta[0] is S+0xF0 or
  * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), edge_delta[2] is S+0xF4 or S+0xFC the same way from z, edge_delta[1] is S+0xF2 (always when flags bit 1 is set)
  * or S+0xFA from y, each minus the coordinate (16 bits). With flags bit 0 set, |edge_delta[1]| < the smaller of |edge_delta[0]| and |edge_delta[2]| and S+0xFF & 0x30 clear: the y move,
@@ -3116,13 +3113,24 @@ s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags) {
             return Map_record_move_y(edge_delta);
         }
     }
-    if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
-        ((ABS(edge_delta[0]) < ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) && ABS(edge_delta[0]) < ABS(edge_delta[2]))) {
-        pos[0] += edge_delta[0];
-        pos2[0] += edge_delta[0];
-        Map_record_move_x(edge_delta);
-        return 0;
+    /* Three tests in the original's order and sense, each a jump to one of the two moves (one combined condition makes cc1 share the second test's
+     * two sign leaves, which the original keeps apart). The 0xC test cannot change the outcome; it is kept as the original has it. */
+    if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3))) {
+        goto move_x;
     }
+    if (ABS(edge_delta[0]) >= ABS(edge_delta[2]) && !(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) {
+        goto move_z;
+    }
+    if (ABS(edge_delta[0]) < ABS(edge_delta[2])) {
+        goto move_x;
+    }
+    goto move_z;
+move_x:
+    pos[0] += edge_delta[0];
+    pos2[0] += edge_delta[0];
+    Map_record_move_x(edge_delta);
+    return 0;
+move_z:
     pos[2] += edge_delta[2];
     pos2[2] += edge_delta[2];
     Map_record_move_z(edge_delta);
@@ -3131,9 +3139,6 @@ s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags) {
 #undef MIN
 #undef ABS
 #undef SP16
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_edge_move_nearer);
-#endif
 
 /* Tests the requested x step against the contact distance in scratchpad
  * +0xD0. The step must fit the nonzero distance, and scratchpad +0xFF
@@ -7676,15 +7681,14 @@ extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte 
  * and below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
  * The byte is read as byte 1 of the word (`lui`/`lbu` per read, as in the original: an address with an offset stays absolute at -G32, where the scalar
  * byte would be $gp-relative and the unsized `[]` keeps its address in a register; the word itself is $gp-relative, Moji_run_windows).
- * FUNCTIONAL: 24 lines off in the NON_MATCHING build (628 vs 636 B), register numbering: the original loads the data word +0x44 first in the shared tail and keeps it in
- * s3, this C's load sinks below the slot's last use and takes s0 (src/pc/functest/Moji_cmd_E4_answer_swap.c). */
-#ifdef NON_MATCHING
+ * The closing steps (clear the flag, start the two texts) are written out in each of the two button arms, as the original's register use shows: the data
+ * word +0x44 is loaded first and kept in its own saved register across both text calls. */
 s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
     u32 text;
-    u8 a;
-    u8 b;
+    u32 a;
+    u32 b;
     u8 *entry;
-    u8 old;
+    u32 old;
     s32 pad_low;
     s32 fx;
 
@@ -7702,16 +7706,6 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
         Screen_fx_stop(1);
         if (slot->pad.w & 0x10080000) {
             Sound_queue_command(0x83, 1, 0);
-            goto answered;
-        }
-        if (slot->pad.h.hBA & 0x4000) {
-            Sound_queue_command(0x82, 1, 0);
-            entry = &D_800B5604[slot->b71 + D_8009899C];
-            old = *entry;
-            *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
-            D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
-            Buster_levels_rebuild();
-        answered:
             text = slot->w44;
             slot->b79 = slot->b71;
             slot->flags &= 0xFEFFFFFF;
@@ -7721,30 +7715,43 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
             slot->sC2 = b;
             func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
             func_8005382C(a, text, b);
-            return 0;
-        }
-        if (D_8009899C != 0 && D_8009899C < D_800989D4) {
-            Screen_fx_start(0, 0x20018);
-            fx = 1;
-            goto start;
-        }
-        if (D_8009899C != 0) {
-            Screen_fx_start(0, 0x20018);
-            return 0;
-        }
-        if (D_8009899C < D_800989D4) {
-            fx = 0;
-        start:
-            Screen_fx_start(fx, 0x20019);
+        } else if (slot->pad.h.hBA & 0x4000) {
+            Sound_queue_command(0x82, 1, 0);
+            entry = &D_800B5604[slot->b71 + D_8009899C];
+            old = *entry;
+            *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
+            D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
+            Buster_levels_rebuild();
+            text = slot->w44;
+            slot->b79 = slot->b71;
+            slot->flags &= 0xFEFFFFFF;
+            D_80098A58 &= 0xFFFD7FFF;
+            b = PS1_P(u8, slot->w6C)[4];
+            a = PS1_P(u8, slot->w6C)[3];
+            slot->sC2 = b;
+            func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
+            func_8005382C(a, text, b);
+        } else {
+            if (D_8009899C != 0 && D_8009899C < D_800989D4) {
+                Screen_fx_start(0, 0x20018);
+                fx = 1;
+                goto start;
+            }
+            if (D_8009899C != 0) {
+                Screen_fx_start(0, 0x20018);
+                return 0;
+            }
+            if (D_8009899C < D_800989D4) {
+                fx = 0;
+            start:
+                Screen_fx_start(fx, 0x20019);
+            }
         }
         return 0;
     }
     slot->cnt--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_E4_answer_swap);
-#endif
 
 extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
 extern u8 D_800C1B76[], D_800C1B77[];
@@ -8361,65 +8368,28 @@ void Moji_sub_0A_frame_flash(MojiSlot *slot) {
 /* The frame command's step (b7D = 0 then 2): at 0 it reads the half-size from the text (the byte after the command), skips the 3 bytes, sets the frame's half-width and half-height (+0xB4,
  * +0xB6), marks D_80098A58 (bit 0x200000) and fills the frame's four corners around the origin, the width and height in 12-pixel cells (+0x7E/+0x7F) past it; at 2 it changes the flags
  * word (sets 0x10000000, clears 0x06000000).
- * FUNCTIONAL: 40 lines off (the original keeps the slot in a1 and reads b7D and w6C twice; src/pc/functest/Moji_frame_step.c). The accesses are in the asm's order, every read at the
- * asm's load point (D_80098A58 is read once before the half-size stores and stored after them; the half-widths and heights are read again, with the cell counts, between the corner stores),
- * so that a slot placed over D_80098A58 behaves as in the original. */
-#ifdef NON_MATCHING
+ * The statement order is the one that gives the asm's loads: cc1 forgets every field it has read at each store through the slot, so the asm's second loads of b7D (after the flags store)
+ * and of w6C (after the half-size stores) and its loads of hB4/hB6 between the corner stores show where the stores stand (any other order of the first five statements: 16 lines off or more). */
 void Moji_frame_step(MojiSlot *slot) {
     switch (slot->b7D) {
     case 0: {
-        u32 t, gp;
-        s32 hw0, hh0, hw1, hh1, hw2, hh2, hw3, hh3, wc0, hc0, wc1, hc1;
+        u32 half;
 
-        slot->b7D += 2;
         slot->flags |= 0x06000000;
-        PS1_ORDER();
-        t = PS1_P(u8, slot->w6C)[2];
-        PS1_ORDER();
+        slot->b7D += 2;
+        half = PS1_P(u8, slot->w6C)[2];
+        slot->hB6 = half;
+        slot->hB4 = half;
         slot->w6C += 3;
-        PS1_ORDER();
-        gp = D_80098A58;
-        PS1_ORDER();
-        slot->hB6 = t;
-        slot->hB4 = t;
-        PS1_ORDER();
-        hw0 = slot->hB4;
-        PS1_ORDER();
-        D_80098A58 = gp | 0x200000;
-        PS1_ORDER();
-        hh0 = slot->hB6;
-        wc0 = slot->wcells;
-        PS1_ORDER();
-        slot->quad[0] = -hw0;
-        PS1_ORDER();
-        slot->quad[1] = -hh0;
-        PS1_ORDER();
-        hw1 = slot->hB4;
-        hh1 = slot->hB6;
-        PS1_ORDER();
-        slot->quad[2] = hw1 + wc0 * 0xC;
-        PS1_ORDER();
-        hw2 = slot->hB4;
-        PS1_ORDER();
-        slot->quad[3] = -hh1;
-        PS1_ORDER();
-        hc0 = slot->hcells;
-        PS1_ORDER();
-        slot->quad[4] = -hw2;
-        PS1_ORDER();
-        hh2 = slot->hB6;
-        wc1 = slot->wcells;
-        PS1_ORDER();
-        slot->quad[5] = hh2 + hc0 * 0xC;
-        PS1_ORDER();
-        hw3 = slot->hB4;
-        hc1 = slot->hcells;
-        PS1_ORDER();
-        slot->quad[6] = hw3 + wc1 * 0xC;
-        PS1_ORDER();
-        hh3 = slot->hB6;
-        PS1_ORDER();
-        slot->quad[7] = hh3 + hc1 * 0xC;
+        D_80098A58 |= 0x200000;
+        slot->quad[0] = -slot->hB4; /* hB4 is reread at each use, as the asm loads it: cached in a local 53 lines off, 288 B */
+        slot->quad[1] = -slot->hB6; /* hB6 reread too: cached 51 lines off, 288 B */
+        slot->quad[2] = slot->hB4 + slot->wcells * 0xC; /* wcells reread: cached 35 lines off, 288 B */
+        slot->quad[3] = -slot->hB6;
+        slot->quad[4] = -slot->hB4;
+        slot->quad[5] = slot->hB6 + slot->hcells * 0xC; /* hcells reread: cached 45 lines off, 288 B */
+        slot->quad[6] = slot->hB4 + slot->wcells * 0xC;
+        slot->quad[7] = slot->hB6 + slot->hcells * 0xC;
         return;
     }
     case 2:
@@ -8427,9 +8397,6 @@ void Moji_frame_step(MojiSlot *slot) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_frame_step);
-#endif
 
 /* A second copy of Moji_sub_00_frame_unfold (the message window's open/close animation step): its asm is the same instruction for instruction (the same 772 bytes, only the labels differ), so it is
  * the same C. It is one more entry of the draw-handler table of the window frames, which the START list's choice 12 reaches (DOWN, DOWN, LEFT, CROSS in START-L2-CROSS, with the scene flag 0x53D set). */

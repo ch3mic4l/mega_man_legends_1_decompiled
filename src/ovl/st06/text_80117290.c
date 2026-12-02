@@ -950,7 +950,7 @@ void Stg_tile_cube_wait_event_set(StgRec *r) {
     }
 }
 
-/* While f0B is nonzero: f0B -= 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each gain D_80125904..D_80125907[4 * i]. When f0B is 0: f08 += 1. Counterpart of Stg_tile_cube_restore, which subtracts the same amounts.
+/* While f0B is nonzero: f0B -= 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each gain St06_tile_vertex_0_v_offsets..D_80125907[4 * i]. When f0B is 0: f08 += 1. Counterpart of Stg_tile_cube_restore, which subtracts the same amounts.
  * Slot 2 of the tile cube's handler table St06_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *r) {
     s32 i;
@@ -974,7 +974,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
         o = 0;
         do {
             e = PS1_P(u8, *(u32 *)((u8 *)r + 0x44)) + o; /* PS1-layout */
-            e[1] = e[1] + D_80125904[k]; /* PS1-layout */
+            e[1] = e[1] + St06_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             i++;
             e[3] = e[3] + D_80125905[k]; /* PS1-layout */
             o += 0xC;
@@ -999,7 +999,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *r) {
     }
 }
 
-/* While f0B is below 0x18: f0B += 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each lose D_80125904..D_80125907[4 * i]. Otherwise f08 = 1. Counterpart of Stg_tile_cube_flatten, which adds the same amounts.
+/* While f0B is below 0x18: f0B += 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each lose St06_tile_vertex_0_v_offsets..D_80125907[4 * i]. Otherwise f08 = 1. Counterpart of Stg_tile_cube_flatten, which adds the same amounts.
  * Slot 4 of the tile cube's handler table St06_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *r) {
     s32 i;
@@ -1023,7 +1023,7 @@ void Stg_tile_cube_restore(StgRec *r) {
         o = 0;
         do {
             e = PS1_P(u8, *(u32 *)((u8 *)r + 0x44)) + o; /* PS1-layout */
-            e[1] = e[1] - D_80125904[k]; /* PS1-layout */
+            e[1] = e[1] - St06_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             i++;
             e[3] = e[3] - D_80125905[k]; /* PS1-layout */
             o += 0xC;
@@ -2503,29 +2503,30 @@ void Stg_track_actor_turn_corner(StgRec *rec, u32 dispatch_arg) {
 }
 
 
-/* Checks whether the record has reached its route cell and prepares the next turn (the st05 Stg_route_check_entry copy).
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_entry.c. The st05 copy's C, ported unchanged: 6 differing lines
- * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
-#ifdef NON_MATCHING
+/* Returns 1 at the selected route cell and sets the edge coordinates for the turn.
+ * Odd directions adjust z and even directions adjust x. When the route flags request
+ * the next cell, Stg_cell_select_next advances the entry and this step returns 0. */
 s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
-    u8 direction;
-    u8 turn_bit;
-    s16 cell_z;
-    s16 cell_x;
+    u8 direction; /* A word changes 24 lines, 456 -> 452 B. */
+    u8 turn_bit; /* A word changes 22 lines, 456 -> 452 B. */
+    s16 cell_z; /* s32 changes 20 lines at 456 B. */
+    s16 cell_x; /* s32 changes 10 lines, 456 -> 452 B. */
     s32 cell_offset_sum;
-    s32 at_corner;
-    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
+    s32 reached_entry;
+    u32 cell_table;
+    u32 entry_index;
 
     if ((sub->flags & 0xE0) == 0x40) {
         Stg_cell_select_next(obj);
         sub->flags &= 0xBF;
         return 0;
     }
-    at_corner = 0;
+    reached_entry = 0;
     direction = obj->f56 >> 10;
     sub->dir = direction;
+    /* Caching x changes 39 lines and caching z changes 28 (456 -> 452 B each). */
     cell_x = (obj->pos.x >> 9) + 0x40;
     cell_z = (obj->pos.z >> 9) + 0x40;
     if (direction == 0) {
@@ -2533,20 +2534,25 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
     } else if (direction == 1) {
         cell_x += 1;
     }
-    if (cell_x == PS1_P(u8, sub->tbl)[sub->idx * 8] && cell_z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
-        turn_bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+    cell_table = sub->tbl;
+    entry_index = sub->idx;
+    if (cell_x == PS1_P(u8, cell_table)[entry_index * 8] && cell_z == PS1_P(u8, cell_table)[entry_index * 8 + 1]) {
+        turn_bit = (PS1_P(u8, cell_table)[entry_index * 8 + 2] & 0x10) >> 4;
         cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
         sub->blend = cell_offset_sum;
+        /* Caching the stored direction changes 25 lines, 456 -> 444 B. */
         if (sub->dir < 2) {
             sub->blend = 0x200 - cell_offset_sum;
         }
         sub->edge_x = cell_x - 0x40;
         sub->edge_z = cell_z - 0x40;
         if (sub->dir & 1) {
-            step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
-            sub->edge_z = sub->edge_z + (step - 1);
+            s32 direction_axis = (sub->dir >> 1) & 1;
+            cell_z -= 0x41;
+            sub->edge_z = cell_z + (((turn_bit + direction_axis + 1) & 1) * 2);
         } else {
-            sub->edge_x += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+            s32 turn_axis = turn_bit + ((sub->dir >> 1) & 1);
+            sub->edge_x += ((turn_axis & 1) * 2) - 1;
         }
         sub->edge_x = (u32)(s32)sub->edge_x << 9;
         sub->edge_z = (u32)(s32)sub->edge_z << 9;
@@ -2555,13 +2561,10 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
         } else {
             sub->turn = (sub->dir + 1) & 3;
         }
-        at_corner = 1;
+        reached_entry = 1;
     }
-    return at_corner;
+    return reached_entry;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_check_entry);
-#endif
 
 /* With track = rec + 0xCC: sign = -1 when byte 2 of entry byte +0xDA of the table at +0xCC has mask 0x10, else 1. x and z are the halfwords at
  * +0xE2 and +0xE4 << 16; byte +0xD8 (0, 1, 2, other) picks how rsin(a) * 0x2000 and sign * rcos(a) * 0x2000 (a = the halfword at +0xDE) are
@@ -3965,23 +3968,23 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
     }
 }
 
-/* f56 = Bearing_between_svec(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(D_8012B884 + n*8 - 8, D_8012B884 + n*8), n = byte[+0xEC].
+/* f56 = Bearing_between_svec(+0x14, St06_route_points + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(St06_route_points + n*8 - 8, St06_route_points + n*8), n = byte[+0xEC].
  * Slot 0 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *r) {
     s32 byte_off;
     s32 retval;
 
-    r->f56 = Bearing_between_svec((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(D_8012B884 + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    r->f56 = Bearing_between_svec((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(St06_route_points + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     r->f09 = 1;
     byte_off = *((u8 *)r + 0xEC) * 8; /* PS1-layout: the byte at the start of fEC */
-    retval = func_800302E4(D_8012B884 + byte_off - 8, D_8012B884 + byte_off);
+    retval = func_800302E4(St06_route_points + byte_off - 8, St06_route_points + byte_off);
     *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = retval;
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = retval;
 }
 
 /* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), Stg_route_actor_hit_on_contact(r); +0xE0 = old +0xDC,
-   +0xDC = func_800302E4(+0x14, D_8012B884 + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
-   func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = Bearing_between_svec(+0x14, D_8012B884 + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
+   +0xDC = func_800302E4(+0x14, St06_route_points + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
+   func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = Bearing_between_svec(+0x14, St06_route_points + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
    (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2.
  * Slot 1 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
@@ -4005,7 +4008,7 @@ void Stg_route_walk_to_point(StgRec *r) {
     /* NEEDED: Assembling both distance reads from halfwords changes 10 lines (352 -> 372 B).
      * Byte copies change 25 lines (352 -> 360 B). The 2026-11-10 ruling retains word reads pending per-kind typing. */
     STG_SET_HALF_PAIR_WORD(r->fE0, r->fE2, *(s32 *)((u8 *)r + 0xDC)); /* PS1-layout: distance word over fDC and fDE */
-    waypoint_dist = func_800302E4(pos_ptr, D_8012B884 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
+    waypoint_dist = func_800302E4(pos_ptr, St06_route_points + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
     STG_SET_HALF_PAIR_WORD(r->fDC, r->fDE, waypoint_dist);
     if (*(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ < waypoint_dist) {
         new_idx = *((u8 *)r + 0xEC) /* PS1-layout */ + 1;
@@ -4017,7 +4020,7 @@ void Stg_route_walk_to_point(StgRec *r) {
             return;
         }
         r->f09 = 2;
-        ang12 = Bearing_between_svec((SVECTOR *) pos_ptr, (SVECTOR *) (D_8012B884 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        ang12 = Bearing_between_svec((SVECTOR *) pos_ptr, (SVECTOR *) (St06_route_points + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = ang12;
         delta = r->f56 - ang12;
         adiff = (delta < 0 ? -delta : delta) & 0xFFF;
@@ -4031,7 +4034,7 @@ void Stg_route_walk_to_point(StgRec *r) {
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= or += f4C (by turn_rem vs turn_half),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against D_8012B884[point]. */
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against St06_route_points[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St06RouteCC *route = &((St06RouteRec *)rec)->route;
     s32 diff;
@@ -4076,7 +4079,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */,
-                                          (SVECTOR *)(D_8012B884 + route->point * 8)) & 0xFFF;
+                                          (SVECTOR *)(St06_route_points + route->point * 8)) & 0xFFF;
 }
 
 INCLUDE_RODATA("asm/us/ovl/st06/nonmatchings/text_80117290", D_80100474);

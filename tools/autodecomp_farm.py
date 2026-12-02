@@ -780,6 +780,7 @@ def run_farm(a, drafts, say):
 
 
 def main(argv=None):
+    ff.farm_gate.require()
     a = parse(argv)
     root = ROOT
 

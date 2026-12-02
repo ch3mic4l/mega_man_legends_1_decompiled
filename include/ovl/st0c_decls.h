@@ -126,12 +126,12 @@ extern u8 D_8010CEA0[4];
 extern u8 D_8010CEA4[][4];
 extern u8 D_8010CEB4[4];
 extern s32 D_8010CEB8[][3];
-extern u8 D_8010D398[];
+extern u8 St0c_near_walk_speeds[];
 extern u8 D_8010D408[];
 extern u32 St0c_near_actor_handlers[];
 extern u32 St0c_near_actor_mode_handlers[];
 extern u32 St0c_idle_state_handlers[];
-extern u8 D_8010D454[][16];
+extern u8 St0c_idle_wait_delays[][16];
 extern u32 St0c_near_mode1_state_handlers[];
 extern u8 D_8010D4C0[];
 extern u8 D_8010D500[][16];
@@ -158,22 +158,22 @@ extern u8 D_8010D6E5[11]; /* PS1-layout: the same for the table D_8010D6E4 */
 extern u32 D_8010D6F0[];
 extern u32 D_8010D6FC[];
 extern u32 St0c_route_actor_handlers[];
-extern u32 D_8010D714[];
+extern u32 St0c_route_actor_mode_handlers[];
 extern u32 St0c_facing_actor_handlers[];
-extern u8 D_8010D730[];
-extern u8 D_8010D738[];
-extern u8 D_8010D740[];
+extern u8 St0c_route_segment_origins[];
+extern u8 St0c_route_points[];
+extern u8 St0c_route_segment_targets[];
 extern u8 D_8010D7A8[];
 extern u8 D_8010D7AC[];
 extern u8 D_8010D7B8[];
-extern u32 D_8010D7D0[];
+extern u32 St0c_aimed_shot_handlers[];
 /* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
  * value (Weapon_get_slot_hit_value(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
 extern u32 D_8010D7D8[];
-extern u32 D_8010D7E0[];
+extern u32 St0c_colour_pulse_source_handlers[];
 extern s32 D_8010D7E8[];
 extern u32 St0c_sprite_fx_handlers[];
 extern u32 D_8010D81C[];
@@ -416,6 +416,6 @@ extern u8 D_8010D5E8[];
 void Chase_init(u8 *, u8, u32);
 extern u8 D_8010CE94[]; /* data whose address goes to +0x78 */
 void Stg_actor_shadow_step(u8 *obj);
-extern s32 D_801129B0[4];
+extern s32 St0c_talk_camera_target[4];
 
 #endif

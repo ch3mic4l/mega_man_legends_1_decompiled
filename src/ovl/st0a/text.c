@@ -112,17 +112,17 @@ void St0a_setup_area_locks(void) {
 
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_80114B08[];
+extern u32 St0a_area_handler_rows[];
 extern u8 D_800989F8[];
 /* The Stg_area_row_handler_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d. */
-/* Calls the function at index D_800C1B61 (a signed byte) of the table whose address is D_80114B08[D_800C1B62[0]], with
+/* Calls the function at index D_800C1B61 (a signed byte) of the table whose address is St0a_area_handler_rows[D_800C1B62[0]], with
  * the record D_800989F8 as its argument.
  * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80114B08[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St0a_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* Stg_area_row_handler_run selects row 0 in D_80114B08. Its first entry in D_80114ADC leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 0 in St0a_area_handler_rows. Its first entry in D_80114ADC leaves the area record untouched. */
 void St0a_idle_area_row_0(StgRec *r) {}
 
 void Scene_spawn_list(void *);
@@ -182,16 +182,16 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
     }
 }
 
-/* Stg_area_row_handler_run selects row 2 in D_80114B08. Its first entry in D_80114AE4 leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 2 in St0a_area_handler_rows. Its first entry in D_80114AE4 leaves the area record untouched. */
 void St0a_idle_area_row_2(StgRec *r) {}
 
-/* Stg_area_row_handler_run selects row 3 in D_80114B08. Its first entry in D_80114AE8 leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 3 in St0a_area_handler_rows. Its first entry in D_80114AE8 leaves the area record untouched. */
 void St0a_idle_area_row_3(StgRec *r) {}
 
-/* Stg_area_row_handler_run selects row 4 in D_80114B08. Its first entry in D_80114AEC leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 4 in St0a_area_handler_rows. Its first entry in D_80114AEC leaves the area record untouched. */
 void St0a_idle_area_row_4(StgRec *r) {}
 
-/* Stg_area_row_handler_run selects row 5 in D_80114B08. Its first entry in D_80114AF0 leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 5 in St0a_area_handler_rows. Its first entry in D_80114AF0 leaves the area record untouched. */
 void St0a_idle_area_row_5(StgRec *r) {}
 
 extern u8 D_80114EC8[];
@@ -1155,7 +1155,7 @@ void Stg_hopper_init(u8 *h) {
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
-extern u32 St0a_shadow_handlers[];
+extern u32 St0a_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state. */
@@ -1171,7 +1171,7 @@ void Stg_actor_shadow_step(u8 *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         Stg_actor_shadow_take_hit(actor);
-    PS1_FN(StgFn, St0a_shadow_handlers[actor->f09])(actor);
+    PS1_FN(StgFn, St0a_shadow_actor_mode_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
@@ -1215,7 +1215,7 @@ void Stg_actor_shadow_release(u8 *rec) {
 
 /* On state 0 adds 1 to state, clears fAC and falls into state 1. State 1 sets mask 1 in the sub-record flags (+0x348) when its mask 0x10 is set or the
  * low 24 bits of the word at +0x35C are not 0.
- * Mode 0 of the hopping actor's mode table St0a_shadow_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
+ * Mode 0 of the hopping actor's mode table St0a_shadow_actor_mode_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
 void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
@@ -1237,7 +1237,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
  * State 1 counts f4 down; while it is 0 or more it calls func_8002FEA4 and func_8004B414 once it is below 2 and returns; when negative it sets f4 7, fAC 0x22, adds 1 to state
  * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (4 - f4) and moves with func_8002FEA4 (f44 * 0x10, the rise); on a hit from func_8004B414 mask 0xF00 clears f44 and mask 0x1000 with f4 at most 0 sets
  * f4 0x12, fAC 0x23 and advances. State 3 counts f4 down and, once negative, sets f110 6 and flags mask 0x109.
- * Mode 1 of the hopping actor's five-entry mode table St0a_shadow_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
+ * Mode 1 of the hopping actor's five-entry mode table St0a_shadow_actor_mode_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
 void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
@@ -1391,7 +1391,7 @@ extern u8 D_80115924[4][4];
  * sets f44 0x60, f46 -0x200 and advances; only while flags mask 0x40 is clear does it also set that mask, add 1 to the
  * +0x34 halfword and call Stage_pickup_drop_row (when mask 0x80 was already set and the halfword is below 3), then set mask
  * 0x80, so a further hit with 0x40 set skips all of that. State 3 sets f0B 0, fAC 5 and advances when fA4 is 0.
- * Mode 3 of the hopping actor's mode table St0a_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
+ * Mode 3 of the hopping actor's mode table St0a_shadow_actor_mode_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *r) {
     StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
     u8 *fx;
@@ -1489,7 +1489,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
  * and half-turns. When the low nine bits of the sub f2/cnt halfword are 0 it sets f09 = 1 and clears state and f0B. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
  * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type.
- * Mode 4 of the hopping actor's mode table St0a_shadow_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
+ * Mode 4 of the hopping actor's mode table St0a_shadow_actor_mode_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed at entry and read once (the f2/cnt halfword) after four calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void Stg_hopper_chase_player(StgRec *rec) {
     s32 hit;

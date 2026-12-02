@@ -84,6 +84,8 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 
 ## Ruling summary
 
+FC-Q1, user 2026-11-30: **NO to all 18 groups; keep the rules.** The decision snapshot was 65 rows / 36,696 B, all to stay FUNCTIONAL. The expanded inventory below has 69 rows / 40,764 B; those later additions do not change that refusal or grant an exception.
+
 | Primary rule group | Rows | Bytes | What the user would be admitting |
 |---|---:|---:|---|
 | D1 compiler | 1 | 64 | Admit the named per-symbol compiler setting; this is distinct from the stage rotation ruling also called D1. |
@@ -93,7 +95,7 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 | D17 | 5 | 3,632 | Extend split whole-set/dominance or by-value pad rules; native initialization and semantic coverage remain necessary. |
 | D6 | 1 | 1,232 | Admit a write-only local, while separately resolving the unchecked goal index. |
 | D7 | 1 | 404 | Admit this raw record displacement with a proved native owning layout. |
-| M1 | 6 | 5,348 | Admit cancellation operations inserted for scheduling, with all intermediate C operations still defined. |
+| M1 | 6 | 5,348 | Admit cancellation operations inserted for scheduling, with all intermediate C operations still defined. F124/F168/F221 (the 3,240 B interactive family within this group) additionally require the cast word store, D10 store order and carry temporary; cancellation alone does not describe their refused forms. |
 | M26 | 1 | 224 | Admit moving this plain read above independent stores, superseding its named retention ruling. |
 | M27 | 4 | 1,828 | Admit the named absolute game address or cross-object word access instead of the declared object. |
 | M34 | 9 | 3,740 | Admit the particular word or byte view over real fields, with ownership, alignment and writer proof still required. |

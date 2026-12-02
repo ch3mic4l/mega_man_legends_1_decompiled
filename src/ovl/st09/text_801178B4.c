@@ -42,7 +42,7 @@ extern s32 D_800989FC;
 void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011DD20[];
+extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
@@ -54,7 +54,7 @@ extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
 void St09_defer_record_3C0_free_3A48(u8 *arg0);
-extern u8 D_8011DEA4[];
+extern u8 St09_turn_choice_weights[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
@@ -65,7 +65,7 @@ void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 D_8011DF08[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_8011DF18[];
+extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
@@ -76,24 +76,24 @@ void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void St09_defer_record_3C0_free_8C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
-extern u32 D_8011DFBC[];
+extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
 s32 func_8003648C(void *arg0, u8 *arg1);
-extern u32 D_8011DFC4[];
+extern u32 St09_interactive_object_handlers[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void St09_defer_record_3C0_free_A9B0(u8 *arg0);
 void St09_defer_record_3C0_free_B998(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
-extern u32 D_8011E060[];
+extern u32 St09_close_range_states[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
 s32 func_80048E6C(u8 *rec);
-extern u32 D_8011E07C[];
+extern u32 St09_actor_hop_handlers[];
 void Stg_actor_hop_step(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
@@ -172,7 +172,7 @@ extern u32 St09_watch_handlers[];
 void St09_dispatch_watch(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
 extern u32 D_8011E430[];
-extern u8 D_8011E9E0[];
+extern u8 St09_watch_spawn_pairs[];
 extern u8 D_8011E9E1;
 
 /* Game_stage seen as a member of a one-byte record (PS1-layout): a member access is reloaded after the stores below, a plain read of the scalar is kept
@@ -181,7 +181,7 @@ typedef struct { s8 v; } Stage1;
 PS1_LAYOUT(Stage1, 1);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
-/* Init: f00 = 1, bytes +0x1C and +0x1D = -1, pos word = D_8011E430[Game_stage.v] indexed by D_800C1B61[0], word +0x18 = 0, byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF. Then calls Sce_flag_clear by stage (0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; other stages none), sets f08 = 1 and calls Stg_watch_update. */
+/* Init: f00 = 1, bytes +0x1C and +0x1D = -1, pos word = D_8011E430[Game_stage.v] indexed by D_800C1B61[0], word +0x18 = 0, byte pair St09_watch_spawn_pairs/D_8011E9E1 = -1/0xFF. Then calls Sce_flag_clear by stage (0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; other stages none), sets f08 = 1 and calls Stg_watch_update. */
 void Stg_watch_init(StgRec *r) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
     r->f00 = 1;
@@ -189,7 +189,7 @@ void Stg_watch_init(StgRec *r) {
     *((s8 *)r + 0x1C) = -1;
     *(u32 *)&r->pos = PS1_P(u32, D_8011E430[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0, 0);
-    *(s8 *)D_8011E9E0 = -1;
+    *(s8 *)St09_watch_spawn_pairs = -1;
     D_8011E9E1 = 0xFF;
     switch (((Stage1 *)&Game_stage)->v) {
     case 0:
@@ -224,7 +224,7 @@ extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[];
 extern u32 D_8011E9D0, D_8011E9D4, D_8011E9D8, D_8011E9DC;
 
-/* The same function as st00's Stg_watch_update, st13's Stg_watch_update and st1d's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8011E9E0
+/* The same function as st00's Stg_watch_update, st13's Stg_watch_update and st1d's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St09_watch_spawn_pairs
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8011E9E1, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
@@ -247,7 +247,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_8011E9E0, D_8011E9E1 != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St09_watch_spawn_pairs, D_8011E9E1 != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -302,7 +302,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = D_8011E9E0, D_8011E9E1 != 0xFF) {
+            } else if (slot = St09_watch_spawn_pairs, D_8011E9E1 != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -427,13 +427,13 @@ u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair St09_watch_spawn_pairs/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
 void Stg_watch_spawn_list(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)r + 0x18)); /* PS1-layout */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
-    u8 *pair = D_8011E9E0;
+    u8 *pair = St09_watch_spawn_pairs;
     u8 *w = (u8 *)r + 0x14;
 
     if (e->id != -1) {
@@ -646,29 +646,31 @@ void Stg_tile_trigger_init(StgRec *r) {
 extern u32 D_800BE6D8[];
 extern u8 D_8011E4B0[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_tile_trigger_wait.c). Same function as st00 Stg_tile_trigger_wait (docs/hard-ptrorder.md; its
- * table here is D_8011E4B0): the C is 376 bytes against the asm's 372. The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue
- * in the original; here it is 0. */
-/* A state handler of a stage-object record (the door). Event 0x7B1 set, the tile of the player's point equal to the word +0x44 and the flag 0x7E0 + (signed byte +0xD)
- * clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the signed byte +0xD equal to 4, the byte +3
- * non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and queued in D_800BE6D8 (count D_800988FC): its word +4
- * is D_8011E4B0[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the vector (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14
- * 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The asm's order of memory accesses is kept. */
+/* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
+ * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
+ * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
+ * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is D_8011E4B0[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
+ * corner (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The upper half of the
+ * word at +0x10 (bytes +0x12 and +0x13) is stack residue in the original, which never writes the corner's fourth halfword; it is 0 on the host. Same function as st00 Stg_tile_trigger_wait. */
 typedef struct {
     u32 w0, w4, w8, wC, w10, w14, w18, w1C, w20, w24;
 } Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
 STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
 
+/* FAKEMATCH(ps1-split, frame-pad, carry-temp, edited body): the corner's x/y pair is read as one word (PS1_GET_HALF_PAIR_WORD) and its z halfword is stored into a word whose upper half the original leaves unset (PS1_SET_WORD_HALF, PS1_RESIDUE; R1/R2, user 2026-11-19); the frame is 48 bytes larger than the C needs (pad local, refused for MATCHING 2026-11-07); z_word loads corner.vz_word early, is held across the six packet-field stores (wC, w1C, w24, w14, w18, w20) and is used only for the final p->w10 store (a carry temp, [M15]/[M39], refused 2026-11-02; [P3] carry-temp class). Functest: st09_Stg_tile_trigger_wait. */
 void Stg_tile_trigger_wait(StgRec *rec) {
-    /* PS1-layout: the word at 0x44 of the record */
-    s16 v[0x1C];
+    struct {
+        s16 vx, vy; /* s16: as s32 fields the function is 13 lines off */
+        u32 vz_word; /* vz in the low half */
+    } corner;
+    s32 pad[12]; /* unused: the original's frame is 48 bytes larger than the C needs */
     Fx28 *p;
-    u8 t;
+    u8 t; /* u8: as u32 or s32 the function is 5 lines off and 368 B */
     u32 x;
+    u32 z_word;
     if (Sce_flag_test(0x7B1U) != 0) {
-        s32 tile = Map_cell_tile((s16 *)D_800B51C4);
-        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
+        s32 tile = Map_cell_tile(D_800B51C4);
+        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
             func_8001DA8C(0x7B2U);
@@ -688,23 +690,21 @@ void Stg_tile_trigger_wait(StgRec *rec) {
         x = D_8011E4B0[t];
         rec->f09 = (t + 1) & 0xF;
         p->w4 = x | 0x2E000000;
-        v[0] = 0x4F80;
-        v[1] = -0x216;
-        v[2] = 0x2BF0;
-        v[3] = 0;
-        p->w8 = *(u32 *)&v[0];
+        corner.vx = 0x4F80;
+        corner.vy = -0x216;
+        PS1_RESIDUE(corner.vz_word);
+        PS1_SET_WORD_HALF(corner.vz_word, 0, 0x2BF0);
+        p->w8 = PS1_GET_HALF_PAIR_WORD(corner.vx, corner.vy);
+        z_word = corner.vz_word;
+        p->wC = 0x3EC0E0E0;
         p->w1C = 0xFFE0;
         p->w24 = 0xFFFF;
-        p->wC = 0x3EC0E0E0;
         p->w14 = 0x25E0FF;
         p->w18 = 0x20;
         p->w20 = 0;
-        p->w10 = *(u32 *)&v[2];
+        p->w10 = z_word;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_tile_trigger_wait);
-#endif
 
 /* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, Sound_queue_command(0x185, 0, 0), Sce_flag_clear(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */
 void Stg_tile_trigger_open(StgRec *door) {

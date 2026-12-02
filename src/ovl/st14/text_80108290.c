@@ -48,9 +48,9 @@ extern u32 St14_scene_1B_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void St14_idle_scene_1B_cue_01(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
-extern u32 St14_watch_states[];
+extern u32 St14_watch_handlers[];
 void St14_dispatch_watch(ObjHdr *arg0);
-extern u32 St14_spinning_object_states[];
+extern u32 St14_spinning_object_handlers[];
 void St14_dispatch_spinning_object(ObjHdr *arg0);
 extern u32 St14_entry_and_switch_subtypes[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
@@ -73,7 +73,7 @@ void St14_defer_classE0_free_37E8(u8 *arg0);
 void St14_idle_hit_switch_phase_0(StgRec *arg0);
 void Stg_obj_child_release(u8 *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
-extern u32 St14_sprite_fx_states[];
+extern u32 St14_sprite_fx_handlers[];
 void St14_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 St14_growing_fading_effect_states[];
@@ -216,13 +216,13 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
     *(u32 *)((u8 *)grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
 }
 
-extern u32 St14_interactive_actor_states[];
+extern u32 St14_interactive_object_handlers[];
 
 /* State handler of a stage object (StgFn2; the second argument is not used): copies fAC to fAD, sets f15E to 0x4210; unless
- * f08 is 0 it sets bit 1 of the group word f308 from func_8003648C on +0x328; runs St14_interactive_actor_states[f08]; state 0 calls
+ * f08 is 0 it sets bit 1 of the group word f308 from func_8003648C on +0x328; runs St14_interactive_object_handlers[f08]; state 0 calls
  * func_80051B68 (1, -1, 0x01000000), the others fire func_800341BC from the group at +0x308 (radius from +0x16, colour word
  * +0x04); steps the animation when fAC is unchanged; the group word +0x18 is cleared every frame.
- * Slot 1 of the interactive object's two-entry table St14_interactive_actor_kinds (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+ * Slot 1 of the interactive object's two-entry table St14_actor_slot_handlers (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *obj, s32 *unused) { /* a StgFn2 handler: the second argument is not used */
     u8 *grp;
 
@@ -236,7 +236,7 @@ void Stg_interactive_object_run(StgRec *obj, s32 *unused) { /* a StgFn2 handler:
             obj->f308 = obj->f308 & 0xFFFE;
         }
     }
-    PS1_FN(StgFn, St14_interactive_actor_states[obj->f08])(obj);
+    PS1_FN(StgFn, St14_interactive_object_handlers[obj->f08])(obj);
     if (obj->f08 == 0) {
         func_80051B68((u8 *)obj, 1, -1, 0x01000000);
     } else {
@@ -255,7 +255,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
  * record and Stg_interactive_object_facing_test answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
- * Slot 0 of the interactive object's f08 table St14_interactive_actor_states: waits to be the player's selection, then shows text slot 4. */
+ * Slot 0 of the interactive object's f08 table St14_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
@@ -306,7 +306,7 @@ void Stg_interactive_object_take_damage(StgRec *);
 /* Switch on f09: case 0 sets f09 = 1 and falls into case 1, which decrements the byte at +0xA
  * (state) and, when it reaches 0, sets f08 = 3 and f09 = 0. Other values do nothing.
  * Stg_interactive_object_take_damage(rec) is called afterwards in every case.
- * Slot 1 of the interactive object's f08 table St14_interactive_actor_states: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+ * Slot 1 of the interactive object's f08 table St14_interactive_object_handlers: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     u8 left;
@@ -332,7 +332,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);
  * flags is set. Cases 1, 3, 5: when Stg_interactive_object_spawn_ahead(r) returns nonzero in its low byte, state =
  * 4 and f09++. Cases 2, 4, 6: state-- and f09++ when state is then 0. Case 7: f08 = 1, f09 =
  * 0, state = 0x1E. Stg_interactive_object_take_damage(r) is called afterwards in every case.
- * Slot 3 of the interactive object's f08 table St14_interactive_actor_states: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
+ * Slot 3 of the interactive object's f08 table St14_interactive_object_handlers: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_spawn_three(StgRec *r) {
     u8 left;
     u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
@@ -374,7 +374,7 @@ void Stg_interactive_object_spawn_three(StgRec *r) {
 /* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos
  * at +0x310 of the record, then Stage_pickup_drop_first(rec, &rec->pos) and func_80031824(rec).
  * Nothing happens when fx is NULL.
- * Slot 4 of the interactive object's f08 table St14_interactive_actor_states; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+ * Slot 4 of the interactive object's f08 table St14_interactive_object_handlers; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -426,7 +426,7 @@ s32 Stg_interactive_object_facing_test(StgRec *rec) {
 /* Takes the word at f320 (vx and vy together); dmg is its low 24 bits. When dmg != 0 and mask
  * 0x38000000 of the word is set (any bit): fB2 = f6E, f6E -= dmg, f30A = 0xA, and when f6E <=
  * 0, f08 = 4 and f09 = 0; then f15E = 0x7FFF (inside the outer test, after the inner one).
- * Called each frame by Stg_interactive_object_countdown and by slot 3 of the interactive object's f08 table St14_interactive_actor_states; at f6E <= 0 it selects slot 4. */
+ * Called each frame by Stg_interactive_object_countdown and by slot 3 of the interactive object's f08 table St14_interactive_object_handlers; at f6E <= 0 it selects slot 4. */
 void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage;
     u32 hit_word;
@@ -1502,9 +1502,9 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
     }
 }
 
-extern u32 St14_hop_states[];
+extern u32 St14_actor_hop_handlers[];
 
-/* Calls St14_hop_states[state](rec). When f03 == 2: if byte +0x66 == 0, the halfword f15E = -0x8000
+/* Calls St14_actor_hop_handlers[state](rec). When f03 == 2: if byte +0x66 == 0, the halfword f15E = -0x8000
  * and bytes +0x66, +0x65, +0x64 = 0; otherwise f15E = the low 5 bits of bytes +0x64, +0x65,
  * +0x66 packed at shifts 0, 5 and 10, then bytes +0x64 and +0x65 -= 4 (both 0 and f15E |= 0x8000
  * when the signed byte +0x64 goes negative), and byte +0x66 -= 1 (floored at 0) when mask 0x8000
@@ -1521,7 +1521,7 @@ void Stg_actor_hop_step(StgRec *rec) {
     u8 b66_next;
 
     blk = (u8 *)rec + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
-    PS1_FN(StgFn, St14_hop_states[rec->state])(rec);
+    PS1_FN(StgFn, St14_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         b66 = *(s8 *)((u8 *)rec + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
         if (b66 == 0) {
@@ -1727,9 +1727,9 @@ void Stg_actor_defeat_release(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-extern u32 St14_reaction_states[];
+extern u32 St14_actor_reaction_handlers[];
 
-/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs St14_reaction_states[state]; while the byte f387 is non-zero it only
+/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs St14_actor_reaction_handlers[state]; while the byte f387 is non-zero it only
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
 void Stg_actor_reaction_step(StgRec *obj) {
@@ -1737,7 +1737,7 @@ void Stg_actor_reaction_step(StgRec *obj) {
     s32 red, green, blue;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
 
-    PS1_FN(StgFn, St14_reaction_states[obj->state])(obj);
+    PS1_FN(StgFn, St14_actor_reaction_handlers[obj->state])(obj);
     hold = *(s8 *)&obj->f387;
     if (hold == 0) {
         /* PS1-layout: c[0..2] are the record's bytes 0x64..0x66 (colour channels) */

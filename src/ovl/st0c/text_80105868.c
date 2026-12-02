@@ -315,10 +315,10 @@ s32 Stg_talk_npc_wait_select(StgRec *rec) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_801129B0[0] = rec->f180[0].vx;
-        D_801129B0[1] = rec->f180[0].vy - 0x20;
-        D_801129B0[2] = rec->f180[0].vz;
-        Camera_move_start_scene_hold(D_801129B0, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos) + 0x800, D_800A396C);
+        St0c_talk_camera_target[0] = rec->f180[0].vx;
+        St0c_talk_camera_target[1] = rec->f180[0].vy - 0x20;
+        St0c_talk_camera_target[2] = rec->f180[0].vz;
+        Camera_move_start_scene_hold(St0c_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -1692,11 +1692,11 @@ void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u16 D_8010D6C8[];
+extern u16 St0c_ground_height_jitter[];
 
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g (the halfword-narrowed result): when y > g - 0x64, y = the ground plus a jitter
- * (a D_8010D6C8 entry indexed by the scratchpad halfword at 0x2, masked with 7) less 0x64 and the step f46 is -0x10; when y < g - 0x190, y = the ground plus the jitter
+ * (a St0c_ground_height_jitter entry indexed by the scratchpad halfword at 0x2, masked with 7) less 0x64 and the step f46 is -0x10; when y < g - 0x190, y = the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
  * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
 void Stg_leash_obj_hover(StgRec *rec) {
@@ -1713,7 +1713,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
     }
     ground = func_80048E6C((u8 *)rec);
     g = ground;
-    jit = D_8010D6C8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+    jit = St0c_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = rec->pos.y;
     lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
     if (y > g - lim) {
@@ -1983,7 +1983,7 @@ void Stg_route_actor_init(StgRec *rec) {
     Stg_route_actor_step(rec);
 }
 
-/* Everything below runs only when f0C is 0: Stg_route_actor_check_links(rec); D_8010D714[f09](rec). When the byte fF0 is 0, the player's halfword at 0x6E is below fB0 / 2 and mask 0x08000000 of D_80098A58 is clear: func_80053A08(0, 0x15), fF0 = 1.
+/* Everything below runs only when f0C is 0: Stg_route_actor_check_links(rec); St0c_route_actor_mode_handlers[f09](rec). When the byte fF0 is 0, the player's halfword at 0x6E is below fB0 / 2 and mask 0x08000000 of D_80098A58 is clear: func_80053A08(0, 0x15), fF0 = 1.
  * With sub = the record at 0xCC: when sub f25 is non-zero and the player's f71 >= 0, sub f25 = 0. When the player's f71 < 0, sub f25 is 0 and the mask is clear: func_80053A08(0, D_8010D7A8[sub f26]), sub f25 = 1, sub f26++ unless it was 2.
  * When the player's f184 is this record: f184 = 0; and with the mask clear: the player's fBD |= 0x40, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table St0c_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
@@ -1995,7 +1995,7 @@ void Stg_route_actor_step(StgRec *rec) {
 
     if (rec->f0C == 0) {
         Stg_route_actor_check_links(rec);
-        PS1_FN(StgFn, D_8010D714[rec->f09])(rec);
+        PS1_FN(StgFn, St0c_route_actor_mode_handlers[rec->f09])(rec);
         if ((u8)rec->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&rec->fF0 = 1;
@@ -2066,24 +2066,24 @@ void Stg_route_actor_request_stage_change(StgRec *rec) {
     }
 }
 
-/* idx = the byte at 0xEC. f56 = Bearing_between_svec(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; f09 = 1; the words at 0xDC and 0xE0 = func_800302E4(D_8010D738 + idx * 8 - 8, D_8010D738 + idx * 8).
- * Slot 0 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+/* idx = the byte at 0xEC. f56 = Bearing_between_svec(the position at 0x14, St0c_route_points + idx * 8) & 0xFFF; f09 = 1; the words at 0xDC and 0xE0 = func_800302E4(St0c_route_points + idx * 8 - 8, St0c_route_points + idx * 8).
+ * Slot 0 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *rec) {
     s32 off;
     s32 d;
 
-    rec->f56 = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + *((u8 *)rec + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    rec->f56 = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St0c_route_points + *((u8 *)rec + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)rec + 0x9) /* PS1-layout */ = 1;
     off = *((u8 *)rec + 0xEC) /* PS1-layout */ * 8;
-    d = func_800302E4(D_8010D738 + off - 8, D_8010D738 + off);
+    d = func_800302E4(St0c_route_points + off - 8, St0c_route_points + off);
     *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */ = d;
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = d;
 }
 
-/* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, D_8010D738 + idx * 8).
+/* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, St0c_route_points + idx * 8).
  * When the new word at 0xDC is larger than the word at 0xE0: idx++; at idx == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, the position at 0x14), return.
- * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = Bearing_between_svec(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change.
- * Slot 1 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = Bearing_between_svec(the position at 0x14, St0c_route_points + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change.
+ * Slot 1 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *rec) {
     s32 ang;
     s16 f44v; /* NEEDED: widening differs by 12 lines, 352 -> 352 B. */
@@ -2101,7 +2101,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
     Stg_route_actor_hit_on_contact(rec);
     p = (u8 *)rec + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */;
-    d = func_800302E4(p, D_8010D738 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */);
+    d = func_800302E4(p, St0c_route_points + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */);
     *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */ = d;
     if (*(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ < d) {
         idx = *((u8 *)rec + 0xEC) /* PS1-layout */ + 1;
@@ -2113,7 +2113,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
             return;
         }
         *((u8 *)rec + 0x9) /* PS1-layout */ = 2;
-        ang = Bearing_between_svec((SVECTOR *) p, (SVECTOR *) (D_8010D738 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        ang = Bearing_between_svec((SVECTOR *) p, (SVECTOR *) (St0c_route_points + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)rec + 0xE4) /* PS1-layout */ = ang;
         delta = rec->f56 - ang;
         diff = (delta < 0 ? -delta : delta) & 0xFFF;
@@ -2134,7 +2134,7 @@ typedef struct {
     s16 f1A;     /* 0x1A */
     s16 f1C;     /* 0x1C */
     u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into D_8010D738 (8 B each) */
+    u8 point;    /* 0x20, index into St0c_route_points (8 B each) */
 } St0cRoute;
 PS1_LAYOUT(St0cRoute, 0x22);
 
@@ -2184,5 +2184,5 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact(rec);
-    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + route->point * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St0c_route_points + route->point * 8)) & 0xFFF;
 }

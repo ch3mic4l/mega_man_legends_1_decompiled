@@ -298,7 +298,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St05_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_80131128[][16];
+extern u8 St05_idle_wait_delays[][16];
 s32 func_8010FCC8(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -376,7 +376,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8013106C[];
+extern u8 St05_near_walk_speeds[];
 extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 St05_mode_object_mode_handlers[];
@@ -4293,30 +4293,30 @@ void Stg_track_actor_turn_corner(StgRec *rec) {
     }
 }
 
-/* Checks whether the actor has reached its route entry and prepares the next turn.
- * The cell sub-record receives the corner position, direction and turn distance.
- * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
- * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
-#ifdef NON_MATCHING
+/* Returns 1 at the selected route cell and sets the edge coordinates for the turn.
+ * Odd directions adjust z and even directions adjust x. When the route flags request
+ * the next cell, Stg_cell_select_next advances the entry and this step returns 0. */
 s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
-    u8 direction;
-    u8 turn_bit;
-    s16 cell_z;
-    s16 cell_x;
+    u8 direction; /* A word changes 24 lines, 456 -> 452 B. */
+    u8 turn_bit; /* A word changes 22 lines, 456 -> 452 B. */
+    s16 cell_z; /* s32 changes 20 lines at 456 B. */
+    s16 cell_x; /* s32 changes 10 lines, 456 -> 452 B. */
     s32 cell_offset_sum;
-    s32 at_corner;
-    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
+    s32 reached_entry;
+    u32 cell_table;
+    u32 entry_index;
 
     if ((sub->flags & 0xE0) == 0x40) {
         Stg_cell_select_next(obj);
         sub->flags &= 0xBF;
         return 0;
     }
-    at_corner = 0;
+    reached_entry = 0;
     direction = obj->f56 >> 10;
     sub->dir = direction;
+    /* Caching x changes 39 lines and caching z changes 28 (456 -> 452 B each). */
     cell_x = (obj->pos.x >> 9) + 0x40;
     cell_z = (obj->pos.z >> 9) + 0x40;
     if (direction == 0) {
@@ -4324,20 +4324,25 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
     } else if (direction == 1) {
         cell_x += 1;
     }
-    if (cell_x == PS1_P(u8, sub->tbl)[sub->idx * 8] && cell_z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
-        turn_bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+    cell_table = sub->tbl;
+    entry_index = sub->idx;
+    if (cell_x == PS1_P(u8, cell_table)[entry_index * 8] && cell_z == PS1_P(u8, cell_table)[entry_index * 8 + 1]) {
+        turn_bit = (PS1_P(u8, cell_table)[entry_index * 8 + 2] & 0x10) >> 4;
         cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
         sub->f12 = cell_offset_sum;
+        /* Caching the stored direction changes 25 lines, 456 -> 444 B. */
         if (sub->dir < 2) {
             sub->f12 = 0x200 - cell_offset_sum;
         }
         sub->f16 = cell_x - 0x40;
         sub->f18 = cell_z - 0x40;
         if (sub->dir & 1) {
-            step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
-            sub->f18 = sub->f18 + (step - 1);
+            s32 direction_axis = (sub->dir >> 1) & 1;
+            cell_z -= 0x41;
+            sub->f18 = cell_z + (((turn_bit + direction_axis + 1) & 1) * 2);
         } else {
-            sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+            s32 turn_axis = turn_bit + ((sub->dir >> 1) & 1);
+            sub->f16 += ((turn_axis & 1) * 2) - 1;
         }
         sub->f16 = (u32)(s32)sub->f16 << 9;
         sub->f18 = (u32)(s32)sub->f18 << 9;
@@ -4346,13 +4351,10 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
         } else {
             sub->turn = (sub->dir + 1) & 3;
         }
-        at_corner = 1;
+        reached_entry = 1;
     }
-    return at_corner;
+    return reached_entry;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_entry);
-#endif
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150. */
 /* FAKEMATCH(volatile, edited body): reload the stored Z centre for the turn (volatile ruling 2026-11-03). */
@@ -5513,26 +5515,26 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
 }
 
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
-extern u8 D_801321F0[];
-/* Sets f56 to the Bearing_between_svec angle (mask 0xFFF) from the position to the entry of D_801321F0 at the byte +0xEC (8 bytes an entry),
+extern u8 St05_route_points[];
+/* Sets f56 to the Bearing_between_svec angle (mask 0xFFF) from the position to the entry of St05_route_points at the byte +0xEC (8 bytes an entry),
  * f09 to 1, and the words +0xDC and +0xE0 to the func_800302E4 result for the previous entry and that entry.
  * Slot 0 of the route actor's mode table St05_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *obj) {
     s32 waypoint_offset;
     s32 segment_distance;
 
-    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St05_route_points + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)obj + 0x9) /* PS1-layout */ = 1;
     /* PS1-layout: record views use the explicit byte offsets below. */
     waypoint_offset = *((u8 *)obj + 0xEC) * 8;
-    segment_distance = func_800302E4(D_801321F0 + waypoint_offset - 8, D_801321F0 + waypoint_offset);
+    segment_distance = func_800302E4(St05_route_points + waypoint_offset - 8, St05_route_points + waypoint_offset);
     *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */ = segment_distance;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = segment_distance;
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 /* Steps f44 up by f4C until it equals the halfword +0xEA, calls func_8002FEA4 with f44, Stg_route_actor_hit_on_contact, then moves the word +0xDC to +0xE0 and
- * sets +0xDC to func_800302E4 from the position to the D_801321F0 entry at the byte +0xEC. When the new value is greater than the old,
+ * sets +0xDC to func_800302E4 from the position to the St05_route_points entry at the byte +0xEC. When the new value is greater than the old,
  * +0xEC goes up by 1. At 0xD the record goes to f09 3 with f4C 0x200 and sound 0x180 (func_8001A050), returns. Otherwise f09 is 2,
  * +0xE4 is the Bearing_between_svec angle to the next entry (mask 0xFFF), +0xE6 is |f56 - +0xE4| masked by 0xFFF (reduced to 0x1000 minus
  * that when it is 0x800 or more) and +0xE8 is half of it.
@@ -5557,7 +5559,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
     Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
-    distance = func_800302E4(pos_bytes, D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
+    distance = func_800302E4(pos_bytes, St05_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
     *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */ = distance;
     if (*(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ < distance) {
         next_waypoint = *((u8 *)obj + 0xEC) /* PS1-layout */ + 1;
@@ -5569,7 +5571,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
             return;
         }
         *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
-        target_heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        target_heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (St05_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = target_heading;
         heading_delta = obj->f56 - target_heading;
         turn_magnitude = (heading_delta < 0 ? -heading_delta : heading_delta) & 0xFFF;
@@ -5586,7 +5588,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by turn_rem vs turn_half),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point D_801321F0[point]. */
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St05_route_points[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St05RouteCC *route = &((St05RouteRec *)rec)->route;
     s32 diff;
@@ -5631,11 +5633,11 @@ void Stg_route_turn_advance(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */,
-                                          (SVECTOR *)(D_801321F0 + route->point * 8)) & 0xFFF;
+                                          (SVECTOR *)(St05_route_points + route->point * 8)) & 0xFFF;
 }
 
 void Cd_enqueue_7_id(u32);
-extern u8 D_801321E8[];
+extern u8 St05_route_segment_origins[];
 
 /* Runs on the byte +0xEC (the table index) of the record; the byte +0xEE holds contact masks. Case 2 by state: 0 plays func_80053A08(0, 0x17)
  * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls Cd_enqueue_7_id(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
@@ -5643,7 +5645,7 @@ extern u8 D_801321E8[];
  * of D_80098A58 clear; states 0 to 2 move the state up by 1).
  * Cases 5, 7 and 10 test the mask 2, 4 and 8 of +0xEE: when it is clear the state goes up by 1, else sound 0x17D plays once (guard +0xEF)
  * and f44 is cleared; with a nonzero state it sets f09 0, plays sound 0x17C if f44 is 0, clears +0xEF, calls Stg_route_aim_point, sets state 0
- * (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
+ * (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on St05_route_segment_origins
  * entries and clears f44, state 1 sets f09 4 with sound 0x17B, then +0xED counts down and at 0 f09 is 1, f4C 0xF, sound 0x17E, state 0.
  * Case 13 steps the record with func_8002FEA4 while f44 is above 0 (f44 drops by f4C), else it sets f03 1, clears f44, f08, f09 and the
  * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point.
@@ -5752,7 +5754,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(D_801321E8 + sub[0x20] /* PS1-layout */ * 8, D_801321E8 + 0x10 + sub[0x20] * 8); /* PS1-layout */
+                dist = func_800302E4(St05_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St05_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
                 obj->f44 = 0;
@@ -5795,9 +5797,9 @@ void Stg_route_point_event(StgRec *obj) {
     }
 }
 
-extern u8 D_801321F8[];
+extern u8 St05_route_segment_targets[];
 /* Raises f44 by f4C up to 0x140, lowers f56 by 10 down to 0x800, moves the position with Position_add_rotated_offset (angle f56 + 0x800, distance
- * f44) and calls Stg_route_actor_hit_on_contact. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
+ * f44) and calls Stg_route_actor_hit_on_contact. It stores in +0xDC the func_800302E4 distance from the position to the St05_route_segment_targets entry at the byte +0xEC
  * (8 bytes an entry). Below 0x25D it stores the distance to the entry before it in +0xDC and +0xE0, sets f09 3, the byte +0xED to 0x3C,
  * the halfword +0xEA to 0x400 and f44 to 0.
  * Slot 4 of the route actor's mode table St05_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -5817,10 +5819,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, D_801321F8 + sub[0x20] * 8);
+    v = func_800302E4((u8 *)&r->pos, St05_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, D_801321F8 + sub[0x20] * 8 - 8);
+        v = func_800302E4((u8 *)&r->pos, St05_route_segment_targets + sub[0x20] * 8 - 8);
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
@@ -5967,7 +5969,7 @@ void Stg_facing_check(StgRec *obj) {
 /* By state. 0 adds 1 to the state, clears the words +0x44 and +0x48 and continues as state 1. 1 waits for the player's f184 to hold this
  * record's address, then calls func_80063BC8 with the position, 0, 0 and f0C and adds 1 to the state. 2 sets the state back to 1 when
  * D_800987B0[0] is 0.
- * Slot 3 of the facing actor's f08 table (the second entry of D_801321E8; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of St05_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 state_byte = obj->state;
@@ -7551,13 +7553,13 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
     }
 }
 
-extern u8 D_80137634[13];
+extern u8 St05_tile_vertex_0_v_offsets[13];
 extern u8 D_80137635[13];
 extern u8 D_80137636[13];
 extern u8 D_80137637[13];
 
 /* Counts the byte at +0xB down to 0 (then the byte at +8 is advanced): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
- * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 added.
+ * 12-byte table entries behind +0x44 have the colour bytes of the table at St05_tile_vertex_0_v_offsets added.
  * Slot 2 of the tile cube's handler table St05_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
@@ -7578,7 +7580,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         for (i = 0, k = 0; i < 4; i++, k += 4) {
             u8 *e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
 
-            e[1] += D_80137634[k]; /* PS1-layout */
+            e[1] += St05_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             e[3] += D_80137635[k]; /* PS1-layout */
             e[5] += D_80137636[k]; /* PS1-layout */
             e[7] += D_80137637[k]; /* PS1-layout */
@@ -7601,7 +7603,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 }
 
 /* Counts the byte at +0xB up to 0x18 (then the byte at +8 is set to 1): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
- * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off.
+ * 12-byte table entries behind +0x44 have the colour bytes of the table at St05_tile_vertex_0_v_offsets taken off.
  * Slot 4 of the tile cube's handler table St05_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
@@ -7621,7 +7623,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         for (i = 0, k = 0; i < 4; i++, k += 4) {
             u8 *e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
 
-            e[1] -= D_80137634[k]; /* PS1-layout */
+            e[1] -= St05_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             e[3] -= D_80137635[k]; /* PS1-layout */
             e[5] -= D_80137636[k]; /* PS1-layout */
             e[7] -= D_80137637[k]; /* PS1-layout */

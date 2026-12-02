@@ -86,10 +86,10 @@ void Stg_clear_entry_word(void) {
 }
 
 /* Calls StgFn D_800989F8 handed to the function whose address is word (s8)D_800C1B61 of the
- * table at Subcity_area_handler_rows[D_800C1B62[0]].
+ * table at St1d_area_handler_rows[D_800C1B62[0]].
  * Stg_area_handler_run without its scene-flag-0x1FF first table: the row is always D_800C1B62[0]. */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, Subcity_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St1d_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */

@@ -411,6 +411,8 @@ Put task scratch in `~/.cache/mml-tmp/<task>` (home disk), never bare `/tmp` and
   so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
   (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
 
+- 2026-12-01 (user): local fallback may run at any hour; farm first and no suites in the pane remain; queued-wait fallback drops to 30 min (orchestrator).
+
 ### C21: Never target a farm host
 
 (old: `docs/lane-rules.md` lines 241-241)
@@ -1193,3 +1195,5 @@ m7-cdphase8). The charged train reference is cdphase6's engine-window1/v023 ->
 post1/v001 -> key1/v000 -> exit2/v000 continuation, including its recorded saved-state
 differences. This specific acceptance waives no PC/Redux comparison, child replay,
 milestone fact or tolerance; R4 changes only with the complete passing charged chain.
+
+2026-12-01: user retired the compute farm; C20 now requires local suites (nice, at most -j16, any hour) until MJS; farm entry points require `MML_FARM=1`.

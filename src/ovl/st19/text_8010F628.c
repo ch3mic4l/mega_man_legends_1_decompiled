@@ -86,7 +86,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St19_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_801177D4[][16];
+extern u8 St19_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -165,7 +165,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_80117718[];
+extern u8 St19_near_walk_speeds[];
 void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
@@ -239,7 +239,7 @@ extern u32 St19_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 St19_homing_orb_states[];
+extern u32 St19_homing_orb_handlers[];
 void St19_dispatch_homing_orb(ObjHdr *arg0);
 extern u32 St19_route_and_facing_actor_subtypes[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
@@ -272,7 +272,7 @@ extern u32 St19_fading_particle_states[];
 void func_8010E7B8(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St19_colour_pulse_states[];
-extern u32 St19_colour_pulse_emitters[];
+extern u32 St19_colour_pulse_source_handlers[];
 void StgFx_dispatch_source_or_child(ObjHdr *h);
 extern s32 D_80118308[];
 void Stg_colour_pulse_step(StgRec *arg0);
@@ -280,7 +280,7 @@ void St19_defer_record_48_free_ED08(StgRec *h);
 extern u32 St19_puff_emitters[];
 extern u32 St19_puff_particles[];
 void Stg_puff_fx_step(ObjHdr *h);
-extern u32 St19_sprite_fx_states[];
+extern u32 St19_sprite_fx_handlers[];
 void St19_dispatch_sprite_fx(ObjHdr *arg0);
 /* Two three-byte rows of the table at D_80100420 / D_80100424 (PS1-layout), copied to the stack with a gap of five bytes between them. */
 typedef struct { s8 a, b, c; } StgTri;
@@ -291,7 +291,7 @@ extern StgTri D_80100424;
 
 /* Sets up a sprite effect record by its kind (f3): colour words, size, timing and the sub-mode in f0C; kind 3 picks f24 and a new f0C from a
  * two-row byte table indexed by the old f0C.
- * Slot 0 of the sprite effect's state table (by f08) St19_sprite_fx_states. */
+ * Slot 0 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     StgTri2 loc;
@@ -375,7 +375,7 @@ void Stg_sprite_fx_init(StgRec *h) {
 
 /* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the word at +0x18 and adds 8
  * to the halfword at +0x24.
- * Slot 1 of the sprite effect's state table (by f08) St19_sprite_fx_states. */
+ * Slot 1 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
@@ -389,7 +389,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
 /* Switch on f09: above 1 it returns. At 0 it sets f09 = 1 and, by f0C (0, 1 or 2), sets f18 to 0x2E000080, 0x2E008000 or 0x2E008080 and
  * f26 to 8, 0x800 or 0x808 (other f0C leave them). From 0 or 1: when f24 is at least 0x20 it sets f09 = 2 and f24 = 0, otherwise it adds
  * 6 to f24 and f26 to f18.
- * Slot 2 of the sprite effect's state table (by f08) St19_sprite_fx_states. */
+ * Slot 2 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
@@ -430,7 +430,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When f24 is 0 or less calls func_80031988(record) and returns; otherwise subtracts 8 from f24 and f26 from f18.
- * Slot 3 of the sprite effect's state table (by f08) St19_sprite_fx_states. */
+ * Slot 3 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -442,7 +442,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 
 /* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the word at +0x18, adds f0C to the halfword
  * at +0x24 and subtracts 1 from f09.
- * Slot 4 of the sprite effect's state table (by f08) St19_sprite_fx_states. */
+ * Slot 4 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);

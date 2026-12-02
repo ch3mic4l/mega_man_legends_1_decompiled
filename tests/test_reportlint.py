@@ -403,7 +403,7 @@ def test_status_and_tested_revision(tree):
     assert rules(rp.lint(report(tree, head, tested=False), None, tree)) == ["T1"]
     f = rp.lint(report(tree, "1234567"), None, tree)
     assert rules(f) == ["T1"] and "names no commit" in f[0][2]
-    f = rp.lint(report(tree, base, checks="- make check: OK\n"), None, tree)
+    f = _head_lint(report(tree, base, checks="- make check: OK\n"), None, tree)
     assert rules(f) == ["T1"] and "is not the tree's HEAD" in f[0][2] and "1 commit(s) follow it" in f[0][2] and "[tools] the route" in f[0][2]
 
 
@@ -502,12 +502,12 @@ def test_t2_and_v1_over_the_whole_review_range(tree):
     git(tree, "commit", "-qm", "[docs] route")
     head = git(tree, "rev-parse", "HEAD")
     p = report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n")
-    found = [f for f in rp.lint(p, None, tree) if f[0] in ("V1", "T2")]
+    found = [f for f in _head_lint(p, None, tree) if f[0] in ("V1", "T2")]
     assert [(r, x) for r, _, x in found] == [("V1", rp.v1_fix("docs/route.md:2: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400"))]
     (tree / "docs/route.md").write_text("Evidence: build/pc/fight/probe.log passes 9600-19400: hits=2\n")   # uncommitted: HEAD's text is read
-    assert [f[0] for f in rp.lint(p, None, tree) if f[0] == "V1"] == ["V1"]
+    assert [f[0] for f in _head_lint(p, None, tree) if f[0] == "V1"] == ["V1"]
     git(tree, "commit", "-qam", "[docs] two hits")
-    found = [f for f in rp.lint(p, None, tree) if f[0] in ("V1", "T2")]
+    found = [f for f in _head_lint(p, None, tree) if f[0] in ("V1", "T2")]
     assert [r for r, _, _ in found] == ["T2"] and f"the review range ends at {head}" in found[0][2]
 
 
@@ -2099,6 +2099,12 @@ def test_harden1_item3_cited_exit_picks_the_named_run_among_disagreeing_runs(tre
 # --- m7-retrotool5 r1: T1/T2 later-task HEAD moves, F1 no-code ranges, U2 all-digit short shas ---
 
 
+def _head_lint(report, brief, tree):
+    # Legacy moving-HEAD checks remain covered through the explicit override.
+    return rp.lint_text(report.read_text(), brief, tree, report_path=report,
+                        revision=git(tree, "rev-parse", "HEAD"))
+
+
 def _range_report(tree, base, tip, checks="- make check: OK\n"):
     text = (f"# m7-x r1 report\n## Summary\n- done\nReview range: `{base}..{tip}`\n"
             f"## Checks\n{checks}\nTested: {tip} (make check)\nSTATUS: DONE\n")
@@ -2108,7 +2114,7 @@ def _range_report(tree, base, tip, checks="- make check: OK\n"):
 
 
 def test_retrotool5_t1_t2_moved_by_later_task(tree, capsys):
-    """Control (a): tip + Step 0 master merge + commits naming a later task -> one [T1-info] line, no T1/T2 finding, exit 0."""
+    """Control (a): tip + Step 0 master merge + commits naming a later task -> submitted-tip selection, no T1/T2 finding, exit 0."""
     base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
     p = _range_report(tree, base, tip)
     git(tree, "checkout", "-qb", "lane4", tip)
@@ -2124,12 +2130,12 @@ def test_retrotool5_t1_t2_moved_by_later_task(tree, capsys):
     git(tree, "commit", "-qm", "[docs] Claim m7-other r1: later work")
     (tree / "other.txt").write_text("later 2\n")
     git(tree, "commit", "-qam", "[tools] m7-other r1: finish later work")
-    assert rp.lint(p, None, tree) == []
+    assert rp.lint_text(p.read_text(), None, tree, report_path=p) == []
     rc = rp.main([str(p)])
     out = capsys.readouterr().out
     assert rc == 0, out
-    assert "[T1-info] HEAD moved by later task(s): m7-other r1" in out, out
-    assert out.count("[T1-info]") == 1, out
+    assert f"[revision] judging submitted tip {tip}" in out, out
+    assert "[T1-info]" not in out, out
     assert "reportlint: 0 findings" in out, out
 
 
@@ -2144,7 +2150,7 @@ def test_retrotool5_t1_t2_own_task_merge_is_finding(tree, capsys):
     git(tree, "commit", "-qm", "[tools] m7-x r1: side fix")
     git(tree, "checkout", "-q", branch)
     git(tree, "merge", "--no-ff", "-m", "[tools] m7-x r1: merge own-task fix", "-q", "own-fix-side")
-    found = rp.lint(p, None, tree)
+    found = rp.lint_text(p.read_text(), None, tree, report_path=p)
     assert sorted(rules(found)) == ["T1", "T2"], found
     rc = rp.main([str(p)])
     out = capsys.readouterr().out
@@ -2158,13 +2164,13 @@ def test_retrotool5_t1_t2_own_task_commit_is_finding(tree, capsys):
     (tree / "other.txt").write_text("later\n")
     git(tree, "add", "-A")
     git(tree, "commit", "-qm", "[tools] m7-other r1: later work")
-    assert rp.lint(p, None, tree) == []
+    assert rp.lint_text(p.read_text(), None, tree, report_path=p) == []
     rc_ok = rp.main([str(p)])
     out_ok = capsys.readouterr().out
-    assert rc_ok == 0 and "[T1-info] HEAD moved by later task(s): m7-other r1" in out_ok, out_ok
+    assert rc_ok == 0 and "[revision] judging submitted tip" in out_ok, out_ok
     (tree / "a.txt").write_text("three\n")
     git(tree, "commit", "-qam", "[tools] m7-x r1: extra edit after report")
-    found = rp.lint(p, None, tree)
+    found = rp.lint_text(p.read_text(), None, tree, report_path=p)
     assert sorted(rules(found)) == ["T1", "T2"], found
     rc = rp.main([str(p)])
     out = capsys.readouterr().out
@@ -2178,13 +2184,13 @@ def test_retrotool5_t1_t2_unprefixed_commit_is_finding(tree, capsys):
     (tree / "other.txt").write_text("later\n")
     git(tree, "add", "-A")
     git(tree, "commit", "-qm", "[tools] m7-other r1: later work")
-    assert rp.lint(p, None, tree) == []
+    assert rp.lint_text(p.read_text(), None, tree, report_path=p) == []
     rc_ok = rp.main([str(p)])
     out_ok = capsys.readouterr().out
-    assert rc_ok == 0 and "[T1-info] HEAD moved by later task(s): m7-other r1" in out_ok, out_ok
+    assert rc_ok == 0 and "[revision] judging submitted tip" in out_ok, out_ok
     (tree / "a.txt").write_text("three\n")
     git(tree, "commit", "-qam", "[tools] stray tweak with no task id")
-    found = rp.lint(p, None, tree)
+    found = rp.lint_text(p.read_text(), None, tree, report_path=p)
     assert sorted(rules(found)) == ["T1", "T2"], found
     rc = rp.main([str(p)])
     out = capsys.readouterr().out
@@ -2205,12 +2211,12 @@ def test_retrotool5_t1_t2_tip_not_ancestor_is_finding(tree, capsys):
     git(tree, "add", "-A")
     git(tree, "commit", "-qm", "[tools] m7-other r1: later work")
     p_ok = _range_report(tree, base, tip)
-    assert rp.lint(p_ok, None, tree) == []
+    assert rp.lint_text(p_ok.read_text(), None, tree, report_path=p_ok) == []
     rc_ok = rp.main([str(p_ok)])
     out_ok = capsys.readouterr().out
-    assert rc_ok == 0 and "[T1-info] HEAD moved by later task(s): m7-other r1" in out_ok, out_ok
+    assert rc_ok == 0 and "[revision] judging submitted tip" in out_ok, out_ok
     p = _range_report(tree, base, side_tip)
-    found = rp.lint(p, None, tree)
+    found = rp.lint_text(p.read_text(), None, tree, report_path=p)
     assert sorted(rules(found)) == ["T1", "T2"], found
     rc = rp.main([str(p)])
     out = capsys.readouterr().out
@@ -2456,7 +2462,7 @@ def test_reportlintg1_brief_merge_authorization_pair(tree, case):
     brief = "# Task m7-x\n" + authorization + "\n"
     p = _range_report(tree, base, tip)
     infos = []
-    found = rp.lint_text(p.read_text(), brief, tree, report_path=p, infos=infos)
+    found = rp.lint_text(p.read_text(), brief, tree, report_path=p, infos=infos, revision=git(tree, "rev-parse", "HEAD"))
     assert not [x for x in found if x[0] == "G1"], found
     assert any("[G1-info]" in x and "brief line 2" in x and authorization in x for x in infos), infos
 
@@ -3118,6 +3124,35 @@ def test_lintcarry1_f1_explicit_brief_waiver(tree, waiver):
     assert [r for r, _ in new_rules(tree, waiver + "\n", FARM_BRIEF)[0]] == ["F1"]
 
 
+@pytest.mark.parametrize("waiver", [
+    "NO FULL SAN-TEST in this round (orchestrator: the lane tip test runs it): drop that check.",
+    "No farm suite (the orchestrator tests the lane tip).",
+    "No farm test of your own: the orchestrator tests the lane tip.",
+    "No farm suite.",
+    "The orchestrator tests the lane tip.",
+])
+def test_toolcarry1_f1_current_brief_waivers(tree, waiver):
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm")
+    assert new_rules(tree, "- farm: omitted\n", brief + "\n" + waiver)[0] == []
+    assert [r for r, _ in new_rules(tree, waiver + "\n", brief)[0]] == ["F1"]
+
+
+def test_toolcarry1_f1_sanitizer_waiver_keeps_normal_suite(tree):
+    brief = FARM_BRIEF + "\nNO FULL SAN-TEST in this round: drop that check."
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+@pytest.mark.parametrize("text", [
+    "Not the orchestrator tests the lane tip.",
+    "Not no farm suite.",
+    "No farm suite is needed unless game code changes.",
+    "Not NO FULL SAN-TEST in this round.",
+])
+def test_toolcarry1_f1_no_unconditional_waiver(tree, text):
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + text
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
 def test_lintcarry1_f1_waiver_is_specific_to_the_farm_item(tree):
     brief = FARM_BRIEF + "\nSkip the `make pc-san-test-farm` item."
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
@@ -3171,6 +3206,63 @@ def test_fmsummary_retained_counts_ignore_baseline_suffix(tree, kind, noun, skip
     assert [r for r, _ in found] == ["K3"], found
 
 
+def test_audit_edited_functions_first_parent_merge_union(tree):
+    source = "int f1(void) { return 1; }\n\nint f2(void) { return 2; }\n\nint f3(void) { return 3; }\n"
+    base = audit_commit(tree, "src/main/a.c", source, "seed bodies")
+    git(tree, "branch", "upstream")
+    audit_commit(tree, "src/main/a.c", source.replace("return 1", "return 10"), "task edits f1")
+    task_branch = git(tree, "branch", "--show-current")
+    git(tree, "checkout", "upstream")
+    audit_commit(tree, "src/main/a.c", source.replace("return 2", "return 20"), "upstream edits f2")
+    # A merge-only file must never be parsed, including ambiguous definitions.
+    audit_commit(tree, "src/ovl/st00/merge_only.c",
+                 "#if X\nint ambiguous(void) { return 1; }\n#else\nint ambiguous(void) { return 2; }\n#endif\n",
+                 "upstream conditional bodies")
+    git(tree, "checkout", task_branch)
+    git(tree, "merge", "--no-edit", "upstream")
+    first_merge = git(tree, "rev-parse", "HEAD")
+    assert ra.edited_functions(tree, base, first_merge) == {"main:f1"}
+    path = tree / "src/main/a.c"
+    audit_commit(tree, "src/main/a.c", path.read_text().replace("return 3", "return 30"), "task edits f3")
+    git(tree, "checkout", "upstream")
+    audit_commit(tree, "src/main/a.c", path.read_text().replace("return 3", "return 300"), "upstream edits f3")
+    git(tree, "checkout", task_branch)
+    conflict = subprocess.run(["git", "merge", "--no-commit", "upstream"], cwd=tree, capture_output=True)
+    assert conflict.returncode == 1
+    # Resolve by restoring f3 to BASE and editing f2 only in the merge commit.
+    audit_commit(tree, "src/main/a.c", source.replace("return 1", "return 10").replace("return 2", "return 200"),
+                 "merge resolution")
+    tip = git(tree, "rev-parse", "HEAD")
+    assert ra.edited_functions(tree, base, tip) == {"main:f1", "main:f3"}
+    rows = audit_rows("| main:f1 | synthetic task edit | PASS |\n| main:f3 | synthetic task edit | PASS |")
+    assert not ra.item_rows(tree, base, tip, "one obligation row per edited function", rows)
+
+
+def test_audit_edited_functions_caches_touched_revision_paths(tree, monkeypatch):
+    source = "int f1(void) { int value = 1; return value; }\n"
+    base = audit_commit(tree, "src/main/a.c", source, "seed")
+    audit_commit(tree, "src/main/a.c", source + "/* comment only */\n", "comment")
+    tip = audit_commit(tree, "src/main/a.c", source.replace("value", "renamed"), "identifier only")
+    real_git, reads = ra.git, []
+
+    def counted_git(tree, *args):
+        if args[0] == "show":
+            reads.append(args[1])
+        return real_git(tree, *args)
+
+    monkeypatch.setattr(ra, "git", counted_git)
+    assert ra.edited_functions(tree, base, tip) == {"main:f1"}
+    assert len(reads) == len(set(reads)) == 3
+    # Comment-only changes do not impose a row.
+    assert not ra.edited_functions(tree, base, git(tree, "rev-parse", f"{tip}^"))
+
+
+def test_audit_edited_functions_keeps_conditional_definition_error(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c",
+                       "#if X\nint f(void) { return 1; }\n#else\nint f(void) { return 2; }\n#endif\n", "ambiguous")
+    with pytest.raises(ValueError, match="a.c"):
+        ra.edited_functions(tree, base, tip)
 # --- m7-prelint1 r1: a later task of the same lane known by its report's range or its opening claim commit ---
 
 
@@ -3223,7 +3315,7 @@ def _fm8r1_shape(tree, later_report=True, later_claim=True, branch="lane4"):
 
 
 def _t_rules(p, tree, infos=None):
-    found = rp.lint_text(p.read_text(), "Checks: `make check`.\n", tree, report_path=p, infos=infos)
+    found = rp.lint_text(p.read_text(), "Checks: `make check`.\n", tree, report_path=p, infos=infos, revision=git(tree, "rev-parse", "HEAD"))
     return sorted(r for r, _, _x in found if r in ("T1", "T2", "U1"))
 
 
@@ -3356,3 +3448,201 @@ def test_prelint1fix1_own_claimed_path_inside_later_scope(tree, scope, path, own
         assert _t_rules(p, tree, infos) == [], (scope, infos)
         assert infos == ["[T1-info] HEAD moved by later task(s): m7-later r1"]
         assert rp.later_task_moves(tree, tip, head, "m7-x r1", p) == ["m7-later r1"]
+
+# Retro 12-01: submitted revision and explicit keep-going retry boxes.
+def timed_retry(tree, duration=13, record=3, claim_detail="F048"):
+    base = git(tree, 'rev-parse', 'HEAD')
+    def commit(path, text, subject, minute):
+        p = tree / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+        git(tree, 'add', path)
+        date = f'2026-01-01T{minute//60:02}:{minute%60:02}:00Z'
+        git(tree, 'commit', '-qm', subject, env={'GIT_AUTHOR_DATE': date, 'GIT_COMMITTER_DATE': date})
+    commit('docs/claims.md', f'| lane | {claim_detail} | LIVE |\n', '[claims] claim F048', 2)
+    commit('docs/hard/retry.md', '| ID | Min | Result |\n|---|---|---|\n| F048 | 3 | stopped FUNCTIONAL |\n', '[docs] record retry', 2 + record)
+    commit('docs/claims.md', '| lane | F048 | released |\n', '[claims] release retry', 2 + duration)
+    return base, git(tree, 'rev-parse', 'HEAD')
+
+
+RETRY_BOX = 'Do (time box about 3.5 h; keep going inside it). Spend at most ~25 min a row. docs/hard/retry.md'
+
+
+def retry_report(base, tip, minutes=3, lever=''):
+    return (f'Review range: {base}..{tip}\n| Row | Minutes | Result |\n|---|---|---|\n'
+            f'| F048 | {minutes} | stopped FUNCTIONAL; {lever} |\nTested: {tip}\nSTATUS: DONE\n')
+
+
+def time_findings(tree, base, tip, text, brief=RETRY_BOX):
+    import reporttime
+    return reporttime.check(text, brief, tree, base, tip, rp.git)
+
+
+@pytest.mark.parametrize('duration,expected', [(13, True), (180, False), (210, False)])
+def test_keepgoing_task_commit_clock(tree, duration, expected):
+    base, tip = timed_retry(tree, duration)
+    f = time_findings(tree, base, tip, retry_report(base, tip))
+    assert bool(f) == expected
+    if expected:
+        assert f[0][0] == 'W1' and '13.00/210' in f[0][2]
+
+
+@pytest.mark.parametrize('lever,expected', [('', True), ('no more ideas', True),
+    ('exhausted the timer address forms', False),
+    ('No tested overlap-safe copy removed the spill and held the x pointer across calls.', False)])
+def test_keepgoing_narrow_exhausted_lever(tree, lever, expected):
+    base, tip = timed_retry(tree)
+    assert bool(time_findings(tree, base, tip, retry_report(base, tip, lever=lever))) == expected
+
+
+def test_keepgoing_row_record_clock_caps_claimed_minutes(tree):
+    base, tip = timed_retry(tree, 90, 3)
+    found = time_findings(tree, base, tip, retry_report(base, tip, 40))
+    assert found and 'claim-to-record bound 3.00' in found[0][2]
+    assert not time_findings(tree, base, tip, retry_report(base, tip), 'time box about 3.5 h')
+
+
+@pytest.mark.parametrize("claim_detail", ["F048", "F048 FUNCTIONAL retry"])
+def test_keepgoing_used_row_allowance(tree, claim_detail):
+    base, tip = timed_retry(tree, 90, 26, claim_detail)
+    assert not time_findings(tree, base, tip, retry_report(base, tip, 25))
+
+
+@pytest.mark.parametrize('outcome,credit,expected', [
+    ('job 4kaz5izj cancelled while queued', 'counted as a search', True),
+    ('job 4pba6y1t exited 2 on --queue-wait 300', 'bounded search is complete', True),
+    ('job 4kaz5izj expired in queue', 'counted toward row minutes', True),
+    ('job 4kaz5izj cancelled while queued', 'never searched; consume no searched minutes', False),
+    ('job 4kaz5izj searched for 600 s, 1200 iterations, no hit', 'bounded search is complete', False),
+])
+def test_keepgoing_job_outcomes_offline(tree, outcome, credit, expected):
+    base, tip = timed_retry(tree, 210)
+    text = retry_report(base, tip) + f'\nFarm permuter {outcome}; {credit}.\n'
+    found = time_findings(tree, base, tip, text)
+    assert any(tag == 'W2' for tag, _, _ in found) == expected
+
+
+@pytest.mark.parametrize('header', [False, True])
+def test_submitted_tip_default_and_explicit_override(tree, header):
+    base, tip = git(tree, 'rev-parse', 'HEAD~1'), git(tree, 'rev-parse', 'HEAD')
+    text = f'# m7-x r1\nReview range: {base}..{tip}\nTested: {tip}\nSTATUS: DONE\n'
+    if header:
+        text = f'Worktree: {tree}, branch main, tip {tip}\n' + text
+    audit_commit(tree, 'a.txt', 'later', '[tools] m7-other r1: later work')
+    infos = []
+    assert not {'T1', 'T2'} & set(rules(rp.lint_text(text, None, tree, infos=infos)))
+    assert tip in ' '.join(infos)
+    explicit_infos = []
+    assert not {'T1', 'T2'} & set(rules(rp.lint_text(text, None, tree, revision=git(tree, 'rev-parse', 'HEAD'), infos=explicit_infos)))
+    assert '[T1-info] HEAD moved by later task(s): m7-other r1' in explicit_infos
+    assert not any('[revision]' in info for info in explicit_infos)
+
+
+def test_named_nonancestor_stays_finding(tree):
+    parent = git(tree, 'rev-parse', 'HEAD')
+    tip = audit_commit(tree, 'a.txt', 'side', '[tools] side')
+    git(tree, 'checkout', '-qb', 'other', parent)
+    audit_commit(tree, 'b.txt', 'other', '[tools] other')
+    assert 'T1' in rules(rp.lint_text(f'Tested: {tip}\nSTATUS: DONE\n', None, tree))
+
+
+@pytest.mark.parametrize('attributed,expected', [(False, True), (True, False)])
+def test_historical_release_line_revision(tree, attributed, expected):
+    head, old = git(tree, 'rev-parse', 'HEAD'), git(tree, 'rev-parse', 'HEAD~1')
+    evidence(tree, 'historical', old)
+    text = (f'release check 3/3: build/pc/release-check/historical/results.json'
+            + (f', revision `{old}`, dirty none' if attributed else '')
+            + f'\nTested: {head}\nSTATUS: DONE\n')
+    assert ('R1' in rules(rp.lint_text(text, None, tree))) == expected
+
+
+@pytest.mark.parametrize('score,required', [('79 -> 4', 40), ('65 -> 65', 25)])
+def test_keepgoing_closing_row_allowance(tree, score, required):
+    import reporttime
+    assert reporttime.allowance(RETRY_BOX + ' (closing may go to ~40 min)', 'F048', score) == required
+    assert reporttime.allowance('1. F048: +12 min more', 'F048', score) == 12
+
+
+@pytest.mark.parametrize('heading,expected', [('Search minutes', True), ('Client wall minutes including queue', False)])
+def test_keepgoing_queue_job_minutes_in_separate_outcome(tree, heading, expected):
+    base, tip = timed_retry(tree, 210)
+    text = retry_report(base, tip).replace('Minutes', heading).replace('stopped FUNCTIONAL;', 'stopped FUNCTIONAL; job 4kaz5izj;')
+    text += '\nFarm job 4kaz5izj cancelled while queued.\n'
+    assert any(t == 'W2' for t, _, _ in time_findings(tree, base, tip, text)) == expected
+
+
+@pytest.mark.parametrize('attributed,failed', [(False, False), (True, False), (True, True)])
+def test_historical_gate_revision_line(tree, attributed, failed):
+    old = git(tree, 'rev-parse', 'HEAD')
+    rec(tree, 'm7-x-r1-check.txt', 'make check', 'make check: all 251 files byte-identical', exit=int(failed), rev=old)
+    tip = audit_commit(tree, 'a.txt', 'later', '[tools] later own task')
+    text = f'# m7-x r1\n- make check: PASS' + (f' at {old}' if attributed else '') + f'\nTested: {tip}\nSTATUS: DONE\n'
+    found = rp.lint_text(text, 'Checks: `make check`.', tree)
+    assert ('U1' in rules(found)) == (not attributed or failed)
+
+
+def test_worktree_nonancestor_cannot_hide_behind_tested_head(tree):
+    parent = git(tree, 'rev-parse', 'HEAD')
+    side = audit_commit(tree, 'a.txt', 'side', '[tools] side')
+    git(tree, 'checkout', '-qb', 'other', parent)
+    tip = audit_commit(tree, 'b.txt', 'other', '[tools] other')
+    text = f'Worktree: {tree}, branch other, tip {side}\nTested: {tip}\nSTATUS: DONE\n'
+    assert 'T1' in rules(rp.lint_text(text, None, tree))
+
+
+@pytest.mark.parametrize('outcome,expected', [('PASS', True), ('FAIL', False), ('mismatched PASS', False), ('no clean tree', False)])
+def test_detached_ci_gate_uses_requested_revision(tree, outcome, expected):
+    old = git(tree, 'rev-parse', 'HEAD')
+    tip = audit_commit(tree, 'a.txt', 'launch checkout', '[tools] later lane work')
+    result_rev = tip if outcome == 'mismatched PASS' else old
+    result = 'FAIL' if outcome == 'FAIL' else 'PASS'
+    steps = 'check, pc-san-test-farm' + (', clean tree' if outcome != 'no clean tree' else '')
+    body = (f'# checksummary: record v1\n# check: farm\n# command: tools/ci_local.sh --rev {old} --steps pc-san-test-farm\n'
+            f'# rev: {tip}\n# exit: 0\n# ---\nci_local: {result_rev[:10]}: {result} ({steps}) in 50s\n')
+    o = rp.retained_gate('synthetic-farm.txt', body, tree, None)
+    assert (o['rev'] == old and o.get('ci_farm', False)) == expected
+
+
+def test_historical_gate_without_old_retention_is_unchecked(tree):
+    old = git(tree, 'rev-parse', 'HEAD')
+    tip = audit_commit(tree, 'a.txt', 'later', '[tools] own task')
+    rec(tree, 'm7-x-r1-check.txt', 'make check', 'make check: all 251 files byte-identical', rev=tip)
+    notes = []
+    text = f'# m7-x r1\n- make check: PASS at {old}\nTested: {tip}\nSTATUS: DONE\n'
+    assert 'U1' not in rules(rp.lint_text(text, 'Checks: `make check`.', tree, notes=notes))
+    assert any('unchecked' in msg for _, _, msg in notes)
+
+
+def test_keepgoing_unsearched_job_does_not_borrow_another_jobs_credit(tree):
+    base, tip = timed_retry(tree, 210)
+    text = retry_report(base, tip) + ('\nFarm job 4kaz5izj cancelled while queued. '
+        'Farm job 4pba6y1t searched for 600 s; bounded search is complete.\n')
+    assert not any(tag == 'W2' for tag, _, _ in time_findings(tree, base, tip, text))
+
+
+def test_gate_base_argument_is_not_its_result_revision(tree):
+    old = git(tree, 'rev-parse', 'HEAD')
+    rec(tree, 'm7-x-r1-old.txt', 'make check', 'make check: all 251 files byte-identical', exit=1, rev=old)
+    tip = audit_commit(tree, 'a.txt', 'later', '[tools] own task')
+    rec(tree, 'm7-x-r1-tip.txt', 'make check', 'make check: all 251 files byte-identical', rev=tip)
+    text = f'# m7-x r1\n- make check BASE={old}: PASS\nTested: {tip}\nSTATUS: DONE\n'
+    assert 'U1' not in rules(rp.lint_text(text, 'Checks: `make check`.', tree))
+
+
+@pytest.mark.parametrize('outcome', ['cancelled while queued', 'expired in queue', 'queue-wait exit 2 without search'])
+@pytest.mark.parametrize('searched_job', [False, True])
+def test_keepgoing_wall_minutes_for_only_unsearched_jobs(tree, outcome, searched_job):
+    base, tip = timed_retry(tree, duration=60, record=40)
+    jobs = 'job 4kaz5izj' + ('; job 5kaz5izj' if searched_job else '')
+    text = retry_report(base, tip, minutes=25).replace('Minutes', 'Client wall minutes including queue')
+    text = text.replace('stopped FUNCTIONAL;', f'stopped FUNCTIONAL; {jobs};')
+    text += f'\nFarm job 4kaz5izj {outcome}.\n'
+    if searched_job:
+        text += '\nFarm job 5kaz5izj searched for 1500 seconds.\n'
+    found = time_findings(tree, base, tip, text)
+    w1 = [msg for tag, _, msg in found if tag == 'W1']
+    assert bool(w1) == (not searched_job), found
+    assert not any(tag == 'W2' for tag, _, _ in found), found
+    if w1:
+        assert 'stopped at 0.00 min' in w1[0]
+        assert 'tools/reporttime.py LEVER' in w1[0]

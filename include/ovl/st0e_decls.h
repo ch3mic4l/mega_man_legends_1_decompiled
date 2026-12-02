@@ -88,7 +88,7 @@ extern u8 D_8010F624[];
 extern u8 D_8010F6E4[];
 extern u8 D_8010F748[];
 extern u8 D_8010F7D0[];
-extern u32 D_8010FF04[];
+extern u32 St0e_area_handler_rows[];
 extern u32 D_8010FF44[];
 extern u32 D_80110150[];
 extern s32 D_8011024C[];
@@ -101,10 +101,10 @@ extern u8 D_801102C8[];
 extern u8 D_801102D4[];
 extern u32 D_801102E0[];
 extern u32 D_801102F8[];
-extern u32 D_8011032C[];
-extern u32 D_8011035C[];
-extern u32 D_80110378[];
-extern u32 D_80110384[];
+extern u32 St0e_patrol_states[];
+extern u32 St0e_close_range_states[];
+extern u32 St0e_actor_hop_handlers[];
+extern u32 St0e_actor_reaction_handlers[];
 extern u32 D_80110398[];
 extern u8 D_801103A4[];
 extern u32 D_801103B0[];
@@ -329,6 +329,6 @@ typedef struct {
 } Stg5A64Row;
 PS1_LAYOUT(Stg5A64Row, 8);
 extern Stg5A64Row D_80110C00[];
-extern u32 D_80110348[];
+extern u32 St0e_approach_states[];
 
 #endif

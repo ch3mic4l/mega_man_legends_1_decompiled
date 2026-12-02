@@ -2584,19 +2584,19 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->f20 = obj->pos.z;
 }
 
-extern u32 St17_homing_orb_states[];
+extern u32 St17_homing_orb_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table St17_homing_orb_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_homing_orb_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St17_dispatch_homing_orb(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St17_homing_orb_states[obj->f08])(obj);
+    PS1_FN(StgFn, St17_homing_orb_handlers[obj->f08])(obj);
 }
 
 /* Sets f08 = 1, f0B = 0x18, the bytes at +0x96 and +0x97 to 0x60 and 0x20, the halfword at +0x98 to
  * 8, ORs f00 with 2, f88 = 0x3D48002E and f8C = 0x2E40E040. Clears f09, state, f0C, f0E, f0F, fCC
  * and f9C; sets pos to the halfwords at +0x1E, +0x22, +0x26 and copies it to the halfwords at
  * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos).
- * Slot 0 of the homing orb's four-entry f08 table St17_homing_orb_states (slots 1-3 grow, fly, fade). */
+ * Slot 0 of the homing orb's four-entry f08 table St17_homing_orb_handlers (slots 1-3 grow, fly, fade). */
 void Stg_homing_orb_init(StgRec *obj) {
     s32 x;
     s32 y;
@@ -2636,7 +2636,7 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
  * sets f0C = 1, does f08++, stores the StgPos from Stg_unit_dir_to_player(rec) at +0xA4, calls
  * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
- * Slot 1 of the homing orb's f08 table St17_homing_orb_states: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+ * Slot 1 of the homing orb's f08 table St17_homing_orb_handlers: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *obj) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pos_z: u16 -> u32: 7 differing lines, size 172 -> 176
@@ -2682,7 +2682,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
  * when f0B reached 0), when the mask 0x01 of f00 is set it calls func_800341BC on &pos (0xC0, 0,
  * 0xA000, f01, +0x9C, D_8011C110[f0D] | 0x49000000, 0, 0x80); finally f9C = 0.
- * Slot 2 of the homing orb's f08 table St17_homing_orb_states: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+ * Slot 2 of the homing orb's f08 table St17_homing_orb_handlers: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR dir;
     StgPos from;
@@ -2754,7 +2754,7 @@ void Stg_ring_rows_emit_fade(u8 *);
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
  * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
- * Slot 3 of the homing orb's f08 table St17_homing_orb_states: fades its colour word over four steps, then frees the record or steps on by f0B. */
+ * Slot 3 of the homing orb's f08 table St17_homing_orb_handlers: fades its colour word over four steps, then frees the record or steps on by f0B. */
 void Stg_homing_orb_fade(StgRec *obj) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
@@ -3374,12 +3374,12 @@ void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
 }
 
 void Hit_queue_target(u8 *rec);
-extern u32 St17_aimed_shot_states[];
+extern u32 St17_aimed_shot_handlers[];
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
- * Calls the handler St17_aimed_shot_states[f08] with the record, then Hit_queue_target on it. */
+ * Calls the handler St17_aimed_shot_handlers[f08] with the record, then Hit_queue_target on it. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
-    PS1_FN(StgFn, St17_aimed_shot_states[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St17_aimed_shot_handlers[((StgRec *)h)->f08])((StgRec *)h);
     Hit_queue_target((u8 *)h);
 }
 
@@ -4345,10 +4345,10 @@ s32 Stg_anim_advance(StgAnim *a) {
 }
 
 extern s8 Game_stage;
-extern u32 D_8011C590[];
+extern u32 St17_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(D_8011C590[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = func_8003AC24(St17_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *obj) {
     StgFxNode *fx;
@@ -4366,7 +4366,7 @@ void Stg_texture_spawn_set(StgRec *obj) {
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
-            key = D_8011C590[i + base];
+            key = St17_texture_node_keys[i + base];
             fx->f1C = func_8003AC24(key);
             if (obj->f06 & 0x20) {
                 fx->f06 |= 0x20;
@@ -4401,13 +4401,13 @@ void Stg_texture_cycle_pair4(StgRec *obj) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
-extern u8 D_8011C5B8[];
+extern u8 St17_texture_frame_cells[];
 extern u8 D_8011C5B9[];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
  * f0C; when (s8)f0C equals D_8011C5B9[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
- * reached 0xE. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
+ * reached 0xE. With t = St17_texture_frame_cells[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
  * the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8 on the address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair4(StgRec *obj) {
     u8 uvs[8];
@@ -4426,7 +4426,7 @@ void Stg_texture_sequence_pair4(StgRec *obj) {
             obj->f0D = 0;
         }
     }
-    u_offset = D_8011C5B8[obj->f0D * 2] * 0x30;
+    u_offset = St17_texture_frame_cells[obj->f0D * 2] * 0x30;
     uvs[0] = u_offset + 1;
     uvs[2] = u_offset + 0x2E;
     uvs[4] = u_offset + 1;
@@ -4438,7 +4438,7 @@ extern u8 D_8011C5D5[];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 5, the compare against
- * D_8011C5D5[f0D * 2] and the f0D wrap at 5. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 0x2E, t
+ * D_8011C5D5[f0D * 2] and the f0D wrap at 5. With t = St17_texture_frame_cells[f0D * 2] * 0x30 stores t + 0x2E, t
  * + 0x2E, t + 1 and t + 1 into the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8 on the
  * address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair5(StgRec *obj) {
@@ -4458,7 +4458,7 @@ void Stg_texture_sequence_pair5(StgRec *obj) {
             obj->f0D = 0;
         }
     }
-    u_offset = D_8011C5B8[obj->f0D * 2] * 0x30;
+    u_offset = St17_texture_frame_cells[obj->f0D * 2] * 0x30;
     uvs[0] = u_offset + 0x2E;
     uvs[2] = u_offset + 0x2E;
     uvs[4] = u_offset + 1;
@@ -4470,7 +4470,7 @@ extern u8 D_8011C5E1[];
 
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 6, the compare against
- * D_8011C5E1[f0D * 2] and the f0D wrap at 9. With t = D_8011C5B8[f0D * 2] * 0x30 (kept in a byte)
+ * D_8011C5E1[f0D * 2] and the f0D wrap at 9. With t = St17_texture_frame_cells[f0D * 2] * 0x30 (kept in a byte)
  * stores t, t + 0x2F, t and t + 0x2F into the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8
  * on the address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair6(StgRec *obj) {
@@ -4493,7 +4493,7 @@ void Stg_texture_sequence_pair6(StgRec *obj) {
             obj->f0D = 0;
         }
     }
-    u_offset = D_8011C5B8[obj->f0D * 2] * 0x30;
+    u_offset = St17_texture_frame_cells[obj->f0D * 2] * 0x30;
     uvs[0] = u_offset;
     uvs[2] = u_offset + 0x2F;
     uvs[4] = u_offset;
@@ -4501,7 +4501,7 @@ void Stg_texture_sequence_pair6(StgRec *obj) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
-extern u8 D_8011C5F4[24];  /* 12 pairs of bytes: a cell number 0..35 and a duration in frames */
+extern u8 St17_texture_pair7_cells[24];  /* 12 pairs of bytes: a cell number 0..35 and a duration in frames */
 extern u8 D_8011C5F5[23];  /* PS1-layout: the same table from its first duration (the symbol the original reads them through); the match needs this separate symbol */
 
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
@@ -4526,7 +4526,7 @@ void Stg_texture_sequence_pair7(StgRec *obj) {
             obj->f0D = 0;
         }
     }
-    cell = D_8011C5F4[obj->f0D * 2];
+    cell = St17_texture_pair7_cells[obj->f0D * 2];
     x = cell % 6 * 0x28;
     y = cell / 6 * 0x28;
     Stage_node_pair_read(packet_info, obj->f1C, 0, 7);

@@ -108,11 +108,11 @@ void Stg_watch_update(StgRec *);
 extern s8 D_800C1B61[];
 extern u32 D_8011767C[];
 extern s8 Game_stage[];
-extern u8 D_80118C9C[];
+extern u8 St13_watch_spawn_pairs[];
 extern u8 D_80118C9D;
 
 /* Sets f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = an entry of
- * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair D_80118C9C =
+ * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair St13_watch_spawn_pairs =
  * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls Sce_flag_clear
  * with a different code each, sets f08 = 1 and calls Stg_watch_update(record).
  * Slot 0 of the watch record's state table St13_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
@@ -127,7 +127,7 @@ void Stg_watch_init(StgRec *rec) {
     first = PS1_P(u32, D_8011767C[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
     STG_SET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y, first);
-    *(s8 *)D_80118C9C = -1;
+    *(s8 *)St13_watch_spawn_pairs = -1;
     D_80118C9D = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
@@ -163,7 +163,7 @@ extern u32 D_80098B20[]; /* declared again below */
 extern u32 D_80118C8C, D_80118C90, D_80118C94, D_80118C98;
 void func_8001DA8C(u32);
 
-/* The same function as st00's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_80118C9C
+/* The same function as st00's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St13_watch_spawn_pairs
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_80118C9D, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
@@ -186,7 +186,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_80118C9C, D_80118C9D != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St13_watch_spawn_pairs, D_80118C9D != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -241,7 +241,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = D_80118C9C, D_80118C9D != 0xFF) {
+            } else if (slot = St13_watch_spawn_pairs, D_80118C9D != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -369,7 +369,7 @@ u8 *Pool_take_classE0_object(void);
 /* Walks the StgSpawnEnt list of the header at the word +0x18 until id == -1; for each entry whose
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
  * Pool_take_class20_actor/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
- * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
+ * the entry and appends (code, index) to the St13_watch_spawn_pairs pair list. After the loop writes the pair
  * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
  * Slot 2 of the watch record's state table St13_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
@@ -377,7 +377,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18 /* PS1-layout */));
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
-    u8 *pair = D_80118C9C;
+    u8 *pair = St13_watch_spawn_pairs;
     u8 *w = (u8 *)rec + 0x14;
 
     if (e->id != -1) {
@@ -2373,7 +2373,7 @@ void Stg_near_actor_init(StgRec *actor) {
 
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 extern u8 D_80117CAC[];
-extern u32 D_80118214[];
+extern u32 St13_near_actor_mode_handlers[];
 void Stg_near_selected_mode_set(StgRec *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
@@ -2381,7 +2381,7 @@ void func_80032488(void *rec);
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler D_80118214[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * mode handler St13_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
  * changed or else steps the current one (func_80032488), draws with the three words of the row D_80117CAC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
@@ -2401,7 +2401,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (sub->flags & 2) {
             Stg_near_selected_mode_set(actor);
         }
-        PS1_FN(StgFn, D_80118214[actor->f09])(actor);
+        PS1_FN(StgFn, St13_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             actor->pos.y = func_80048E6C((u8 *)actor);
             actor->f20 = (u32)(s32)actor->pos.y << 16;
@@ -2437,13 +2437,13 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St13_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_80118248[][16];
+extern u8 St13_idle_wait_delays[][16];
 s32 func_8010B7DC(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC = func_8010B7DC(f02), f350 = a random pick (rand() & 0xF) from D_80118248[f0E & 3], and
+ * Sets fAC = func_8010B7DC(f02), f350 = a random pick (rand() & 0xF) from St13_idle_wait_delays[f0E & 3], and
  * state++. */
 void Stg_idle_wait_start(StgRec *rec) {
-    u8 *row = D_80118248[rec->f0E & 3];
+    u8 *row = St13_idle_wait_delays[rec->f0E & 3];
 
     rec->fAC = func_8010B7DC(rec->f02);
     rec->f350 = row[rand() & 0xF];
@@ -3664,10 +3664,10 @@ s32 Stg_near_walk_anim(u8 kind) {
     return 1;
 }
 
-extern u8 D_8011818C[];
+extern u8 St13_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
- * Returns D_8011818C[f02] when the low byte of mode is 1; otherwise 0x40 for f02 == 0x2A, 0x140
+ * Returns St13_near_walk_speeds[f02] when the low byte of mode is 1; otherwise 0x40 for f02 == 0x2A, 0x140
  * for f02 == 5 and 0x180 for any other f02. */
 s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
     if ((u8)mode != 1) {
@@ -3680,7 +3680,7 @@ s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
         }
         return 0x180;
     }
-    return D_8011818C[rec->f02];
+    return St13_near_walk_speeds[rec->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
@@ -4604,9 +4604,9 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
     }
 }
 
-extern u32 D_801184B4[];
+extern u32 St13_patrol_states[];
 
-/* Colour-fade step of a stage object: runs the state handler D_801184B4[state]; while f03 is 2 it packs the three 5-bit colour
+/* Colour-fade step of a stage object: runs the state handler St13_patrol_states[state]; while f03 is 2 it packs the three 5-bit colour
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
@@ -4614,7 +4614,7 @@ void Stg_actor_patrol_step(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 red, green, blue;
 
-    PS1_FN(StgFn, D_801184B4[obj->state])(obj);
+    PS1_FN(StgFn, St13_patrol_states[obj->state])(obj);
     if (obj->f03 == 2) {
         red = chan[0] & 0x1F; /* PS1-layout */
         green = chan[1] & 0x1F; /* PS1-layout */
@@ -4738,7 +4738,7 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
     }
 }
 
-/* State 3 of the foe's patrol table (slot 3 of D_801184B4).
+/* State 3 of the foe's patrol table (slot 3 of St13_patrol_states).
  * Sets state = 1 and f385 = 0xA; when mask 0x01 of f1DA is set f0E = 0 and fAC = 0xD, else f0E = 1
  * and fAC = 0xE; then calls func_800322A8(r, fAC, 0). */
 void Stg_actor_patrol_look_start(StgRec *rec) {
@@ -4754,7 +4754,7 @@ void Stg_actor_patrol_look_start(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* Slot 4 of the patrol actor's state table D_801184B4 (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+/* Slot 4 of the patrol actor's state table St13_patrol_states (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
  * When f385 is 0 sets state = 1; otherwise decrements f385. */
 void Stg_actor_patrol_wait_timer(StgRec *rec) {
     if (rec->f385 == 0) {
@@ -4830,9 +4830,9 @@ void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D9F8);
 #endif
 
-extern u32 D_801184D0[];
+extern u32 St13_approach_states[];
 
-/* An object-loop step: runs the record's per-state handler D_801184D0[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
+/* An object-loop step: runs the record's per-state handler St13_approach_states[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
  * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,
  * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
  * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read. */
@@ -4842,7 +4842,7 @@ void Stg_state_tint_step(StgRec *obj) {
     s32 tint;
     u8 n; /* u32 or s32: 17 differing lines */
 
-    PS1_FN(StgFn, D_801184D0[obj->state])(obj);
+    PS1_FN(StgFn, St13_approach_states[obj->state])(obj);
     /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
     ramp = (u8 *)obj + 0x64;
     if (obj->f03 == 2) {
@@ -4880,7 +4880,7 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* State 0 of the foe's approach table (slot 0 of D_801184D0).
+/* State 0 of the foe's approach table (slot 0 of St13_approach_states).
  * Sets fAC = 0, calls func_800322A8(r, 0, 0), then f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
 void Stg_actor_approach_start(StgRec *rec) {
     rec->fAC = 0;
@@ -5044,15 +5044,15 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
 }
 
-extern u32 D_801184E4[];
+extern u32 St13_close_range_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801184E4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St13_close_range_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_b(StgRec *obj) {
-    PS1_FN(StgFn, D_801184E4[obj->state])(obj);
+    PS1_FN(StgFn, St13_close_range_states[obj->state])(obj);
 }
 
-/* State 0 of the foe's close-range mode (slot 0 of D_801184E4).
+/* State 0 of the foe's close-range mode (slot 0 of St13_close_range_states).
  * Adds step = func_80031BEC(pos, player pos, f56, f382) to f56 (& 0xFFF); when the low halfword of
  * step is 0: fAC = 3, mask 0x02 set in fCA, func_800322A8(r, fAC, 0), state = 1, and the halfword
  * at +0xC8 = byte 0xB of the record D_80098844[f02] points to. */
@@ -5104,7 +5104,7 @@ void Stg_actor_close_ramp_down(StgRec *rec) {
 /* Only when fA7 == -1: byte +0x386 = 0x3C; f03 != 2 gives f09 = 0, state = 6, else f09 = 8, state
  * = 0; when mask 0x80 of the byte +0xCA is set, the byte +0xCB = 0 (and +0xCA keeps the mask);
  * then the halfword at +0x382 = 0x10, fAC = 1, func_800322A8(r, 1, 0). */
-/* State 4 of the foe's close-range mode (slot 4 of D_801184E4). */
+/* State 4 of the foe's close-range mode (slot 4 of St13_close_range_states). */
 void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
@@ -5221,9 +5221,9 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
     }
 }
 
-extern u32 D_80118500[];
+extern u32 St13_actor_hop_handlers[];
 
-/* Calls D_80118500[state](r). When f03 == 2: with byte +0x66 == 0, the halfword f15E = -0x8000 and
+/* Calls St13_actor_hop_handlers[state](r). When f03 == 2: with byte +0x66 == 0, the halfword f15E = -0x8000 and
  * bytes +0x64..+0x66 = 0; otherwise f15E packs the low 5 bits of bytes +0x64, +0x65, +0x66 (shifts
  * 0, 5, 10), bytes +0x64 and +0x65 -= 4 (both 0 and f15E |= 0x8000 when (s8) byte +0x64 < 0), and
  * byte +0x66 -= 1 (clamped to 0) when mask 0x8000 of f15E is set. Then func_80032488(r), fC4 =
@@ -5239,7 +5239,7 @@ void Stg_actor_hop_step(StgRec *rec) {
     s8 b; /* NEEDED: `b` stays s8: as s32 it changes 23 differing lines, size 484 -> 480 B */
 
     c4 = p + 0xC4; /* PS1-layout */
-    PS1_FN(StgFn, D_80118500[rec->state])(rec);
+    PS1_FN(StgFn, St13_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         b = p[0x66]; /* read once: the original reuses this load for the test and the shift */ /* PS1-layout */
         if (b == 0) {
@@ -5451,9 +5451,9 @@ void Stg_actor_defeat_release(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-extern u32 D_8011850C[];
+extern u32 St13_actor_reaction_handlers[];
 
-/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs D_8011850C[state]; while the byte f387 is non-zero it only
+/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs St13_actor_reaction_handlers[state]; while the byte f387 is non-zero it only
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
 void Stg_actor_reaction_step(StgRec *obj) {
@@ -5461,7 +5461,7 @@ void Stg_actor_reaction_step(StgRec *obj) {
     s32 red, green, blue;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
 
-    PS1_FN(StgFn, D_8011850C[obj->state])(obj);
+    PS1_FN(StgFn, St13_actor_reaction_handlers[obj->state])(obj);
     hold = *(s8 *)&obj->f387;
     if (hold == 0) {
         /* PS1-layout: c[0..2] are the record's bytes 0x64..0x66 (colour channels) */

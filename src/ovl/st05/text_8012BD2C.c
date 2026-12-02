@@ -292,7 +292,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St05_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_80131128[][16];
+extern u8 St05_idle_wait_delays[][16];
 s32 func_8010FCC8(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -370,7 +370,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8013106C[];
+extern u8 St05_near_walk_speeds[];
 extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 St05_mode_object_mode_handlers[];
@@ -1563,12 +1563,12 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St05_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 D_80137C88[];
+extern u32 St05_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* State 0 of the animation slot (entry 0 of St05_anim_handlers, which Stg_anim_run dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
+/* State 0 of the animation slot (entry 0 of St05_anim_handlers, which Stg_anim_run dispatches on f08): starts the script St05_anim_scripts[script_id] (it is both the first and the current entry),
  * shows the first entry's frame for its ticks, steps once with Stg_anim_advance (the slot is released when the script is already over) and switches to state 1 (Stg_anim_update).
  * MATCHING; the order below is the one cc1 reloads script in (a read of script placed before the cur_image store was folded into the register). */
 void Stg_anim_start(StgRec *obj) {
@@ -1577,7 +1577,7 @@ void Stg_anim_start(StgRec *obj) {
     u32 script;
     s32 ticks;
 
-    script = D_80137C88[obj->f03];
+    script = St05_anim_scripts[obj->f03];
     a->entry = script;
     a->script = script;
     ticks = PS1_P(StgAnimCmd, a->entry)->dur;

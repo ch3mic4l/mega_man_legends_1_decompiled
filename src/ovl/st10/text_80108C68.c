@@ -73,7 +73,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St10_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_80114464[][16];
+extern u8 St10_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -151,7 +151,7 @@ void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_801143A8[];
+extern u8 St10_near_walk_speeds[];
 extern u32 St10_watcher_handlers[];
 void St10_dispatch_watcher(ObjHdr *arg0);
 void St10_defer_record_3C0_free_5068(StgRec *arg0);
@@ -954,15 +954,15 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     }
 }
 
-extern u32 D_801148C0[];
-/* Copies pos, fix, rot into pos2, fix2, rot2; calls D_801148C0[f08](obj).
+extern u32 St10_sprite_drop_states[];
+/* Copies pos, fix, rot into pos2, fix2, rot2; calls St10_sprite_drop_states[f08](obj).
  * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
 void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_801148C0[obj->f08])(obj);
+    PS1_FN(StgFn, St10_sprite_drop_states[obj->f08])(obj);
 }
 
 extern u8 D_801148A8[12];
@@ -973,7 +973,7 @@ extern u8 D_801148B5[11];
  * texture bytes: 0x40 / 0x80, or the first pair of D_801148A8 (flag 8 clear) / D_801148B4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
- * Slot 0 of the sprite drop's state table (by f08) D_801148C0. */
+ * Slot 0 of the sprite drop's state table (by f08) St10_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
 
@@ -1043,7 +1043,7 @@ extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
  * it moves (velocity f44..f48, accelerated by f4C..f50, func_80030150); otherwise it frees itself (f00 = 0, func_800318D8).
  * f08 advances when word 0xBC has mask 0x02000000 (cleared, return); else after func_800341BC when
  * Contact_probe_actor is non-zero, whose result goes to Stage_idx_damage_hit_mask unless f0F has mask 4.
- * Slot 1 of the sprite drop's state table (by f08) D_801148C0. */
+ * Slot 1 of the sprite drop's state table (by f08) St10_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags = rec->f0F;
     s32 k;
@@ -1098,7 +1098,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 /* fx = func_80031618(). When it is non-null: Stg_sprite_drop_set_end_fx_kind7(obj, fx) if f0F has mask 1, otherwise Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
- * Slot 2 of the sprite drop's state table (by f08) D_801148C0. */
+ * Slot 2 of the sprite drop's state table (by f08) St10_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
 
@@ -1616,12 +1616,12 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
     }
 }
 
-extern u8 D_80114904[16];
+extern u8 St10_tile_vertex_0_v_offsets[16];
 extern u8 D_80114905[16];
 extern u8 D_80114906[16];
 extern u8 D_80114907[16];
 
-/* When f0B is nonzero: f0B--; the words at 0x1C, 0x24 = 0 and at 0x18, 0x20, 0x28 = 0x1000; the halfword at 0x20 = ((f0B << 12) / 24); RotMatrixY(f0C << 10, the matrix at 0x18). Then for four records (12 bytes apart) starting at the pointer in the word at 0x44: bytes 1, 3, 5, 7 += D_80114904[ix], D_80114905[ix], D_80114906[ix], D_80114907[ix] (ix steps by 4). When f0B is 0: f08++.
+/* When f0B is nonzero: f0B--; the words at 0x1C, 0x24 = 0 and at 0x18, 0x20, 0x28 = 0x1000; the halfword at 0x20 = ((f0B << 12) / 24); RotMatrixY(f0C << 10, the matrix at 0x18). Then for four records (12 bytes apart) starting at the pointer in the word at 0x44: bytes 1, 3, 5, 7 += St10_tile_vertex_0_v_offsets[ix], D_80114905[ix], D_80114906[ix], D_80114907[ix] (ix steps by 4). When f0B is 0: f08++.
  * Slot 2 of the tile cube's handler table St10_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
@@ -1647,7 +1647,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         off = 0;
         do {
             e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */) + off;
-            e[1] += D_80114904[ix]; /* PS1-layout */
+            e[1] += St10_tile_vertex_0_v_offsets[ix]; /* PS1-layout */
             cnt++;
             e[3] += D_80114905[ix]; /* PS1-layout */
             off += 12;
@@ -1698,7 +1698,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         off = 0;
         do {
             e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */) + off;
-            e[1] -= D_80114904[ix]; /* PS1-layout */
+            e[1] -= St10_tile_vertex_0_v_offsets[ix]; /* PS1-layout */
             cnt++;
             e[3] -= D_80114905[ix]; /* PS1-layout */
             off += 12;

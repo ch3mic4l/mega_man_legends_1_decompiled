@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <string.h>
 void st12__Stg_near_mode2_pick(StgRec *);
-extern u8 D_80109278[], D_80109288[][16], D_801090C4[];
+extern u8 D_80109278[], D_80109288[][16], St12_near_walk_speeds[];
 #define REC 0x140000u
 #define SIZE 0x400u
 static unsigned calls;
@@ -18,9 +18,9 @@ static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
 void functest_st12_Stg_near_mode2_pick(void) {
     u8 save[SIZE], expected[SIZE], save_sel, save_rows[48], save_lookup;
     unsigned sel,flag,nonzero,i,row; StgRec *r=(StgRec *)(ps1ram+REC);
-    memcpy(save,r,SIZE); save_sel=D_80109278[3]; memcpy(save_rows,D_80109288,48); save_lookup=D_801090C4[5];
+    memcpy(save,r,SIZE); save_sel=D_80109278[3]; memcpy(save_rows,D_80109288,48); save_lookup=St12_near_walk_speeds[5];
     for(i=0;i<48;i++) D_80109288[i/16][i%16]=(u8)(i+0x31);
-    D_801090C4[5]=0x99; ft_gen_hook=rng;
+    St12_near_walk_speeds[5]=0x99; ft_gen_hook=rng;
     for(sel=0;sel<4;sel++) for(flag=0;flag<2;flag++) for(nonzero=0;nonzero<2;nonzero++) {
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*11u+sel);
         expected[2]=5; expected[0xA]=0xfe; expected[0xD]=flag?8:0; w16(expected+0x35e,nonzero);
@@ -31,5 +31,5 @@ void functest_st12_Stg_near_mode2_pick(void) {
         w16(expected+0x350,D_80109288[row][7]); st12__Stg_near_mode2_pick(r);
         FT_CHECK(calls==2); FT_CHECK(memcmp(r,expected,SIZE)==0);
     }
-    ft_gen_hook=NULL; D_80109278[3]=save_sel; memcpy(D_80109288,save_rows,48); D_801090C4[5]=save_lookup; memcpy(r,save,SIZE);
+    ft_gen_hook=NULL; D_80109278[3]=save_sel; memcpy(D_80109288,save_rows,48); St12_near_walk_speeds[5]=save_lookup; memcpy(r,save,SIZE);
 }

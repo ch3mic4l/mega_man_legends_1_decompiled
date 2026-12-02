@@ -92,7 +92,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St19_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_801177D4[][16];
+extern u8 St19_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
@@ -171,7 +171,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_80117718[];
+extern u8 St19_near_walk_speeds[];
 void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
@@ -245,14 +245,14 @@ extern u32 St19_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 St19_homing_orb_states[];
+extern u32 St19_homing_orb_handlers[];
 void St19_dispatch_homing_orb(ObjHdr *arg0);
 extern u32 St19_route_and_facing_actor_subtypes[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St19_defer_record_10C_free_B320(u8 *arg0);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
-extern u8 D_80118198[];
+extern u8 St19_route_segment_origins[];
 
 /* The sub-record at 0xCC as this handler sees it (PS1-layout: offsets from 0xCC). */
 typedef struct {
@@ -275,7 +275,7 @@ PS1_LAYOUT(StgSubCC24, 0x24);
  * func_8001A050(0x17D, &pos) and byte 0xEF = 1; f44 = 0 either way. Then if state != 0: f09 = 0, func_8001A050(0x17C,
  * &pos) when f44 == 0, byte 0xEF = 0, Stg_route_aim_point(rec), state = 0 (case 10 also Cd_enqueue_7_id(0x140009)).
  * 12 (by state): 0: if byte 0xEF == 0, func_8001A050(0x17D, &pos) and byte 0xEF = 1; if !W: state++,
- * func_80053A08(0, 0x18), words 0xDC and 0xE0 = func_800302E4(D_80118198 + i, D_80118198 + 0x10 + i) with
+ * func_80053A08(0, 0x18), words 0xDC and 0xE0 = func_800302E4(St19_route_segment_origins + i, St19_route_segment_origins + 0x10 + i) with
  * i = byte 0xEC * 8, f44 = 0. 1: if !W, f09 = 4, func_8001A050(0x17B, &pos), state++. Any other state: if byte 0xED != 0 it
  * is decremented; otherwise f09 = 1, f4C = 0xF, func_8001A050(0x17E, &pos), state = 0.
  * 13: if f44 > 0, func_8002FEA4(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = f08 = f09 = state = 0,
@@ -387,7 +387,7 @@ void Stg_route_point_event(StgRec *r) {
                 r->state = r->state + 1;
                 func_80053A08(0, 0x18);
                 idx = sub->f20 * 8;
-                v = func_800302E4(D_80118198 + idx, D_80118198 + 0x10 + idx);
+                v = func_800302E4(St19_route_segment_origins + idx, St19_route_segment_origins + 0x10 + idx);
                 sub->f10 = v;
                 sub->f14 = v;
                 r->f44 = 0;
@@ -431,10 +431,10 @@ void Stg_route_point_event(StgRec *r) {
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
-extern u8 D_801181A8[];
+extern u8 St19_route_segment_targets[];
 /* Per-tick update. If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, floored at 0x800.
  * Calls Position_add_rotated_offset(&pos, rec+0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), then
- * func_800302E4(&pos, D_801181A8 + byte[0xEC] * 8) -> word at 0xDC. If that result is below 0x25D: the
+ * func_800302E4(&pos, St19_route_segment_targets + byte[0xEC] * 8) -> word at 0xDC. If that result is below 0x25D: the
  * same call with the table entry one slot (8 bytes) earlier, stored at 0xDC and 0xE0; f09 = 3,
  * byte[0xED] = 0x3C, s16 at 0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table St19_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -454,10 +454,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, D_801181A8 + sub[0x20] * 8);
+    v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, D_801181A8 + sub[0x20] * 8 - 8);
+        v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub[0x20] * 8 - 8);
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
@@ -623,7 +623,7 @@ void Stg_facing_check(StgRec *obj) {
 
 /* Switch on state. 0: state++, f44 = 0, f48 = 0, then as 1. 1: if the player record's f184 == rec,
  * func_80063BC8(&pos, 0, 0, f0C) and state++. 2: if D_800987B0[0] == 0, state = 1.
- * Slot 3 of the facing actor's f08 table (the second entry of D_80118198; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of St19_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 st = rec->state;
@@ -761,12 +761,12 @@ void Stg_tile_cube_wait_event_set(StgRec *r) {
     }
 }
 
-extern u8 D_80118248[13];
+extern u8 St19_tile_vertex_0_v_offsets[13];
 extern u8 D_80118249[13];
 extern u8 D_8011824A[13];
 extern u8 D_8011824B[13];
 /* A countdown on f0B that turns the record's +0x18 matrix (RotMatrixY) and offsets 4 entries by the
- * D_80118248 table; at 0 it advances the state.
+ * St19_tile_vertex_0_v_offsets table; at 0 it advances the state.
  * The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
  * Slot 2 of the tile cube's handler table St19_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *r) {
@@ -792,7 +792,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] + D_80118248[tab]; /* PS1-layout */
+            p[1] = p[1] + St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] + D_80118249[tab]; /* PS1-layout */
             ent += 0xC;
@@ -845,7 +845,7 @@ void Stg_tile_cube_restore(StgRec *r) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] - D_80118248[tab]; /* PS1-layout */
+            p[1] = p[1] - St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] - D_80118249[tab]; /* PS1-layout */
             ent += 0xC;
@@ -2122,12 +2122,12 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 }
 
 extern u32 St19_colour_pulse_states[];
-extern u32 St19_colour_pulse_emitters[];
+extern u32 St19_colour_pulse_source_handlers[];
 
-/* If f0D == 0, calls St19_colour_pulse_emitters[f03](rec); else calls St19_colour_pulse_states[f08](rec). */
+/* If f0D == 0, calls St19_colour_pulse_source_handlers[f03](rec); else calls St19_colour_pulse_states[f08](rec). */
 void StgFx_dispatch_source_or_child(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        PS1_FN(StgFn, St19_colour_pulse_emitters[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St19_colour_pulse_source_handlers[((StgRec *)h)->f03])((StgRec *)h);
     } else {
         PS1_FN(StgFn, St19_colour_pulse_states[((StgRec *)h)->f08])((StgRec *)h);
     }
@@ -2465,12 +2465,12 @@ void Stg_puff_particle_burst(StgRec *r) {
     func_80031988((u8 *)r);
 }
 
-extern u32 St19_sprite_fx_states[];
+extern u32 St19_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table St19_sprite_fx_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St19_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St19_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St19_sprite_fx_states[obj->f08])(obj);
+    PS1_FN(StgFn, St19_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/text_8010B7F4", D_80100420);
