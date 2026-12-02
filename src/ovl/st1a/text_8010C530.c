@@ -186,7 +186,7 @@ void MainGate_step_actor_idle_toggle(StgRec *actor) {
 }
 
 /* Per-frame step: copies pos, fix and rot to pos2, fix2 and rot2, calls the handler
- * St1a_interactive_actor_kinds[f03](rec), then with mask 0x2 of f00 set calls func_8002C8CC(rec, 0xC, 0x200, 0).
+ * St1a_actor_slot_handlers[f03](rec), then with mask 0x2 of f00 set calls func_8002C8CC(rec, 0xC, 0x200, 0).
  * Entry of the kind table D_8012D624: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -194,7 +194,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, St1a_interactive_actor_kinds[obj->f03])(obj);
+    PS1_FN(StgFn, St1a_actor_slot_handlers[obj->f03])(obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
@@ -380,11 +380,11 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_interactive_object
 #endif
 
 /* Per frame: fAD = fAC and f15E = 0x4210. When f08 is nonzero mask 0x1 of the halfword f308 is
- * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls St1a_interactive_object_states[f08](rec),
+ * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls St1a_interactive_object_handlers[f08](rec),
  * then func_80051B68(rec, 1, -1, 0x01000000) when f08 is 0, else func_800341BC on the group at
  * +0x308 with f01. When fAD equals (u8)fAC it calls func_80032488(rec); it ends by clearing the
  * word at +0x320.
- * Slot 1 of the interactive object's two-entry table St1a_interactive_actor_kinds (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+ * Slot 1 of the interactive object's two-entry table St1a_actor_slot_handlers (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *obj) {
     u8 *group;
 
@@ -398,7 +398,7 @@ void Stg_interactive_object_run(StgRec *obj) {
             *(u16 *)group = *(u16 *)group & 0xFFFE;
         }
     }
-    PS1_FN(StgFn, St1a_interactive_object_states[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_interactive_object_handlers[obj->f08])(obj);
     if (obj->f08 == 0) {
         func_80051B68((u8 *)obj, 1, -1, 0x01000000);
     } else {
@@ -414,7 +414,7 @@ void Stg_interactive_object_run(StgRec *obj) {
  * record and Stg_interactive_object_facing_test answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
- * Slot 0 of the interactive object's f08 table St1a_interactive_object_states: waits to be the player's selection, then shows text slot 4. */
+ * Slot 0 of the interactive object's f08 table St1a_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
@@ -462,7 +462,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
 
 /* Switch on f09: case 0 steps f09 and falls into case 1, which decrements the byte at +0x0A and,
  * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with Stg_interactive_object_take_damage(rec).
- * Slot 1 of the interactive object's f08 table St1a_interactive_object_states: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+ * Slot 1 of the interactive object's f08 table St1a_interactive_object_handlers: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     u8 left;
@@ -486,7 +486,7 @@ void Stg_interactive_object_countdown(StgRec *rec) {
  * Stg_interactive_object_spawn_ahead(rec) and, when its low byte is nonzero, set the state byte to 4 and step f09.
  * Cases 2, 4 and 6 decrement the state byte and step f09 when it reaches 0. Case 7 sets f08 = 1,
  * f09 = 0 and the state byte to 0x1E. Always ends with Stg_interactive_object_take_damage(rec).
- * Slot 3 of the interactive object's f08 table St1a_interactive_object_states: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
+ * Slot 3 of the interactive object's f08 table St1a_interactive_object_handlers: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_spawn_three(StgRec *rec) {
     u16 *flags = &rec->f308;
 
@@ -524,7 +524,7 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
 /* Takes a record from func_80031618(); when it is non-NULL it sets its kind = 5, f2 = 0x80, f3 =
  * 0 and f38 = the position at +0x310 of rec, then calls Stage_pickup_drop_first(rec, &pos) and
  * func_80031824(rec).
- * Slot 4 of the interactive object's f08 table St1a_interactive_object_states; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+ * Slot 4 of the interactive object's f08 table St1a_interactive_object_handlers; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *obj) {
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -578,7 +578,7 @@ s32 Stg_interactive_object_facing_test(StgRec *obj) {
 /* Applies the low 24-bit damage value when the packed flags allow it.
  * Saves prior life, sets the damage countdown and brightness, and selects
  * f08 = 4 on nonpositive life. The actor identity is unknown.
- * Called each frame by Stg_interactive_object_countdown and by slot 3 of the interactive object's f08 table St1a_interactive_object_states; at f6E <= 0 it selects slot 4. */
+ * Called each frame by Stg_interactive_object_countdown and by slot 3 of the interactive object's f08 table St1a_interactive_object_handlers; at f6E <= 0 it selects slot 4. */
 void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage_amount;
     u32 damage_flags;
@@ -2073,7 +2073,7 @@ void St1a_step_table_object(ObjHdr *hdr) {
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, sets f15E = 0x4210 and f3B2 = rand(), calls
- * St1a_gunner_states[f08] with the record as a byte pointer, then clears the word at +0x350. */
+ * St1a_gunner_handlers[f08] with the record as a byte pointer, then clears the word at +0x350. */
 void Stg_gunner_run(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
 
@@ -2082,7 +2082,7 @@ void Stg_gunner_run(ObjHdr *hdr) {
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     r->f15E = 0x4210;
     r->f3B2 = rand();
-    PS1_FN(StgFnU8, St1a_gunner_states[r->f08])((u8 *)r);
+    PS1_FN(StgFnU8, St1a_gunner_handlers[r->f08])((u8 *)r);
     STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
 }
 
@@ -2158,10 +2158,10 @@ void Stg_init_actor_record(u8 *p) {
 }
 
 
-/* Slot 1 (the per-frame update) of the gunner's mode table (st1a St1a_gunner_states; slot 0 Stg_init_actor_record). Takes the hit damage
+/* Slot 1 (the per-frame update) of the gunner's mode table (st1a St1a_gunner_handlers; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
  * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
- * runs its f09 state (St1a_gunner_phases), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
+ * runs its f09 state (St1a_gunner_mode_handlers), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
  * object append func_800341BC (+0x3B4 mask 0x08). */
 void Stg_gunner_update(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -2230,7 +2230,7 @@ void Stg_gunner_update(u8 *h) {
             rec->f09 = 1;
         }
     }
-    PS1_FN(StgFn, St1a_gunner_phases[rec->f09])(rec);
+    PS1_FN(StgFn, St1a_gunner_mode_handlers[rec->f09])(rec);
     func_80032488(rec);
     if (rec->fA6 & 0x40) {
         func_8001A050(0x1BD, &rec->pos);
@@ -2653,7 +2653,7 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
             Stage_pickup_drop_first(rec, &rec->f180[0]);
             rec->f08 = 2;
         } else {
-            idx = D_80131F44[rec->f1DD * 2];
+            idx = St1a_gunner_burst_point_indices[rec->f1DD * 2];
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
@@ -2726,8 +2726,8 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
             value = rcos(obj->f56 + 0x800);
             sinv = rsin(obj->f56 + 0x800);
         } else {
-            value = rcos(obj->f56 + D_80131F54[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
-            sinv = rsin(obj->f56 + D_80131F54[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
+            value = rcos(obj->f56 + St1a_burst_heading_offsets[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
+            sinv = rsin(obj->f56 + St1a_burst_heading_offsets[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
         }
         if (o->fF == 0x10) {
             o->pos.x = obj->f180[0].vx;

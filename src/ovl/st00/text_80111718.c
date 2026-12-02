@@ -59,7 +59,7 @@ void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
-extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
+extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
@@ -377,12 +377,12 @@ void St00_defer_record_10C_free_0834(StgRec *rec);
 extern u32 St00_watch_handlers[];
 void St00_dispatch_watch(ObjHdr *hdr);
 extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
-extern u8 D_801224EC[], D_801224ED[];
+extern u8 St00_watch_spawn_pairs[], D_801224ED[];
 void Stg_watch_update(StgRec *);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* The reset of a stage-object record at the start of a stage: byte 0 = 1, bytes 0x1C and 0x1D = -1, the word +0x14 = the entry D_800C1B61 (a signed
- * byte) of the table the current stage's slot of D_8011C898 addresses, +0x18 = 0, the two flag bytes D_801224EC = -1 and D_801224ED = 0xFF, the scenario
+ * byte) of the table the current stage's slot of D_8011C898 addresses, +0x18 = 0, the two flag bytes St00_watch_spawn_pairs = -1 and D_801224ED = 0xFF, the scenario
  * flag of the stage's opening cleared (stages 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; the others none), byte +8 = 1, and then the
  * state handler Stg_watch_update. MATCHING again since m7-stagerule1 (F301), with the body of its MATCHING st09 sibling Stg_watch_init (0x801178B4): the three -1 bytes
  * are stored through s8 views, which keeps them apart from the 0xFF of D_801224ED without the parked `none` local (devicelint D4) of the older
@@ -395,7 +395,7 @@ void Stg_watch_init(StgRec *obj) {
     *((s8 *)obj + 0x1C) = -1;
     *(u32 *)&obj->pos = PS1_P(u32, D_8011C898[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
-    *(s8 *)D_801224EC = -1;
+    *(s8 *)St00_watch_spawn_pairs = -1;
     D_801224ED[0] = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
@@ -427,13 +427,13 @@ void Stg_watch_init(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_watch_update.c). A match attempt (a short one, by the user's ruling
  * of 2026-10-07 for this function) is in docs/hard-ptrorder.md. */
-extern u8 D_801224EC[], D_801224ED[];
+extern u8 St00_watch_spawn_pairs[], D_801224ED[];
 extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
 s32 Pool_class_of_id(u32 arg0);
 void func_8001DA8C(u32);
 
-/* Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_801224EC
+/* Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St00_watch_spawn_pairs
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_801224ED, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (Stg_edge), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
@@ -456,7 +456,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_801224EC, D_801224ED[0] != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St00_watch_spawn_pairs, D_801224ED[0] != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -511,7 +511,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = D_801224EC, D_801224ED[0] != 0xFF) {
+            } else if (slot = St00_watch_spawn_pairs, D_801224ED[0] != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -563,7 +563,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
 #endif
 
 /* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
-extern u8 D_801224EC[];
+extern u8 St00_watch_spawn_pairs[];
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
@@ -649,7 +649,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
- * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
+ * (the entry's index in the list, the record's byte 1) is appended to St00_watch_spawn_pairs, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
  * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1.
  * Slot 2 of the watch record's state table St00_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
@@ -657,7 +657,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout: word at +0x18 */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
-    u8 *pair = D_801224EC;
+    u8 *pair = St00_watch_spawn_pairs;
     u8 *w = (u8 *)rec + 0x14;
 
     if (e->id != -1) {
@@ -3902,7 +3902,7 @@ typedef struct {
     u8 f1;
     u16 f2;
 } StgFxFrame;
-extern StgFxFrame D_8011CE20[4];
+extern StgFxFrame St00_fx_parent_sprite_frames[4];
 /* The stage copy of st16 StgFx_step_attached_sprite: follows the parent, four-frame cycle.
  * Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
  * The same function as st02's StgFx_step_attached_sprite (identical asm: tools/families.py). */
@@ -3935,9 +3935,9 @@ void StgFx_step_attached_sprite(StgRec *rec) {
     if (((StgFx *)rec)->f26 == 4) {
         ((StgFx *)rec)->f26 = 0;
     }
-    ((StgFx *)rec)->f22 = D_8011CE20[((StgFx *)rec)->f26].f0;
-    ((StgFx *)rec)->f23 = D_8011CE20[((StgFx *)rec)->f26].f1;
-    ((StgFx *)rec)->f24 = D_8011CE20[((StgFx *)rec)->f26].f2;
+    ((StgFx *)rec)->f22 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].f0;
+    ((StgFx *)rec)->f23 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].f1;
+    ((StgFx *)rec)->f24 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].f2;
 }
 
 void StgFx_step_attached_sprite(StgRec *);

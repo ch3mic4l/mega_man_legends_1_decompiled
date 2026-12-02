@@ -1272,13 +1272,13 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St04_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_8010C77C[][16];
+extern u8 St04_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC = Stg_near_stand_anim(f02) and f350 to a random byte of the row D_8010C77C[f0E & 3] (index rand() & 0xF),
+ * Sets fAC = Stg_near_stand_anim(f02) and f350 to a random byte of the row St04_idle_wait_delays[f0E & 3] (index rand() & 0xF),
  * then state++. */
 void Stg_idle_wait_start(StgRec *obj) {
-    u8 *row = D_8010C77C[obj->f0E & 3];
+    u8 *row = St04_idle_wait_delays[obj->f0E & 3];
 
     obj->fAC = Stg_near_stand_anim(obj->f02);
     obj->f350 = row[rand() & 0xF];
@@ -2512,10 +2512,10 @@ s32 Stg_near_walk_anim(u8 kind) {
     return 1;
 }
 
-extern u8 D_8010C6C0[];
+extern u8 St04_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
- * When the low byte of mode is 1, returns D_8010C6C0[f02]; otherwise returns 0x40 for f02 == 0x2A, 0x140 for f02
+ * When the low byte of mode is 1, returns St04_near_walk_speeds[f02]; otherwise returns 0x40 for f02 == 0x2A, 0x140 for f02
  * == 5 and 0x180 for any other value. */
 s16 Stg_near_move_speed(StgRec *obj, s32 mode) {
     /* NEEDED (formlint): cast `(u8)` removed (expression): 5 differing lines, size 80 -> 76 B. */
@@ -2530,7 +2530,7 @@ s16 Stg_near_move_speed(StgRec *obj, s32 mode) {
         }
         return 0x180;
     }
-    return D_8010C6C0[obj->f02];
+    return St04_near_walk_speeds[obj->f02];
 }
 
 s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
@@ -2801,11 +2801,11 @@ void St04_init_talk_npc(StgRec *obj) {
     obj->f09 = 0;
 }
 
-extern s32 D_80111D50[4];
+extern s32 St04_talk_camera_target[4];
 
 /* Returns 1 when D_800B5334 is the address of obj, else 0. In the 1 case it sets f64 = |(s16)func_80031BEC(&pos,
  * player pos, f56, 0x800)| >> 3, the player's f184 = 0, clears mask 0x02 of the player's f00 and sets mask 0x40 of
- * its fBD, fills D_80111D50 from f180[0] (vy - 0x20) and calls Camera_move_start_scene_hold(D_80111D50, 0x100,
+ * its fBD, fills St04_talk_camera_target from f180[0] (vy - 0x20) and calls Camera_move_start_scene_hold(St04_talk_camera_target, 0x100,
  * Bearing_between_svec(player pos, &pos) + 0x800, D_800A396C).
  * The same function as st03's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
@@ -2826,10 +2826,10 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_80111D50[0] = obj->f180[0].vx;
-        D_80111D50[1] = obj->f180[0].vy - 0x20;
-        D_80111D50[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80111D50, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St04_talk_camera_target[0] = obj->f180[0].vx;
+        St04_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St04_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St04_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

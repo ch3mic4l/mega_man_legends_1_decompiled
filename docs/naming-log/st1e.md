@@ -21,3 +21,18 @@ Fix round of m7-stgapply22 r1 (review m7-stgapply22-r1).
 55 overlay data names. [Addresses, readers and linked slots](../naming/st1e.md#m7-namepass10-r1). func_80103D34 is empty and the linked st1e image has no aligned pointer to it.
 
 Field proposal for the st15/st18 vertex-schedule family and its st1b/st1e copies: SceneEnt.f0 and f2 are the two trigger keys and f4 is the script index. Stg_trigger_slot5_vertex_scripts and Stg_trigger_slot6_vertex_scripts compare the keys and index the vertex-script tables. The naming rules call for PC suite coverage of field changes; the orchestrator owns that suite.
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1e.md](../naming/st1e.md#m7-namepass15-r1).
+
+- `Ending_texture_kind_handlers` -> `St1e_texture_handlers` (role `texture_handlers`; identifier-only).
+- `Ending_texture_node_keys` -> `St1e_texture_node_keys` (role `texture_node_keys`; identifier-only).
+- `Ending_texture_frame_cells` -> `St1e_texture_frame_cells` (role `texture_frame_cells`; identifier-only).
+- `Ending_texture_pair7_cells` -> `St1e_texture_pair7_cells` (role `texture_pair7_cells`; identifier-only).
+- `Ending_anim_palette_fades` -> `St1e_anim_palette_fades` (role `anim_palette_fades`; identifier-only).
+- `Ending_anim_scripts` -> `St1e_anim_scripts` (role `anim_scripts`; identifier-only).
+- `Ending_anim_handlers` -> `St1e_anim_handlers` (role `anim_handlers`; identifier-only).
+- `D_8010440C` -> `St1e_area_handler_rows` (role `area_handler_rows`; identifier-only).
+- `Ending_anim_palette_bases` -> `St1e_anim_palette_bases` (role `anim_palette_bases`; identifier-only).
+- `Stg_scroll_sprite_data` -> `St1e_scroll_sprite_data` (role `bare_stg`; identifier-only).

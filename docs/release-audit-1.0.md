@@ -6,11 +6,13 @@ The documented 1.0 delivery is a tagged Git source checkout. It contains the pro
 
 The player supplies a US SLUS-00603 disc image. Extraction, split assembly, rebuilt PS1 files, `pc_game`, the launcher demo, tests and the support libraries are local outputs. Runtime reads the player's image and creates settings and memory-card files locally. Keep those files and all game assets, BIOS files, SDK material and downloaded tools out of the release. [Build guide](building-from-your-disc.md) · [Player guide](playing.md) · [Data rules](legal.md)
 
-Use a Git clone with working submodule origins as the source delivery. A plain superproject archive leaves out submodule contents. Decide separately whether to offer a binary and what files it may contain before designing a package.
+Use a Git clone with working submodule origins as the source delivery. A plain superproject archive leaves out submodule contents.
+
+**Binary delivery decided (user, 2026-12-01).** 1.0 also ships ready-built programs as two GitHub releases on the project's private repository: **1.0 Linux** and **1.0 Windows**. Nothing is published publicly. The Linux asset is `make dist-linux`'s archive, which holds exactly `pc_game`, `THIRD_PARTY_NOTICES.txt`, `LICENSE` and `README-FIRST.txt`. The Windows asset is m7-winpack1's `make dist-windows` archive, using the same notice generator with `--platform windows`. Contents, notice set and evidence are under [Binary delivery](#binary-delivery-12-01), and the steps under [Release procedure](#release-procedure).
 
 ## Libraries in the native game
 
-The normal launcher's link uses static SDL3, libchdr and its codecs, Dear ImGui, libstdc++ and libgcc. The build uses the host C library and graphics, input and audio facilities available on the machine. The local pre-audit executable had ELF dependencies on `libc.so.6` and `libm.so.6`. SDL may load more libraries at runtime based on its configuration and the host. This is a build-graph audit, with a local build used to check the available notices. Repeat the inventory on the release build if distributing binaries. [Link rules](../tools/pc/configure_pc.py#L880) · [Launcher and game link](../tools/pc/configure_pc.py#L1111) · [SDL configuration](../tools/pc/build_sdl3.py#L35)
+The normal launcher's link uses static SDL3, libchdr and its codecs, Dear ImGui, libstdc++ and libgcc. The build uses the host C library and graphics, input and audio facilities available on the machine. The local pre-audit executable had ELF dependencies on `libc.so.6` and `libm.so.6`. SDL may load more libraries at runtime based on its configuration and the host. This was first a build-graph audit, with a local build used to check the available notices. For binaries, `tools/pc/notices.py` now repeats the inventory on every release build from the shipped executable's link map ([Binary delivery](#binary-delivery-12-01)). [Link rules](../tools/pc/configure_pc.py#L880) · [Launcher and game link](../tools/pc/configure_pc.py#L1111) · [SDL configuration](../tools/pc/build_sdl3.py#L35)
 
 | Component and version or pin | In `pc_game` | Source and binary distribution | Current evidence |
 | --- | --- | --- | --- |
@@ -58,9 +60,58 @@ Reviewed the lane6 tree at `51cd6e29641c51c6e563444529422e0c2b486316` before add
 | Where | Finding | Smallest follow-up |
 | --- | --- | --- |
 | [Default fetch](../tools/fetch.py) · [Unlicensed archive pin](../tools/tools.lock#L47) | `make tools` fetches the facts-only signature reference on the player path. | Make the census download opt-in and verify the documented player build without it. Keep the pinned reference available to the census tools. |
-| [Zstandard amalgamation notice](https://github.com/rtissera/libchdr/blob/93d8c239ff0d4e8d7722985992649fce12d2463b/deps/zstd-1.5.7/zstddeclib.c#L14) | The bundled source refers to license files absent from its directory. The source-only Git checkout points to that submodule. | Record the selected upstream BSD notice in the release's third-party notices and have the submodule carry the matching text before making a source bundle. |
-| [ImGui notice staging](../tools/pc/configure_pc.py#L1130) · [SDL notice install](https://github.com/libsdl-org/SDL/blob/release-3.4.16/CMakeLists.txt#L4287) | No complete binary notice set exists. The ImGui rule covers one license and the SDL install stages only its main notice. The libchdr build stages no notices with `pc_game`. | If binaries are approved, inventory the exact static link and generated backend sources, confirm what the output embeds from the disc, and stage the applicable SDL, libchdr, codec, ImGui, font and host toolchain notices. Check the package contents at the release revision. |
+| [Zstandard amalgamation notice](https://github.com/rtissera/libchdr/blob/93d8c239ff0d4e8d7722985992649fce12d2463b/deps/zstd-1.5.7/zstddeclib.c#L14) | The bundled source refers to license files absent from its directory. The source-only Git checkout points to that submodule. | **Closed for binaries (m7-relpack1).** `tools/tools.lock` pins Zstandard v1.5.7's BSD `LICENSE` (`zstd-license`, sha256 `70552664…c381c9d8`), and the generated notices reproduce it as the selected option. A source bundle (not planned) would still need the submodule, which is an upstream pin, to carry the text. |
+| [ImGui notice staging](../tools/pc/configure_pc.py#L1130) · [SDL notice install](https://github.com/libsdl-org/SDL/blob/release-3.4.16/CMakeLists.txt#L4287) | No complete binary notice set existed. The ImGui rule covers one license, the SDL install stages only its main notice, and the libchdr build staged no notices. | **Closed (m7-relpack1).** `tools/pc/notices.py` builds the full set from the exact static link and `make dist-linux` ships it as `THIRD_PARTY_NOTICES.txt`. Evidence: [Binary delivery](#binary-delivery-12-01). |
 | [Cache and fetch configuration](../tools/tools.lock) | Local old-gcc and objdiff downloads lack accompanying notice bundles. They are supplied upstream, outside the source checkout. | Keep direct upstream downloads. Any proposal to mirror them needs the corresponding-source and binary notice audit above first. |
 | [Team ignore rule](../.gitignore#L59) · [Current-tree hygiene scope](../tools/check_hygiene.py#L1) | Two task artifacts are already tracked. The passing tip scan does not inspect all ancestor blobs or recurse into the third-party origins. | Remove these paths from the release tree in a follow-up. Review the exact history proposed for publication using the existing pre-push content checks and confirm the submodule origins and notices. |
 
-The audit recommends tagging the source checkout once the release gates are met. Binary delivery needs a separate decision and its own contents and notice check.
+The audit recommends tagging the source checkout once the release gates are met. The user decided on binary delivery on 2026-12-01 (private releases). Its contents and notice check follow.
+
+## Binary delivery (12-01)
+
+The decision is two private GitHub releases, **1.0 Linux** and **1.0 Windows**, from master (user, 2026-12-01). This section has m7-relpack1's evidence from a local build of the `decomp` lane, made before the release revision. Rerun every line at the tag.
+
+**Exact static link.** `tools/pc/dist.py` replays `pc_game`'s link with `-Wl,-Map`. The relinked file was byte-identical to `build/pc/pc_game` (25,356,232 bytes). Archive members the map lists:
+
+| Archive | Members | Notice component |
+| --- | --- | --- |
+| `libSDL3.a` (SDL 3.4.16) | 276 | SDL zlib, HIDAPI (BSD option), yuv2rgb (BSD-3), stb_image (MIT option), and 52 further notice blocks from the linked members' sources and their project headers: X11 keysym table, xsettings/EDID (Red Hat), Valve controller lists, dlmalloc and qsort, SDL_gfx rotate, Khronos Vulkan headers (Apache-2.0, text added), the generated code of 23 Wayland protocols, … |
+| `libchdr-static.a` | 14 | libchdr BSD-3, dr_flac (Unlicense / MIT-0) |
+| `libchdr-lzma.a`, `libminiz.a`, `libzstd.a` | 1 each | LZMA SDK public domain; miniz MIT + Unlicense statement; Zstandard BSD (pinned text) |
+| `libimgui.a` (6 objects: core, draw, tables, widgets, SDL3 and SDL_Renderer3 backends) | 6 | ImGui MIT; imstb_rectpack/textedit/truetype (MIT option); ProggyClean and ProggyForever fonts (MIT). `GetGlyphRangesJapanese` (the CC BY 4.0 kanji list) is not in the binary (`nm`): no attribution needed. |
+| `libstdc++.a`, `libgcc_eh.a` (GCC 15.2.0) | 92, 2 | GPLv3 + GCC Runtime Library Exception (text from the compiler's copyright file) |
+| `libc_nonshared.a` (`atexit.oS`) and the glibc start files | 1 | LGPL-2.1+ with the link exception. `libc.so.6`, `libm.so.6` and `ld-linux-x86-64.so.2` are the player's system libraries (`readelf -d`: the only `NEEDED` entries) |
+| project archives `libgame/libpcovl/libpcrt/libpcsdl/libpcstubs.a` | 139 | the project's MIT `LICENSE` (shipped beside the notices) |
+
+An archive in the map that no component claims makes the generator refuse. A lost licence marker in a pinned source also refuses. The notice text cannot drift silently. Nothing in the archive is game data. `pc_game` embeds no disc bytes, and the launcher banner is the project's own fan art.
+
+**Archive check.** m7-relpack1's `make dist-linux` run on its lane tip wrote 4 files (the task report has the member list and sha256s): `pc_game` (0755), `LICENSE`, `README-FIRST.txt` and `THIRD_PARTY_NOTICES.txt` (1,783 lines). The allow-list check passed. The folder unpacked under `~/.cache/mml-tmp/relpack1` passed two runs:
+
+- the `boot-title` milestone replayed by `tools/pc/release_check.py --config <one entry> --program <unpacked>/pc_game` (title at pass 300, PASS);
+- `./pc_game --play --headless --frames 2 --card1-scratch --chd …` from the unpacked folder with a fresh `HOME` (exit 0, `frames 2 reached`, new `config.ini`).
+
+`strace` showed that the only checkout paths the player run opened were the disc image it was given and that image's folder. No repo file is needed beside `pc_game`.
+
+**Open findings for the orchestrator (not fixed here).**
+
+| Finding | Effect | Choices |
+| --- | --- | --- |
+| The binary needs **glibc 2.43** (`acosf`, `asinf`, `atan2f`, `log10f` and `sqrtf` bind to `GLIBC_2.43`, and C23 `strtol`/`sscanf` to 2.38) because it is built on Ubuntu 26.04 | It does not start on older systems such as Ubuntu 24.04 (glibc 2.39) | (a) Ship as is and say so (the README names the minimum). (b) Build the release in a container with an older glibc, then check that the PC suites still pass there. (c) Pin older symbol versions in the link. |
+| `pc_game` embeds the build checkout path (`PC_REPO_ROOT`, for example `/home/<user>/<checkout>`) in its developer defaults and messages | The builder's user name appears in a binary that goes to the release page. Player mode does not use it. | (a) Build the release from a neutral path such as `/build/mml1`. (b) Make `PC_REPO_ROOT` a developer-only setting in a release build (PC build change). |
+
+## Release procedure
+
+Assets come from the release revision on master. The tag checklist ([Release checklist](building-from-your-disc.md#release-checklist)) must be green at that revision first.
+
+1. [ ] Choose the revision: master, clean tree, all gates green. The Linux and Windows releases may use the same commit, or Windows may use a later one.
+2. [ ] Tag it locally: `git tag -a v1.0-linux -m "Mega Man Legends PC 1.0 (Linux)"`, and `v1.0-windows` for the Windows revision.
+3. [ ] Linux asset: on the tagged tree, `make tools` (the pinned licence texts), then `make dist-linux`. The version comes from the tag (`1.0`), giving `build/dist/mml-pc-1.0-linux-x86_64.tar.gz` and its `.sha256`. Keep the printed member list and sha256 for the release notes. Do not accept a `-dirty` or `dev-` name. Address the glibc and checkout-path findings above first.
+4. [ ] Linux proof: unpack the archive into a fresh folder and run the `boot-title` replay and the README's headless command against the unpacked `pc_game`, as above.
+5. [ ] Windows asset: `make dist-windows` (m7-winpack1) on the `v1.0-windows` revision. It uses the same allow-list idea, and its notices come from `tools/pc/notices.py --platform windows --map <pc_game.exe map>`.
+6. [ ] Release notes: [release-notes-1.0.md](release-notes-1.0.md). Fill the revision and date, then use the shared body plus the Linux or Windows section as each release's description.
+7. [ ] **Upload: done by the orchestrator, and only when the user says so.** Push the tags (`git push origin v1.0-linux v1.0-windows`), create the two releases "1.0 Linux" and "1.0 Windows" on the private repository, and attach each archive with its `.sha256`. The GitHub CLI `gh` is not installed on this machine. Alternatives:
+   - the repository's web page: Releases, then "Draft a new release", choose the tag, then attach the files;
+   - the REST API with `curl` and a token from the user: `POST /repos/{owner}/{repo}/releases`, then upload each asset to the `upload_url` it returns;
+   - installing `gh`, which is a system change that the user makes.
+
+   No task uploads anything on its own initiative.

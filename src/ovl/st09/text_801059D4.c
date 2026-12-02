@@ -42,7 +42,7 @@ extern s32 D_800989FC;
 void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011DD20[];
+extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
@@ -54,7 +54,7 @@ extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
 void St09_defer_record_3C0_free_3A48(u8 *arg0);
-extern u8 D_8011DEA4[];
+extern u8 St09_turn_choice_weights[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 extern u32 D_8011DEBC[];
 extern u8 D_8011E948[];
@@ -730,13 +730,13 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 void Actor_pose_build_yaw(u8 *);
 void Stg_obj_links_update(ObjHdr *h);
-extern u32 D_8011DF0C[];
+extern u32 St09_actor_with_children_handlers[];
 extern s16 D_8011DF30[];
 extern StgPos D_8011E950;
 extern StgPos32 D_8011E958;
 
 /* The per-frame kind entry of the actor with children (kind table word st09 D_8011CC98): saves the motion block, runs its mode
- * handler (D_8011DF0C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
+ * handler (St09_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
  * children at +0x378 and +0x37C to the points D_8011DF30 turned by its heading. */
 void Stg_actor_with_children_frame(ObjHdr *h) {
@@ -751,7 +751,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->f32A = rand();
-    PS1_FN(StgFn, D_8011DF0C[rec->f08])(rec);
+    PS1_FN(StgFn, St09_actor_with_children_handlers[rec->f08])(rec);
     Memory_copy_words((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
@@ -916,10 +916,10 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", Stg_init_actor_with_ch
 
 void func_80051B68(u8 *, s32, s32, u32);
 s32 Stg_actor_damage_take(StgRec *);
-extern u32 D_8011DF18[];
+extern u32 St09_actor_with_children_modes[];
 
-/* Mode slot 1 (the per-frame update) of the actor with children (st09 D_8011DF0C; slot 0 Stg_init_actor_with_children): takes hits
- * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (D_8011DF18[f09]), counts the halfword +0x332 down to 0
+/* Mode slot 1 (the per-frame update) of the actor with children (st09 St09_actor_with_children_handlers; slot 0 Stg_init_actor_with_children): takes hits
+ * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (St09_actor_with_children_modes[f09]), counts the halfword +0x332 down to 0
  * and, with group flag 0x08 clear, calls func_80051B68(3, -1, 0). */
 void Stg_actor_with_children_step(StgRec *r) {
     u16 *flags;
@@ -931,7 +931,7 @@ void Stg_actor_with_children_step(StgRec *r) {
     if (*flags & 2) {
         Stg_actor_damage_take(r);
     }
-    PS1_FN(StgFn, D_8011DF18[r->f09])(r);
+    PS1_FN(StgFn, St09_actor_with_children_modes[r->f09])(r);
     left = *timer;
     if (left != 0) {
         *timer = left - 1;
@@ -941,7 +941,7 @@ void Stg_actor_with_children_step(StgRec *r) {
     }
 }
 
-/* Mode slot 2 of the actor with children (st09 D_8011DF0C): hands the record back to the actor pool (func_80031824) and, unless
+/* Mode slot 2 of the actor with children (st09 St09_actor_with_children_handlers): hands the record back to the actor pool (func_80031824) and, unless
  * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
  * (func_80031824) and the children at +0x380 and +0x384. */
 void Stg_actor_with_children_release(StgRec *r) {
@@ -959,7 +959,7 @@ void Stg_actor_with_children_release(StgRec *r) {
 }
 
 s32 func_80048E6C(u8 *);
-/* State 0 of the actor with children's f09 table (st09 D_8011DF18; run by Stg_actor_with_children_step): turns in place (the
+/* State 0 of the actor with children's f09 table (st09 St09_actor_with_children_modes; run by Stg_actor_with_children_step): turns in place (the
  * halfword +0x36E += 0x40, 12-bit), clears f330 and keeps the record at its ground height (func_80048E6C). */
 void Stg_actor_with_children_turn_in_place(StgRec *r) {
     s32 ylevel;
@@ -971,7 +971,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *r) {
     r->f20 = (u32) ylevel << 0x10;
 }
 
-/* Entry 2 of the f09 table of the actor with children (st09 D_8011DF18; entries 0 and 1 Stg_actor_with_children_turn_in_place and
+/* Entry 2 of the f09 table of the actor with children (st09 St09_actor_with_children_modes; entries 0 and 1 Stg_actor_with_children_turn_in_place and
  * _defeat): turns its launch angle +0x36E by 0x40 a frame until it lines up on a quarter turn, waits 15 frames, then launches two
  * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; Position_add_rotated_offset, 0x600 out, -0x7C0 up)
  * and starts over. Stays on the ground. */
@@ -1023,7 +1023,7 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
     obj->f20 = (u32) ground_y << 0x10;
 }
 
-/* State 1 of the actor with children's f09 table (st09 D_8011DF18), entered when Stg_actor_damage_take empties its life: a burst
+/* State 1 of the actor with children's f09 table (st09 St09_actor_with_children_modes), entered when Stg_actor_damage_take empties its life: a burst
  * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, Stage_pickup_drop_first on +0x180 and, unless f0F
  * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
 void Stg_actor_with_children_defeat(StgRec *r) {
@@ -2095,10 +2095,10 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", Stg_slot_hit_reaction)
 const SVECTOR D_80100180 = {0, 0, 0, 0};
 #endif
 
-extern u32 D_8011DFBC[];
+extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 
-/* Per-frame update: pos2, fix2 and rot2 take pos, fix and rot; calls the handler D_8011DFBC[f03] with the record and fix.w; with f00 mask 2, func_8002C8CC (0xC, 0x200, 0).
+/* Per-frame update: pos2, fix2 and rot2 take pos, fix and rot; calls the handler St09_actor_slot_handlers[f03] with the record and fix.w; with f00 mask 2, func_8002C8CC (0xC, 0x200, 0).
  * Entry of the kind table D_8011CCA8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -2112,7 +2112,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     fixw = m->fix.w;
     m->fix2.w = fixw;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFnV1, D_8011DFBC[rec->f03])(rec, fixw);
+    PS1_FN(StgFnV1, St09_actor_slot_handlers[rec->f03])(rec, fixw);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
     }

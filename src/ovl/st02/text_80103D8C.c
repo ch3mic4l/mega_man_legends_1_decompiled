@@ -471,7 +471,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s
 }
 
 /* A table of ten 8-byte entries (PS1-layout); the word stores below name the words by their own symbols, as the original references them. */
-extern u8 Stg_glow_entries[0x50];
+extern u8 St02_glow_entries[0x50];
 extern u32 D_8010A62C;
 extern u32 D_8010A630;
 extern u32 D_8010A634;
@@ -488,15 +488,15 @@ extern u32 D_8010A65C;
 extern u32 D_8010A660;
 extern u32 D_8010A664;
 
-/* Initializes the ten glow entries at Stg_glow_entries and advances the record state.
+/* Initializes the ten glow entries at St02_glow_entries and advances the record state.
  * Called once by Stg_glow_update before the glow drawing phase. */
 void Stg_glow_init(StgRec *rec) {
     s32 offset;
 
     for (offset = 0x48; offset >= 0; offset -= 8) {
-        Stg_glow_entries[offset] = 0;
+        St02_glow_entries[offset] = 0;
     }
-    *(u32 *)Stg_glow_entries = 0x500201; /* PS1-layout */
+    *(u32 *)St02_glow_entries = 0x500201; /* PS1-layout */
     PS1_RAM_REF(u32, D_8010A62C) = 0x20204028;
     PS1_RAM_REF(u32, D_8010A630) = 0x1E0101;
     PS1_RAM_REF(u32, D_8010A634) = 0x28283808;
@@ -515,7 +515,7 @@ void Stg_glow_init(StgRec *rec) {
     rec->f08 += 1;
 }
 
-/* One of the ten 8-byte glow entries at Stg_glow_entries (PS1-layout). */
+/* One of the ten 8-byte glow entries at St02_glow_entries (PS1-layout). */
 typedef struct {
     u8 on;
     u8 tile;
@@ -533,7 +533,7 @@ typedef struct {
     u32 ot;
 } StgBurstDB;
 
-/* Draws active Stg_glow_entries glow entries while f0D is set, using scaled record x/y,
+/* Draws active St02_glow_entries glow entries while f0D is set, using scaled record x/y,
  * entry colour/size/tile, SCRATCHPAD(0x70) primitives and the display-buffer ordering table.
  * Covered by the st02_Stg_glow_draw equivalence fixture. */
 /* FAKEMATCH(carry-temp, edited body): the display buffer's OT address is read into ot before the unrelated clut and tpage stores and linked after them (refused 2026-11-02, hard-m7-stageasm19) */
@@ -553,7 +553,7 @@ void Stg_glow_draw(StgRec *object) {
 
     if (object->f0D != 0) {
         i = 0;
-        entry = (StgGlowEnt *)Stg_glow_entries; /* PS1-layout */
+        entry = (StgGlowEnt *)St02_glow_entries; /* PS1-layout */
         do {
             if (entry->on != 0) {
                 scale = entry->scale;
@@ -781,18 +781,18 @@ void StgFx_init_attached_sprite(StgFx *fx) {
     fx->f08++;
 }
 
-/* One frame of the 4-entry sprite table at Stg_fx_parent_sprite_frames (4 bytes each, PS1-layout), as StgFx_step_attached_sprite copies it into the effect: two bytes and a halfword. */
+/* One frame of the 4-entry sprite table at St02_fx_parent_sprite_frames (4 bytes each, PS1-layout), as StgFx_step_attached_sprite copies it into the effect: two bytes and a halfword. */
 typedef struct {
     u8 f0;
     u8 f1;
     u16 f2;
 } StgFxFrame;
 PS1_LAYOUT(StgFxFrame, 4);
-extern StgFxFrame Stg_fx_parent_sprite_frames[4];
+extern StgFxFrame St02_fx_parent_sprite_frames[4];
 
 /* The stage copy of st16 StgFx_step_attached_sprite: follows the parent, four-frame cycle.
  * Places a kind-6 sprite at its parent plus a yaw-rotated offset, then advances the
- * four-frame Stg_fx_parent_sprite_frames texture cycle. */
+ * four-frame St02_fx_parent_sprite_frames texture cycle. */
 void StgFx_step_attached_sprite(StgRec *rec) {
     s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see StgFx_spawn_sprite_pair) */
     SVECTOR local_offset;
@@ -822,9 +822,9 @@ void StgFx_step_attached_sprite(StgRec *rec) {
     if (((StgFx *)rec)->f26 == 4) {
         ((StgFx *)rec)->f26 = 0;
     }
-    ((StgFx *)rec)->f22 = Stg_fx_parent_sprite_frames[((StgFx *)rec)->f26].f0;
-    ((StgFx *)rec)->f23 = Stg_fx_parent_sprite_frames[((StgFx *)rec)->f26].f1;
-    ((StgFx *)rec)->f24 = Stg_fx_parent_sprite_frames[((StgFx *)rec)->f26].f2;
+    ((StgFx *)rec)->f22 = St02_fx_parent_sprite_frames[((StgFx *)rec)->f26].f0;
+    ((StgFx *)rec)->f23 = St02_fx_parent_sprite_frames[((StgFx *)rec)->f26].f1;
+    ((StgFx *)rec)->f24 = St02_fx_parent_sprite_frames[((StgFx *)rec)->f26].f2;
 }
 
 
@@ -1012,7 +1012,7 @@ StgFx *StgFx_spawn_attached(s32 parent_address, s16 offset_x, s16 offset_y, s16 
     return NULL;
 }
 
-/* Kind-7 subtype 0 from Stg_fx7_handlers: initializes a sprite, fades its grey, moves y by -1
+/* Kind-7 subtype 0 from St02_fx7_handlers: initializes a sprite, fades its grey, moves y by -1
  * and expands size by 6 each tick; releases it when its countdown expires. */
 void Stg_fx_fade_expand(StgFx *fx) {
     s16 timer; /* narrow on purpose: widening it changes 6 lines and shrinks the function from 228 to 220 bytes */ /* NEEDED: local timer; s16 -> s32: 6 differing lines, size 228 -> 220 B (formlint). */
@@ -1039,7 +1039,7 @@ void Stg_fx_fade_expand(StgFx *fx) {
     fx->f24 += 6;
 }
 
-/* Kind-7 subtype 1 from Stg_fx7_handlers: initializes a sprite, fades its grey, moves y by -8
+/* Kind-7 subtype 1 from St02_fx7_handlers: initializes a sprite, fades its grey, moves y by -8
  * and expands size by 8 each tick; releases it when its countdown expires. */
 void Stg_fx_fade_expand_fast(StgFx *fx) {
     s16 timer; /* narrow on purpose: widening it changes 14 lines and shrinks the function from 232 to 224 bytes */ /* NEEDED: local timer; s16 -> s32: 14 differing lines, size 232 -> 224 B (formlint). */
@@ -1065,7 +1065,7 @@ void Stg_fx_fade_expand_fast(StgFx *fx) {
     fx->f18 = ((timer >> 8) * 0x10101) | 0x2E000000;
 }
 
-/* Kind-7 subtype 2 from Stg_fx7_handlers: initializes its sprite and follows the parent
+/* Kind-7 subtype 2 from St02_fx7_handlers: initializes its sprite and follows the parent
  * fixed-point position plus stored offsets, releasing the effect in state 2. */
 void Stg_fx_follow_parent(StgFx *fx) {
     StgRec *parent;
@@ -1089,7 +1089,7 @@ void Stg_fx_follow_parent(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + fx->f34;
 }
 
-/* One spark of the burst table at Stg_burst_entries (4 entries of 12 bytes, PS1-layout), as Stg_burst_draw takes it: the shape byte, then the offset and the size. */
+/* One spark of the burst table at St02_burst_entries (4 entries of 12 bytes, PS1-layout), as Stg_burst_draw takes it: the shape byte, then the offset and the size. */
 typedef struct {
     u8 tag;
     u8 pad1[3];
@@ -1101,10 +1101,10 @@ typedef struct {
 PS1_LAYOUT(StgBurst, 0xC);
 
 void Stg_burst_draw(StgBurst *);
-extern StgBurst Stg_burst_entries[4];
+extern StgBurst St02_burst_entries[4];
 
-/* Kind-7 subtype 3 from Stg_fx7_handlers: decrements y and releases the record when y <= 0;
- * otherwise draws four translated entries from Stg_burst_entries through Stg_burst_draw. */
+/* Kind-7 subtype 3 from St02_fx7_handlers: decrements y and releases the record when y <= 0;
+ * otherwise draws four translated entries from St02_burst_entries through Stg_burst_draw. */
 void Stg_burst_step(StgFx *fx) {
     StgBurst burst;
     StgBurst *entry;
@@ -1115,7 +1115,7 @@ void Stg_burst_step(StgFx *fx) {
         func_80031988((u8 *)fx);
         return;
     }
-    entry = Stg_burst_entries;
+    entry = St02_burst_entries;
     i = 0;
     do {
         burst.tag = entry->tag;
@@ -1129,13 +1129,13 @@ void Stg_burst_step(StgFx *fx) {
     } while (i < 4);
 }
 
-extern u32 Stg_fx7_handlers[];
+extern u32 St02_fx7_handlers[];
 
-/* Dispatches kind-7 effects through Stg_fx7_handlers by subtype f3.
+/* Dispatches kind-7 effects through St02_fx7_handlers by subtype f3.
  * Stg_dispatch_subtype: the complete 36-copy family was named by m7-stgapply77. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, Stg_fx7_handlers[fx->f3])(fx);
+    PS1_FN(StgFxFn, St02_fx7_handlers[fx->f3])(fx);
 }
 
 /* Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z spread,
@@ -1374,17 +1374,17 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St02_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 Stg_anim_scripts[];
+extern u32 St02_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *animation);
 void func_800319F4(u8 *);
 
-/* Starts the script selected by script_id from Stg_anim_scripts, selects its image words
+/* Starts the script selected by script_id from St02_anim_scripts, selects its image words
  * in D_800AD168 and advances the first command. Releases an ended animation and sets state 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *command;
 
-    ((StgAnim *)rec)->entry = Stg_anim_scripts[((StgAnim *)rec)->script_id];
+    ((StgAnim *)rec)->entry = St02_anim_scripts[((StgAnim *)rec)->script_id];
     ((StgAnim *)rec)->script = ((StgAnim *)rec)->entry;
     ((StgAnim *)rec)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)rec)->entry)->dur;
     ((StgAnim *)rec)->ticks_shown = 0;
@@ -1410,7 +1410,7 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step(rec);
 }
 
-extern u16 Stg_anim_palette_bases[], Stg_anim_palette_counts[], Stg_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
+extern u16 St02_anim_palette_bases[], Stg_anim_palette_counts[], St02_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 
 /* Updates the script-selected palette in D_800AD168: interpolates RGB channels for a
  * fade, otherwise copies the previous image on tick zero. Called after animation stepping. */
@@ -1419,8 +1419,8 @@ extern u16 Stg_anim_palette_bases[], Stg_anim_palette_counts[], Stg_anim_palette
 void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:Stg_anim_palette_step, st05:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* unused locals: the original frame is larger */
-    s32 palette_base = Stg_anim_palette_bases[((StgAnim *)rec)->script_id * 3];
-    s32 fade_enabled = Stg_anim_palette_fades[((StgAnim *)rec)->script_id * 3];
+    s32 palette_base = St02_anim_palette_bases[((StgAnim *)rec)->script_id * 3];
+    s32 fade_enabled = St02_anim_palette_fades[((StgAnim *)rec)->script_id * 3];
     s32 colour_count = Stg_anim_palette_counts[((StgAnim *)rec)->script_id * 3];
     if (fade_enabled != 0) {
         s32 i;
@@ -1480,11 +1480,11 @@ s32 Stg_anim_advance(StgAnim *animation) {
     return 0;
 }
 
-extern u32 D_80107E24[];
+extern u32 St02_texture_node_keys[];
 
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(D_80107E24[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = func_8003AC24(St02_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *rec) {
     StgFxNode *fx;
@@ -1502,7 +1502,7 @@ void Stg_texture_spawn_set(StgRec *rec) {
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
-            resource_key = D_80107E24[i + stage_base];
+            resource_key = St02_texture_node_keys[i + stage_base];
             fx->f1C = func_8003AC24(resource_key);
             if (rec->f06 & 0x20) {
                 fx->f06 |= 0x20;
@@ -1537,11 +1537,11 @@ void Stg_texture_cycle_pair4(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80107E4C[];
+extern u8 St02_texture_frame_cells[];
 extern u8 D_80107E4D[];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * Animates tile 4 with 14 timed frames from D_80107E4C/D_80107E4D; writes the
+ * Animates tile 4 with 14 timed frames from St02_texture_frame_cells/D_80107E4D; writes the
  * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
@@ -1560,7 +1560,7 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    u_base = D_80107E4C[rec->f0D * 2] * 0x30;
+    u_base = St02_texture_frame_cells[rec->f0D * 2] * 0x30;
     uv[0] = u_base + 1;
     uv[2] = u_base + 0x2E;
     uv[4] = u_base + 1;
@@ -1571,7 +1571,7 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
 extern u8 D_80107E69[];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * Animates tile 5 with five timed frames from D_80107E4C/D_80107E69; writes the
+ * Animates tile 5 with five timed frames from St02_texture_frame_cells/D_80107E69; writes the
  * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
@@ -1590,7 +1590,7 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    u_base = D_80107E4C[rec->f0D * 2] * 0x30;
+    u_base = St02_texture_frame_cells[rec->f0D * 2] * 0x30;
     uv[0] = u_base + 0x2E;
     uv[2] = u_base + 0x2E;
     uv[4] = u_base + 1;
@@ -1601,7 +1601,7 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
 extern u8 D_80107E75[];
 
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * Animates tile 6 with nine timed frames from D_80107E4C/D_80107E75; writes the
+ * Animates tile 6 with nine timed frames from St02_texture_frame_cells/D_80107E75; writes the
  * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair6(StgRec *rec) {
     u8 uv[8];
@@ -1620,7 +1620,7 @@ void Stg_texture_sequence_pair6(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    u_base = D_80107E4C[rec->f0D * 2] * 0x30;
+    u_base = St02_texture_frame_cells[rec->f0D * 2] * 0x30;
     uv[0] = u_base;
     uv[2] = u_base + 0x2F;
     uv[4] = u_base;
@@ -1628,12 +1628,12 @@ void Stg_texture_sequence_pair6(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80107E88[];
+extern u8 St02_texture_pair7_cells[];
 extern u8 D_80107E89[];
 
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
  * f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
- * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
+ * reaching 0xC. With k = St02_texture_pair7_cells[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
  * Stage_node_pair_read(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: Table_copy_row8(uv, tile_info[2],
  * slot), sets the eight bytes of uv from s0 (even bytes) and s1 (odd bytes) plus constants, and
  * calls Table_set_row8(the address tile_info[2], slot, uv). */
@@ -1653,8 +1653,8 @@ void Stg_texture_sequence_pair7(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    u_base = (D_80107E88[rec->f0D * 2] % 6) * 0x28;
-    v_base = (D_80107E88[rec->f0D * 2] / 6) * 0x28;
+    u_base = (St02_texture_pair7_cells[rec->f0D * 2] % 6) * 0x28;
+    v_base = (St02_texture_pair7_cells[rec->f0D * 2] / 6) * 0x28;
     Stage_node_pair_read(tile_info, rec->f1C, 0, 7);
     Table_copy_row8(uv, tile_info[2], 0);
     uv[0] = u_base + 0x23;
@@ -1682,16 +1682,16 @@ void Stg_texture_sequence_pair7(StgRec *rec) {
 void func_801066DC(void) {}
 
 void Stg_texture_spawn_set(StgRec *rec);
-extern u32 Stg_texture_handlers[];
+extern u32 St02_texture_handlers[];
 
 /* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
  * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
  * and then frees itself; otherwise it calls the
- * subtype's handler Stg_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+ * subtype's handler St02_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
     if (*(s8 *)((u8 *)(StgRec *)h + 0xF) == 0) {
         Stg_texture_spawn_set((StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, Stg_texture_handlers[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St02_texture_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }

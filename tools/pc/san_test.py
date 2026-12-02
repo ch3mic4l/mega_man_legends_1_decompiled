@@ -45,6 +45,7 @@ program's stderr tail after it; last line `pc-san: PASS (...)` / `pc-san: FAIL (
 program not built: run `make pc-san`; an unsafe output path) / 128+n a terminating signal. No game data is read except through the check wrappers; everything written is under build/.
 """
 import argparse
+import math
 import os
 import re
 import shlex
@@ -345,11 +346,7 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     name = "pc_functest"
     argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_par.py"), "-j", str(jobs), "--binary", f"{rel}/pc_functest",
             "--times", f"{rel}/functest-times.json", "--mem-gb", "0", "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
-            "--fail-on", SANITIZER_REPORT.pattern]
-    if mjs:
-        argv = [PYTHON, str(ROOT / "tools/pc/functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
-                "-j", str(min(16, max(1, jobs))), "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
-                "--deadline", str(min(14400, int(timeout * FUNCTEST_FARM_FACTOR)))]
+            "--fail-on", SANITIZER_REPORT.pattern, "--deadline", str(int(timeout * FUNCTEST_FACTOR))]
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
                 "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR))]
@@ -357,8 +354,9 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
             # with the local run's own timeout (2x, 1800 s at the default) and its old cap ceiling, never the farm's raised ones
             argv += ["--local-in-window", "--local-timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
                      "--local-deadline", str(int(timeout * FUNCTEST_FALLBACK_FACTOR * 0.9))]
-    total = (min(14400, timeout * FUNCTEST_FARM_FACTOR) + FUNCTEST_FARM_HEADROOM if mjs else
-             timeout * FUNCTEST_FARM_FACTOR + FUNCTEST_FARM_HEADROOM if farm else timeout * FUNCTEST_FACTOR)
+    # local: the whole-run cap is functest_par's --deadline, counted from its machine-wide slot (tools/localslot.py) and raised by each rerun's cap
+    # (m7-localload1), so the wait for a slot and the reruns never count against it here: no second clock
+    total = timeout * FUNCTEST_FARM_FACTOR + FUNCTEST_FARM_HEADROOM if farm else math.inf
     code, out, err, secs = run(argv, env, total)
     line = last_line(out)
     pattern = (r"pc-functest(?: MJS)?: PASS" if mjs else
@@ -376,6 +374,8 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     funcs = sorted(set(funcs))              # the headings come in completion order, which varies with the jobs: one fixed order for the label
     label = f"{name} [{', '.join(funcs)}]" if funcs else name
     rep.failed.append(label)
+    if not farm and "; whole-run deadline: " in line:      # functest_par's own --deadline (local): the same words as the farm's total timeout
+        code, total = None, timeout * FUNCTEST_FACTOR
     why = f"timeout after {total:g} s (the failures found before it are below)" if code is None else f"exit {code}: {line[:200]}"
     print(f"pc-san: {label} FAIL: {why}")
     if out.strip():

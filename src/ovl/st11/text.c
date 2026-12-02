@@ -280,7 +280,7 @@ void Stg_hopper_init(u8 *h) {
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
-extern u32 St11_shadow_handlers[];
+extern u32 St11_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
  * from a shadow position lowered by 0x28. The two effect words are callee state.
@@ -297,7 +297,7 @@ void Stg_actor_shadow_step(u8 *object) {
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         Stg_actor_shadow_take_hit(actor);
-    PS1_FN(StgFn, St11_shadow_handlers[actor->f09])(actor);
+    PS1_FN(StgFn, St11_shadow_actor_mode_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
         switch (actor->f09) {
@@ -340,7 +340,7 @@ void St11_defer_record_3C0_free_0A50(u8 *rec) {
 /* Switch on the state byte. Case 0 does state += 1 and sets fAC = 0, then falls into case 1. Case
  * 1 sets mask 0x0001 in the halfword flags of the group at +0x348 when mask 0x0010 of those flags
  * is set or when the word at +0x35C & 0x00FFFFFF is non-zero.
- * Mode 0 of the hopping actor's mode table St11_shadow_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
+ * Mode 0 of the hopping actor's mode table St11_shadow_actor_mode_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
 void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
@@ -368,7 +368,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
  * when mask 0xF00 is set and, when mask 0x1000 is set and f4 <= 0, sets f4 = 0x12 and fAC = 0x23
  * and does state += 1. Case 3 decrements f4 and, once it is negative, sets f110 = 6 and sets mask
  * 0x0109 in flags.
- * Mode 1 of the hopping actor's five-entry mode table St11_shadow_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
+ * Mode 1 of the hopping actor's five-entry mode table St11_shadow_actor_mode_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
 void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays an unsigned halfword (an s32 or u32 local turns two loads from lhu into lh) */
@@ -541,7 +541,7 @@ PS1_LAYOUT(StgSubHit, 0x38);
  * the counter reaches D_80109C48[f0B], or, when the group's word 0x14 has bit 0x20000000, turns toward the bearing from func_80031F84 and falls into state 0
  * (launch: animation 4, speed words, sound 0xA2); states 1 and 2 move, test the hit (func_8004B414) and on bit 0x1000 start the next state; state 3 waits for
  * the byte 0xA4 to clear. Sets the colour 0x190C.
- * Mode 3 of the hopping actor's mode table St11_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
+ * Mode 3 of the hopping actor's mode table St11_shadow_actor_mode_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *obj) {
     StgSubHit *s = (StgSubHit *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 i;
@@ -641,7 +641,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
  * func_80031BEC(player pos, pos, f56, 0x18), moves by f44 (func_8002FEA4) and puts the height func_80048E6C gives into pos.y and f20.
  * A func_8004B414 hit (mask 0xF00) or a height change over 0x10 restores pos/fix from pos2/fix2 and adds 0x800 to f56. When the low
  * nine bits of sub.f2/sub.cnt are 0 it sets f09 = 1 and clears state and f0B. The same asm as st06 Stg_hopper_chase_player.
- * Mode 4 of the hopping actor's mode table St11_shadow_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
+ * Mode 4 of the hopping actor's mode table St11_shadow_actor_mode_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed at entry and read once (the f2/cnt halfword) after four calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void Stg_hopper_chase_player(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (the f2/cnt halfword) after the calls; the asm forms this address at the top (addiu s2, s1, 0x348) */
@@ -921,13 +921,13 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St11_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_8010A1FC[][16];
+extern u8 St11_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
  * Sets fAC to Stg_near_stand_anim(f02), sets the halfword f350 to a byte picked at random (rand() & 0xF)
- * from row (f0E & 3) of the 16-byte-wide table D_8010A1FC, then increments the state byte. */
+ * from row (f0E & 3) of the 16-byte-wide table St11_idle_wait_delays, then increments the state byte. */
 void Stg_idle_wait_start(StgRec *obj) {
-    u8 *row = D_8010A1FC[obj->f0E & 3];
+    u8 *row = St11_idle_wait_delays[obj->f0E & 3];
 
     obj->fAC = Stg_near_stand_anim(obj->f02);
     obj->f350 = row[rand() & 0xF];
@@ -2210,11 +2210,11 @@ s32 Stg_near_walk_anim(u8 value) {
     return 1;
 }
 
-extern u8 D_8010A140[];
+extern u8 St11_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When the low byte of mode is not 1, returns 0x40 if f02 is 0x2A, 0x140 if f02 is 5, else 0x180.
- * When it is 1, returns the byte of D_8010A140 indexed by f02. */
+ * When it is 1, returns the byte of St11_near_walk_speeds indexed by f02. */
 s16 Stg_near_move_speed(StgRec *obj, s32 mode) {
     if ((u8)mode != 1) {
         /* NEEDED (formlint plain variants): reread obj->f02 x3 cached in a new local of the field's
@@ -2228,7 +2228,7 @@ s16 Stg_near_move_speed(StgRec *obj, s32 mode) {
         }
         return 0x180;
     }
-    return D_8010A140[obj->f02];
+    return St11_near_walk_speeds[obj->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56

@@ -246,7 +246,7 @@ void St06_init_grounded_actor_facing_F38(StgRec *r) {
     r->f09 = 0;
 }
 
-/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st08, st0a, st0c, st10, st11, st12, st1b and st06's own Stg_talk_npc_wait_select. The second copy in st06 (the suffix rule, docs/naming.md), with its own camera target D_8012BA20. */
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st08, st0a, st0c, st10, st11, st12, st1b and st06's own Stg_talk_npc_wait_select. The second copy in st06 (the suffix rule, docs/naming.md), with its own camera target St06_second_talk_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
@@ -265,10 +265,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_8012BA20[0] = r->f180[0].vx;
-        D_8012BA20[1] = r->f180[0].vy - 0x20;
-        D_8012BA20[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA20, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        St06_second_talk_camera_target[0] = r->f180[0].vx;
+        St06_second_talk_camera_target[1] = r->f180[0].vy - 0x20;
+        St06_second_talk_camera_target[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(St06_second_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

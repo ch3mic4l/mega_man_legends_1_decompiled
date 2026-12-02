@@ -744,13 +744,13 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St0f_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_80105EFC[][16];
+extern u8 St0f_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Picks the row D_80105EFC[f0E & 3], sets fAC from Stg_near_stand_anim(f02), sets f350 to the row
+ * Picks the row St0f_idle_wait_delays[f0E & 3], sets fAC from Stg_near_stand_anim(f02), sets f350 to the row
  * entry at index (rand() & 0xF) and advances the state. */
 void Stg_idle_wait_start(StgRec *r) {
-    u8 *row = D_80105EFC[r->f0E & 3];
+    u8 *row = St0f_idle_wait_delays[r->f0E & 3];
 
     r->fAC = Stg_near_stand_anim(r->f02);
     r->f350 = row[rand() & 0xF];
@@ -1752,12 +1752,12 @@ void Stg_near_mode6_behind_end(StgRec *r) {
     }
 }
 
-extern u32 D_801060D4[];
+extern u32 St0f_near_mode7_step_handlers[];
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_801060D4 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St0f_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801060D4[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St0f_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51B9;
@@ -1980,11 +1980,11 @@ s32 Stg_near_walk_anim(u8 code) {
     return 1;
 }
 
-extern u8 D_80105E40[];
+extern u8 St0f_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When (u8)mode is not 1: returns 0x40 if f02 is 0x2A, 0x140 if f02 is 5, else 0x180. When it
- * is 1, returns the byte D_80105E40[f02]. */
+ * is 1, returns the byte St0f_near_walk_speeds[f02]. */
 s16 Stg_near_move_speed(StgRec *r, s32 mode) {
     if ((u8)mode != 1) {
         /* NEEDED (formlint): reread `r->f02` x3 cached in a new local of the field's own type: 5 differing lines. */
@@ -1996,7 +1996,7 @@ s16 Stg_near_move_speed(StgRec *r, s32 mode) {
         }
         return 0x180;
     }
-    return D_80105E40[r->f02];
+    return St0f_near_walk_speeds[r->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
@@ -2141,8 +2141,8 @@ void St0f_init_turn_sequence_actor(StgRec *r) {
     r->state = 0;
 }
 
-extern s32 D_801061A0[4];
-/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The first of the two st0f copies (the suffix rule, docs/naming.md), with its own camera target D_801061A0. */
+extern s32 St0f_talk_camera_target[4];
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The first of the two st0f copies (the suffix rule, docs/naming.md), with its own camera target St0f_talk_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2158,10 +2158,10 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_801061A0[0] = r->f180[0].vx;
-        D_801061A0[1] = r->f180[0].vy - 0x20;
-        D_801061A0[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_801061A0, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        St0f_talk_camera_target[0] = r->f180[0].vx;
+        St0f_talk_camera_target[1] = r->f180[0].vy - 0x20;
+        St0f_talk_camera_target[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(St0f_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
