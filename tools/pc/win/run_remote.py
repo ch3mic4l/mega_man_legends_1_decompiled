@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the Windows programs, copy them to a Windows PC over ssh and run them there natively (docs/pc-windows.md).
 
-    .venv/bin/python tools/pc/win/run_remote.py [--no-build | --farm] [--tests] [--game] [--frames N] [--dir C:\\MML1\\mml]
+    .venv/bin/python tools/pc/win/run_remote.py [--no-build | --farm] [--tests] [--game] [--paths] [--release [--dump V]] [--frames N] [--dir C:\\MML1\\mml]
 
 The PC is `user@host` from the environment variable MML_WIN_HOST, else `host:` (and optional `user:`, `dir:`) in
 config/local/win.local.yaml (gitignored): the address is never written into a tracked file. The PC needs Windows' OpenSSH server
@@ -16,7 +16,9 @@ with key login (BatchMode: no password prompt). Steps:
      skips; xatest produces the synthetic input used by xaplay. CD/XA/data diagnostic tools require separate input-driven commands;
   4. --game: copy the disc (disks/us/MEGAMAN_LEGENDS.chd, read only; skipped when the PC's copy has the same size) to DIR\\disks, run
      `pc_game.exe --play --headless --no-card1 --no-card2 --no-audio --frames N --ramhash build\\winrun.hash` there with SDL's dummy
-     drivers, run build/pc/pc_game the same way here, and compare the two ramhash logs byte for byte.
+     drivers, run build/pc/pc_game the same way here, and compare the two ramhash logs byte for byte;
+  5. --release (m7-relpath1fix1): build/win/release/pc_game.exe in DIR\\release with the disc beside it, run from DIR with no root or
+     disc option (its root is its own folder); its relative --ramhash and --dump-frame files must be in release\\build and equal Linux's.
 
 Each run prints the exact remote command. Exit 0 when every program passed (and the logs are identical); 1 when one failed; 2 on a
 setup error (no host, no build, ssh unreachable).
@@ -242,6 +244,59 @@ def run_paths(dest, wdir, frames):
             failed += int(not same)
     return failed
 
+def run_release(dest, wdir, frames, dump):
+    """m7-relpath1fix1 (RP-Q2 (b)): the release build/win/release/pc_game.exe (-DPC_RELEASE, no PC_REPO_ROOT, no debug sections) in its
+    own folder DIR\\release with the disc in release\\disks\\us, run from DIR (another working folder) with no --data-root, --cue or --chd:
+    its root is its own folder, a drive-letter path. A headless title run writes --ramhash and one --dump-frame, both relative, so they
+    must land in release\\build; the log and the frame are compared byte for byte with Linux's developer pc_game run the same way."""
+    folder = wdir + "\\release"
+    remote = folder.replace("\\", "/")
+    exe = BUILD / "release" / "pc_game.exe"
+    if not exe.is_file():
+        print("run_remote: build/win/release/pc_game.exe is missing (ninja -f build/win/build.ninja)")
+        return 1
+    rc, lines = ssh(dest, f"if not exist {folder}\\disks\\us mkdir {folder}\\disks\\us & if not exist {folder}\\build mkdir {folder}\\build & "
+                         f"del /q {folder}\\build\\release.hash {folder}\\build\\release.frame 2>nul & "
+                         f"if exist {folder}\\disks\\us\\MEGAMAN_LEGENDS.chd for %F in ({folder}\\disks\\us\\MEGAMAN_LEGENDS.chd) do @echo %~zF")
+    if not lines or lines[-1].strip() != str(DISC.stat().st_size):
+        scp(dest, [DISC], remote + "/disks/us/")
+    scp(dest, [exe], remote + "/")
+    opts = f"--play --headless --no-card1 --no-card2 --no-audio --frames {frames}"
+    outs = f"--ramhash build/release.hash --dump-frame {dump} build/release.frame"
+    command = (f"cd /d {wdir} && set XDG_CONFIG_HOME=&& set XDG_DATA_HOME=&& set HOME={wdir.replace(chr(92), '/')}/home&& "
+               f"set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& {folder}\\pc_game.exe {opts} {outs}")
+    rc, lines = ssh(dest, command)
+    print(f'$ ssh {dest} "{command}"  (exit {rc})')
+    for ln in lines:
+        if ln.startswith("pc_game:"):
+            print("  " + ln[:240])
+    import uuid
+    tag = "relpath1fix1-" + uuid.uuid4().hex
+    local_hash, local_frame = ROOT / "build" / f"{tag}.hash", ROOT / "build" / f"{tag}.frame"
+    local = [str(ROOT / "build/pc/pc_game"), *shlex.split(opts), "--chd", str(DISC), "--ramhash", str(local_hash),
+             "--dump-frame", str(dump), str(local_frame)]
+    try:
+        lp = subprocess.run(local, cwd=ROOT, env=dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy"),
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1800)
+        print(f"$ {' '.join(shlex.quote(a) for a in local)}  (exit {lp.returncode})")
+        if lp.returncode != 0 or not local_hash.is_file() or not local_frame.is_file():
+            print(lp.stderr[-1500:])
+            return 1
+        failed = 0
+        with tempfile.TemporaryDirectory(dir=ROOT / "build") as tmp:
+            for name, mine in (("release.hash", local_hash), ("release.frame", local_frame)):
+                theirs = Path(tmp) / name
+                got = rc == 0 and fetch(dest, f"{remote}/build/{name}", theirs)
+                same = got and mine.read_bytes() == theirs.read_bytes()
+                print(f"run_remote: release {name} ({folder}\\build\\{name}, {theirs.stat().st_size if got else 0} bytes) vs Linux: "
+                      f"{'IDENTICAL' if same else ('DIFFER' if got else 'MISSING')} (--frames {frames}, --dump-frame {dump})")
+                failed += int(not same)
+        return failed
+    finally:
+        local_hash.unlink(missing_ok=True)
+        local_frame.unlink(missing_ok=True)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     build = ap.add_mutually_exclusive_group()
@@ -251,10 +306,13 @@ def main(argv=None):
     ap.add_argument("--tests", action="store_true", help="run all configured Windows test programs (the default)")
     ap.add_argument("--paths", action="store_true", help="native path controls and two relocated title runs compared with Linux")
     ap.add_argument("--game", action="store_true", help="run pc_game.exe headless and compare its ramhash log with Linux's")
+    ap.add_argument("--release", action="store_true", help="the release pc_game.exe from its own folder (DIR\\release): root = its folder; "
+                    "ramhash and one frame dump compared with Linux (m7-relpath1fix1)")
+    ap.add_argument("--dump", type=int, default=300, help="--release: the vblank of the frame dump (default 300)")
     ap.add_argument("--frames", type=int, default=DEFAULT_FRAMES, help=f"pc_game frames (default {DEFAULT_FRAMES})")
     ap.add_argument("--dir", help=f"the working folder on the PC (default {DEFAULT_DIR}, or dir: in the local config)")
     args = ap.parse_args(argv)
-    if not args.tests and not args.game and not args.paths:
+    if not args.tests and not args.game and not args.paths and not args.release:
         args.tests = True
     dest, wdir = target(args)
     if args.farm:
@@ -277,6 +335,8 @@ def main(argv=None):
         failed += run_game(dest, wdir, args.frames)
     if args.paths:
         failed += run_paths(dest, wdir, args.frames)
+    if args.release:
+        failed += run_release(dest, wdir, args.frames, args.dump)
     print(f"run_remote: {'all passed' if failed == 0 else f'{failed} failed'}")
     return 0 if failed == 0 else 1
 
