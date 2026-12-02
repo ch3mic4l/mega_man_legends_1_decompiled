@@ -627,21 +627,21 @@ void Stg_near_mode1_begin(StgRec *rec) {
     rec->state++;
 }
 
-extern u8 D_8010E2D0[][16];
-extern u8 D_8010E290[];
+extern u8 St0d_near_mode1_delays[][16];
+extern u8 St0d_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010E2F0[];
+extern u8 St0d_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * s = D_8010E290[(f0D & 0x30) + (rand() & 0xF)] selects the case. Case 0: fAC =
+ * s = St0d_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)] selects the case. Case 0: fAC =
  * Stg_near_walk_anim(f02), f44 = Stg_near_move_speed(arg0, 1). Case 1: fAC = Stg_near_stand_anim(f02) and the
- * row becomes D_8010E2D0[1]. Otherwise: when f35E == f366 (as s16) s = 0xFF; else fAC =
- * Stg_near_walk_anim(f02), f64 = f352 when f35C != 0 else (f352 + 0x800) & 0xFFF, row = D_8010E2F0.
- * Then (always) f350 = row[rand() & 0xF] (row starts as D_8010E2D0[0]) and, when s != 0xFF,
+ * row becomes St0d_near_mode1_delays[1]. Otherwise: when f35E == f366 (as s16) s = 0xFF; else fAC =
+ * Stg_near_walk_anim(f02), f64 = f352 when f35C != 0 else (f352 + 0x800) & 0xFFF, row = St0d_near_mode1_turn_delays.
+ * Then (always) f350 = row[rand() & 0xF] (row starts as St0d_near_mode1_delays[0]) and, when s != 0xFF,
  * state = state + 1 + s. */
 void Stg_near_mode1_pick(StgRec *arg0) {
     StgSubTail *t;
-    u8 *row = D_8010E2D0[0];
-    u8 *idx = D_8010E290 + ((u8)arg0->f0D & 0x30);
+    u8 *row = St0d_near_mode1_delays[0];
+    u8 *idx = St0d_near_mode1_action_choices + ((u8)arg0->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -654,7 +654,7 @@ void Stg_near_mode1_pick(StgRec *arg0) {
         break;
     case 1:
         arg0->anim_id = Stg_near_stand_anim(arg0->f02);
-        row = D_8010E2D0[1];
+        row = St0d_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -664,7 +664,7 @@ void Stg_near_mode1_pick(StgRec *arg0) {
         arg0->anim_id = Stg_near_walk_anim(arg0->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_8010E2F0;
+        row = St0d_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -849,8 +849,8 @@ void Stg_near_mode2_begin(StgRec *rec) {
     rec->state = state;
 }
 
-extern u8 D_8010E32C[][16];
-extern u8 D_8010E31C[];
+extern u8 St0d_near_mode2_delays[][16];
+extern u8 St0d_near_mode2_action_choices[];
 /* Action-choice fields within the actor tail at record +0x348. */
 typedef struct {
     u8 pad0[8];
@@ -863,15 +863,15 @@ typedef struct {
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
- * Chooses an action from D_8010E31C, updating the actor's state and animation.
+ * Chooses an action from St0d_near_mode2_action_choices, updating the actor's state and animation.
  * Case 0 tests f35E and mask 0x08 of f0D; case 2 saves the opposite heading.
- * A second random draw from a D_8010E32C row sets the countdown.
+ * A second random draw from a St0d_near_mode2_delays row sets the countdown.
  * The actor and table identities are unknown, so their address names remain. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void Stg_near_mode2_pick(StgRec *rec) {
     StgChoiceTail *tail;
-    u8 *countdowns = D_8010E32C[0];
-    s32 action = D_8010E31C[rand() & 0xF];
+    u8 *countdowns = St0d_near_mode2_delays[0];
+    s32 action = St0d_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: three distinct tail fields, allowed by the D7 ruling. */
     switch (action) {
@@ -888,16 +888,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->vel_x = Stg_near_move_speed(rec, 1);
             rec->anim_id = Stg_near_walk_anim(rec->f02);
         }
-        countdowns = D_8010E32C[0];
+        countdowns = St0d_near_mode2_delays[0];
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        countdowns = D_8010E32C[1];
+        countdowns = St0d_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        countdowns = D_8010E32C[2];
+        countdowns = St0d_near_mode2_delays[2];
         tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
