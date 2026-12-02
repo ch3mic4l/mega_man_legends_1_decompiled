@@ -1197,3 +1197,11 @@ differences. This specific acceptance waives no PC/Redux comparison, child repla
 milestone fact or tolerance; R4 changes only with the complete passing charged chain.
 
 2026-12-01: user retired the compute farm; C20 now requires local suites (nice, at most -j16, any hour) until MJS; farm entry points require `MML_FARM=1`.
+
+### R3b
+
+2026-12-01, user 20:2x, CC4-Q1 (a) (asked in m7-cdcharge4's report; rule added in m7-cdcharge5): "accept `cd`, `msg` and `txt` as
+live, never-replayed fields on this card" (the charged `card-lake-earned-mb-street3-clear`; same class as the 11-17 `rand_calls`
+ruling). The re-rooted card stands at the committed place (x, z, yaw 5188, -1787, 3894), but the committed card was saved during the
+stage-clear message box (`msg` 16, `txt` 1388983) and one CD request later (`cd` 14 -> 15), which no save at that place can catch.
+Nothing starts from the card. It unblocked the charge flip (CC2-Q1 (b), at 373/373).
