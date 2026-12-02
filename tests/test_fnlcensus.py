@@ -1,0 +1,286 @@
+"""tools/fnlcensus.py, the live FUNCTIONAL census (m7-censustool1): rows from INCLUDE_ASM (a helper before its function never hides
+it), helpers counted, census join, R/R4 exclusions, escaped-pipe cells, the newest form-pass row, and the --holds sources (briefs,
+lane claims, lane-tip promotions) on a synthetic repo. The pinned counts at master `ca63dca0a1` need this repo's history (skipped
+without it). Nothing here needs game data."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import fnlcensus  # noqa: E402
+
+PIN = "ca63dca0a1"
+
+
+def has_commit(rev):
+    return subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", rev + "^{commit}"], capture_output=True).returncode == 0
+
+
+# --- source scan -------------------------------------------------------------------------------------------------------------
+
+SRC = """\
+#include "common.h"
+#ifdef NON_MATCHING
+static inline u32 Pose_slot(u8 *r, u32 n) {
+    return r[n];
+}
+void Proto_only(s32 a); /* a prototype is not a helper */
+u32 Proto_split(u8 *p,
+                s32 n);
+void Real_after_helper(u8 *r) {
+    Pose_slot(r, 1);
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80012345", Real_after_helper);
+#endif
+
+#ifndef NON_MATCHING
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80012345", Flipped);
+#else
+static void
+Split_helper(void)
+{
+}
+void Flipped(void) { Split_helper(); }
+#endif
+
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80012345", Plain_asm);
+
+#ifdef NON_MATCHING
+#ifdef VERSION_PC
+static __inline__ void Nested_helper(void) {}
+#endif
+s32 Two_a(void) { return 1; }
+s32 Two_b(void) { return 2; }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80012345", Two_a);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80012345", Two_b);
+#endif
+"""
+
+
+def test_scan_rows_come_from_include_asm():
+    rows, helpers = fnlcensus.scan_source("src/main/game_80012345.c", SRC)
+    assert [r[0] for r in rows] == ["main/game_80012345:Real_after_helper", "main/game_80012345:Flipped",
+                                    "main/game_80012345:Two_a", "main/game_80012345:Two_b"]
+    # the helper before the real function is a helper, the real function stays a row (backlogplan2's lost-row case)
+    assert [h[0].split(":")[1] for h in helpers] == ["Pose_slot", "Split_helper", "Nested_helper"]
+
+
+def test_unit_key():
+    assert fnlcensus.unit_key("src/ovl/st09/text_801178B4.c") == "st09/text_801178B4"
+    assert fnlcensus.unit_key("src/main/game.c") == "main/game"
+
+
+# --- tables ------------------------------------------------------------------------------------------------------------------
+
+def test_split_row_escaped_pipe():
+    assert fnlcensus.split_row(r"| F001 | a \| b | `x | y` |") == ["F001", "a | b", "`x", "y`"]
+    assert fnlcensus.split_row("not a row") is None
+
+
+CENSUS_DOC = """\
+# census
+## Full inventory coverage
+
+| ID | Unit:function | Bytes | Disposition | Newest linked best | Citation |
+|---|---|---:|---|---:|---|
+| F001 | `main/game_80012345:Real_after_helper` | 64 | S | 9 | x |
+| F002 | `main/game_80012345:Flipped` | 64 | R; N | 2 | x |
+| F003 | `main/game_80017618:Hand_asm` | 32 | S | 4 | x |
+| F004 | `st0c/text_80105868:Stg_copy_like` | 32 | S \\| N | 4 | x |
+| F005 | `st10/text_8010558C:Stg_copy_like` | 32 | S | 4 | x |
+
+## Later section
+| F099 | `main/game:Not_census` | 1 | S | 1 | x |
+"""
+
+
+def test_census_table():
+    t = fnlcensus.census_table(CENSUS_DOC)
+    assert t["main/game_80012345:Flipped"] == ("F002", "R; N")
+    assert t["st0c/text_80105868:Stg_copy_like"] == ("F004", "S | N")
+    assert "main/game:Not_census" not in t
+
+
+def test_matcher_shared_names_need_unit():
+    keys = ["st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like", "main/game_80012345:Flipped"]
+    m = fnlcensus.Matcher(keys, {"main/game_80012345:Flipped": "F002"})
+    assert m.keys_in("`Flipped`") == {"main/game_80012345:Flipped"}
+    assert m.keys_in("F002 row") == {"main/game_80012345:Flipped"}
+    assert m.keys_in("Stg_copy_like") == set()                       # shared name, no unit: not a match
+    assert m.keys_in("st10 `Stg_copy_like`") == {"st10/text_8010558C:Stg_copy_like"}
+    assert m.keys_in("Stg_copy_like_extra Flipped2") == set()         # whole words only
+
+
+def test_own_fids_skips_other_tasks_rows():
+    text = "1. F010 `src/main/game.c`\n3. Live work: astrafar3: F002 `game.c`; astrafar5: F055.\n4. F011 and namepass22 F012"
+    assert fnlcensus.own_fids(text, "namepass22", {"namepass22", "astrafar3", "astrafar5"}) == {"F010", "F011", "F012"}
+    assert fnlcensus.task_stem("mml-m7-astrafar3-r1") == "astrafar3"
+
+
+def test_figure_columns():
+    cols, measured = fnlcensus.figure_columns(["ID", "Unit and function", "Bytes", "Job", "Best score", "Outcome"])
+    assert cols[0] == 4 and measured == [4]
+
+
+# --- a synthetic repo: newest pass, exclusions, holds ---------------------------------------------------------------------------
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def write(repo, rel, text):
+    p = repo / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+
+
+def commit(repo, msg, date):
+    git(repo, "add", "-A")
+    subprocess.run(["git", "-C", str(repo), "commit", "-qm", msg], check=True,
+                   env={"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date, "GIT_AUTHOR_NAME": "t",
+                        "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
+                        "PATH": "/usr/bin:/bin", "HOME": str(repo)})
+
+
+STAGE = """\
+#ifdef NON_MATCHING
+static __inline__ void Stg_pos(void) {}
+void Stg_copy_like(void) { Stg_pos(); }
+#else
+INCLUDE_ASM("asm/us/st/nonmatchings/text", Stg_copy_like);
+#endif
+"""
+
+HAND = """\
+#ifdef NON_MATCHING
+void Hand_asm(void) {}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Hand_asm);
+#endif
+#ifdef NON_MATCHING
+void New_since_census(void) {}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", New_since_census);
+#endif
+"""
+
+CLAIMS = """\
+# Claims
+
+| lane | scope | state |
+|---|---|---|
+| laneB | x1 (mml-x1-r1): `src/ovl/st10/text_8010558C.c` `Stg_copy_like` | live |
+| laneB | x0 (mml-x0-r1): F001 | released |
+"""
+
+
+@pytest.fixture()
+def repo(tmp_path):
+    r = tmp_path / "repo"
+    r.mkdir()
+    git(r, "init", "-q", "-b", "master")
+    write(r, "src/main/game_80012345.c", SRC)
+    write(r, "src/main/game_80017618.c", HAND)
+    write(r, "src/ovl/st0c/text_80105868.c", STAGE)
+    write(r, "src/ovl/st10/text_8010558C.c", STAGE)
+    write(r, "src/pc/ignored.c", SRC)
+    write(r, fnlcensus.CENSUS, CENSUS_DOC)
+    write(r, "docs/hard/hard-m7-old.md", "| Row | Function | Before -> best |\n|---|---|---|\n"
+          "| F001 | `Real_after_helper` | 30 -> 20 |\n")
+    write(r, "docs/claims.md", "# Claims\n\n| lane | scope | state |\n|---|---|---|\n")
+    commit(r, "base", "2026-11-01T00:00:00")
+    write(r, "docs/hard/hard-m7-new.md",
+          "| ID | Unit and function | Bytes | Job | Best score | Outcome |\n|---|---|---|---|---|---|\n"
+          "| F001 | main/game_80012345:Real_after_helper | 64 |  |  | Deferred |\n"
+          "| F004 \\| F005 | Stg_copy_like pair | 32 | j1 | 7 | Done |\n"
+          "\n| Function | Unit | Lines |\n|---|---|---|\n| `Flipped` | `game_80012345` | 5 |\n")
+    commit(r, "new pass", "2026-11-02T00:00:00")
+    git(r, "branch", "laneB")
+    git(r, "checkout", "-q", "laneB")
+    write(r, "src/ovl/st0c/text_80105868.c", "void Stg_copy_like(void) {}\n")     # promoted on the lane
+    write(r, "docs/claims.md", CLAIMS)
+    commit(r, "lane work", "2026-11-03T00:00:00")
+    git(r, "checkout", "-q", "master")
+    return r
+
+
+def test_synthetic_census_counts_and_passes(repo):
+    sha, rows, helpers, notes = fnlcensus.census("master", root=repo)
+    by = {r["key"]: r for r in rows}
+    assert set(by) == {"main/game_80012345:Real_after_helper", "main/game_80012345:Flipped", "main/game_80012345:Two_a",
+                       "main/game_80012345:Two_b", "main/game_80017618:Hand_asm", "main/game_80017618:New_since_census",
+                       "st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like"}
+    assert by["main/game_80012345:Flipped"]["excluded"] == "R"
+    assert by["main/game_80017618:Hand_asm"]["excluded"] == "R4"
+    # newest pass: the ledger row with no figure is not a pass; the older doc's row stands
+    assert by["main/game_80012345:Real_after_helper"]["newest"] == "hard-m7-old.md:3 30 -> 20"
+    assert by["st10/text_8010558C:Stg_copy_like"]["newest"] == "hard-m7-new.md:4 7"
+    assert by["main/game_80012345:Flipped"]["newest"] == "hard-m7-new.md:8 5"
+    s = fnlcensus.summary(sha, rows, helpers, False)
+    # 5 census rows (Two_a/Two_b and New_since_census have no ID), F002 R, F003 R4; helpers: 3 in SRC, 1 per stage file
+    assert s.endswith(": 5 census rows / 2 excluded (R 1, R4 1) / 3 open; 3 uncensused; 5 helpers skipped"), s
+
+
+def test_synthetic_holds(repo, tmp_path):
+    brief = tmp_path / "x2-task.md"
+    brief.write_text("# Task x2\n\n## Rows\n- `Real_after_helper` in main\n\n## Do\nF004\n")
+    old = tmp_path / "x3-task.md"
+    old.write_text("# Task x3: F004\n\n## Do\n1. F003 here; x2: F005\n")
+    tasks = [{"id": "mml-x2-r1", "state": "running", "role": "code", "brief": str(brief), "lane": "laneB"},
+             {"id": "mml-x3-r1", "state": "queued", "role": "code", "brief": str(old), "lane": "nolane"},
+             {"id": "mml-x4-r1", "state": "done", "role": "code", "brief": str(brief)},
+             {"id": "mml-x2-review-r1", "state": "running", "role": "review", "brief": str(old)}]
+    sha, rows, helpers, notes = fnlcensus.census("master", holds=True, lanes=["laneB"], root=repo, tasks=tasks)
+    by = {r["key"]: r["holds"] for r in rows}
+    assert by["main/game_80012345:Real_after_helper"] == ["task:x2-r1"]           # Rows by name; F004 in Do ignored
+    assert by["st0c/text_80105868:Stg_copy_like"] == ["task-do:x3-r1", "promoted:laneB"]
+    assert by["st10/text_8010558C:Stg_copy_like"] == ["claim:laneB"]                 # F005 after "x2:" is not x3's
+    assert by["main/game_80017618:Hand_asm"] == ["task-do:x3-r1"]
+    assert notes == ["fnlcensus: lane ref nolane missing, skipped"]
+    s = fnlcensus.summary(sha, rows, helpers, True)
+    assert "/ 3 open / 3 held / 0 open not held;" in s, s
+
+
+def test_cli_summary_and_md(repo, monkeypatch, capsys):
+    monkeypatch.setattr(fnlcensus, "ROOT", repo)
+    monkeypatch.setattr(fnlcensus.census, "__defaults__", (False, None, repo, None))
+    assert fnlcensus.main(["master", "--summary"]) == 0
+    assert capsys.readouterr().out.count("\n") == 1
+    assert fnlcensus.main(["master", "--md"]) == 0
+    out = capsys.readouterr().out
+    assert "| F004 | `st0c/text_80105868:Stg_copy_like` | S \\| N | open |" in out and "Helpers skipped:" in out
+    assert fnlcensus.main(["no-such-rev"]) == 2
+
+
+# --- the pinned live counts ------------------------------------------------------------------------------------------------
+
+@pytest.mark.skipif(not has_commit(PIN), reason=f"needs this repo's commit {PIN}")
+def test_pinned_counts_at_ca63dca0a1():
+    sha, rows, helpers, _ = fnlcensus.census(PIN)
+    assert fnlcensus.summary(sha, rows, helpers, False) == (
+        "fnlcensus: REV ca63dca0a1: 219 census rows / 75 excluded (R 58, R4 17) / 144 open; 0 uncensused; 33 helpers skipped")
+    keys = {r["key"]: r["id"] for r in rows}
+    # the 10 rows m7-backlogplan2's hand census lost behind a helper (first definition per block): all present
+    for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/game_8002D004:func_8002EA50", "F111"),
+                     ("main/game_80043F34:Stage_fade_step", "F063"), ("main/game_800485E4:Map_part_collide", "F075"),
+                     ("st0b/text_8010A110:Stg_draw_slot_pair_spiral", "F184"),
+                     ("st0d/text_80104C9C:Stg_draw_slot_pair_spiral", "F190"),
+                     ("st0c/text_80105868:Stg_launch_from_third_point", "F188"),
+                     ("st10/text_8010558C:Stg_launch_from_third_point", "F196"),
+                     ("st11/text_801041A4:Stg_launch_from_third_point", "F198"),
+                     ("support/text:Support_draw_weapon_gauge", "F248")]:
+        assert keys.get(key) == fid, key
+    assert not {h[1].split(":")[1] for h in helpers} & {r["key"].split(":")[1] for r in rows}
+
+
+def test_claim_live():
+    import claimslint
+    assert fnlcensus.claim_live("live", claimslint) and fnlcensus.claim_live("**live**: x", claimslint)
+    assert fnlcensus.claim_live("in review", claimslint)
+    assert not fnlcensus.claim_live("released: done; live test later", claimslint)
+    assert not fnlcensus.claim_live("done", claimslint)
