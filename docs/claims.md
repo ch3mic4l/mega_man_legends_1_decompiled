@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane7 | m7-reldry4 r1 (mml-m7-reldry4-r1): docs/claims.md (own row), docs/building-from-your-disc.md and README.md (Linux release checklist and first run) | live |
 | lane7 | m7-fmperf1 r1 (mml-m7-fmperf1-r1): docs/claims.md (own row), docs/hard/hard-m7-nearretry3.md, tools/fakematch.py (profiled hot spots outside renameproof1), tests/test_fakematch.py (performance regression coverage), docs/commands.md (fakematch timing) | live |
 | lane3 | m7-toolcarry1 r1 (mml-m7-toolcarry1-r1): `docs/claims.md` (own row), `tests/test_mml_temp.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `tools/extentlint.py`, `tests/test_extentlint.py`, `tests/test_servbot_config.py`, `docs/team.md`, `docs/commands.md` (F1 policy only), `tests/test_permute_sweep.py`, `tests/test_card_image_check.py` | released: three tooling repairs committed; SIGTERM 20/20 and both load targets 10/10; local test: lane tip (orchestrator) |
 | lane8 | m7-nearretry4 r1 (mml-m7-nearretry4-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-nearretry4.md`, `src/main/game_800155A4.c`, `src/main/game_80037534.c`, `src/main/game_8003545C.c`, `src/logo/main_80011A64.c`, `src/ovl/st14/text_8010CB98.c`, `src/main/game_800203A8.c` (brief functions only) | released |
