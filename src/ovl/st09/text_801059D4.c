@@ -31,12 +31,12 @@ void Pool_defer_classE0_free(u8 *arg0);
 void func_8002F9C4(u8 *, u8 *);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8011CCBC[];
-extern u8 D_8011CDCC[];
-extern u8 D_8011CDD8[];
-extern u8 D_8011CE28[];
-extern u8 D_8011CE68[];
-extern u8 D_8011CEF0[];
+extern u8 St09_pool_20_handler_rows[];
+extern u8 St09_pool_40_handler_rows[];
+extern u8 St09_pool_60_handlers[];
+extern u8 St09_effect_kind_handlers[];
+extern u8 St09_pool_C0_handlers[];
+extern u8 St09_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern s32 D_800989FC;
 void St09_entry_setup_set_flag_16(void);
@@ -1115,12 +1115,12 @@ s32 Stg_actor_damage_take(StgRec *r) {
     return 1;
 }
 
-extern u32 D_8011DF34[];
+extern u32 St09_hopper_handlers[];
 
-/* Calls the handler D_8011DF34[f08] with the record, then clears the word at +0x35C. */
+/* Calls the handler St09_hopper_handlers[f08] with the record, then clears the word at +0x35C. */
 void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011DF34[arg0->f08])(arg0);
+    PS1_FN(StgFn, St09_hopper_handlers[arg0->f08])(arg0);
     STG_SET_HALF_PAIR(arg0->f35C, arg0->f35E, 0, 0);
 }
 

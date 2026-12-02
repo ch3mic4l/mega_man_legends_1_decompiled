@@ -461,7 +461,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     return spawned != NULL;
 }
 
-/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; f15E = 0x4200; calls D_801102E0[f08](rec, f24, f28). */
+/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; f15E = 0x4200; calls St0e_cardon_scene_actor_handlers[f08](rec, f24, f28). */
 void St0e_run_cardon_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s32 saved_x;
@@ -483,13 +483,13 @@ void St0e_run_cardon_scene_actor(ObjHdr *h) {
     idx = rec->f08;
     saved_y_or_colour = 0x4200;
     rec->f15E = saved_y_or_colour;
-    PS1_FN(StgFn3, D_801102E0[idx])(rec, saved_z, saved_word);
+    PS1_FN(StgFn3, St0e_cardon_scene_actor_handlers[idx])(rec, saved_z, saved_word);
 }
 
 /* Declared without a prototype: St0e_init_scene_actor passes only the record, as the asm does (a1/a2 are left as they are), and func_801021D4
  * never reads arg1 or arg2 (user ruling 2026-11-01). */
 void func_801021D4();
-/* Slot 0 of D_801102E0 sets up the Cardon scene actor. Clear motion, seed hit points from the actor's kind record,
+/* Slot 0 of St0e_cardon_scene_actor_handlers sets up the Cardon scene actor. Clear motion, seed hit points from the actor's kind record,
  * set the initial tint and trigger pointers, start animation 0, and run the first scene step. */
 void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
     s32 hit_points;
@@ -3392,7 +3392,7 @@ void St0e_defer_record_3C0_free_7B94(StgRec *h) {
 
 extern u32 D_801104B0[];
 
-/* An outer handler of the object table D_8010F624 (entry 0x1C; the sibling of St0e_step_object_save_prev_state, entry 0x1B), per frame: saves the position
+/* An outer handler of the object table St0e_pool_60_handlers (entry 0x1C; the sibling of St0e_step_object_save_prev_state, entry 0x1B), per frame: saves the position
  * (8 bytes, unaligned) and the four words +0x1C..+0x28 of the last frame (one StgQuad) to +0x2C..+0x40 (PS1-layout: the second copy of the motion block),
  * runs the kind handler D_801104B0[f03] (kind 3 St0e_dispatch_cardon_hit_reaction_markers, the hurtable marker object; kind 4 St0e_step_and_build_rotation; the others empty) and
  * clears the hit word +0xD4. The plain form matches. */

@@ -153,7 +153,11 @@ A release tag must pass all of the following at that exact revision:
 - Run [`make release-check`](commands.md) for the replayable milestones in
   [pc-playthrough.md](pc-playthrough.md#milestones): menus, New Game, tutorial/fights/doors,
   pause, reset/attract/second New Game, Kattelox/city routes, death and generated save/Continue.
-  Retain its timed per-entry results and logs at the release revision. Review any WARN for a
+  Retain its timed per-entry results and logs at the release revision. In an MJS job the run folder is job
+  scratch and goes with the container; `tools/pc/release_check.py` therefore copies the run's `results.json`
+  (each entry's result and seconds) to `/mjs/jobs/<MJS ID>/release-check/<run folder>/results.json`, which MJS
+  keeps, and prints that path (`release-check: kept ...`; m7-relproc1). The per-entry logs are not kept there:
+  `mjs logs <MJS ID>` keeps the printed per-entry lines. Review any WARN for a
   newly added route. Keep the documented picture, listening and desktop acceptance checks.
   The [P3 stage census](pc-playthrough.md#p3-play-coverage-by-stage) records live input in all 24
   gameplay stages on unmodified routes, including the museum branch, and covers seven scripted scenes.
