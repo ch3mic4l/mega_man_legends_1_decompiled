@@ -127,9 +127,10 @@ Assets come from the release revision on master. The tag checklist ([Release che
 
 1. [ ] Choose the revision: master, clean tree, all gates green. The Linux and Windows releases may use the same commit, or Windows may use a later one.
 2. [ ] Tag it locally: `git tag -a v1.0-linux -m "Mega Man Legends PC 1.0 (Linux)"`, and `v1.0-windows` for the Windows revision.
-3. [ ] Linux asset: on the tagged tree, `make tools` (the pinned licence texts), then `make dist-linux`. The version comes from the tag (`1.0`), giving `build/dist/mml-pc-1.0-linux-x86_64.tar.gz` and its `.sha256`. Keep the printed member list and sha256 for the release notes. Do not accept a `-dirty` or `dev-` name. Address the glibc and checkout-path findings above first.
-4. [ ] Linux proof: unpack the archive into a fresh folder and run the `boot-title` replay and the README's headless command against the unpacked `pc_game`, as above.
-5. [ ] Windows asset: `make dist-windows` (m7-winpack2) on the `v1.0-windows` revision. It uses the same allow-list idea, and its notices come from `tools/pc/notices.py --platform windows --map <pc_game.exe map>`.
+3. [ ] Linux asset: on the tagged tree, `make tools` (the pinned licence texts), then `make dist-linux`. The version comes from the tag (`1.0`), giving `build/dist/mml-pc-1.0-linux-x86_64.tar.gz` and its `.sha256`. Keep the printed member list and sha256 for the release notes. Do not accept a `-dirty` or `dev-` name. (The glibc and checkout-path findings above are resolved: RP-Q1 (a) and RP-Q2 (b), m7-relpath1, 2026-12-01.)
+4. [ ] Linux proof: unpack the archive into a fresh folder outside the checkout and run the README's headless command against the unpacked `pc_game` with a fresh `HOME`, as above. Then the `boot-title` replay: write that one manifest entry to a file (for example `config/local/boot-title.yaml`, `version: 1` and a `milestones` list holding only the `boot-title` entry of `config/release_milestones.yaml`) and run `.venv/bin/python tools/pc/release_check.py --no-build --config <that file> --program <unpacked>/pc_game`. Since m7-relproc1 no workaround is needed: the stage set-up charge applies only the charged entries whose ids that file has (it prints which, F1), and the run folder and cards of a release `pc_game` lie under `<unpacked>/build/`, where it may write (F2; the evidence line prints the path).
+5. [ ] Windows asset: in a fresh clone, first install the cross toolchain once: `tools/pc/win/mingw_install.sh bin/mingw-w64` (no root; [pc-windows.md](pc-windows.md)). Then `make dist-windows` (m7-winpack2) on the `v1.0-windows` revision. It uses the same allow-list idea, and its notices come from `tools/pc/notices.py --platform windows --map <pc_game.exe map>`.
+5b. [ ] Windows proof, as an MJS job on the Windows host (never a direct ssh run; user 2026-12-01): `.venv/bin/python tools/pc/win/run_remote.py --dir 'C:\MML1\mml-release' --zip build/dist/mml-pc-1.0-windows-x86_64.zip --linux <unpacked Linux>/pc_game`. One native Windows step unpacks the zip with `Expand-Archive` as a player would, puts the disc at `disks\us\` beside `pc_game.exe`, runs the README's headless command (`frames 2 reached`) and a 300-pass `--ramhash`, which must equal the hash the unpacked Linux `pc_game` writes for the same options. It prints `run_remote: zip hash vs Linux: IDENTICAL (--frames 300)` and `run_remote: all passed`; keep the printed MJS ID for the release notes' evidence. The route replays of the zip's exe (`tools/pc/win/release_replay.py windows --zip`, m7-winproof1) are a further check once that task is merged.
 6. [ ] Release notes: [release-notes-1.0.md](release-notes-1.0.md). Fill the revision and date, then use the shared body plus the Linux or Windows section as each release's description.
 7. [ ] **Upload: done by the orchestrator, and only when the user says so.** Push the tags (`git push origin v1.0-linux v1.0-windows`), create the two releases "1.0 Linux" and "1.0 Windows" on the private repository, and attach each archive with its `.sha256`. The GitHub CLI `gh` is not installed on this machine. Alternatives:
    - the repository's web page: Releases, then "Draft a new release", choose the tag, then attach the files;
@@ -137,3 +138,20 @@ Assets come from the release revision on master. The tag checklist ([Release che
    - installing `gh`, which is a system change that the user makes.
 
    No task uploads anything on its own initiative.
+
+### Rehearsal (m7-relrehearse1)
+
+Rehearsal of steps 1-6 on 2026-12-02, master `ca63dca0a1963b5d5d67fcff808e2178f7e226fd`, in a scratch clone built by the
+[build guide](building-from-your-disc.md) (`make setup`, `tools`, the CHD link, `extract`, `make`). The tags `v1.0-linux` and
+`v1.0-windows` were made in the clone only. Nothing was pushed or uploaded. `make dist-linux` and `make dist-windows` ran
+locally (user ruling WP-Q1 (a) + WP-Q1b, 2026-12-02). Windows runs went through MJS. The checkboxes above stay unticked for the
+real release. Findings F1-F7 are in [hard-m7-relrehearse1.md](hard/hard-m7-relrehearse1.md).
+
+| Step | Result |
+| --- | --- |
+| 3 Linux asset | `mml-pc-1.0-linux-x86_64.tar.gz`, 4,369,427 B, sha256 `5d8489798869774fc4a1071285ae92bdf5175f569ce16f7a3c33a17c6b07bff5` (`sha256sum -c` OK). Four members: `pc_game`, `LICENSE`, `README-FIRST.txt`, `THIRD_PARTY_NOTICES.txt` (1,783 lines). Version `1.0` from the tag, no `-dirty`/`dev-`. Path check clean. |
+| 4 Linux proof | The README headless command with a fresh `HOME` printed `frames 2 reached` (exit 0) and wrote a new `config.ini`. `dist.py --check-exe` was clean. The `boot-title` replay passed only after two workarounds (F1, F2). |
+| 5 Windows asset | `mml-pc-1.0-windows-x86_64.zip`, 11,376,551 B, sha256 `f9b45ee7bd06c962371b9107c0ad30f34febbb521d2cb4a500233229dec6d02e`. Four members, notices 2,147 lines. `--check-exe` REFUSED the shipped developer exe (F3, folded into m7-winproof1). |
+| 5 Windows proof | MJS `261202-081257-6c7f70`, `C:\MML1\mml-relrehearse1`: `Expand-Archive`, then the README headless command (`frames 2 reached`). A 300-frame `--ramhash` matched the unpacked Linux `pc_game` byte for byte (F4: no `run_remote.py` mode for this). |
+| Suites at REV | MJS `261202-080236-8cd35b` (`make check; make pc-check; make pc-test`) exit 0. MJS `261202-080241-cff454` (`make check; make pc-san-test`) `pc-san: PASS (25 programs, 12 negative controls ...)`. MJS `261202-080247-8d053f` (`make check; make release-check`) `PASS (373/373 milestones; ... stage set-up charge on, 66 charged entries)`. |
+| 6 Release notes | Placeholders filled in the task report only. One stale sentence was found (F7). |

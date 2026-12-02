@@ -97,16 +97,16 @@ extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
 extern u8 D_801166C0[];
-extern u8 D_80116768[];
+extern u8 St03_flag_45_scene_cues[];
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
 void St03_idle_flag_52A_scene_cue(StgHdlRec *arg0);
-extern u32 D_80116860[];
+extern u32 St03_scene_player_handlers[];
 void Stg_cue_player_run_b(StgRec *rec);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
-extern u8 D_80116810[];
+extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
@@ -871,7 +871,7 @@ extern u32 St03_forest_actor_handlers[];
 
 /* The forest actor's per-frame class handler (entry 12 of D_801144E8; the twin of St03_eighth_scale_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes at
  * +0x1C to +0x34 and the angles at +0x54 to +0x5C (the previous-frame copies), sets the colour 0x808080 and a random halfword at +0xBE, runs the mode
- * St03_forest_actor_handlers[f08] (0 St03_forest_actor_init, then func_8011006C, St03_defer_record_10C_free_0128), builds the matrix at +0x8C from the angles with a scale of 0x200,
+ * St03_forest_actor_handlers[f08] (0 St03_forest_actor_init, then St03_forest_waypoint_actor_update, St03_defer_record_10C_free_0128), builds the matrix at +0x8C from the angles with a scale of 0x200,
  * calls func_8002C8CC(obj, 0x80, 0x200, 0) when bit 1 of the flag byte is set, and queues the hit test func_80051B68(obj, 1, -1, 0x1000008). */
 void St03_forest_actor_run(ObjHdr *obj) {
     s32 scale[3];
@@ -893,11 +893,11 @@ void St03_forest_actor_run(ObjHdr *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0x1000008U);
 }
 
-void func_8011006C(StgRec *obj);
+void St03_forest_waypoint_actor_update(StgRec *obj);
 
 /* Mode 0 of St03_forest_actor_handlers, the forest actor's set-up (the twin of Stg_route_actor_init): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
  * words at +0x44, +0x48 and +0x78 are cleared, func_8002F9C4 is given a zero byte, the step and phase bytes (f08, f09) are set from the kind byte f03 (0: 1 and 0; 1 and 2:
- * 1 and 1), the colour is 0x808080, the matrix at +0x8C is built from the angles with a scale of 0x200, and the object runs func_8011006C once. */
+ * 1 and 1), the colour is 0x808080, the matrix at +0x8C is built from the angles with a scale of 0x200, and the object runs St03_forest_waypoint_actor_update once. */
 void St03_forest_actor_init(StgRec *obj) {
     u8 zero = 0;
     s32 scale[3];
@@ -936,16 +936,16 @@ void St03_forest_actor_init(StgRec *obj) {
     scale[1] = 0x200;
     scale[2] = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
-    func_8011006C(obj);
+    St03_forest_waypoint_actor_update(obj);
 }
 
-extern u32 D_801171F0[];
+extern u32 St03_forest_waypoint_actor_mode_handlers[];
 
-/* Runs the state handler D_801171F0[f09], keeps the position in +0xAC, and on flag bit 2 of +0xBC starts the near-object effect func_800341BC (0x30, 0x500000A, last argument 0x80) on the position; then clears the two halfwords at +0xBC. */
-void func_8011006C(StgRec *obj) {
+/* Runs the state handler St03_forest_waypoint_actor_mode_handlers[f09], keeps the position in +0xAC, and on flag bit 2 of +0xBC starts the near-object effect func_800341BC (0x30, 0x500000A, last argument 0x80) on the position; then clears the two halfwords at +0xBC. */
+void St03_forest_waypoint_actor_update(StgRec *obj) {
     u8 *flags = (u8 *)obj + 0xBC; /* PS1-layout: the flag halfword and the counter after it */
 
-    PS1_FN(StgFn, D_801171F0[obj->f09])(obj);
+    PS1_FN(StgFn, St03_forest_waypoint_actor_mode_handlers[obj->f09])(obj);
     *(StgPos *)((u8 *)obj + 0xAC) = ((StgMove *)obj)->pos; /* PS1-layout */
     if (*(u16 *)&obj->fBC & 2) {
         func_800341BC((u8 *)obj + 0x14, 0x30, 0, 0x8000, obj->f01, flags, 0x500000A, 0, 0x80); /* PS1-layout */
@@ -998,7 +998,7 @@ void Stg_step_forest_actor_bounce(StgRec *rec) {
     }
 }
 
-/* Slot 1 of the forest waypoint actor table D_801171F0 returns without updating the record. */
+/* Slot 1 of the forest waypoint actor table St03_forest_waypoint_actor_mode_handlers returns without updating the record. */
 void St03_idle_forest_waypoint_actor_1(StgRec *rec) {}
 
 /* The walk table: 0x10-byte rows from D_80117204, split by field (the original names each column): the target point x, y, z (D_80117204, D_80117206,

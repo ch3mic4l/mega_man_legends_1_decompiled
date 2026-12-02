@@ -1492,7 +1492,7 @@ extern u8 D_800B51B9;
 extern u8 D_800B526D;
 void Fog_first_setup(void);
 void St05_select_cursor_cue_scripts(s32);
-void func_801037CC(u8 *);
+void St05_step_cursor_cue_scripts(u8 *);
 
 /* Finish the intro on its selected exit path. Retire the linked slot on the short
  * path, or stop the CD stream and restore the selected player cue on the other
@@ -1534,7 +1534,7 @@ void St05_finish_intro_scene(StgRec *obj) {
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             St05_select_cursor_cue_scripts(0);
-            func_801037CC(D_800B51B0);
+            St05_step_cursor_cue_scripts(D_800B51B0);
             obj->f05 = obj->f05 + 1;
             return;
         case 1:
@@ -1721,7 +1721,7 @@ void St05_step_intro_cursor_cues(TitleCtl *header) {
     } else if (scene->f10 == 0x28 || scene->f10 == 0x46 || scene->f10 == 0x64) {
         St05_select_cursor_cue_scripts(1);
     }
-    func_801037CC((u8 *)player);
+    St05_step_cursor_cue_scripts((u8 *)player);
 }
 
 void St05_advance_intro_actor_mode(StgRec *rec);
@@ -1832,7 +1832,7 @@ void St05_select_cursor_cue_scripts(s32 table_index) {
    E0A). Each looks at the halfword after the current entry: 0x3FFF keeps the index, 0x7FFF resets it to 0, anything else
    advances it. The new current values (cur, f06) are written to record_bytes bytes +0x168 and +0x169; the previous ones are kept in
    E02 and f08. */
-void func_801037CC(u8 *record_bytes) {
+void St05_step_cursor_cue_scripts(u8 *record_bytes) {
     StgCursor *c = PS1_P(StgCursor, PS1_A(&D_80137E00));
     s32 primary_marker;
     s32 secondary_marker;

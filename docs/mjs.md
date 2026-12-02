@@ -263,6 +263,14 @@ limited to IDs submitted by that invocation; an interrupted batch wait cancels
 its own group. The tip waiter deliberately leaves its keyed job running so its
 checker can recover the result.
 
+A single permuter search in an MJS job (m7-mjsgap2): commit the base, then
+`tools/mjs/run.py REV -c 1 -m 2G -t 40m -n mml-<task>-perm-<F> --key mml-<task>-perm-<F>-REV -- tools/permute.sh FUNC --unit UNIT --time 30m -j 1`.
+The job's clone has only `make extract`, so `tools/permute.sh` builds what its linked comparison needs first
+(configure.py, the unit's expected object, its linked ELF; `-j` = the job's cpus) and says so on `permute: building ...`
+lines. Give `--unit` (from `tools/diff.py`): without it and without any expected object the build is all of
+`ninja expected`. Keep `--time` under `-t`, which also pays for that build (a few minutes at one cpu). The job stays
+non-portable; read the result with `mjs logs ID`.
+
 `permute_farm.py` and the default `permute_sweep.py` client use MJS. They build,
 prepare and search committed clean source in container-local scratch, then
 publish a limited package and result under

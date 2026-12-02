@@ -35,7 +35,7 @@ void Pool_defer_class40_free(u8 *rec);
 void func_80031824(u8 *rec);
 
 void func_80030150(s32 *fix, s16 *pos);
-extern u32 D_801066D4[], D_801066E4[];
+extern u32 St07_animated_actor_mode_handlers[], St07_animated_actor_b_mode_handlers[];
 
 extern u8 D_801054D4[], D_80105584[], D_801055B4[], D_801055B8[], D_801055F0[], D_80105604[];
 
@@ -1323,7 +1323,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
     }
 }
 
-extern u32 D_8010663C[];
+extern u32 St07_scene_actor_handlers[];
 void Stg_init_scene_actor(StgRec *);
 
 /* Main's first object loop reaches this actor handler through D_801052DC[4].
@@ -1337,7 +1337,7 @@ void Stg_dispatch_scene_actor(ObjHdr *header) {
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
     ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
     ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
-    PS1_FN(StgFn, D_8010663C[((StgRec *)header)->f0C])((StgRec *)header);
+    PS1_FN(StgFn, St07_scene_actor_handlers[((StgRec *)header)->f0C])((StgRec *)header);
 }
 
 void func_8002F9C4(u8 *, u8 *);
@@ -1376,7 +1376,7 @@ void Stg_init_scene_actor(StgRec *a) {
     ((StgMove *)a)->fix.y = (u32)y << 16;
 }
 
-/* A handler of D_8010663C (StgFn, eight of its entries): the first call / step tail the other handlers share (first call, byte +9
+/* A handler of St07_scene_actor_handlers (StgFn, eight of its entries): the first call / step tail the other handlers share (first call, byte +9
  * == 0: func_800322A8 with the signed byte +0xD and 0, then count it; else func_80032488). */
 /* Starts animation f0D on first f09 step, then advances it through func_80032488. */
 void Stg_step_selected_animation(StgRec *a) {
@@ -1390,7 +1390,7 @@ void Stg_step_selected_animation(StgRec *a) {
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-/* A handler of D_8010663C (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
+/* A handler of St07_scene_actor_handlers (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
  * counts it, afterwards runs func_80032488; then calls func_8002C8CC with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
 /* Steps animation f0D and calls func_8002C8CC with radius 0x50 for scale 0x400, otherwise 0x28. */
 void Stg_step_scaled_actor_radius(StgRec *a) {
@@ -1411,7 +1411,7 @@ void Stg_step_scaled_actor_radius(StgRec *a) {
 
 extern s32 D_800C4C58;
 
-/* A handler of D_8010663C (StgFn): while the counter D_800C4C58 is below 0x14 it moves pos.z by -3 and fix.z by -0x39581, below 0x28 it
+/* A handler of St07_scene_actor_handlers (StgFn): while the counter D_800C4C58 is below 0x14 it moves pos.z by -3 and fix.z by -0x39581, below 0x28 it
  * moves pos.x by +1, pos.z by -1, fix.x by +0x19581 and fix.z by -0x19581; then the same first-call/step/func_8002C8CC tail as Stg_step_scaled_actor_radius
  * (always 0x28). */
 /* Moves along two segments selected by D_800C4C58, then advances animation and applies radius 0x28. */
@@ -1435,7 +1435,7 @@ void Stg_step_scene_actor_path(StgRec *a) {
 }
 
 
-/* A handler of D_8010663C (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of Stg_step_scene_actor_path (first call / step,
+/* A handler of St07_scene_actor_handlers (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of Stg_step_scene_actor_path (first call / step,
  * func_8002C8CC with 0x28). */
 /* Applies func_8002FEA4 with 0x80, then advances animation f0D and applies radius 0x28. */
 void Stg_step_actor_motion_80(StgRec *a) {
@@ -1449,7 +1449,7 @@ void Stg_step_actor_motion_80(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
-/* A handler of D_8010663C (StgFn): while D_800C4C58 is below 0x14 move pos and fix by -3 / -0x39581 in x and z, below 0x28 by -1 /
+/* A handler of St07_scene_actor_handlers (StgFn): while D_800C4C58 is below 0x14 move pos and fix by -3 / -0x39581 in x and z, below 0x28 by -1 /
  * -0x19581 in z only; then the tail of Stg_step_scene_actor_path (first call / step, func_8002C8CC with 0x50 as the radius). */
 /* Moves diagonally then along z according to D_800C4C58, advances animation and applies radius 0x50. */
 void Stg_step_large_actor_path(StgRec *a) {
@@ -1471,7 +1471,7 @@ void Stg_step_large_actor_path(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
 }
 
-/* A handler of D_8010663C (StgFn): once D_800C4C58 is 0x4C or more func_8002FEA4 with 0x100, 0 and 0 on the record, then the tail of
+/* A handler of St07_scene_actor_handlers (StgFn): once D_800C4C58 is 0x4C or more func_8002FEA4 with 0x100, 0 and 0 on the record, then the tail of
  * Stg_step_large_actor_path (first call / step, func_8002C8CC with 0x50 as the radius). */
 /* After scene counter 0x4B applies func_8002FEA4 with 0x100, then advances animation and applies radius
  * 0x50. */
@@ -1488,7 +1488,7 @@ void Stg_step_delayed_actor_motion(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
 }
 
-/* A handler of D_8010663C (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards,
+/* A handler of St07_scene_actor_handlers (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards,
  * by D_800C4C58: 0x51..0x7C func_8002FEA4 with 0x80, 0 and 0 then func_80032488; 0x7D..0x8A the same call, then func_800322A8 with 0x13
  * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with func_8002C8CC and
  * 0x28. */
@@ -1515,7 +1515,7 @@ void Stg_step_scene_actor_animation(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
-/* A handler of D_8010663C (StgFn, entry 0x8010669C): func_8002FEA4 with 0x40, 0 and 0; first call (byte +9 == 0) func_800322A8 with the
+/* A handler of St07_scene_actor_handlers (StgFn, entry 0x8010669C): func_8002FEA4 with 0x40, 0 and 0; first call (byte +9 == 0) func_800322A8 with the
  * signed byte +0xD and 0, then count it; afterwards func_80032488. Ends with func_8002C8CC and 0x28. */
 /* Applies func_8002FEA4 with 0x40, advances animation f0D and applies radius 0x28. */
 void Stg_step_actor_motion_40(StgRec *a) {
@@ -1581,7 +1581,7 @@ void Stg_start_anim_3(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 4, 0), state += 1. */
-/* Slot 4 of D_801066A0 (the handlers of Stg_step_optional_actor_animation).
+/* Slot 4 of St07_optional_animation_actor_mode_handlers (the handlers of Stg_step_optional_actor_animation).
  * State zero starts animation 4 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_4(StgRec *r) {
@@ -1592,7 +1592,7 @@ void Stg_start_animation_4(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 5, 0), state += 1. */
-/* Slot 5 of D_801066A0 (the handlers of Stg_step_optional_actor_animation).
+/* Slot 5 of St07_optional_animation_actor_mode_handlers (the handlers of Stg_step_optional_actor_animation).
  * State zero starts animation 5 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_5(StgRec *r) {
@@ -1603,7 +1603,7 @@ void Stg_start_animation_5(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 6, 0), state += 1. */
-/* Slot 6 of D_801066A0 (the handlers of Stg_step_optional_actor_animation).
+/* Slot 6 of St07_optional_animation_actor_mode_handlers (the handlers of Stg_step_optional_actor_animation).
  * State zero starts animation 6 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_6(StgRec *r) {
@@ -1635,12 +1635,12 @@ void Stg_start_animation_8(StgRec *r) {
     }
 }
 
-extern u32 D_801066A0[];
+extern u32 St07_optional_animation_actor_mode_handlers[];
 
-/* Calls the handler D_801066A0[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor). */
-/* Dispatches D_801066A0 by f09, rounds fixed-point coordinates into position halfwords and advances animation only when f0C is zero. */
+/* Calls the handler St07_optional_animation_actor_mode_handlers[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor). */
+/* Dispatches St07_optional_animation_actor_mode_handlers by f09, rounds fixed-point coordinates into position halfwords and advances animation only when f0C is zero. */
 void Stg_step_optional_actor_animation(StgRec *actor) {
-    PS1_FN(StgFn, D_801066A0[actor->f09])(actor);
+    PS1_FN(StgFn, St07_optional_animation_actor_mode_handlers[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     if (actor->f0C == 0) {
         func_80032488(actor);
@@ -1653,13 +1653,13 @@ void St07_defer_record_3C0_free_2A90(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_801066C4[];
+extern u32 St07_optional_animated_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801066C4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-/* Proposed Stg_dispatch_actor_state. Dispatches D_801066C4 by f08 on a main object-loop callback. */
+/* Runs the state handler of a stage record: calls the function that the table St07_optional_animated_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches St07_optional_animated_actor_handlers by f08 on a main object-loop callback. */
 void St07_dispatch_optional_animated_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801066C4[obj->f08])(obj);
+    PS1_FN(StgFn, St07_optional_animated_actor_handlers[obj->f08])(obj);
 }
 
 extern u32 D_801066D0[];
@@ -1720,11 +1720,11 @@ void Stg_start_animation_0_b(StgRec *r) {
     }
 }
 
-/* Calls the handler D_801066D4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
-/* Dispatches D_801066D4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
+/* Calls the handler St07_animated_actor_mode_handlers[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
+/* Dispatches St07_animated_actor_mode_handlers by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
  * the same code as Stg_step_actor_animation_b and st00 Stg_step_actor_animation (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
 void Stg_step_actor_animation(StgRec *actor) {
-    PS1_FN(StgFn, D_801066D4[actor->f09])(actor);
+    PS1_FN(StgFn, St07_animated_actor_mode_handlers[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(actor);
 }
@@ -1735,13 +1735,13 @@ void St07_defer_class40_free_2D28(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
-extern u32 D_801066D8[];
+extern u32 St07_animated_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801066D8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-/* Proposed Stg_dispatch_actor_state. Dispatches D_801066D8 by f08 on a main object-loop callback. */
+/* Runs the state handler of a stage record: calls the function that the table St07_animated_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches St07_animated_actor_handlers by f08 on a main object-loop callback. */
 void St07_dispatch_animated_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801066D8[obj->f08])(obj);
+    PS1_FN(StgFn, St07_animated_actor_handlers[obj->f08])(obj);
 }
 
 /* An actor slot's handler (ObjCall: D_801054D4[40][10], by kind 40 / sub 10, the table at scratchpad 0x58 of main's first object loop,
@@ -1831,11 +1831,11 @@ void Stg_start_animation_0_c(StgRec *r) {
     }
 }
 
-/* Calls the handler D_801066E4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
-/* Dispatches D_801066E4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
+/* Calls the handler St07_animated_actor_b_mode_handlers[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
+/* Dispatches St07_animated_actor_b_mode_handlers by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
  * the same code as Stg_step_actor_animation and st00 Stg_step_actor_animation (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
 void Stg_step_actor_animation_b(StgRec *actor) {
-    PS1_FN(StgFn, D_801066E4[actor->f09])(actor);
+    PS1_FN(StgFn, St07_animated_actor_b_mode_handlers[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(actor);
 }
@@ -1846,13 +1846,13 @@ void St07_defer_class40_free_30DC(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
-extern u32 D_801066E8[];
+extern u32 St07_animated_actor_b_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801066E8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-/* Proposed Stg_dispatch_actor_state. Dispatches D_801066E8 by f08 on a main object-loop callback. */
+/* Runs the state handler of a stage record: calls the function that the table St07_animated_actor_b_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches St07_animated_actor_b_handlers by f08 on a main object-loop callback. */
 void St07_dispatch_animated_actor_b(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801066E8[obj->f08])(obj);
+    PS1_FN(StgFn, St07_animated_actor_b_handlers[obj->f08])(obj);
 }
 
 /* Clears the counter D_80108C14 and calls Model_rows_copy_with_delta(f88, 0x10000f, Math_pack_divmod_scaled(byte at *D_80108C10, 0x33, 0x37, 5)). */
@@ -2004,7 +2004,7 @@ void Stg_start_animation_1_c(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 2, 0), state += 1. */
-/* Slot 3 of D_801068E8 (the handlers of Stg_step_scheduled_actor).
+/* Slot 3 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
  * State zero starts animation 2 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_2_scheduled(StgRec *r) {
@@ -2015,7 +2015,7 @@ void Stg_start_animation_2_scheduled(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 3, 0), state += 1. */
-/* Slot 4 of D_801068E8 (the handlers of Stg_step_scheduled_actor).
+/* Slot 4 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
  * State zero starts animation 3 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_3_scheduled(StgRec *r) {
@@ -2026,7 +2026,7 @@ void Stg_start_animation_3_scheduled(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 4, 0), state += 1. */
-/* Slot 5 of D_801068E8 (the handlers of Stg_step_scheduled_actor).
+/* Slot 5 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
  * State zero starts animation 4 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_4_scheduled(StgRec *r) {
@@ -2037,7 +2037,7 @@ void Stg_start_animation_4_scheduled(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 5, 0), state += 1. */
-/* Slot 6 of D_801068E8 (the handlers of Stg_step_scheduled_actor).
+/* Slot 6 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
  * State zero starts animation 5 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_5_scheduled(StgRec *r) {
@@ -2048,7 +2048,7 @@ void Stg_start_animation_5_scheduled(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 6, 0), state += 1. */
-/* Slot 7 of D_801068E8 (the handlers of Stg_step_scheduled_actor).
+/* Slot 7 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
  * State zero starts animation 6 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_6_scheduled(StgRec *r) {
@@ -2059,13 +2059,13 @@ void Stg_start_animation_6_scheduled(StgRec *r) {
 }
 
 void St07_trigger_vertex_scripts_0F_12(StgRec *);
-extern u32 D_801068E8[];
+extern u32 St07_scheduled_actor_mode_handlers[];
 
-/* Calls the handler D_801068E8[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with St07_trigger_vertex_scripts_0F_12(actor). */
-/* Dispatches D_801068E8 by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the scene-
+/* Calls the handler St07_scheduled_actor_mode_handlers[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with St07_trigger_vertex_scripts_0F_12(actor). */
+/* Dispatches St07_scheduled_actor_mode_handlers by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the scene-
  * track selector. */
 void Stg_step_scheduled_actor(StgRec *actor) {
-    PS1_FN(StgFn, D_801068E8[actor->f09])(actor);
+    PS1_FN(StgFn, St07_scheduled_actor_mode_handlers[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     if (actor->f0C == 0) {
         func_80032488(actor);
@@ -2079,13 +2079,13 @@ void St07_defer_class40_free_37F0(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
-extern u32 D_80106908[];
+extern u32 St07_scheduled_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80106908 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-/* Proposed Stg_dispatch_actor_state. Dispatches D_80106908 by f08 on a main object-loop callback. */
+/* Runs the state handler of a stage record: calls the function that the table St07_scheduled_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches St07_scheduled_actor_handlers by f08 on a main object-loop callback. */
 void St07_dispatch_scheduled_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80106908[obj->f08])(obj);
+    PS1_FN(StgFn, St07_scheduled_actor_handlers[obj->f08])(obj);
 }
 
 extern u8 D_800C4C51;
@@ -2350,7 +2350,7 @@ void Stg_start_animation_1_d(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 2, 0), state += 1. */
-/* Slot 2 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 7 holds the twin _slot7).
+/* Slot 2 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 7 holds the twin _slot7).
  * State zero starts animation 2 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_2_scheduled_alt_slot2(StgRec *r) {
@@ -2361,7 +2361,7 @@ void Stg_start_animation_2_scheduled_alt_slot2(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 3, 0), state += 1. */
-/* Slot 3 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 8 holds the twin _slot8).
+/* Slot 3 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 8 holds the twin _slot8).
  * State zero starts animation 3 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_3_scheduled_alt_slot3(StgRec *r) {
@@ -2372,7 +2372,7 @@ void Stg_start_animation_3_scheduled_alt_slot3(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 4, 0), state += 1. */
-/* Slot 4 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 9 holds the twin _slot9).
+/* Slot 4 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 9 holds the twin _slot9).
  * State zero starts animation 4 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_4_scheduled_alt_slot4(StgRec *r) {
@@ -2383,7 +2383,7 @@ void Stg_start_animation_4_scheduled_alt_slot4(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 5, 0), state += 1. */
-/* Slot 5 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 10 holds the twin _slot10).
+/* Slot 5 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 10 holds the twin _slot10).
  * State zero starts animation 5 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_5_scheduled_alt_slot5(StgRec *r) {
@@ -2402,7 +2402,7 @@ void Stg_start_animation_1_e(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 2, 0), state += 1. */
-/* Slot 7 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 2 holds the twin _slot2).
+/* Slot 7 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 2 holds the twin _slot2).
  * State zero starts animation 2 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_2_scheduled_alt_slot7(StgRec *r) {
@@ -2413,7 +2413,7 @@ void Stg_start_animation_2_scheduled_alt_slot7(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 3, 0), state += 1. */
-/* Slot 8 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 3 holds the twin _slot3).
+/* Slot 8 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 3 holds the twin _slot3).
  * State zero starts animation 3 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_3_scheduled_alt_slot8(StgRec *r) {
@@ -2424,7 +2424,7 @@ void Stg_start_animation_3_scheduled_alt_slot8(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 4, 0), state += 1. */
-/* Slot 9 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 4 holds the twin _slot4).
+/* Slot 9 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 4 holds the twin _slot4).
  * State zero starts animation 4 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_4_scheduled_alt_slot9(StgRec *r) {
@@ -2435,7 +2435,7 @@ void Stg_start_animation_4_scheduled_alt_slot9(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 5, 0), state += 1. */
-/* Slot 10 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 5 holds the twin _slot5).
+/* Slot 10 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 5 holds the twin _slot5).
  * State zero starts animation 5 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_5_scheduled_alt_slot10(StgRec *r) {
@@ -2446,7 +2446,7 @@ void Stg_start_animation_5_scheduled_alt_slot10(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 6, 0), state += 1. */
-/* Slot 11 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt).
+/* Slot 11 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt).
  * State zero starts animation 6 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_6_scheduled_alt(StgRec *r) {
@@ -2457,13 +2457,13 @@ void Stg_start_animation_6_scheduled_alt(StgRec *r) {
 }
 
 void St07_trigger_vertex_scripts_10_13(StgRec *);
-extern u32 D_80106BCC[];
+extern u32 St07_scheduled_actor_alt_mode_handlers[];
 
-/* Calls the handler D_80106BCC[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with St07_trigger_vertex_scripts_10_13(actor). */
-/* Dispatches D_80106BCC by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the alternate
+/* Calls the handler St07_scheduled_actor_alt_mode_handlers[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with St07_trigger_vertex_scripts_10_13(actor). */
+/* Dispatches St07_scheduled_actor_alt_mode_handlers by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the alternate
  * scene-track selector. */
 void Stg_step_scheduled_actor_alt(StgRec *actor) {
-    PS1_FN(StgFn, D_80106BCC[actor->f09])(actor);
+    PS1_FN(StgFn, St07_scheduled_actor_alt_mode_handlers[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     if (actor->f0C == 0) {
         func_80032488(actor);
@@ -2477,13 +2477,13 @@ void St07_defer_class40_free_4394(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
-extern u32 D_80106BFC[];
+extern u32 St07_scheduled_actor_alt_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80106BFC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-/* Proposed Stg_dispatch_actor_state. Dispatches D_80106BFC by f08 on a main object-loop callback. */
+/* Runs the state handler of a stage record: calls the function that the table St07_scheduled_actor_alt_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches St07_scheduled_actor_alt_handlers by f08 on a main object-loop callback. */
 void St07_dispatch_scheduled_actor_alt(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80106BFC[obj->f08])(obj);
+    PS1_FN(StgFn, St07_scheduled_actor_alt_handlers[obj->f08])(obj);
 }
 
 /* Mode 0 (f09 == 0) of the transform mode table St07_scaled_transform_mode_handlers that Stg_step_scaled_transform runs after its first call;
@@ -2606,17 +2606,17 @@ void Stg_step_scaled_transform(ObjHdr *header) {
     MulMatrix((MATRIX *)((u8 *)actor + 0x18), &rotation); /* PS1-layout */
 }
 
-extern u32 D_80106C14[], D_80106C1C[];
+extern u32 St07_expand_fade_emitter_handlers[], St07_expand_fade_step_handlers[];
 
 /* An effect pool slot's handler (D_801055B8 entry 8, at scratchpad +0x64: main's Effect_step_stage_pool calls it through ObjCall): run the
- * handler the byte at +3 selects from D_80106C14 (byte +0xD is 0) or from D_80106C1C. */
+ * handler the byte at +3 selects from St07_expand_fade_emitter_handlers (byte +0xD is 0) or from St07_expand_fade_step_handlers. */
 /* The emitters are Stg_emit_expanding_effect / Stg_emit_fading_effect, the steps Stg_step_expanding_effect /
  * Stg_step_fading_effect (the same code as the puff effect's Stg_puff_fx_step in other stages). */
 void Stg_expand_fade_fx_step(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
-        PS1_FN(StgFxFn, D_80106C14[((StgFx *)h)->f3])((StgFx *)h);
+        PS1_FN(StgFxFn, St07_expand_fade_emitter_handlers[((StgFx *)h)->f3])((StgFx *)h);
     } else {
-        PS1_FN(StgFxFn, D_80106C1C[((StgFx *)h)->f3])((StgFx *)h);
+        PS1_FN(StgFxFn, St07_expand_fade_step_handlers[((StgFx *)h)->f3])((StgFx *)h);
     }
 }
 
@@ -2648,7 +2648,7 @@ void Stg_emit_expanding_effect(StgFx *a) {
 }
 
 
-/* D_80106C1C[0] updates the effect from Stg_emit_expanding_effect.
+/* St07_expand_fade_step_handlers[0] updates the effect from Stg_emit_expanding_effect.
  * Mirror scene mode 1 into flag 0x02. While f0E is positive, move and expand the
  * effect and step f22 at 5, 10 and 15 ticks. Release it once the countdown expires. */
 void Stg_step_expanding_effect(StgFx *fx) {
@@ -2676,7 +2676,7 @@ void Stg_step_expanding_effect(StgFx *fx) {
     }
 }
 
-/* Effect handler (D_80106C14 entry 1, StgFxFn, the sibling of Stg_emit_expanding_effect): every eighth call (the counter at +9) spawns a kind-3
+/* Effect handler (St07_expand_fade_emitter_handlers entry 1, StgFxFn, the sibling of Stg_emit_expanding_effect): every eighth call (the counter at +9) spawns a kind-3
  * effect at the object's position (f1C/f20 plus rand() & 3 each, f1E as it is), f3 1, f0D 1, f0E 0x20, f24 0x12..0x15. */
 /* Every eighth call allocates a kind-3 effect with x/z jitter and a 32-frame lifetime. */
 void Stg_emit_fading_effect(StgFx *a) {
@@ -2704,7 +2704,7 @@ void Stg_emit_fading_effect(StgFx *a) {
     a->f09++;
 }
 
-/* Effect handler (D_80106C1C entry 1, StgFxFn, the sibling of Stg_step_expanding_effect): bit 1 of the flags byte follows D_800C4C50 == 3 with
+/* Effect handler (St07_expand_fade_step_handlers entry 1, StgFxFn, the sibling of Stg_step_expanding_effect): bit 1 of the flags byte follows D_800C4C50 == 3 with
  * D_800C4C58 > 0; while f0E (n, signed) > 0 pull f18 down by 0x20202, f1E by 1 (n above 0x10) or 2, and count n down; at 0 hand the
  * record to func_80031988. */
 /* Mirrors scene mode 3 with a positive counter into mask 0x02, reduces colour and height until releasing
@@ -2827,16 +2827,16 @@ void St07_defer_record_48_free_4DF0(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 D_80106C24[], D_80106C30[];
+extern u32 St07_delayed_emitter_effect_handlers[], St07_bobbing_effect_handlers[];
 
-/* Calls D_80106C24[f08] when f03 == 0, otherwise D_80106C30[f08], each with the record. */
-/* Proposed Stg_dispatch_effect_state. Dispatches D_80106C24 or D_80106C30 by f08 according to f03; main
+/* Calls St07_delayed_emitter_effect_handlers[f08] when f03 == 0, otherwise St07_bobbing_effect_handlers[f08], each with the record. */
+/* Proposed Stg_dispatch_effect_state. Dispatches St07_delayed_emitter_effect_handlers or St07_bobbing_effect_handlers by f08 according to f03; main
  * calls through ObjCall. */
 void St07_effect_0D_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 0) {
-        PS1_FN(StgFn, D_80106C24[((StgRec *)h)->f08])((StgRec *)h);
+        PS1_FN(StgFn, St07_delayed_emitter_effect_handlers[((StgRec *)h)->f08])((StgRec *)h);
     } else {
-        PS1_FN(StgFn, D_80106C30[((StgRec *)h)->f08])((StgRec *)h);
+        PS1_FN(StgFn, St07_bobbing_effect_handlers[((StgRec *)h)->f08])((StgRec *)h);
     }
 }
 

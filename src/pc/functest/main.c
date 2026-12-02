@@ -90,7 +90,7 @@ void functest_st14_Stg_title_controller_phase_4_start_row_5(void);
 void functest_st14_Stg_title_controller_phase_5_sequences(void);
 void functest_st05_St05_step_message_0B_camera(void);
 void functest_st05_Stg_talk_npc_wait_select_b(void);
-void functest_st05_func_801037CC(void);
+void functest_st05_St05_step_cursor_cue_scripts(void);
 void functest_st04_Stg_talk_npc_wait_select(void);
 void functest_st00_St00_step_scene_flag_614_prompt(void);
 void functest_st00_St00_step_scene_flag_61C_prompt(void);
@@ -276,7 +276,7 @@ static const struct {
     {"support_Support_main_menu_step", functest_support_state_menus},
     {"st05_St05_step_message_0B_camera", functest_st05_St05_step_message_0B_camera},
     {"st05_Stg_talk_npc_wait_select_b", functest_st05_Stg_talk_npc_wait_select_b},
-    {"st05_func_801037CC", functest_st05_func_801037CC},
+    {"st05_St05_step_cursor_cue_scripts", functest_st05_St05_step_cursor_cue_scripts},
     {"st04_Stg_talk_npc_wait_select", functest_st04_Stg_talk_npc_wait_select},
     {"Moji_cmd_BD_apply_shop_price", functest_Moji_cmd_BD_apply_shop_price},
     {"Camera_step_behind_player", functest_Camera_step_behind_player},
