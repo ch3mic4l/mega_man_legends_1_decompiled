@@ -25,6 +25,10 @@ The score is the permuter’s best score. The seed column identifies the source 
 | F179 | `st0b/text_80101270:Stg_update_multi_part_actor` | 2076 | committed FUNCTIONAL | 261202-025132-0af610 | 50 | remains FUNCTIONAL |
 | F246 | `shl_0d/text:Shl_append_beam_segments` | 776 | committed FUNCTIONAL | 261202-025103-fa7722 | 136 | remains FUNCTIONAL |
 | F148 | `st05/text_8011A194:Stg_landing_sequence_step` | 792 | committed FUNCTIONAL | 261202-025049-3223a3 | 235 | remains FUNCTIONAL |
+| F235 | `st1a/text_8012B97C:Stg_player_in_box` | 104 | committed FUNCTIONAL | 261202-035306-93004a | 150 | remains FUNCTIONAL |
+| F115 | `main/game_80031618:func_80031D5C` | 112 | committed FUNCTIONAL | 261202-035300-1ddb13 | 30 | remains FUNCTIONAL |
+| F022 | `main/game_80017618:Cd_read_buffer_start` | 228 | committed FUNCTIONAL | 261202-035338-527dcf | 420 | remains FUNCTIONAL |
+| F098 | `main/game_8005ECE0:Start_pair_digits_draw` | 236 | committed FUNCTIONAL | 261202-035410-e0e7e5 | 1567 | remains FUNCTIONAL |
 
 ### First four submissions
 
@@ -33,4 +37,13 @@ The score is the permuter’s best score. The seed column identifies the source 
 .venv/bin/python tools/mjs/run.py 463fd51ab3549b316de16cb23c745755da66353d -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-463fd51ab3549b316de16cb23c745755da66353d-a04e623581170d88 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-a04e623581170d88
 .venv/bin/python tools/mjs/run.py 463fd51ab3549b316de16cb23c745755da66353d -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-463fd51ab3549b316de16cb23c745755da66353d-bb76bcdb18409d8e -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-bb76bcdb18409d8e
 .venv/bin/python tools/mjs/run.py 463fd51ab3549b316de16cb23c745755da66353d -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-463fd51ab3549b316de16cb23c745755da66353d-a04daa4514185e27 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-a04daa4514185e27
+```
+
+### Second batch submissions
+
+```sh
+.venv/bin/python tools/mjs/run.py c900541e8b3fee67792cdd35eb00c7b1ceaad190 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-c900541e8b3fee67792cdd35eb00c7b1ceaad190-3022e600e2496258 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-3022e600e2496258
+.venv/bin/python tools/mjs/run.py c900541e8b3fee67792cdd35eb00c7b1ceaad190 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-c900541e8b3fee67792cdd35eb00c7b1ceaad190-94f2e3b6fa72f231 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-94f2e3b6fa72f231
+.venv/bin/python tools/mjs/run.py c900541e8b3fee67792cdd35eb00c7b1ceaad190 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-c900541e8b3fee67792cdd35eb00c7b1ceaad190-e4582f89fb961223 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-e4582f89fb961223
+.venv/bin/python tools/mjs/run.py c900541e8b3fee67792cdd35eb00c7b1ceaad190 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-c900541e8b3fee67792cdd35eb00c7b1ceaad190-f274965054638f65 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-f274965054638f65
 ```
