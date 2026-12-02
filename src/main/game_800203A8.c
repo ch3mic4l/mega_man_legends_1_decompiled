@@ -1410,7 +1410,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. This body builds byte-identical
  * (`tools/diff.py Scene_draw_step --nonmatching`: MATCH, m7-fablepass6); it stays behind the guard because the vector's pad is unset on the PS1
- * (PS1_RESIDUE), which only FAKEMATCH(ps1-split) may hold, and that class refuses the body's scratchpad word macro and the slot's vector view
+ * (PS1_RESIDUE), which only the ps1-split class may hold, and that class refuses the body's scratchpad word macro and the slot's vector view
  * (docs/hard/hard-m7-fablepass6.md, question 1). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
