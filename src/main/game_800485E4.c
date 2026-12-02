@@ -8452,13 +8452,13 @@ void Moji_sub_08_frame_unfold(MojiSlot *m) {
     }
 }
 
-extern u16 D_80098912[]; /* the card screens' mode word (Card_screen_step's argument); [] for absolute addressing */
+extern u16 Card_screen_mode[]; /* the card screens' mode word (Card_screen_step's argument); [] for absolute addressing */
 
 /* Draw slot 7 selects the background for the current card screen mode.
  * It calls Moji_draw_window_background with end index 0 for mode 1
  * or 4 otherwise, then restores the slot's end index to 7. */
 void Moji_draw_card_mode_background(MojiSlot *slot) {
-    if (D_80098912[0] == 1) {
+    if (Card_screen_mode[0] == 1) {
         slot->endIdx = 0;
     } else {
         slot->endIdx = 4;
