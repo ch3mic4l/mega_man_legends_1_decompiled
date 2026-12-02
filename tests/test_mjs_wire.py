@@ -302,3 +302,40 @@ def test_sanitizer_mjs_mode_preserves_remote_and_local_verdicts(monkeypatch):
         san.run_functest(report, san.ROOT/'build/pc-san', {}, 30, 2, mjs=True)
         assert (not report.failed) == passes
     assert all('functest_farm.py' in cmd[1] and '--san' in cmd and '--local-timeout' not in cmd for cmd in calls)
+
+
+def test_sync_data_caches_are_optional_and_check_never_publishes(tmp_path):
+    import shutil
+    assert shutil.which('rsync'), 'rsync is required by sync_data.sh'
+    source = tmp_path / 'source'
+    target = tmp_path / 'published'
+    script = source / 'tools/mjs/sync_data.sh'
+    script.parent.mkdir(parents=True)
+    script.write_text((ROOT / 'tools/mjs/sync_data.sh').read_text().replace('DEST=/mjs/data/mml', 'DEST=' + str(target)))
+    items = ['disks/us/MEGAMAN_LEGENDS.chd','disks/us/MML.bin','disks/us/MML.cue',
+             'bin/gcc-2.6.3-psx','bin/gcc-2.7.2-cdk','bin/gcc-2.7.2-psx','bin/gcc-2.8.1-psx',
+             'bin/dumpsxiso','bin/mkpsxiso','bin/sdl3-src','bin/.sdl3-src.sha256']
+    for name in items:
+        p = source / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('invented synthetic input ' + name)
+    def run(*args):
+        return subprocess.run(['bash',str(script),*args],capture_output=True,text=True)
+    assert run('--check').returncode == 1 and not target.exists()
+    assert run().returncode == 0
+    assert not (target/'extract').exists() and not (target/'expected').exists()
+    assert run('--check').returncode == 0
+    assert run('--check','--with-caches').returncode == 1
+    assert not (target/'extract').exists()
+    for name in ('extract','expected'):
+        (source/name).mkdir()
+        (source/name/'invented').write_text('synthetic cache')
+    target.chmod(0o755)
+    assert run('--with-caches').returncode == 0
+    assert run('--with-caches','--check').returncode == 0
+    (target/'expected/invented').chmod(0o644)
+    assert run('--with-caches','--check').returncode == 1
+    # pytest can remove the read-only synthetic publication on either uid.
+    for path in target.rglob('*'):
+        if path.is_dir(): path.chmod(0o755)
+    target.chmod(0o755)

@@ -231,7 +231,7 @@ Old remote farm behavior below is available only with `MML_FARM=1`; farm-class p
 
 | Command | Behavior |
 |---|---|
-| `tools/mjs/sync_data.sh [--check]` | Copy the disc, selected build tools, extract and expected to `/mjs/data/mml`, checksum-verify and remove write bits. Idempotent; existing differing copies fail closed. `--check` reads only; exit 0 identical/read-only, 1 mismatch, 2 usage. Run outside sandbox. |
+| `tools/mjs/sync_data.sh [--check] [--with-caches]` | Copy the disc and selected build tools; optional `--with-caches` includes unused extract/expected to `/mjs/data/mml`, checksum-verify and remove write bits. Idempotent; existing differing copies fail closed. `--check` reads only; exit 0 identical/read-only, 1 mismatch, 2 usage. Run outside sandbox. |
 | `.venv/bin/python tools/mjs/run.py REV [mjs run options] -- CMD ...` / `--image-tag` | Publish commit and pinned recursive submodules to private refs in `/mjs/repos`; submit MJS with hash-derived image and baked entry. Builds locally inside the container, offline. Exit MJS status, 2 setup error. Run outside sandbox. |
 | `tools/mjs/entry.sh SHA CMD ...` | Image-internal entry: clone share mirror to local scratch, initialize submodules offline, apply maspsx patches, link read-only inputs and image venv, export make and worker job limits (1..16); drop rootless container uid 0 to uid/gid 1000 with setpriv; run CMD. Requires MJS T5 container-local TMPDIR; scheduler owns cleanup (`--keep` retains scratch). |
 | `docker build -f tools/mjs/Containerfile -t TAG CONTEXT` | Build Ubuntu 24.04 MML image. Minimal context contains Containerfile, requirements.txt and entry.sh only; see docs/mjs.md. Run outside sandbox; no game inputs in context. |
