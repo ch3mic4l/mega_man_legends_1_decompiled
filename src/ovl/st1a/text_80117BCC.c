@@ -198,10 +198,10 @@ void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
     }
 }
 
-extern u32 D_80132BD4[];
+extern u32 St1a_kind_13_scene_mode_handlers[];
 typedef void StgFnRecRec(StgRec *, StgRec *);
 
-/* Handler of the table St1a_kind_13_variant_0_states (StgFnSub shape: record and sub-record): when D_80132BD4 has an entry for the stage
+/* Handler of the table St1a_kind_13_variant_0_states (StgFnSub shape: record and sub-record): when St1a_kind_13_scene_mode_handlers has an entry for the stage
  * D_800C4C51, saves the previous position, fixed-point position and rotation, runs that entry with the sub-record,
  * then MainGate_step_kind_13_script_pair, and calls func_8002C8CC with 0x64 and 0x200. */
 void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
@@ -209,11 +209,11 @@ void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
     StgMove *m = (StgMove *)record;
     u8 *stage_idx = &D_800C4C51;
 
-    if (D_80132BD4[*stage_idx] != 0) {
+    if (St1a_kind_13_scene_mode_handlers[*stage_idx] != 0) {
         m->pos2 = m->pos;
         m->fix2 = m->fix;
         m->rot2 = m->rot;
-        PS1_FN(StgFnRecRec, D_80132BD4[*stage_idx])(record, (StgRec *)owner);
+        PS1_FN(StgFnRecRec, St1a_kind_13_scene_mode_handlers[*stage_idx])(record, (StgRec *)owner);
         MainGate_step_kind_13_script_pair(record, PS1_A(owner));
         func_8002C8CC((u8 *)record, 0x64, 0x200, 0);
     }
@@ -293,7 +293,7 @@ PS1_LAYOUT(StgAnimCursorBlock, 0x14);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
  * St1a_scene_synced_actor_states[f08] with (rec, D_800C4C48, f4E0), then St1a_step_model_row_script_pair_rows_0D_0F(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
- * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). D_8012D600[1]: class-0x40 kind 0x13, sub 1. */
+ * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). St1a_pool_40_kind_13_handlers[1]: class-0x40 kind 0x13, sub 1. */
 void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     StgRec *obj = (StgRec *)header;
 
@@ -756,7 +756,7 @@ typedef struct {
 PS1_LAYOUT(StgFoeFlags, 0x1C);
 
 
-/* Per-frame handler of class-0x40 kind 0x13 sub 2 (D_8012D600[2]): runs the state handler St1a_foe_states[f08], then, while the
+/* Per-frame handler of class-0x40 kind 0x13 sub 2 (St1a_pool_40_kind_13_handlers[2]): runs the state handler St1a_foe_states[f08], then, while the
  * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record if D_800B521E <= 0 (also arming +0x4BA/+0x4B8 and
  * sound 0x1E9 when mask 0x10200 of the packed word is clear: flag 0x200 and the low bit of the random halfword), else clears
  * it. Always clears sub word +0x18. */

@@ -197,7 +197,7 @@ void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *rec) {
 }
 
 /* The area table selects this empty callback.
- * D_8012E854 word 4. */
+ * St1a_shared_area_scene_handlers word 4. */
 void MainGate_step_area_04_idle(StgRec *unused) {}
 
 /* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
@@ -208,39 +208,39 @@ void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
 }
 
 /* The area table selects this empty callback.
- * D_8012E854 word 6. */
+ * St1a_shared_area_scene_handlers word 6. */
 void MainGate_step_area_06_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_8012E854 word 7. */
+ * St1a_shared_area_scene_handlers word 7. */
 void MainGate_step_area_07_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_8012E854 word 8. */
+ * St1a_shared_area_scene_handlers word 8. */
 void MainGate_step_area_08_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_8012E854 word 9. */
+ * St1a_shared_area_scene_handlers word 9. */
 void MainGate_step_area_09_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_8012E854 word 10. */
+ * St1a_shared_area_scene_handlers word 10. */
 void MainGate_step_area_0A_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_8012E854 word 11. */
+ * St1a_shared_area_scene_handlers word 11. */
 void MainGate_step_area_0B_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_8012E854 word 12. */
+ * St1a_shared_area_scene_handlers word 12. */
 void MainGate_step_area_0C_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_8012E854 word 13. */
+ * St1a_shared_area_scene_handlers word 13. */
 void MainGate_step_area_0D_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_8012E854 word 14. */
+ * St1a_shared_area_scene_handlers word 14. */
 void MainGate_step_area_0E_idle(StgRec *unused) {}
 
 /* Selects the Area 15 boss phase from the saved flags on entry.
@@ -278,7 +278,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
 }
 
 /* The area table selects this empty callback.
- * D_8012E854 word 16. */
+ * St1a_shared_area_scene_handlers word 16. */
 void MainGate_step_area_10_idle(StgRec *unused) {}
 
 /* Calls St1a_area_1_intro_phases[f04](rec). */

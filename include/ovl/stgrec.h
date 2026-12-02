@@ -1383,7 +1383,7 @@ typedef void StgFxFn(StgFx *);
 /* A stage-object handler that is also handed the address of the record's word at 0x88 (the second argument). */
 typedef void StgFn2(StgRec *, s32 *);
 
-/* A handler that is also handed a second record (st1a's D_801321D0: the dispatcher func_801124D0 passes its own two arguments on). */
+/* A handler that is also handed a second record (st1a's St1a_actor_track_cue_handlers: the dispatcher func_801124D0 passes its own two arguments on). */
 typedef void StgFnRec2(StgRec *, StgRec *);
 
 /* A handler of a per-state table whose caller keeps the record in a0 and hands two more records on in a1 and a2 (st1a's D_80132200 and D_80132208: the dispatcher passes its own three arguments on). */
