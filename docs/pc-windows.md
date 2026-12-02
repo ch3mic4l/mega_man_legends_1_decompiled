@@ -119,7 +119,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 5 | Data root and player paths (dependencies 19, 20): implemented by winpaths1; native portable and explicit roots, HOME and AppData checked below | S |
 | 6 | Output reparse refusal, full file identity, and offset writes (dependencies 8, 10, 12): implemented by winpaths1; WAV junction and synthetic native controls below | S |
 | 7 | wintests1 implemented: child processes and remaining tests built/run; cardtest belongs to wincard1; SIGTERM WAV needs 17; CD/video failures carried as 26/27 | implemented, follow-ups named |
-| 8 | Release replay on Windows: `release_check` milestones through `run_remote.py`, comparing ramhash logs with Linux's | M |
+| 8 | Release replay on Windows via `tools/pc/win/release_replay.py` ([commands](commands.md)). Compares complete RAM-hash files against Linux at the same revision. Linux checks Jev facts. Windows checks presses, windows, frame/save endpoints and its own card chain | At `8f88f01f71` all first 42 Windows milestones reached their release endpoints. Only `boot-title` matched Linux byte for byte. The other 41 first differed on RAM page 159 at CD finish 8 (vblank 517 or 6663). Linux passed 372/373 together and passed `long-play` separately on MJS. Full cross-platform parity remains open. |
 | 9 | `pc_functest`: decided: Linux-only (dependency 22, user 2026-12-01) | decided |
 | 10 | Backtraces and Windows portability audit (m7-winpack1); shared release zip packager and portable launcher/data-root integration (m7-winpack2) | implemented; graphical click-through remains with user |
 
