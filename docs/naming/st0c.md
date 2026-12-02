@@ -304,3 +304,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0c 0x8010C4D8` | `St0c_entry_scratchpad50_words` (was `D_8010C4D8`) | data | Family copy (m7-namepass25 r1) of stem `entry_scratchpad50_words`: `Stg_entry_setup` at (no reader found) copies the entry-indexed word (`D_800C1B61[0]`) to scratchpad 0x50, as `St15_entry_scratchpad50_words` (st15) and `St16_entry_scratchpad50_words` (st16) do in their copies; no stronger meaning claimed; identifier-only. |
+| `st0c 0x8010C848` | `St0c_area_handler_rows` (was `D_8010C848`) | data | Family copy (m7-namepass25 r1) of stem `area_handler_rows`: `Stg_area_handler_run` at `src/ovl/st0c/text.c:438` calls the handler at `[area][entry]` (`D_800C1B62[0]`, `D_800C1B61[0]`) of this area-indexed row table, the role `St14_area_handler_rows` (st14) and `St0d_area_handler_rows` (st0d) hold; contents differ per unit; identifier-only. |

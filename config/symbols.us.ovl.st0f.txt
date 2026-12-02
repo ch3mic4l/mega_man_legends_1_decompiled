@@ -157,3 +157,5 @@ St0f_wander_kind_2A_fast_walk_choices = 0x80106080;
 St0f_wander_action_choices = 0x80106050;
 St0f_wander_fast_walk_choices = 0x80106070;
 St0f_entry_scratchpad50_words = 0x80104C54;
+St0f_scene_lock_slot_ids = 0x801058F8;
+St0f_area_lock_flag_rows = 0x80105900;

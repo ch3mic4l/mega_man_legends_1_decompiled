@@ -429,17 +429,17 @@ void Stg_entry_finish_tracking_and_flags(void) {
 
 /* When Sce_flag_test(0x1FF) is 0: calls the handler D_8010C888[D_800C1B61[0]] with the record at
  * D_800989F8. Then, tested again, when Sce_flag_test(0x1FF) is nonzero: calls the handler
- * D_8010C848[D_800C1B62[0]][D_800C1B61[0]] with it. */
+ * St0c_area_handler_rows[D_800C1B62[0]][D_800C1B61[0]] with it. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(StgFnR, D_8010C888[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FF) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_8010C848[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, St0c_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
-/* Area 0 handler of the South Cardon area table D_8010C798 (D_8010C848[0]): on its first step (f04 = 0) spawns record
+/* Area 0 handler of the South Cardon area table D_8010C798 (St0c_area_handler_rows[0]): on its first step (f04 = 0) spawns record
  * D_8010CB70 (Scene_spawn_record) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
  * (0xB00, 0, 0x900) for the node keyed 0xE0100 (Stage_idx_swap_node) and marks the step 0xFF (done). */
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {

@@ -24,8 +24,8 @@ void Scene_clear_spawned_actor_tracking(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_8010C7D8;
-extern StgEnt8 D_8010C7E0[];
+extern s32 St0d_scene_lock_slot_ids;
+extern StgEnt8 St0d_area_lock_flag_rows[];
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -108,11 +108,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&St0d_scene_lock_slot_ids, &St0d_area_lock_flag_rows[D_800C1B62[0]]), then sets
  * D_800989FC to 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_8010C7D8), (u8 *)&D_8010C7E0[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St0d_scene_lock_slot_ids), (u8 *)&St0d_area_lock_flag_rows[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 

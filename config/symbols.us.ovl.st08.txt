@@ -377,3 +377,4 @@ St08_anim_palette_bases = 0x80118298;
 St08_anim_palette_counts = 0x8011829A;
 St08_anim_palette_fades = 0x8011829C;
 St08_entry_scratchpad50_words = 0x801127DC;
+St08_area_handler_rows = 0x801130D0;

@@ -13,8 +13,8 @@
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_801058F8;
-extern StgEnt8 D_80105900[];
+extern s32 St0f_scene_lock_slot_ids;
+extern StgEnt8 St0f_area_lock_flag_rows[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);

@@ -15,8 +15,8 @@
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_80109BB4;
-extern StgEnt8 D_80109BBC[];
+extern s32 St11_scene_lock_slot_ids;
+extern StgEnt8 St11_area_lock_flag_rows[];
 extern u8 D_80109BAC[];
 extern u8 D_80109BA4[];
 extern u8 D_80109B9C[];

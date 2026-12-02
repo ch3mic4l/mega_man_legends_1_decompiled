@@ -19,8 +19,8 @@
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_80109BB4;
-extern StgEnt8 D_80109BBC[];
+extern s32 St11_scene_lock_slot_ids;
+extern StgEnt8 St11_area_lock_flag_rows[];
 
 extern u8 D_80109BAC[];
 
@@ -104,26 +104,26 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&St11_scene_lock_slot_ids, &St11_area_lock_flag_rows[D_800C1B62[0]]), and sets the
  * word D_800989FC to 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_80109BB4), (u8 *)&D_80109BBC[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St11_scene_lock_slot_ids), (u8 *)&St11_area_lock_flag_rows[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
 extern TitleCtl D_800989F8[];
-extern u32 D_80109904[], D_80109944[];
+extern u32 St11_area_handler_rows[], D_80109944[];
 
 /* Calls the handler of the title controller D_800989F8 for the current screen: when Sce_flag_test(0x1FF) is zero the handler
- * D_80109944[D_800C1B61[0]], otherwise the one in the table D_80109904[D_800C1B62] at the index D_800C1B61[0]. What the flag
+ * D_80109944[D_800C1B61[0]], otherwise the one in the table St11_area_handler_rows[D_800C1B62] at the index D_800C1B61[0]. What the flag
  * test checks is not read yet. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(StgFn, D_80109944[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_80109904[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, St11_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 

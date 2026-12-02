@@ -109,7 +109,7 @@ extern u8 St0c_pool_60_handlers[];
 extern u8 St0c_effect_kind_handlers[];
 extern u8 St0c_pool_C0_handlers[];
 extern u8 St0c_pool_E0_handlers[];
-extern u32 D_8010C848[];
+extern u32 St0c_area_handler_rows[];
 extern u32 D_8010C888[];
 extern u8 D_8010CB40[];
 extern u8 D_8010CB48[];
