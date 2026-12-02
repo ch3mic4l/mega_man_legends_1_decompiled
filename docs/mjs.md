@@ -97,7 +97,7 @@ worktree and submit committed HEAD with `make check; make pc-check; TARGET`.
 Each uses 8 CPUs, 12G and a four-hour limit. Ordinary `make pc-test` and
 `pc-test-quick` build here, then `functest_farm.py` fans out at most four MJS
 map batches. Both Linux hosts are eligible; no input copies or SSH placement
-are needed. Dirty work, unavailable MJS, `--local`, and execution already inside
+are needed. Dirty work, unavailable MJS, a custom `--binary`, `--local`, and execution already inside
 MJS use the local function-test runner. Thus whole-suite MJS targets run their
 function tests inside their own container without nested submissions.
 

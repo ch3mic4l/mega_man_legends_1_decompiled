@@ -1629,6 +1629,11 @@ def main(argv=None):
             quick = (listed, skipped, why)
         caps = caps_for(names, load_farm_estimates(a.cap_times), a.timeout, a.cap_factor, a.deadline) if a.cap_times else {}
         local_reason = 'requested' if a.local else 'inside MJS' if os.environ.get('MJS_NODE') else None
+        standard_binary = ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest'
+        if not local_reason and binary.resolve() != standard_binary.resolve():
+            # MJS rebuilds this revision's standard program; it cannot reproduce
+            # an arbitrary caller-supplied binary from the submitting machine.
+            local_reason = 'custom binary'
         if not local_reason:
             try:
                 rev = mjs_suite.committed(ROOT)

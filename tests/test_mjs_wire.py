@@ -159,6 +159,16 @@ def test_mjs_unreachable_and_dirty_use_local(ff, monkeypatch):
     assert ff.main([]) == 0 and len(ran) == 2
 
 
+def test_custom_functest_binary_stays_local(ff, monkeypatch, tmp_path, capsys):
+    binary = tmp_path / 'custom_functest'
+    ran = []
+    monkeypatch.setattr(ff.fp, 'run', lambda *a, **kw: (ran.append(a[2]) or 0, 'synthetic local PASS'))
+    monkeypatch.setattr(suite, 'submit_map', lambda *a, **kw: pytest.fail('submitted a different program'))
+    assert ff.main(['--binary', str(binary)]) == 0
+    assert ran == [binary]
+    assert 'local backend: custom binary' in capsys.readouterr().out
+
+
 @pytest.mark.parametrize('fault', ['none','missing','duplicate','failed','wrong_names'])
 def test_batch_group_requires_exact_coverage_and_scheduler_success(ff, monkeypatch, fault):
     import base64
