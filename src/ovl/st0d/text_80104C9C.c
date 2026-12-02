@@ -3683,19 +3683,20 @@ extern s32 D_801124B0[];
 /* Spawns two effect packets (Effect_take_sprite_primitive) on a circle around the record's position: the radius and the angle grow
  * with step, the second point lies at another angle on the same circle, and the first rises in an arc while step < 0x11.
  * Word 6 of each packet is the D_801124B0 entry for f0D less step * 2. */
-/* FAKEMATCH(ps1-split, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19). Functest st0d_Stg_draw_slot_pair_spiral. */
+/* FAKEMATCH(ps1-split, parked-const, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the colour bytes r, g, b and the texture corner u, v are constants parked in locals (declared `const` or written in place, cc1 folds them: 67 differing lines, 560 B against 620; 2026-11-18 ruling). Functest st0d_Stg_draw_slot_pair_spiral. */
 void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     SpiralRec *rec = record;
     SVECTOR pos;
-    s16 first;
-    s8 step = step_arg;
-    s16 radius;
+    s16 first;          /* the first angle, a halfword (as a word: 57 differing lines, 612 B against 620) */
+    s8 step = step_arg; /* the step as its own byte local (as a word: 80 differing lines, 604 B) */
+    s16 radius;         /* 15 * step as a halfword (as a word: 13 differing lines) */
     s32 turn;
-    s16 radius2;
-    s16 second;
+    s16 radius2;        /* the radius again for the second point (as a word: 80 differing lines, 608 B) */
+    s16 second;         /* the second angle, a halfword (as a word: 65 differing lines, 624 B) */
     s32 rise;
-    u8 r, g, b;
-    u8 u, v;
+    u8 r, b;            /* the colour bytes 0xA0 and 0xF0 (r as a word: 7 differing lines, 616 B) */
+    u32 g;              /* the colour's middle byte 0xA0 */
+    u8 u, v;            /* the texture corner 0x80, 0x40 (as words: 20 and 11 differing lines) */
     u32 *packet;
 
     PS1_RESIDUE(pos.pad);
