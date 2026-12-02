@@ -2966,22 +2966,22 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
     }
 }
 
-/* Clears cursor fE and fC, sets fD = -1 and f04 = D_801320F0[index]. */
+/* Clears cursor fE and fC, sets fD = -1 and f04 = St1a_first_script_cursor_scripts[index]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *unused, StgInitA *cursor, s32 index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_801320F0[index];
+    cursor->f04 = St1a_first_script_cursor_scripts[index];
 }
 
-/* Clears cursor f11 and fF, sets f10 = -1 and f08 = D_80132100[index]. */
+/* Clears cursor f11 and fF, sets f10 = -1 and f08 = St1a_second_script_cursor_scripts[index]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *unused, StgInitB *cursor, s32 index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_80132100[index];
+    cursor->f08 = St1a_second_script_cursor_scripts[index];
 }
 
 /* Two scrolling-text cursors in one block (PS1-layout): the address of a byte string at +4 and +8, the byte last read at +0xC and +0xF,
