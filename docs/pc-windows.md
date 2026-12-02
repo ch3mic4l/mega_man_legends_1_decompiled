@@ -84,8 +84,8 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 20 | `PC_REPO_ROOT` is a compile-time absolute Linux path | Windows game data root is the executable directory, overridden by `--data-root DIR`; bundled `disks/us` takes priority over the saved disc default; Linux keeps `PC_REPO_ROOT` | native relocated and explicit-root title hashes compared with Linux (winpaths1) |
 | 21 | the generators `gen_syms.py` and `closure.py` read ELF | **done (m7-wincfg1):** `gen_syms.py --nm` and `closure.py --binutils --libc mingw --rename` read the COFF objects through MinGW's nm/objdump; the Windows build configures and builds alone, its generated files byte-identical to Linux's | none |
 | 22 | `pc_functest`: objcopy `--weaken-symbol`, `--add-symbol` aliases, `ld --wrap` | not built | decided: Linux-only (user 2026-12-01); tests C equivalence against original behaviour, independent of the host platform |
-| 23 | the ImGui launcher (`-DPC_GAME_LAUNCHER`) | `pc_game.exe` built without it (`--launcher`/`--no-launcher` unknown) | cross-build ImGui (C++, the same CMake route as SDL3) |
-| 24 | dummy video/audio only tested | none | a window, WASAPI audio and an XInput pad on the PC (a user check) |
+| 23 | the ImGui launcher (`-DPC_GAME_LAUNCHER`) | **done (m7-winwindow1):** Dear ImGui's core and SDL3 backends from the pinned `tools/imgui` are compiled by MinGW's g++ in `build/win/build.ninja` (no CMake), `pc_game.exe` links with g++ `-static` (system DLLs only) and `LICENSE.imgui.txt` is copied beside it; `launcher.cpp` takes paths as UTF-8 through `utf8()` (`path::c_str()` is `wchar_t *` on Windows). The launcher window shows in the user's session | non-ASCII paths in the config's disc field (`fs::path(char *)` reads the ANSI code page on Windows): with the data-root task |
+| 24 | dummy video/audio only tested | **done (m7-winwindow1), the pad and the listening are the user's check:** windowed in the user's session through an interactive scheduled task (`tools/pc/win/win_window.py`): video `windows`, renderer `direct3d11`, audio `wasapi` (0 underruns), frame dumps byte-identical to Linux's; `_WIN32`-only log lines name the audio driver/device and every joystick and gamepad SDL sees (no pad was plugged in: `joysticks=0`) | the user's first look (`first_look.bat`, below) |
 | 25 | `ld` warns "stripping non-representable symbol" (absolute `syms.ld` symbols in a PE image) | harmless (symbols are resolved; only the symbol table drops them) | none |
 | 26 | CD test filesystem assumptions and drive-absolute CUE FILE paths | wintests1 builds and runs `pc_cdtest`; failing assertions retained | port test link/mode controls to native equivalents (dependencies 8/12); audit drive-rooted CUE paths and RAM-hash output cases; see measured cases below |
 | 27 | video test filesystem controls and frame-target publication | wintests1 builds and runs `pc_videotest`; failing assertions retained | native hard-link/symlink creation controls (dependency 8); repeated frame-target publication repaired by winpaths1fix1; see measured cases below |
@@ -113,8 +113,8 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | # | Task | Size |
 |---|---|---|
 | 1 | Make the Windows configure standalone: read symbols with `nm` in gen_syms.py/closure.py (dependency 21); a `make win` target and a `make win-check` that only cross-compiles | M (1 day); **done (m7-wincfg1, 2026-12-01)**: `make win`, `make win-check`, `make win-run`, the farm's `win-check` (see "Standalone configure") |
-| 2 | Run `pc_game.exe` windowed on the PC: SDL video, WASAPI audio, a pad; the user's first look (dependency 24) | S (half a day + user check) |
-| 3 | The ImGui launcher in the Windows build (dependency 23) | S |
+| 2 | Run `pc_game.exe` windowed on the PC: SDL video, WASAPI audio, a pad; the user's first look (dependency 24) | S (half a day + user check). **Done (m7-winwindow1)** but the user check: "Your first look on Windows" |
+| 3 | The ImGui launcher in the Windows build (dependency 23) | S. **Done (m7-winwindow1)** |
 | 4 | Windows card host and native `pc_cardtest` implemented (dependency 17); `card_run.py` validates the release card-attack New Game/save/Continue leg against Linux | implemented; validation in the wincard1 report |
 | 5 | Data root and player paths (dependencies 19, 20): implemented by winpaths1; native portable and explicit roots, HOME and AppData checked below | S |
 | 6 | Output reparse refusal, full file identity, and offset writes (dependencies 8, 10, 12): implemented by winpaths1; WAV junction and synthetic native controls below | S |
@@ -402,3 +402,44 @@ cases run. `pc_threadtest` has no skips. The following failures remain measured 
 
 `pc_functest` is an authorized Linux-only exclusion; `pc_santest` is the deliberate-fault Linux sanitizer control. The three diagnostic
 executables build but need explicit input-driven invocations; they are not automated test programs. `pc_cardtest` remains with wincard1.
+
+## A real window on the PC (m7-winwindow1, 2026-12-01)
+
+An ssh session on Windows runs in a service session with no desktop: a window created there exists but nobody sees it, and
+`EnumWindows` from ssh lists only that session's windows. `tools/pc/win/win_window.py` starts the program through a scheduled task
+that runs **interactively as the ssh user in the logged-on user's session** (`schtasks /Create /TN <folder name> /TR <folder>\x.bat /SC ONCE
+/ST 00:00 /IT /F`, then `schtasks /Run`; no password is needed for `/IT` as the same user; the task is deleted at the end). It needs
+a logged-on user (`query user` shows `Active`). psexec was not needed. The window check runs as a second interactive task (an
+`EnumWindows` PowerShell probe) for the same reason.
+
+Measured on 2026-12-01 (`win_window.py --no-build --dir C:\MML1\mml-winwindow1`, i5-1135G7, the user logged on at the console):
+
+| Check | Result |
+|---|---|
+| window run, 1300 frames, default SDL drivers | exit 0; `pc_game: video=windows renderer=direct3d11 startup=default`; `pc_game: audio=wasapi device=Speakers (2- Realtek(R) Audio)`; audio `underruns 0, stalls 0` |
+| frame dumps at vblanks 300 and 1200 (window) vs `build/pc/pc_game --play --headless ... --dump-frame` | **IDENTICAL** byte for byte, both |
+| pad | `pc_game: joysticks=0` (none plugged in); a pad prints `joystick ID "name" gamepad=1` and `gamepad ID "name" opened=1` (also when plugged in later) |
+| launcher (`--launcher`) | `window title="Mega Man Legends" class=SDL_app size=816x699 visible=True` in session 1; stopped by the script |
+
+`pc_game.exe`'s compile-time `PC_REPO_ROOT` (`configure_win.py --repo-root`, default `/mml` = `C:\mml`) must be the folder it runs in:
+output files (`--ramhash`, `--dump-frame`) resolve against it, so a build with the default root run with `--dir C:\MML1\x` writes its
+outputs into `C:\mml\build`. Until the data-root task (list row 5), configure each folder's build with its own root
+(`--repo-root /MML1/mml-winwindow1`). The player config goes to `%HOME%\.config\mml-pc`; the runs set `HOME` to the folder's `home\`.
+
+## Your first look on Windows
+
+Ready in `C:\MML1\mml-winwindow1` on the Windows PC (written by `win_window.py`, from `tools/pc/win/first_look.bat`):
+
+1. Double-click **`first_look.bat`** in that folder. A console window opens (it stays while the game runs), then the **launcher**
+   ("Mega Man Legends", with the banner). The disc field already names `disks\MEGAMAN_LEGENDS.chd`. Press **Start**.
+2. Check the **window**: the picture fills it, it can be resized and moved; **F11** toggles fullscreen and back.
+3. **Sound**: music and effects play through your default output device (SDL's WASAPI driver).
+4. **New Game**: start one and play a minute (keyboard: arrows, Z X A S = Cross Circle Square Triangle, Enter = Start).
+5. **Pad**: plug in an XInput controller (an Xbox pad or one in XInput mode) before or during the game; it should move Mega Man.
+   `first_look.log` lists it (`pc_game: joystick ... gamepad=1`, `pc_game: gamepad ... opened=1`).
+6. **Save + Continue: not part of this look**: memory cards are off (`--no-card1 --no-card2`) until the Windows card host is on master
+   (dependency 17).
+7. **Clean exit**: Escape or the window's close button; the console window closes. `first_look.log` beside the `.bat` holds the
+   game's messages and its exit code (`pc_game exit code 0`); send it along with anything that looked wrong.
+
+`C:\MML1\mml-winwindow1` (the disc and the programs) stays on the PC until you report this look done; then the orchestrator's cleanup task deletes it (or you may delete it yourself). Orchestrator ruling WW1-R1, 2026-12-01.

@@ -69,3 +69,38 @@ byte-identical (`make check`), every copy of a family in one commit.
 149 overlay data names. [Addresses, readers and linked slots](../naming/st1b.md#m7-namepass10-r1). func_80100224 is empty and the linked st1b image has no aligned pointer to it. Flutter_idle_scene_row_00 occurs at 0x8010C568 only. Its scene trigger is unknown.
 
 Field proposal for the st15/st18 vertex-schedule family and its st1b/st1e copies: SceneEnt.f0 and f2 are the two trigger keys and f4 is the script index. Stg_trigger_slot5_vertex_scripts and Stg_trigger_slot6_vertex_scripts compare the keys and index the vertex-script tables. The naming rules call for PC suite coverage of field changes; the orchestrator owns that suite.
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1b.md](../naming/st1b.md#m7-namepass15-r1).
+
+- `Flutter_ground_height_jitter` -> `St1b_ground_height_jitter` (role `ground_height_jitter`; identifier-only).
+- `Flutter_near_walk_speeds` -> `St1b_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
+- `Flutter_idle_wait_delays` -> `St1b_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
+- `Flutter_idle_state_handlers` -> `St1b_idle_state_handlers` (role `idle_state_handlers`; identifier-only).
+- `D_8010E4B4` -> `St1b_near_actor_handlers` (role `near_actor_handlers`; identifier-only).
+- `Flutter_near_mode1_state_handlers` -> `St1b_near_mode1_state_handlers` (role `near_mode1_state_handlers`; identifier-only).
+- `Flutter_near_mode2_state_handlers` -> `St1b_near_mode2_state_handlers` (role `near_mode2_state_handlers`; identifier-only).
+- `Flutter_near_mode4_step_handlers` -> `St1b_near_mode4_step_handlers` (role `near_mode4_step_handlers`; identifier-only).
+- `Flutter_near_mode5_step_handlers` -> `St1b_near_mode5_step_handlers` (role `near_mode5_step_handlers`; identifier-only).
+- `Flutter_near_mode6_step_handlers` -> `St1b_near_mode6_step_handlers` (role `near_mode6_step_handlers`; identifier-only).
+- `Flutter_near_mode7_step_handlers` -> `St1b_near_mode7_step_handlers` (role `near_mode7_step_handlers`; identifier-only).
+- `Flutter_near_mode8_step_handlers` -> `St1b_near_mode8_step_handlers` (role `near_mode8_step_handlers`; identifier-only).
+- `Flutter_wander_state_handlers` -> `St1b_wander_state_handlers` (role `wander_state_handlers`; identifier-only).
+- `D_8010E700` -> `St1b_actor_slot_handlers` (role `actor_slot_handlers`; identifier-only).
+- `D_8010E4C0` -> `St1b_near_actor_mode_handlers` (role `near_actor_mode_handlers`; identifier-only).
+- `Flutter_talk_camera_target` -> `St1b_talk_camera_target` (role `talk_camera_target`; identifier-only).
+- `Flutter_tile_vertex_0_v_offsets` -> `St1b_tile_vertex_0_v_offsets` (role `tile_vertex_0_v_offsets`; identifier-only).
+- `Flutter_npc_rise_away_handlers` -> `St1b_npc_rise_away_handlers` (role `npc_rise_away_handlers`; identifier-only).
+- `Flutter_tile_cube_handlers` -> `St1b_tile_cube_handlers` (role `tile_cube_handlers`; identifier-only).
+- `Flutter_leash_obj_handlers` -> `St1b_leash_obj_handlers` (role `leash_obj_handlers`; identifier-only).
+- `Flutter_route_segment_origins` -> `St1b_route_segment_origins` (role `route_segment_origins`; identifier-only).
+- `Flutter_route_points` -> `St1b_route_points` (role `route_points`; identifier-only).
+- `Flutter_route_segment_targets` -> `St1b_route_segment_targets` (role `route_segment_targets`; identifier-only).
+- `Flutter_facing_actor_handlers` -> `St1b_facing_actor_handlers` (role `facing_actor_handlers`; identifier-only).
+- `Flutter_route_actor_handlers` -> `St1b_route_actor_handlers` (role `route_actor_handlers`; identifier-only).
+- `Flutter_route_actor_mode_handlers` -> `St1b_route_actor_mode_handlers` (role `route_actor_mode_handlers`; identifier-only).
+- `Flutter_walker_handlers` -> `St1b_walker_handlers` (role `walker_handlers`; identifier-only).
+- `Flutter_second_talk_camera_target` -> `St1b_second_talk_camera_target` (role `second_talk_camera_target`; identifier-only).
+- `Flutter_tile_scripts` -> `St1b_tile_scripts` (role `tile_scripts`; identifier-only).
+- `Flutter_tile_variant_state_rows` -> `St1b_tile_variant_state_rows` (role `tile_variant_state_rows`; identifier-only).

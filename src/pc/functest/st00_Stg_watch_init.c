@@ -4,7 +4,7 @@
  * build's split):
  *
  *   - byte +0 = 1, bytes +0x1D and +0x1C = 0xFF; the word +0x14 = the word at (the table address D_8011C898[Game_stage] + 4 * D_800C1B61), both bytes signed (lb),
- *     the table address a word of the slot (a PS1 address, KSEG0 or KSEG1 here); the word +0x18 = 0; the bytes D_801224EC = 0xFF and D_801224ED = 0xFF;
+ *     the table address a word of the slot (a PS1 address, KSEG0 or KSEG1 here); the word +0x18 = 0; the bytes St00_watch_spawn_pairs = 0xFF and D_801224ED = 0xFF;
  *   - the stage byte, unsigned compared with 0x1E (sltiu), picks one of the 30 slots of the jump table jtbl_8010027C (head data of the overlay; the slots decoded
  *     from the .word list and the target blocks, a throw-away script, not from the C): slot 0 -> event 0x630, 9 and 14 -> 0x610, 19 -> 0x620, 20 -> 0x609,
  *     26 -> 0x605, 29 -> 0x604, every other slot (so also 25 and 28) and every other value (30 and above, negative) none; an event goes to Sce_flag_clear
@@ -49,7 +49,7 @@ void st00__Stg_watch_update(StgRec *rec);
 #define REC_LEN 0x40u
 #define FLG_OFF 0x000BE378u /* Sce_flag */
 #define FLG_LEN 0x100u
-#define FB_OFF 0x001224D0u /* the pad copies D_801224DC.. (0xC..0x1B), D_801224EC, D_801224ED (0x1C, 0x1D) and the pair array after them */
+#define FB_OFF 0x001224D0u /* the pad copies D_801224DC.. (0xC..0x1B), St00_watch_spawn_pairs, D_801224ED (0x1C, 0x1D) and the pair array after them */
 #define FB_LEN 0x30u
 #define LST_OFF 0x001F2000u /* the six entry lists, 0x100 apart, a window of 0x40 bytes each */
 #define LST_LEN 0x40u

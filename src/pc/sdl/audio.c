@@ -353,6 +353,11 @@ static int open_device(PcAudioOut *out, float gain, char *warn, size_t warn_size
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
         return -1;
     }
+#ifdef _WIN32
+    /* the Windows first-look log (m7-winwindow1, docs/pc-windows.md): the driver SDL chose (wasapi expected) and the device */
+    fprintf(stderr, "pc_game: audio=%s device=%s\n", SDL_GetCurrentAudioDriver(),
+            SDL_GetAudioDeviceName(SDL_GetAudioStreamDevice(out->stream)));
+#endif
     return 0;
 }
 
