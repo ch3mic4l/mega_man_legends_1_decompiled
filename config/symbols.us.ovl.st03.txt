@@ -407,3 +407,7 @@ St03_fast_walk_substate_handlers = 0x80117110;
 St03_slow_walk_start_fix = 0x8011CAB8;
 St03_fast_walk_start_fix = 0x8011CAC8;
 St03_fixed_point_walk_start_fix = 0x8011CAD8;
+St03_flag_45_camera_commands = 0x801166C0;
+St03_skip_52A_camera_commands = 0x80116794;
+St03_skip_52A_spawn_records = 0x801167E8;
+St03_area_2_spawn_record = 0x80116754;

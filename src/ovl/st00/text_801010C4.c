@@ -715,7 +715,7 @@ void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
     }
 }
 
-/* The ruin scene table (D_8011BE44) selects this callback for selectors 0 and 0x02.
+/* The ruin scene table (St00_ruin_exit_scene_cues) selects this callback for selectors 0 and 0x02.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_ruin_scene_cue_02_group0(TitleCtl *scene) {
 
@@ -738,7 +738,7 @@ void St00_step_ruin_scene_cue_slot0_mode_1(TitleCtl *c) {
     }
 }
 
-/* The ruin scene table (D_8011BE44) selects this callback for selectors 1 and 0x03.
+/* The ruin scene table (St00_ruin_exit_scene_cues) selects this callback for selectors 1 and 0x03.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_ruin_scene_cue_03_group1(TitleCtl *scene) {
 
@@ -792,7 +792,7 @@ void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
     }
 }
 
-/* Slot 19 of the cue table D_8011BE44 (installed below as the callback table): the same code as
+/* Slot 19 of the cue table St00_ruin_exit_scene_cues (installed below as the callback table): the same code as
  * Title_cue_reset_actor_state (on tick 0 the cued record c->obj gets f09 = 0 and state = 0). */
 void Title_cue_reset_actor_state_c(TitleCtl *c) {
     if (c->f10 == 0) {
@@ -802,19 +802,19 @@ void Title_cue_reset_actor_state_c(TitleCtl *c) {
     }
 }
 
-/* The ruin scene table (D_8011BE44) selects this callback for selectors 1 and 0x02.
+/* The ruin scene table (St00_ruin_exit_scene_cues) selects this callback for selectors 1 and 0x02.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_ruin_scene_cue_02_group1(TitleCtl *scene) {
 
 }
 
 extern s8 D_800C3588;
-extern u8 D_8011BB14[0x28];
-extern u8 D_8011BB3C[];
-extern u8 D_8011BE44[];
+extern u8 St00_ruin_exit_spawn_records[0x28];
+extern u8 St00_ruin_exit_camera_commands[];
+extern u8 St00_ruin_exit_scene_cues[];
 
-/* Clears the low two bits of f00 in the record D_800B51B0, calls Camera_init_scene_motion(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
- * sets D_800C3588 to 2, calls Scene_spawn_record for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
+/* Clears the low two bits of f00 in the record D_800B51B0, calls Camera_init_scene_motion(0, 0, 0), stores the address of St00_ruin_exit_camera_commands in D_800BC7F0,
+ * sets D_800C3588 to 2, calls Scene_spawn_record for St00_ruin_exit_spawn_records and St00_ruin_exit_spawn_records + 0x14, stores the address of St00_ruin_exit_scene_cues in the callback field
  * cb and clears f0B, f0A and f0C. */
 /* FAKEMATCH(frame-pad): unused 8-byte frame slot; sibling Stg_kind_actor_update in another st00 file (refused for MATCHING, user 2026-11-07). */
 void St00_setup_ruin_exit_scene(TitleCtl *c) {
@@ -824,11 +824,11 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
 
     pl->f00 &= 0xFC;
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_8011BB3C);
+    D_800BC7F0 = PS1_A(St00_ruin_exit_camera_commands);
     D_800C3588 = 2;
-    Scene_spawn_record(D_8011BB14);
-    Scene_spawn_record(D_8011BB14 + 0x14);
-    c->cb = PS1_A(D_8011BE44);
+    Scene_spawn_record(St00_ruin_exit_spawn_records);
+    Scene_spawn_record(St00_ruin_exit_spawn_records + 0x14);
+    c->cb = PS1_A(St00_ruin_exit_scene_cues);
     c->f0B = 0;
     c->f0A = 0;
     c->f0C = 0;

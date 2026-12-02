@@ -2597,8 +2597,8 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
     }
 }
 
-extern u32 D_8011CCC0[];
-extern u32 D_8011CCE0;
+extern u32 St00_disc_cue_cd_requests[];
+extern u32 St00_disc_cue_wait_ticks;
 
 /* Processes a disc cue while flag 0x608 is clear. Waits for the cue's trigger, queues the
  * selected CD request and releases the player flag before setting 0x608. */
@@ -2614,13 +2614,13 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             player->fBD |= 0x40;
             /* fall through */
         case 1:
-            if (D_8011CCE0 >= 0x3D) {
+            if (St00_disc_cue_wait_ticks >= 0x3D) {
                 if (St00_test_record_in_entry_box(rec, cue) != 0) {
                     cue[8] = 2; /* PS1-layout */
                     Fade_start_task(0xA);
                 }
             } else {
-                D_8011CCE0 += 1;
+                St00_disc_cue_wait_ticks += 1;
             }
             break;
         case 2:
@@ -2634,7 +2634,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             if (!(D_80098A58 & 0x08000000)) {
                 cue[8] = 4; /* PS1-layout */
                 track = D_80098A58 + 1;
-                Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
+                Cd_enqueue_6(*(u32 *)((u8 *)St00_disc_cue_cd_requests + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
                 Cd_wait_idle();
                 player->f170 = track;
                 func_8002EE90(0x2FF, 0xA);
