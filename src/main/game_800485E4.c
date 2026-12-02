@@ -8966,7 +8966,7 @@ void Hud_row_update_nop(u8 *unused_row) {
 
 void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size);
 
-extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
+extern u8 Hud_life_blink_frames[], Hud_life_gauge_mode2_sets[], Hud_life_gauge_mode3_sets[]; /* per frame / per step index tables */
 typedef struct {
     u8 r, g, b, code; /* 0x00: the colour and GPU command word, copied whole to the primitive's +4 */
     s16 offx, offy;   /* 0x04: the on-screen offset added to (x, y) */
@@ -8981,8 +8981,8 @@ PS1_LAYOUT(HudSprite, 0x14);
 typedef struct {
     HudSprite spr[5];
 } HudGaugeBlk; /* a gauge block: five sprite records (100 bytes) */
-extern HudGaugeBlk D_8008D37C[];
-extern u8 D_8008D570[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
+extern HudGaugeBlk Hud_life_gauge_sprite_sets[];
+extern u8 Hud_life_blink_sprites[], Hud_life_full_segment_sprite[], Hud_life_partial_segment_sprite[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
 
 /* Draw the life gauge for the HUD record. Update the blink and gauge animation, then draw
  * the frame at the height implied by maximum life and fill it in 16-unit segments. */
@@ -9003,7 +9003,7 @@ void Hud_draw_life_gauge(u8 *obj) {
         rec->frame = 0;
     }
     if (rec->blink != 0) {
-        Hud_draw_sprite(D_8008D570 + D_80098020[rec->frame] * 20, x, y, 0);
+        Hud_draw_sprite(Hud_life_blink_sprites + Hud_life_blink_frames[rec->frame] * 20, x, y, 0);
     }
     if (rec->blink == 1) {
         rec->blink = 0;
@@ -9017,13 +9017,13 @@ void Hud_draw_life_gauge(u8 *obj) {
         sprite_set = 4;
         break;
     case 2:
-        sprite_set = D_8008D7C8[rec->steps];
+        sprite_set = Hud_life_gauge_mode2_sets[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 1;
         }
         break;
     case 3:
-        sprite_set = D_8009802C[rec->steps];
+        sprite_set = Hud_life_gauge_mode3_sets[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 0;
         }
@@ -9031,21 +9031,21 @@ void Hud_draw_life_gauge(u8 *obj) {
     }
     gauge_height = ((s16)D_800B5260[0] >> 4) * 5 - 10;
     gauge_top_y = (s16)(y - gauge_height); /* NEEDED: the asm sign-extends the difference (without the cast: 42 differing lines, 824 -> 816 B) */
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[0], (s16)x, gauge_top_y, 0);
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[2], (s16)x, (s16)y, 0);
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[1], (s16)x, gauge_top_y, (u16)(D_8008D37C[sprite_set].spr[1].size | ((u32)gauge_height << 8)));
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[3], (s16)x, (s16)y, 0);
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[0], (s16)x, gauge_top_y, 0);
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[2], (s16)x, (s16)y, 0);
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[1], (s16)x, gauge_top_y, (u16)(Hud_life_gauge_sprite_sets[sprite_set].spr[1].size | ((u32)gauge_height << 8)));
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[3], (s16)x, (s16)y, 0);
     if (D_800B521E[0] > 0) {
         full_segments = D_800B521E[0] >> 4;
         partial_segment = D_800B521E[0] - full_segments * 16;
         for (i = 0; (u32)i < (u32)full_segments; i++) {
-            Hud_draw_sprite(D_8008D5E8, (s16)x, (s16)(y - i * 5), 0);
+            Hud_draw_sprite(Hud_life_full_segment_sprite, (s16)x, (s16)(y - i * 5), 0);
         }
         if (partial_segment != 0) {
-            Hud_draw_sprite(D_8008D5FC, x, (s16)(y - full_segments * 5), 0);
+            Hud_draw_sprite(Hud_life_partial_segment_sprite, x, (s16)(y - full_segments * 5), 0);
         }
     }
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[4], x, (s16)(y - gauge_height), (((gauge_height + 0x10) << 8) | 0x10) & 0xFF10);
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[4], x, (s16)(y - gauge_height), (((gauge_height + 0x10) << 8) | 0x10) & 0xFF10);
 }
 
 #ifdef NON_MATCHING
@@ -9106,7 +9106,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_weapon_gauge);
 #endif
 
-extern u8 D_8008D688[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */
+extern u8 Hud_object_bar_sprite_sets[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */
 void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
 
 /* Draw the HUD bar for the object linked by this record. Read the two
@@ -9143,18 +9143,18 @@ void Hud_draw_object_bar(u8 *rec) {
     }
     sprite_offset = sprite_block * 100;
     screen_y = (s16)y; /* Needed: removing the cast differs by 13 lines and reduces 512 B to 504 B. */
-    Hud_draw_sprite(D_8008D688 + sprite_offset, (s16)x, screen_y, 0);
+    Hud_draw_sprite(Hud_object_bar_sprite_sets + sprite_offset, (s16)x, screen_y, 0);
     left = (s16)(x - filled); /* Needed: removing the cast differs by 11 lines and reduces 512 B to 504 B. */
-    Hud_draw_sprite(D_8008D688 + 0x14 + sprite_offset, left, screen_y, 0);
+    Hud_draw_sprite(Hud_object_bar_sprite_sets + 0x14 + sprite_offset, left, screen_y, 0);
     if (units > 0) {
-        Hud_draw_sprite_coloured(D_8008D688 + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
-        Hud_draw_sprite_coloured(D_8008D688 + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
+        Hud_draw_sprite_coloured(Hud_object_bar_sprite_sets + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
+        Hud_draw_sprite_coloured(Hud_object_bar_sprite_sets + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
     }
-    Hud_draw_sprite(D_8008D688 + 0x28 + sprite_offset, left, screen_y, (u16)((*(u16 *)(D_8008D6BA + sprite_offset) << 8) | filled));
+    Hud_draw_sprite(Hud_object_bar_sprite_sets + 0x28 + sprite_offset, left, screen_y, (u16)((*(u16 *)(D_8008D6BA + sprite_offset) << 8) | filled));
 }
 
-extern u8 D_8008D750[];
-extern u16 D_8008D782[], D_8008D796[], D_8008D7AA[];
+extern u8 Hud_stage_health_sprites[];
+extern u16 Hud_stage_bar_track_height[], Hud_stage_bar_fill_height[], Hud_stage_bar_tip_height[];
 extern s16 D_800C1B6C[], D_800C1B6E[];
 
 /* Draws the HUD bar for stage health using record 5. Round up the scaled
@@ -9185,13 +9185,13 @@ void Hud_draw_stage_health_bar(u8 *row) {
         y += *(s16 *)(row + 0x1A); /* PS1-layout */
     }
     draw_y = (s16)y; /* codegen: the cast is needed: without it 10 differing lines, 412 -> 404 B */
-    Hud_draw_sprite(D_8008D750, (s16)x, draw_y, 0);
-    Hud_draw_sprite(D_8008D750 + 0x14, (s16)(x + bar_width), draw_y, 0);
+    Hud_draw_sprite(Hud_stage_health_sprites, (s16)x, draw_y, 0);
+    Hud_draw_sprite(Hud_stage_health_sprites + 0x14, (s16)(x + bar_width), draw_y, 0);
     if (health_width > 0) {
-        Hud_draw_sprite(D_8008D750 + 0x3C, (s16)(x - 1), draw_y, (u16)((D_8008D796[0] << 8) | health_width));
-        Hud_draw_sprite(D_8008D750 + 0x50, (s16)(x + health_width - 1), draw_y, ((D_8008D7AA[0] << 8) | 1) & 0xFF01);
+        Hud_draw_sprite(Hud_stage_health_sprites + 0x3C, (s16)(x - 1), draw_y, (u16)((Hud_stage_bar_fill_height[0] << 8) | health_width));
+        Hud_draw_sprite(Hud_stage_health_sprites + 0x50, (s16)(x + health_width - 1), draw_y, ((Hud_stage_bar_tip_height[0] << 8) | 1) & 0xFF01);
     }
-    Hud_draw_sprite(D_8008D750 + 0x28, (s16)x, draw_y, (u16)((D_8008D782[0] << 8) | bar_width));
+    Hud_draw_sprite(Hud_stage_health_sprites + 0x28, (s16)x, draw_y, (u16)((Hud_stage_bar_track_height[0] << 8) | bar_width));
 }
 
 /* Draws the 20-byte sprite record as a textured quad at (x, y) plus the record's offsets.
