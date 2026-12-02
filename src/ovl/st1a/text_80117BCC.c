@@ -2222,11 +2222,11 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", Stg_draw_radial_bands)
 #endif
 
 #ifdef NON_MATCHING
-extern u8 D_80132EBC[];
-extern u8 D_80132EC4[];
-extern u8 D_80132ECC[];
-extern u8 D_80132ED4[];
-extern u8 D_80132EDC[];
+extern u8 St1a_next_state_weights_a[];
+extern u8 St1a_next_state_weights_b_alt[];
+extern u8 St1a_next_state_weights_b[];
+extern u8 St1a_next_state_live_weights[];
+extern u8 St1a_next_state_codes[];
 
 /* Alternates weight banks by flag/life, chooses the next state, and tracks repeats.
  * The filtered weightSum bounds the roll, but selection deliberately uses the original weights. */
@@ -2242,21 +2242,21 @@ s32 St1a_choose_next_state(StgRec *rec) {
 
     if (!(choice->flags & 0x40)) {
         choice->flags |= 0x40;
-        weights = D_80132EBC;
+        weights = St1a_next_state_weights_a;
     } else {
-        weights = D_80132ECC;
+        weights = St1a_next_state_weights_b;
         if (rec->f6E >= ((s16)rec->fB0 >> 1)) {
-            weights = D_80132EC4;
+            weights = St1a_next_state_weights_b_alt;
         }
         choice->flags &= ~0x40;
     }
     weightSum = 0;
     for (weightIndex = 0; weightIndex < 5; weightIndex++) {
-        if (choice->previous == D_80132EDC[weightIndex] && choice->repeats >= 2) {
-            D_80132ED4[weightIndex] = 0;
+        if (choice->previous == St1a_next_state_codes[weightIndex] && choice->repeats >= 2) {
+            St1a_next_state_live_weights[weightIndex] = 0;
         } else {
             weightSum += weights[weightIndex];
-            D_80132ED4[weightIndex] = weights[weightIndex];
+            St1a_next_state_live_weights[weightIndex] = weights[weightIndex];
         }
     }
     prefixWeight = 0;
@@ -2266,7 +2266,7 @@ s32 St1a_choose_next_state(StgRec *rec) {
             break;
         }
     }
-    rec->f09 = D_80132EDC[weightIndex];
+    rec->f09 = St1a_next_state_codes[weightIndex];
     *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: clear both state bytes */
     if (rec->f09 == 5) {
         choice->movement = 1; /* PS1-layout: movement flag */

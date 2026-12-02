@@ -499,3 +499,6 @@ St19_first_script_cursor_scripts = 0x80119CCC;
 St19_second_script_cursor_scripts = 0x80119D00;
 St19_first_script_cursor_scripts_b = 0x8011A378;
 St19_second_script_cursor_scripts_b = 0x8011A308;
+St19_script_pair_first_scripts = 0x80118FCC;
+St19_script_pair_second_scripts = 0x80119034;
+St19_halfword_script_pair_scripts = 0x80119E68;

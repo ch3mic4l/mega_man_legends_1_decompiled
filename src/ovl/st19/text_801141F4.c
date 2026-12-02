@@ -845,10 +845,10 @@ void St19_setup_stage_entry(StgRec *rec) {
     }
 }
 
-extern s32 D_80119E68[];
+extern s32 St19_halfword_script_pair_scripts[];
 
 /* Restarts the two halfword-script cursors of the St19Ent at +0x4E0 on script pair idx: f08 = f02 = -1, f04,
- * f00, f0A, f06 = 0, and both scripts f0C and f10 = D_80119E68[idx]; the owner argument is unused. Called by
+ * f00, f0A, f06 = 0, and both scripts f0C and f10 = St19_halfword_script_pair_scripts[idx]; the owner argument is unused. Called by
  * St19_setup_stage_entry and St19_init_group_actor_script_cursors; st17's copy is the same function (relocation-masked match). */
 void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
     ini->f08 = -1;
@@ -857,8 +857,8 @@ void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
     ini->f00 = 0;
     ini->f0A = 0;
     ini->f06 = 0;
-    ini->f0C = D_80119E68[idx];
-    ini->f10 = D_80119E68[idx];
+    ini->f0C = St19_halfword_script_pair_scripts[idx];
+    ini->f10 = St19_halfword_script_pair_scripts[idx];
 }
 
 /* Advances two halfword-string cursors in a StgTabRec. For the string at f0C with index f04: when

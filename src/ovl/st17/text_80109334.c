@@ -619,9 +619,9 @@ void St17_cue_timed_script_pairs_and_clips(StgRec *actor) {
     }
 }
 
-extern s32 D_8011BC88[];
+extern s32 St17_halfword_script_pair_scripts[];
 /* Restarts both halfword-script cursors on script pair script_index: f08 = f02 = -1, f04, f00, f0A, f06 = 0, and both scripts
- * f0C and f10 = D_8011BC88[script_index]; the owner argument is unused and the script contents are not identified. Called by the
+ * f0C and f10 = St17_halfword_script_pair_scripts[script_index]; the owner argument is unused and the script contents are not identified. Called by the
  * group 0x0B cue steps; st19's copy is the same function (relocation-masked match). */
 void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_index) {
     cursor->f08 = -1;
@@ -630,8 +630,8 @@ void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_i
     cursor->f00 = 0;
     cursor->f0A = 0;
     cursor->f06 = 0;
-    cursor->f0C = D_8011BC88[script_index];
-    cursor->f10 = D_8011BC88[script_index];
+    cursor->f0C = St17_halfword_script_pair_scripts[script_index];
+    cursor->f10 = St17_halfword_script_pair_scripts[script_index];
 }
 
 /* Advance two halfword-script cursors, using 0x3FFF to stop and 0x7FFF to wrap.

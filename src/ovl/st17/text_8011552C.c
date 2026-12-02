@@ -1462,8 +1462,8 @@ void St17_request_entry_2arg(s32 unused, s32 mode) {
     D_800C356A[0] = 0;
 }
 
-extern s32 D_801219B0[3];
-extern s32 D_801219BC[3];
+extern s32 St17_script_pair_first_scripts[3];
+extern s32 St17_script_pair_second_scripts[3];
 extern s8 D_80122B68;
 extern s8 D_80122B69;
 extern s8 D_80122B6A;
@@ -1474,7 +1474,7 @@ extern s32 D_80122B70;
 extern s32 D_80122B74;
 
 /* Restarts the two-channel script cursor at D_80122B68 (clears both channels' index and state bytes, +0..+5) and loads the
- * channels' script addresses from D_801219B0[table_index] and D_801219BC[table_index]. Called by the scene steps with 0..2.
+ * channels' script addresses from St17_script_pair_first_scripts[table_index] and St17_script_pair_second_scripts[table_index]. Called by the scene steps with 0..2.
  * The same function as st19's Stg_select_script_pair (identical asm: tools/families.py). */
 /* FAKEMATCH(D7, carry-temp, edited body): one-use addresses of true three-word tables; first word carried across clears (2026-11-02 D7/D15; allowed 2026-11-18). */
 void Stg_select_script_pair(s32 table_index) {
@@ -1483,13 +1483,13 @@ void Stg_select_script_pair(s32 table_index) {
     D_80122B6A = 0;
     D_80122B69 = 0;
     D_80122B68 = 0;
-    script_word = &D_801219B0[table_index];
+    script_word = &St17_script_pair_first_scripts[table_index];
     t = *script_word;
     D_80122B6D = 0;
     D_80122B6C = 0;
     D_80122B6B = 0;
     D_80122B70 = t;
-    script_word = &D_801219BC[table_index];
+    script_word = &St17_script_pair_second_scripts[table_index];
     D_80122B74 = *script_word;
 }
 

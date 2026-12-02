@@ -1091,8 +1091,8 @@ void St19_load_stage_request(s32 idx, s32 entry) {
     D_800C356A[0] = row[3];
 }
 
-extern u32 D_80118FCC[26];
-extern u32 D_80119034[26];
+extern u32 St19_script_pair_first_scripts[26];
+extern u32 St19_script_pair_second_scripts[26];
 extern s8 D_8011F4B8;
 extern s8 D_8011F4B9;
 extern s8 D_8011F4BA;
@@ -1103,12 +1103,12 @@ extern u32 D_8011F4C0;
 extern u32 D_8011F4C4;
 
 /* Clears D_8011F4BA, D_8011F4B9, D_8011F4B8, D_8011F4BD, D_8011F4BC and D_8011F4BB, then loads
- * D_8011F4C0 from the word D_80118FCC[idx] and D_8011F4C4 from the word D_80119034[idx]. */
+ * D_8011F4C0 from the word St19_script_pair_first_scripts[idx] and D_8011F4C4 from the word St19_script_pair_second_scripts[idx]. */
 /* FAKEMATCH(D7, carry-temp, reload-block, edited body): one-use address of a true 26-word table, carried first word and empty reload boundary (D7/D15/D1; allowed 2026-11-18). */
 void Stg_select_script_pair(s32 idx) {
     u32 *script_word;
     u32 t;
-    script_word = &D_80118FCC[idx];
+    script_word = &St19_script_pair_first_scripts[idx];
     D_8011F4BA = 0;
     D_8011F4B9 = 0;
     D_8011F4B8 = 0;
@@ -1118,7 +1118,7 @@ void Stg_select_script_pair(s32 idx) {
     D_8011F4BB = 0;
     do { } while (0);
     D_8011F4C0 = t;
-    D_8011F4C4 = D_80119034[idx];
+    D_8011F4C4 = St19_script_pair_second_scripts[idx];
 }
 
 /* The two-channel script cursor at D_8011F4B8 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
