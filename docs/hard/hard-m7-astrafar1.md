@@ -2,7 +2,7 @@
 
 BASE `dc1c4358d4101c2b4ac8c4a46517657903737f4c`. Coder: Codex, lane8. December 2, 2026. All six assigned rows and stretch F039 were FUNCTIONAL on master at intake, with disposition S and no competing live function claim. Promoted 0/7. All seven retain their FUNCTIONAL bodies and fixtures.
 
-The first count in each row comes from `tools/diff.py FUNC --nonmatching`. Each trial compiled its changed C translation unit at the same flags and used the same diff routine, current linked ELF and original symbol addresses as the baseline. The last column gives the best trial's built/expected bytes. A smaller line count can have a higher diff score. Minutes are elapsed per-function measurement time, including repeat baselines and claim checks. From the LIVE claim at 02:39 to the last trial at 03:02 PST, the row work took about 23 wall minutes including preparation and analysis (about 18.4 minutes summed across row timers, some overlapping).
+The first count in each row comes from `tools/diff.py FUNC --nonmatching`. Each trial compiled its changed C translation unit at the same flags and used the same diff routine, current linked ELF and original symbol addresses as the baseline. The last column gives the best trial's built/expected bytes. A smaller line count can have a higher diff score. Minutes are elapsed per-function measurement time, including repeat baselines and claim checks. From the LIVE claim at 02:39 to the last trial at 03:02 PST, the row work took about 23 wall minutes including preparation and analysis (about 16.2 minutes summed across row timers, some overlapping).
 
 | Row | Function | Lines off before -> best | Minutes | What was tried | Result, and why it stops |
 |---|---|---:|---:|---|---|
