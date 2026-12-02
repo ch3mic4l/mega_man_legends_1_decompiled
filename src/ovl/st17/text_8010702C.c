@@ -354,16 +354,16 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
 }
 
 void St17_step_actor_script_pair(void *rec, void *block);
-extern u32 D_8011B648[];
+extern u32 St17_timed_paired_script_actor_handlers[];
 
-/* Per-frame update of the timed paired-script actor (state table D_8011B648, entry 0 St17_init_timed_paired_script_actor); St17_pool_40_kind_06_handlers +0x14. */
-/* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 when f0D is 0,
+/* Per-frame update of the timed paired-script actor (state table St17_timed_paired_script_actor_handlers, entry 0 St17_init_timed_paired_script_actor); St17_pool_40_kind_06_handlers +0x14. */
+/* Per-frame step of a stage object: runs the handler St17_timed_paired_script_actor_handlers[f09], calls func_80032488 when f0D is 0,
  * then calls St17_step_actor_script_pair with the record and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St17_timed_paired_script_actor_update(ObjHdr *h) {
     u8 *sub = (u8 *)h + 0x4E0; /* PS1-layout */
 
-    PS1_FN(StgFn, D_8011B648[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St17_timed_paired_script_actor_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
@@ -372,7 +372,7 @@ void St17_timed_paired_script_actor_update(ObjHdr *h) {
 
 void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 arg2);
 
-/* State 0 of the timed paired-script actor (D_8011B648[0], before St17_step_timed_paired_script_cues): sets scale, colour
+/* State 0 of the timed paired-script actor (St17_timed_paired_script_actor_handlers[0], before St17_step_timed_paired_script_cues): sets scale, colour
  * 0x4210 and f00 mask 0x02, starts clip 1, cues paired script 6 on the +0x4E0 cursor (Stg_init_script_pair_cursor) and advances f09. */
 void St17_init_timed_paired_script_actor(StgRec *obj) {
     obj->scale_xy = 0x02000200;
@@ -385,7 +385,7 @@ void St17_init_timed_paired_script_actor(StgRec *obj) {
     obj->f09 += 1;
 }
 
-/* Runs the timed cues from D_8011B648[1].
+/* Runs the timed cues from St17_timed_paired_script_actor_handlers[1].
  * At fixed scene ticks, loads paired halfword scripts 0–5 and starts clips 2 and 3.
  * The cursor is passed to six C calls that the compiler merges onto one jal
  * (user ruling 2026-11-10 counts the C calls). */

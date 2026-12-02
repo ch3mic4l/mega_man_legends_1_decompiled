@@ -2121,7 +2121,7 @@ extern u8 D_8011BF8C[];
 extern u8 D_8011BFAC[];
 void Stg_homing_shot_add_near_entry(StgRec *);
 extern u8 D_8011BFA8[];
-extern u32 D_8011C0C0[];
+extern u32 St17_homing_shot_launch_cues[];
 /* The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) St17_homing_shot_states. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -2180,7 +2180,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
     obj->f0B = D_8011BFAC[obj->f03 * 0x2C];
     Stg_homing_shot_add_near_entry(obj);
-    PS1_FN(StgFn, D_8011C0C0[D_8011BFA8[obj->f03 * 0x2C]])(obj);
+    PS1_FN(StgFn, St17_homing_shot_launch_cues[D_8011BFA8[obj->f03 * 0x2C]])(obj);
 }
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
@@ -2189,7 +2189,7 @@ extern u8 D_8011BF94[];
 extern u8 D_8011BF98[];
 extern u8 D_8011BFAE[];
 extern u8 D_8011BFB0[];
-extern u32 D_8011C0C8[];
+extern u32 St17_homing_shot_flight_cues[];
 extern u32 St17_homing_effect_spawners[];
 
 /* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
@@ -2270,7 +2270,7 @@ done:
     }
     Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
-    PS1_FN(StgFn, D_8011C0C8[D_8011BFA8[proj->f03 * 0x2C]])(proj);
+    PS1_FN(StgFn, St17_homing_shot_flight_cues[D_8011BFA8[proj->f03 * 0x2C]])(proj);
 }
 
 /* The homing shot state table selects this empty callback.
@@ -2289,7 +2289,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *obj) {
 }
 
 /* The homing shot sound mode table selects this empty callback.
- * D_8011C0C8 word 0. */
+ * St17_homing_shot_flight_cues word 0. */
 void Stg_idle_homing_shot_sound_0(StgRec *unused_0) {}
 
 /* When f0C is nonzero: calls func_8001A050(0x142, &pos) if f0C is 1, then decrements f0C. */
@@ -3065,7 +3065,7 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
 #endif
 
-extern u32 D_8011C204[];
+extern u32 St17_drift_motion_handlers[];
 void St17_check_kind_07_drift_contact(StgRec *, u8 *);
 
 /* The drift record St17_step_target_drift gets as its second argument (PS1-layout: the 0x16-byte head of a pool record, through dz). */
@@ -3097,7 +3097,7 @@ void St17_step_kind_07_drift_motion(StgRec *actor, s32 *sub_words) {
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     ((StgDrift *)sub_words)->f2 = rand();
-    PS1_FN(StgFnFx, D_8011C204[actor->f03])(actor, (StgDrift *)sub_words);
+    PS1_FN(StgFnFx, St17_drift_motion_handlers[actor->f03])(actor, (StgDrift *)sub_words);
     actor->f1C = (u32)(s32)actor->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
     actor->f20 = (u32)(s32)actor->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
     actor->f24 = (u32)actor->pos.z << 0x10; /* pos.z is re-read for the halfword copy below; a local changes 21 lines, 300 -> 296 B */
@@ -4580,12 +4580,12 @@ void St17_dispatch_entry_variant(ObjHdr *hdr) {
 
 extern s32 D_800989FC;
 extern u32 D_800C1C84[];
-extern u32 D_8011C630[];
+extern u32 St17_entry_variant_handlers[];
 
 /* When f09 is 0: returns if D_800C4C48[0] is nonzero; otherwise clears the halfword at D_800C1C84,
  * ORs f06 with 0x20 and switches on the byte D_800989FC: 1, 2, 3 set f03 = 0, 1, 2; any other value
  * sets f08 = 3 and returns. Then sets f1C = 0, state = 0, f0B = 0 and increments f09. Whenever it
- * gets to the end (also when f09 was not 0) calls the handler D_8011C630[f03] with obj. */
+ * gets to the end (also when f09 was not 0) calls the handler St17_entry_variant_handlers[f03] with obj. */
 void St17_select_entry_variant_and_dispatch(StgRec *obj) {
     if (obj->f09 == 0) {
         if (D_800C4C48[0] != 0) {
@@ -4612,7 +4612,7 @@ void St17_select_entry_variant_and_dispatch(StgRec *obj) {
         obj->f0B = 0;
         obj->f09 = obj->f09 + 1;
     }
-    PS1_FN(StgFn, D_8011C630[obj->f03])(obj);
+    PS1_FN(StgFn, St17_entry_variant_handlers[obj->f03])(obj);
 }
 
 extern u32 St17_air_battle_subtypes[];
