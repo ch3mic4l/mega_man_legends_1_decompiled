@@ -8,6 +8,7 @@
 #               absent or empty and outside this repo
 #   --keep      keep the worktree after a pass (it is always kept after a failure or interrupt)
 #   --pc        also run the native PC port's checks (opt-in, after hygiene): make pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, pc-gtelib
+#   MJS steps: pc-test-mjs, pc-test-quick-mjs, pc-san-test-mjs test the clean committed revision.
 #   --steps LIST  which PC checks to add: `base` (none), `all` (= --pc) or a comma list of pc-check,pc-farm-build,pc-test,pc-san-test,
 #               pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (the two -farm steps run the function tests on the compute farm;
 #               pc-farm-build builds build/pc and build/pc-san as one farm job and fetches the programs; after its farm PASS the disc
@@ -60,6 +61,7 @@ Cleanup: after a pass without --keep the disc symlink is unlinked and the worktr
 failed operation and reports what is observed afterwards (directory on disk, `git worktree list`), not inferred.
 Cost: needs the CHD and network access (submodule clones, pip packages, pinned tool downloads); about 2 GB of disk
 and about 2 minutes here (setup and tools are network-bound, the rest is the build).
+MJS steps: pc-test-mjs, pc-test-quick-mjs, pc-san-test-mjs. Each requires a clean committed tree.
 No verdict (m7-tiptest1): a farm step that ends without one (tools/pc/pc_farm_build.py's `pc-farm-build: NO VERDICT: ...`,
 tools/pc/functest_farm.py's `pc-functest FARM: NO VERDICT: ...`: a job queued past its deadline, the farm unreachable) is neither a
 pass nor a failure: the summary line is `ci_local: <sha>: NO VERDICT (<step>: <why>), log: ..., worktree kept: ...` and the exit is 3.
@@ -99,7 +101,7 @@ cd "$ROOT"
 REV=HEAD
 DIR=""
 KEEP=0
-PC_ALL=(pc-check pc-farm-build pc-test pc-san-test pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib win-check)
+PC_ALL=(pc-check pc-farm-build pc-test pc-san-test pc-test-mjs pc-test-quick-mjs pc-san-test-mjs pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib win-check)
 PC_LOCAL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)   # `all` / --pc: the function tests run here, not on the farm
 PC_STEPS=()    # the PC checks to run, in PC_ALL's order
 while [[ $# -gt 0 ]]; do
@@ -253,7 +255,7 @@ run_step() {
   CHILD=""
   if [[ $rc -ne 0 ]]; then
     local nv
-    nv=$(grep -m1 -E '^(pc-farm-build|pc-functest FARM): NO VERDICT: ' "$log" 2>/dev/null || true)
+    nv=$(grep -m1 -E '^(pc-farm-build|pc-functest FARM|functest_mjs): NO VERDICT: ' "$log" 2>/dev/null || true)
     if [[ -n $nv ]]; then
       nv=${nv#*NO VERDICT: }
       echo "ci_local: $label ... NO VERDICT (exit $rc), log: $log"

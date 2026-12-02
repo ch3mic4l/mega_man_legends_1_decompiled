@@ -128,13 +128,7 @@ panes:
   mml-reviewer6:
     {model: gpt-6.1-sol, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
 
-# `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory. The web page's Farm section shows the running and queued jobs (`show`
-# defaults to them) with a short label: label_strip drops the permuter keys' `mml-pf-<hash>-<stamp>-<pid>-sN-` prefix, so `func_80029B10-a0` shows.
-farm:
-  host: chris@chris
-  cwd: /farm/home/chris/mml
-  label_strip: '^mml-pf-[0-9a-f]+-\d+-\d+-s\d+-'
-
+# Retired farm defaults removed: mjstest is a project command job, using MJS.
 jobs:
   mjstest:
     launch: [".venv/bin/python", "tools/mjs/tip_test.py", "launch", "{rev}", "--steps", "{steps|check,pc-check,pc-test}"]

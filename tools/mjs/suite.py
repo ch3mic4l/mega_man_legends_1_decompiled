@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 JOB = r'\d{6}-\d{6}-[0-9a-f]{6}'
-GROUP = 'g-' + JOB
+GROUP = 'g' + JOB
 
 
 def committed(root=ROOT):
@@ -39,7 +39,9 @@ def submit_map(rev, command, items, *, cpus=8, memory='12G', timeout=14400, key=
             '-n', 'mml-mjswire1-' + name, '--key', key, '--', *command, ':::', *items]
     # Identical command/key can be reissued by the caller after an ambiguous reply.
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
-    print(p.stdout, end='', flush=True)
+    # Map job lines contain large batch payloads; keep identities, not payloads, in the client log.
+    for line in p.stdout.splitlines():
+        print(line.split()[0] if re.match(r'^' + JOB + r'\s', line) else line, flush=True)
     ids = re.findall(r'^(' + GROUP + r')$', p.stdout, re.M)
     if p.returncode or len(ids) != 1:
         raise ValueError('MJS map submission unconfirmed; retain key ' + key)
@@ -57,7 +59,14 @@ def group_result(group):
 
 
 def wait_group(group, timeout):
-    subprocess.run(['mjs', 'wait', group, '--timeout', str(timeout), '--result'], timeout=timeout + 30, check=False)
+    if not re.fullmatch(GROUP, group):
+        raise ValueError('invalid MJS group ID')
+    try:
+        subprocess.run(['mjs', 'wait', group, '--timeout', str(timeout), '--result'], timeout=timeout + 30, check=False)
+    except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        # A failed waiter does not stop its containers. Retain the ID if cancellation fails.
+        subprocess.run(['mjs', 'cancel', '--wait', '--timeout', '60', group], timeout=90, check=True)
+        raise
     result = group_result(group)
     if not result.get('finished'):
         # Cancel only this submitted group. A deadline is never a PASS.

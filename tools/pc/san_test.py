@@ -333,7 +333,7 @@ def check_program(rep, name, argv, env, timeout, summary=None):
         rep.ok(name, secs, last_line(out)[:110])
 
 
-def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=False):
+def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=False, mjs=False):
     """The sanitized `pc_functest` as one program of the count, run one function per process by `functest_par.py` (the scheduler `make pc-test`
     uses: `--list`, `--only F`, longest first, process groups, timeouts, nice 19, the PC_JOBS cap). Differences from the normal run: the children
     inherit `env` (ASAN_OPTIONS/UBSAN_OPTIONS), `--mem-gb 0` (ASan reserves terabytes of address space, so RLIMIT_AS cannot bound a child; `jobs` bounds
@@ -346,6 +346,10 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_par.py"), "-j", str(jobs), "--binary", f"{rel}/pc_functest",
             "--times", f"{rel}/functest-times.json", "--mem-gb", "0", "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
             "--fail-on", SANITIZER_REPORT.pattern]
+    if mjs:
+        argv = [PYTHON, str(ROOT / "tools/pc/functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
+                "-j", str(min(16, max(1, jobs))), "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
+                "--deadline", str(min(14400, int(timeout * FUNCTEST_FARM_FACTOR)))]
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
                 "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR))]
@@ -353,12 +357,15 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
             # with the local run's own timeout (2x, 1800 s at the default) and its old cap ceiling, never the farm's raised ones
             argv += ["--local-in-window", "--local-timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
                      "--local-deadline", str(int(timeout * FUNCTEST_FALLBACK_FACTOR * 0.9))]
-    total = timeout * FUNCTEST_FARM_FACTOR + FUNCTEST_FARM_HEADROOM if farm else timeout * FUNCTEST_FACTOR
+    total = (min(14400, timeout * FUNCTEST_FARM_FACTOR) + FUNCTEST_FARM_HEADROOM if mjs else
+             timeout * FUNCTEST_FARM_FACTOR + FUNCTEST_FARM_HEADROOM if farm else timeout * FUNCTEST_FACTOR)
     code, out, err, secs = run(argv, env, total)
     line = last_line(out)
-    if code == 0 and re.match(r"pc-functest (?:FARM|LOCAL)(?: QUICK)?: PASS" if farm else r"pc-functest: PASS", line):
+    pattern = (r"pc-functest(?: MJS)?: PASS" if mjs else
+               r"pc-functest (?:FARM|LOCAL)(?: QUICK)?: PASS" if farm else r"pc-functest: PASS")
+    if code == 0 and re.match(pattern, line):
         # the farm line whole, never clipped (m7-farmid1: its group ids and rev end it, the `Tested:` line quotes them; m7-farmid1fix: 24 groups pass 300 characters)
-        rep.ok(name, secs, line if farm else f"{line[:80]}; {jobs} at once")
+        rep.ok(name, secs, line if farm or mjs else f"{line[:80]}; {jobs} at once")
         return
     # functest_par prints a `--- NAME: FAIL (...)` heading and the whole output of each failing function as it finishes, so those headings name the
     # failures also when the run was cut short (the total timeout, a signal) and there is no summary line
@@ -519,6 +526,7 @@ def main(argv=None):
     ap.add_argument("--gte-count", type=int, default=None, help="vectors of the GTE replay stream (default: all, 60,000)")
     ap.add_argument("--no-disc", action="store_true", help="skip the check programs on the disc image")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: each function twice that, the whole run four times; with --functest-farm each function four times that, the whole run 32 times)")
+    ap.add_argument("--functest-mjs", action="store_true", help="fan out sanitized functions on MJS for a clean committed tree; otherwise run locally")
     ap.add_argument("--functest-farm", action="store_true", help="run pc_functest's functions on the compute farm (tools/pc/functest_farm.py) instead of here; everything else runs here")
     ap.add_argument("--functest-local-in-window", action="store_true", help="with --functest-farm: functest_farm.py --local-in-window (at any hour (user 2026-12-01), "
                     "an unreachable farm or a farm wait over 30 min runs the functions here; the line says LOCAL)")
@@ -585,7 +593,7 @@ def main(argv=None):
             launcher_env = dict(env, TMPDIR=str(work))
             check_program(rep, "pc_launcher_demo", [str(build / "pc_launcher_demo"), "--test"],
                           launcher_env, t, r"pc-launcher-demo: PASS")
-        run_functest(rep, build, env, t, args.functest_jobs, args.functest_farm, args.functest_local_in_window)
+        run_functest(rep, build, env, t, args.functest_jobs, args.functest_farm, args.functest_local_in_window, mjs=args.functest_mjs)
         check_program(rep, "pc_cardtest", [str(build / "pc_cardtest")], env, t, r"pc-cardtest: PASS")
         run_replay(rep, build, env, t, count)
 

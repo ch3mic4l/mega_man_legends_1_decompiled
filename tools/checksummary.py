@@ -66,6 +66,8 @@ SUMMARY_PATTERNS = [
     ("branchclash", re.compile(r"^branchclash: (?:OK \((\d+) file\(s\)|CONFLICT)"), 1),
     ("make check", re.compile(r"^make check: all (\d+) files byte-identical"), 1),
     ("make pc-check", re.compile(r"^pc-check: (?:(\d+) files compile clean|lint only|FAIL)"), 1),
+    ("make pc-test-quick", re.compile(r"^pc-functest MJS QUICK: (?:PASS|FAIL) \((\d+) checks"), 1),
+    ("make pc-test", re.compile(r"^pc-functest MJS: (?:PASS|FAIL) \((\d+) checks"), 1),
     ("make pc-test-quick-farm", re.compile(r"pc-functest FARM QUICK: (?:(?:PASS|FAIL) \((\d+) checks|NO VERDICT)"), 1),
     ("farm", re.compile(r"pc-functest FARM: (?:(?:PASS|FAIL) \((\d+) checks|NO VERDICT)"), 1),
     ("make mergetests-range", re.compile(r"^mergetests: (\d+) test files passed"), 1),
@@ -109,6 +111,9 @@ CHECK_ALIASES = {
     "functest-farm": "farm", "pc-san-farm": "farm", "san-farm": "farm",
     "pc-test-quick-farm": "make pc-test-quick-farm", "quick-farm": "make pc-test-quick-farm",
     "farm-quick": "make pc-test-quick-farm",
+    "pc-test-mjs": "make pc-test", "pc-test-quick-mjs": "make pc-test-quick",
+    "pc-san-test-mjs": "make pc-san-test", "pc-test": "make pc-test",
+    "pc-test-quick": "make pc-test-quick", "pc-san-test": "make pc-san-test",
     "check": "make check", "make-check": "make check", "pc-check": "make pc-check", "make-pc-check": "make pc-check",
     "hygiene": "make hygiene", "make-hygiene": "make hygiene", "diff-check": "git diff --check",
     "git-diff-check": "git diff --check", "diff --check": "git diff --check", "mergetests": "make mergetests-range",
@@ -136,7 +141,7 @@ def check_name(name):
     return n
 
 
-FARM_GROUPS_RE = re.compile(r"\bin group\(s\) ([\w,-]+)|\bgroups? ([a-z0-9]{6,}(?:,[a-z0-9]{6,})*)\b")
+FARM_GROUPS_RE = re.compile(r"\bin group\(s\) ([\w,-]+)|\bgroups? ([a-z0-9-]{6,}(?:,[a-z0-9-]{6,})*)\b")
 FARM_REV_RE = re.compile(r"\brev ([0-9a-f]{7,40})(\+dirty)?")
 
 
@@ -192,7 +197,7 @@ def kind_of_command(cmd):
     if stem == "pc_check":
         return "make pc-check"
     if stem in ("functest_farm",):
-        return "make pc-test-quick-farm" if "--quick" in words else "farm"
+        return "make pc-test-quick" if "--quick" in words else "make pc-test"
     if stem == "mergetests":
         return "make mergetests-range"           # the target runs tools/orch/mergetests.py: one check
     return stem
@@ -335,7 +340,7 @@ def parse_output(path, text, tree=None, rng=None):
             if resolve(tree, s) or not tree:
                 rev, rev_from = s, "file name"
                 break
-    farm_rev, groups, farm_dirty = farm_identity(line) if kind in ("farm", "make pc-test-quick-farm") else (None, (), False)
+    farm_rev, groups, farm_dirty = farm_identity(line) if kind in ("farm", "make pc-test-quick-farm", "make pc-test", "make pc-test-quick") else (None, (), False)
     if farm_rev:
         # the farm's identity is the revision it tested (its line's `rev`), not the worktree HEAD the run was started at
         if rev and not same(tree, rev, farm_rev):

@@ -31,7 +31,7 @@ if args[0]=='run':
     p.write_text(json.dumps(r))
     print(r['id'])
 elif args[0]=='map':
-    r=dict(group='g-261201-123456-abcdef',finished=True,jobs=[dict(id='261201-123456-abcdef',state='done',exit=0,item=args[-1])])
+    r=dict(group='g261201-123456-abcdef',finished=True,jobs=[dict(id='261201-123456-abcdef',state='done',exit=0,item=args[-1])])
     p.write_text(json.dumps(r))
     print(r['group'])
     print('261201-123456-abcdef', args[-1])
@@ -119,6 +119,24 @@ def test_reachability_uses_online_container_hosts(monkeypatch):
     assert not suite.reachable()
 
 
+@pytest.mark.parametrize('interruption', [KeyboardInterrupt, subprocess.TimeoutExpired])
+def test_group_wait_interruption_cancels_only_its_group(monkeypatch, interruption):
+    calls = []
+    group = 'g261201-123456-abcdef'
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[1] == 'wait':
+            if interruption is KeyboardInterrupt:
+                raise KeyboardInterrupt
+            raise subprocess.TimeoutExpired(args, 1)
+        return subprocess.CompletedProcess(args, 0)
+    monkeypatch.setattr(suite.subprocess, 'run', run)
+    with pytest.raises(interruption):
+        suite.wait_group(group, 1)
+    assert calls[-1] == ['mjs', 'cancel', '--wait', '--timeout', '60', group]
+    assert len(calls) == 2
+
+
 @pytest.fixture
 def ff(monkeypatch, tmp_path):
     sys.path.insert(0, str(ROOT / 'tools/pc'))
@@ -145,7 +163,7 @@ def test_mjs_unreachable_and_dirty_use_local(ff, monkeypatch):
 def test_batch_group_requires_exact_coverage_and_scheduler_success(ff, monkeypatch, fault):
     import base64
     items = []
-    group = 'g-261201-123456-abcdef'
+    group = 'g261201-123456-abcdef'
     monkeypatch.setattr(suite, 'submit_map', lambda rev,cmd,values,**kw: (items.extend(values) or group))
     def result(*a):
         return dict(finished=True, jobs=[dict(id=f'261201-123456-abcde{i}',item=x,state='failed' if fault=='failed' else 'done',exit=1 if fault=='failed' else 0) for i,x in enumerate(items)])
@@ -164,7 +182,7 @@ def test_batch_retry_once_then_exact_coverage(ff, monkeypatch):
     submissions = []
     def submit(rev, cmd, items, **kw):
         submissions.append(items)
-        return 'g-261201-123456-abcde' + str(len(submissions))
+        return 'g261201-123456-abcde' + str(len(submissions))
     monkeypatch.setattr(suite,'submit_map',submit)
     def wait(*a):
         return dict(finished=True,jobs=[dict(id='261201-123456-abcdef',item=submissions[-1][0],state='failed' if len(submissions)==1 else 'done',exit=137 if len(submissions)==1 else 0)])
@@ -180,7 +198,7 @@ def test_batch_retry_once_then_exact_coverage(ff, monkeypatch):
 def test_map_submission_and_retained_group_result(fake, monkeypatch):
     monkeypatch.setattr(suite, 'ROOT', fake)
     group = suite.submit_map('a'*40, ['echo','{}'], ['synthetic'], timeout=60, key='fake-map')
-    assert group == 'g-261201-123456-abcdef'
+    assert group == 'g261201-123456-abcdef'
     result = suite.wait_group(group, 1)
     assert result['finished'] and result['jobs'][0]['item'] == 'synthetic'
     assert suite.group_result(group) == result
@@ -259,3 +277,28 @@ def test_sweep_mjs_status_resolve_and_cancel_without_ssh(monkeypatch):
     assert scheduler.resolve('other','/mjs/own-run') is None
     assert scheduler.cancel(job)=='cancelled'
     assert all(args[0]=='mjs' for args in commands)
+
+
+def test_checksummary_keeps_mjs_revision_and_group():
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import checksummary as cs
+    line = 'pc-functest MJS: PASS (23 checks, 2 function(s); groups g261201-123456-abcdef; rev ' + 'a'*40 + ')'
+    assert cs.farm_identity(line) == ('a'*40, ('g261201-123456-abcdef',), False)
+    assert cs.kind_of_command('.venv/bin/python tools/pc/functest_farm.py --quick') == 'make pc-test-quick'
+    assert cs.check_name('pc-test-mjs') == 'make pc-test'
+    assert any(kind == 'make pc-test' and pattern.search(line) for kind, pattern, _ in cs.SUMMARY_PATTERNS)
+
+
+def test_sanitizer_mjs_mode_preserves_remote_and_local_verdicts(monkeypatch):
+    sys.path.insert(0, str(ROOT / 'tools/pc'))
+    import san_test as san
+    calls = []
+    for line, code, passes in [('pc-functest MJS: PASS (3 checks, 2 function(s))', 0, True),
+                               ('pc-functest: PASS (3 checks, 2 function(s))', 0, True),
+                               ('pc-functest MJS: PASS (3 checks, 2 function(s))', 1, False),
+                               ('functest_mjs: NO VERDICT: synthetic failure', 2, False)]:
+        monkeypatch.setattr(san, 'run', lambda argv,env,timeout: (calls.append(argv) or code,line+'\n','',1.0))
+        report = san.Report()
+        san.run_functest(report, san.ROOT/'build/pc-san', {}, 30, 2, mjs=True)
+        assert (not report.failed) == passes
+    assert all('functest_farm.py' in cmd[1] and '--san' in cmd and '--local-timeout' not in cmd for cmd in calls)
