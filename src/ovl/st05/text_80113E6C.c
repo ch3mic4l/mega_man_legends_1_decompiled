@@ -464,8 +464,8 @@ void Stg_update_paired_actor(StgRec *obj) {
                     PS1_P(StgRec, D_80137F48)->f09 = 7;
                     PS1_P(StgRec, D_80137F50)->f09 = 10;
                 }
-                STG_SET_BYTE_PAIR(PS1_P(StgRec, D_80137F48)->state, PS1_P(StgRec, D_80137F48)->f0B, 0, 0);
-                STG_SET_BYTE_PAIR(PS1_P(StgRec, D_80137F50)->state, PS1_P(StgRec, D_80137F50)->f0B, 0, 0);
+                *PS1_P(u16, D_80137F48 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, D_80137F50 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
                 PS1_P(StgRec, D_80137F4C)->f0D = D_801317C0[pair][0];
                 PS1_P(StgRec, D_80137F4C)->f0E |= 2;
                 if (PS1_P(StgRec, D_80137F4C)->f0F & 0x40) {
@@ -476,8 +476,8 @@ void Stg_update_paired_actor(StgRec *obj) {
                     PS1_P(StgRec, D_80137F4C)->f09 = 7;
                     PS1_P(StgRec, D_80137F54)->f09 = 10;
                 }
-                STG_SET_BYTE_PAIR(PS1_P(StgRec, D_80137F4C)->state, PS1_P(StgRec, D_80137F4C)->f0B, 0, 0);
-                STG_SET_BYTE_PAIR(PS1_P(StgRec, D_80137F54)->state, PS1_P(StgRec, D_80137F54)->f0B, 0, 0);
+                *PS1_P(u16, D_80137F4C + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, D_80137F54 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
                 D_80138078 = 1;
                 break;
             }
