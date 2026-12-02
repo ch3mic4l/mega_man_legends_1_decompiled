@@ -491,7 +491,7 @@ static inline s32 *Pose_frame(u8 *r, u32 slot, u32 ent_off) {
     return PS1_P_LOW(s32, *PS1_P_LOW(u32, frames + f * 4));
 }
 
-/* A 12-bit component contained in one packed word occupies one output halfword. */
+/* Read the bits of a 12-bit component that fit in this word. At shifts 24 and 28 the rest comes from the next word. */
 static inline u16 Pose_word_field(u32 word, u32 shift) {
     return (word & (0xFFFu << shift)) >> shift;
 }
@@ -579,12 +579,12 @@ void Actor_anim_decode_frames(void *record) {
     out = MEMMAP_PTR(SCRATCHPAD(0x120));
     *out++ = *packed & 0xFFF;
     *out++ = Pose_word_field(*packed, 12);
-    *out = ((*packed & 0xFF000000u) >> 24) | ((packed[1] & 0xF) << 8);
+    *out = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
     packed++;
     out += 2;
     *out++ = Pose_word_field(*packed, 4);
     *out++ = Pose_word_field(*packed, 16);
-    *out = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    *out = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     out += 2;
     *out++ = Pose_word_field(*packed, 8);
@@ -593,7 +593,7 @@ void Actor_anim_decode_frames(void *record) {
     *out = *packed & 0xFFF;
     out += 2;
     *out++ = Pose_word_field(*packed, 12);
-    *out++ = ((*packed & 0xFF000000u) >> 24) | ((packed[1] & 0xF) << 8);
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
     packed++;
     *out = Pose_word_field(*packed, 4);
     out += 2;
@@ -602,7 +602,7 @@ void Actor_anim_decode_frames(void *record) {
     *out = 0;
     out += 2;
     *out++ = 0;
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     *out = Pose_word_field(*packed, 8);
     out += 2;
@@ -611,7 +611,7 @@ void Actor_anim_decode_frames(void *record) {
     *out++ = *packed & 0xFFF;
     *out = Pose_word_field(*packed, 12);
     out += 2;
-    *out++ = ((*packed & 0xFF000000u) >> 24) | ((packed[1] & 0xF) << 8);
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
     packed++;
     *out++ = 0;
     *out = 0;
@@ -620,7 +620,7 @@ void Actor_anim_decode_frames(void *record) {
     *out++ = Pose_word_field(*packed, 4);
     *out = Pose_word_field(*packed, 16);
     out += 2;
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     *out++ = Pose_word_field(*packed, 8);
     *out = Pose_word_field(*packed, 20);
@@ -628,7 +628,7 @@ void Actor_anim_decode_frames(void *record) {
     out += 2;
     *out++ = *packed & 0xFFF;
     *out++ = Pose_word_field(*packed, 12);
-    *out = ((*packed & 0xFF000000u) >> 24) | ((packed[1] & 0xF) << 8);
+    *out = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
     packed++;
     out += 2;
     *out++ = Pose_word_field(*packed, 4);
@@ -636,7 +636,7 @@ void Actor_anim_decode_frames(void *record) {
     *out = 0;
     out += 2;
     *out++ = Pose_word_field(*packed, 16);
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     *out = Pose_word_field(*packed, 8);
     out += 2;
@@ -645,25 +645,25 @@ void Actor_anim_decode_frames(void *record) {
     *out++ = *packed & 0xFFF;
     *out = Pose_word_field(*packed, 12);
     out += 2;
-    *out++ = ((*packed & 0xFF000000u) >> 24) | ((packed[1] & 0xF) << 8);
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
     packed++;
     *out++ = 0;
     *out = 0;
     out += 2;
     *out++ = Pose_word_field(*packed, 4);
     *out++ = Pose_word_field(*packed, 16);
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
 
     packed = MEMMAP_PTR(SCRATCHPAD(0x1D0));
     out = MEMMAP_PTR(SCRATCHPAD(0x1A0));
     *out++ = *packed & 0xFFF;
     *out++ = Pose_word_field(*packed, 12);
-    *out = ((*packed & 0xFF000000u) >> 24) | ((packed[1] & 0xF) << 8);
+    *out = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
     packed++;
     out += 2;
     *out++ = Pose_word_field(*packed, 4);
     *out++ = Pose_word_field(*packed, 16);
-    *out = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    *out = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     out += 2;
     *out++ = Pose_word_field(*packed, 8);
@@ -672,7 +672,7 @@ void Actor_anim_decode_frames(void *record) {
     *out = *packed & 0xFFF;
     out += 2;
     *out++ = Pose_word_field(*packed, 12);
-    *out++ = ((*packed & 0xFF000000u) >> 24) | ((packed[1] & 0xF) << 8);
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
     packed++;
     *out = Pose_word_field(*packed, 4);
     out += 2;
@@ -681,7 +681,7 @@ void Actor_anim_decode_frames(void *record) {
     *out = 0;
     out += 2;
     *out++ = 0;
-    *out++ = ((*packed & 0xF0000000u) >> 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
     packed++;
     *out = Pose_word_field(*packed, 8);
     out += 2;
@@ -690,7 +690,7 @@ void Actor_anim_decode_frames(void *record) {
     *out++ = *packed & 0xFFF;
     *out = Pose_word_field(*packed, 12);
     out += 2;
-    *out++ = ((*packed & 0xFF000000u) >> 24) | ((packed[1] & 0xF) << 8);
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
     packed++;
     *out++ = 0;
     *out = 0;
