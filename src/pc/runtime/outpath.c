@@ -36,10 +36,22 @@ static int join3(char *dst, size_t size, const char *a, const char *sep, const c
 }
 
 int pc_out_join(char *dst, size_t size, const char *dir, const char *name) {
+#ifdef _WIN32
+    /* File basenames cannot smuggle a Windows separator or an alternate data stream. */
+    if (strpbrk(name, "\\:") != NULL) return -1;
+#endif
     return join3(dst, size, dir, "/", name);
 }
 
 static int normalise(const char *root, const char *dir, char *out, size_t size) {
+#ifdef _WIN32
+    char joined[PATH_MAX];
+    if (dir[0] == '/' || dir[0] == '\\' || (strlen(dir) > 2 && dir[1] == ':')) {
+        return pc_win_fullpath(dir, out, size);
+    }
+    if (join3(joined, sizeof(joined), root, "/", dir) != 0) return -1;
+    return pc_win_fullpath(joined, out, size);
+#else
     char raw[PATH_MAX], *comp[PATH_MAX / 2], *save = NULL, *tok;
     size_t n = 0, i, len = 0;
 
@@ -76,12 +88,18 @@ static int normalise(const char *root, const char *dir, char *out, size_t size) 
         strcpy(out, "/");
     }
     return 0;
+#endif
 }
 
 static int has_prefix(const char *path, const char *base) {
     size_t n = strlen(base);
 
-    return strncmp(path, base, n) == 0 && (path[n] == '/' || path[n] == 0);
+#ifdef _WIN32
+    return _strnicmp(path, base, n) == 0
+#else
+    return strncmp(path, base, n) == 0
+#endif
+        && (path[n] == '/' || path[n] == 0);
 }
 
 static int plain_dir(const char *path) {
@@ -96,7 +114,11 @@ int pc_out_confine_dir(const char *root, const char *dir, char *normal, size_t s
     char *rest, *save = NULL, *tok;
     int b, found = -1;
 
-    if (root[0] != '/' || normalise(root, root, root_norm, sizeof(root_norm)) != 0 || realpath(root, root_real) == NULL) {
+    if (
+#ifndef _WIN32
+        root[0] != '/' ||
+#endif
+        normalise(root, root, root_norm, sizeof(root_norm)) != 0 || realpath(root, root_real) == NULL) {
         set_err(err, err_size, "cannot resolve the repository root: %s", root);
         return -1;
     }
@@ -150,7 +172,11 @@ int pc_out_confine_dir(const char *root, const char *dir, char *normal, size_t s
 
 FILE *pc_out_open_keep(const char *path, char *err, size_t err_size) {
     struct stat st;
+#ifdef _WIN32
+    int fd = pc_win_open(path, O_WRONLY | O_CREAT | O_NOFOLLOW, 0644);
+#else
     int fd = open(path, O_WRONLY | O_CREAT | O_NOFOLLOW, 0644);
+#endif
     FILE *f;
 
     if (fd < 0) {
@@ -182,7 +208,11 @@ FILE *pc_out_open(const char *path, char *err, size_t err_size) {
 }
 
 int pc_out_name_reserved(const char *base) {
+#ifdef _WIN32
+    return _strnicmp(base, PC_OUT_TMP_PREFIX, strlen(PC_OUT_TMP_PREFIX)) == 0;
+#else
     return strncmp(base, PC_OUT_TMP_PREFIX, strlen(PC_OUT_TMP_PREFIX)) == 0;
+#endif
 }
 
 int pc_out_tmp_create(const char *dir, char *tmp, size_t tmp_size, char *err, size_t err_size) {
@@ -192,7 +222,13 @@ int pc_out_tmp_create(const char *dir, char *tmp, size_t tmp_size, char *err, si
         set_err(err, err_size, "path too long: %s", dir);
         return -1;
     }
+#ifdef _WIN32
+    /* Choose a name, then create exclusively through the checked handle path. */
+    fd = _mktemp_s(tmp, strlen(tmp) + 1) == 0 ?
+        pc_win_open(tmp, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600) : -1;
+#else
     fd = mkstemp(tmp);     /* O_RDWR | O_CREAT | O_EXCL, mode 0600 */
+#endif
     if (fd < 0) {
         set_err(err, err_size, "cannot create a temporary file (%s) in: %s", strerror(errno), dir);
         return -1;
@@ -226,8 +262,15 @@ int pc_out_final_state(const char *path, PcOutState *s, char *err, size_t err_si
         return -1;
     }
     s->exists = 1;
+#ifdef _WIN32
+    if (pc_win_identity(path, -1, &s->dev, &s->ino) != 0) {
+        set_err(err, err_size, "cannot identify output: %s", path);
+        return -1;
+    }
+#else
     s->dev = (unsigned long long)st.st_dev;
     s->ino = (unsigned long long)st.st_ino;
+#endif
     return 0;
 }
 
@@ -244,15 +287,21 @@ int pc_out_final_unchanged(const char *path, const PcOutState *s, char *err, siz
     return 0;
 }
 
+#ifdef _WIN32
+#define path_compare _stricmp
+#else
+#define path_compare strcmp
+#endif
+
 int pc_out_name_same(const PcOutName *a, const PcOutName *b) {
-    return strcmp(a->path, b->path) == 0 || strcmp(a->real, b->real) == 0;
+    return path_compare(a->path, b->path) == 0 || path_compare(a->real, b->real) == 0;
 }
 
 int pc_out_name_listed(const char *path, const char *real, const PcOutName *list, int n) {
     int i;
 
     for (i = 0; i < n; i++) {
-        if (strcmp(path, list[i].path) == 0 || strcmp(real, list[i].real) == 0) {
+        if (path_compare(path, list[i].path) == 0 || path_compare(real, list[i].real) == 0) {
             return 1;
         }
     }

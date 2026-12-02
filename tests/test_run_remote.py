@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc" / "win"))
 import run_remote  # noqa: E402
 
-PROGRAMS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest", "pc_backtracetest", "pc_game"]
+PROGRAMS = [*run_remote.TESTS, "pc_game"]     # every test program the farm build brings back, and the game
 
 
 class Fake:
@@ -29,7 +29,8 @@ class Fake:
             return subprocess.CompletedProcess(argv, self.farm_rc, stdout=f"{self.farm_line}\n", stderr="")
         if argv[0] == "ssh":
             name = next((p for p in PROGRAMS if f"bin\\{p}.exe" in argv[-1]), None)
-            out = f"{name.replace('_', '-')}: PASS (1 checks)\n" if name else ""
+            tag = "pc-winpaths" if name == "pc_winpathstest" else (name or "").replace("_", "-")     # its own result prefix
+            out = f"{tag}: PASS (1 checks)\n" if name else ""
             return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
         if argv[0] == "scp":
             return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")

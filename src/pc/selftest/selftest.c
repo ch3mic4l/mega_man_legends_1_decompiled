@@ -1,5 +1,8 @@
 /* Self-test of the PC build skeleton (`make pc-test`): the address translation, the arena, the generated data
  * symbols and SDL3. No game function runs. Prints one summary line; exit 0 if every check passed, 1 otherwise. */
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 #include "ps1ptr.h"
 #include "r4.h"
 #include "runtime.h"
@@ -267,7 +270,17 @@ static void test_abort(void) {
 }
 #else
 static void test_abort(void) {
-    printf("pc_selftest: the abort cases are skipped on Windows (no fork)\n");
+    const char *needles[] = {"0xdeadbeef", "R4: no native function registered for PS1 address 0x80017618"};
+    int i;
+    for (i = 0; i < 2; i++) {
+        uint32_t code;
+        int timed_out;
+        char args[64], output[2048];
+        snprintf(args, sizeof(args), "--test-child abort-%d", i);
+        CHECK(pc_test_child_run(args, 20000, &code, output, sizeof(output), &timed_out));
+        CHECK(!timed_out && code == PC_TEST_ABORT);
+        CHECK(strstr(output, needles[i]) != NULL);
+    }
 }
 #endif
 
@@ -399,7 +412,24 @@ static void test_overlays(void) {
     CHECK(fn_is_fatal(OVL_STAGE) && strstr(last_message, "no native function registered") != NULL);
 }
 
+#ifdef _WIN32
+int selftest_audio_child(const char *name);
+int main(int argc, char **argv) {
+    if (argc == 3 && strcmp(argv[1], "--test-child") == 0) {
+        pc_test_child_init();
+        if (strcmp(argv[2], "abort-0") == 0) {
+            ps1_to_host(0xDEADBEEF);
+            return 10;
+        }
+        if (strcmp(argv[2], "abort-1") == 0) {
+            PS1_FN(SelfFn, PS1_KSEG0_BASE + 0x17618)();
+            return 10;
+        }
+        return selftest_audio_child(argv[2]);
+    }
+#else
 int main(void) {
+#endif
     test_translation();
     test_errors();
     test_abort();

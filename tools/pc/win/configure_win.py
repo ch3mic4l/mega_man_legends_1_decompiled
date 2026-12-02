@@ -22,13 +22,15 @@ tools/pc/configure_pc.py's Linux build, with these differences:
   * the overlays are linked by tools/pc/win/ovl_link_win.py (ovl_link.py's map, MinGW's ld/nm/objcopy);
   * libchdr and SDL3 are cross-built by tools/pc/win/build_deps_win.py into the build directory.
 
-Programs: pc_selftest, pc_threadtest and pc_game (without the ImGui launcher for now), and the runtime test programs that need no fork
-(WIN_RT_TESTS). pc_functest is not built yet (its objcopy weakening and `--wrap` lists need a COFF pass: docs/pc-windows.md, M11 list).
+Programs: pc_game (without the ImGui launcher), the native test programs listed below, and the CD/XA/data diagnostic tools.
+pc_cardtest belongs to wincard1. pc_functest stays Linux-only (user ruling 2026-12-01); the deliberate sanitizer faults in pc_santest
+belong to the Linux sanitizer build. Windows fatal/guard tests use child_test_win.c and CreateProcessW.
 Exit 0; 2 for a setup error.
 """
 import argparse
 import io
 import os
+import shlex
 import sys
 from pathlib import Path
 
@@ -102,7 +104,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     binmode = f"$$({tc}gcc -print-file-name=binmode.o)"
     base = f"{tc}gcc {' '.join(LINK_FLAGS)} {binmode}"
     n.rule("link", command=f"{base} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr $syms "
-                           f"-T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole", description="LINK $out")
+                           f"-T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole -lshell32 -lole32 -luuid", description="LINK $out")
     # the generators on this build's COFF objects (m7-wincfg1): MinGW's nm/objdump, MinGW's C library, the Psy-Q renames undone
     ovl_dir = (Path(elf).parent / "ovl").as_posix()
     n.rule("gensyms", command=f"{cp.PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {cp.LINK_ALIASES} --nm {tc}nm --out $out "
@@ -136,7 +138,9 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
         ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", o, implicit=[ovl_elf, "tools/pc/ovl_link.py", "tools/pc/win/ovl_link_win.py"],
                              variables={"id": oid, "elf": ovl_elf}))
     rt_flags = pc_flags + cp.OWN_WARN + COMPAT + cp.RUNTIME_INCLUDES + ["-Itools/libchdr/include", "-Isrc/pc/game"]
-    root_define = cp.repo_root_define(repo_root)
+    # wintests1: this is a target path; resolving C:/... on Linux prepends the checkout.
+    target_root = str(repo_root).replace("\\", "\\\\").replace('"', '\\"')
+    root_define = shlex.quote('-DPC_REPO_ROOT="%s"' % target_root).replace("$", "$$")
     sdl_inc = f"-I{sdl_install}/include"
     rt_objs = objects(src["runtime"], lambda rel: rt_flags)
     sdl_objs = objects(src["sdl"], lambda rel: rt_flags + [sdl_inc], order_only=sdl_stamp[1])
@@ -166,9 +170,10 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
                           variables={"objs": " ".join(objs), "libs": " ".join(libs), "syms": syms if with_syms else "",
                                      "sdl": f"$$({sdl_libs})" if with_sdl else ""}))
 
-    st_objs = objects(src["selftest"], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1])
+    child_objs = objects(["src/pc/win/child_test_win.c"], lambda rel: rt_flags)
+    st_objs = child_objs + objects(src["selftest"], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1])
     program(cp.SELFTEST_NAME, st_objs, [libpcsdl, libpcrt, libgame], with_sdl=True)
-    tht_objs = objects(src["threadtest"], lambda rel: rt_flags)
+    tht_objs = child_objs + objects(src["threadtest"], lambda rel: rt_flags)
     program(cp.THREADTEST_NAME, tht_objs, [libpcrt, libgame, libpcstubs])     # PE --gc-sections keeps more of game.o: its asm callees' stubs
     for key, name in WIN_RT_TESTS:
         program(name, objects(src[key], lambda rel: rt_flags), [libpcrt], with_syms=False)
@@ -187,6 +192,22 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     bt_sources = ["src/pc/win/backtrace_test_win.c"]
     bt_objs = objects(bt_sources, lambda rel: rt_flags) + [f"{b}/obj/src/pc/win/backtrace_win.o"]
     progs.append(edge(f"{b}/pc_backtracetest.exe", "link_backtrace", bt_objs))
+    # wintests1: remaining automated runtime tests (cardtest belongs to wincard1).
+    for key, name in [("gputest", cp.GPUTEST_NAME), ("gpusoft", cp.GPUSOFT_NAME),
+                      ("cdtest", cp.CDTEST_NAME), ("xatest", cp.XATEST_NAME),
+                      ("padtest", cp.PADTEST_NAME), ("libgtetest", cp.LIBGTETEST_NAME),
+                      ("sndtest", cp.SNDTEST_NAME), ("cdcheck", cp.CDCHECK_NAME),
+                      ("xacheck", cp.XACHECK_NAME), ("datacheck", cp.DATACHECK_NAME)]:
+        program(name, (child_objs if key in ("sndtest", "libgtetest", "padtest", "gpusoft") else []) + objects(src[key], lambda rel: rt_flags + [root_define]),
+                [libpcrt], with_syms=key in ("libgtetest", "cdcheck"))
+    for key, name in [("padinput", cp.PADINPUT_NAME), ("videotest", cp.VIDEOTEST_NAME), ("xaplay", cp.XAPLAY_NAME)]:
+        program(name, objects(src[key], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1]),
+                [libpcsdl, libpcrt], with_syms=False, with_sdl=True)
+    # winpaths1: native filesystem controls (synthetic files only).
+    path_objs = objects(["src/pc/win/paths_test_win.c"], lambda rel: rt_flags) + [f"{b}/obj/src/pc/game/user_paths.o"]
+    n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -o $out $in -lshell32 -lole32 -luuid",
+           description="LINK $out")
+    progs.append(edge(f"{b}/pc_winpathstest.exe", "link_winpaths", [*path_objs, libpcrt]))
     n.build("all", "phony", progs)
     n.default("all")
     return progs

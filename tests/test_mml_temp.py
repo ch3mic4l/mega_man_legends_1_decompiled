@@ -139,19 +139,24 @@ from pathlib import Path
 work = Path(os.environ["TMPDIR"])
 def stop(*args):
     (work / "stopped").touch()
-    print("stopped", flush=True)
+    os.write(1, b"stopped\\n")
     raise SystemExit(0)
 signal.signal(signal.SIGTERM, stop)
-print(work, flush=True)
-time.sleep(15)
+# Publish readiness after installing the handler. The parent can signal while
+# this write is returning, so neither write may use Python's buffered stdout.
+os.write(1, (str(work) + "\\n").encode())
+while True:
+    signal.pause()
 """
     with subprocess.Popen(command("pc", sys.executable, "-c", script),
                           stdout=subprocess.PIPE, text=True) as process:
         try:
+            import select
+            assert select.select([process.stdout], [], [], 120)[0], "child never became ready"
             work = Path(process.stdout.readline().strip())
             assert work.is_dir()
             process.send_signal(signal.SIGTERM)
-            assert process.communicate(timeout=7)[0].strip() == "stopped"
+            assert process.communicate(timeout=120)[0].strip() == "stopped"
             assert process.returncode == 143 and not work.exists()
         finally:
             if process.poll() is None:
