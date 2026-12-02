@@ -41,12 +41,12 @@ void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80119D28[];
-extern u8 D_801190DC[];
-extern u8 D_801191A8[];
-extern u8 D_801191DC[];
-extern u8 D_80119260[];
-extern u8 D_801192C8[];
-extern u8 D_801192FC[];
+extern u8 St0b_pool_20_handler_rows[];
+extern u8 St0b_pool_40_handler_rows[];
+extern u8 St0b_pool_60_handlers[];
+extern u8 St0b_effect_kind_handlers[];
+extern u8 St0b_pool_C0_handlers[];
+extern u8 St0b_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
@@ -690,7 +690,7 @@ void Stg_oscillating_actor_frame_update(ObjHdr *header) {
     func_80032488(header);
 }
 
-/* Kind 0x1D in D_801190DC uses the scratchpad +0x58 dispatcher's 0x3C0-byte slots.
+/* Kind 0x1D in St0b_pool_20_handler_rows uses the scratchpad +0x58 dispatcher's 0x3C0-byte slots.
  * The step at +0x0F is signed. The update applies it to yaw every frame. */
 typedef struct {
     STG_REC_HEAD_PREFIX
@@ -1717,7 +1717,7 @@ PS1_LAYOUT(St0bPos354Arr, 0x35C);
 STATIC_ASSERT(STG_OFF(St0bPos354Arr, pos354) == 0x354, st0bpos354arr_pos354);
 #endif
 
-/* Entry 0 of D_8011B42C, the mode table of kind 0x31 (D_801190DC[0x31]): the companion record that
+/* Entry 0 of D_8011B42C, the mode table of kind 0x31 (St0b_pool_20_handler_rows[0x31]): the companion record that
  * Stg_init_lake_multipart_actor takes and places at its own pos/fix/rot. Scale 0x200 and colour 0x4210,
  * clears sub; copies fix to D_80120350 and pos to f354, then calls Position_add_rotated_offset(&f354, D_80120350, f56,
  * 0x100, 0, 0). Clears the angles and the motion fields, sets f08 = 1, f09 = 0, then calls func_800322A8
@@ -4812,7 +4812,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
     }
 }
 
-/* An object-loop handler (D_80119260[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (St0b_effect_kind_handlers[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         Stg_dispatch_fading_particle_state((StgRec *)h);
@@ -5663,7 +5663,7 @@ void St0b_defer_record_48_free_4E3C(StgRec *rec) {
 extern u32 D_8011BE20[];
 typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byte pointer (St0b_defer_record_48_free_5048 is shared with other files of the overlay) */
 
-/* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from Effect_take_sprite_primitive and fills it with the record's
+/* An object-loop handler (St0b_effect_kind_handlers slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from Effect_take_sprite_primitive and fills it with the record's
  * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24), copied in the
  * record's field order (the same copy as st0e Stg_object_step_then_fill_packet). */
 void Stg_object_step_then_fill_packet(ObjHdr *h) {
