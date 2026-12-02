@@ -91,3 +91,4 @@ remaining technical feasibility questions by themselves.
 - **skip** (`cutscene-skip.md`): cutscene skipping and text mashing, including every state effect of a skipped scene.
 - **renderer** (`renderer.md`): native-resolution GPU rendering, fullscreen/windowed modes, upscalers and the cause of flicker; confirm the API and Linux FSR 3.1 feasibility.
 - **save** (`save-timer.md`): save anywhere, area-entrance loads, restrictions, separate 2.0 saves, 1.0 import and the persisted play timer.
+- **glyphs** (`glyphs.md`): button pictures in text boxes: the glyph census, the cell-swap and wide-picture options, key caps and the art set.
