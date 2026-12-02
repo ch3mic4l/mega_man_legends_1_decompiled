@@ -2054,7 +2054,16 @@ def test_marker_body_history_distinguishes_imported_events_from_merge_resolution
     monkeypatch.chdir(tmp_path)
     # Directly exercise the event detector; separate lineage checks can still
     # reject an inherited body edit, but it is not an event of this lane.
+    compared = []
+    compare = fakematch.marker_body_edits
+
+    def record(before, after):
+        compared.append((before, after))
+        return compare(before, after)
+
+    monkeypatch.setattr(fakematch, 'marker_body_edits', record)
     findings = list(fakematch.marker_body_history(lane, merge))
+    assert len(compared) == (2 if resolution else 0)
     if resolution:
         assert len(findings) == 1 and merge[:12] in findings[0]
     else:

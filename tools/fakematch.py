@@ -2397,20 +2397,28 @@ def marker_body_history(base, head):
     """
     for commit in git_lines("rev-list", "--first-parent", "--reverse", f"{base}..{head}"):
         parents = git_lines("rev-parse", f"{commit}^@")
-        edges = []
+        # An inherited path is equal to at least one parent, so none of its
+        # functions can have changed against every parent.
+        paths = None
         for parent in parents:
-            changed = set()
-            for path in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS):
-                if not path.endswith(".c"):
-                    continue
-                before, after = git_show(parent, path) or "", git_show(commit, path) or ""
-                if "FAKEMATCH" not in before or "FAKEMATCH" not in after:
-                    continue
-                for name in marker_body_edits(before, after):
-                    changed.add((path, name))
-            edges.append(changed)
-        for path, name in sorted(set.intersection(*edges) if edges else set()):
-            yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
+            modified = {p for p in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS)
+                        if p.endswith(".c")}
+            paths = modified if paths is None else paths & modified
+            if not paths:
+                break
+        for path in sorted(paths or ()):
+            after = git_show(commit, path) or ""
+            if "FAKEMATCH" not in after:
+                continue
+            names = None
+            for parent in parents:
+                before = git_show(parent, path) or ""
+                edits = set(marker_body_edits(before, after)) if "FAKEMATCH" in before else set()
+                names = edits if names is None else names & edits
+                if not names:
+                    break
+            for name in sorted(names):
+                yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
 
 
 def main(argv=None):
