@@ -1,4 +1,4 @@
-"""Audited source-only MJS kinds. No mirrors, verdicts, submodules or game inputs."""
+"""Audited MJS kinds, including the user's single-function permuter exception."""
 import hashlib
 import io
 import json
@@ -12,7 +12,11 @@ import tempfile
 
 
 GTE_COMMAND = ['sh', 'tools/mjs/portable_gte.sh']
+PERMUTER_COMMAND = ['python3', 'tools/mjs/portable_permuter_entry.py']
 KINDS = {
+    # Dynamic function/tool closure is built by portable_permuter after the
+    # house linked preflight; generic run.py cannot select a function package.
+    'permuter': ('tools/mjs/portable_permuter_entry.py',),
     'pc-gte-unit': (
         'include/gte.h', 'include/common.h', 'include/version.h', 'include/pc_hooks.h',
         'include/include_asm.h', 'include/memmap.h', 'include/ps1ptr.h',
@@ -30,7 +34,7 @@ def command(kind):
     if kind not in KINDS:
         raise ValueError(f'kind {kind!r} is not portable: disc-derived reads or source/tool closure not proved; '
                          'allowed: ' + ', '.join(KINDS))
-    return GTE_COMMAND.copy()
+    return (PERMUTER_COMMAND if kind == 'permuter' else GTE_COMMAND).copy()
 
 
 def validate_archive(data, expected):
@@ -56,6 +60,8 @@ def validate_archive(data, expected):
 def bundle(root, sha, kind):
     """Archive the committed closure in a private, hash-named submission folder."""
     command(kind)
+    if kind == 'permuter':
+        raise ValueError('permuter needs a named one-function package: use tools/permute_farm.py FUNC')
     data = subprocess.check_output(['git', 'archive', '--format=tar', sha, '--', *KINDS[kind]], cwd=root)
     hashes = validate_archive(data, KINDS[kind])
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as archive:

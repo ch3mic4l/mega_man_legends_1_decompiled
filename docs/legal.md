@@ -68,3 +68,11 @@ The project adopted the [MIT license](../LICENSE) on 2026-11-28. It covers this 
 The repo is local-only for now. Run `tools/check_hygiene.py --all` before publishing.
 
 Portable function-test jobs stage only the hash-verified `pc_functest` binary built from the repository's C, which holds no game data; disc-derived files are never staged (user ruling, 2026-12-02).
+
+The user made one separate exception at 14:0x on 2026-12-02: a portable permuter
+job may send **one named function's** target assembly/object and the expected
+objects built from that function to the user's MJS farm. This kind stages only
+that function's `target.s`/`target.o`, its C and the pinned tool closure, with
+hashes and one-function boundary checks. Whole-unit assembly/expected objects,
+disc images and bulk game data remain excluded. This private job-input exception
+does not permit any generated assembly or game bytes in git or a release.

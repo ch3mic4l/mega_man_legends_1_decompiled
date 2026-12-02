@@ -1121,7 +1121,9 @@ def legacy_main(argv=None, root=ROOT):
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite as mjs_suite  # noqa: E402
 from tip_test import status as mjs_status  # noqa: E402
+import portable_permuter as portable_pm  # noqa: E402
 MJS_RUNS = Path('/mjs/runs/mml-permute')
+MJS_JOBS = Path('/mjs/jobs')
 MJS_JOB_RE = re.compile(mjs_suite.JOB)
 
 
@@ -1147,7 +1149,7 @@ def seed_bytes(path):
 
 
 def stage_seed(run, data):
-    """Put the seed in the job's own run folder (house share only; the job is never --portable: it builds from /mjs/data)."""
+    """Put a prepared seed in its house run; seed compiler fingerprints are not yet portable."""
     folder = run / 'seed'
     folder.mkdir(mode=0o755)
     (folder / 'base.c').write_bytes(data)
@@ -1185,7 +1187,24 @@ def mjs_permute_worker(value, root=ROOT):
         # The prepared seed replaces the imported start; compile.sh, settings and target.o stay this revision's.
         (directory / 'base.c').write_bytes(seed)
         print(f"permute: start is the prepared seed sha256 {spec['seed_sha256']}", flush=True)
-    print('permute: ' + pm.check_start(root, unit, spec['func'], directory), flush=True)
+    start = pm.check_start(root, unit, spec['func'], directory)
+    print('permute: ' + start, flush=True)
+    if spec.get('portable'):
+        score = re.search(r'imported start score (\d+)', start)
+        if not score:
+            raise ValueError('linked preparation did not report its imported score')
+        prepared_spec = dict(spec, unit=unit['name'], base_score=int(score[1]))
+        _, stages = pm.unit_stages(unit['name'], unit['source'], spec['version'])
+        outer = portable_pm.build(root, directory, stages, prepared_spec,
+                                  (directory.parent.parent / 'target-src.s').read_text(), pm.PRELUDE)
+        stage = run / 'prepared.tmp'
+        stage.mkdir()
+        for name, body in outer.items():
+            (stage / name).write_bytes(body)
+        mjs_suite.readable_tree(stage)
+        stage.rename(run / 'prepared')
+        print('mjs-permute: one-function bundle prepared; no search in the preparation job', flush=True)
+        return 0
     rc = pm.run_permuter(root, directory, ['-j', os.environ.get('MJS_CPUS','1'), '--stop-on-zero'], spec['seconds'])
     if rc not in (0, -signal.SIGINT):
         raise ValueError('permuter/guard failed: ' + str(rc))
@@ -1226,20 +1245,91 @@ def mjs_job_run(record):
     return mjs_run_path(value)
 
 
-def mjs_collect(job, dest=None, root=ROOT):
+def wait_job(job, seconds):
+    """One bounded wait. Timeout never cancels or resubmits an active job."""
+    try:
+        subprocess.run(['mjs', 'wait', job, '--timeout', str(int(seconds))], timeout=seconds + 30, check=False)
+    except subprocess.TimeoutExpired:
+        raise ValueError('wait ended; job retained for --collect: ' + job) from None
+    record = mjs_status(job)
+    if record.get('active') or record.get('state') in ('queued', 'starting', 'running'):
+        raise ValueError('wait ended; job retained for --collect: ' + job)
+    print(subprocess.check_output(['mjs', 'logs', job], text=True, timeout=60)[-6000:], flush=True)
+    return record
+
+
+def portable_resume(run, spec, dest, root, detach=False):
+    """Resume a completed house preparation, or reattach its single search ID.
+
+    --collect of the preparation ID resumes the requested work. An exclusive
+    submit marker prevents parallel collectors or an uncertain reply from
+    launching a second search. The input receipt is retained through completion.
+    """
+    receipt = run / 'portable.json'
+    if receipt.exists():
+        if receipt.is_symlink():
+            raise ValueError('symlink portable receipt')
+        job = json.loads(receipt.read_text())['job']
+    else:
+        try:
+            with (run / 'portable.submitting').open('x') as marker:
+                marker.write(f'mml-pm-{spec["rev"]}-{spec["token"]}-search\n')
+        except FileExistsError:
+            raise ValueError('portable submit already attempted; reconcile retained search key before collecting') from None
+        job, staged_name = portable_pm.submit(root, run / 'prepared', spec)
+        receipt.write_text(json.dumps(dict(job=job)) + '\n')
+        # Sweep reattachment matches both the key and an argv element. The
+        # portable argv names its own input folder, never the house run share.
+        key = f'mml-pm-{spec["rev"]}-{spec["token"]}-search'
+        print(f'permute_farm: submitting attempt 1 as key {key} in {staged_name}', flush=True)
+        print(f'permute_farm: job {job} submitted', flush=True)
+    if not MJS_JOB_RE.fullmatch(job):
+        raise ValueError('invalid portable receipt job')
+    if detach:
+        print(f'permute_farm: search retained; resume with --collect {job}', flush=True)
+        return 0
+    wait_job(job, spec['seconds'] + 120 + spec.get('queue_wait', 21600))
+    return mjs_collect(job, dest, root)
+
+
+def portable_result(record, job):
+    argv = record.get('argv') or []
+    if len(argv) < 5 or argv[-1] != 'permuter':
+        raise ValueError('job has no portable permuter entry')
+    name, digest = argv[-3:-1]
+    if not re.fullmatch(r'permuter-[0-9a-f]{64}-[A-Za-z0-9_-]+', name) or argv[-4] != name + '/entry.sh':
+        raise ValueError('invalid portable input identity')
+    work = MJS_JOBS / job / 'work'
+    for path in (MJS_JOBS / job, work, work / name, work / 'permuter-work', work / 'permuter-work/result'):
+        if path.is_symlink():
+            raise ValueError('symlink portable result path')
+    manifest, _ = portable_pm.entry.verify(work / name, digest)
+    spec = manifest['request']
+    if record.get('key') != f'mml-pm-{spec["rev"]}-{spec["token"]}-search':
+        raise ValueError('portable key/request mismatch')
+    return spec, work / 'permuter-work/result'
+
+
+def mjs_collect(job, dest=None, root=ROOT, detach=False):
     if not MJS_JOB_RE.fullmatch(job):
         raise ValueError('expected an MJS job ID')
     record = mjs_status(job)
-    run = mjs_job_run(record)
+    portable = (record.get('argv') or [])[-1:] == ['permuter']
+    run = None if portable else mjs_job_run(record)
     if record.get('active') or record.get('state') in ('queued','starting','running'):
         print(f'{job} {run} score none partial', flush=True)
         return 2
     if record.get('state') != 'done' or record.get('exit') != 0:
         raise ValueError(f"{job}: {record.get('state')} exit {record.get('exit')} ({record.get('reason')})")
-    spec = json.loads((run / 'request.json').read_text())
-    if record.get('key') != f"mml-pm-{spec['rev']}-{run.name[3:]}":
-        raise ValueError('scheduler key/request mismatch')
-    result = run / 'result'
+    if portable:
+        spec, result = portable_result(record, job)
+    else:
+        spec = json.loads((run / 'request.json').read_text())
+        if record.get('key') != f"mml-pm-{spec['rev']}-{run.name[3:]}":
+            raise ValueError('scheduler key/request mismatch')
+        if spec.get('portable'):
+            return portable_resume(run, spec, dest, root, detach)
+        result = run / 'result'
     if result.is_symlink():
         raise ValueError('symlink result directory')
     proof = json.loads((result / 'result.json').read_text())
@@ -1278,7 +1368,10 @@ def mjs_parse(argv):
     ap.add_argument('--version', choices=['us'], default='us')
     ap.add_argument('--time', default='10m')
     ap.add_argument('--cores', type=int, default=8)
-    ap.add_argument('--mem', default='12G', help='container memory, includes source build')
+    ap.add_argument('--mem', default='12G', help='house preparation/build memory (or --non-portable search)')
+    ap.add_argument('--search-mem', default='2G', help='portable search memory, at most 6G; independent of preparation')
+    ap.add_argument('--non-portable', action='store_true', help='old house-only build/search path for comparison or unsupported closure')
+    ap.add_argument('--detach', action='store_true', help='submit/resume once, print the retained ID and return; use --collect to continue')
     ap.add_argument('--deadline', type=float)
     ap.add_argument('--queue-wait', type=float, default=21600)
     ap.add_argument('--retries', type=int, choices=(0,1), default=1, help='one timeout/lost/137 retry within --deadline; 0 disables it')
@@ -1300,6 +1393,8 @@ def mjs_parse(argv):
         ap.error('--time 1s..6h and --cores 1..16')
     if not ff.SIZE_RE.fullmatch(a.mem) or not 1 <= ff.mem_bytes(a.mem) <= 24 * (1 << 30):
         ap.error('--mem must be a size up to 24G')
+    if not re.fullmatch(r'[1-9][0-9]*[KMG]', a.search_mem) or not 1 <= ff.mem_bytes(a.search_mem) <= 6 * (1 << 30):
+        ap.error('--search-mem must be a size up to 6G')
     a.deadline = a.deadline or a.seconds + 1800
     if not math.isfinite(a.deadline) or not 0 < a.deadline <= 86400 or not math.isfinite(a.queue_wait) or not 0 < a.queue_wait <= 86400:
         ap.error('deadline/queue wait must be finite, positive and at most 1 day each')
@@ -1315,6 +1410,8 @@ def main(argv=None, root=ROOT):
         if a.mjs_worker:
             return mjs_permute_worker(a.mjs_worker, root)
         if a.collect:
+            if a.detach:
+                return max(mjs_collect(j, a.out, root, detach=True) for j in a.collect)
             return max(mjs_collect(j, a.out, root) for j in a.collect)
         seed = seed_bytes(a.seed) if a.seed else None
         rev = mjs_suite.committed(root)
@@ -1322,6 +1419,8 @@ def main(argv=None, root=ROOT):
             print('permute_farm: MJS unavailable; permuter runs are MJS jobs only '
                   '(user 2026-12-01 22:11); report it', file=sys.stderr)
             return 2
+        if seed is not None and not a.non_portable:
+            print('permute_farm: prepared seed uses the house path: imported base.o fingerprint is not the seed; portable seed closure unproved', flush=True)
         dest = a.out or (str(Path(a.workdir) / 'results') if a.workdir else None)
         if dest:
             Path(dest).mkdir(parents=True, exist_ok=True)
@@ -1335,7 +1434,8 @@ def main(argv=None, root=ROOT):
             token = secrets.token_hex(8)
             run = MJS_RUNS / ('pf-' + token)
             mjs_suite.shared_run(run)
-            request = dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds)
+            request = dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds,
+                           portable=not (a.non_portable or seed is not None),token=token,cores=a.cores,search_mem=a.search_mem,queue_wait=a.queue_wait)
             if seed is not None:
                 request['seed_sha256'] = stage_seed(run, seed)
             (run / 'request.json').write_text(json.dumps(request))
@@ -1353,16 +1453,10 @@ def main(argv=None, root=ROOT):
                 raise ValueError('submit unconfirmed; retain key/run directory for sweep reattachment')
             job = ids[0]
             print(f'permute_farm: job {job} submitted', flush=True)
-            try:
-                subprocess.run(['mjs','wait',job,'--timeout',str(int(remaining+a.queue_wait))], timeout=remaining+a.queue_wait+30, check=False)
-            except subprocess.TimeoutExpired:
-                subprocess.run(['mjs','cancel','--wait','--timeout','60',job], timeout=90, check=True)
-                raise ValueError('waiter deadline expired; retained job ' + job) from None
-            record = mjs_status(job)
-            if record.get('active') or record.get('state') in ('queued','starting','running'):
-                subprocess.run(['mjs','cancel','--wait','--timeout','60',job], timeout=90, check=True)
-                raise ValueError('wait deadline expired')
-            print(subprocess.check_output(['mjs','logs',job],text=True,timeout=60)[-6000:],flush=True)
+            if a.detach:
+                print(f'permute_farm: retained; resume with --collect {job} --detach (preparation) or --collect {job}', flush=True)
+                return 0
+            record = wait_job(job, remaining + a.queue_wait)
             if attempt < a.retries and mjs_suite.retryable(record):
                 print(f"permute_farm: retry {job}: {record.get('reason') or record.get('exit')}",flush=True)
                 continue

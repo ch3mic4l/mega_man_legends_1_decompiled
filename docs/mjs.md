@@ -144,16 +144,20 @@ User ruling TC3-Q1 (2026-12-02): "jobs can go in the farm as long as they don't
 need a copy of the game disc". The interpretation (orchestrator, 2026-12-02) includes **all disc-derived inputs**: `disks/`,
 `extract/`, `asm/`, `assets/`, `expected/`, build outputs from them (including
 `build/us`, splat output and PS1 RAM images), game RAM dumps, save states,
-replay captures/endpoint hashes and permuter `target.s`/`target.o`. These stay
-nonportable. Tracked project source/tools/tests/config/docs and needed `bin/`
-compilers are permitted. Unknown closures stay nonportable.
+replay captures/endpoint hashes. These stay nonportable. The user's 14:0x ruling
+(2026-12-02) adds this exception for the `permuter` kind only: "YES - a permuter job may send ONE function's target asm (target.s/.o disassembled from
+the disc, plus the expected/ objects built from it) to the farm. Still no disc images or bulk game data."
+Tracked project source/tools/tests/config/docs and needed `bin/` compilers are
+permitted. Unknown closures stay nonportable.
 
-The allow-list has the source-only kind below and the binary-only function batches described next:
+The allow-list has the source-only kind, binary-only function batches, and the
+one-function permuter exception below:
 
 | Kind | Command / caller | Inputs and tools | Scope |
 |---|---|---|---|
 | `pc-gte-unit` | `sh tools/mjs/portable_gte.sh`; `.venv/bin/python tools/mjs/suite.py pc-gte-unit` submits clean committed HEAD with `--portable` | Fifteen explicit tracked source/header/script files in `portable.KINDS`, archived from REV; standard `/usr/bin` shell, tar, sha256sum, cc and libc headers/libraries. No bundled compiler. | The GTE's 830 hand-derived checks. A zero-initialized test buffer supplies `ps1ram`; the test writes its own eight invented bytes. No game loader, replay arguments, RAM snapshot or normal PC configuration. |
 | Plain function-test batches | `tools/pc/functest_farm.py`; user ruling 2026-12-02 10:3x | Exactly one `pc_functest-plain-<sha256>` executable from the committed repo C; clean hash/revision sidecar checked before staging, hash checked again in the worker. Python runner and its stdlib-only source closure are embedded in the command. No times file or runtime library is staged. | Synthetic PS1-layout inputs; no build, checkout, disc files, image tools or network shares in the portable worker. Python >=3.10 and the binary's libc/libm ABI are required. Farm job `261202-122421-faef40` passed 15,152 checks on 2026-12-02 with Python 3.12.3 and glibc 2.39. |
+| `permuter` and sweep | `tools/permute.sh FUNC` / `tools/permute_farm.py FUNC`; fixed worker `python3 tools/mjs/portable_permuter_entry.py` | One imported `base.c`, generated `compile.sh`/`settings.toml`, the named function's `target.s`/`target.o`, its pinned PS1 `cc1`, maspsx/permuter source and pure Python closure, native CPP/as/objdump plus their ELF loader/libraries. SHA-256 lists cover every file and are checked before extraction. | User's 14:0x exception. The target object must define exactly the named function covering `.text` except GAS's zero alignment tail; no other executable section or bulk data. No whole-unit expected object is staged. Preparation/build/linked preflight stay house-only; the search is plain `--portable`. |
 
 ```sh
 .venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable \
@@ -181,7 +185,7 @@ shared mirrors/data/verdicts or network. House runs select the existing MML
 image's standard apt tools; farm runs use the native standard environment.
 A source-only farm placement is unproved: `cc`, `tar` and `sha256sum` have not been measured there. A job may end in `MJS GAP: pc-gte-unit needs standard cc` (or the other missing tool) until MJS happens to place a successful plain `--portable` run on the farm. A house PASS proves the house path. The entry checks required tools and reports `MJS GAP: ... needs standard X` if absent. No image build or tool download is performed.
 
-The bundle builder rejects any member under `disks/`, `extract/`, `asm/`,
+The source-only bundle builder rejects any member under `disks/`, `extract/`, `asm/`,
 `assets/`, `expected/` or `build/` (also nested/case variants), the suffixes
 `.bin/.cue/.chd/.iso/.img`, links, special files, duplicate/unlisted members
 and escaping paths. The complete staged bundle must fit 2 GiB. Raw `--input`
@@ -191,6 +195,68 @@ cwd, image overrides and post-commands are refused. Explicit `-c`, `-m`, `-t`
 and `--key` are required, with at most 16 CPUs and 6 GiB. `--when` is refused
 for every value on portable submits. A new kind needs an
 input/tool audit and boundary tests before it enters this allow-list.
+
+### One-function permuter
+
+The default client first submits a committed house preparation job, using the
+normal disc-reading entry. It builds expected/linked objects, imports one C
+function, checks its target against the expected function, and reports its base
+score and both linked comparisons. It performs no search. It then builds the
+audited bundle. The client submits that bundle as a separate portable search;
+the sweep uses this same client. `--non-portable` keeps the former combined
+house build/preflight/search path for comparison or an unsupported tool closure.
+Prepared `--seed` starts retain that house path automatically: replacing `base.c`
+leaves the importer's `base.o` describing the original start, so its compiled
+fingerprint cannot yet prove portable seed parity. Seed bytes and SHA-256
+provenance still use the existing checked house staging/collection path.
+
+The portable entry checks the outer list digest, all outer hashes, the complete
+archive manifest and the one-function boundary before extracting anything.
+Its 96 MiB cap is far below MJS's 2 GiB limit and accommodates the native CPP,
+binutils, shared libraries and Python source without permitting bulk game trees.
+Second-function asm/objects, whole-unit asm/expected objects, disc paths/suffixes,
+EXE/RAM images, links, unlisted members and oversized inputs are refused even
+when listed in a supplied manifest. Only `package/target.s` and `package/target.o`
+are allowed assembly/object paths; the assembly names one function and the
+ELF32 MIPS object must contain exactly its text. Related switch tables are bounded.
+
+Native CPP/as/objdump and their transitive libraries are copied during house
+preparation, including the ELF loader; generated wrappers use those own-folder
+paths. The pinned static PS1 compiler, maspsx, permuter, its nested pycparser and
+toml 0.10.2 are bundled and hashed. The fixed scorer uses difflib, so it needs
+no native Levenshtein package. The native environment must supply x86_64 Linux
+with IA32 execution, Python >=3.10, shell/bash, realpath and the Python standard
+library. Nothing is downloaded at runtime. Missing/unbundleable requirements
+fail as `MJS GAP: portable permuter needs X`. No `/opt`, `/mjs` share, checkout,
+disc file or network service is read by the portable worker.
+
+Before searching, the portable worker checks the base score and compiled `.text`
+plus relocation disassembly fingerprint against preparation. It samples the
+search process group's summed RSS (shared pages counted per process, conservative)
+and records the peak in `job.txt`/`result.json`. Preparation defaults to 8 CPUs /
+12G for its build; the CPU-bound search reserves the requested `--cores` (default
+8) and `--search-mem` (default 2G, at most 6G), independently of build memory.
+
+```sh
+tools/permute.sh FUNC --unit UNIT --time 2m --cores 2 --search-mem 1G --detach
+# Wait on the printed preparation ID with mjswake.py; then resume once:
+.venv/bin/python tools/permute_farm.py --collect PREPARATION_ID --detach
+# Wait on the printed portable search ID; collect its returned results:
+.venv/bin/python tools/permute_farm.py --collect SEARCH_ID --out build/permute-result
+tools/permute.sh FUNC --unit UNIT --time 2m --cores 2 --non-portable --detach
+```
+
+Without `--detach` the client waits once per phase. A timed-out wait or Ctrl-C
+retains the active job and its identity; it never cancels or resubmits it.
+`--collect PREPARATION_ID` resumes the single requested search using an exclusive
+submit marker and receipt; repeated collection reattaches that same search.
+An uncertain submit leaves its key/input intact for reconciliation, rather than
+issuing another submit. Keep staged `--input` files until the job has started;
+this client retains them until confirmed terminal completion. Search results
+return under `/mjs/jobs/SEARCH_ID/work/permuter-work/result`, with the existing
+package, `output-<score>-<n>`, score and hit-message format. No farm result uses
+`/mjs/runs`. `--collect` validates scheduler state/exit, key, revision, function,
+seed and the returned manifest; repeat collection is supported.
 
 ### Portable jobs
 
@@ -212,11 +278,10 @@ legacy farm CLI, Windows process or replay. Its table covers these exclusions:
 | Function binary build / sanitizer function batches / memory retry | Only the build reads disc-derived ELF/symbols. Sanitizer batches keep the normal house entry because native farm libasan/libubsan ABI is unproved. Timeout/lost/137 retries use the old 24G house path and the same verified binary. |
 | Gate pytest shards / general tool pytest | A `class-farm` label does not prove source-only inputs. The entry extracts the disc and workers publish to `/mjs/runs`. A separate source-only tool shard has an MJS GAP: it needs its pinned pytest/Python package closure without `/opt/venv`; no such bundle is proved here. |
 | Whole `make pc-check` / other PC unit programs | The current checker reads generated `build/pc/syms.ld` when present, the normal entry extracts the disc, and the normal PC build reads main/overlay ELF. Individual syntax or unit shards need their own closure audit. |
-| Permuter and sweep | `expected` objects and game-derived `target.s`/`target.o`, plus shared result paths. |
 | PC build adapter | PS1 main/overlay ELF and generated linker symbols, plus shared result paths. |
 | Linux and Windows release replay | Disc CHD, cards, game captures and endpoint hashes. Linux needs an outer MJS job; Windows uses the native Windows MJS adapter and cannot use Linux portable routing. |
 
-`suite.py pc-gte-unit` and plain `functest_farm.py` batches opt into portability. Generic `submit_map`, tip tests, builds, sanitizer batches, memory retries and replays retain nonportable routing. The same fixed GTE command may be submitted without
+`suite.py pc-gte-unit`, plain `functest_farm.py` batches and permuter searches opt into portability. Generic `submit_map`, tip tests, builds, sanitizer batches, memory retries and replays retain nonportable routing. The same fixed GTE command may be submitted without
 `--portable` for comparison; that comparison intentionally exercises the old
 entry and its disc extraction, while the GTE test itself still reads no disc.
 
