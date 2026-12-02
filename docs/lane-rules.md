@@ -79,7 +79,7 @@ there for big runs; delete it at the end and say so in the report.
 - [C18] Wait on a long job with `run_in_background`; never `until ! pgrep -f NAME`.
 - [C19] Stop only your own processes: by a recorded pid, or a pattern with your worktree path after `pgrep -af` and a cwd check; never
   `pkill`/`killall` a bare tool name.
-- [C20] No farm (user 2026-12-01); suites on this machine until MJS, nice, at most -j16, local runs allowed at any hour.
+- [C20] No farm (user 2026-12-01); long suites on a committed revision may use MJS; otherwise local, nice, at most -j16, at any hour.
   Long ones as `servbot job launch --kind local`; never in the pane (a brief's Codex foreground exception still applies).
 - [C21] Never target a farm host.
 

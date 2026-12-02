@@ -1,8 +1,8 @@
 # MML jobs with MJS
 
 MJS runs one Linux container per job on the house hosts. Phase 2 supplies the
-image and offline inputs; the function-test backend, tip test, permuter and
-Servbot integration remain phase 4 work. Host addresses belong in local MJS/SSH
+image and offline inputs. Phase 4 wires Servbot tip tests, suite targets,
+function-test batches and permuter sweeps to the scheduler. Host addresses belong in local MJS/SSH
 configuration, never this repository.
 
 ## Image
@@ -39,11 +39,15 @@ the same source tree used to build the image.
 
 Run `tools/mjs/sync_data.sh` once, then `tools/mjs/sync_data.sh --check`.
 It checksum-verifies the CHD and its derived BIN/CUE, all four PS1 compiler
-directories, the two disc tools, SDL3 source and its checksum marker, extract
-and expected. Existing differing data fails closed;
+directories, the two disc tools, SDL3 source and its checksum marker.
+`extract` and `expected` are unused by jobs and are omitted by default (about
+618 MB saved); `--with-caches` explicitly includes them for cache measurements,
+including when combined with `--check`. Existing differing data fails closed;
 refreshing a dataset needs a separate deliberate operation while jobs are idle.
 The source disc is only read. The copies lose all write bits. Jobs must never
-write under `/mjs/data`; Unix permissions enforce this for their uid.
+write under `/mjs/data`. Mode bits prevent accidental writes only: uid 1000
+owns these files and could change their modes. MJS eeef124 mounts `/mjs/data`
+read-only in Linux containers; native Windows jobs do not enforce that mount.
 Unrelated downloads (including BIOS, signature data, Windows tools and external
 symlinks) are excluded from bin. Private game inputs stay on the share and are
 never tracked or put in an image. `--check` does not create anything.
@@ -86,25 +90,94 @@ timeout/cancellation; `--keep` retains it for debugging. All generated outputs
 stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
 
-## Phase 4 needs
+## Phase 4 adapters
 
-MJS now supplies `-e NAME=VALUE`, `-n LABEL`, map groups, `cancel --wait`,
-`--post` and `ls --active` (orchestrator update, mjs-core 6390b68). Pass
-`-e`, `-n` and `--post` through the helper as ordinary run options; use the MJS CLI
-for groups, cancellation and history. The entry sets MML_TMPDIR, worker
-limits and MAKEFLAGS; scheduler cwd inheritance is immaterial because it changes into
-the fresh checkout. Phase 4 needs MML adapters for terminal states, suite group
-aggregation and retained logs. A durable completion notification to Servbot
-remains useful; `--post` runs in the container and is not an external notifier.
-T5 (mjs-core 3e4a9d1, under review at task completion) supplies a four-hour
-default limit, container-local writable TMPDIR/HOME, PYTHONUNBUFFERED=1,
-`prune --older-than DUR`, and bounded `ls --since DUR` / `--last N` history.
-These close the scratch, unbuffered output, default timeout and retention CLI
-gaps. The entry uses scheduler TMPDIR and leaves HOME unchanged, removing its
-own cleanup trap so read-only files made by CMD cannot mask CMD's exit status. The
-examples set an explicit timeout. Phase 4 still needs policy for pruning
-private refs and job results, and MML/Servbot terminal-state adapters. No farm tools or MJS source are changed
-in phase 2.
+`make pc-test-mjs`, `pc-test-quick-mjs` and `pc-san-test-mjs` refuse a dirty
+worktree and submit committed HEAD with `make check; make pc-check; TARGET`.
+Each uses 8 CPUs, 12G and a four-hour limit. Ordinary `make pc-test` and
+`pc-test-quick` build here, then `functest_farm.py` fans out at most four MJS
+map batches. Both Linux hosts are eligible; no input copies or SSH placement
+are needed. Dirty work, unavailable MJS, `--local`, and execution already inside
+MJS use the local function-test runner. Thus whole-suite MJS targets run their
+function tests inside their own container without nested submissions.
+
+A batch PASS requires terminal scheduler success, exactly one strict worker
+verdict and exact function-name coverage. Timeout (`reason=timeout`), lost jobs
+and exit 137 get one retry within the overall deadline, with 24G instead of
+12G. There is no separate reliable OOM reason yet. A failed or missing worker
+verdict cannot become a PASS. The adapter prints `pc-functest MJS[ QUICK]: PASS`
+with group IDs and the full tested revision. Group IDs look like
+`g261201-123456-abcdef`; job IDs omit the initial `g`.
+
+Servbot's `mjstest` command job and `tips.test` use `tip_test.py`. Its key
+includes the full revision and a digest of the requested make steps. Relaunch
+with the same arguments to reattach, including to a failed job; this never
+silently replaces a failed run. The checker reads the retained `mjstest: SHA
+job ID` line and queries the scheduler, independently of the waiter's exit
+file. No notification hooks are installed, so duplicate notifications cannot
+change a verdict. A dead waiter can be relaunched or checked after completion.
+The orchestrator's local overlay must select this job type too.
+
+```sh
+.venv/bin/python tools/mjs/tip_test.py launch REV --steps check,pc-check,pc-test
+.venv/bin/python tools/mjs/tip_test.py check REV --out-file RETAINED_OUT
+mjs wait GROUP --timeout 14400 --result
+mjs result GROUP --json
+mjs status ID --json
+mjs logs ID | tail -60
+```
+
+Read the scheduler's state, exit code and reason together with the log; a
+waiter's exit alone is insufficient. `done` with exit 0 is success. A timeout,
+lost record, failed/cancelled job, missing result, or an unconfirmed submission
+is never success. The command adapters print `NO VERDICT` for missing scheduler
+or result evidence and retain keys/IDs for reconciliation. Cancellation is
+limited to IDs submitted by that invocation; an interrupted batch wait cancels
+its own group. The tip waiter deliberately leaves its keyed job running so its
+checker can recover the result.
+
+`permute_farm.py` and the default `permute_sweep.py` client use MJS. They build,
+prepare and search committed clean source in container-local scratch, then
+publish a limited package and result under
+`/mjs/runs/mml-mjswire1-permute/pf-TOKEN`. Retain the printed key, run directory
+and job ID. `permute_farm.py --collect ID` verifies terminal scheduler success,
+revision/function proof and a complete package before copying results locally.
+An interrupted client retains these identities for the sweep's reconciliation
+or repeat collection. No source promotion follows from a permuter score alone.
+Timeout/lost/137 gets one retry under the overall deadline (disable with
+`--retries 0`); the retry requests 24G. Unavailable MJS exits 2; use `tools/permute.sh` locally. Searches and sweeps keep
+explicit limits and the sweep defaults to at most four concurrent clients.
+
+The remaining direct adapters retain their historical filenames:
+
+- `pc_farm_build.py` builds clean committed HEAD on MJS, verifies hashes and
+  full clean-revision sidecars, then fetches regular PC programs and linker
+  symbols. Dirty, unavailable, inside-MJS and Windows builds use local nice
+  builds. The image has no MinGW. `--collect ID` can recover a retained build.
+- `gate_pytest_farm.py --out DIR FILE...` accepts classified pytest files and
+  shards them into at most four MJS jobs. Each worker publishes revision, file
+  list, pytest log, JUnit and exit 0/1. Missing evidence gives no verdict; rc 1
+  fails the gate. Timeout/lost/137 gets one bounded retry with 24G. The legacy
+  shell gate still defaults to local execution; call this adapter directly for
+  MJS shards. An unavailable scheduler gives no verdict rather than a pass.
+- `san_test.py --functest-mjs` uses MJS function batches for its function-test
+  portion; `pc-san-test-mjs` runs the entire sanitizer suite in one container.
+  Checksummary and CI recognize the MJS target names and retain group/revision
+  evidence.
+
+Per-function timings from remote batches are currently container-local.
+Result retention, walk/card migration and autodecomp draft/score migration
+remain separate work. The old farm implementations in these Python modules
+are reachable only through explicit legacy test entry points; production CLI
+paths never invoke them.
+
+MJS T8 supplies durable `--notify-cmd`, `--notify-group-cmd`, `--notify URL`,
+`mjs result GROUP`, and `mjs wait GROUP --result`; this adapter chooses keyed
+reattachment instead of notifications. T5 supplies container-local TMPDIR/HOME,
+unbuffered Python, four-hour default limits and scheduler result pruning.
+Private publication refs and retained permuter results still need a retention
+policy; do not prune them while a queued job or collection needs them. The
+remaining retired adapters and integration work are listed in the task report.
 
 Rootless Podman normally exposes uid 0 inside the container, mapped to the host
 user. The entry transfers only scheduler-local scratch to uid/gid 1000, then

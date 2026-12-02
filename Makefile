@@ -81,7 +81,7 @@ help:
 	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (make uninstall-desktop removes them)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
-	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use local targets until MJS (MML_FARM=1 opt-in)"
+	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use *-mjs for committed HEAD or local targets"
 	@echo "make pc-test-quick  make pc, the same runtime programs as pc-test, then only the changed and the fast functions of pc_functest (~1 min"
 	@echo "               instead of ~7; the last functest line names what was skipped); iterate with this, run make pc-test before a merge"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"

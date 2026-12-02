@@ -1197,3 +1197,5 @@ differences. This specific acceptance waives no PC/Redux comparison, child repla
 milestone fact or tolerance; R4 changes only with the complete passing charged chain.
 
 2026-12-01: user retired the compute farm; C20 now requires local suites (nice, at most -j16, any hour) until MJS; farm entry points require `MML_FARM=1`.
+
+2026-12-01: MJS phase 4 wires committed long suites and tip checks to MJS; C20 permits MJS on committed revisions, otherwise local nice, at most -j16, at any hour. The compute farm remains retired.
