@@ -3295,8 +3295,7 @@ void func_800272C8(void) {
  * Projects radial coordinates through the sine/direction tables; only
  * packets with every UV below 256 are linked to the active ordering table. */
 extern s16 D_800BAEB8[], D_800BBD00[];
-/* FAKEMATCH(ps1-split, parked-const, edited body): the packet header uses two split word stores (R1, 2026-11-19).
- * Both texture pages park the same UV bound in a register (D4, 2026-11-04). Using a literal gives 24 lines off. */
+/* FAKEMATCH(ps1-split, parked-const, edited body): two packet header word stores (R1, 2026-11-19) and a UV bound parked in both page arms (D4, 2026-11-04; literal: 24 lines off). */
 void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
     s32 dir_x = 4096, dir_y = 0;
     u32 increment = 0, radius = 0, linear = 0;
