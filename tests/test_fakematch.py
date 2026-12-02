@@ -1146,6 +1146,11 @@ def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_splice_preserves_physical_lines_through_lf_and_crlf():
+    assert fakematch._splice("a\\\n\\\r\nb\r\nc\\") == ("ab\r\nc\\", [1, 3, 3, 3, 4, 4, 4])
+    assert fakematch._splice("") == ("", [1])
+
+
 def test_tokens_keep_a_splice_without_a_space(tmp_path):
     # review #3: `#define M\` + `(x) 0` is a function-like macro, `#define M \` + `(x) 0` an object-like one
     fn = fakematch.tokens("#define M\\\n(x) 0\nint z;\n")

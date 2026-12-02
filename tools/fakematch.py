@@ -649,16 +649,16 @@ DEFAULT_NAME_RE = re.compile(rf"^(?:func_[0-9A-Fa-f]{{8}}|D_[0-9A-Fa-f]{{8}}\w*|
 def _splice(text):
     """(text, lines): `text` with each backslash-newline removed (C phase 2, no space put in) and the original line of each of its
     characters (one more entry for the end)."""
-    out, lines, line, i, n = [], [], 1, 0, len(text)
-    while i < n:
-        k = 2 if text.startswith("\\\n", i) else 3 if text.startswith("\\\r\n", i) else 0
-        if k:
-            i, line = i + k, line + 1
-            continue
-        out.append(text[i])
-        lines.append(line)
-        line += text[i] == "\n"
-        i += 1
+    out, lines = [], []
+    start, line = 0, 1
+    for newline in re.finditer(r"\\\r?\n|\n", text):
+        end = newline.end() if newline[0] == "\n" else newline.start()
+        out.append(text[start:end])
+        lines.extend([line] * (end - start))
+        start = newline.end()
+        line += 1
+    out.append(text[start:])
+    lines.extend([line] * (len(text) - start))
     lines.append(line)
     return "".join(out), lines
 
