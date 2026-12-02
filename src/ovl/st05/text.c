@@ -649,7 +649,7 @@ void St05_init_title_scene_script(StgRec *rec) {
 
 extern s32 D_8012E8E8[];
 extern s32 D_8012EE38[];
-extern u8 D_80137DC0[];
+extern u8 St05_loader_bg_tiles[];
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -660,7 +660,7 @@ extern s8 D_80137DD6;
 /* After the title loader finishes its CD read, install the next title script and handler.
  * Reset the draw state and prepare six text blocks and two full-screen tiles. */
 void Title_setup_after_disc_load(StgRec *loader) {
-    TILE *tiles = PS1_P(TILE, PS1_A(D_80137DC0));
+    TILE *tiles = PS1_P(TILE, PS1_A(St05_loader_bg_tiles));
     STG_SET_HALF_PAIR(loader->pos.x, loader->pos.y, 0, 0); /* the position's first word */
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
@@ -1322,10 +1322,10 @@ void St05_set_stage_5_entry_request(s32 entry) {
 
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DE0[];
+extern u8 St05_loader_bg_modes[];
 
 /* Takes two primitives (0x28 bytes apart) from the scratchpad allocator at 0x70 (advanced by 0x50), fills the first from
-   D_80137DC0 (4 entries of 0x10 bytes per buffer index) and the second from D_80137DE0 (3 entries of 0xC) with
+   St05_loader_bg_tiles (4 entries of 0x10 bytes per buffer index) and the second from St05_loader_bg_modes (3 entries of 0xC) with
    func_800176DC, makes the second a draw mode with tpage GetTPage(2, 2, 0, 0), and links both into the D_80098934[0]
    ordering table at +0x74. */
 void St05_draw_title_loader_background_tile(void) {
@@ -1335,9 +1335,9 @@ void St05_draw_title_loader_background_tile(void) {
 
     s0 = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(s0 + 0x50);
-    func_800176DC(D_80137DC0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0x10, s0, 4);
+    func_800176DC(St05_loader_bg_tiles + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0x10, s0, 4);
     s1 = s0 + 0x28;
-    func_800176DC(D_80137DE0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0xC, s1, 3);
+    func_800176DC(St05_loader_bg_modes + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0xC, s1, 3);
     SetDrawMode(s1, 0, 0, GetTPage(2, 2, 0, 0), 0);
     ot = (P_TAG *)(PS1_P(u8, D_80098934[0]) + 0x74); /* PS1-layout */
     addPrim(ot, s0);
@@ -1805,15 +1805,15 @@ extern StgCursor D_80137E00;
 extern u16 D_80137E02;
 extern s16 D_80137E04;
 extern u32 D_80137E0C;
-extern u32 D_8012F43C[];
-extern u32 D_8012F448[];
+extern u32 St05_cue_cursor_tables_a[];
+extern u32 St05_cue_cursor_tables_b[];
 extern s16 D_80137E06;
 extern s16 D_80137E08;
 extern s16 D_80137E0A;
 extern u32 D_80137E10;
 
 /* Resets the cursor block at D_80137E00 (halfwords at E00, E02, E04, E06, E08, E0A = 0) and points its two tables at entry table_index
-   of the pointer tables D_8012F43C (-> D_80137E0C) and D_8012F448 (-> D_80137E10). */
+   of the pointer tables St05_cue_cursor_tables_a (-> D_80137E0C) and St05_cue_cursor_tables_b (-> D_80137E10). */
 void St05_select_cursor_cue_scripts(s32 table_index) {
     s32 off = table_index * 4; /* byte offset computed first and used for both table reads: D_...[table_index] hoists the loads above the stores */
 
@@ -1823,8 +1823,8 @@ void St05_select_cursor_cue_scripts(s32 table_index) {
     D_80137E0A = 0;
     D_80137E08 = 0;
     D_80137E06 = 0;
-    D_80137E0C = *(u32 *)((u8 *)D_8012F43C + off);
-    D_80137E10 = *(u32 *)((u8 *)D_8012F448 + off);
+    D_80137E0C = *(u32 *)((u8 *)St05_cue_cursor_tables_a + off);
+    D_80137E10 = *(u32 *)((u8 *)St05_cue_cursor_tables_b + off);
 }
 
 
