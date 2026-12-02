@@ -12,7 +12,8 @@
 #               pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (the two -farm steps run the function tests on the compute farm;
 #               pc-farm-build builds build/pc and build/pc-san as one farm job and fetches the programs; after its farm PASS the disc
 #               checks pc-cd/pc-xa/pc-data/pc-gtelib run their *_check.py --no-build (no PC configure step, no Ninja here) and the other
-#               steps `make -o pc -o pc-san`; after a LOCAL build every later step `make -o pc -o pc-san`; `all` leaves those three out)
+#               steps `make -o pc -o pc-san`; after a LOCAL build every later step `make -o pc -o pc-san`; `all` leaves those three out);
+#               win-check (last; m7-wincfg1, never in `all`): the Windows build as one farm job (pc_farm_build.py --win-check)
 # Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
 set -euo pipefail
 
@@ -42,7 +43,7 @@ Options:
   --keep      keep the worktree after a pass (a failed or interrupted run always keeps it)
   --pc        also run the PC port's checks (see above); adds the PC build's time (SDL3 is the long part) and ~1 GB
   --steps LIST  the PC checks to add: `base` (none, the default), `all` (the same as --pc) or a comma list of
-              pc-check,pc-farm-build,pc-test,pc-san-test,pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (run in
+              pc-check,pc-farm-build,pc-test,pc-san-test,pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib,win-check (run in
               that order, whatever the order given; the -farm steps send the function tests to the compute farm; pc-farm-build
               builds build/pc and build/pc-san as one farm job (tools/pc/pc_farm_build.py --local-in-window: a local build only
               inside the local window, after a 2 h queue or with the farm unreachable); after its farm PASS (programs fetched)
@@ -98,7 +99,7 @@ cd "$ROOT"
 REV=HEAD
 DIR=""
 KEEP=0
-PC_ALL=(pc-check pc-farm-build pc-test pc-san-test pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib)
+PC_ALL=(pc-check pc-farm-build pc-test pc-san-test pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib win-check)
 PC_LOCAL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)   # `all` / --pc: the function tests run here, not on the farm
 PC_STEPS=()    # the PC checks to run, in PC_ALL's order
 while [[ $# -gt 0 ]]; do
@@ -332,7 +333,7 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
     # fallback (inside the local window, farm down or queued 2 h) then runs without a slot.
     if [[ ${FARMTEST_SLOT_FD:-} =~ ^[0-9]+$ ]]; then
       rest=" ${PC_STEPS[*]:si} "
-      for f in pc-farm-build pc-test-farm pc-san-test-farm; do rest=${rest// $f / }; done
+      for f in pc-farm-build pc-test-farm pc-san-test-farm win-check; do rest=${rest// $f / }; done
       if [[ -z ${rest// /} ]]; then
         eval "exec ${FARMTEST_SLOT_FD}>&-"
         unset FARMTEST_SLOT_FD
@@ -342,6 +343,9 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
     if [[ $s == pc-farm-build ]]; then
       run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --local-in-window
       if grep -q '^pc-farm-build: PASS ' "$LAST_LOG"; then farm_built=1; else farm_built=2; fi
+    elif [[ $s == win-check ]]; then
+      # the Windows build from the packed tree alone, with the farm's MinGW-w64 (m7-wincfg1); it never changes farm_built
+      run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --win-check --local-in-window
     elif ((farm_built == 1)) && [[ $s == pc-cd || $s == pc-xa || $s == pc-data || $s == pc-gtelib ]]; then
       run_step "$s" "$s" .venv/bin/python "tools/pc/${s#pc-}_check.py" --no-build
     elif ((farm_built)); then

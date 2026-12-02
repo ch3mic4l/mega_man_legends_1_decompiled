@@ -232,3 +232,60 @@ def test_cli_aliases(tmp_path, capsys):
     aliases.write_text("Scene_like = 0x800C3560;\n")
     assert gen_syms.main(["--elf", str(elf), "--aliases", str(aliases), "--out", str(out)]) == 1
     assert gen_syms.main(["--elf", str(elf), "--aliases", str(tmp_path / "missing.txt"), "--out", str(out)]) == 2
+
+
+# --- the binutils reader (`--nm`, m7-wincfg1) -------------------------------------------------------------------------------------
+
+PC_DEFS = """
+.globl text_global
+.type text_global, @function
+text_global: ret
+.weak weak_global
+weak_global: ret
+.data
+.globl data_global
+data_global: .long 1
+local_only: .long 2
+.comm common_one, 8
+.globl absolute_one
+absolute_one = 0x1234
+.weak weak_undefined
+.text
+call undefined_one
+call weak_undefined
+"""
+
+
+@pytest.mark.skipif(shutil.which("nm") is None, reason="needs the host nm")
+def test_nm_reader_matches_the_elf_reader(tmp_path):
+    """The host nm on an ELF object gives the names the ELF reader gives: globals, a defined weak, a common and an absolute one; not a local,
+    an undefined or a weak undefined symbol."""
+    obj = asm_object(tmp_path, "pc.o", PC_DEFS)
+    elf = gen_syms.defined_by([obj])
+    assert elf == {"text_global", "weak_global", "data_global", "common_one", "absolute_one"}
+    assert gen_syms.defined_by_nm([obj], "nm") == elf
+    rows = gen_syms.nm_listing("nm", [str(obj)])[str(obj)]
+    letters = {name: letter for name, letter, _ in rows}
+    assert letters["undefined_one"] == "U" and letters["weak_undefined"] == "w" and letters["local_only"] == "d"
+    assert dict((n, s) for n, _, s in rows)["text_global"] == ".text"
+
+
+def test_nm_class_letters():
+    assert all(gen_syms.nm_defines(c) for c in "TDBRCAWVGSu")
+    assert not any(gen_syms.nm_defines(c) for c in "Uwvtdbrn N")
+
+
+def test_nm_reader_refuses_a_failing_tool(tmp_path):
+    bad = tmp_path / "not_an_object.o"
+    bad.write_text("text\n")
+    with pytest.raises(gen_syms.GenError, match="exit"):
+        gen_syms.defined_by_nm([bad], "nm")
+
+
+def test_cli_nm_writes_what_the_elf_reader_writes(tmp_path):
+    elf = main_elf(tmp_path)
+    obj = asm_object(tmp_path, "c.o", ".data\n.globl D_800C3560\nD_800C3560: .long 0\n")
+    a, b = tmp_path / "a.ld", tmp_path / "b.ld"
+    assert gen_syms.main(["--elf", str(elf), "--out", str(a), str(obj)]) == 0
+    assert gen_syms.main(["--elf", str(elf), "--out", str(b), "--nm", "nm", str(obj)]) == 0
+    assert a.read_text() == b.read_text() and "D_800C3560 =" not in a.read_text()

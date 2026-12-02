@@ -156,3 +156,23 @@ time.sleep(15)
         finally:
             if process.poll() is None:
                 process.kill()
+
+
+def test_scratch_closes_its_lease_before_removing_the_dir(temp_env, monkeypatch):
+    # On NFS an unlinked open file becomes .nfsXXXX and the rmdir fails (ENOTEMPTY): the lease must be closed first.
+    seen = []
+    real = mml_temp.remove_tree
+
+    def checked(path):
+        with mml_temp.lock(path / ".lease", nonblocking=True):      # BlockingIOError while scratch() still holds it
+            seen.append(path)
+        real(path)
+
+    monkeypatch.setattr(mml_temp, "remove_tree", checked)
+    with mml_temp.scratch("pc") as path:
+        (path / "listing").write_text("x")
+    assert seen == [path] and not path.exists()
+    with pytest.raises(RuntimeError):
+        with mml_temp.scratch("pc") as path:
+            raise RuntimeError("body failed")
+    assert seen[-1] == path and not path.exists()

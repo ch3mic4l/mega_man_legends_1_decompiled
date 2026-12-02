@@ -807,7 +807,8 @@ void St00_dispatch_palette_animation(ObjHdr *h) {
 }
 
 extern u32 D_8011CE7C[];
-extern u8 D_80122640[];
+/* The baseline palette words of the three animation image sets: per set, two 8-word images (sub18's, then sub1C's). */
+extern u32 D_80122640[3][16];
 
 /* A record whose two words at +0x18 and +0x1C address records of the next level (PS1-layout, the animation set loaded for the object). */
 typedef struct {
@@ -841,12 +842,12 @@ void St00_init_palette_anim(StgRec *rec) {
     *(u32 *)((u8 *)anim + 0xC) = 0; /* PS1-layout */
     anim->prev_image = 0;
     *((u8 *)anim + 0xB) = 0; /* PS1-layout */
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[0], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[0][8], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[1], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[1][8], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[2], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[2][8], 1);
 }
 
 /* The animation slot as St00_palette_anim_step uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
@@ -910,8 +911,8 @@ void St00_palette_anim_step(StgRec *rec) {
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
         for (j = 0; j < 8; j += 2) {
-            dst[j] = *(u32 *)(D_80122640 + k * 0x40 + j * 4) + add;
-            dst[j + 1] = *(u32 *)(D_80122640 + 4 + j * 4 + k * 0x40) + add;
+            dst[j] = D_80122640[k][j] + add;
+            dst[j + 1] = D_80122640[k][j + 1] + add;
         }
     }
     for (n = 0; n < 4; n++) {
