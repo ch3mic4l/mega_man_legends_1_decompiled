@@ -355,3 +355,165 @@ def test_finished_states_are_servbots_states_that_hold_no_claim():
         assert m, f"servbot core.{name} not found"
         got[name] = set(re.findall(r'"(\w+)"', m.group(1)))
     assert set(claimslint.FINISHED) == got["TASK_STATES"] - got["HOLDING"] - {"queued"}, got
+
+
+# --- --range BASE..TIP --task ID: claim coverage (m7-retrotool16, retro 2026-12-02 #1) ----------------------------------------
+# Each fixture is a small repo whose range has the shape of one cited review (each must flag), plus a clean range, a row that
+# grows mid-range before its edit, and a master merge in the range (skipped). TASK's row is what the range must stay inside.
+TASK = "mml-m7-demo-r1"
+
+
+class Range:
+    def __init__(self, tmp_path):
+        self.r = tmp_path / "repo"
+        self.r.mkdir()
+        g(self.r, "init", "-q", "-b", "master")
+        g(self.r, "config", "user.name", "Claimslint test")
+        g(self.r, "config", "user.email", "claimslint@example.invalid")
+        (self.r / "docs").mkdir()
+        self.rows = ["| lane9 | m7-other r1 (mml-m7-other-r1): `tools/other.py` | live |"]
+        self.commit("init", {"docs/claims.md": None, "tools/a.py": "a\n", "tools/b.py": "b\n"})
+        self.base = g(self.r, "rev-parse", "HEAD")
+        g(self.r, "checkout", "-q", "-b", "lane")
+
+    def commit(self, msg, files):
+        for path, text in files.items():
+            if path == "docs/claims.md":
+                text = HEAD + "".join(x + "\n" for x in self.rows)
+            p = self.r / path
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text)
+            g(self.r, "add", path)
+        g(self.r, "commit", "-q", "-m", msg)
+        return g(self.r, "rev-parse", "--short", "HEAD")
+
+    def claim(self, scope, state="live", msg="[docs] demo: claim row"):
+        self.rows = [x for x in self.rows if "m7-demo r1" not in x] + [f"| lane | m7-demo r1 (mml-m7-demo-r1): {scope} | {state} |"]
+        return self.commit(msg, {"docs/claims.md": None})
+
+    def lint(self, task=TASK):
+        return run("--range", f"{self.base}..HEAD", "--task", task, cwd=self.r)
+
+
+def findings(out):
+    return [x for x in out.splitlines() if x.startswith("claimslint: range:")]
+
+
+def test_range_clean_passes(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`docs/claims.md` (own row), `tools/a.py` (the fix), `tests/` (new tests), `src/ovl/st00/**` to `src/ovl/st02/**`")
+    w.commit("[tools] a", {"tools/a.py": "a2\n", "tests/test_a.py": "t\n", "src/ovl/st01/x.c": "x\n"})
+    w.claim("`docs/claims.md` (own row), `tools/a.py`, `tests/`", state="released: done; local test: lane tip (orchestrator)")
+    rc, out, err = w.lint()
+    assert rc == 0, out + err
+    assert out.splitlines()[-1].endswith("3 own commit(s), 0 merge(s) skipped, 5 path edit(s), 0 finding(s)")
+
+
+def test_range_row_grown_mid_range_before_the_edit_passes(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`docs/claims.md` (own row), `tools/a.py`")
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    w.claim("`docs/claims.md` (own row), `tools/a.py`, `tools/b.py` (scope grew)", msg="[docs] demo: extend the claim")
+    w.commit("[tools] b", {"tools/b.py": "b2\n"})
+    w.claim("`docs/claims.md` (own row), `tools/a.py`, `tools/b.py`", state="released: done")
+    rc, out, err = w.lint()
+    assert rc == 0 and findings(out) == [], out + err
+
+
+def test_range_master_merge_is_skipped(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`docs/claims.md` (own row), `tools/a.py`")
+    g(w.r, "checkout", "-q", "master")
+    w.commit("[tools] other lane", {"tools/other.py": "o\n"})
+    g(w.r, "checkout", "-q", "lane")
+    g(w.r, "merge", "-q", "--no-ff", "--no-edit", "master")
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    rc, out, err = w.lint()
+    assert rc == 0, out + err
+    assert "1 merge(s) skipped" in out.splitlines()[-1]
+
+
+def test_range_edits_after_the_release_commit_fail(tmp_path):
+    # m7-fablepass5-r1-review.md:5: the claim is released, then more edit commits follow without a new LIVE claim
+    w = Range(tmp_path)
+    w.claim("`docs/claims.md` (own row), `tools/a.py`, `docs/hard/hard-m7-demo.md`")
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    w.claim("`docs/claims.md` (own row), `tools/a.py`, `docs/hard/hard-m7-demo.md`", state="released: done")
+    w.commit("[tools] a again", {"tools/a.py": "a3\n"})
+    w.commit("[docs] hard log", {"docs/hard/hard-m7-demo.md": "h\n"})
+    rc, out, err = w.lint()
+    f = findings(out)
+    assert rc == 1 and len(f) == 2, out + err
+    assert all("already released at the parent (an edit after the release commit)" in x for x in f)
+
+
+def test_range_paths_never_claimed_fail(tmp_path):
+    # m7-namepass18-r1-review.md:7: the row names main C, but the range edits src/ovl/** and test/tool paths it never claims
+    w = Range(tmp_path)
+    w.claim("`docs/claims.md` (own row), `src/main/**` (renamed identifiers only; not Foo bodies), `include/*.h` main declarations")
+    w.commit("[sym] main: names (+ uses)", {"src/main/a.c": "m\n", "include/a.h": "h\n", "src/ovl/st05/text.c": "o\n",
+                                             "include/ovl/st05.h": "h\n", "tests/test_decompile.py": "t\n"})
+    rc, out, err = w.lint()
+    f = findings(out)
+    assert rc == 1, out + err
+    assert sorted(x.split(": ")[-2] for x in f) == ["include/ovl/st05.h", "src/ovl/st05/text.c", "tests/test_decompile.py"]
+    assert all("not in m7-demo r1's LIVE row at the parent" in x for x in f)
+
+
+def test_range_file_claimed_only_in_the_release_commit_fails(tmp_path):
+    # m7-renameproof1-r2-review.md:11: the test file was edited first and only named in the row by the release commit
+    w = Range(tmp_path)
+    w.claim("`docs/claims.md` (own row), `tools/fakematch.py`")
+    w.commit("[tools] fakematch: proof", {"tools/fakematch.py": "f\n", "tests/test_rename_proof_matrix.py": "t\n"})
+    w.claim("`docs/claims.md` (own row), `tools/fakematch.py`, `tests/test_rename_proof_matrix.py`", state="released: done")
+    rc, out, err = w.lint()
+    f = findings(out)
+    assert rc == 1 and len(f) == 1 and ": tests/test_rename_proof_matrix.py: not in m7-demo r1's LIVE row" in f[0], out + err
+
+
+def test_range_scope_grew_without_an_extension_fails(tmp_path):
+    # m7-decompprep1-r1-review.md:5: the claim lists 4 baseline files, the commit edits 21
+    w = Range(tmp_path)
+    four = [f"config/lint_baseline/devicelint.ovl.st0{k}.yaml" for k in range(4)]
+    w.claim("`docs/claims.md` (own row), " + ", ".join(f"`{p}`" for p in four))
+    w.commit("[tools] lint baseline: re-key", {f"config/lint_baseline/devicelint.ovl.st{k:02x}.yaml": "b\n" for k in range(21)})
+    w.claim("`docs/claims.md` (own row), " + ", ".join(f"`{p}`" for p in four), state="released: done")
+    rc, out, err = w.lint()
+    assert rc == 1 and len(findings(out)) == 17, out + err
+
+
+def test_range_extension_that_misses_files_fails(tmp_path):
+    # m7-namepass20-r1-review.md:5: the row (and its extension) claim one functest file; the range edits nine more
+    w = Range(tmp_path)
+    w.claim("`docs/claims.md` (own row), `src/ovl/st08/**` to `src/ovl/st11/**`, `src/pc/functest/st03_Stg_near_mode2_pick.c`")
+    w.claim("`docs/claims.md` (own row), `src/ovl/st08/**` to `src/ovl/st11/**`, `src/pc/functest/st03_Stg_near_mode2_pick.c`, "
+            "`docs/naming-log/st08.md`", msg="[docs] demo: extend")
+    w.commit("[sym] st08-st11: names", {"src/ovl/st0a/x.c": "x\n", "src/pc/functest/st03_Stg_near_mode2_pick.c": "f\n",
+                                         "src/pc/functest/st09_Stg_actor_update.c": "f\n",
+                                         "src/pc/functest/st11_Stg_entry_setup.c": "f\n"})
+    rc, out, err = w.lint()
+    f = findings(out)
+    assert rc == 1 and len(f) == 2, out + err
+
+
+def test_range_no_own_row_and_usage(tmp_path):
+    w = Range(tmp_path)
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    rc, out, err = w.lint()
+    assert rc == 1 and "no row of m7-demo r1 in docs/claims.md at the parent" in out
+    assert run("--range", "x..y", cwd=w.r)[0] == 2
+    assert run("--range", f"{w.base}..HEAD", "--task", "bogus", cwd=w.r)[0] == 2
+
+
+def test_claim_patterns_and_covers():
+    pats, spans = claimslint.claim_patterns(
+        "`docs/claims.md` (own row), `src/pc/runtime/pad.{h,c}`, `include/` decls, `config/symbols.us.ovl.st08.txt` to "
+        "`config/symbols.us.ovl.st11.txt` (the units), `Makefile`, tools/bare.py, `tools/**/x.py`")
+    cov = lambda p: claimslint.covers(pats, spans, p)
+    assert cov("src/pc/runtime/pad.c") and cov("src/pc/runtime/pad.h") and not cov("src/pc/runtime/pad.o")
+    assert cov("include/ovl/a.h") and cov("Makefile") and not cov("Makefile.pc") and cov("tools/bare.py")
+    assert cov("config/symbols.us.ovl.st0a.txt") and cov("config/symbols.us.ovl.st11.txt")
+    assert not cov("config/symbols.us.ovl.st12.txt") and not cov("config/symbols.us.ovl.st0a.txt.bak")
+    assert cov("tools/x.py") and cov("tools/a/b/x.py") and not cov("tools/y.py")
+    assert claimslint.task_key("mml-m7-demo-r1") == claimslint.task_key("m7-demo r1") == "m7-demo r1"
+    assert claimslint.is_live("live") and claimslint.is_live("in progress") and not claimslint.is_live("released: x")
