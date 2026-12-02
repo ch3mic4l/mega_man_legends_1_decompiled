@@ -187,6 +187,142 @@ def test_range_renamed_file_with_changed_declaration_is_judged(repo):
 
 
 @pytest.fixture()
+def rename_repo(repo):
+    """Synthetic symbols plus inherited conflicts, duplicate declarations and a missing prototype."""
+    d, git, sha = repo
+    (d / "src/ovl/st99/text.c").write_text(
+        "extern s32 D_80100000[4];\nvoid func_80100010();\nvoid func_80100010();\n")
+    (d / "src/ovl/st99/text_2.c").write_text("extern u8 D_80100000[4];\n")
+    (d / "config").mkdir()
+    (d / "config/symbols.us.ovl.st99.txt").write_text(
+        "D_80100000 = 0x80100000; // size:0x10\nfunc_80100010 = 0x80100010; // type:func\n")
+    git("add", "-A")
+    git("commit", "-qm", "inherited declaration shapes")
+    base = sha()
+
+    def rename(old="D_80100000", new="Scene_counts"):
+        for p in [*d.glob("src/ovl/st99/*.c"), d / "config/symbols.us.ovl.st99.txt"]:
+            p.write_text(p.read_text().replace(old, new).replace("func_80100010", "Scene_stop"))
+        git("add", "-A")
+        git("commit", "-qm", "rename symbols")
+    return d, git, sha, base, rename
+
+
+def test_base_pure_rename_reports_inherited_xdecl_and_lint(rename_repo):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    # The legacy mode still exposes the conflicts; the baseline mode carries their shapes.
+    assert run("--range", base, sha(), cwd=d)[0] == 1
+    rc, out, err = run("--base", base, cwd=d)
+    assert rc == 0, err
+    hits = out.splitlines()[:-1]
+    assert len(hits) == 4 and all(l.startswith("inherited: ") for l in hits)
+    assert "XDECL Scene_counts:" in out and "LINT src/ovl/st99/text.c: Scene_stop:" in out
+    assert "declared without parameters" in out and "declared 2 times" in out
+    assert out.endswith("xdeclcheck --base: 0 new finding(s), 4 inherited\n")
+
+
+@pytest.mark.parametrize("shape", ["extern u16 Scene_counts[4];", "extern s32 Scene_counts[8];", "extern s32 Scene_counts;"])
+def test_base_rename_plus_changed_shape_fails(rename_repo, shape):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(p.read_text().replace("extern s32 Scene_counts[4];", shape))
+    git("commit", "-qam", "change declaration shape")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, err
+    assert "\nsrc/ovl/st99/text_2.c: XDECL Scene_counts:" in out
+    assert out.startswith("src/ovl/st99/text.c: XDECL Scene_counts:")
+    assert "2 new finding(s)" in out  # both sides must exist with these shapes at BASE
+
+
+def test_base_new_declaration_fails(rename_repo):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    (d / "src/ovl/st99/new.c").write_text("extern u16 Scene_counts[4];\n")
+    git("add", "-A")
+    git("commit", "-qm", "new conflicting declaration")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, err
+    assert "src/ovl/st99/new.c: XDECL Scene_counts:" in out
+    assert "inherited: src/ovl/st99/new.c" not in out
+
+
+def test_base_renaming_does_not_hide_an_added_duplicate(rename_repo):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(p.read_text() + "void Scene_stop();\n")
+    git("commit", "-qam", "add duplicate")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, err
+    assert "\nLINT src/ovl/st99/text.c: Scene_stop: declared 3 times" in out
+
+
+def test_base_new_missing_prototype_fails(repo):
+    d, git, sha = repo
+    base = sha()
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(p.read_text() + "void New_stop();\n")
+    git("commit", "-qam", "new unprototyped declaration")
+    rc, out, err = run("--base", base, cwd=d)
+    assert rc == 1, err
+    assert out.startswith("LINT src/ovl/st99/text.c: New_stop: declared without parameters")
+
+
+@pytest.mark.parametrize("prototype", ["u8 Scene_stop();", "void Scene_stop(u8 *p);"])
+def test_base_rename_plus_changed_function_shape_fails(rename_repo, prototype):
+    d, git, sha, _, rename = rename_repo
+    peer = d / "src/ovl/st99/text_2.c"
+    peer.write_text(peer.read_text() + "s32 func_80100010(s32 x);\n")
+    git("commit", "-qam", "inherited return-type conflict")
+    base = sha()
+    rename()
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(p.read_text().replace("void Scene_stop();", prototype))
+    git("commit", "-qam", "change function shape")
+    rc, out, err = run("--base", base, cwd=d)
+    assert rc == 1, err
+    hits = [line for line in out.splitlines() if "XDECL Scene_stop:" in line]
+    assert len(hits) == 2 and all(not line.startswith("inherited:") for line in hits)
+
+
+def test_base_uses_namepreflight_default_rename_mapping_without_symbols(repo):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text_2.c"
+    p.write_text("extern u8 D_80100000;\n")
+    git("commit", "-qam", "inherited conflict")
+    base = sha()
+    for p in d.glob("src/ovl/st99/*.c"):
+        p.write_text(p.read_text().replace("D_80100000", "Scene_count"))
+    git("commit", "-qam", "default symbol rename")
+    rc, out, err = run("--base", base, cwd=d)
+    assert rc == 0, err
+    assert "0 new finding(s), 2 inherited" in out
+
+
+def test_base_chained_rename_and_file_move_use_git_not_dirty_tree(rename_repo):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    git("mv", "src/ovl/st99/text.c", "src/ovl/st99/moved.c")
+    git("commit", "-qm", "move file")
+    rename("Scene_counts", "Scene_slots")
+    tip = sha()
+    (d / "src/ovl/st99/moved.c").write_text("extern u16 Scene_slots;\n")
+    (d / "config/symbols.us.ovl.st99.txt").write_text("")
+    rc, out, err = run("--base", base, "--head", tip, cwd=d)
+    assert rc == 0, err
+    assert "inherited: src/ovl/st99/moved.c: XDECL Scene_slots:" in out
+    assert "0 new finding(s), 4 inherited" in out
+
+
+def test_base_bad_revision_and_missing_argument_exit_2(repo):
+    d, _, _ = repo
+    assert run("--base", cwd=d)[0] == 2
+    assert run("--base", "no-such-commit", cwd=d)[0] == 2
+
+
+@pytest.fixture()
 def repo_main(repo):
     """The throwaway repository plus a main definition, a header declaration and an overlay that redeclares them."""
     d, git, sha = repo
