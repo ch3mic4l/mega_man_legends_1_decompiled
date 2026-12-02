@@ -1,6 +1,7 @@
 """Tests for tools/dualentry.py, the lint of rule [M42] (dual entries, PS1_ENTRY_ALIAS). Synthetic units only: made-up function
 layouts and hand-encoded MIPS words (jr/j/jal/branches and a filler), no game data (docs/legal.md). One test per failure kind,
 the two sweeps' findings, and the passing pending / live states of both forms."""
+import io
 import subprocess
 import sys
 from pathlib import Path
@@ -321,6 +322,115 @@ PS1_ENTRY_ALIAS(tail, host, 208, 0x3C, STOP);
 """
     got = [(a.alias, a.owner, a.offset, a.size, a.pc, a.target) for a in de.source_aliases("stxx", "a.c", text)]
     assert got == [("tail", "host", 208, 60, "STOP", None), ("face", "idle", 28, 192, "FORWARD", "face_body")]
+
+
+# every use of the word is accounted for: the one spelling the lint reads, or an `unparsed-alias` failure (m7-dualentry2 review #1)
+
+UNPARSED = [
+    "PS1_ENTRY_ALIAS(tail, host, (0), 8, STOP);",                    # the review's example: a parenthesised offset
+    "PS1_ENTRY_ALIAS(tail, host, 4 + 4, 8, STOP);",                  # a numeric expression as the offset
+    "PS1_ENTRY_ALIAS(tail, host, 8, 2 * 4, STOP);",                  # ... and as the size
+    "PS1_ENTRY_ALIAS(tail, host, 8, sizeof(int), STOP);",
+    "PS1_ENTRY_ALIAS(tail, host, -8, 8, STOP);",
+    "PS1_ENTRY_ALIAS(tail, host, 8, 8, FORWARD((body)));",
+    "PS1_ENTRY_ALIAS(tail, host, 8, 8, HALT);",                      # an unknown PC arm
+    "PS1_ENTRY_ALIAS(tail, host, 8, STOP);",                         # an argument missing
+    "PS1_ENTRY_ALIAS(tail, host, 8, \\\n    8, STOP);",              # a line continuation inside the line
+    "PS1_ENTRY_ALIAS(tail, host, 8, 8, STOP",                        # never closed
+    "#define TAIL_ALIAS PS1_ENTRY_ALIAS\nTAIL_ALIAS(tail, host, 8, 8, STOP);",   # the word without its arguments: a wrapper
+    "WRAP(PS1_ENTRY_ALIAS, tail, host, 8, 8, STOP);",
+]
+
+
+@pytest.mark.parametrize("text", UNPARSED)
+def test_a_use_the_scan_cannot_parse_is_a_failure_not_a_skip(text):
+    aliases, failures = de.scan_aliases("stxx", "src/ovl/stxx/a.c", "void host(void) {}\n" + text + "\n")
+    assert aliases == []
+    assert [k for k, _ in failures] == ["unparsed-alias"]
+    assert failures[0][1].startswith("stxx src/ovl/stxx/a.c:2: `") and "the lint cannot check it" in failures[0][1]
+
+
+def test_the_unparsed_message_quotes_the_line():
+    _, failures = de.scan_aliases("stxx", "src/ovl/stxx/a.c", "\n\nPS1_ENTRY_ALIAS(unlisted, host, (0), 8, STOP);\n")
+    assert failures == [("unparsed-alias", "stxx src/ovl/stxx/a.c:3: `PS1_ENTRY_ALIAS(unlisted, host, (0), 8, STOP)` is not "
+                         "PS1_ENTRY_ALIAS(name, owner, offset, size, STOP | FORWARD(target)) with single-word arguments (offset and "
+                         "size plain numbers): the lint cannot check it ([M42]); write the numbers out")]
+
+
+def test_the_scan_reads_a_line_wherever_it_stands_and_keeps_strings_and_comments_apart():
+    text = (
+        'int x; PS1_ENTRY_ALIAS(mid, host, 4, 8, STOP);\n'                       # not at the start of its line: still read
+        'PS1_ENTRY_ALIAS\n  ( split , host ,\n 8 , 8 , FORWARD ( body ) ) ;\n'   # over several lines: still read
+        'const char *s = "/*"; PS1_ENTRY_ALIAS(after_string, host, (0), 8, STOP); /* a string is no comment opener */\n'
+        'const char *t = "PS1_ENTRY_ALIAS(in_string, host, 0, 8, STOP)";\n'       # in a string: parsed, so it must be listed
+        "/* PS1_ENTRY_ALIAS(commented, host, (0), 8, STOP); */ // PS1_ENTRY_ALIAS\n"
+        "PS1_ENTRY_ALIAS_STR(x) MY_PS1_ENTRY_ALIAS(y)\n")                         # other words: not the macro
+    aliases, failures = de.scan_aliases("stxx", "a.c", text)
+    assert [(a.alias, a.pc, a.target) for a in aliases] == [("mid", "STOP", None), ("split", "FORWARD", "body"),
+                                                            ("in_string", "STOP", None)]
+    assert [(k, t.split("`")[1]) for k, t in failures] == [("unparsed-alias", "PS1_ENTRY_ALIAS(after_string, host, (0), 8, STOP)")]
+    assert [a.alias for a in de.source_aliases("stxx", "a.c", text)] == ["mid", "split", "in_string"]
+
+
+def test_the_reviews_case_fails_the_check():
+    """The alias the old scan dropped: same address and size as its 8-byte owner, so no sweep sees it (the two symbols are one
+    extent). With the scan's failure the check fails; without it (the old behaviour) nothing does."""
+    u = unit([("host", HOST, [JR, NOP], True), ("unlisted", HOST, [JR, NOP], True)])
+    aliases, unparsed = de.scan_aliases("stxx", "src/ovl/stxx/a.c", "PS1_ENTRY_ALIAS(unlisted, host, (0), 8, STOP);\n")
+    assert aliases == [] and de.check({"stxx": u}, [], aliases)[0] == []           # the sweeps alone: silent
+    failures, _, _, _ = de.check({"stxx": u}, [], aliases, unparsed=unparsed)
+    assert kinds(failures) == ["unparsed-alias"]
+
+
+def test_the_word_outside_the_scanned_c_files_fails(tmp_path):
+    files = {
+        "src/ovl/stxx/a.c": "PS1_ENTRY_ALIAS(tail, host, 8, 8, STOP);\n",                       # a build source: the scan's
+        "include/entryalias.h": "#define PS1_ENTRY_ALIAS(name, owner, offset, size, pc)\n",     # the definition
+        "include/wrap.h": "/* doc */\n#define TAIL(n, o) PS1_ENTRY_ALIAS(n, o, 8, 8, STOP)\n",  # a wrapper macro in a header
+        "src/ovl/stxx/unbuilt.c": "PS1_ENTRY_ALIAS(tail2, host, 8, 8, STOP);\n",                # a C file no unit lists
+        "src/pc/runtime/missing.c": "/* The stop of a PS1_ENTRY_ALIAS(..., STOP) line */\n",    # a comment: fine
+        "src/ovl/stxx/data.bin": "\xff\xfe binary",
+    }
+    for rel, text in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text, encoding="latin-1")
+    got = de.stray_alias_uses(tmp_path, {"src/ovl/stxx/a.c"})
+    assert [k for k, _ in got] == ["unparsed-alias"] * 2
+    assert got[0][1].startswith("src/ovl/stxx/unbuilt.c:1: `PS1_ENTRY_ALIAS(tail2, host, 8, 8, STOP)`: PS1_ENTRY_ALIAS outside a C file")
+    assert got[1][1].startswith("include/wrap.h:2: `PS1_ENTRY_ALIAS(n, o, 8, 8, STOP)`: ")
+
+
+def test_run_exits_1_on_an_unparsed_line(tmp_path, monkeypatch):
+    """`run` (what `make check` calls) reports the line and fails, for the review's spelling in a build source."""
+    src = "src/ovl/stxx/a.c"
+    (tmp_path / "src/ovl/stxx").mkdir(parents=True)
+    (tmp_path / "include").mkdir()
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/dualentry.us.yaml").write_text("sites: []\n")
+    u = unit([("host", HOST, [JR, NOP], True), ("unlisted", HOST, [JR, NOP], True)])
+    monkeypatch.setattr(de, "ROOT", tmp_path)
+    monkeypatch.setattr(de, "load_build", lambda version: ({"stxx": u}, {"stxx": [src]}))
+    (tmp_path / src).write_text("void host(void) {}\nPS1_ENTRY_ALIAS(unlisted, host, (0), 8, STOP);\n")
+    buf = io.StringIO()
+    assert de.run("us", quiet=True, out=buf) == 1
+    out = buf.getvalue()
+    assert "dualentry: FAIL unparsed-alias: stxx src/ovl/stxx/a.c:2: `PS1_ENTRY_ALIAS(unlisted, host, (0), 8, STOP)`" in out
+    assert out.strip().splitlines()[-1].endswith("0 PS1_ENTRY_ALIAS line(s), 1 failure(s)")
+    (tmp_path / src).write_text("void host(void) {}\n")
+    assert de.run("us", quiet=True, out=io.StringIO()) == 0
+
+
+def test_every_alias_word_in_the_repo_is_accounted_for():
+    """The real tree: no use of the word outside what the scan reads (the build sources are checked by `run`, below)."""
+    import progress
+    sources = {u["source"] for u in progress.load_units(ROOT)} if (ROOT / "objdiff.json").is_file() else None
+    if sources is None:
+        pytest.skip("no objdiff.json")
+    assert de.stray_alias_uses(ROOT, sources) == []
+    for src in sorted(sources):
+        text = (ROOT / src).read_text(errors="replace")
+        if "PS1_ENTRY_ALIAS" in text:
+            assert de.scan_aliases("x", src, text)[1] == [], src
 
 
 def test_split_symbol_from_the_symbols_file_or_the_default_name():

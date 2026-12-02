@@ -30,6 +30,10 @@ Every finding must belong to an allowlist site (its functions are the site's `en
 dual entry and fails. A site is **live** when its C file has the `PS1_ENTRY_ALIAS` line, else **pending** (the split still has the
 entry as its own symbol; the promotion that adds the line is a later task). Failures:
 
+  unparsed-alias     a use of the word PS1_ENTRY_ALIAS (comments apart) that is not the one spelling this lint reads: a C file of
+                     the matching build, five arguments, name/owner/offset/size each a single word, then STOP or FORWARD(word).
+                     An expression (`(0)`, `4 + 4`), a line continuation, a wrapper macro, the word in a header or in a file the
+                     matching build does not compile: all fail here, none is skipped
   unlisted-alias     a PS1_ENTRY_ALIAS line whose (unit, alias) is on no allowlist row
   alias-mismatch     the line's owner, offset, size or PC arm differs from its row
   bounds             [M42]: owner/target not plain C of that file, offset out of the owner or not a multiple of 4, form (i) past the
@@ -54,10 +58,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
-ALIAS_RE = re.compile(r"^[ \t]*PS1_ENTRY_ALIAS\s*\(\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*"
-                      r"(STOP|FORWARD\s*\(\s*(\w+)\s*\))\s*\)", re.M)
+# The source scan accounts for every use of the word PS1_ENTRY_ALIAS (TOKEN_RE): the text after it is either the one spelling the
+# lint reads (ARGS_RE: five arguments, the first four single words, the fifth STOP or FORWARD(word)) or an `unparsed-alias` failure.
+# The macro itself takes any tokens, so a spelling the lint skipped would still be a real alias in the build.
+TOKEN_RE = re.compile(r"\bPS1_ENTRY_ALIAS\b")
+ARGS_RE = re.compile(r"\s*\(\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(STOP|FORWARD\s*\(\s*(\w+)\s*\))\s*\)")
+ALIAS_HEADER = "include/entryalias.h"                    # the macro's own definition: the one file outside the scan
+SCAN_DIRS = ("src", "include")
 MARKER_RE = re.compile(r'"mml-entry-alias (\w+) (\w+) (\w+) (\w+) (STOP|FORWARD\((\w+)\))"')
-COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+# a string or character literal (kept: a comment opener inside one hides nothing), or a comment (blanked)
+LEX_RE = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*', re.S)
 NOP = 0
 SITE_KEYS = {"id", "unit", "file", "entry", "owner", "offset", "size", "pc", "target", "note"}
 
@@ -299,13 +309,62 @@ def number(text):
         return None
 
 
+def strip_comments(text):
+    """`text` with every comment blanked (same length, same lines); string and character literals are kept."""
+    return LEX_RE.sub(lambda m: m.group(0) if m.group(0)[0] in "\"'" else re.sub(r"[^\n]", " ", m.group(0)), text)
+
+
+def invocation_text(text, pos, limit=120):
+    """The source text of the use that starts at `pos`, for a message: up to its closing parenthesis or the end of its line."""
+    m = re.compile(r"\s*\(").match(text, pos + len("PS1_ENTRY_ALIAS"))
+    end = text.find("\n", pos) if not m else m.end()
+    depth = 1 if m else 0
+    while depth and end < len(text):
+        depth += {"(": 1, ")": -1}.get(text[end], 0)
+        end += 1
+    snippet = " ".join(text[pos:end if end >= 0 else len(text)].split())
+    return snippet if len(snippet) <= limit else snippet[:limit] + " ..."
+
+
+def scan_aliases(unit, file, text):
+    """Every use of the word PS1_ENTRY_ALIAS in a C file's text (comments removed): (aliases [Alias], failures [(kind, text)]).
+    A use in the one spelling ARGS_RE reads is an Alias (an offset or size word that is not a number is None there: a bounds
+    failure); any other use is an `unparsed-alias` failure, never skipped."""
+    aliases, failures = [], []
+    code = strip_comments(text)
+    for t in TOKEN_RE.finditer(code):
+        m = ARGS_RE.match(code, t.end())
+        if m:
+            aliases.append(Alias(unit, file, m.group(1), m.group(2), number(m.group(3)), number(m.group(4)),
+                                 "STOP" if m.group(5) == "STOP" else "FORWARD", m.group(6)))
+        else:
+            failures.append(("unparsed-alias", f"{unit} {file}:{code.count(chr(10), 0, t.start()) + 1}: "
+                             f"`{invocation_text(code, t.start())}` is not PS1_ENTRY_ALIAS(name, owner, offset, size, STOP | "
+                             f"FORWARD(target)) with single-word arguments (offset and size plain numbers): the lint cannot "
+                             f"check it ([M42]); write the numbers out"))
+    return aliases, failures
+
+
 def source_aliases(unit, file, text):
-    """The PS1_ENTRY_ALIAS lines of a C file's text (comments removed). A line whose offset or size is not a number is returned
-    with None there (a bounds failure)."""
-    out = []
-    for m in ALIAS_RE.finditer(COMMENT_RE.sub(lambda c: re.sub(r"[^\n]", " ", c.group(0)), text)):
-        out.append(Alias(unit, file, m.group(1), m.group(2), number(m.group(3)), number(m.group(4)),
-                         "STOP" if m.group(5) == "STOP" else "FORWARD", m.group(6)))
+    """The PS1_ENTRY_ALIAS lines of a C file's text that `scan_aliases` reads (its failures are `run`'s to report)."""
+    return scan_aliases(unit, file, text)[0]
+
+
+def stray_alias_uses(project, scanned):
+    """`unparsed-alias` failures for the word PS1_ENTRY_ALIAS (comments apart) in a file under src/ or include/ that the source scan
+    does not read: any file but the C files of the matching build (`scanned`, repo-relative) and the macro's own header. A wrapper
+    macro in a header, or a line in a file the matching build does not compile, would otherwise go unchecked."""
+    project, scanned, out = Path(project), set(scanned) | {ALIAS_HEADER}, []
+    for top in SCAN_DIRS:
+        for path in sorted((project / top).rglob("*")):
+            rel = path.relative_to(project).as_posix()
+            if rel in scanned or not path.is_file() or b"PS1_ENTRY_ALIAS" not in path.read_bytes():
+                continue
+            code = strip_comments(path.read_text(errors="replace"))
+            for t in TOKEN_RE.finditer(code):
+                out.append(("unparsed-alias", f"{rel}:{code.count(chr(10), 0, t.start()) + 1}: `{invocation_text(code, t.start())}`"
+                            f": PS1_ENTRY_ALIAS outside a C file of the matching build (the lint reads the line only there; "
+                            f"{ALIAS_HEADER} alone defines it)"))
     return out
 
 
@@ -384,11 +443,12 @@ def check_alias(alias, site, unit, c_funcs, split_addr):
     return out
 
 
-def check(units, sites, aliases, c_funcs=None, split_addrs=None):
+def check(units, sites, aliases, c_funcs=None, split_addrs=None, unparsed=()):
     """The whole check on plain data. `units`: {name: Unit}; `sites`: the allowlist rows; `aliases`: [Alias] (every line found);
-    `c_funcs`: {(unit, file): set of plain-C names} (missing key: not checked); `split_addrs`: {(unit, entry): address}.
+    `c_funcs`: {(unit, file): set of plain-C names} (missing key: not checked); `split_addrs`: {(unit, entry): address};
+    `unparsed`: the source scan's own failures (`scan_aliases`, `stray_alias_uses`), reported first.
     Returns (failures [(kind, text)], site states {id: (state, detail)}, findings [Finding], counts {unit: counts})."""
-    failures, states, all_findings, all_counts = [], {}, [], {}
+    failures, states, all_findings, all_counts = list(unparsed), {}, [], {}
     c_funcs, split_addrs = c_funcs or {}, split_addrs or {}
     site_of = {(s["unit"], s["entry"]): s for s in sites}
     alias_of = {}
@@ -591,20 +651,22 @@ def plain_c_functions(source, link, version):
 def run(version="us", list_all=False, quiet=False, out=sys.stdout):
     sites = load_sites(ROOT / "config" / f"dualentry.{version}.yaml")
     units, sources = load_build(version)
-    aliases, c_funcs, split_addrs = [], {}, {}
+    aliases, c_funcs, split_addrs, unparsed = [], {}, {}, []
     for link, files in sources.items():
         for src in files:
             text = (ROOT / src).read_text(errors="replace")
             if "PS1_ENTRY_ALIAS" not in text:
                 continue
-            found = source_aliases(link, src, text)
+            found, bad = scan_aliases(link, src, text)
+            unparsed.extend(bad)
             if found:
                 aliases.extend(found)
                 c_funcs[(link, src)] = plain_c_functions(src, link, version)
     for s in sites:
         sf = symbols_file(version, s["unit"])
         split_addrs[(s["unit"], s["entry"])] = split_symbol(s["entry"], sf.read_text() if sf.is_file() else "")
-    failures, states, findings, counts = check(units, sites, aliases, c_funcs, split_addrs)
+    unparsed.extend(stray_alias_uses(ROOT, {src for files in sources.values() for src in files}))
+    failures, states, findings, counts = check(units, sites, aliases, c_funcs, split_addrs, unparsed)
     game = [f for f in findings if f.game]
     lib = len(findings) - len(game)
     if list_all:
