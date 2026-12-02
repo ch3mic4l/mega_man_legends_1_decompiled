@@ -26,7 +26,7 @@
 #include "plwork.h"
 #include "stgreq_ids.h"
 #include "stage_id.h"
-extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], St00_descent_shake_state_handlers[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], St00_texture_scroll_state_handlers[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -1565,17 +1565,17 @@ void St00_step_move_x_until_pose_20(StgRec *rec) {
     }
 }
 
-/* Entry 3 of D_8011C498 leaves the record unchanged.
+/* Entry 3 of St00_anim_1C_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_1C_x_motion(StgRec *actor) {
 }
 
-extern u32 D_8011C498[];
+extern u32 St00_anim_1C_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C498 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_anim_1C_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_d(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C498[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_1C_state_handlers[obj->state])(obj);
 }
 
 /* fAC = 0x1D, func_800322A8(rec, 0x1D, 0), state++. */
@@ -1609,17 +1609,17 @@ void St00_move_down_until_frame(StgRec *rec) {
     }
 }
 
-/* Entry 4 of D_8011C4A8 leaves the record unchanged.
+/* Entry 4 of St00_anim_1D_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_1D_motion(StgRec *actor) {
 }
 
-extern u32 D_8011C4A8[];
+extern u32 St00_anim_1D_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C4A8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_anim_1D_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_e(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C4A8[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_1D_state_handlers[obj->state])(obj);
 }
 
 /* The sibling of St00_start_anim_1D with 0x1E: fAC = 0x1E, func_800322A8((u8 *)rec, 0x1E, 0), state++, and the scene object at D_800C4C70 gets f09 = 3. */
@@ -1635,12 +1635,12 @@ void St00_step_move_z_minus_20(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x200000;
 }
 
-extern u32 D_8011C4BC[];
+extern u32 St00_anim_1E_state_handlers[];
 
-/* Calls the handler D_8011C4BC[state]; then, when the object at f98 has f00 == 3 or 0xB, Sound_queue_command(0x91, 0, 0x64). */
+/* Calls the handler St00_anim_1E_state_handlers[state]; then, when the object at f98 has f00 == 3 or 0xB, Sound_queue_command(0x91, 0, 0x64). */
 void St00_step_with_frame_sound(StgRec *rec) {
     u32 k;
-    PS1_FN(StgFn, D_8011C4BC[rec->state])(rec);
+    PS1_FN(StgFn, St00_anim_1E_state_handlers[rec->state])(rec);
     k = PS1_P(StgRec, rec->f98)->f00;
     if (k == 3 || k == 0xB) {
         Sound_queue_command(0x91, 0, 0x64);
@@ -1684,17 +1684,17 @@ void St00_start_anim_20(StgRec *rec) {
     rec->state++;
 }
 
-/* Entry 5 of D_8011C4C4 leaves the record unchanged.
+/* Entry 5 of St00_anim_1F_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_1F_sequence(StgRec *actor) {
 }
 
-extern u32 D_8011C4C4[];
+extern u32 St00_anim_1F_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C4C4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_anim_1F_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_f(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C4C4[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_1F_state_handlers[obj->state])(obj);
 }
 
 /* Calls the handler St00_published_scene_actor_mode_handlers[f09]; then func_80030150(the three words from 0x1C, the three halfwords at 0x14); when f0C is 0, func_80032488(rec);
@@ -1890,15 +1890,15 @@ void St00_wait_frame_5_start_anim_0(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
-/* Entry 2 of D_8011C6F4 leaves the record unchanged.
+/* Entry 2 of St00_anim_12_to_0_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_12_to_0_sequence(StgRec *actor) {}
 
-extern u32 D_8011C6F4[];
-/* Object step: runs the state handler D_8011C6F4[state] on obj. */
+extern u32 St00_anim_12_to_0_state_handlers[];
+/* Object step: runs the state handler St00_anim_12_to_0_state_handlers[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_g(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C6F4[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_12_to_0_state_handlers[obj->state])(obj);
 }
 
 /* State step: starts animation 0x13 and advances state. */
@@ -2004,11 +2004,11 @@ void St00_round_pos_from_fix_c(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
-extern u32 D_8011C70C[];
-/* Object step: runs the state handler D_8011C70C[state] on obj. */
+extern u32 St00_anim_19_recede_state_handlers[];
+/* Object step: runs the state handler St00_anim_19_recede_state_handlers[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_h(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C70C[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_19_recede_state_handlers[obj->state])(obj);
 }
 
 /* State step: at state 0 starts animation 0x1C and advances the state. */
@@ -2293,11 +2293,11 @@ void St00_step_actor_move_with_pose_sound(StgRec *actor) {
     actor->f24 += 0x200000;
 }
 
-extern u32 D_8011C7C4[];
-/* Object step: runs the state handler D_8011C7C4[state] on obj. */
+extern u32 St00_anim_10_state_handlers_a[];
+/* Object step: runs the state handler St00_anim_10_state_handlers_a[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_i(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C7C4[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_10_state_handlers_a[obj->state])(obj);
 }
 
 extern u32 St00_tracked_scene_actor_mode_handlers[];
@@ -2383,11 +2383,11 @@ void St00_step_move_forward_17(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x17, 0, 0);
 }
 
-extern u32 D_8011C7E4[];
-/* Object step: runs the state handler D_8011C7E4[state] on obj. */
+extern u32 St00_anim_10_state_handlers_b[];
+/* Object step: runs the state handler St00_anim_10_state_handlers_b[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_j(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C7E4[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_10_state_handlers_b[obj->state])(obj);
 }
 
 /* State step: starts animation 0x12 (func_800322A8 also stores the ID in fAC) and advances state; unlike St00_start_anim_12 it
@@ -2406,15 +2406,15 @@ void St00_start_anim_14_on_frame_77(StgRec *obj) {
     }
 }
 
-/* Entry 2 of D_8011C7F0 leaves the record unchanged.
+/* Entry 2 of St00_anim_12_to_14_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_12_to_14_sequence(StgRec *actor) {}
 
-extern u32 D_8011C7F0[];
-/* Object step: runs the state handler D_8011C7F0[state] on obj. */
+extern u32 St00_anim_12_to_14_state_handlers[];
+/* Object step: runs the state handler St00_anim_12_to_14_state_handlers[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_k(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_12_to_14_state_handlers[obj->state])(obj);
 }
 
 /* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0.

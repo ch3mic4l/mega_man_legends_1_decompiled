@@ -25,7 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
-extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], St00_descent_shake_state_handlers[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], St00_texture_scroll_state_handlers[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -313,18 +313,18 @@ void St00_start_anim_1C(StgRec *rec);
 void St00_wait_anim_frame_9(StgRec *rec);
 void St00_step_move_x_until_pose_20(StgRec *rec);
 void St00_idle_anim_1C_x_motion(StgRec *rec);
-extern u32 D_8011C498[];
+extern u32 St00_anim_1C_state_handlers[];
 void Stg_dispatch_state_d(StgRec *obj);
 void St00_start_anim_1D(StgRec *rec);
 void St00_wait_anim_frame_8(StgRec *rec);
 void St00_step_actor_z_minus_until_frame_0D(StgRec *rec);
 void St00_move_down_until_frame(StgRec *rec);
 void St00_idle_anim_1D_motion(StgRec *rec);
-extern u32 D_8011C4A8[];
+extern u32 St00_anim_1D_state_handlers[];
 void Stg_dispatch_state_e(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
 void St00_step_move_z_minus_20(StgRec *rec);
-extern u32 D_8011C4BC[];
+extern u32 St00_anim_1E_state_handlers[];
 void St00_step_with_frame_sound(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
 void St00_step_move_z_until_pose_28(StgRec *rec);
@@ -332,7 +332,7 @@ void St00_step_move_z_minus_until_frame_3C(StgRec *rec);
 void St00_wait_pose_3F(StgRec *rec);
 void St00_start_anim_20(StgRec *rec);
 void St00_idle_anim_1F_sequence(StgRec *rec);
-extern u32 D_8011C4C4[];
+extern u32 St00_anim_1F_state_handlers[];
 void Stg_dispatch_state_f(StgRec *obj);
 void St00_step_published_scene_actor_mode(StgRec *rec);
 void St00_step_scene_actor_and_publish_position(ObjHdr *h);
@@ -486,13 +486,13 @@ void St00_reset_identity_matrix(StgRec *rec);
 void St00_init_identity_matrix_at_actor_height(StgRec *rec);
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
 void St00_clamp_point_to_actor_height(StgRec *rec);
-extern u32 D_8011CA34[];
+extern u32 St00_identity_matrix_state_handlers[];
 void Stg_dispatch_state_l(StgRec *obj);
 extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object record */
 void St00_init_rise_set_scene_obj_mode_1(StgRec *rec);
 void func_801132EC(StgRec *rec);
 void St00_idle_scene_object_vertical_motion(StgRec *rec);
-extern u32 D_8011CA3C[];
+extern u32 St00_vertical_motion_state_handlers[];
 void St00_dispatch_state(StgRec *rec);
 void St00_init_descent_from_y(StgRec *rec);
 void St00_step_descend_to_y0_with_random_fx(StgRec *rec);
@@ -503,7 +503,7 @@ void St00_dispatch_matrix_motion_phase(StgRec *obj);
 void St00_idle_z_motion_phase(StgRec *rec);
 void St00_init_z_motion_word(StgRec *rec);
 void St00_step_decrease_z_motion_word(StgRec *rec);
-extern u32 D_8011CA68[];
+extern u32 St00_z_motion_word_state_handlers[];
 void Stg_dispatch_state_n(StgRec *obj);
 void St00_dispatch_z_motion_phase(StgRec *obj);
 void St00_idle_landing_phase(StgRec *rec);
@@ -516,7 +516,7 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec);
 void St00_scroll_back_16_and_advance_a(StgRec *rec);
 void St00_step_y_shake_countdown_b(StgRec *rec);
 void St00_idle_landing_sequence(StgRec *rec);
-extern u32 D_8011CA78[];
+extern u32 St00_fall_land_state_handlers[];
 void Stg_dispatch_state_o(StgRec *obj);
 void St00_dispatch_fall_land_phase(StgRec *obj);
 void St00_reset_display_matrix(StgRec *rec);

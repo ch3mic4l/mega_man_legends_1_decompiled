@@ -30,7 +30,7 @@
 #include "stgmodel.h"
 #include "gamehelpers.h"
 #include "stage_id.h"
-extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], St00_descent_shake_state_handlers[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], St00_texture_scroll_state_handlers[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -317,18 +317,18 @@ void St00_start_anim_1C(StgRec *rec);
 void St00_wait_anim_frame_9(StgRec *rec);
 void St00_step_move_x_until_pose_20(StgRec *rec);
 void St00_idle_anim_1C_x_motion(StgRec *rec);
-extern u32 D_8011C498[];
+extern u32 St00_anim_1C_state_handlers[];
 void Stg_dispatch_state_d(StgRec *obj);
 void St00_start_anim_1D(StgRec *rec);
 void St00_wait_anim_frame_8(StgRec *rec);
 void St00_step_actor_z_minus_until_frame_0D(StgRec *rec);
 void St00_move_down_until_frame(StgRec *rec);
 void St00_idle_anim_1D_motion(StgRec *rec);
-extern u32 D_8011C4A8[];
+extern u32 St00_anim_1D_state_handlers[];
 void Stg_dispatch_state_e(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
 void St00_step_move_z_minus_20(StgRec *rec);
-extern u32 D_8011C4BC[];
+extern u32 St00_anim_1E_state_handlers[];
 void St00_step_with_frame_sound(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
 void St00_step_move_z_until_pose_28(StgRec *rec);
@@ -336,7 +336,7 @@ void St00_step_move_z_minus_until_frame_3C(StgRec *rec);
 void St00_wait_pose_3F(StgRec *rec);
 void St00_start_anim_20(StgRec *rec);
 void St00_idle_anim_1F_sequence(StgRec *rec);
-extern u32 D_8011C4C4[];
+extern u32 St00_anim_1F_state_handlers[];
 void Stg_dispatch_state_f(StgRec *obj);
 void St00_step_published_scene_actor_mode(StgRec *rec);
 void St00_step_scene_actor_and_publish_position(ObjHdr *h);
@@ -1409,12 +1409,12 @@ void St00_clamp_point_to_actor_height(StgRec *rec) {
     }
 }
 
-extern u32 D_8011CA34[];
+extern u32 St00_identity_matrix_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA34 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_identity_matrix_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_l(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA34[obj->state])(obj);
+    PS1_FN(StgFn, St00_identity_matrix_state_handlers[obj->state])(obj);
 }
 
 extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object record */
@@ -1441,18 +1441,18 @@ void func_801132EC(StgRec *rec) {
     rec->f38.y = v >> 16;
 }
 
-/* Entry 2 of D_8011CA3C leaves the record unchanged.
+/* Entry 2 of St00_vertical_motion_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_scene_object_vertical_motion(StgRec *actor) {
 }
 
-extern u32 D_8011CA3C[];
+extern u32 St00_vertical_motion_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA3C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_vertical_motion_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void St00_dispatch_state(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_8011661C, st0a:Stg_step_woods_partner_turn_away, st0e:func_80106898 (in other stage overlays): the same 40 B frame, registers saved at sp+32, unused local area sp+16..31, sp+36..39 */
     u8 pad[16]; /* unused: the original reserves 16 bytes of frame */
-    PS1_FN(StgFn, D_8011CA3C[rec->state])(rec);
+    PS1_FN(StgFn, St00_vertical_motion_state_handlers[rec->state])(rec);
 }
 
 /* f0C = 0x12, the word at 0x44 = f38.y << 16, state++. */
@@ -1477,7 +1477,7 @@ void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
     }
 }
 
-/* State 2 of the state table D_8011CA48 (after St00_step_descend_to_y0_with_random_fx); the same function as St00_step_y_shake_countdown_b (identical asm). */
+/* State 2 of the state table St00_descent_shake_state_handlers (after St00_step_descend_to_y0_with_random_fx); the same function as St00_step_y_shake_countdown_b (identical asm). */
 /* Sets f38.y to -2 when mask 0x01 of the halfword at scratchpad +2 is set, else to 2. Then
  * f0C--; when f0C == 0: f38.y = 0 and state++. */
 void St00_step_y_shake_countdown_a(StgRec *rec) {
@@ -1493,15 +1493,15 @@ void St00_step_y_shake_countdown_a(StgRec *rec) {
     }
 }
 
-/* Entry 3 of D_8011CA48 leaves the record unchanged.
+/* Entry 3 of St00_descent_shake_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_vertical_shake_sequence(StgRec *actor) {
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA48 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_descent_shake_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_m(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA48[obj->state])(obj);
+    PS1_FN(StgFn, St00_descent_shake_state_handlers[obj->state])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St00_matrix_motion_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
@@ -1528,12 +1528,12 @@ void St00_step_decrease_z_motion_word(StgRec *rec) {
     rec->f38.z = v >> 16;
 }
 
-extern u32 D_8011CA68[];
+extern u32 St00_z_motion_word_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA68 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_z_motion_word_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_n(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA68[obj->state])(obj);
+    PS1_FN(StgFn, St00_z_motion_word_state_handlers[obj->state])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St00_z_motion_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
@@ -1574,14 +1574,14 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     }
 }
 
-/* State 2 of the state table D_8011CA78 (after St00_step_fall_to_y0_then_land_fx): the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_b. */
+/* State 2 of the state table St00_fall_land_state_handlers (after St00_step_fall_to_y0_then_land_fx): the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_b. */
 /* Adds 0xFFF00000 to the word D_800BC744[0]; state++. */
 void St00_scroll_back_16_and_advance_a(StgRec *rec) {
     D_800BC744[0] += 0xFFF00000;
     rec->state++;
 }
 
-/* State 3 of the state table D_8011CA78; the same function as St00_step_y_shake_countdown_a (identical asm). */
+/* State 3 of the state table St00_fall_land_state_handlers; the same function as St00_step_y_shake_countdown_a (identical asm). */
 /* Sets f38.y to -2 when mask 0x01 of the halfword at scratchpad +2 is set, else to 2. Then
  * f0C--; when f0C == 0: f38.y = 0 and state++. */
 void St00_step_y_shake_countdown_b(StgRec *rec) {
@@ -1597,17 +1597,17 @@ void St00_step_y_shake_countdown_b(StgRec *rec) {
     }
 }
 
-/* Entry 4 of D_8011CA78 leaves the record unchanged.
+/* Entry 4 of St00_fall_land_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_landing_sequence(StgRec *actor) {
 }
 
-extern u32 D_8011CA78[];
+extern u32 St00_fall_land_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA78 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_fall_land_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_o(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA78[obj->state])(obj);
+    PS1_FN(StgFn, St00_fall_land_state_handlers[obj->state])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St00_fall_land_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
@@ -1692,7 +1692,7 @@ void St00_tick_scroll_and_spawn_side_effects(StgRec *rec) {
     }
 }
 
-/* State 3 of the state table D_8011CAA0: the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_a. */
+/* State 3 of the state table St00_texture_scroll_state_handlers: the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_a. */
 /* Adds 0xFFF00000 to the word D_800BC744[0]; state++. */
 void St00_scroll_back_16_and_advance_b(StgRec *rec) {
     D_800BC744[0] += 0xFFF00000;
@@ -1708,15 +1708,15 @@ void St00_step_move_z_two_frames(StgRec *rec) {
     rec->f38.z += 0x20;
 }
 
-/* Entry 5 of D_8011CAA0 leaves the record unchanged.
+/* Entry 5 of St00_texture_scroll_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_texture_scroll_sequence(StgRec *actor) {
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CAA0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_texture_scroll_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_p(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CAA0[obj->state])(obj);
+    PS1_FN(StgFn, St00_texture_scroll_state_handlers[obj->state])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St00_texture_scroll_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
