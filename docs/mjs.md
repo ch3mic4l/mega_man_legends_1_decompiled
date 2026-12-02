@@ -153,7 +153,7 @@ The allow-list has the source-only kind below and the binary-only function batch
 | Kind | Command / caller | Inputs and tools | Scope |
 |---|---|---|---|
 | `pc-gte-unit` | `sh tools/mjs/portable_gte.sh`; `.venv/bin/python tools/mjs/suite.py pc-gte-unit` submits clean committed HEAD with `--portable` | Fifteen explicit tracked source/header/script files in `portable.KINDS`, archived from REV; standard `/usr/bin` shell, tar, sha256sum, cc and libc headers/libraries. No bundled compiler. | The GTE's 830 hand-derived checks. A zero-initialized test buffer supplies `ps1ram`; the test writes its own eight invented bytes. No game loader, replay arguments, RAM snapshot or normal PC configuration. |
-| Plain function-test batches | `tools/pc/functest_farm.py`; user ruling 2026-12-02 10:3x | Exactly one `pc_functest-plain-<sha256>` executable from the committed repo C; clean hash/revision sidecar checked before staging, hash checked again in the worker. Python runner and its stdlib-only source closure are embedded in the command. No times file or runtime library is staged. | Synthetic PS1-layout inputs; no build, checkout, disc files, image tools or network shares in the portable worker. Python >=3.10 and the binary's libc/libm ABI are required; native farm compatibility is unproved until measured there. |
+| Plain function-test batches | `tools/pc/functest_farm.py`; user ruling 2026-12-02 10:3x | Exactly one `pc_functest-plain-<sha256>` executable from the committed repo C; clean hash/revision sidecar checked before staging, hash checked again in the worker. Python runner and its stdlib-only source closure are embedded in the command. No times file or runtime library is staged. | Synthetic PS1-layout inputs; no build, checkout, disc files, image tools or network shares in the portable worker. Python >=3.10 and the binary's libc/libm ABI are required. Farm job `261202-122421-faef40` passed 15,152 checks on 2026-12-02 with Python 3.12.3 and glibc 2.39. |
 
 ```sh
 .venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable \
@@ -168,27 +168,37 @@ The allow-list has the source-only kind below and the binary-only function batch
 `manifest.json` lists REV and every source SHA-256 (`compilers: []` for GTE),
 and `SHA256SUMS` covers the archive, manifest and entry. The manifest-list hash
 is passed in the scheduler command and checked before extraction. Staging is
-content-addressed under `${MML_TMPDIR:-~/.cache/mml-tmp}/mjs-portable`; retained
-bundles are removed when `mjs run` returns 0, after MJS copied its input; failed submissions retain them for diagnosis. All runtime
+hash-named under `${MML_TMPDIR:-~/.cache/mml-tmp}/mjs-portable`, with a private
+folder per submission. MJS copies inputs when the job starts, so an accepted
+submit retains its bundle and a sibling job receipt. The next source submit
+prunes only bundles whose recorded jobs have a confirmed terminal result;
+queued, running and unavailable results retain their inputs. Unconfirmed
+submissions have no receipt: the submitting task owns their cleanup after it
+resolves the retained key and confirms a terminal result. All runtime
 source, compiler temporaries, HOME and outputs live in the job's own folder.
 The job resets PATH to `/usr/bin:/bin` and uses no image venv, `/opt` tools,
 shared mirrors/data/verdicts or network. House runs select the existing MML
 image's standard apt tools; farm runs use the native standard environment.
-A farm placement is unproved: `cc`, `tar` and `sha256sum` have not been measured there. It may fail with `MJS GAP: pc-gte-unit needs standard cc` (or the other missing tool) until a `--when farm-open` proof is recorded. The entry checks required tools and reports `MJS GAP: ... needs standard X` if absent. No image build or tool download is performed.
+A source-only farm placement is unproved: `cc`, `tar` and `sha256sum` have not been measured there. A job may end in `MJS GAP: pc-gte-unit needs standard cc` (or the other missing tool) until MJS happens to place a successful plain `--portable` run on the farm. A house PASS proves the house path. The entry checks required tools and reports `MJS GAP: ... needs standard X` if absent. No image build or tool download is performed.
 
 The bundle builder rejects any member under `disks/`, `extract/`, `asm/`,
 `assets/`, `expected/` or `build/` (also nested/case variants), the suffixes
 `.bin/.cue/.chd/.iso/.img`, links, special files, duplicate/unlisted members
 and escaping paths. The complete staged bundle must fit 2 GiB. Raw `--input`
-is refused. `--portable` and `--when farm-open` require a known `--kind` and
+is refused. `--portable` requires a known `--kind` and
 its exact fixed command; arbitrary commands, arguments, maps, environment,
 cwd, image overrides and post-commands are refused. Explicit `-c`, `-m`, `-t`
-and `--key` are required, with at most 16 CPUs and 6 GiB. A new kind needs an
+and `--key` are required, with at most 16 CPUs and 6 GiB. `--when` is refused
+for every value on portable submits. A new kind needs an
 input/tool audit and boundary tests before it enters this allow-list.
 
-Use plain `--portable` unless `mjs hosts` says the farm window is open now.
-Only then may `--when farm-open` hold the job for farm placement. MJS chooses
-the host; portable jobs use house capacity first and may overflow to the farm.
+### Portable jobs
+
+Farm job listings expose command lines and `-e` values; pass any secret as a file through `--input`, never on the command line or in `-e`.
+
+Use plain `--portable`, with no `--when` (user ruling relayed by the
+orchestrator, 2026-12-02 14:0x). MJS chooses placement: house capacity first,
+then possible farm overflow. A calendar restriction would prevent house placement.
 Retain the ID, actual placement, status/exit/reason and log. A successful
 house run proves the staged path there; it is not a measured farm run.
 
@@ -219,6 +229,11 @@ Each uses 8 CPUs, 12G and a four-hour limit. Ordinary `make pc-test` and
 map batches. A clean caller binary at the exact committed revision is reused only when its `.rev` sidecar hash matches. Otherwise one nonportable MJS build produces the executable before discovery or batching; build failure reports NO VERDICT and never runs tests locally. Only a content-named binary copy is staged. Default 4 GiB per-function address-space caps permit one child in each 6G portable job (1 GiB reserved for overhead); smaller caps permit up to 16 children while fitting the same budget. A requested cap above 5 GiB uses the house path. No placement is pinned. Dirty work, unavailable MJS, a custom `--binary`, `--local`, and execution already inside
 MJS use the local function-test runner. Thus whole-suite MJS targets run their
 function tests inside their own container without nested submissions.
+
+The adapter removes staged binary input only after its group is confirmed
+finished. An interrupted waiter or unconfirmed submit retains the input and
+prints its path; the submitting task resolves the group/key and removes that
+folder after confirming a terminal result.
 
 A batch PASS requires terminal scheduler success, exactly one strict worker
 verdict and exact function-name coverage. Timeout (`reason=timeout`), lost jobs
