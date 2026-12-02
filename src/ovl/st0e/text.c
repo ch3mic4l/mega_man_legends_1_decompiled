@@ -23,7 +23,7 @@ typedef struct {
 PS1_LAYOUT(St0eTitleEntry, 8);
 
 /* Class-40 kind 5, subtype 6: St0e_pool_40_handler_rows[5] -> D_8010F4E8[6] ->
- * Stg_title_controller_run -> D_80110150. Actor_step_pool_40 provides a
+ * Stg_title_controller_run -> St0e_title_controller_phases. Actor_step_pool_40 provides a
  * 0x5A4-byte slot. The cursor initializer writes all eight script members.
  * The common fields retain their generic layout; this kind has 24 brightness entries at +0x180 and a script at +0x500. */
 typedef struct {
@@ -429,12 +429,12 @@ void Stg_cue_cardon_actor_phase_5(StgRec *controller) {
     }
 }
 
-/* Calls D_80110150[f09](h); when f0D is 0: func_80032488(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
+/* Calls St0e_title_controller_phases[f09](h); when f0D is 0: func_80032488(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
 /* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488; D7 R1 covers only a typed sub-area (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
 
-    PS1_FN(StgFn, D_80110150[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St0e_title_controller_phases[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }

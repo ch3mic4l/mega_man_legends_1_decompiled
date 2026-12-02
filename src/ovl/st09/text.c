@@ -443,7 +443,7 @@ typedef struct {
 PS1_LAYOUT(Stg09GrpFx, 0x50);
 
 extern u32 D_8011DDD4[];
-extern s16 D_8011DE2C[];
+extern s16 St09_child_side_offsets[];
 extern StgPos St09_child_step_saved_position;
 extern StgPos32 St09_child_step_saved_fixed_position;
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
@@ -453,7 +453,7 @@ void Actor_pose_build_yaw(u8 *);
 /* The linked-object actor's per-frame entry (the one-word kind table st09 D_8011CC8C): saves the motion block, runs its mode
  * handler (D_8011DDD4[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
  * (Actor_anim_step_pose / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
- * D_8011DE2C[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
+ * St09_child_side_offsets[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
 void Stg_obj_links_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     Stg09GrpFx *grp;
@@ -486,7 +486,7 @@ void Stg_obj_links_update(ObjHdr *h) {
         ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
         ((StgMove *)obj)->fix.z = (s32)((u32)((StgMove *)obj)->pos.z << 16);
         obj->f56 = (grp->turn + (u16)obj->f56) & 0xFFF;
-        func_8002FEA4((u8 *)obj, 0, -0x200, D_8011DE2C[grp->idx]);
+        func_8002FEA4((u8 *)obj, 0, -0x200, St09_child_side_offsets[grp->idx]);
         PS1_P(Stg09Mark, grp->mark[grp->idx])->x = ((StgMove *)obj)->pos.x;
         PS1_P(Stg09Mark, grp->mark[grp->idx])->y = ((StgMove *)obj)->pos.y;
         PS1_P(Stg09Mark, grp->mark[grp->idx])->z = ((StgMove *)obj)->pos.z;

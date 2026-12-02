@@ -612,11 +612,11 @@ void Stg_actor_variant_init(u8 *obj) {
 }
 
 void Stg_actor_ground_follow(StgRec *arg0);
-extern u32 D_8011E00C[];
+extern u32 St09_variant_actor_modes[];
 
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
  * the word at +0x350 to f6E (f09 = 7 at 0 or less, else hit sound and f09 / animation), otherwise picks f09 and the state, then runs
- * D_8011E00C[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
+ * St09_variant_actor_modes[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
  * Slot 1 of the actor variant's state table (St09_variant_actor_states), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(u8 *h) {
     StgRec *actor = (StgRec *)h;
@@ -785,7 +785,7 @@ void Stg_actor_variant_step(u8 *h) {
             }
         }
     }
-    PS1_FN(StgFn, D_8011E00C[actor->f09])(actor);
+    PS1_FN(StgFn, St09_variant_actor_modes[actor->f09])(actor);
     if (*(u8 *)&actor->fA6 & 4) {
         func_8001A050(0x159, &actor->pos);
     } else if (*(u8 *)&actor->fA6 & 8) {
@@ -1069,7 +1069,7 @@ extern u32 St09_approach_states[];
  * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
  * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read.
  * The same function as st13's Stg_state_tint_step (identical asm: tools/families.py).
- * Slot 1 of st09's table D_8011E00C (as st14's Stg_state_tint_step in D_80115B44): the copy of Stg_state_tint_step. */
+ * Slot 1 of st09's table St09_variant_actor_modes (as st14's Stg_state_tint_step in D_80115B44): the copy of Stg_state_tint_step. */
 void Stg_state_tint_step(StgRec *obj) {
     u8 *ramp;
     s8 hold; /* s32: 10 differing lines, 272 -> 268 B */

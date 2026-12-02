@@ -323,3 +323,5 @@ St10_tile_vertex_2_v_offsets = 0x80114906;
 St10_tile_vertex_3_v_offsets = 0x80114907;
 St10_puff_emitters = 0x80114A60;
 St10_puff_particles = 0x80114A70;
+St10_homing_shot_flight_cues = 0x80114884;
+St10_homing_effect_spawners = 0x8011488C;

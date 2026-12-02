@@ -2678,8 +2678,8 @@ extern u8 D_8011B4C4[];
 extern u8 D_8011B4C8[];
 extern u8 D_8011B4DE[];
 extern u8 D_8011B4E0[];
-extern u32 D_8011B5F8[];
-extern u32 D_8011B600[];
+extern u32 St0b_homing_shot_flight_cues[];
+extern u32 St0b_homing_effect_spawners[];
 
 /* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
  * Slot 1 of the homing projectile's state table (by f08) D_8011B610, after Stg_homing_shot_init. */
@@ -2702,7 +2702,7 @@ void Stg_homing_shot_step(StgRec *proj) {
             goto done;
         }
         if (proj->fC4 & *(u32 *)(D_8011B4E0 + proj->f03 * 0x2C)) {
-            PS1_FN(StgFn, D_8011B600[D_8011B4D8[proj->f03 * 0x2C]])(proj);
+            PS1_FN(StgFn, St0b_homing_effect_spawners[D_8011B4D8[proj->f03 * 0x2C]])(proj);
             func_800318D8((u8 *)proj);
         }
     }
@@ -2753,13 +2753,13 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->fB0 = hz;
     } else {
 done:
-        PS1_FN(StgFn, D_8011B600[D_8011B4D8[proj->f03 * 0x2C]])(proj);
+        PS1_FN(StgFn, St0b_homing_effect_spawners[D_8011B4D8[proj->f03 * 0x2C]])(proj);
         func_800318D8((u8 *)proj);
         return;
     }
     Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
-    PS1_FN(StgFn, D_8011B5F8[D_8011B4D8[proj->f03 * 0x2C]])(proj);
+    PS1_FN(StgFn, St0b_homing_shot_flight_cues[D_8011B4D8[proj->f03 * 0x2C]])(proj);
 }
 
 /* Slot 2 of the homing shot table D_8011B610 returns without updating the record. */
@@ -2776,7 +2776,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *rec) {
     func_8001A050(0x141, &rec->pos);
 }
 
-/* Slot 0 of the homing shot sound table D_8011B5F8 returns without updating the record. */
+/* Slot 0 of the homing shot sound table St0b_homing_shot_flight_cues returns without updating the record. */
 void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, &pos) if it is 1, then f0C--. */

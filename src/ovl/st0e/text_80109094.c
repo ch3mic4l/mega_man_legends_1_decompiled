@@ -1052,14 +1052,14 @@ void St0e_dispatch_burst_object_b(StgFx *hdr) {
  * subtype-3 object does nothing. The same slot and body as st13's copy. */
 void Stg_step_subtype_3_idle(StgFx *unused) {}
 
-/* Calls D_8011065C[f08](rec) as a StgFn, then RotMatrixYXZ(SVECTOR at +0x30, MATRIX at +0x18) and ScaleMatrix with
+/* Calls St0e_player_contact_states[f08](rec) as a StgFn, then RotMatrixYXZ(SVECTOR at +0x30, MATRIX at +0x18) and ScaleMatrix with
  * a vector of three 0x1000. */
 void Stg_player_contact_frame_update(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     s32 scale[3];
     u8 *m;
 
-    PS1_FN(StgFn, D_8011065C[rec->f08])(rec);
+    PS1_FN(StgFn, St0e_player_contact_states[rec->f08])(rec);
     m = (u8 *)rec + 0x18; /* PS1-layout: the sub-record at +0x18 */
     RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x30), (MATRIX *)m); /* PS1-layout: an SVECTOR over f30 and f34 */
     scale[0] = 0x1000;
@@ -1163,10 +1163,10 @@ void Stg_player_contact_release(StgRec *rec) {
  * Stg_hit_switch_frame_update: an empty step. The same slot and body as st13's copy. */
 void Stg_step_subtype_5_idle(StgFx *unused) {}
 
-extern u32 D_80110674[];
+extern u32 St0e_hit_switch_states[];
 typedef void StgFnU8(u8 *);
 
-/* Calls D_80110674[f08](rec) as a StgFnU8, RotMatrixYXZ with a zero SVECTOR on the matrix at +0x18, then
+/* Calls St0e_hit_switch_states[f08](rec) as a StgFnU8, RotMatrixYXZ with a zero SVECTOR on the matrix at +0x18, then
  * ScaleMatrix with the vector (0x1000, f2C, 0x1000). */
 void Stg_hit_switch_frame_update(StgFx *fx) {
     SVECTOR ang;
@@ -1174,7 +1174,7 @@ void Stg_hit_switch_frame_update(StgFx *fx) {
     MATRIX *mtx;
 
     mtx = (MATRIX *)((u8 *)fx + 0x18); /* PS1-layout */
-    PS1_FN(StgFnU8, D_80110674[fx->f08])((u8 *)fx);
+    PS1_FN(StgFnU8, St0e_hit_switch_states[fx->f08])((u8 *)fx);
     ang.vx = 0;
     ang.vy = 0;
     ang.vz = 0;
@@ -1206,10 +1206,10 @@ void Stg_hit_switch_init(u8 *obj) {
     r->f2C = 0x1000;
 }
 
-extern u32 D_80110680[];
+extern u32 St0e_hit_switch_phases[];
 
 /* Per-frame handler of an st0e stage object (installed through the object table; caller not visible in C): when the hit word over f48/f4A is nonzero, sets f09 to 1;
- * then calls func_800341BC (an area test whose purpose is unclear) at the position f38 moved by y -0x28 and z -0x80, runs the sub-handler D_80110680[f09], and clears the hit word.
+ * then calls func_800341BC (an area test whose purpose is unclear) at the position f38 moved by y -0x28 and z -0x80, runs the sub-handler St0e_hit_switch_phases[f09], and clears the hit word.
  * Argument: the object record (as u8 * for the table). No return value. */
 void Stg_hit_switch_step(u8 *obj) {
     u32 *hit = (u32 *)((u8 *)obj + 0x48); /* PS1-layout: a word over f48/f4A */
@@ -1223,7 +1223,7 @@ void Stg_hit_switch_step(u8 *obj) {
     pos.y -= 0x28;
     pos.z -= 0x80;
     func_800341BC((u8 *)&pos, 0x3C, 0, 0xC000, rec->f01, (u8 *)hit, 0x04000000, 0, 0x80);
-    PS1_FN(StgFn, D_80110680[rec->f09])(rec);
+    PS1_FN(StgFn, St0e_hit_switch_phases[rec->f09])(rec);
     *hit = 0;
 }
 
@@ -1232,14 +1232,14 @@ void St0e_defer_classE0_free_B6A8(u8 *rec) {
     Pool_defer_classE0_free(rec);
 }
 
-/* f09 state 0 of the hit switch's sub-state table D_80110680, which Stg_hit_switch_step runs each frame: the
+/* f09 state 0 of the hit switch's sub-state table St0e_hit_switch_phases, which Stg_hit_switch_step runs each frame: the
  * switch before a hit. Empty; Stg_hit_switch_step itself sets f09 = 1 (Stg_hit_switch_press) when the hit word is
  * nonzero. The same slot and body as st13's copy. */
 void Stg_hit_switch_idle_unpressed(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
-/* The hit switch's press state: f09 slot 1 of D_80110680; f09 = 2 hands over to Stg_hit_switch_hold_release at once,
+/* The hit switch's press state: f09 slot 1 of St0e_hit_switch_phases; f09 = 2 hands over to Stg_hit_switch_hold_release at once,
  * which counts f0B down on the later dispatches (m7-stgapply53 r1; same code as the st13 and st14 copies). */
 /* Equivalence test (kept): src/pc/functest/st0e_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
 /* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
@@ -1289,9 +1289,9 @@ void Stg_hit_switch_hold_release(StgRec *r) {
     }
 }
 
-extern u32 D_8011068C[];
+extern u32 St0e_switch_gate_states[];
 
-/* Calls D_8011068C[f08](rec) as a StgFn, RotMatrixYXZ with SVECTOR (0, 0x400, 0) on the matrix at +0x18, then
+/* Calls St0e_switch_gate_states[f08](rec) as a StgFn, RotMatrixYXZ with SVECTOR (0, 0x400, 0) on the matrix at +0x18, then
  * ScaleMatrix with the vector (0x1000, f2C, 0x1000). */
 void Stg_switch_gate_frame_update(StgFx *fx) {
     SVECTOR rot;
@@ -1299,7 +1299,7 @@ void Stg_switch_gate_frame_update(StgFx *fx) {
     MATRIX *m;
 
     m = (MATRIX *)((u8 *)fx + 0x18); /* PS1-layout: the matrix over f18..f34 */
-    PS1_FN(StgFn, D_8011068C[fx->f08])((StgRec *)fx);
+    PS1_FN(StgFn, St0e_switch_gate_states[fx->f08])((StgRec *)fx);
     rot.vx = 0;
     rot.vy = 0x400;
     rot.vz = 0;

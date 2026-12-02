@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 void st0d__Stg_step_scene_model_scripts_and_animation(ObjHdr *);
-extern u32 D_8010D440[];
+extern u32 St0d_scene_model_script_states[];
 extern u8 D_800C4C48[];
 #define REC 0x140000u
 #define WIN 0x600u
@@ -62,21 +62,21 @@ void functest_st0d_Stg_step_scene_model_scripts_and_animation(void) {
     u8 saved[WIN]; u32 saved_tab[256];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned i, n, m, h;
-    memcpy(saved, ps1ram + REC, WIN); memcpy(saved_tab, D_8010D440, sizeof saved_tab);
+    memcpy(saved, ps1ram + REC, WIN); memcpy(saved_tab, St0d_scene_model_script_states, sizeof saved_tab);
     ft_gen_hook = call; pc_r4_install(&table);
     for (n = 0; n < 256; n++) for (m = 0; m < 4; m++) for (h = 0; h < sizeof hs / sizeof hs[0]; h++) {
         seed = n; mode = m;
         for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 43 + n * 17 + h * 11 + (i >> 3));
-        for (i = 0; i < 256; i++) D_8010D440[i] = BAD;
-        D_8010D440[n] = GOOD; expected[8] = (u8)n; expected[0xAC] = (u8)n;
+        for (i = 0; i < 256; i++) St0d_scene_model_script_states[i] = BAD;
+        St0d_scene_model_script_states[n] = GOOD; expected[8] = (u8)n; expected[0xAC] = (u8)n;
         expected[0xAD] = (u8)(n ^ 0x80); put16(0x4E2, hs[h]);
         memcpy(ps1ram + REC, expected, WIN);
         memcpy(expected + 0x2C, expected + 0x14, 0x18);
         memcpy(expected + 0x5C, expected + 0x54, 8); expected[0xAD] = expected[0xAC]; step = 0;
         st0d__Stg_step_scene_model_scripts_and_animation((ObjHdr *)(ps1ram + REC));
         FT_CHECK(step == 3 && memcmp(expected, ps1ram + REC, WIN) == 0);
-        for (i = 0; i < 256; i++) FT_CHECK(D_8010D440[i] == (i == n ? GOOD : BAD));
+        for (i = 0; i < 256; i++) FT_CHECK(St0d_scene_model_script_states[i] == (i == n ? GOOD : BAD));
     }
     pc_r4_install(NULL); ft_gen_hook = oldhook;
-    memcpy(D_8010D440, saved_tab, sizeof saved_tab); memcpy(ps1ram + REC, saved, WIN);
+    memcpy(St0d_scene_model_script_states, saved_tab, sizeof saved_tab); memcpy(ps1ram + REC, saved, WIN);
 }
