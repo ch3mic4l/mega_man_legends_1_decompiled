@@ -3945,3 +3945,10 @@ def test_x2_comma_and_table_runs_keep_their_selection():
     # several files listed before one result stay one run
     assert rp._x2_runs("pytest tests/test_a.py, tests/test_b.py: 2 failed at tip")[0][1] == frozenset(
         {"tests/test_a.py", "tests/test_b.py"})
+
+
+def test_x2_failed_list_stays_one_run():
+    # mjswire1fix1's shape: `mergetests: FAILED a, b` lists failing test ids; a bare id after a comma stays in the FAILED run
+    text = (X2_CARRY + "mergetests at the tip: 2 failed, 900 passed; at BASE: 0 failed, 902 passed\n"
+            "mergetests: FAILED tests/test_a.py::t1, tests/test_b.py::t2\n")
+    assert [m.split(" ")[0] for _, m in x2(text)] == ["tests/test_a.py", "tests/test_b.py"]

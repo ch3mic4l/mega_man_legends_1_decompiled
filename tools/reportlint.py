@@ -2283,8 +2283,9 @@ X2_RESULT_RE = re.compile(X2_COUNT_RE.pattern + "|" + X2_FAIL_RE.pattern + "|" +
 def _x2_runs(x):
     """The runs of one line, each with its own revision (m7-retrotool16fix2 r1, review m7-retrotool16fix1 #1, #2). A table row
     splits into cells, prose into `.`/`;` clauses; each cell or clause splits at `, `. Segments join into one run until it has a
-    result (a count or a pass/fail word); then a segment starts a new run when it names a test command or file, or opens with
-    a revision (`BASE: 21 passed`, `at tip: ...`), and a revision after the result (`20 passed at tip`) closes its run. Prose
+    result (a count or a pass/fail word); then a segment starts a new run when it opens with a revision (`BASE: 21 passed`,
+    `at tip: ...`) or names a test command or file with its own result or revision (a bare test id in a `FAILED a, b` list
+    stays in its run), and a revision after the result (`20 passed at tip`) closes its run. Prose
     runs never cross a clause boundary; table cells do (a file cell labels the result cell after it).
     Returns [(run text, own files)]."""
     if x.lstrip().startswith("|"):
@@ -2298,7 +2299,7 @@ def _x2_runs(x):
             tag = [m.start() for r in (X2_BASE_RE, X2_PREEXIST_RE, X2_TIP_RE) for m in r.finditer(s)]
             res = X2_RESULT_RE.search(s)
             lead = bool(tag) and (not res or min(tag) < res.start())
-            if cur is None or (X2_RESULT_RE.search(cur[0]) and (closed or lead or X2_SUITE_RE.search(s))):
+            if cur is None or (X2_RESULT_RE.search(cur[0]) and (closed or lead or (X2_SUITE_RE.search(s) and (tag or res)))):
                 cur, closed = [s], False
                 runs.append(cur)
             else:
