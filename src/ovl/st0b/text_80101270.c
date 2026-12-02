@@ -2142,7 +2142,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     u32 *handlers;
     u32 bit;
     u32 phase;
-    s16 y;
+    s32 y;
     /* PS1-layout: complete actor view, including the tail at +0x380. */
     actor->fAD = actor->fAC;
     actor->pos2 = actor->pos;
