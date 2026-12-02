@@ -9682,7 +9682,7 @@ Individual link 73 / 3060 / 912 of 928 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -6367,6 +6367,6 @@
-     D_800989A8 = 0;
+     Moji_list_count = 0;
      D_8009899C = D_800988F4;
 -    seen = PS1_A(Sce_flag) + (first >> 3);
 -    known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
@@ -9718,7 +9718,7 @@ Individual link 90 / 3763 / 860 of 928 B.
 +++ b/src/main/game_800485E4.c
 @@ -6414,47 +6414,29 @@
      }
-     cnt = D_800989A8;
+     cnt = Moji_list_count;
 -    if (cnt != 0) {
 -        if ((u32)cnt < 5) {
 -            pos = slot->w6C;
@@ -9826,7 +9826,7 @@ Individual link 69 / 2518 / 928 of 928 B.
 -    s32 pos;
 +    u32 pos;
 
-     D_800989A8 = 0;
+     Moji_list_count = 0;
 @@ -6416,8 +6416,8 @@
      if (cnt != 0) {
          if ((u32)cnt < 5) {
@@ -10303,11 +10303,11 @@ Individual link 160 / 2675 / 1132 of 1128 B.
 +    extern s16 Player_invulnerability_timer[], Player_camouflage_timer[];
 
      Hud_weapon_charge_dispatch(D_800BBD9C);
--    if (D_800BBD78[0].rec[0].count0 > 0) {
--        D_800BBD78[0].rec[0].count0 -= 1;
+-    if (Hud_work[0].rec[0].count0 > 0) {
+-        Hud_work[0].rec[0].count0 -= 1;
 -    }
--    if (D_800BBD78[0].rec[0].count1 > 0) {
--        D_800BBD78[0].rec[0].count1 -= 1;
+-    if (Hud_work[0].rec[0].count1 > 0) {
+-        Hud_work[0].rec[0].count1 -= 1;
 +    if (Player_invulnerability_timer[0] > 0) {
 +        Player_invulnerability_timer[0] -= 1;
 +    }

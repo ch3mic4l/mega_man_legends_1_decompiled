@@ -437,7 +437,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 }
 
 s32 func_80042238(u8 *);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void func_80042314(u8 *);
 /* The same function as st08's Stg_walker_appear_at_player (identical asm: tools/families.py).
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
@@ -464,7 +464,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         obj->f09 = obj->f09 + 1;
         /* fallthrough */
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_80063BC8((s32)PS1_A((u8 *)obj + 0x14) /* PS1-layout */, 2, 0, 5);
             obj->f44 = 0x200;
             obj->f56 = 0xA8C;
@@ -804,8 +804,8 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
         }
         if (obj->f09 == 1) {
             D_800C356C = 1;
-            D_800C356E = 3;
-            D_800C356F = 1;
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
             D_800C356D[0] = 0;
             D_800C3560[0] = -0xCA0;
             D_800C3562[0] = -1;
@@ -818,7 +818,7 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
             obj->f09 = obj->f09 + 1;
             return;
         }
-        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+        if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
             func_80042314(D_800B51B0);
         }

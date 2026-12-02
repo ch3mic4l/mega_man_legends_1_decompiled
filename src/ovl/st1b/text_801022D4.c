@@ -27,7 +27,7 @@ void Cd_enqueue_4_id(u32);
 s32 Cd_is_reading(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -41,10 +41,10 @@ extern u8 D_800C3571;
  * func_80042238(player) is nonzero, clears mask 0x03 of pl->f00, calls func_8002EE90(0x56, 0x80)
  * and Cd_enqueue_4_id(0x20000020). 2: when Cd_is_reading() is nonzero, stores 0x14 in the word at
  * +0xC. 3: counts that word down and at 0 calls Fade_start_task(2). 4: Flutter_begin_ending_departure(record). 5:
- * when D_80098A72 is 0 and the byte at the address held in fA4 is 0xFF, calls Fade_start_task(0xB).
+ * when Fade_timer is 0 and the byte at the address held in fA4 is 0xFF, calls Fade_start_task(0xB).
  * Steps 0 to 5 each add 1 to f04 when they act; 0 and 4 always do, and 4 and 5 fall into the next
  * step. 6: Stg_run_row_handler_c(record), Camera_step_scene_script(), Scene_step_script_record(); then, when f04 is 6 and
- * D_80098A72 is 0, stores to the D_800C35xx bytes and halfwords, f00 = 0, Cd_enqueue_2(0, 1, 0),
+ * Fade_timer is 0, stores to the D_800C35xx bytes and halfwords, f00 = 0, Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of pl->f00 and calls func_80042314(player).
  * Scene_step_transition passes D_800C4C48 through mode 0x49. The countdown
  * is the word D_800C4C54 cleared by Scene_start_transition at scene start. */
@@ -82,7 +82,7 @@ void Flutter_step_ending_departure(StgRec *obj) {
         obj->f04++;
         /* fall through */
     case 5:
-        if ((D_80098A72 == 0) && (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF)) {
+        if ((Fade_timer == 0) && (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF)) {
             Fade_start_task(0xB);
             obj->f04++;
         }
@@ -91,10 +91,10 @@ void Flutter_step_ending_departure(StgRec *obj) {
         Stg_run_row_handler_c((StgHdlRec *)obj);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if ((obj->f04 == 6) && (D_80098A72 == 0)) {
+        if ((obj->f04 == 6) && (Fade_timer == 0)) {
             D_800C356C = 2;
-            D_800C356E = 0x1E;
-            D_800C356F = 0;
+            Stage_request_stage = 0x1E;
+            Stage_request_entry = 0;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;

@@ -23,7 +23,7 @@ Plain trials used the configured compiler, expected objects and normal linked ad
 | `src/main/game_800485E4.c` `Map_backdrop_draw` | D16 (5 sites) | demoted to FUNCTIONAL | plain named byte/halfword field stores: 85 differing lines, score 7305; target 252 B. Trial 252 -> 464 B. Class C-prim computed: classifier gives no permitted macro. |
 | `src/main/game_8005ECE0.c` `Start_weapon_charge_draw` | D5 | demoted to FUNCTIONAL | delete unused pad: 16 differing lines, score 122; target 356 B. |
 | `src/main/game_8006259C.c` `Island_map_reset` | D16 | plain permitted macro | Class C-wide: PS1_SET_BYTE_QUAD(mode,cursor,spare6,spare7,0,0,0,0), 0 differing lines. Named real fields at +4..+7, unchanged PS1 word store. No mutant proof claimed: mode is overwritten; existing Island_map_step coverage remains. |
-| `src/main/game_80064060.c` `func_800665FC` | D15 (2 sites) | skipped: live file claim | mml-m7-mainname33-r1 (running), /home/chris/MML1-decomp/docs/claims.md:2158 |
+| `src/main/game_80064060.c` `Card_screen_step` | D15 (2 sites) | skipped: live file claim | mml-m7-mainname33-r1 (running), /home/chris/MML1-decomp/docs/claims.md:2158 |
 | `src/ovl/shl_03/text.c` `Shl03_update_shot` | D5 | demoted to FUNCTIONAL | delete unused pad: 8 differing lines, score 202; target 496 B. |
 | `src/ovl/shl_04/text.c` `Shl04_update_follow` | D5 | demoted to FUNCTIONAL | delete unused pad: 12 differing lines, score 303; target 356 B. |
 | `src/ovl/shl_06/text.c` `Shl06_update_shot` | D5 | demoted to FUNCTIONAL | delete unused pad: 6 differing lines, score 138; target 448 B. |

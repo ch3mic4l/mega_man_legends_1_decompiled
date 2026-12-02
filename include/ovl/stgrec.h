@@ -766,7 +766,7 @@ PS1_LAYOUT(StgChildLinkRec, 0x4C);
 STATIC_ASSERT(STG_OFF(StgChildLinkRec, child) == 0x48, stgchildlinkrec_off_child);
 #endif
 
-/* The turning-gate kind (st0e kind 0 of D_80110604; st13 and st14 copies), an 0x50-byte actor (D_800BF118 pool): its state 0
+/* The turning-gate kind (st0e kind 0 of D_80110604; st13 and st14 copies), an 0x50-byte actor (Pool_classE0_records pool): its state 0
  * (st0e Stg_init_entry_object) stores 0 at +0x30 and +0x34 and the heading f0F << 24 >> 20 at +0x32, passes +0x30 to RotMatrixYXZ as an
  * SVECTOR, and later stores a ground height word at +0x2C; the f09 handlers (D_80110630) read the heading at +0x32 back. */
 typedef struct StgTurnGate2C {
@@ -1313,7 +1313,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgStateHw) == 0x0C, stgstatehw_size);
 
 /* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
- * D_800A3B40 that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
+ * Pool_class80_records that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {
     u8 kind;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */

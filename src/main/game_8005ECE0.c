@@ -1616,7 +1616,7 @@ void Start_buster_bar_draw(s32 x, s32 y, s32 width, s32 flag) {
 }
 
 
-extern u32 D_800C1B1C; /* the frame counter (30 per second) */
+extern u32 Game_play_frames; /* the frame counter (30 per second) */
 /* Draws the START screen's status strip as one packet chain from the scratchpad's packet pointer, linked into the current display buffer's
  * ordering table: a draw-mode packet, one 8 x 8 life cell per 16 points of the maximum life (full, part-filled or empty), then the Zenny and
  * the play time's hours and minutes through Start_strip_digits_draw. The first tag is written twice (its length, then link and length), as in
@@ -1658,8 +1658,8 @@ void Start_status_strip_draw(void) {
         prim++;
     }
     prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
-    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x240106, D_800C1B1C / 108000, 2));
-    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x24011A, (D_800C1B1C / 1800) % 60, 2));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x240106, Game_play_frames / 108000, 2));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x24011A, (Game_play_frames / 1800) % 60, 2));
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = &PS1_P(DispBuf, D_80098934[0])->ot;
     addPrims(ot, start, prim - 1);

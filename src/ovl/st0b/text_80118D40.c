@@ -69,7 +69,7 @@ void Camera_reset_to_player(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -272,7 +272,7 @@ extern u32 D_8011B3EC[];
 void St0b_step_phase_and_animate_a(ObjHdr *h);
 void Stg_start_animation_2(StgRec *arg0);
 void St0b_start_anim_3_once(StgRec *arg0);
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 void St0b_place_below_first_spawned_actor(StgRec *arg0);
 extern u32 D_8011B3FC[];
 void St0b_step_phase_and_animate_b(ObjHdr *h);
@@ -390,7 +390,7 @@ void Stg_lake_wait_encounter_cue(StgRec *arg0);
 void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
 void Actor_action_flags_reset(u8 *);
-void func_80053AA4();
+void Moji_stop_slot(s32 window_index);
 extern s8 D_800B5325;
 extern s8 D_800B55F9;
 extern s8 D_800C1B11;
@@ -423,10 +423,10 @@ extern u8 D_80098788;
 extern s8 Game_stage[];
 
 /* Stage handler, steps by f04. 0: when func_80042238(player) is not 0: Sound_request_mix_fade(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
- * 0x2000000E. 1: when Cd_is_reading() is not 0, the word at 0x0C = 0x17. 2: counts that word down to 0. 3: Stg_stage_start_setup_cue_script(rec), f04++, then 4 runs in the same pass. 4: when D_80098A72 is 0 and byte
+ * 0x2000000E. 1: when Cd_is_reading() is not 0, the word at 0x0C = 0x17. 2: counts that word down to 0. 3: Stg_stage_start_setup_cue_script(rec), f04++, then 4 runs in the same pass. 4: when Fade_timer is 0 and byte
  * *fA4 is 0xFF or Scene_check_skip_request() is not 0: Fade_start_task(0xA), f04++; then 5 runs in the same pass in any case. 5: Stg_run_row_handler(rec), Stg_cue_player_run(player); when D_800C356C is -1, D_800C3560..64 take the upper halves
- * of the player's savedFix and D_800C356A its savedRot.y; Camera_step_scene_script(), Scene_step_script_record(). When still in step 5 with D_80098A72 and D_80098788 both 0, D_800C356C = 2
- * and D_800C356E, D_800C3560/62/64, D_800C356A are set (Game_stage 0xB: 0x14, (0x100, -1, -0x7300), 0; else 0xE, (-0xC6B, -0x181, 0xB00), 0x400), D_800C356F = 0,
+ * of the player's savedFix and D_800C356A its savedRot.y; Camera_step_scene_script(), Scene_step_script_record(). When still in step 5 with Fade_timer and D_80098788 both 0, D_800C356C = 2
+ * and Stage_request_stage, D_800C3560/62/64, D_800C356A are set (Game_stage 0xB: 0x14, (0x100, -1, -0x7300), 0; else 0xE, (-0xC6B, -0x181, 0xB00), 0x400), Stage_request_entry = 0,
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; then f00 = 0, Cd_enqueue_2(0, 1, 0), mask 1 of the player's f00 set and func_80042314(player). */
 void Stg_stage_start_step(StgHdlRec *rec) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
@@ -460,7 +460,7 @@ void Stg_stage_start_step(StgHdlRec *rec) {
         ((StgRec *)rec)->f04 += 1;
         /* fallthrough */
     case 4:
-        if (D_80098A72 == 0 && (*PS1_P(u8, rec->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, rec->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xAU);
             ((StgRec *)rec)->f04 += 1;
         }
@@ -478,14 +478,14 @@ void Stg_stage_start_step(StgHdlRec *rec) {
         }
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (((StgRec *)rec)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
+        if (((StgRec *)rec)->f04 == 5 && Fade_timer == 0 && D_80098788 == 0) {
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 *mode = 2;
-                D_800C356E = 0x14;
+                Stage_request_stage = 0x14;
                 D_800C3560 = 0x100;
                 D_800C3562 = -1;
                 D_800C3564 = -0x7300;
-                D_800C356F = 0;
+                Stage_request_entry = 0;
                 D_800C356A = 0;
                 /* the three stores below are written in both arms (cross-jumped back); a shared tail loads the constants after the join */
                 D_800C356D = 0;
@@ -493,12 +493,12 @@ void Stg_stage_start_step(StgHdlRec *rec) {
                 D_800C3570 = 2;
             } else {
                 *mode = 2;
-                D_800C356E = 0xE;
+                Stage_request_stage = 0xE;
                 D_800C3560 = -0xC6B;
                 D_800C3562 = -0x181;
                 D_800C3564 = 0xB00;
                 D_800C356A = 0x400;
-                D_800C356F = 0;
+                Stage_request_entry = 0;
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
                 D_800C3570 = 2;

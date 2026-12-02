@@ -42,14 +42,14 @@ Raised by the m7-extfam4 r1 review (three P2 lint) and m7-retrotool1 r1 (Questio
 | st05 `St05_step_route_walk_and_retreat_0`, `_2` | D5 | each also cites its twin (48 B, saves sp+32/36/40, unused sp+16..31, sp+44..47) | cfbe1f9214 |
 | st00 `Stg_anim_advance` | D5 | the pad-free form of its 14 other copies and of st00's `Stg_anim_advance_b` (the pad and the `prev` temp removed); diff MATCH | f9f75036a5 |
 
-Measured and not kept: main `func_800665FC` (D15): the temp-free copies, with the state byte read at its use, build
+Measured and not kept: main `Card_screen_step` (D15): the temp-free copies, with the state byte read at its use, build
 byte-identical (c9b19f7bc7). The change was reverted (6ab5b2d141): it brings the function into extentlint's range, and extentlint
 then flags the existing `(ScreenWork *)&D_80098910` over the `s16` extern. The real fix is struct work on the card-screen externs
 (a `ScreenWork` extern; main is -G32, so it needs `absolute_externs`, measure first).
 
 ## Questions raised (for the orchestrator)
 
-- **Q1** main `func_800665FC`: may the D15 fix land with the extentlint hit it exposes left open (pre-existing), or must the
+- **Q1** main `Card_screen_step`: may the D15 fix land with the extentlint hit it exposes left open (pre-existing), or must the
   `ScreenWork` extern work come first?
 - **Q2** (13 rows marked Q2 below): the comment cites a same-file function whose asm frame has the same unused slot (measured), but
   whose C has no pad. The 11-02 rule counts a sibling by its asm, whatever its tier. devicelint's m7-harden8fix check takes only a C
@@ -92,8 +92,8 @@ then flags the existing `(ScreenWork *)&D_80098910` over the `s16` extern. The r
 | `main/game_8005ECE0.c:1752` | Start_weapon_charge_draw | D5 | cites functions of other files or overlays only (user 2026-11-04/11-07: same file); no function of this file has the same frame, saves and unused area (frame 56 B, saves sp+24/28/32/36/40/44/48, unused sp+16..23,52..55) in the built object; tier decision (FUNCTIONAL) open, not in this task |
 | `main/game_8006259C.c:32` | Island_map_reset | D16 | a class of the D16 sweep, owned by the swfix lane (m7-d16sweep*, m7-d16classe1 running): not in this sweep (also in `docs/hard/hard-m7-d16macros1.md`, `docs/hard/hard-m7-d16study1.md`) |
 | `main/game_8006259C.c:33` | Island_map_reset | D16 | a class of the D16 sweep, owned by the swfix lane (m7-d16sweep*, m7-d16classe1 running): not in this sweep (also in `docs/hard/hard-m7-d16macros1.md`, `docs/hard/hard-m7-d16study1.md`) |
-| `main/game_80064060.c:1019` | func_800665FC | D15 | the temp-free form (`D_8009891A[0] = D_800C0C2A[0]; D_80098918[0] = D_800C0C26[0];`, the state byte read at its use) measured MATCH (c9b19f7bc7), reverted (6ab5b2d141): it brings the function into extentlint's range, which then flags the existing `(ScreenWork *)&D_80098910` over the `s16` extern (Q1) |
-| `main/game_80064060.c:1020` | func_800665FC | D15 | the temp-free form (`D_8009891A[0] = D_800C0C2A[0]; D_80098918[0] = D_800C0C26[0];`, the state byte read at its use) measured MATCH (c9b19f7bc7), reverted (6ab5b2d141): it brings the function into extentlint's range, which then flags the existing `(ScreenWork *)&D_80098910` over the `s16` extern (Q1) |
+| `main/game_80064060.c:1019` | Card_screen_step | D15 | the temp-free form (`D_8009891A[0] = D_800C0C2A[0]; D_80098918[0] = D_800C0C26[0];`, the state byte read at its use) measured MATCH (c9b19f7bc7), reverted (6ab5b2d141): it brings the function into extentlint's range, which then flags the existing `(ScreenWork *)&D_80098910` over the `s16` extern (Q1) |
+| `main/game_80064060.c:1020` | Card_screen_step | D15 | the temp-free form (`D_8009891A[0] = D_800C0C2A[0]; D_80098918[0] = D_800C0C26[0];`, the state byte read at its use) measured MATCH (c9b19f7bc7), reverted (6ab5b2d141): it brings the function into extentlint's range, which then flags the existing `(ScreenWork *)&D_80098910` over the `s16` extern (Q1) |
 | `ovl/shl_03/text.c:124` | Shl03_update_shot | D5 | cites functions of other files or overlays only (user 2026-11-04/11-07: same file); no function of this file has the same frame, saves and unused area (frame 64 B, saves sp+48/52/56, unused sp+16..47,60..63) in the built object; tier decision (FUNCTIONAL) open, not in this task (also in `docs/hard/hard-m7-leftover1.md`) |
 | `ovl/shl_04/text.c:63` | Shl04_update_follow | D5 | cites functions of other files or overlays only (user 2026-11-04/11-07: same file); no function of this file has the same frame, saves and unused area (frame 104 B, saves sp+88/92/96, unused sp+16..47,56..87,100..103) in the built object; tier decision (FUNCTIONAL) open, not in this task (also in `docs/hard/hard-m7-leftover1.md`) |
 | `ovl/shl_06/text.c:130` | Shl06_update_shot | D5 | cites functions of other files or overlays only (user 2026-11-04/11-07: same file); no function of this file has the same frame, saves and unused area (frame 56 B, saves sp+48/52, unused sp+16..47) in the built object; tier decision (FUNCTIONAL) open, not in this task (also in `docs/hard/hard-m7-leftover1.md`) |

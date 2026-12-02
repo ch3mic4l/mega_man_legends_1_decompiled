@@ -992,16 +992,16 @@ void Actor_pose_compose(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
     *dst = *POSE_MAT;
 }
 
-extern s32 D_800988E0[], D_80098798[]; /* [] keeps lui addressing (outside the gp window) */
+extern s32 Nearobj_count[], Nearobj_slot_mask[]; /* [] keeps lui addressing (outside the gp window) */
 
-/* Clears the near-object state: the record count D_800988E0 (Nearobj_collide_pairs's), the slot mask D_80098798 set to 0xFF (the 24 top bits that
+/* Clears the near-object state: the record count Nearobj_count (Nearobj_collide_pairs's), the slot mask Nearobj_slot_mask set to 0xFF (the 24 top bits that
  * select near objects all clear: every slot free), the ids (byte +6) of the four 0x14-byte entries of the list D_8009A300, its count D_80098560 and the two
  * words after it.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
 void Nearobj_state_clear(void) {
-    D_800988E0[0] = 0;
-    D_80098798[0] = 0xFF;
+    Nearobj_count[0] = 0;
+    Nearobj_slot_mask[0] = 0xFF;
     D_8009A306[0] = 0;
     D_8009A31A[0] = 0;
     D_8009A32E[0] = 0;

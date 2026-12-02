@@ -51,7 +51,7 @@ writes.
   add a slot. The greg dump shows no spill for an extra slot either: the `Spilling reg 12/65`
   lines are reload's MD/LO class needs for the multiply (insn 198) and an add (232).
 - `s32 vec[8]` (measure only) gives the asm's frame. What is left are 8 relocation-name lines:
-  the asm names D_800A395C/5E/5D where our struct access writes D_800A3958+4/+6/+5. That is
+  the asm names D_800A395C/5E/5D where our struct access writes Camera_work+4/+6/+5. That is
   a frame-shaping device, and there is no frame sibling to back it. func_80037FB4 (the callee,
   frame 0x40) holds saved s0-s6/ra in 0x20..0x3C and its locals in 0x10..0x18. It has no dead
   16 B.

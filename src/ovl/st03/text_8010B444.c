@@ -85,7 +85,7 @@ void Stg_dispatch_f04_c(StgRec *obj);
 void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void Stg_cue_player_run(StgRec *rec);
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -216,7 +216,7 @@ void St03_init_dialog_actor_on_floor(StgRec *rec);
 void func_8001F158(void);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C51;
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
 void St03_init_forest_dialog_partner(StgRec *rec);
 
 /* Run the second forest actor's side of the dialogue. Face the
@@ -232,7 +232,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
     case 0:
         St03_init_forest_dialog_partner(obj);
         obj->f08 += 1;
-        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, obj->f56, 0x800);
+        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&PS1_P(StgRec, Scene_slot_actors[0])->pos, obj->f56, 0x800);
         break;
     case 1:
         if (D_800C4C51 != 3) {

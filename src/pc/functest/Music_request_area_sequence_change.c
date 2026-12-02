@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived symbol offsets, table entries, indices and the expected values of the truth table. */
-/* Equivalence test of `Music_request_area_sequence_change` (MATCHING since m7-swfix27) (src/main/game_80017618.c): the per-frame music hook of the area D_800C356E. Stage rung of
+/* Equivalence test of `Music_request_area_sequence_change` (MATCHING since m7-swfix27) (src/main/game_80017618.c): the per-frame music hook of the area Stage_request_stage. Stage rung of
  * `build/pc/fncov/default.json` (the stop after Player_draw_prepare). The callee `Sound_request_mix_fade` runs for real (C); it is also what the hook entries point at.
- * The expectation comes from the original asm, read instruction by instruction (Music_request_area_sequence_change.s of the matching build's split). A = the byte D_800C356E,
- * E = the byte D_800C356F (both unsigned), S = the signed byte Game_stage, P = the signed byte D_800C1B61 (= Game_stage + 1), H = Stage_music_hooks[A] (a word), T = D_80082320[A],
+ * The expectation comes from the original asm, read instruction by instruction (Music_request_area_sequence_change.s of the matching build's split). A = the byte Stage_request_stage,
+ * E = the byte Stage_request_entry (both unsigned), S = the signed byte Game_stage, P = the signed byte D_800C1B61 (= Game_stage + 1), H = Stage_music_hooks[A] (a word), T = D_80082320[A],
  * U = D_80082320[S] (words, each a PS1 address of a halfword table, 0 = none):
  *
  *   - H nonzero: H is called with 1 (here only the game's own Sound_request_mix_fade, whose effect is the byte D_80098788 becoming the argument when it is 0);
@@ -14,7 +14,7 @@
  * over the same memory, run on a snapshot (state restored, then the C on the same input, then everything compared: the whole window of tables, the halfword
  * tables, the bytes named above, D_80098788 and D_80098958). For every fixture row the model must equal the literal row, and the C too. Random cases (seeded):
  * the indices of every sign and size (A, E unsigned bytes, S and P signed), the tables random, T and U zero, 0xFFFF entries, equal entries, the hook set or not.
- * Not reachable: a hook that changes D_800C356E (the second read of A is not told apart from the first); a hook other than Sound_request_mix_fade (the game's own other
+ * Not reachable: a hook that changes Stage_request_stage (the second read of A is not told apart from the first); a hook other than Sound_request_mix_fade (the game's own other
  * hooks are asm). A U of 0 reads low RAM at 2 * P (P not negative), which only the NON_MATCHING C does as the original (the OR with the KSEG0 base).
  * Hand mutations of the C under test that this test fails are listed in the commit that added it. */
 #include "functest.h"

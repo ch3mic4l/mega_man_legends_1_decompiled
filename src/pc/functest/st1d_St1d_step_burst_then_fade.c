@@ -8,9 +8,9 @@
  *       fx+0x38 / 0x3A / 0x3C = (halfword h + s * 8 + 0x180 / 0x182 / 0x184) + (halfword g+0x38 / 0x3A / 0x3C, the copied bytes);
  *     always, last, on every path of state 0: g[0x4C] = (u16)g[0x4C] - 1 (a halfword store);
  *   - state 1: Hud_row_remove_object(h) (the HUD-row removal: a double), then Fade_start_task(0xE) (a double), then h[0x0A] += 1 (after the calls);
- *   - state 2: when the signed halfword D_80098A72 == 0: h[0x00] &= 0xFD, then h[0x0A] += 1;
+ *   - state 2: when the signed halfword Fade_timer == 0: h[0x00] &= 0xFD, then h[0x0A] += 1;
  *   - state 3: Fade_start_task(6), then h[0x0A] += 1 (after the call);
- *   - state 4: when D_80098A72 == 0: h[0x08] = 2.
+ *   - state 4: when Fade_timer == 0: h[0x08] = 2.
  * The doubles log their calls in order: the call's kind and argument, the state byte, the halfword g[0x4C] and the bytes g+0x38..0x3F at the call (the allocator returns the case's
  * effect record or NULL).
  *
@@ -19,7 +19,7 @@
  * store when v == 0, the test (v & 1), the table index & 3, a stride of 16, only four bytes copied, the copy from e+4, fx[0] 4, fx[2] 0x40, fx[3] 0x80, fx[0xD] = & 7, the first sum
  * without the copied halfword, the second sum from the first halfword, no decrement, the decrement only with an effect record, a stray store at h+0x433, state 1 without the
  * Fade_start_task call, its two calls swapped, Fade_start_task(0xD), Fade_start_task(7) in state 3, state 2 without the f00 clear, the clear 0xFB, the state 4 value 3, states 2 and 4
- * ignoring D_80098A72, a state above 4 doing the decrement, the state 1 increment before the calls, D_80098A72 tested as a byte, v == 0 tested as a byte, a byte decrement. */
+ * ignoring Fade_timer, a state above 4 doing the decrement, the state 1 increment before the calls, Fade_timer tested as a byte, v == 0 tested as a byte, a byte decrement. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -53,7 +53,7 @@ typedef struct {
     u8 st, b00, b08;   /* the state byte, h[0], h[8] */
     u16 g4C;           /* the countdown */
     u8 g52;            /* the pick byte */
-    u16 d98;           /* D_80098A72 */
+    u16 d98;           /* Fade_timer */
     u8 slot, fxslot;   /* the record's and the effect record's index */
     u8 fxnull;         /* the allocator returns NULL */
     u8 tab[80];        /* the table */
@@ -301,15 +301,15 @@ static const Lit lits[] = {
     {0, 0x11, 0x22, 0x04, 0, 0, 0, 0x0100, 0, 1, {0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x11, 0x22}, {0x1234, 0x5678, 0x9ABC}, 0, 0x11, 0x22, 0x00FF, 1, 0, {0xCDDE, 0x3444, 0x9AAA}, "a"},
     /* state 1: the HUD-row removal, Fade_start_task(0xE), then the state byte 2 */
     {1, 0x11, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 2, 0x11, 0x22, 0x1234, 0, 0, {0, 0, 0}, "eE"},
-    /* state 2, D_80098A72 == 0: f00 clears bit 0x02, the state byte 3 */
+    /* state 2, Fade_timer == 0: f00 clears bit 0x02, the state byte 3 */
     {2, 0xFF, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 3, 0xFD, 0x22, 0x1234, 0, 0, {0, 0, 0}, ""},
-    /* state 2, D_80098A72 == 0x100: nothing (the test is the whole halfword) */
+    /* state 2, Fade_timer == 0x100: nothing (the test is the whole halfword) */
     {2, 0xFF, 0x22, 0, 0, 0, 0, 0x1234, 0x0100, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 2, 0xFF, 0x22, 0x1234, 0, 0, {0, 0, 0}, ""},
     /* state 3: Fade_start_task(6), then the state byte 4 */
     {3, 0x11, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 4, 0x11, 0x22, 0x1234, 0, 0, {0, 0, 0}, "6"},
-    /* state 4, D_80098A72 == 0: h[8] = 2 */
+    /* state 4, Fade_timer == 0: h[8] = 2 */
     {4, 0x11, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 4, 0x11, 0x02, 0x1234, 0, 0, {0, 0, 0}, ""},
-    /* state 4, D_80098A72 == 0x8000: nothing */
+    /* state 4, Fade_timer == 0x8000: nothing */
     {4, 0x11, 0x22, 0, 0, 0, 0, 0x1234, 0x8000, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 4, 0x11, 0x22, 0x1234, 0, 0, {0, 0, 0}, ""},
     /* state 5: nothing at all, not even the countdown */
     {5, 0x11, 0x22, 0, 0, 0, 0, 0x0008, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 5, 0x11, 0x22, 0x0008, 0, 0, {0, 0, 0}, ""},

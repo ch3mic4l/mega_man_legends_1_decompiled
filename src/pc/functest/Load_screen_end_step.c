@@ -6,7 +6,7 @@
  *     zero (and only then) the following stores happen, in this order: halfwords D_800C0C66 = 0, D_800C0C5E = 0, D_800C0C4A = 0x100; bytes D_800C0C74 = 1, D_800C0C72 = 0,
  *     D_800C0C73 = 1; halfwords D_800C0CF6 = 0x100, D_800C0CEE = 0x100, D_800C0CDA = 0; bytes D_800C0D04 = 1, D_800C0D02 = 0, D_800C0D03 = 1; words Frame_skip_draw_otag = 0, D_80098824 = 0;
  *     last the byte D_80098A6B = (the sub-state read at the start, 0) + 1 = 1. A non-zero D_80098824 with b != 0 returns with nothing written;
- *   - sub-state 1: the word Frame_skip_draw_otag = 0, the halfword D_80098A72 = 0, then a call of Thread_exit (the thread's end; here a recording double of this test: it must be called
+ *   - sub-state 1: the word Frame_skip_draw_otag = 0, the halfword Fade_timer = 0, then a call of Thread_exit (the thread's end; here a recording double of this test: it must be called
  *     exactly once, with the stores before it done: the double copies the memory at the call and the test compares that copy, because the real call ends the thread and
  *     nothing after it runs), then return.
  *
@@ -31,7 +31,7 @@ _Static_assert(FT_SAME_TYPE(Load_screen_end_step, ModeFn), "Load_screen_end_step
 #define OFF_BUSY 0x00098810u /* Frame_skip_draw_otag: s32 */
 #define OFF_FLAG 0x00098824u /* D_80098824: s32 */
 #define OFF_SUB 0x00098A6Bu  /* D_80098A6B: s8 */
-#define OFF_FADE 0x00098A72u /* D_80098A72: s16 */
+#define OFF_FADE 0x00098A72u /* Fade_timer: s16 */
 #define W1_LO 0x00098800u    /* window 1: the variables above */
 #define W1_LEN 0x300u
 #define W2_LO 0x000C0C40u /* window 2: the display records' fields (0xC0C4A ... 0xC0D04) */

@@ -13,7 +13,7 @@
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for func_800322A8 and
  * func_80063BC8, `ft_hook_camera_hold` and `ft_hook_camera_end_restore`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, the three
  * words of the camera target read through the pointer, a snapshot of the record and the player at the call). St08_find_actor_kind_50 and func_8003A13C run for real (the pool in ps1ram; the byte
- * D_800A3962: func_8003A13C answers 0 when it is negative). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent
+ * Camera_blend_ticks: func_8003A13C answers 0 when it is negative). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent
  * of the model): the fields each state leaves. Model-only controls (each must differ from the asm model on at least three cases): the offsets 0x21, -0x78, 0x19 of the camera target; its yaw
  * -0x801, distance 0x108, pitch 0x13; its y read unsigned; the pool search without the byte +2 test, taking the last match instead of the first; state 0 masking 0xFB of the player, not
  * clearing the record's bit, not stepping; state 1 with its test inverted, its second argument 2, not stepping; state 2 with its test inverted, setting 4 in the player, not setting the
@@ -38,7 +38,7 @@ void st08__St08_step_painter_talk_camera_on_kind_50(StgRec *arg0);
 #define SZ_R 0x400u /* the record bytes the function touches lie below +0x35B */
 #define PLO 0x000B51B0u /* D_800B51B0 */
 #define SZ_P 0x100u /* the player bytes the function touches lie below +0xC0 */
-#define A_3962 0x000A3962u /* D_800A3962: func_8003A13C's byte */
+#define A_3962 0x000A3962u /* Camera_blend_ticks: func_8003A13C's byte */
 #define A_87B0 0x000987B0u /* D_800987B0 */
 #define A_526D 0x000B526Du /* D_800B526D */
 #define A_3B1C 0x00113B1Cu /* D_80113B1C */

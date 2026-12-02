@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record and player bytes only. m7-d16sweep5 r1: st0c Stg_stage_start_setup_cue_script, a scene set-up step.
- * ASM: func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when the stage
+ * ASM: Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when the stage
  * byte is STAGE_LAKE_JYUN, else of D_8010CC3C; the record's word +0xA4 = the address of D_8010CE4C; Scene_spawn_record on
  * each of the ten 0x14-byte entries from D_8010CC00; then Player_work +8 = 3, +9 = 1 and the word +0xC = 0 (f0C..f0F:
  * the D16 site, now STG_SET_BYTE_QUAD). The callees go through the generic hook (FTG_E6C0, FTG_EE90, and FTG_EAE8 with
