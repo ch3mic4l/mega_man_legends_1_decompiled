@@ -94,7 +94,7 @@ void Stg_interactive_object_state(StgRec *rec) {
             } else if ((s8)rec->f0E == -1) {
                 Moji_start_row_message(2, 2, 0, 0);
             } else {
-                s32 c = (s8)rec->f0C;
+                s32 c = rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
