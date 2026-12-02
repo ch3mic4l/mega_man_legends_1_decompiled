@@ -2923,6 +2923,35 @@ def test_first_coder_acceptance_does_not_borrow_other_panes(text, match):
     assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder") == match
 
 
+@pytest.mark.parametrize("text,model,match", [
+    ("20:2x coder3 starved ACCEPTED: ... resume on a free Sol coder ...", "sol", False),
+    ("01:4x pane_idle mml-coder (wincfg1) + ... coder2 starved (Opus) = accepted: ...", "opus", False),
+    ("Opus coder starved, backlog dry ACCEPTED", "opus", True),
+])
+def test_first_coder_acceptance_with_coder_record(text, model, match):
+    coder = {"pane": "mml-coder", "model": model}
+    assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder", coder) == match
+
+
+@pytest.mark.parametrize("text,subject,match", [
+    ("mml-coder starved, coder3 ACCEPTED", "mml-coder", False),
+    ("mml-coder starved, coder3 ACCEPTED", "mml-coder3", False),
+    ("mml-coder starved, coder3 starved ACCEPTED", "mml-coder", False),
+    ("mml-coder starved, coder3 starved ACCEPTED", "mml-coder3", True),
+    ("coder3 starved, mml-coder ACCEPTED", "mml-coder3", False),
+    ("coder3 starved, mml-coder ACCEPTED", "mml-coder", False),
+    ("coder3 starved, mml-coder starved ACCEPTED", "mml-coder3", False),
+    ("coder3 starved, mml-coder starved ACCEPTED", "mml-coder", True),
+    ("mml-coder starved ACCEPTED, coder3 starved", "mml-coder", True),
+    ("mml-coder starved ACCEPTED, coder3 starved", "mml-coder3", False),
+    ("MML-CODER coder_starved_minutes, CODER3 ACCEPTED", "mml-coder", False),
+    ("mml-coder starved, coder3 waits, coder1 starved ACCEPTED", "mml-coder", True),
+])
+def test_comma_acceptance_stops_at_other_pane(text, subject, match):
+    coder = {"pane": subject, "model": "sol"}
+    assert fr.disposition_accepts(text, "coder_starved_minutes", subject, coder) == match
+
+
 @pytest.mark.parametrize("text,match", [
     ("coder2 waits, coder3 starved ACCEPTED", False),
     ("coder2 starved ACCEPTED, coder3 waits", True),
