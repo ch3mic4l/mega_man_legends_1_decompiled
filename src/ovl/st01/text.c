@@ -305,7 +305,7 @@ void Stg_title_sprite_slide(StgRec *sprite) {
 void Stg_title_sprite_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x200020;
+        ((StgRec *)h)->scale_xy = 0x200020;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x20, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f56 = 0x400;

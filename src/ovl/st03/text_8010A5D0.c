@@ -213,7 +213,7 @@ void St03_forest_script_actor_run(StgRec *rec);
 void Stg_init_forest_script_actor(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x1D701D7;
+    rec->scale_xy = 0x1D701D7;
     STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0);
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
@@ -225,10 +225,10 @@ void Stg_init_forest_script_actor(StgRec *rec) {
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
     rec->f78 = PS1_A(D_80117084);
-    rec->f54 = 0;
-    rec->f58 = 0;
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->rot_x = 0;
+    rec->rot_z = 0;
+    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     rec->f10 = PS1_A(D_80117090);
     switch (rec->f03) {
     case 0:
@@ -275,7 +275,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec) {
     u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
-    rec->fAD = rec->fAC;
+    rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -287,8 +287,8 @@ void St03_forest_script_actor_run(StgRec *rec) {
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->sub.flags = rec->sub.flags & 0xFFFE;
     }
-    anim = rec->fAC;
-    if (rec->fAD != anim) {
+    anim = rec->anim_id;
+    if (rec->prev_anim_id != anim) {
         func_800322A8((u8 *)rec, (s32) anim, 0);
     } else {
         func_80032488(rec);
@@ -309,7 +309,7 @@ void St03_defer_record_3C0_free_A8D4(StgRec *rec) {
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
-        rec->fAC = 0;
+        rec->anim_id = 0;
     }
 }
 
@@ -322,18 +322,18 @@ void Stg_anim_8_on_window_flag_a(StgRec *r) {
     switch (st) {
     case 0:
         r->state = st + 1;
-        r->fAC = 0;
+        r->anim_id = 0;
         /* fallthrough */
     case 1:
         if (D_80098A58 & 0x200000) {
-            r->fAC = 8;
+            r->anim_id = 8;
             r->state = r->state + 1;
         }
         return;
     case 2:
         if (r->fA7 < 0) {
             r->state = st - 1;
-            r->fAC = 0;
+            r->anim_id = 0;
         }
         break;
     }
@@ -350,12 +350,12 @@ void Stg_forest_script_wait_for_anim_cue(StgRec *actor) {
     switch (step) {
     case 0:
         actor->state = step + 1;
-        actor->fAC = 0;
+        actor->anim_id = 0;
         /* fallthrough */
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
             Sce_flag_clear(0x609U);
-            actor->fAC = 0x10;
+            actor->anim_id = 0x10;
             actor->state = actor->state + 1;
         }
         return;
@@ -381,21 +381,21 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
             Sce_flag_clear(0x609U);
-            rec->fAC = 0x14;
+            rec->anim_id = 0x14;
             rec->state = rec->state + 1;
             sub->f4 = 0x46;
         }
         break;
     case 2:
         if (rec->fA7 < 0) {
-            rec->fAC = 0x15;
+            rec->anim_id = 0x15;
             rec->state = rec->state + 1;
         }
         break;
     case 3:
         if (Sce_flag_test(0x609U) != 0) {
             Sce_flag_clear(0x609U);
-            rec->fAC = 0x11;
+            rec->anim_id = 0x11;
             rec->f56 = 0x800;
             rec->state = rec->state + 1;
         }
@@ -403,7 +403,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
     case 4:
         if (Sce_flag_test(0x609U) != 0) {
             Sce_flag_clear(0x609U);
-            rec->fAC = 1;
+            rec->anim_id = 1;
             rec->state = rec->state + 1;
         }
         break;
@@ -412,7 +412,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
         rec->f56 = ((u16) rec->f56 + (u16)turn) & 0xFFF;
         if ((s16) turn == 0) {
             func_8001DA8C(0x607U);
-            rec->fAC = 0x11;
+            rec->anim_id = 0x11;
             rec->state = rec->state + 1;
         }
         break;
@@ -443,7 +443,7 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
             Sce_flag_clear(0x609);
-            rec->fAC = 2;
+            rec->anim_id = 2;
             rec->state = rec->state + 1;
             sub->f4 = 0x5A;
         }
@@ -475,7 +475,7 @@ void Stg_step_roll_dialog(StgRec *actor) {
     switch (actor->state) {
     case 0:
         if (D_80098A58 & 0x200000) {
-            actor->fAC = 8;
+            actor->anim_id = 8;
             actor->state++;
         }
         if (player->f184 != PS1_A(actor)) {
@@ -486,7 +486,7 @@ void Stg_step_roll_dialog(StgRec *actor) {
         /* fallthrough */
     case 1:
         if (actor->fA7 < 0) {
-            actor->fAC = 0;
+            actor->anim_id = 0;
             actor->state--;
         }
         if (player->f184 != PS1_A(actor)) {
@@ -498,7 +498,7 @@ void Stg_step_roll_dialog(StgRec *actor) {
     case 2:
         func_8001DA8C(0x604);
         actor->f0B = 0x10;
-        actor->fAC = 0;
+        actor->anim_id = 0;
         actor->state++;
         /* Required for matching: the angle call is repeated in the test and in the arms; caching one call before the sign test changes 44 listing lines and shrinks the function from 496 to 444 bytes. */
         if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800) < 0) {
@@ -507,15 +507,15 @@ void Stg_step_roll_dialog(StgRec *actor) {
             turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
         }
         actor->f64 = (u32)turn >> 3;
-        actor->f44 = 0;
-        actor->f46 = 0;
-        actor->f48 = 0;
+        actor->vel_x = 0;
+        actor->vel_y = 0;
+        actor->vel_z = 0;
         break;
     case 3:
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (D_80098A58 & 0x200000) {
-            actor->fAC = 8;
+            actor->anim_id = 8;
             actor->state++;
         }
         break;
@@ -523,7 +523,7 @@ void Stg_step_roll_dialog(StgRec *actor) {
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (actor->fA7 < 0) {
-            actor->fAC = 0;
+            actor->anim_id = 0;
             actor->state--;
         }
         break;
@@ -693,7 +693,7 @@ void St03_init_dialog_actor_on_floor(StgRec *rec) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;

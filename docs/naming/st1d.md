@@ -466,3 +466,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x80114DCC` | `St1d_gunner_mode_handlers` (was `Subcity_gunner_mode_handlers`) | data | Family copy (m7-namepass15 r1) of `gunner_mode_handlers`: one stem per stage-shared role; stem source `Subcity_gunner_mode_handlers` (docs/naming/st1d.md:352 at BASE); stem choice: tie: gunner_phases/gunner_mode_handlers; evidence: same slot handlers; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1d.md:352. |
 | `st1d 0x80114DC0` | `St1d_gunner_handlers` (was `Subcity_gunner_handlers`) | data | Family copy (m7-namepass15 r1) of `gunner_handlers`: one stem per stage-shared role; stem source `Subcity_gunner_handlers` (docs/naming/st1d.md:351 at BASE); stem choice: tie: gunner_states/gunner_handlers; evidence: same slot handlers; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1d.md:351. |
 | `st1d 0x801154D8` | `St1d_anim_palette_bases` (was `Subcity_anim_palette_bases`) | data | Family copy (m7-namepass15 r1) of `anim_palette_bases`: one stem per stage-shared role; stem source `Stg_anim_palette_bases` (docs/naming/st02.md:33 at BASE); stem choice: ; evidence: same reader `Stg_anim_palette_step`, identical bytes; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1d.md:367. |
+
+### m7-namepass17 r1: Stg1dGrp328C (include/ovl/st1d_decls.h)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `Stg1dGrp328C +0x58` (record +0x380) | `player` (was `f58`) | field | `Stg_approach_player` turns toward its position (+0x14) and `Stg_dash_and_slide_attack` reads it as `PL_WORK` (`text_801033E4.c`); the header already said "address of the player record". Kept: `f54` (the object `func_80031518` makes, kind 9: its role is not shown). |

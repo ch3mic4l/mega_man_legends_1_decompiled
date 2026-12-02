@@ -33,6 +33,7 @@
  * (4) the flawed models (`F_*`), each rejected at least three times; the paths are counted, each at least 40 times. Synthetic data in `ps1ram`. */
 #include "chain.h"
 #include "fullmem.h"
+#include "pagediff.h"
 #include "wraps.h"
 
 #include "memmap.h"
@@ -424,7 +425,9 @@ static void model(void) {
 }
 
 /* ---- running both ---- */
-static FmImg im_base, im_entry, im_c, im_m, im_want, im_f;
+static FmImg im_base, im_entry, im_c, im_m, im_want;
+/* the results as changed pages against im_entry (pagediff.h: equal exactly when the full images are; m7-ftcap1); im_c / im_m are rebuilt from them where a full image is used */
+static PdImg pd_c, pd_m, pd_f;
 static Log lg_c, lg_m, lg_f;
 static unsigned fx_fail, rej[F_NFLAW], flawruns[F_NFLAW], n_far, n_far_ok, n_cases, n_bad;
 
@@ -462,19 +465,28 @@ static void log_print(const char *what, const Log *l) {
     fprintf(stderr, "\n");
 }
 
+/* the base image back into ps1ram and g_scratch, as a new pagediff epoch (only the pages written since the last one are copied) */
+static void load_base(void) {
+    pd_epoch(im_base.ram);
+    memcpy(g_scratch, im_base.scr, PS1_SCRATCH_SIZE);
+}
+
 static void run_both(void) {
-    fm_save(&im_entry);
+    pd_snap(im_entry.ram, im_entry.scr);
     flaw = F_NONE;
     set_hooks(&lg_m);
     model();
     clear_hooks();
-    fm_save(&im_m);
-    fm_load(&im_entry);
+    pd_take(&pd_m, im_entry.ram, im_entry.scr);
     set_hooks(&lg_c);
     Camera_scene_step();
     clear_hooks();
-    fm_save(&im_c);
-    fm_load(&im_entry);
+    pd_take(&pd_c, im_entry.ram, im_entry.scr);
+}
+/* the full images im_c and im_m of the last run_both() (for the literal comparison, the far-store controls and the failure report) */
+static void full_results(void) {
+    pd_expand(im_c.ram, im_c.scr, &pd_c);
+    pd_expand(im_m.ram, im_m.scr, &pd_m);
 }
 
 static void run_flawed(int f) {
@@ -487,10 +499,9 @@ static void run_flawed(int f) {
     clear_hooks();
     flaw = F_NONE;
     memcpy(cov, save, sizeof(cov));
-    fm_save(&im_f);
-    fm_load(&im_entry);
+    pd_take(&pd_f, im_entry.ram, im_entry.scr);
     flawruns[f]++;
-    if (!fm_equal(&im_f, &im_c) || !log_equal(&lg_f, &lg_c))
+    if (!pd_equal(&pd_f, &pd_c) || !log_equal(&lg_f, &lg_c))
         rej[f]++;
 }
 
@@ -591,7 +602,7 @@ static int row_run(const Row *r, unsigned idx) {
     unsigned k;
     int ok, f;
 
-    fm_load(&im_base);
+    load_base();
     fx7 = -1;
     r49 = 0;
     for (k = 0; k < sizeof(r->set) / sizeof(r->set[0]); k++)
@@ -602,6 +613,7 @@ static int row_run(const Row *r, unsigned idx) {
                 ps1ram[r->set[k].off + b] = (u8)(r->set[k].val >> (8 * b));
         }
     run_both();
+    full_results();
     fm_copy(&im_want, &im_entry);
     for (k = 0; k < sizeof(r->want) / sizeof(r->want[0]); k++)
         if (r->want[k].size != 0)
@@ -649,7 +661,7 @@ static void run_case(void) {
     int ok, f, i;
     u32 o;
 
-    fm_load(&im_base);
+    load_base();
     wr32(D70, 0);
     CB(4) = (u8)(rng() % 8 == 0 ? pick(mode, 9) : 1);
     CB(6) = (u8)(rng() % 8 == 0 ? pick(hold, 9) : 0);
@@ -687,8 +699,9 @@ static void run_case(void) {
     r49 = rng() % 2 == 0 ? 0 : (rng() % 2 == 0 ? 1 : rng());
     fx7 = rng() % 4 == 0 ? (int)(rng() % 256) : -1;
     run_both();
-    ok = fm_equal(&im_c, &im_m) && log_equal(&lg_c, &lg_m);
+    ok = pd_equal(&pd_c, &pd_m) && log_equal(&lg_c, &lg_m);
     if (!ok) {
+        full_results();
         fprintf(stderr, "Camera_scene_step: random case %u: the C and the model differ\n", n_cases);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         log_print("the C", &lg_c);
@@ -697,6 +710,7 @@ static void run_case(void) {
     }
     FT_CHECK(ok);
     if (n_cases % 8 == 0) {
+        full_results();
         fm_copy(&im_want, &im_m);
         count_far();
     }
@@ -743,6 +757,7 @@ void functest_Camera_scene_step(void) {
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
+    pd_end();
     fm_load(&saved);
     FT_CHECK(memcmp(ps1ram, saved.ram, PS1_RAM_SIZE) == 0);
     FT_CHECK(memcmp(g_scratch, saved.scr, PS1_SCRATCH_SIZE) == 0);

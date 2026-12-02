@@ -1119,7 +1119,7 @@ void St05_step_message_36(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].f28);
+            Moji_set_call_index(D_801379E4[(s8)trial->f0F].call_index);
             Scene_add_fade_step(7);
             func_80053A08(0, 0x36);
             trial->f0B += 1;
@@ -1209,7 +1209,7 @@ void St05_step_message_4D(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
+            Moji_set_call_index(D_801379E4[(s8)trial->f0F].call_index); /* u8 table byte, widened by the s32 parameter */
             Scene_add_fade_step(7);
             func_80053A08(0, 0x4D);
             trial->f0B += 1;
@@ -1253,7 +1253,7 @@ extern u32 St05_timed_trial_mode_handlers[];
  * St05_step_timed_trial, ...) and shows the word at f48 as the timer value (Moji_set_timer_value). */
 void St05_update_timed_trial(StgRec *obj) {
     PS1_FN(StgFn, St05_timed_trial_mode_handlers[obj->f09])(obj);
-    Moji_set_timer_value(*(s32 *)&obj->f48); /* PS1-layout */
+    Moji_set_timer_value(*(s32 *)&obj->vel_z); /* PS1-layout */
 }
 
 extern s8 D_800C1B88;

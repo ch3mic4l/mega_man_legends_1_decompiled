@@ -27,7 +27,7 @@ static void call_effects(int kind,StgRec *r,StgFx *child,VECTOR *v){
     static const u8 types[]={1,2,0,0x11};static const s8 counts[]={1,2,0,-128};
     static const s16 flags[]={-32768,-1,0,32767};unsigned i;
     if(!scenario)return;
-    r->f03=types[scenario-1];r->f0C=counts[scenario-1];r->state=0x9e;r->f46=flags[(scenario+kind)%4];
+    r->f03=types[scenario-1];r->f0C=counts[scenario-1];r->state=0x9e;r->vel_y=flags[(scenario+kind)%4];
     /* PS1-layout: complete record byte view of the position and flag pair. */
     for(i=0;i<8;i++)((u8 *)r)[0x38+i]=(u8)(0x21+scenario+i+kind);
     put16((u8 *)r+0x2E,(scenario+(unsigned)kind)&1);
@@ -85,9 +85,9 @@ void functest_st09_Stg_shootable_object_die(void){
             count=(count+1)&255;expected.f0C=(s8)(count<128?(s32)count:(s32)count-256);
             if(count==5){
                 expect(FTP_1A4C,&expected,&ce,&ve);subtype=expected.f03&15;
-                if(subtype==1){effect_mode=2;expect(KEFFECT,&expected,&ce,&ve);flag_arg=(u32)(s32)expected.f46;expect(FTG_DA8C,&expected,&ce,&ve);}
+                if(subtype==1){effect_mode=2;expect(KEFFECT,&expected,&ce,&ve);flag_arg=(u32)(s32)expected.vel_y;expect(FTG_DA8C,&expected,&ce,&ve);}
                 else{
-                    if(subtype==2){flag_arg=(u32)(s32)expected.f46;expect(FTG_DA8C,&expected,&ce,&ve);}
+                    if(subtype==2){flag_arg=(u32)(s32)expected.vel_y;expect(FTG_DA8C,&expected,&ce,&ve);}
                     /* PS1-layout: flag halfword in the full expected record. */
                     effect_mode=(s32)(half(r+0x2E)&1);expect(KEFFECT,&expected,&ce,&ve);
                 }

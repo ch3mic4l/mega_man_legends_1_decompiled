@@ -223,15 +223,15 @@ void St06_init_grounded_actor_facing_F38(StgRec *r) {
     s32 t;
 
     r->f56 = -0xC8;
-    r->f54 = 0;
-    r->f58 = 0;
+    r->rot_x = 0;
+    r->rot_z = 0;
     r->f64 = 0x80;
-    r->f48 = 0;
-    r->f46 = 0;
-    r->f44 = 0;
+    r->vel_z = 0;
+    r->vel_y = 0;
+    r->vel_x = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -312,7 +312,7 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
@@ -321,8 +321,8 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
     m->fix.y = (s32)((u32)m->pos.y << 16);
     r->f78 = 0;
     r->f10 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
+    r->vel_x = 0;
+    r->vel_y = 0;
     r->f15E = 0x4210;
     /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 276 -> 272 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
@@ -335,9 +335,9 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
+    r->vel_z = 0;
+    r->accel_x = 0;
+    r->accel_y = 0;
     r->f50 = 0;
     r->f09 = 0;
     r->f64 = 0x80;
@@ -383,7 +383,7 @@ void Stg_talker_wait_select_5198(StgRec *r) {
 /* func_8002FEA4(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
  * f0D = 0. */
 void Stg_move_forward_and_animate_b(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
         return;
@@ -402,13 +402,13 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f10 = PS1_A(D_801251C0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
-    rec->f44 = 0;
-    rec->f46 = 0;
+    rec->vel_x = 0;
+    rec->vel_y = 0;
     /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
@@ -424,9 +424,9 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    rec->f48 = 0;
-    rec->f4C = 0;
-    rec->f4E = 0;
+    rec->vel_z = 0;
+    rec->accel_x = 0;
+    rec->accel_y = 0;
     rec->f50 = 0;
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
@@ -472,7 +472,7 @@ void Stg_talker_turn_back_release_51A4(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
 
-    delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
@@ -554,13 +554,13 @@ void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f10 = PS1_A(D_801251E4);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
-    rec->f44 = 0;
-    rec->f46 = 0;
+    rec->vel_x = 0;
+    rec->vel_y = 0;
     /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
@@ -576,9 +576,9 @@ void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    rec->f48 = 0;
-    rec->f4C = 0;
-    rec->f4E = 0;
+    rec->vel_z = 0;
+    rec->accel_x = 0;
+    rec->accel_y = 0;
     rec->f50 = 0;
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);

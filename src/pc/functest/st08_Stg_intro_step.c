@@ -26,7 +26,7 @@ static void call_effects(int kind,StgRec *r,PL_WORK *p){
     if(kind==FTG_DA8C)p->f00=0xa0;
     if(!effects)return;
     r->f09=modes[effects-1];r->f0B=0xa5;r->f0C=messages[effects-1];r->f56=(s16)(0x1234+effects);
-    r->fAC=(effects&1)?3:-1;r->f08=0xb5;r->f00=0xc5;
+    r->anim_id=(effects&1)?3:-1;r->f08=0xb5;r->f00=0xc5;
     p->f00=flags[effects-1];p->fBD=(u8)(0x40|effects);
 }
 static void event(int kind){
@@ -68,7 +68,7 @@ void functest_st08_Stg_intro_step(void){
         case 1:expected.f56=(s16)((u16)expected.f56&0xfff);expect(KBUSY,&expected,&pe);if(!busy_result){message=expected.f0C;expect(FTG_53A08,&expected,&pe);expected.f09++;}break;
         case 2:if(!(masks[f]&0x08000000)){if(stages[s]==0x12 && !counts[c] && !(masks[f]&255))expected.f09=20;else expected.f09++;}break;
         case 3:case 21:expect(KCAMERA,&expected,&pe);expected.f09++;break;
-        case 4:expect(KBUSY,&expected,&pe);if(!busy_result){pe.fBD&=0xbf;pe.f00|=2;if((u8)expected.fAC!=3){expected.f08=1;expected.f09=0;}}break;
+        case 4:expect(KBUSY,&expected,&pe);if(!busy_result){pe.fBD&=0xbf;pe.f00|=2;if((u8)expected.anim_id!=3){expected.f08=1;expected.f09=0;}}break;
         case 20:expected.f00&=0xfd;expected.f09++;break;
         case 22:expect(KBUSY,&expected,&pe);if(!busy_result){pe.fBD&=0xbf;expect(FTG_DA8C,&expected,&pe);pe.f00|=2;expect(KFREE,&expected,&pe);}break;
         }
