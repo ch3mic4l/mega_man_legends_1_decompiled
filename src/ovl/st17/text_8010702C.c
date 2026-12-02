@@ -356,7 +356,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
 void St17_step_actor_script_pair(void *rec, void *block);
 extern u32 D_8011B648[];
 
-/* Per-frame update of the timed paired-script actor (state table D_8011B648, entry 0 St17_init_timed_paired_script_actor); D_8011A7CC +0x14. */
+/* Per-frame update of the timed paired-script actor (state table D_8011B648, entry 0 St17_init_timed_paired_script_actor); St17_pool_40_kind_06_handlers +0x14. */
 /* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 when f0D is 0,
  * then calls St17_step_actor_script_pair with the record and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
@@ -908,7 +908,7 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
     }
 }
 
-/* Group 0A actor row 1 (D_8011A7F4[1], after St17_step_gated_clip_01_actor): on the first frame sets f00 mask 0x02, scale
+/* Group 0A actor row 1 (St17_pool_40_kind_0A_handlers[1], after St17_step_gated_clip_01_actor): on the first frame sets f00 mask 0x02, scale
  * and colour 0x4210 and starts clip 0; afterwards ticks the clip (func_80032488). */
 void St17_step_clip_00_actor(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f08 == 0) {

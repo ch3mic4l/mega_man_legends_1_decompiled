@@ -406,7 +406,7 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
 void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
 extern u32 D_8011BAF4[];
 
-/* Per-frame update of the group 0x0B cue actor (state table D_8011BAF4, entry 0 St17_group_0B_init_scene_variant_actor); D_8011A7FC +0x10. */
+/* Per-frame update of the group 0x0B cue actor (state table D_8011BAF4, entry 0 St17_group_0B_init_scene_variant_actor); St17_pool_40_kind_0B_handlers +0x10. */
 /* Dispatch the object f09 handler, advance animation when f0D is zero,
  * then step the paired halfword scripts through Stg_step_model_row_halfword_script_pair_2A_40. The object kind is unknown. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */

@@ -1987,7 +1987,7 @@ void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes) {
 
 extern u32 St17_entry_actor_phases[];
 
-/* Object handler of the entry actor (slot 3 of D_8011A81C): runs its phase St17_entry_actor_phases[f09] (St17_init_actor_at_entry_position,
+/* Object handler of the entry actor (slot 3 of St17_pool_40_kind_12_handlers): runs its phase St17_entry_actor_phases[f09] (St17_init_actor_at_entry_position,
  * St17_step_entry_actor_*), saves pos, fix and rot into pos2, fix2 and rot2, then calls Actor_anim_step_pose and Actor_pose_build_yxz.
  * Same family (184 B) as St17_step_flyby_actor, which runs the flyby phase table St17_flyby_actor_phases. */
 void St17_step_entry_actor(ObjHdr *h) {
