@@ -17,8 +17,9 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
    goes in the 256 bytes of each save block that the game never reads or writes. The 1.0 card is opened read-only, to
    import; nothing is ever written to it.
 4. **The 2.0 timer** is a real-time clock kept by the PC layer, outside game memory, stored in the 2.0 save. It is drawn
-   over the picture (bottom right), shown beside the selected slot in the load menu, and stops at the moment the game
-   takes its own clear time.
+   over the picture (bottom right), shown beside the selected slot in the load menu, and counts through the whole
+   ending: it stops when the game's last screen, the clear-time screen of the epilogue, comes up. The game's own clear
+   time (taken earlier, when the ending's first scene starts) is left as it is.
 5. **The game already has an end screen with a clear time** (its own 30-a-second counter), in the epilogue. The
    recommendation is to add the 2.0 time to that screen rather than build a new one. About 19 to 25 coder-days in all,
    after the 1.0 tag; no PS1 byte changes.
@@ -75,6 +76,8 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 | The save and load screens already show each slot's play time: the eight glyphs saved at image +0x101 are copied to the slot's display buffer. | `src/main/game_80064060.c:1592` to `:1610`; `docs/naming/main-80040000.md` row `Play_time_glyphs` | C + doc |
 | **The game already takes a clear time.** When the ending's departure scene starts (stage 0x1B), the play-time counter is copied to `Game_work +0x14`, the clear count goes up, and a byte is set when the time is at most 3 hours (0x4F19F passes) or a mode byte is 2. | `src/ovl/st1b/text.c:1281` to `:1288` | C |
 | **The game already shows it.** In the epilogue (stage 0x15) a timed step calls `Moji_format_clear_time` (the snapshot as `hh:mm:ss`) and opens a text in window 0; it stays at least 300 passes and ends at 1,500 passes or on Start. | `src/ovl/st15/text.c:414` to `:438`; `src/main/game_80064060.c:1653` | C; the text itself was not decoded and the screen was not seen running |
+| **That screen is the last thing the ending shows.** The timed step is the last cue (0x0B) of the epilogue's scene script; after its 300 passes it waits for 1,500 passes or Start, starts fade 0xB and, when the fade is done, advances the scene controller's state and stops all text. The controller `St15_step_epilogue_exit` then (state 5, fade done) cancels the disc stream, gives the player record back, resets the camera and hands the task to the title screen: `Thread_request_reopen(Title_run_task)`. Nothing is shown between the clear-time screen and the title. | `src/ovl/st15/text.c:436` to `:447` (the step's end), `:527` to `:541` (the exit; the title hand-over is `:540`); `docs/naming/st15.md` row `St15_step_timed_epilogue_transitions` (the cue) | C + doc |
+| So the game's snapshot is taken at the **start** of the ending (the departure scene, stage 0x1B), and the departure scene, whatever lies between the two stages, and the epilogue up to its clear-time screen all run after it. How long that is was **not measured**, and whether the game offers a save between the two was **not checked**. | the rows above | C; length and save: gap |
 
 ## Options
 
@@ -217,9 +220,28 @@ the player's older saves and the import path limit but do not remove.
   fast loading shows up as time saved.
 - **It does not run** on the title screen, while the port itself holds the game (a 2.0 options screen that freezes
   play, the window suspended; the monotonic clock already leaves out system sleep), or after the stop below.
-- **It stops** at the moment the game takes its own clear time (the start of the ending's departure scene), seen by the
-  PC layer as the clear-time field changing; no hook in the stage code. The stopped value is what a clear save stores
-  and what the end screen shows.
+- **It counts through the ending** (review carry, m7-design2save1 #2). The first draft stopped it where the game takes
+  its own clear time, `Flutter_begin_ending_departure` (`src/ovl/st1b/text.c:1285`; C). That is the *start* of the
+  ending: the departure scene and the epilogue would not have been counted, and neither would the difference between
+  watching and skipping them. The 2.0 timer is to cover the whole playthrough, so it keeps running there. The game's
+  own snapshot (`Game_work +0x14`), its clear count and its 3-hour byte are **not touched**: the game's line on the
+  clear-time screen shows what it shows in 1.0.
+- **It stops when the last screen comes up:** on the pass in which the epilogue's timed step calls
+  `Moji_format_clear_time` and opens the clear-time text (`src/ovl/st15/text.c:432`, in its case 2, `:423` to `:434`;
+  C). That screen is the last thing the ending shows (table above), so every cutscene of the ending is counted in full,
+  watched or skipped, and the value on the screen stands still while the player reads it. Not counted: the time the
+  player leaves that screen up (up to 1,500 passes, or until Start) and the fade to the title.
+- **How the PC layer sees it:** one more hook, `PC_HOOK(clear_time_screen)`, at that call (`:432`), on `mml1-2.0` only
+  like every 2.0 hook. This replaces the first draft's "no hook in the stage code": the old signal (the clear-time
+  field changing) fires at the wrong moment; a field the PC layer could watch for this step instead was not looked
+  for, since one inert hook line is simpler and exact. With the timer off the hook does nothing. If the end screen becomes a screen of our own (E2 below), the stop moves to the
+  hand-over to the title, `Thread_request_reopen(Title_run_task)` in `St15_step_epilogue_exit` (`:540`; C), and the
+  hook sits there instead; the game's clear-time screen is then counted too.
+- **The stopped value** is what the end screen shows. A save made after the stop stores it. A save made during the
+  ending before the stop (if the game offers one there: not checked) stores the running value, like any other save.
+- **Not possible?** Nothing found says so: the timer is outside game memory and already runs through scenes, stage
+  changes and loading, and the ending is those. The open point is only the unmeasured length (table above), which
+  changes no design.
 - **New Game** sets it to 0. **A load** sets it to the loaded save's extension value (found by matching the loaded
   image's checksum words against the card's extension records), or, with no extension, to the game's play time. So
   time played after the last save and then lost to a game over or a quit is not counted: the same rule as the game's
@@ -245,11 +267,16 @@ The game already shows a clear time in the epilogue (see "Play time and the endi
 - **E1 (recommended): add the 2.0 time to the game's own clear-time screen.** While the epilogue's clear-time step is
   up, the overlay draws one more line under the game's text: the stopped 2.0 timer, labelled so the two cannot be
   confused (for example the game's line as it is, and "Real time 12:34:56"). Nothing is inserted into the ending, no
-  game memory is written, and the screen ends as it does today. **Size:** 1 to 2 coder-days.
+  game memory is written, and the screen ends as it does today. **Counting ends** when this screen comes up
+  (`src/ovl/st15/text.c:432`); it is the last screen of the ending, after its last cutscene. The two times now differ
+  for a second reason besides passes against seconds: the game's stops at the start of the ending, the 2.0 time at its
+  end. **Size:** 1 to 2 coder-days.
 - **E2: a screen of our own after the epilogue.** When the epilogue's last step ends and before the game returns to the
-  title, the PC layer holds the game and shows a full-screen card with the 2.0 time until a press. It is closer to the
-  letter of the user's list ("a screen that shows the in game timer") and costs holding the game at a point the
-  release chain passes, which needs its own test. **Size:** 2 to 3 coder-days.
+  title (`src/ovl/st15/text.c:540`), the PC layer holds the game and shows a full-screen card with the 2.0 time until a
+  press. **Counting ends** at that hand-over, so the game's clear-time screen is counted as well (up to 50 seconds,
+  less if the player presses Start). It is closer to the letter of the user's list ("a screen that shows the in game
+  timer") and costs holding the game at a point the release chain passes, which needs its own test. **Size:** 2 to 3
+  coder-days.
 - **E3: put the 2.0 time into the game's own digits.** Writes game memory (state differs from 1.0 with the option on)
   and wraps at 100 hours. Not recommended.
 - **1.0 mode / timer off:** the epilogue is untouched in all three.
@@ -267,8 +294,10 @@ The game already shows a clear time in the epilogue (see "Play time and the endi
    request byte set.
 5. **Cards:** the 1.0 card's hash is unchanged by 2.0 sessions; an imported slot loads; a block whose extension does not
    match its image is treated as having none; an extension survives the game rewriting the slot.
-6. **Timer:** on the virtual clock, exact values after scripted runs (menu, load, skip, save and load, the stop at the
-   ending); game state identical with the display on and off.
+6. **Timer:** on the virtual clock, exact values after scripted runs (menu, load, skip, save and load); for the ending:
+   the timer still runs after the game's snapshot is taken, stops on the pass the clear-time screen opens, and the
+   game's own clear-time field, clear count and 3-hour byte equal those of a run with the timer off; game state
+   identical with the display on and off.
 
 ## Recommendation
 
@@ -294,9 +323,12 @@ two, E2 or E3 (question 2).
 1. **Does 2.0 always use its own card, even with "save anywhere" off?** Recommended: yes. Which card is used is set at
    start (launcher: "Saves: 2.0 files / 1.0 card"); with the 1.0 card every 2.0 save feature and the timer are off.
    Otherwise turning an option on in mid-game would have to swap cards under the game.
-2. **The end screen: add the 2.0 time to the game's own clear-time screen (E1), or a new screen after it (E2)?**
-   Recommended: E1, with both times labelled. The game's own clear time will differ from the 2.0 time (it counts
-   passes, not seconds).
+2. **The end screen and when counting ends: add the 2.0 time to the game's own clear-time screen (E1), or a new screen
+   after it (E2)?** Recommended: E1, with both times labelled. Either way the 2.0 timer counts the whole ending and
+   stops when its screen comes up: with E1 when the game's clear-time screen appears (the last screen of the ending;
+   the time spent reading it is not counted), with E2 when our screen appears after it. The game's own clear time
+   will differ from the 2.0 time: it counts passes, not seconds, and it stops earlier, when the ending's first scene
+   starts.
 3. **After a game over or a quit, does the timer go back to the last save's value?** Recommended: yes, like the game's
    own counter; the end screen then shows the time of the playthrough as saved, across sessions. The alternative
    (count every second ever played) needs a second number kept outside the saves.
@@ -332,6 +364,10 @@ at run time.
 - `grep` for `Card_file_write(` / `Card_file_read(` sizes: write 0x1F00 (`:1484`), load 0x1F00 (`:1525`), slot list
   0x180 (`:1165`).
 - `grep` for writers of the clear-time field `D_800C1B24`: the st1b snapshot, the restore, a clear in `game.c:821`.
+- Review carry (m7-design2carry1, read at `mml1-2.0` `20bf398249`, where the cited `st1b`, `st15` and main files are
+  unchanged from `66867ba51a`): `St15_step_timed_epilogue_transitions` and `St15_step_epilogue_exit` read in full for
+  where the ending's last screen opens and where the game returns to the title; `Flutter_begin_ending_departure`
+  re-read. The length of the ending after the snapshot was not measured (no run).
 - `grep` for callers of `Player_place_at_spawn`: three, all in `game_800155A4.c`.
 - `grep` for a store of 2 to `Game_work +0x81`: one hit in C (`src/ovl/st19/text.c:2189`); assembly not searched.
 - `grep -i boss docs/key-facts.md`: only notes on shot damage records; no boss-fight flag is documented.
