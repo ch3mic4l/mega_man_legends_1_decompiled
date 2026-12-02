@@ -7,6 +7,7 @@ import subprocess
 import sys
 import uuid
 
+import portable
 import verdicts
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,7 +62,36 @@ def main(argv):
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
+    kind = None
+    if '--kind' in options:
+        index = options.index('--kind')
+        if index + 1 == len(options):
+            raise ValueError('--kind requires a value')
+        kind = options[index + 1]
+        options = options[:index] + options[index + 2:]
+    dry_run = '--dry-run' in options
+    options = [v for v in options if v != '--dry-run']
+    wants_portable = any(v == '--portable' or v.startswith('--portable=') or v == '--when' or v.startswith('--when=') for v in options)
+    if any(v == '--input' or v.startswith('--input=') for v in options):
+        raise ValueError('raw --input refused: use an audited --kind source bundle')
+    if wants_portable or kind:
+        expected = portable.command(kind)
+        if mode != 'run' or command != expected:
+            raise ValueError('portable kind requires its fixed command (no map, arguments or replay): ' + ' '.join(expected))
+        if wants_portable:
+            options = portable.options(options)
     sha = git('rev-parse', '--verify', rev + '^{commit}')
+    if dry_run:
+        print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
+              + (' source-only git archive; standard cc; no shared inputs' if wants_portable
+                 else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
+        return 0
+    if wants_portable:
+        staged, digest = portable.bundle(ROOT, sha, kind)
+        args = ['mjs', 'run', '--image', image_tag(), *options, '--input', str(staged), '--',
+                'sh', staged.name + '/entry.sh', staged.name, digest, kind]
+        print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
+        return subprocess.run(args, cwd=ROOT).returncode
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
     for name in ('requirements.txt',):
