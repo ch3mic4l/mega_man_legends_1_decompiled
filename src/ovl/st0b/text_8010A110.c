@@ -419,12 +419,12 @@ void Stg_spark_groups_step_six_always(StgRec *unused, s32 *table) { /* the table
 
 typedef void StgSubFn(StgRec *, s32);
 typedef void StgSubFn2(s32, s32);
-extern u32 D_8011B3B8[];
-extern u32 D_8011B3CC[];
+extern u32 St0b_spark_motion_handlers[];
+extern u32 St0b_spark_packet_writers[];
 
 /* The entry is at rec + (row & 0xFF) * 0x80 + 0x14 + (slot & 0xFF) * 0x10. Calls
- * D_8011B3B8[(s8)f00](rec, entry); when mask (1 << (row & 0xFF)) of f01 is set, also calls
- * D_8011B3CC[(s8)f0B](entry, f10). */
+ * St0b_spark_motion_handlers[(s8)f00](rec, entry); when mask (1 << (row & 0xFF)) of f01 is set, also calls
+ * St0b_spark_packet_writers[(s8)f0B](entry, f10). */
 void Stg_spark_entry_step_and_draw(StgRec *rec, s32 row, s32 slot) {
     s32 slot_off;
     s32 row_idx;
@@ -436,9 +436,9 @@ void Stg_spark_entry_step_and_draw(StgRec *rec, s32 row, s32 slot) {
     row_base = (u8 *)rec + (((u32)row_idx << 7) + 0x14);
     slot_off = (slot & 0xFF) * 0x10;
     entry = row_base + slot_off;
-    PS1_FN(StgSubFn, D_8011B3B8[(s8)rec->f00])(rec, (s32)PS1_A(entry));
+    PS1_FN(StgSubFn, St0b_spark_motion_handlers[(s8)rec->f00])(rec, (s32)PS1_A(entry));
     if ((rec->f01 >> row_idx) & 1) {
-        PS1_FN(StgSubFn2, D_8011B3CC[(s8)rec->f0B])((s32)PS1_A(entry), rec->f10);
+        PS1_FN(StgSubFn2, St0b_spark_packet_writers[(s8)rec->f0B])((s32)PS1_A(entry), rec->f10);
     }
 }
 
@@ -4952,19 +4952,19 @@ void St0b_defer_record_48_free_3A40(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 D_8011BC9C[];
-extern u32 D_8011BCAC[];
+extern u32 St0b_puff_emitters[];
+extern u32 St0b_puff_particles[];
 
-/* Calls D_8011BC9C[f03](rec) when f0D == 0, else D_8011BCAC[f03](rec).
+/* Calls St0b_puff_emitters[f03](rec) when f0D == 0, else St0b_puff_particles[f03](rec).
  * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
 void Stg_puff_fx_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 
     if (rec->f0D == 0) {
-        fn = D_8011BC9C[rec->f03]; /* NEEDED (formlint): `rec->f03` is read in each arm; caching it in one local gives 10 differing lines, size 108 -> 84 B */
+        fn = St0b_puff_emitters[rec->f03]; /* NEEDED (formlint): `rec->f03` is read in each arm; caching it in one local gives 10 differing lines, size 108 -> 84 B */
     } else {
-        fn = D_8011BCAC[rec->f03];
+        fn = St0b_puff_particles[rec->f03];
     }
     PS1_FN(StgFn, fn)(rec);
 }

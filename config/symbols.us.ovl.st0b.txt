@@ -485,3 +485,7 @@ St0b_anim_palette_counts = 0x8011C0C2;
 St0b_anim_palette_fades = 0x8011C0C4;
 St0b_entry_scratchpad50_words = 0x801195EC;
 St0b_near_actor_draw_parameters = 0x8011AC14;
+St0b_spark_motion_handlers = 0x8011B3B8;
+St0b_spark_packet_writers = 0x8011B3CC;
+St0b_puff_emitters = 0x8011BC9C;
+St0b_puff_particles = 0x8011BCAC;

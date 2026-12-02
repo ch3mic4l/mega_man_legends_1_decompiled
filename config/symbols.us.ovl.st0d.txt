@@ -269,3 +269,5 @@ St0d_entry_scratchpad50_words = 0x8010C1DC;
 St0d_scene_lock_slot_ids = 0x8010C7D8;
 St0d_area_lock_flag_rows = 0x8010C7E0;
 St0d_near_actor_draw_parameters = 0x8010DC88;
+St0d_spark_motion_handlers = 0x8010E4A0;
+St0d_spark_packet_writers = 0x8010E4B4;

@@ -400,24 +400,24 @@ void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type
     tbl[3]++;
 }
 
-extern u32 D_80116154[];
-extern u32 D_80116168[];
+extern u32 St0a_spark_motion_handlers[];
+extern u32 St0a_spark_packet_writers[];
 
 typedef void StgSlotFn(StgRec *, StgSpark *);
 typedef void StgSlotArgFn(StgSpark *, s32);
 
 /* slot = the spark entry at table_state + (group_index & 0xFF) * 0x80 + 0x14 + (slot_index & 0xFF) * 0x10. Calls
- * D_80116154[(s8)byte 0](table_state, slot); then, when (byte 1 >> (group_index & 0xFF)) & 1 is nonzero,
- * calls D_80116168[(s8)byte 0xB](slot, the word at +0x10). */
+ * St0a_spark_motion_handlers[(s8)byte 0](table_state, slot); then, when (byte 1 >> (group_index & 0xFF)) & 1 is nonzero,
+ * calls St0a_spark_packet_writers[(s8)byte 0xB](slot, the word at +0x10). */
 void Stg_spark_entry_step_and_draw(void *table_state, s32 group_index, s32 slot_index) {
     u8 *r = (u8 *)table_state;
     s32 bit = group_index & 0xFF; /* mask kept: without it the andi is dropped (1 differing line) */
     StgSpark *slot = (StgSpark *)(r + (((u32)bit << 7) + 0x14) + ((slot_index & 0xFF) << 4)); /* PS1-layout */
 
     /* PS1-layout: record bytes 0, 1, 0xB and the word at 0x10 */
-    PS1_FN(StgSlotFn, D_80116154[(s8)r[0]])((StgRec *)r, slot);
+    PS1_FN(StgSlotFn, St0a_spark_motion_handlers[(s8)r[0]])((StgRec *)r, slot);
     if ((r[1] >> bit) & 1) {
-        PS1_FN(StgSlotArgFn, D_80116168[(s8)r[0xB] /* PS1-layout */])(slot, *(s32 *)(r + 0x10) /* PS1-layout */);
+        PS1_FN(StgSlotArgFn, St0a_spark_packet_writers[(s8)r[0xB] /* PS1-layout */])(slot, *(s32 *)(r + 0x10) /* PS1-layout */);
     }
 }
 

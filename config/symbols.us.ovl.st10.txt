@@ -321,3 +321,5 @@ St10_hopper_handlers = 0x80113E84;
 St10_tile_vertex_1_v_offsets = 0x80114905;
 St10_tile_vertex_2_v_offsets = 0x80114906;
 St10_tile_vertex_3_v_offsets = 0x80114907;
+St10_puff_emitters = 0x80114A60;
+St10_puff_particles = 0x80114A70;

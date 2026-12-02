@@ -380,3 +380,5 @@ St08_entry_scratchpad50_words = 0x801127DC;
 St08_area_handler_rows = 0x801130D0;
 St08_near_actor_draw_parameters = 0x80113318;
 St08_wander_delays = 0x80113A48;
+St08_puff_emitters = 0x80118054;
+St08_puff_particles = 0x80118064;

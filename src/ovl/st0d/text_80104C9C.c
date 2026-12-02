@@ -2429,23 +2429,23 @@ void Stg_spark_groups_step_six_always(StgRec *rec, s32 *row_words) { /* the tabl
     row_words[3]++;
 }
 
-extern u32 D_8010E4A0[];
-extern u32 D_8010E4B4[];
+extern u32 St0d_spark_motion_handlers[];
+extern u32 St0d_spark_packet_writers[];
 
 typedef void StgFnRecPos(StgRec *, StgPos *);
 typedef void StgFnPosS32(StgPos *, s32);
 
 /* pos = the address of rec's pos + ((a1 & 0xFF) << 7) + ((a2 & 0xFF) << 4). Calls
- * D_8010E4A0[(s8)f00](rec, pos); when (f01 >> (a1 & 0xFF)) & 1, also calls
- * D_8010E4B4[(s8)f0B](pos, f10). */
+ * St0d_spark_motion_handlers[(s8)f00](rec, pos); when (f01 >> (a1 & 0xFF)) & 1, also calls
+ * St0d_spark_packet_writers[(s8)f0B](pos, f10). */
 void Stg_spark_entry_step_and_draw(StgRec *rec, s32 row, s32 col) {
     StgPos *pos;
 
     /* PS1-layout: the position array of the record (rows of 0x80 bytes, entries of 0x10), indexed from the record's pos */
     pos = PS1_P(StgPos, PS1_A(&rec->pos) + ((row & 0xFF) << 7) + ((col & 0xFF) << 4));
-    PS1_FN(StgFnRecPos, D_8010E4A0[(s8)rec->f00])(rec, pos);
+    PS1_FN(StgFnRecPos, St0d_spark_motion_handlers[(s8)rec->f00])(rec, pos);
     if (((s32)rec->f01 >> (row & 0xFF)) & 1) {
-        PS1_FN(StgFnPosS32, D_8010E4B4[(s8)rec->f0B])(pos, rec->f10);
+        PS1_FN(StgFnPosS32, St0d_spark_packet_writers[(s8)rec->f0B])(pos, rec->f10);
     }
 }
 

@@ -295,16 +295,16 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
     fx->f22 = t & 0x60;
 }
 
-extern u32 D_80114A60[];
-extern u32 D_80114A70[];
+extern u32 St10_puff_emitters[];
+extern u32 St10_puff_particles[];
 
-/* Calls D_80114A60[f03](obj) when f0D is 0, otherwise D_80114A70[f03](obj).
+/* Calls St10_puff_emitters[f03](obj) when f0D is 0, otherwise St10_puff_particles[f03](obj).
  * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
 void Stg_puff_fx_step(ObjHdr *obj) {
     if (((StgRec *)obj)->f0D == 0) {
-        PS1_FN(StgFn, D_80114A60[((StgRec *)obj)->f03])((StgRec *)obj);
+        PS1_FN(StgFn, St10_puff_emitters[((StgRec *)obj)->f03])((StgRec *)obj);
     } else {
-        PS1_FN(StgFn, D_80114A70[((StgRec *)obj)->f03])((StgRec *)obj);
+        PS1_FN(StgFn, St10_puff_particles[((StgRec *)obj)->f03])((StgRec *)obj);
     }
 }
 

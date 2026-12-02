@@ -606,19 +606,19 @@ void St08_step_contact_object_drop_selection(StgRec *r) {
     func_800341BC((u8 *)r + 0x38, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
 }
 
-extern u32 D_80118054[];
-extern u32 D_80118064[];
+extern u32 St08_puff_emitters[];
+extern u32 St08_puff_particles[];
 
-/* Dispatches on f0D and f03: D_80118054[f03] when f0D == 0, else D_80118064[f03]; the handler gets the record.
+/* Dispatches on f0D and f03: St08_puff_emitters[f03] when f0D == 0, else St08_puff_particles[f03]; the handler gets the record.
  * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
 void Stg_puff_fx_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 
     if (rec->f0D == 0) {
-        fn = D_80118054[rec->f03]; /* NEEDED (formlint): `rec->f03` is read in each arm; caching it in one local gives 10 differing lines, size 108 -> 84 B */
+        fn = St08_puff_emitters[rec->f03]; /* NEEDED (formlint): `rec->f03` is read in each arm; caching it in one local gives 10 differing lines, size 108 -> 84 B */
     } else {
-        fn = D_80118064[rec->f03];
+        fn = St08_puff_particles[rec->f03];
     }
     PS1_FN(StgFn, fn)(rec);
 }
