@@ -2896,6 +2896,32 @@ def test_charged_overlay_rejects_unknown_or_repeated_ids(tmp_path, bad):
         rc.load(p, tmp_path, charged=True)
 
 
+def test_charged_overlay_on_a_given_config_applies_only_its_ids(tmp_path, capsys, monkeypatch):
+    # m7-relproc1 F1: a one-entry --config (docs/release-audit-1.0.md step 4) loads with the charge on: the overlay entries whose ids
+    # it has replace them, the others are skipped and named; the release manifest stays strict (the parametrized test above)
+    second = {**entry(), 'id': 'second', 'presses': ['pass:3 START']}
+    manifest(tmp_path, [entry(), second])
+    one = tmp_path / 'config/one.yaml'
+    one.write_text(yaml.safe_dump(dict(version=1, milestones=[second])))
+    charged_overlay(tmp_path, [{**entry(), 'id': 'unknown'}, {**second, 'presses': ['pass:4 START'], 'evidence': 'charged route'}])
+    with pytest.raises(ValueError, match="'unknown' is not a manifest id"):
+        rc.load(tmp_path / rc.CONFIG, tmp_path, charged=True)
+    doc, _ = rc.load(one, tmp_path, charged=True)
+    assert doc['_charged'] == ['second'] and doc['milestones'][0]['evidence'] == 'charged route'
+    charged_overlay(tmp_path, [{**entry(), 'id': 'unknown'}])
+    doc, _ = rc.load(one, tmp_path, charged=True)
+    assert doc['_charged'] == [] and doc['milestones'][0]['evidence'] == 'documented route'
+    charged_overlay(tmp_path, [second, second])   # a repeated charged id still stops, strict or not
+    with pytest.raises(ValueError, match='repeats'):
+        rc.load(one, tmp_path, charged=True)
+    # main names the applied ids (the stop after load keeps the replay out of the test)
+    charged_overlay(tmp_path, [{**second, 'evidence': 'charged route'}])
+    monkeypatch.setattr(rc, 'ROOT', tmp_path)
+    monkeypatch.setattr(rc, 'build', lambda: (_ for _ in ()).throw(ValueError('stop')))
+    assert rc.main(['--config', str(one)]) == 2
+    assert 'release-check: NOTE config/release_charged.yaml: 1 charged entry applied to this --config (second)' in capsys.readouterr().out
+
+
 def test_charged_overlay_keeps_replaced_routes_in_the_census(tmp_path):
     e = {**entry(), 'press_file': 'config/pc_play_base.press'}
     del e['presses']

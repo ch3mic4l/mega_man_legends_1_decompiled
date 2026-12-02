@@ -47,17 +47,25 @@ MUSEUM_TRACE = re.compile(r'^pc_game: museum flags pass=(\d+) ' +
                           ' '.join(f'{key}=([01])' for key in MUSEUM_FLAGS) + '$', re.M)
 
 
-def apply_charged(doc, root=ROOT):
+def apply_charged(doc, root=ROOT, strict=True):
     """m7-cdcharge1: replace each manifest entry that CHARGED re-roots by its charged entry (same id, same place in the order).
-    Idempotent (the farm copy is the merged manifest and is merged again there). Returns the replaced ids."""
+    Idempotent (the farm copy is the merged manifest and is merged again there). Returns the replaced ids.
+    STRICT (the release manifest): every charged id must be a manifest id, which catches a typo in either file. Not strict (another
+    --config, e.g. the one-entry proof of docs/release-audit-1.0.md step 4; m7-relproc1 F1): only the charged entries whose ids that
+    config has are applied; the others are skipped (a malformed or repeated charged entry still stops)."""
     over = yaml.safe_load((Path(root) / CHARGED).read_text())
     if not isinstance(over, dict) or over.get('version') != 1 or not isinstance(over.get('milestones'), list):
         raise ValueError(f'{CHARGED}: expected version: 1 and a milestones list')
     index = {e.get('id'): i for i, e in enumerate(doc['milestones']) if isinstance(e, dict)}
-    done = []
+    done, ids = [], set()
     for e in over['milestones']:
-        if not isinstance(e, dict) or e.get('id') not in index or e['id'] in done:
+        if not isinstance(e, dict) or e.get('id') in ids:
             raise ValueError(f'{CHARGED}: entry {e.get("id") if isinstance(e, dict) else e!r} is not a manifest id, or repeats')
+        ids.add(e.get('id'))
+        if e.get('id') not in index:
+            if strict:
+                raise ValueError(f'{CHARGED}: entry {e.get("id")!r} is not a manifest id, or repeats')
+            continue
         base = doc['milestones'][index[e['id']]]
         for route in base.get('press_files', [base['press_file']] if base.get('press_file') else []):
             doc.setdefault('_base_routes', set()).add(route['file'] if isinstance(route, dict) else route)
@@ -70,7 +78,9 @@ def load(path=ROOT / CONFIG, root=ROOT, charged=False):
     doc = yaml.safe_load(Path(path).read_text())
     if not isinstance(doc, dict) or doc.get('version') != 1 or not doc.get('milestones'):
         raise ValueError('expected version: 1 and nonempty milestones')
-    doc['_charged'] = apply_charged(doc, root) if charged else None
+    # the strict overlay check belongs to the release manifest (or its serialized copy); another --config takes the ids it has (F1)
+    strict = doc.get('canonical') is True or Path(path).resolve() == (Path(root) / CONFIG).resolve()
+    doc['_charged'] = apply_charged(doc, root, strict=strict) if charged else None
     entries = doc['milestones']
     if not isinstance(entries, list):
         raise ValueError('milestones must be a list')
@@ -522,6 +532,10 @@ def main(argv=None):
         doc, warnings = load(a.config, ROOT, charged=a.stage_setup_charge and not a.farm)
         for warning in warnings:
             print(f'release-check: WARN {warning}', flush=True)
+        if doc['_charged'] is not None and not doc['_canonical']:
+            # m7-relproc1 F1: a given --config takes only the charged entries whose ids it has; say which
+            print(f"release-check: NOTE {CHARGED}: {len(doc['_charged'])} charged entr{'y' if len(doc['_charged']) == 1 else 'ies'} "
+                  f"applied to this --config ({', '.join(doc['_charged']) or 'none of its ids is charged'})", flush=True)
         if doc['_retained']:
             print(f"release-check: NOTE {len(doc['_retained'])} press file(s) without an entry are kept as history ({RETAINED})", flush=True)
         if a.farm:
