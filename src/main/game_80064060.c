@@ -15,6 +15,7 @@
 #include "gauge.h"
 #include "gamehelpers.h"
 #include "rec16.h"
+#include "stgreq.h"
 #include "stage_id.h"
 
 extern u8 Stage_request_stage[], Stage_request_entry[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
@@ -924,8 +925,7 @@ typedef struct {
 } ResetWork;
 PS1_LAYOUT(ResetWork, 0x210);
 
-extern u8 Stage_request[];      /* a record; byte 0x15 is set (PS1-layout) */
-extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
+extern u8 D_800C3570[];      /* the byte at 0x18 of Stage_request (Stg_req b18) */
 
 /* Initialize Game_work for the start path in Game_init_state.
  * The stage and flag 0x80 pick the mode byte. Set the related record's
@@ -933,7 +933,7 @@ extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
  * before its only use (Q2, 2026-11-02). */
 void Game_reset_start_work(void) {
     ResetWork *game = (ResetWork *)D_800C1B10;
-    u8 *rec = Stage_request;
+    Stg_req *rec = Stage_request;
 
     game->w60 = 0x80;
     game->b79 = -1;
@@ -963,7 +963,7 @@ void Game_reset_start_work(void) {
     game->w62 = 0;
     game->w64 = 0;
     D_800C3570[0] = ((game->b82 & 0x80) || game->stage == STAGE_OPENING_RUIN) ? 0xFF : 2;
-    rec[0x15] = 1; /* PS1-layout */
+    rec->b15 = 1;
 }
 
 extern s16 D_80098910;

@@ -18,6 +18,7 @@
 #include "actorhit.h"
 #include "stgmove.h"
 #include "startscr.h"
+#include "stgreq.h"
 #include "gauge.h"
 #include "rec16.h"
 #include "bearing.h"
@@ -52,22 +53,6 @@ void Scene_door_dispatch(u8 *scene) {
     PS1_FN(TransFn, Scene_door_phase_handlers[scene[4]])(scene);  /* PS1-layout: the phase byte +4 */
 }
 
-/* The request record at Stage_request (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
-typedef struct {
-    s16 pos[4]; /* 0x00 Stage_request */
-    s16 dst[4]; /* 0x08 D_800C3560 */
-    u16 h10;    /* 0x10 D_800C3568 */
-    u16 ang;    /* 0x12 D_800C356A */
-    s8 mode;    /* 0x14 D_800C356C */
-    s8 b15;     /* 0x15 D_800C356D */
-    u8 b16;     /* 0x16 Stage_request_stage */
-    u8 b17;     /* 0x17 Stage_request_entry */
-    u8 b18;     /* 0x18 D_800C3570 */
-    u8 b19;     /* 0x19 D_800C3571 */
-} Stg_req;
-PS1_LAYOUT(Stg_req, 0x1A);
-
-extern Stg_req Stage_request[]; /* unsized: a 0x1A-byte object would go gp-relative under -G32 and the record lies out of the gp window */
 extern u32 D_8008A9D4[]; /* per transfer kind (the top six bits of the request's h10): a word for D_800BC7F0 */
 extern u32 Scene_door_handler_rows[]; /* the routine table the record's +0xA4 is set to */
 extern u8 D_800BC730[]; /* an object record (game_80017618.c); its word +0xC0 is the camera script pointer D_800BC7F0 (PS1-layout) */
