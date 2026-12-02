@@ -1086,7 +1086,7 @@ def test_real_xdist_failure_is_named_and_the_worker_writes_no_event(monkeypatch,
     starts = [json.loads(l)[1] for l in seen["events"].splitlines() if json.loads(l)[0] == "start"]
     assert sorted(starts) == [f"tests/test_a.py::test_x[{i}]" for i in range(4)]       # once each: the controller's alone
     out = capsys.readouterr().out
-    if "systemd user scope" in out:
+    if "(systemd user scope, MemoryMax)" in out:      # the scope's peak; the prlimit fallback says "no systemd user scope" (m7-mjsenv1)
         assert re.search(r"mergetests: peak memory \d+ MiB of the 16384 MiB cap", out), out[-2000:]
 
 

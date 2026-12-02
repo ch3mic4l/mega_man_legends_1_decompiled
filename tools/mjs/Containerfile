@@ -25,9 +25,9 @@ RUN curl -fsSL https://www.python.org/ftp/python/3.14.3/Python-3.14.3.tar.xz -o 
 ENV PATH="/opt/venv/bin:/opt/mml-binutils-2.42/bin:/opt/cmake-3.28.3-linux-x86_64/bin:${PATH}"
 COPY requirements.txt /opt/mml/requirements.txt
 RUN pip install --no-cache-dir -r /opt/mml/requirements.txt
-# Job tools the suite needs (m7-mjsenv1): /usr/bin/time (functest/walk timing) and a git with
+# Job tools the suite needs (m7-mjsenv1): /usr/bin/time (functest/walk timing), jq (tools/team.sh) and a git with
 # `merge-file --diff-algorithm` (2.44+; Ubuntu 24.04 ships 2.43). Source pin from kernel.org's sha256sums.
-RUN apt-get update -qq && apt-get install -y --no-install-recommends time && rm -rf /var/lib/apt/lists/*
+RUN apt-get update -qq && apt-get install -y --no-install-recommends time jq && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL https://www.kernel.org/pub/software/scm/git/git-2.53.0.tar.xz -o /tmp/git.tar.xz \
     && echo '5818bd7d80b061bbbdfec8a433d609dc8818a05991f731ffc4a561e2ca18c653  /tmp/git.tar.xz' | sha256sum -c - \
     && tar -C /tmp -xf /tmp/git.tar.xz && cd /tmp/git-2.53.0 \
