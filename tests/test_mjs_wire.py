@@ -719,3 +719,39 @@ def test_permuter_seed_tampered_or_unsafe_is_refused(pf, tmp_path):
     binary.write_bytes(b'\0\1')
     with pytest.raises(ValueError,match='binary'): pf.seed_bytes(binary)
     with pytest.raises(ValueError,match='regular'): pf.seed_bytes(tmp_path/'missing.c')
+
+
+def load_run_helper():
+    spec = importlib.util.spec_from_file_location('mjs_run_helper', ROOT / 'tools/mjs/run.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize('options,refused', [
+    (['-d', '-c', '8', '-m', '12G', '--key', 'k'], None),
+    (['-d', '--when', 'now'], None),
+    (['--when=now'], None),
+    (['-d', '--portable'], '--portable'),
+    (['--input', 'seed'], '--input'),
+    (['--input=seed'], '--input'),
+    (['--when', 'farm-open'], '--when'),
+    (['--when=farm-open'], '--when'),
+])
+def test_run_helper_never_submits_a_portable_job(options, refused, monkeypatch, capsys):
+    """toolcarry3 item 5: every job run.py submits runs entry.sh (clone from /mjs/repos, /mjs/data links), so by the MJS portable
+    rules none is self-contained: the helper refuses --portable, --input and --when farm-open before publishing anything."""
+    helper = load_run_helper()
+    assert helper.non_portable(options) == refused
+    if refused:
+        monkeypatch.setattr(helper, 'git', lambda *a, **k: pytest.fail('published before refusing'))
+        assert helper.main(['b' * 40, *options, '--', 'true']) == 2
+        assert refused + ' refused' in capsys.readouterr().err
+
+
+def test_submit_helpers_build_non_portable_runs():
+    """The adapters that reach run.py (map batches, tip tests, permuter, PC build) pass no portable option."""
+    for rel in ('tools/mjs/suite.py', 'tools/mjs/tip_test.py', 'tools/permute_farm.py', 'tools/pc/pc_farm_build.py',
+                'tools/pc/functest_farm.py', 'tools/permute_sweep.py', 'tools/orch/gate_pytest_farm.py'):
+        text = (ROOT / rel).read_text()
+        assert "'--portable'" not in text and '"--portable"' not in text and "'--input'" not in text, rel

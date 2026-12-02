@@ -49,6 +49,17 @@ def submodules(source, rev, prefix, ref):
         submodules(checkout, sha, full, ref)
 
 
+def non_portable(options):
+    """The first MJS option that would make the job portable (farm-eligible, own folder only), or None."""
+    for i, opt in enumerate(options):
+        name, _, value = opt.partition('=')
+        if name in ('--portable', '--input'):
+            return name
+        if name == '--when' and (value or (options[i + 1] if i + 1 < len(options) else '')) != 'now':
+            return '--when'
+    return None
+
+
 def main(argv):
     mode = 'map' if argv[:1] == ['--map'] else 'run'
     if mode == 'map':
@@ -61,6 +72,12 @@ def main(argv):
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
+    refused = non_portable(options)
+    if refused:
+        print(f'mjs-submit: {refused} refused: every job this helper submits runs /opt/mml/entry.sh, which clones '
+              '/mjs/repos and reads /mjs/data (private game data), so it is never portable (docs/mjs.md, "Portable jobs")',
+              file=sys.stderr)
+        return 2
     sha = git('rev-parse', '--verify', rev + '^{commit}')
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
