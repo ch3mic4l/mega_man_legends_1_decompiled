@@ -138,6 +138,7 @@ def test_check_range_flags_a_later_registry_only_removal(tmp_path):
     reg.write_text('} tests[] = {\n    {"st05_func_B", functest_st05_func_B},\n')   # only the registry changes
     git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "drop")
     r = _check(tmp_path, "--range", "HEAD~1")
+    assert f"range acceptance config (working tree): {tmp_path}/config/lint_accepted.yaml" in r.stderr
     assert r.returncode == 1 and "func_A: FAKEMATCH function lost its functest" in r.stdout, r.stdout + r.stderr
 
 
@@ -2310,3 +2311,28 @@ def test_definition_chunks_reuse_siblings_and_preserve_parser_context():
     old = fakematch.definitions(first + sibling)
     new = fakematch.definitions(first.replace("a(", "renamed(") + sibling)
     assert new["b"][0][0] is old["b"][0][0]
+
+
+def test_history_reads_follow_moving_head(tmp_path, monkeypatch):
+    _, src = _repo(tmp_path, [], "int func_A(void) { return 1; }\n")
+    monkeypatch.chdir(tmp_path)
+    path = str(src.relative_to(tmp_path))
+    first = next(iter(fakematch.file_graph("HEAD", path)))
+    assert fakematch.git_show("HEAD", path) == src.read_text()
+    src.write_text("int func_A(void) { return 2; }\n")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "edit")
+    assert next(iter(fakematch.file_graph("HEAD", path))) != first
+    assert fakematch.git_show("HEAD", path) == src.read_text()
+
+
+def test_predecessor_keys_both_texts_and_name():
+    before = "void a(void) {}\nvoid b(void) {}\n"
+    after = "void x(void) {}\nvoid b(void) {}\n"
+    lookup = fakematch.predecessor
+    lookup.cache_clear()
+    assert lookup("x", after, before)[0] == "a"
+    assert lookup("x", after, before)[0] == "a"
+    assert lookup.cache_info().hits == 1
+    assert lookup("b", after, before)[0] == "b"
+    assert lookup("x", after, before.replace("a(", "c("))[0] == "c"
+    assert lookup("x", before, before) is None

@@ -605,7 +605,21 @@ def has_row(names, path, func):
     return func in names or (u is not None and f"{u}_{func}" in names) or (u is None and f"main_{func}" in names)
 
 
-@functools.lru_cache(maxsize=4096)
+def cache_committed(maxsize):
+    """Cache a repository lookup only when its first argument pins the commit."""
+    def decorate(read):
+        cached = functools.lru_cache(maxsize=maxsize)(read)
+
+        @functools.wraps(read)
+        def lookup(rev, path):
+            if re.fullmatch(r"[0-9a-f]{40}", rev):
+                return cached(rev, path)
+            return read(rev, path)
+        return lookup
+    return decorate
+
+
+@cache_committed(4096)
 def git_show(rev, path):
     r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else None
@@ -863,6 +877,12 @@ def entries(text):
     return out
 
 
+@functools.lru_cache(maxsize=256)
+def _history_marker_names(text):
+    return frozenset(name for _, name, _, _ in _markers(text, history=True))
+
+
+@functools.lru_cache(maxsize=256)
 def predecessor(name, new_text, old_text):
     """(old name, old definition tokens or None when it is INCLUDE_ASM only, marked) of the function `name` of new_text in an
     older version of the file, or None. Found by name, else by its place (m7-retrolint1fix, review #3): the definitions of the two
@@ -883,10 +903,10 @@ def predecessor(name, new_text, old_text):
         if old is None:
             return None
     d = pick_definition(defs, old)
-    return (old, d[0] if d else None, any(n == old for _, n, _, _ in _markers(old_text, history=True)))
+    return (old, d[0] if d else None, old in _history_marker_names(old_text))
 
 
-@functools.lru_cache(maxsize=256)
+@cache_committed(256)
 def file_graph(rev, path):
     """{commit: ([parent, ...], subject)} of the commits that changed `path` up to `rev`, newest first (git's simplified history:
     a merge that took the file from one side is followed down that side; parents are rewritten to the earlier changes)."""
@@ -1106,6 +1126,12 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     return m
 
 
+@functools.lru_cache(maxsize=16)
+def _compiler_yaml(text):
+    import yaml
+    return yaml.safe_load(text)
+
+
 @contextmanager
 def cpp_tree(rev, path):
     """The source, headers and PS1 preprocessor command from the selected revision."""
@@ -1117,9 +1143,9 @@ def cpp_tree(rev, path):
         archive = subprocess.check_output(["git", "archive", rev, "include", str(Path(path).parent),
                                            "config/compilers.yaml", "config/units.us.yaml"])
         subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True, capture_output=True)
-        units = configure.load_yaml(root / "config/units.us.yaml")
+        units = _compiler_yaml((root / "config/units.us.yaml").read_text())
         unit = units["overlays"] if unit_of(path) else units["units"][Path(path).parts[1]]
-        compilers = configure.load_yaml(root / "config/compilers.yaml")
+        compilers = _compiler_yaml((root / "config/compilers.yaml").read_text())
         compiler = configure.unit_compiler(compilers, unit["compiler"], path)
         flags = configure.cpp_flags(compiler, compiler["g"])
         ps1 = [os.path.abspath(configure.CPP) if "/" in configure.CPP else configure.CPP, *flags]
@@ -3034,6 +3060,10 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None, trace=
             d = pick_definition(definitions(text_c or ""), name)
             if d is None:
                 return [f"{func}: FAKEMATCH lineage unresolved: {name} not in {path} at {c[:12]}"]
+            # A mode-only change can survive git's simplified file history.
+            if len(parents) == 1 and git_show(parents[0], path) == text_c and name in _history_marker_names(text_c):
+                c = parents[0]
+                continue
             chosen = None
             for p in parents:
                 old_text = git_show(p, path)
@@ -3049,9 +3079,11 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None, trace=
             p, (old, old_def, old_marked), old_text = chosen
             if not old_marked:
                 return at_promotion(c, path, old, old_def, changes, name, d[0], edited and edited_marker(text_c, name, history=True), notices)
-            if old_def != d[0]:
+            changed = old_def != d[0]
+            if changed:
                 causal.append(c)
-            changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name, base))
+            if changed or old != name:
+                changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name, base))
             name, c = old, p
         if c is None:
             return []
@@ -3195,6 +3227,7 @@ def main(argv=None):
     accepted, baseline = lint_accepted.Accepted(), lint_accepted.Baseline()
     tmp = None
     if args.range:
+        print(f"range acceptance config (working tree): {os.path.abspath(accepted.path)}", file=sys.stderr)
         # The layouts of the reviewed revision, not of the working tree: a later header edit must not change an old commit's verdict.
         tmp = tempfile.TemporaryDirectory(prefix="fakematch-")
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
