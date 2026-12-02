@@ -596,11 +596,34 @@ def test_pc_build_collect_requires_complete_hash_bound_revision(pcb,tmp_path,mon
         assert not (tmp_path/'build/pc/pc_functest').exists()
 
 
-@pytest.mark.parametrize('why',['dirty','offline','inside','requested','windows'])
-def test_pc_builder_local_fallback_never_submits(pcb,tmp_path,monkeypatch,why):
+@pytest.mark.parametrize('why', ['dirty', 'offline'])
+@pytest.mark.parametrize('args', [[], ['--local-in-window']])
+def test_pc_builder_default_never_falls_back(pcb, tmp_path, monkeypatch, capsys, why, args):
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    def committed(root):
+        if why == 'dirty':
+            raise ValueError('refuse dirty tree; commit first')
+        return 'a' * 40
+    monkeypatch.setattr(suite, 'committed', committed)
+    monkeypatch.setattr(suite, 'reachable', lambda: why != 'offline')
+    calls = []
+    monkeypatch.setattr(pcb.subprocess, 'run', lambda args, **kw: calls.append(args) or subprocess.CompletedProcess(args, 0))
+    assert pcb.main(args, root=tmp_path) == 2
+    output = capsys.readouterr().out
+    if why == 'offline':
+        assert output == ('pc-farm-build: NO VERDICT: MJS unavailable; PC builds are MJS jobs only '
+                          '(user 2026-12-01 22:11); report it\n')
+    else:
+        assert output == 'pc-farm-build: NO VERDICT: MJS: refuse dirty tree; commit first\n'
+    assert calls == []
+    assert not pcb.MJS_RUNS.exists()
+
+
+@pytest.mark.parametrize('why',['inside','requested','windows'])
+def test_pc_builder_explicit_or_mjs_backend_never_submits(pcb,tmp_path,monkeypatch,why):
     monkeypatch.delenv('MJS_NODE',raising=False)
-    monkeypatch.setattr(suite,'committed',lambda *a: (_ for _ in ()).throw(ValueError('dirty')) if why=='dirty' else 'a'*40)
-    monkeypatch.setattr(suite,'reachable',lambda:why!='offline')
+    monkeypatch.setattr(suite,'committed',lambda *a:pytest.fail('backend must not inspect commit'))
+    monkeypatch.setattr(suite,'reachable',lambda:pytest.fail('backend must not probe MJS'))
     if why=='inside': monkeypatch.setenv('MJS_NODE','invented')
     calls=[]
     monkeypatch.setattr(pcb.subprocess,'run',lambda args,**kw: calls.append(args) or subprocess.CompletedProcess(args,0))
@@ -609,7 +632,19 @@ def test_pc_builder_local_fallback_never_submits(pcb,tmp_path,monkeypatch,why):
     assert calls==[['nice','make','PC_JOBS=8',*(['win-check'] if why=='windows' else ['pc','pc-san'])]]
 
 
-def test_pc_builder_custom_root_local_fallback_refused(pcb,tmp_path,monkeypatch):
+@pytest.mark.parametrize('exit_code', [0, 7])
+def test_pc_builder_explicit_backend_keeps_result(pcb, tmp_path, monkeypatch, exit_code):
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    # Explicit backend selection bypasses both scheduler preconditions; it is used in an MJS job.
+    monkeypatch.setattr(suite, 'committed', lambda root: pytest.fail('must not inspect commit for explicit backend'))
+    monkeypatch.setattr(suite, 'reachable', lambda: pytest.fail('must not probe MJS for explicit backend'))
+    calls = []
+    monkeypatch.setattr(pcb.subprocess, 'run', lambda args, **kw: calls.append(args) or subprocess.CompletedProcess(args, exit_code))
+    assert pcb.main(['--local'], root=tmp_path) == (0 if exit_code == 0 else 1)
+    assert calls == [['nice', 'make', 'PC_JOBS=8', 'pc', 'pc-san']]
+
+
+def test_pc_builder_custom_root_explicit_backend_refused(pcb,tmp_path,monkeypatch):
     monkeypatch.setattr(pcb.subprocess,'run',lambda *a,**kw:pytest.fail('must not build with wrong runtime root'))
     assert pcb.main(['--local','--repo-root','/invented/runtime'],root=tmp_path)==2
 
