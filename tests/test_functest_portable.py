@@ -75,6 +75,58 @@ def test_portable_submit_pins_exact_input_and_caps(fm, binary, tmp_path, monkeyp
             fm.submit_portable(REV, staged, ['invented'], cpus=cpus, timeout=60, key='synthetic-key')
 
 
+@pytest.fixture
+def batch_argv(fm, binary, tmp_path, monkeypatch):
+    """Exercise the real map argv and packing with synthetic names and verdicts."""
+    import functest_farm as ff
+    names = [f'Function{i:03}' for i in range(100)]
+    estimates = {name: 1 for name in names}
+    calls, items = [], []
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'scratch'))
+    monkeypatch.setattr(ff.fp, 'confine_times', lambda *a: tmp_path / 'times')
+    monkeypatch.setattr(ff.fp, 'discover', lambda *a: (names, None))
+    monkeypatch.setattr(ff.fp, 'load_times', lambda *a: estimates)
+    monkeypatch.setattr(ff.mjs_suite, 'committed', lambda *a: REV)
+    monkeypatch.setattr(ff.mjs_suite, 'reachable', lambda: True)
+    monkeypatch.setattr(fm, 'ensure_binary', lambda *a, **kw: binary)
+    monkeypatch.setattr(fm, 'image_tag', lambda: 'invented-image')
+    def submit(args, **kw):
+        calls.append(args)
+        items.extend(args[args.index(':::') + 1:])
+        return subprocess.CompletedProcess(args, 0, 'g261202-123456-abcdef\n')
+    monkeypatch.setattr(fm.subprocess, 'run', submit)
+    monkeypatch.setattr(ff.mjs_suite, 'wait_group', lambda *a: dict(finished=True, jobs=[
+        dict(id=f'261202-123456-{i:06x}', item=item, state='done', exit=0)
+        for i, item in enumerate(items)]))
+    def log(args, **kw):
+        spec = json.loads(base64.urlsafe_b64decode(items[int(args[-1].rsplit('-', 1)[1], 16)]))
+        return 'mjs-ft-batch: ' + json.dumps(dict(names=spec['names'], code=0,
+            summary=f"pc-functest: PASS (7 checks, {len(spec['names'])} function(s))"))
+    monkeypatch.setattr(ff.subprocess, 'check_output', log)
+    return ff, names, estimates, calls, items
+
+
+def test_portable_batches_preserve_requested_parallelism(batch_argv):
+    ff, names, _, calls, items = batch_argv
+    assert ff.main(['-j', '8']) == 0
+    args, = calls
+    assert len(items) == 32
+    assert args[args.index('-c') + 1] == '1' and args[args.index('-m') + 1] == '6G'
+    assert '--portable' in args and '--when' not in args
+    batches = [json.loads(base64.urlsafe_b64decode(item))['names'] for item in items]
+    assert sorted(name for batch in batches for name in batch) == names
+
+
+def test_longest_function_bounds_its_portable_batch(batch_argv):
+    ff, names, estimates, _, items = batch_argv
+    estimates[names[0]] = 774
+    assert ff.main(['-j', '8']) == 0
+    batches = [json.loads(base64.urlsafe_b64decode(item))['names'] for item in items]
+    assert len(batches) == 32 and batches[0] == [names[0]]
+    assert max(sum(estimates[name] for name in batch) for batch in batches) == 774
+
+
 def payload():
     return base64.urlsafe_b64encode(json.dumps(dict(names=['Alpha'], san=False, timeout=2, mem_gb=0,
         verbose=False, caps={})).encode()).decode()

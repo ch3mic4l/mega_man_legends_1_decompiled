@@ -1672,9 +1672,14 @@ def main(argv=None):
             return code
         if any(not NAME_RE.fullmatch(n) for n in names) or len(names) != len(set(names)):
             raise ValueError('invalid or duplicate function names')
-        # Largest measured functions first, greedily packed into at most four jobs.
+        portable = not (a.san or a.non_portable or a.mem_gb > 5)
+        # Reserve 1 GiB for Python/runtime overhead. Split portable work into
+        # more batches when each job fits fewer children than a house job.
+        portable_cpus = min(a.jobs, max(1, int(5 / a.mem_gb))) if a.mem_gb else 1
+        batch_limit = a.max_jobs * max(1, a.jobs // portable_cpus) if portable else a.max_jobs
+        # Keep longest-first packing: a dominant function bounds its own batch.
         estimates = {n: fp.load_times(times).get(n, 1) for n in names}
-        batches = plan(names, estimates, 1, min(a.max_jobs, len(names)))
+        batches = plan(names, estimates, 1, min(batch_limit, len(names)))
         payloads = []
         for batch in batches:
             spec = dict(names=batch, san=a.san, timeout=a.timeout, mem_gb=a.mem_gb,
@@ -1682,14 +1687,10 @@ def main(argv=None):
             payloads.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
         command = ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}']
         staged = mjs_binary.stage_binary(binary, rev, san=a.san)
-        portable = not (a.san or a.non_portable or a.mem_gb > 5)
         if a.san:
             print('functest_mjs: sanitizer batches nonportable: farm libasan/libubsan ABI unproved', flush=True)
         if not portable:
             payloads = mjs_binary.house_payloads(staged, payloads, rev=rev)
-        # Reserve 1 GiB for Python/runtime overhead. Default 4 GiB address-space
-        # caps therefore allow one child per 6 GiB portable job, at most four jobs.
-        portable_cpus = min(a.jobs, max(1, int(5 / a.mem_gb))) if a.mem_gb else 1
         token = secrets.token_hex(8)
         remaining = payloads
         summaries = []
