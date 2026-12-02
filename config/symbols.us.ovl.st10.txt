@@ -318,3 +318,6 @@ St10_homing_shot_launch_cues = 0x8011487C;
 St10_entry_scratchpad50_words = 0x8010F754;
 St10_homing_shot_states = 0x8011489C;
 St10_hopper_handlers = 0x80113E84;
+St10_tile_vertex_1_v_offsets = 0x80114905;
+St10_tile_vertex_2_v_offsets = 0x80114906;
+St10_tile_vertex_3_v_offsets = 0x80114907;

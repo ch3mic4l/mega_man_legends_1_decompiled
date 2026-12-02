@@ -31,23 +31,23 @@ extern s8 D_800C1B10;
 void func_80031824(u8 *rec);
 
 extern s8 D_800B5320;
-extern s32 D_80104840;
-extern s32 D_801049C0;
-extern s32 D_801049DC;
+extern s32 St0f_pool_20_handler_rows;
+extern s32 St0f_pool_40_handler_rows;
+extern s32 St0f_pool_60_handlers;
 extern s32 D_80104A24;
-extern s32 D_80104A28;
-extern s32 D_80104A2C;
+extern s32 St0f_pool_C0_handlers;
+extern s32 St0f_pool_E0_handlers;
 
-/* Stores the addresses of D_80104840, D_801049C0, D_801049DC, D_80104A24, D_80104A28 and
- * D_80104A2C as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then clears
+/* Stores the addresses of St0f_pool_20_handler_rows, St0f_pool_40_handler_rows, St0f_pool_60_handlers, D_80104A24, St0f_pool_C0_handlers and
+ * St0f_pool_E0_handlers as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then clears
  * the byte D_800B5320. */
 void St0f_install_scratchpad_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_80104840);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_801049C0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_801049DC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&St0f_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&St0f_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&St0f_pool_60_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_80104A24);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_80104A28);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_80104A2C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&St0f_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&St0f_pool_E0_handlers);
     D_800B5320 = 0;
 }
 
