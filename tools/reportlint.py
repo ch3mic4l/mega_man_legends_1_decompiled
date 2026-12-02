@@ -96,7 +96,7 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [U2] chronology       "A before/then/precedes/followed by/after/first B" about commits named by sha: checked by ancestry, else
                         commit date; a strong order claim it cannot tie to two commits is printed as unchecked.
   [F1] final-tip farm   With a brief that requires a farm check: a passing, non-dirty farm run of the tip (or of a commit with
-                        the tip's tree), retained or quoted on the `Tested:` line; a lane-tip delegation does not satisfy it.
+                        the tip's tree), retained or quoted on the `Tested:` line. Brief-authorized lane-tip delegation is accepted.
                         An explicit waiver in the brief drops that farm item; a report alone cannot waive it, whatever the range changes.
                         Unchecked notes print as `reportlint: unchecked [RULE] ...` after the findings; they are never a pass
                         and never counted (retro 2026-11-25 #3).
@@ -1788,11 +1788,20 @@ def brief_waives_farm(brief):
     text = re.sub(r"\s+", " ", text)
     if re.search(r"\bNO FARM ITEM\b[^.]*?(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\bdrop that check\b", text, re.I):
         return True
+    # Current brief templates delegate final suites after the farm's retirement.
+    # Read authorization only from the brief, never from the report being judged.
+    affirmative = r"(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )"
+    if re.search(affirmative + r"(?<!the )\b(?:the )?orchestrator tests (?:the |your )?lane tip\b", text, re.I):
+        return True
+    if re.search(affirmative + r"\bno farm (?:suite|test)(?: of your own)?(?=\s*(?:[.(;:]|$))", text, re.I):
+        return True
     required = {m.group(0) for kind, cmd in checksummary.brief_required(brief) if kind == "farm"
                 for m in re.finditer(r"make pc-(?:san-)?test-farm\b", cmd)}
     waived = set()
     for command in required:
         name = re.escape(command)
+        if "san-test" in command and re.search(affirmative + r"\bNO FULL SAN-TEST in this round\b", text, re.I):
+            waived.add(command)
         if (re.search(r"(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text, re.I)
                 or re.search(name + r"\s+(?:check|item|suite)\s+is\s+not\s+(?:needed|required)\b", text, re.I)):
             waived.add(command)
@@ -2066,7 +2075,7 @@ def farm_evidence(lines, runs, brief, tree, head, tested, rbase=None, rtip=None,
     """[F1]: a brief that requires a farm check (`make pc-test-farm` or `make pc-san-test-farm` among its checks, or the
     `Tested: <sha> (group <id>, PASS ...)` form) needs a passing farm run of the tip, or of a commit with the tip's tree: a
     retained farm output, or a farm line on the `Tested:` line, whose tested revision (the farm line's `rev`) is that. A farm
-    run of an earlier tip, a dirty tree, or a lane-tip delegation is a finding. An explicit waiver in the brief drops
+    run of an earlier tip or a dirty tree is a finding. A lane-tip delegation or explicit waiver in the brief drops
     the waived farm item (m7-lintcarry1 r1). A report-only waiver never drops a brief obligation, even for a docs-only range."""
     if brief is None or not head or not any(k == "farm" for k, _c in checksummary.brief_required(brief)):
         return []
