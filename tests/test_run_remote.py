@@ -32,12 +32,16 @@ def test_submit_and_collect(tmp_path, monkeypatch, desktop):
         calls.append(cmd)
         if cmd[0] == 'mjs':
             assert cmd[:10] == ['mjs', 'run', '-d', '--os', 'windows', '-c', '1', '-m', '1G', '-t']
-            assert cmd[10:12] == ['10m', '--key'] and cmd[12]
+            assert cmd[10] == '10m' and cmd[cmd.index('--key') + 1].startswith('mml-win-test-')
             assert ('--desktop' in cmd) == desktop and '--portable' not in cmd
             assert cmd[-2:] == ['--', 'win-step.cmd']
             batch = Path(cmd[-3]).read_text()
             assert f'cd /d "{DIR}"' in batch and 'result-0' in batch and 'game.exe' in batch
             assert cmd[cmd.index('--input') + 1] == str(source)
+            for i, arg in enumerate(cmd):
+                if arg == '--input':
+                    staged = Path(cmd[i + 1])
+                    (returned.parent / staged.name).write_bytes(staged.read_bytes())
             return subprocess.CompletedProcess(cmd, 0, 'job-test', '')
         assert cmd == [sys.executable, str(win.WAKE), 'job-test']
         return subprocess.CompletedProcess(cmd, 0)
@@ -50,22 +54,32 @@ def test_submit_and_collect(tmp_path, monkeypatch, desktop):
 
     monkeypatch.setattr(win.subprocess, 'run', run)
     monkeypatch.setattr(win.subprocess, 'check_output', inspect)
-    result = win.step('test', DIR, ['game.exe'], inputs={'bin/input.bin': source},
-                      outputs={'build/game.hash': output}, desktop=desktop)
-    assert result == (0, ['PASS']) and output.read_bytes() == b'returned'
-    assert len(calls) == 2
+    def submit(rerun=False):
+        result = win.step('test', DIR, ['game.exe'], inputs={'bin/input.bin': source},
+                          outputs={'build/game.hash': output}, desktop=desktop, rerun=rerun)
+        assert result == (0, ['PASS']) and output.read_bytes() == b'returned'
+        assert list(returned.parent.iterdir()) == [returned] and source.is_file()
+        return calls[-2]
+
+    first = submit()
+    assert submit() == first  # MJS compares the entire submit, including the script path
+    fresh = submit(rerun=True)
+    assert fresh[fresh.index('--key') + 1] != first[first.index('--key') + 1]
+    source.write_bytes(b'changed input')
+    changed = submit()
+    assert changed[changed.index('--key') + 1] != first[first.index('--key') + 1]
 
 
 def test_tests_and_farm_refusal(monkeypatch):
-    def step(label, folder, commands, *, inputs):
-        assert label == 'tests' and folder == DIR
+    def step(label, folder, commands, *, inputs, rerun):
+        assert label == 'tests' and folder == DIR and rerun
         assert set(inputs) == {f'bin/{n}.exe' for n in rr.TESTS}
         assert commands.index(r'if not exist build\pc mkdir build\pc') < commands.index(r'bin\pc_selftest.exe')
         assert commands.index(r'bin\pc_xatest.exe') < next(i for i, c in enumerate(commands) if 'play.args' in c)
         return 0, [n.replace('_', '-').replace('winpathstest', 'winpaths') + ': PASS' for n in rr.TESTS]
 
     monkeypatch.setattr(win, 'step', step)
-    assert rr.main(['--no-build', '--tests', '--dir', DIR]) == 0
+    assert rr.main(['--no-build', '--tests', '--rerun', '--dir', DIR]) == 0
     with pytest.raises(SystemExit) as err:
         rr.main(['--farm'])
     assert err.value.code == 2
@@ -144,7 +158,7 @@ def test_card_route(monkeypatch, tmp_path):
     labels = []
 
     def step(label, folder, commands, *, inputs, outputs, **kw):
-        assert folder == DIR and kw == {'memory': '2G', 'limit': '30m'}
+        assert folder == DIR and kw == {'rerun': False, 'memory': '2G', 'limit': '30m'}
         labels.append(label)
         cardpath = 'build/pc/cards/' + name
         if label == 'win-save':
@@ -172,10 +186,72 @@ def test_first_look_staging(monkeypatch, tmp_path):
     monkeypatch.setattr(rr, 'BUILD', tmp_path)
     monkeypatch.setattr(win_window, 'OUT', tmp_path)
 
-    def step(label, folder, commands, *, inputs):
+    def step(label, folder, commands, *, inputs, rerun):
         assert (label, folder, commands) == ('first-look', DIR, ['exit /b 0'])
         assert set(inputs) == {'bin/pc_game.exe', 'disks/' + rr.DISC.name, 'first_look.bat'}
         return 0, []
 
     monkeypatch.setattr(win, 'step', step)
     assert win_window.main(['--no-build', '--dir', DIR, '--no-game', '--no-launcher']) == 0
+
+
+@pytest.mark.parametrize('state,code,expected', [('failed', 1, 1), ('failed', 2, 2),
+                                                  ('failed', 3, 1), ('lost', None, 2), ('running', None, 2)])
+def test_program_failure(tmp_path, monkeypatch, state, code, expected):
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path))
+    monkeypatch.setattr(win, 'SHARE', tmp_path)
+    monkeypatch.setattr(rr, 'BUILD', tmp_path)
+    monkeypatch.setattr(rr, 'TESTS', ['game'])
+    (tmp_path / 'game.exe').touch()
+    work = tmp_path / 'job-test/work'
+    work.mkdir(parents=True)
+
+    def run(cmd, **kw):
+        if cmd[0] == 'mjs':
+            batch = Path(cmd[-3]).read_text().splitlines()
+            assert batch.index('set "result=%errorlevel%"') + 1 == batch.index('if not "%result%"=="0" set "result=1"')
+            (work / 'game.exe').touch()
+            return subprocess.CompletedProcess(cmd, 0, 'job-test', '')
+        return subprocess.CompletedProcess(cmd, 1)
+
+    def inspect(cmd, **kw):
+        if cmd[1] == 'status':
+            return json.dumps(dict(state=state, exit=code, reason=state))
+        return 'program exited 3'
+
+    monkeypatch.setattr(win.subprocess, 'run', run)
+    monkeypatch.setattr(win.subprocess, 'check_output', inspect)
+    assert rr.main(['--no-build', '--tests', '--dir', DIR]) == expected
+    assert (work / 'game.exe').exists() == (state == 'running')
+
+
+def test_game_exit_three(tmp_path, monkeypatch):
+    # Model cmd.exe's ERRORLEVEL after the game. Exercise the batch epilogue
+    # and run_remote's ordinary --game path with the scheduler's resulting exit.
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path))
+    monkeypatch.setattr(win, 'SHARE', tmp_path)
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(rr, 'BUILD', tmp_path)
+    monkeypatch.setattr(rr, 'DISC', tmp_path / 'test.chd')
+    rr.DISC.touch()
+    (tmp_path / 'pc_game.exe').touch()
+    (tmp_path / 'build').mkdir()
+    (tmp_path / 'job-test/work').mkdir(parents=True)
+    status = {}
+
+    def run(cmd, **kw):
+        if cmd[0] == 'mjs':
+            lines = Path(cmd[-3]).read_text().splitlines()
+            game = next(i for i, line in enumerate(lines) if line.startswith(r'bin\pc_game.exe '))
+            assert lines[game + 1:game + 3] == ['set "result=%errorlevel%"', 'if not "%result%"=="0" set "result=1"']
+            program_exit = 3
+            status.update(state='failed', exit=int(program_exit != 0), reason='program failed')
+            return subprocess.CompletedProcess(cmd, 0, 'job-test', '')
+        if '--ramhash' in cmd:
+            Path(cmd[cmd.index('--ramhash') + 1]).touch()
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(win.subprocess, 'run', run)
+    monkeypatch.setattr(win.subprocess, 'check_output',
+                        lambda cmd, **kw: json.dumps(status) if cmd[1] == 'status' else 'game exit 3')
+    assert rr.main(['--game', '--no-build', '--dir', DIR]) == 1

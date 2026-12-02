@@ -5,7 +5,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -15,49 +14,15 @@ ROOT = rr.ROOT
 OUT = ROOT / "build" / "winwindow"
 FIRST_LOOK = Path(__file__).resolve().parent / "first_look.bat"
 LOG_LINE = re.compile(r"^pc_game: (video=|audio=|audio: |joystick|gamepad|dumped|frames|setup error|fullscreen)")
-# lists the top-level windows of the pc_game.exe processes under the folder (EnumWindows sees only the caller's desktop, so this
-# runs as an interactive task in the user's session too)
-PROBE_PS1 = r'''param([int]$Seconds)
-Add-Type @"
-using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
-public static class W {
-  delegate bool CB(IntPtr h, IntPtr l);
-  [DllImport("user32.dll")] static extern bool EnumWindows(CB cb, IntPtr l);
-  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
-  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
-  public struct RECT { public int L, T, R, B; }
-  public static List<string> Of(uint want) {
-    var o = new List<string>();
-    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p);
-      if (p == want) { var t = new StringBuilder(256); var c = new StringBuilder(256); RECT r;
-        GetWindowText(h, t, 256); GetClassName(h, c, 256); GetWindowRect(h, out r);
-        o.Add(String.Format("window title=\"{0}\" class={1} size={2}x{3} visible={4}", t, c, r.R - r.L, r.B - r.T, IsWindowVisible(h))); }
-      return true; }, IntPtr.Zero);
-    return o;
-  }
-}
-"@
-$ErrorActionPreference = "Stop"
-$p = Start-Process -PassThru -FilePath ".\bin\pc_game.exe" -ArgumentList "--launcher --no-card1 --no-card2 --chd disks/MEGAMAN_LEGENDS.chd" -RedirectStandardOutput "build\launcher.out" -RedirectStandardError "build\launcher.err"
-try {
-    Start-Sleep -Seconds $Seconds
-    if ($p.HasExited) { throw "launcher exited before probe" }
-    [W]::Of([uint32]$p.Id)
-} finally {
-    if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
-}
-'''
+PROBE = Path(__file__).with_name('probe.ps1')
 
 
-def run_game(wdir, frames, vblanks, inputs):
+def run_game(wdir, frames, vblanks, inputs, rerun=False):
     dumps = " ".join(f"--dump-frame {v} build/winwindow_{v}.png" for v in vblanks)
     args = f"--play --no-launcher --no-card1 --no-card2 --chd disks/MEGAMAN_LEGENDS.chd --frames {frames} {dumps}"
     outputs = {f'build/winwindow_{v}.png': OUT / f'windows_{v}.png' for v in vblanks}
     rc, log = rr.win.step('window', wdir, [f'set HOME={wdir}\\home', fr'bin\pc_game.exe {args}'],
-                          inputs=inputs, outputs=outputs, desktop=True, memory='2G', limit='30m')
+                          inputs=inputs, outputs=outputs, desktop=True, rerun=rerun, memory='2G', limit='30m')
     for line in log:
         if LOG_LINE.match(line):
             print(line)
@@ -82,13 +47,10 @@ def run_game(wdir, frames, vblanks, inputs):
     return failed
 
 
-def run_launcher(wdir, seconds, inputs):
-    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
-        probe = Path(tmp) / 'probe.ps1'
-        probe.write_text(PROBE_PS1)
-        rc, log = rr.win.step('launcher', wdir, [f'set HOME={wdir}\\home',
-                              f'powershell -NoProfile -ExecutionPolicy Bypass -File probe.ps1 {seconds}'],
-                              inputs={**inputs, 'probe.ps1': probe}, desktop=True, memory='2G', limit=f'{seconds + 120}s')
+def run_launcher(wdir, seconds, inputs, rerun=False):
+    rc, log = rr.win.step('launcher', wdir, [f'set HOME={wdir}\\home',
+                          f'powershell -NoProfile -ExecutionPolicy Bypass -File probe.ps1 {seconds}'],
+                          inputs={**inputs, 'probe.ps1': PROBE}, desktop=True, rerun=rerun, memory='2G', limit=f'{seconds + 120}s')
     print('\n'.join(log))
     seen = any('visible=True' in line and 'class=SDL_app' in line for line in log)
     print(f'win_window: launcher window {"SHOWN" if seen else "NOT SEEN"}')
@@ -104,6 +66,7 @@ def main(argv=None):
     ap.add_argument("--launcher-seconds", type=int, default=12, help="seconds the launcher runs before its windows are listed (default 12)")
     ap.add_argument("--no-game", action="store_true", help="skip the window run")
     ap.add_argument("--no-launcher", action="store_true", help="skip the launcher run")
+    ap.add_argument('--rerun', action='store_true', help='submit fresh Windows jobs')
     args = ap.parse_args(argv)
     vblanks = [int(v) for v in args.dump.split(",") if v.strip()]
     if any(v < 0 or v >= args.frames for v in vblanks) or args.launcher_seconds < 0:
@@ -121,11 +84,11 @@ def main(argv=None):
     inputs.update({'disks/' + rr.DISC.name: rr.DISC, 'first_look.bat': FIRST_LOOK})
     failed = 0
     if not args.no_game:
-        failed += run_game(wdir, args.frames, vblanks, inputs)
+        failed += run_game(wdir, args.frames, vblanks, inputs, args.rerun)
     if not args.no_launcher:
-        failed += run_launcher(wdir, args.launcher_seconds, {} if not args.no_game and not failed else inputs)
+        failed += run_launcher(wdir, args.launcher_seconds, {} if not args.no_game and not failed else inputs, args.rerun)
     if args.no_game and args.no_launcher:
-        failed, _ = rr.win.step('first-look', wdir, ['exit /b 0'], inputs=inputs)
+        failed, _ = rr.win.step('first-look', wdir, ['exit /b 0'], rerun=args.rerun, inputs=inputs)
     print(f"win_window: {'all passed' if failed == 0 else f'{failed} failed'}")
     return 0 if failed == 0 else 1
 

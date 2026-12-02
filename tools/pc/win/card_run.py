@@ -21,6 +21,7 @@ def main():
     ap.add_argument('--dir', required=True)
     ap.add_argument('--tests', action='store_true')
     ap.add_argument('--route', action='store_true')
+    ap.add_argument('--rerun', action='store_true', help='submit fresh Windows jobs')
     args = ap.parse_args()
     if not args.tests and not args.route:
         ap.error('choose --tests or --route')
@@ -30,7 +31,7 @@ def main():
 
     def run(command, log, *, inputs=None, outputs=None):
         print(command, flush=True)
-        rc, lines = rr.win.step(log.split('.')[0], wdir, [command], inputs=inputs, outputs=outputs, memory='2G', limit='30m')
+        rc, lines = rr.win.step(log.split('.')[0], wdir, [command], rerun=args.rerun, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
         (out / log).write_text('\n'.join(lines) + '\n')
         for line in lines:
             if any(s in line for s in ('PASS', 'FAIL', 'win-cardhost:', 'saved ', 'error:')):

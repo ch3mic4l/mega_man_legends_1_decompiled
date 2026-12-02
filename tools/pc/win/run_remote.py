@@ -29,7 +29,7 @@ def target(args):
     return win.folder(name or DEFAULT_DIR)
 
 
-def run_tests(wdir):
+def run_tests(wdir, rerun=False):
     commands = [r'if not exist build\pc mkdir build\pc', r'if not exist build\pc exit /b 2',
                 f'set MML_TMPDIR={wdir}\\build', 'set SDL_VIDEO_DRIVER=', 'set SDL_AUDIO_DRIVER=', 'set failed=0']
     for name in TESTS:
@@ -38,14 +38,14 @@ def run_tests(wdir):
             invocation = fr'for /f "usebackq delims=" %%A in ("build\pc\xatest-work\play.args") do @{invocation} --dummy %%A'
         commands += [invocation, 'if errorlevel 1 set failed=1']
     commands.append('exit /b %failed%')
-    rc, lines = win.step('tests', wdir, commands, inputs={f'bin/{n}.exe': BUILD / (n + '.exe') for n in TESTS})
+    rc, lines = win.step('tests', wdir, commands, rerun=rerun, inputs={f'bin/{n}.exe': BUILD / (n + '.exe') for n in TESTS})
     for line in lines:
         print(line)
     tags = ['pc-winpaths' if n == 'pc_winpathstest' else n.replace('_', '-') for n in TESTS]
     return rc or int(any(not any(line.startswith(tag + ': PASS') for line in lines) for tag in tags))
 
 
-def parity(wdir, mode, frames, dump):
+def parity(wdir, mode, frames, dump, rerun=False):
     opts = ['--play', '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)]
     with tempfile.TemporaryDirectory(dir=ROOT / 'build') as tmp:
         tmp = Path(tmp)
@@ -81,7 +81,7 @@ def parity(wdir, mode, frames, dump):
                 args += ['--dump-frame', str(dump), 'build/release.frame']
                 outputs['release/build/release.frame'] = tmp / 'windows.frame'
             lines.append(fr'{location}\pc_game.exe ' + ' '.join(args))
-            rc, log = win.step(variant, wdir, lines, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
+            rc, log = win.step(variant, wdir, lines, rerun=rerun, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
             if rc or (mode == 'paths' and not any(s.startswith('pc-winpaths: PASS') for s in log)):
                 return 1
             for local in outputs.values():
@@ -103,6 +103,7 @@ def main(argv=None):
     ap.add_argument('--frames', type=int, default=3000)
     ap.add_argument('--dump', type=int, default=300)
     ap.add_argument('--dir')
+    ap.add_argument('--rerun', action='store_true', help='submit fresh Windows jobs')
     args = ap.parse_args(argv)
     if args.farm:
         ap.error('farm builds are retired; build with MinGW and use --no-build')
@@ -111,9 +112,9 @@ def main(argv=None):
         if not args.no_build:
             subprocess.run(['nice', 'ninja', '-f', str(BUILD / 'build.ninja'), '-j16'], cwd=ROOT, check=True)
         modes = [mode for mode in ('game', 'paths', 'release') if getattr(args, mode)]
-        failed = run_tests(wdir) if args.tests or not modes else 0
+        failed = run_tests(wdir, args.rerun) if args.tests or not modes else 0
         for mode in modes:
-            failed |= parity(wdir, mode, args.frames, args.dump)
+            failed |= parity(wdir, mode, args.frames, args.dump, args.rerun)
         print('run_remote: ' + ('failed' if failed else 'all passed'))
         return int(bool(failed))
     except (OSError, ValueError, win.SetupError, subprocess.SubprocessError) as exc:

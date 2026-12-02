@@ -26,7 +26,7 @@ def prepare(a):
     rc, lines = remote.win.step('replay-setup', folder, [
         r'if not exist build\pc\cards mkdir build\pc\cards',
         fr'certutil -hashfile {disc.replace("/", chr(92))} SHA256',
-    ], inputs={disc: remote.DISC, 'bin/pc_game.exe': remote.BUILD / 'pc_game.exe'})
+    ], rerun=a.rerun, inputs={disc: remote.DISC, 'bin/pc_game.exe': remote.BUILD / 'pc_game.exe'})
     with remote.DISC.open('rb') as src:
         digest = hashlib.file_digest(src, 'sha256').hexdigest()
     if rc or digest not in [line.strip().lower() for line in lines]:
@@ -73,7 +73,7 @@ def play(args):
         raise ValueError('unsupported character in Windows replay argument')
     command = fr'bin\pc_game.exe --data-root {folder} ' + ' '.join(args)
     status, lines = remote.win.step('replay', folder, [*remote.DUMMY, 'set MML_PC_MISSING=abort', command],
-                                    inputs=inputs, outputs=outputs, memory='2G', limit='30m')
+                                    rerun=os.environ.get('MML_REPLAY_RERUN') == '1', inputs=inputs, outputs=outputs, memory='2G', limit='30m')
     for line in lines:
         print(line)
     return status
@@ -149,6 +149,7 @@ def main():
         select.add_argument('--only', help='comma-separated milestone IDs (also replay their card producers)')
         select.add_argument('--limit', type=int, help='first N manifest entries, including their producers')
         if side == 'windows':
+            sub.add_argument('--rerun', action='store_true', help='submit fresh Windows jobs')
             sub.add_argument('--dir', required=True)
     sub = mode.add_parser('compare')
     sub.add_argument('linux', type=Path)
@@ -167,6 +168,7 @@ def main():
     if a.only is not None:
         doc['milestones'] = selected(doc['milestones'], a.only)
     if a.side == 'windows':
+        os.environ['MML_REPLAY_RERUN'] = '1' if a.rerun else '0'
         os.environ[FOLDER] = prepare(a)
         # The Windows Jev link is a stub. Linux checks the manifest facts. Windows still
         # checks presses, windows, bounds, card seals and independently builds its card chain.
