@@ -269,7 +269,6 @@ void Stg_award_b_end(StgRec *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St19_defer_record_48_free_E798(StgRec *arg0);
 extern u32 St19_fading_particle_states[];
-void func_8010E7B8(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St19_colour_pulse_states[];
 extern u32 St19_colour_pulse_source_handlers[];
