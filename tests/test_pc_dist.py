@@ -125,3 +125,71 @@ def test_foreign_notices_skip_sdl_own_header(tmp_path):
     found = notices.foreign_notices([f])
     assert sorted(found) == ["Copyright (c) 1998-2021 Gareth McCaughan\npermission notice",
                              "Public domain murmur3 32-bit hash algorithm"]
+
+
+# Invented PE32+ header; no executable or game bytes.
+PE = bytearray(128)
+PE[:2] = b"MZ"
+PE[0x3c:0x40] = (64).to_bytes(4, "little")
+PE[64:70] = b"PE\0\0\x64\x86"
+PE[88:90] = b"\x0b\x02"
+
+
+def windows_files():
+    files = good_files()
+    del files["pc_game"]
+    return dict(files, **{"pc_game.exe": bytes(PE)})
+
+
+def windows_zip(tmp_path, files):
+    top = "mml-pc-1.0-windows-x86_64"
+    path = tmp_path / (top + ".zip")
+    dist.build_zip(path, top, files, 1764547200)
+    return path
+
+
+def test_windows_zip_deterministic_and_allowed(tmp_path):
+    path = windows_zip(tmp_path, windows_files())
+    before = path.read_bytes()
+    rows = dist.check_archive(path)
+    assert {r[3].split("/", 1)[1] for r in rows} == set(windows_files())
+    assert windows_zip(tmp_path, windows_files()).read_bytes() == before
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda f: f.update({"stray.dll": b"stray"}), "not on the allow-list"),
+    (lambda f: f.update({"../LICENSE": b"stray"}), "not on the allow-list"),
+    (lambda f: f.update({"pc_game.exe": ELF}), "not an x86-64 PE"),
+    (lambda f: f.pop("LICENSE"), "missing from the archive"),
+    (lambda f: f.update({"README-FIRST.txt": b"PS-X EXE"}), "PlayStation executable"),
+    (lambda f: f.update({"LICENSE": b"\xff"}), "not UTF-8"),
+])
+def test_windows_zip_refuses(tmp_path, change, message):
+    files = windows_files()
+    change(files)
+    with pytest.raises(dist.Refusal, match=message):
+        dist.check_archive(windows_zip(tmp_path, files))
+
+
+def test_windows_zip_refuses_links_duplicates_and_oversize(tmp_path, monkeypatch):
+    import zipfile
+    import stat
+    path = windows_zip(tmp_path, windows_files())
+    with zipfile.ZipFile(path, "a") as z:
+        link = zipfile.ZipInfo("mml-pc-1.0-windows-x86_64/LICENSE")
+        link.create_system = 3
+        link.external_attr = (stat.S_IFLNK | 0o777) << 16
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            z.writestr(link, b"elsewhere")
+    with pytest.raises(dist.Refusal, match="not a regular file"):
+        dist.check_archive(path)
+    path = windows_zip(tmp_path, windows_files())
+    with zipfile.ZipFile(path, "a") as z:
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            z.writestr("mml-pc-1.0-windows-x86_64/LICENSE", b"MIT")
+    with pytest.raises(dist.Refusal, match="twice"):
+        dist.check_archive(path)
+    path = windows_zip(tmp_path, windows_files())
+    monkeypatch.setattr(dist, "MAX_MEMBER", 100)
+    with pytest.raises(dist.Refusal, match="member cap"):
+        dist.check_archive(path)
