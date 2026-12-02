@@ -84,5 +84,8 @@ void pc_hook_break_trap(int hi, int lo) __attribute__((noreturn));
  * func_80102F6C (st14) are stale copies of st0e's calls to its spark ring. The PC build has no such tail, so entering the symbol stops with the missing-function report (`sym` is "<unit>:func_8010D9F8";
  * src/pc/runtime/missing.c, pc_missing_stop). */
 void pc_hook_stale_tail(const char *sym) __attribute__((noreturn));
+/* The same stop for a PS1_ENTRY_ALIAS(..., STOP) line (include/entryalias.h, [M42]): `file` is the C file's __FILE__ and `name` the entry's symbol. The unit is the
+ * file's folder (src/ovl/st13/x.c: "st13"), so the report's symbol is "<unit>:<name>", the form pc_hook_stale_tail takes. */
+void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__((noreturn));
 
 #endif /* PC_HOOKS_H */
