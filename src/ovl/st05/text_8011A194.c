@@ -2306,7 +2306,7 @@ void Stg_route_choose_move_state(StgRec *rec) {
     case 9:
         if ((route->flags & 0x200) && rec->pos.x == D_80131A14[1].x && rec->pos.z == D_80131A14[1].z) {
             rec->f09 = 1;
-            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             route->wait = 10;
             break;
         }
@@ -2323,12 +2323,12 @@ void Stg_route_choose_move_state(StgRec *rec) {
         if (rec->f6E <= 0) {
             route->flags &= 0xFF3F;
             rec->f09 = 0xB;
-            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
         if (route->point == route->goal) {
             rec->f09 = 1;
-            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             route->wait = 1;
             break;
         }
