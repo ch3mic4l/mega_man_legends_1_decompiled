@@ -2027,6 +2027,12 @@ def test_retro_marker_body_commit_distinguishes_new_promotion(marker_edit, body_
     assert not list(fakematch.marker_body_edits(WRAP.format(body=before, name='func_A'), after))
 
 
+def test_unchanged_marker_needs_no_matching_build_parse(monkeypatch):
+    import devicelint
+    monkeypatch.setattr(devicelint, "matching_text", lambda text: pytest.fail("parsed unchanged marker"))
+    assert not list(fakematch.marker_body_edits(MARK + FUNC_A, MARK + FUNC_A.replace("u8 sel", "u16 sel")))
+
+
 def test_retro_marker_body_history_survives_restoration_and_is_range_scoped(tmp_path):
     body = FUNC_A
     r = _promote(tmp_path, WRAP.format(body=body, name='func_A'), EDITED_MARK + body)

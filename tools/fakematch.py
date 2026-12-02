@@ -2409,8 +2409,7 @@ def marker_body_edits(before, after):
     Marker whitespace and body comments are not edits of their content.
     """
     import devicelint
-    old_defs = definitions(devicelint.matching_text(before))
-    new_defs = definitions(devicelint.matching_text(after))
+    old_defs = new_defs = None
     old_marks = {name: (args, " ".join(note.split())) for _, name, args, note in _markers(before, history=True) if name}
     for _, name, args, note in _markers(after, history=True):
         if not name:
@@ -2419,10 +2418,13 @@ def marker_body_edits(before, after):
         if pred is None:
             continue
         old = pred[0]
-        prior, current = pick_definition(old_defs, old), pick_definition(new_defs, name)
-        if prior is None or current is None or old not in old_marks:
+        if old not in old_marks or old_marks[old] == (args, " ".join(note.split())):
             continue
-        if old_marks[old] != (args, " ".join(note.split())) and prior[0] != current[0]:
+        if old_defs is None:
+            old_defs = definitions(devicelint.matching_text(before))
+            new_defs = definitions(devicelint.matching_text(after))
+        prior, current = pick_definition(old_defs, old), pick_definition(new_defs, name)
+        if prior is not None and current is not None and prior[0] != current[0]:
             yield name
 
 
