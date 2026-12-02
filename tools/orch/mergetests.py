@@ -29,7 +29,8 @@ Workers (m7-parpytest1, user 2026-11-24 12:10): each pytest call runs with pytes
 MERGETESTS_WORKERS overrides; 0 runs serially as before, with no `-n`, no memory cap and the stored times as they are). With
 workers, the call runs under a memory cap (MERGETESTS_MEMMAX, default 16G; 0 or `none` turns it off; the desktop ran out of
 memory on 2026-11-23): in a systemd user scope (`systemd-run --user --scope -p MemoryMax=M -p MemorySwapMax=0`, no sudo; the
-command keeps its pid and process group, so the supervision below is unchanged), else `prlimit --as=M` (each process at most M),
+command keeps its pid and process group, so the supervision below is unchanged), else the memory.max the cgroup we run in already
+has (an MJS job's container, its -m; m7-mjsgap1: prlimit there broke ASan), else `prlimit --as=M` (each process at most M),
 each probed first; when neither works the run stops before pytest with `mergetests: SETUP FAILED: ...` (exit 2; fail closed,
 m7-parpytest1fix), and only an explicit 0 or `none` runs uncapped; the summary line names it and the scope's peak memory (mergetests_hook reads the cgroup's memory.peak). The plan
 budgets the call's wall time: a file's stored (serial) seconds divided by PAR_SPEEDUP (5 at 8 workers, measured on the
@@ -185,8 +186,9 @@ def mem_bytes(text):
 
 def mem_prefix(limit):
     """(command prefix, extra env, description) that caps a call at LIMIT bytes: a systemd user scope (MemoryMax, no swap; the
-    command is exec'd, so it keeps its pid and process group), else prlimit --as (per process). Each is probed first by capping
-    `true` with it. LIMIT 0 (an explicit MERGETESTS_MEMMAX of 0 or none) gives no prefix; when LIMIT asks for a cap and neither
+    command is exec'd, so it keeps its pid and process group), else the memory.max this process's own cgroup v2 already has (an
+    MJS job's container: no prefix; m7-mjsgap1), else prlimit --as (per process; it breaks every sanitizer binary, whose shadow
+    memory is terabytes of address space, so it is the last resort). The scope and prlimit are probed first by capping `true`. LIMIT 0 (an explicit MERGETESTS_MEMMAX of 0 or none) gives no prefix; when LIMIT asks for a cap and neither
     mechanism works the prefix is None and the description says why (fail closed: main stops before pytest, m7-parpytest1 review
     P2 #2)."""
     if limit <= 0:
@@ -194,7 +196,16 @@ def mem_prefix(limit):
     why = []
     scope = ["systemd-run", "--user", "--scope", "--quiet", "-p", f"MemoryMax={limit}", "-p", "MemorySwapMax=0", "--"]
     plim = ["prlimit", f"--as={limit}", "--"]
-    for name, cmd in (("systemd-run --user --scope", scope), ("prlimit --as", plim)):
+    for name, cmd in (("systemd-run --user --scope", scope), ("cgroup memory.max", None), ("prlimit --as", plim)):
+        if cmd is None:
+            # m7-mjsgap1: no user scope (an MJS container has no systemd), but the cgroup we run in already has a limit: rely on
+            # it, not on prlimit --as, under which AddressSanitizer cannot reserve its shadow memory
+            have = cgroup_memmax()
+            if have is None:
+                why.append(f"{name}: none set")
+                continue
+            return [], {"MERGETESTS_MEMCAP": str(have)}, (f"memory cap {have / 2**20:g} MiB (this cgroup's memory.max, e.g. the "
+                                                          f"MJS job's -m; no systemd user scope; asked {limit / 2**20:g} MiB)")
         if not shutil.which(cmd[0]):
             why.append(f"{name}: {cmd[0]} not found")
             continue
@@ -210,6 +221,18 @@ def mem_prefix(limit):
             return scope, {"MERGETESTS_MEMCAP": str(limit)}, f"memory cap {limit / 2**20:g} MiB (systemd user scope, MemoryMax)"
         return plim, {}, f"memory cap {limit / 2**20:g} MiB per process (prlimit --as; no systemd user scope)"
     return None, {}, "; ".join(why)
+
+
+def cgroup_memmax(proc_cgroup="/proc/self/cgroup", root="/sys/fs/cgroup"):
+    """The memory.max in bytes of this process's own cgroup (v2), or None when it is `max`, unreadable or there is no v2 cgroup.
+    An MJS job runs in a container whose cgroup has the job's -m as memory.max (m7-mjsgap1): the kernel caps the whole job there,
+    sanitizer binaries included, as a systemd scope's MemoryMax does on the desktop."""
+    try:
+        rel = next(l.split(":", 2)[2] for l in Path(proc_cgroup).read_text().splitlines() if l.startswith("0::"))
+        mx = Path(root + rel.strip()).joinpath("memory.max").read_text().strip()
+    except (OSError, StopIteration, IndexError):
+        return None
+    return int(mx) if mx.isdigit() and int(mx) > 0 else None
 
 
 def group_census(pgid, proc="/proc"):
