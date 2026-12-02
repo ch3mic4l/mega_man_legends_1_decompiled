@@ -351,6 +351,82 @@ def own_fids(text, own, stems):
     return out
 
 
+ITEM = re.compile(r"^\s*(?:\d+[.)]|[-*+])\s+|^\|")
+STRETCH = re.compile(r"^\s*(?:(?:\d+[.)]|[-*+])\s+)?[*_]*stretch\b", re.I)
+LABEL = re.compile(r"^[*_]*[A-Za-z][\w' /-]{0,30}:")        # an unindented "Not yours:", "Per row:" starts a new paragraph
+NEGATIVE = re.compile(r"\bnot (?:yours|ours|this task'?s?)\b|\btaken by\b|\btook\b|\bholds?\b|\bheld by\b|\bwaits? for\b"
+                      r"|\bbelongs? to\b|\bowned by\b|\blater batch\b|\bdo not\b|\bdon't\b", re.I)
+
+
+def rows_items(text):
+    """The list items of a `## Rows` section (numbered or bulleted, table rows, a `Stretch` line), each joined with its
+    indented or unlabelled continuation lines; prose paragraphs and labelled lines (`Not yours: ...`) are not items."""
+    items, cur = [], None
+    for line in text.splitlines():
+        if not line.strip():
+            cur = None
+        elif ITEM.match(line) or STRETCH.match(line):
+            if line.startswith("|") and all(re.fullmatch(r":?-+:?", c) for c in split_row(line) or ["x"]):
+                cur = None
+                continue
+            cur = [line]
+            items.append(cur)
+        elif LABEL.match(line):
+            cur = None
+        elif cur is not None:
+            cur.append(line)
+    return [" ".join(x.strip() for x in it) for it in items]
+
+
+TASKLIKE = re.compile(r"(?=(?:.*[a-z]){4})[a-z][a-z0-9]{4,}\d")   # `astrafar2`, `fablepass6`; never a unit (`st07`) or a word
+
+
+def kept_clauses(text, other):
+    """TEXT's clauses (split at `;`, parentheses and sentence ends) minus the negative ones: a clause that is negative or names
+    another task drops itself and the rest of its parenthesis, or of its sentence outside parentheses (`Not yours: F217 (st19)
+    and F202 ...` drops the whole sentence; `F002 (...; fablepass6 took F037)` keeps F002)."""
+    out, depth, skip = [], 0, None
+    for tok in re.split(r"([;()]|\.\s|\.$|\n)", text):
+        if tok == "(":
+            depth += 1
+        elif tok == ")":
+            depth = max(depth - 1, 0)
+            if skip is not None and depth < skip:
+                skip = None
+        elif tok in (";", "\n") or (tok and tok[0] == "." and not tok[1:].strip()):
+            if depth == 0 and tok != ";" and skip == 0:
+                skip = None
+        elif skip is None and tok.strip():
+            if NEGATIVE.search(tok) or (other and other.search(tok)):
+                skip = depth
+            else:
+                out.append(tok)
+    return out
+
+
+def assigned_keys(text, own, stems, matcher):
+    """The rows a brief's `## Rows` section assigns to its own task (m7-censustool1fix1): every key its items name, minus the
+    clauses `kept_clauses` drops (`Not yours: F217`, `astrafar2 holds F040`, `taken by ...`, `fablepass6 took ...`); a Stretch
+    item gives only the row(s) of its first clause that names one. Prose and labelled lines outside items are not
+    assignments; a section without items falls back to its whole text, filtered the same way."""
+    others = sorted((s for s in stems if s != own and TASKLIKE.fullmatch(s)), key=len, reverse=True)
+    other = re.compile(r"(?<![\w/.-])(?:m7-)?(?:" + "|".join(map(re.escape, others)) + r")(?![\w/-]|\.\w)") if others else None
+    items = rows_items(text) or [text]
+    out = set()
+    for it in items:
+        clauses = kept_clauses(it, other)
+        if not STRETCH.match(it):
+            out |= matcher.keys_in(" ".join(clauses))
+            continue
+        for i, c in enumerate(clauses):
+            ctx = matcher.keys_in(c + " " + (clauses[i + 1] if i + 1 < len(clauses) else ""))
+            first = {k for k in ctx if k in matcher.keys_in(c, names=False) or word(k.split(":", 1)[1], c)}
+            if first:
+                out |= first
+                break
+    return out
+
+
 def task_holds(tasks, matcher):
     """{key: [hold]} from the live code tasks' briefs."""
     stems = {task_stem(t["id"]) for t in tasks if t.get("id")}
@@ -364,7 +440,7 @@ def task_holds(tasks, matcher):
             continue
         rows = section(text, "Rows")
         if rows is not None:
-            keys, tag = matcher.keys_in(rows), "task:"
+            keys, tag = assigned_keys(rows, task_stem(t["id"]), stems, matcher), "task:"
         else:                 # no row list: the title and Do section, by the brief's own census F-ids only
             fids = own_fids(text.splitlines()[0] + "\n" + (section(text, "Do") or ""), task_stem(t["id"]), stems)
             keys, tag = {k for k, i in matcher.ids.items() if i in fids}, "task-do:"

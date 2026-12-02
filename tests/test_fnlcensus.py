@@ -134,6 +134,38 @@ def test_figure_columns():
     assert fnlcensus.figure_columns(["#", "function", "result", "what was tried"])[0][0] == 2
 
 
+# --- brief Rows: affirmative assignments only (censustool1fix1) ----------------------------------------------------------------
+
+ROWS = """\
+Read the cited hard-log line first. Before each row, skip it if another task's LIVE claim names that function (astrafar2 holds
+F040 in game_800203A8.c: keep your hunks to your function).
+1. F248 `src/ovl/support/text.c` `Support_draw_weapon_gauge` (187 / 892 B; `hard-m7-fnlstage11.md:68`).
+2. F002 `src/main/game.c` `Debug_draw_crash_screen` (196 / 1,228 B; fablepass6 took F037 there).
+3. family `Stg_copy_like` (st0c, st10; best 15 each).
+Stretch: F031 `src/main/game_800203A8.c` `Tile_split_quad` (284 / 1,344 B); it and F042 are near siblings
+(astrafar2 holds F040/F042, so stop at F031).
+Not yours: F217 (st19) and F202 (st13) wait for the decomp tip; F055 (actor_anim.c) waits for lane8's tip.
+"""
+
+
+def test_assigned_keys_skip_negative_mentions():
+    keys = ["support/text:Support_draw_weapon_gauge", "main/game:Debug_draw_crash_screen", "main/game_800203A8:Tile_split_quad",
+            "main/game_800203A8:Model_draw_entry_mode2", "main/game_800203A8:Model_draw_entry_mode0",
+            "main/game_800203A8:Model_draw_entry_mode3", "st19/text:St19_step_aim_release_child",
+            "st13/text_80104F90:Stg_spawn_pass", "main/actor_anim:Actor_anim_decode_frames",
+            "st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like", "st0d/text_80104C9C:Stg_copy_like"]
+    fids = ["F248", "F002", "F031", "F040", "F037", "F042", "F217", "F202", "F055", "F100", "F101", "F102"]
+    m = fnlcensus.Matcher(keys, dict(zip(keys, fids)))
+    got = {m.ids[k] for k in fnlcensus.assigned_keys(ROWS, "astrafar3", {"astrafar2", "astrafar3", "fablepass6"}, m)}
+    assert got == {"F248", "F002", "F100", "F101", "F031"}, got
+    # the real line of m7-astrafar3-r1-task.md:37, alone or after the items: none of its three rows is held
+    real = "Not yours: F217 (st19) and F202 (st13) wait for the decomp tip; F055 (actor_anim.c) waits for lane8's tip.\n"
+    assert fnlcensus.assigned_keys(real, "astrafar3", {"astrafar3"}, m) == set()
+    assert fnlcensus.assigned_keys("1. F248 here\n" + real, "astrafar3", {"astrafar3"}, m) == {keys[0]}
+    for line in ("- F217 taken by astrafar4", "- F202: decomp's row, not yours", "* F055 belongs to lane8 (later batch)"):
+        assert fnlcensus.assigned_keys(line, "astrafar3", {"astrafar3"}, m) == set(), line
+
+
 # --- a synthetic repo: newest pass, exclusions, holds ---------------------------------------------------------------------------
 
 def git(repo, *args):
