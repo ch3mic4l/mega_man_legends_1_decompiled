@@ -9,7 +9,7 @@ Usage:
 Two kinds of rule. The content rules (game-data dirs and extensions, asm, PS-X EXE header, binary, hex-literal
 count, size) check every blob: in --pre-push every blob each pushed commit added or changed, so game data in a
 historical commit is still refused. The layout rules (task hard logs under docs/hard/, the single naming files'
-size now that their exception is gone, no tracked lane/session files under .team/, handoffs/ or HANDOFF.md) are about where files live today: --staged and --all apply them to every
+size now that their exception is gone, no tracked lane/session files or gitlinks at or under .team/, handoffs/ or HANDOFF.md) are about where files live today: --staged and --all apply them to every
 file, --pre-push only to the tree of each pushed tip, never to historical commits (m7-pushhyg1). A historical blob
 of docs/naming.md / docs/naming-log.md keeps the allowance it had before m7-namesplit1 (4 MiB each).
 
@@ -125,13 +125,15 @@ def check_layout(mode, sha, path, sizes=True):
     """Layout rules: where a file lives and, with `sizes`, whether a file whose exception ended (the single naming
     files) is past MAX_BYTES today. --staged/--all pass sizes=False: check_entry's current limits refuse it already."""
     problems = []
-    if mode == GITLINK_MODE:
-        return problems
+    # Path rules first: they apply to gitlinks (mode 160000) too, so a submodule at .team, .team/x, handoffs[/x] or
+    # HANDOFF.md is refused like a file (m7-pubaudit1fix1); only the size rule below needs a blob.
+    parts = PurePosixPath(path).parts
+    if parts[0] in LOCAL_ONLY_DIRS or path in LOCAL_ONLY_FILES:
+        problems.append(f"is a local lane/session file (gitignored, never tracked); fix: git rm --cached {path}")
     if PurePosixPath(path).parent == PurePosixPath("docs") and PurePosixPath(path).match("hard-m7-*.md"):
         problems.append(f"hard logs belong in docs/hard/; fix: git mv {path} docs/hard/")
-    parts = PurePosixPath(path).parts
-    if (len(parts) > 1 and parts[0] in LOCAL_ONLY_DIRS) or path in LOCAL_ONLY_FILES:
-        problems.append(f"is a local lane/session file (gitignored, never tracked); fix: git rm --cached {path}")
+    if mode == GITLINK_MODE:
+        return problems  # submodule pointer: no blob to size
     if sizes and path in HISTORICAL_MAX_BYTES_BY_PATH and path not in MAX_BYTES_BY_PATH:
         size = int(git("cat-file", "-s", sha))
         if size > MAX_BYTES:
