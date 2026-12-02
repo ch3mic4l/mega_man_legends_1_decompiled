@@ -166,3 +166,16 @@ def test_suite_only_opts_proven_kind_into_portable(monkeypatch):
     assert '--kind' in calls[0] and '--portable' in calls[0]
     assert suite.main(['pc-test']) == 0
     assert calls[1] == ['check', 'pc-check', 'pc-test']
+
+
+@pytest.mark.parametrize('code', [0, 1])
+def test_source_bundle_removed_only_after_successful_staging(tmp_path, monkeypatch, code):
+    staged = tmp_path / 'bundle'
+    staged.mkdir()
+    (staged / 'sentinel').write_text('invented source bundle')
+    monkeypatch.setattr(runner, 'git', lambda *a: 'a'*40)
+    monkeypatch.setattr(runner, 'image_tag', lambda: 'invented-image')
+    monkeypatch.setattr(portable, 'bundle', lambda *a: (staged, 'b'*64))
+    monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw: subprocess.CompletedProcess(args, code))
+    assert runner.main(['HEAD', '--kind', 'pc-gte-unit', *OPTIONS, '--', *portable.GTE_COMMAND]) == code
+    assert staged.exists() == (code != 0)

@@ -120,3 +120,11 @@ def options(values):
     if not {'cpu', 'memory', 'time', 'key'} <= seen:
         raise ValueError('portable submits require -c, -m, -t and --key')
     return result
+
+
+def submitted(staged, returncode):
+    """MJS copied inputs before returning 0; retain failed submissions for diagnosis."""
+    if returncode == 0:
+        import shutil
+        shutil.rmtree(staged, ignore_errors=True)
+    return returncode

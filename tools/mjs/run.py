@@ -135,7 +135,7 @@ def main(argv):
         args = ['mjs', 'run', '--image', image_tag(), *options, '--input', str(staged), '--',
                 'sh', staged.name + '/entry.sh', staged.name, digest, kind]
         print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
-        return subprocess.run(args, cwd=ROOT).returncode
+        return portable.submitted(staged, subprocess.run(args, cwd=ROOT).returncode)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
     for name in ('requirements.txt',):
