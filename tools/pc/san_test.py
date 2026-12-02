@@ -347,6 +347,10 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_par.py"), "-j", str(jobs), "--binary", f"{rel}/pc_functest",
             "--times", f"{rel}/functest-times.json", "--mem-gb", "0", "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
             "--fail-on", SANITIZER_REPORT.pattern, "--deadline", str(int(timeout * FUNCTEST_FACTOR))]
+    if mjs:
+        argv = [PYTHON, str(ROOT / "tools/pc/functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
+                "-j", str(min(16, max(1, jobs))), "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
+                "--deadline", str(min(14400, int(timeout * FUNCTEST_FARM_FACTOR)))]
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
                 "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR))]
@@ -356,7 +360,8 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
                      "--local-deadline", str(int(timeout * FUNCTEST_FALLBACK_FACTOR * 0.9))]
     # local: the whole-run cap is functest_par's --deadline, counted from its machine-wide slot (tools/localslot.py) and raised by each rerun's cap
     # (m7-localload1), so the wait for a slot and the reruns never count against it here: no second clock
-    total = timeout * FUNCTEST_FARM_FACTOR + FUNCTEST_FARM_HEADROOM if farm else math.inf
+    total = (min(14400, timeout * FUNCTEST_FARM_FACTOR) + FUNCTEST_FARM_HEADROOM if mjs else
+             timeout * FUNCTEST_FARM_FACTOR + FUNCTEST_FARM_HEADROOM if farm else math.inf)
     code, out, err, secs = run(argv, env, total)
     line = last_line(out)
     pattern = (r"pc-functest(?: MJS)?: PASS" if mjs else
