@@ -609,41 +609,73 @@ def strip_c_keep_strings(text):
     return re.sub(r"//[^\n]*|/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
 
 
-INCLUDE_LINE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
+INCLUDE_LINE = re.compile(r'^[ \t]*#[ \t]*include\b[ \t]*(.*)$', re.M)
+INCLUDE_FORM = re.compile(r'"([^"]+)"|<([^>]+)>')
+# The C library headers a `VERSION_PC` arm includes (`<stddef.h>` in libgte.h, `<string.h>` in libc.h, `<stdarg.h>` in vararg.h): the
+# host compiler's own, outside the repository, so they hold none of the game's names. Any other `<...>` the build's `-Iinclude` cannot
+# resolve is unknown code, and the rename is refused.
+SYSTEM_HEADERS = frozenset(
+    "assert.h complex.h ctype.h errno.h fenv.h float.h inttypes.h iso646.h limits.h locale.h math.h setjmp.h signal.h stdalign.h "
+    "stdarg.h stdatomic.h stdbool.h stddef.h stdint.h stdio.h stdlib.h stdnoreturn.h string.h tgmath.h threads.h time.h uchar.h "
+    "wchar.h wctype.h".split())
 
 
-def included_headers(tree, unit):
-    """The headers the unit's own C reaches through `#include "..."` (transitively; looked up beside the including file, then in
-    `include/`, the build's `-Iinclude`), outside the unit's own files."""
+def resolve_includes(tree, start):
+    """The headers that the files `start` reach through `#include` (transitively), as the build resolves them: `"x.h"` beside the
+    including file, then in `include/` (the build's `-Iinclude`); `<x.h>` in `include/` only. Returns (headers outside `start`,
+    unresolved): an include that names no file of the tree and is not a C library header (`SYSTEM_HEADERS`), or an include of a form
+    the tool cannot read (`#include MACRO`), is unresolved: its declarations cannot be checked (m7-renamedecl1fix1)."""
     files = set(tree.files())
-    todo = [f for f in files if f.startswith(unit.src_dir + "/") and f.endswith((".c", ".h"))]
-    seen, out = set(todo), []
+    todo = list(start)
+    seen, out, unresolved = set(todo), [], []
     while todo:
         rel = todo.pop()
         text = tree.read(rel)
         if not text:
             continue
         here = rel.rsplit("/", 1)[0] if "/" in rel else ""
-        for name in INCLUDE_LINE.findall(strip_c_keep_strings(text)):
-            for cand in (posixpath.normpath(posixpath.join(here, name)), posixpath.normpath("include/" + name)):
-                if cand in files:
-                    if cand not in seen:
-                        seen.add(cand)
-                        todo.append(cand)
-                        out.append(cand)
-                    break
-    return sorted(out)
+        for m in INCLUDE_LINE.finditer(strip_c_keep_strings(text)):
+            form = INCLUDE_FORM.match(m.group(1).strip())
+            line = text.count("\n", 0, m.start()) + 1
+            if not form:
+                unresolved.append(f"{rel}:{line} (`#include {m.group(1).strip()}`: a form the tool cannot resolve)")
+                continue
+            quoted, name = form.group(1) is not None, form.group(1) or form.group(2)
+            cands = ([posixpath.normpath(posixpath.join(here, name))] if quoted else []) + [posixpath.normpath("include/" + name)]
+            hit = next((c for c in cands if c in files), None)
+            if hit is None:
+                if not (not quoted and name in SYSTEM_HEADERS):
+                    shown = f'"{name}"' if quoted else f"<{name}>"
+                    unresolved.append(f"{rel}:{line} (`#include {shown}` names no file under {' or '.join(cands)}: its declarations "
+                                      "cannot be checked)")
+                continue
+            if hit not in seen:
+                seen.add(hit)
+                todo.append(hit)
+                out.append(hit)
+    return sorted(out), unresolved
+
+
+def unit_start_files(tree, unit):
+    return sorted(f for f in tree.files() if f.startswith(unit.src_dir + "/") and f.endswith((".c", ".h")))
+
+
+def included_headers(tree, unit):
+    """The headers the unit's own C reaches through `#include` (see `resolve_includes`), outside the unit's own files."""
+    return resolve_includes(tree, unit_start_files(tree, unit))[0]
 
 
 def stale_declarations(tree, old, unit):
     """Fail closed (m7-renamedecl1): a header the unit's C includes that still has the old name as a C identifier (outside comments)
     after the edits would declare it for the unit's own translation units, so the rename would leave a stale declaration that breaks
-    the build. Each is a leftover. MAIN's renames search every file already."""
+    the build. Each is a leftover, and so is an include the tool cannot resolve (`resolve_includes`: it cannot prove that header safe).
+    MAIN's renames search every file already."""
     if unit.is_global:
         return []
     rx = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])")
-    found = []
-    for rel in included_headers(tree, unit):
+    headers, unresolved = resolve_includes(tree, unit_start_files(tree, unit))
+    found = list(unresolved)
+    for rel in headers:
         text = tree.read(rel)
         if not text:
             continue
@@ -662,8 +694,11 @@ ALL_UNITS = ["main", "logo"] + [f"st{i:02x}" for i in range(0x1f)] + [f"shl_{i:0
 
 def shared_header_users(tree, done):
     """Fail closed (m7-renamedecl1): a header the rename rewrites that another unit's C also includes (`st14` includes `st0e_decls.h`),
-    while that unit's own C still uses the old name, would leave that unit without a declaration. Each such header is a leftover; a family
-    rename that covers both units (`--unit st0e --unit st14:D_X`) passes."""
+    while that unit still uses the old name, would leave that unit without a declaration. Each such header is a leftover; a family
+    rename that covers both units (`--unit st0e --unit st14:D_X`) passes. The other unit's uses are searched in its own C and in every
+    header its C reaches (m7-renamedecl1fix1: an inline helper in `st05obj.h`, which includes `st06_decls.h`), except the headers of a
+    unit whose own name of `old` this run renames (link scope: those are rewritten, their names are that unit's). A reach the tool
+    cannot resolve (`resolve_includes`) is refused too: the other unit may include the rewritten header through it."""
     edited = [rel for rel in tree.edits if rel.startswith("include/") and rel.endswith(".h")]
     if not edited:
         return []
@@ -673,17 +708,25 @@ def shared_header_users(tree, done):
     found = []
     for uid in ALL_UNITS:
         unit = Unit(uid)
-        if not any(f.startswith(unit.src_dir + "/") for f in files):
+        own = unit_start_files(tree, unit)
+        if not own:
             continue
-        hdrs = set(included_headers(tree, unit)) & set(edited)
+        reach, unresolved = resolve_includes(tree, own)
+        if all((uid, old) in renamed for old in olds):
+            continue
+        if unresolved:
+            found += [f"{u}; {uid}'s C reaches it, so the tool cannot prove {uid} does not include a rewritten header"
+                      for u in unresolved]
+        hdrs = set(reach) & set(edited)
         if not hdrs:
             continue
-        own = [f for f in files if f.startswith(unit.src_dir + "/") and f.endswith((".c", ".h"))]
         for old in sorted(olds):
             if (uid, old) in renamed:
                 continue
+            owners = {u.id for u, o, _ in done if o == old}
             rx = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])")
-            users = [f for f in own if tree.read(f) and rx.search(strip_c(tree.read(f)))]
+            search = own + [h for h in reach if not any(Unit(o).owns_header(h) for o in owners)]
+            users = [f for f in search if tree.read(f) and rx.search(strip_c(tree.read(f)))]
             if users:
                 found += [f"{h} (rewritten, but {uid} also includes it and its C still uses `{old}`: {users[0]}"
                           + (f" +{len(users) - 1} more" if len(users) > 1 else "") + f"; add --unit {uid}:{old} for a family rename)"

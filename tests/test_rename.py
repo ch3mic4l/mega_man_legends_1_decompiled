@@ -870,3 +870,63 @@ def test_owns_header_forms():
         assert not u.owns_header(rel), rel
     assert rename.Unit("support").owns_header("include/support.h")
     assert not rename.Unit("main").owns_header("include/ovl/st0c_decls.h")
+
+
+# ---------------------------------------------------------------------- m7-renamedecl1fix1: header consumers and angle includes
+
+def test_other_units_header_consumer_fails_closed(tree):
+    """Review P2 #1: st05's C includes st05obj.h, which includes st06_decls.h, and the only st05 use is an inline helper in st05obj.h."""
+    decls_tree(tree, {
+        "include/ovl/st05obj.h": ('#include "ovl/st06_decls.h"\n'
+                                  "static inline u32 st05_peek(void) { return D_8010C888[0]; }\n"),
+        "src/ovl/st05/rows.c": '#include "ovl/st05obj.h"\nvoid g(void) { st05_peek(); }\n'})
+    rels = ("src/ovl/st06/rows.c", "include/ovl/st06_decls.h", "include/ovl/st05obj.h", "src/ovl/st05/rows.c",
+            "config/symbols.us.ovl.st06.txt")
+    before = {rel: read(tree, rel) for rel in rels}
+    rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
+    assert rc == 1, out
+    assert "include/ovl/st06_decls.h (rewritten, but st05 also includes it and its C still uses `D_8010C888`: include/ovl/st05obj.h" in out
+    assert "nothing written" in out
+    assert {rel: read(tree, rel) for rel in rels} == before
+    rc, out = go(tree, "data", "D_8010C888", "Stg_zz", "--unit", "st06", "--unit", "st05")    # the family rename covers the helper
+    assert rc == 0, out
+    assert "Stg_zz" in read(tree, "include/ovl/st05obj.h") and "D_8010C888" not in read(tree, "include/ovl/st06_decls.h")
+
+
+def test_other_units_header_comment_only_is_no_consumer(tree):
+    decls_tree(tree, {"include/ovl/st05obj.h": '#include "ovl/st06_decls.h"\n/* was D_8010C888 */\n',
+                      "src/ovl/st05/rows.c": '#include "ovl/st05obj.h"\n'})
+    rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
+    assert rc in (0, 3), out
+
+
+@pytest.mark.parametrize("form", ['"stgshared.h"', "<ovl/stgshared.h>"])
+def test_stale_declaration_through_quoted_or_angle_include_fails_closed(tree, form):
+    """Review P2 #2: `#include <ovl/stgshared.h>` resolves through -Iinclude like the quoted form beside st06obj.h."""
+    decls_tree(tree, {"include/ovl/stgshared.h": "extern unsigned D_8010C888[];\n",
+                      "include/ovl/st06obj.h": f'#include "ovl/st06_decls.h"\n#include {form}\n'})
+    rels = ("src/ovl/st06/rows.c", "include/ovl/st06_decls.h", "include/ovl/stgshared.h", "config/symbols.us.ovl.st06.txt")
+    before = {rel: read(tree, rel) for rel in rels}
+    rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
+    assert rc == 1, out
+    assert "include/ovl/stgshared.h:1 (a header st06's C includes still declares `D_8010C888`)" in out and "nothing written" in out
+    assert {rel: read(tree, rel) for rel in rels} == before
+
+
+@pytest.mark.parametrize("line, shown", [("#include <ovl/missing.h>", "<ovl/missing.h>"), ('#include "missing.h"', '"missing.h"'),
+                                         ("#include STG_HEADER", "STG_HEADER")])
+def test_unresolved_include_fails_closed(tree, line, shown):
+    """An include the tool cannot resolve may hide the old name's declaration: refused (exit 1), nothing written."""
+    decls_tree(tree, {"include/ovl/st06obj.h": f'#include "ovl/st06_decls.h"\n{line}\n'})
+    before = {rel: read(tree, rel) for rel in ("src/ovl/st06/rows.c", "include/ovl/st06_decls.h")}
+    rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
+    assert rc == 1, out
+    assert f"include/ovl/st06obj.h:2 (`#include {shown}`" in out and "nothing written" in out
+    assert {rel: read(tree, rel) for rel in before} == before
+
+
+def test_c_library_angle_include_is_not_unresolved(tree):
+    """`#include <stddef.h>` in a VERSION_PC arm (libgte.h) is the host compiler's header: no refusal."""
+    decls_tree(tree, {"include/ovl/st06obj.h": '#include "ovl/st06_decls.h"\n#ifdef VERSION_PC\n#include <stddef.h>\n#endif\n'})
+    rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
+    assert rc == 0, out
