@@ -2,6 +2,7 @@
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,7 @@ needs_game = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_game 
 
 def run(args, timeout=120):
     env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}
-    return subprocess.run([str(PROGRAM), *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
+    return subprocess.run([str(PROGRAM), "--card1-scratch", *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
                           stdin=subprocess.DEVNULL)
 
 
@@ -29,9 +30,7 @@ def test_a_malformed_list_is_a_setup_error(spec):
 @needs_game
 @pytest.mark.skipif(not CUE.is_file(), reason="build/us/MML.cue is not built (make disc)")
 def test_the_listed_passes_get_two_mebibytes_each_and_no_other():
-    out = ROOT / "build/pc/test-jev-ramdump"
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
+    out = Path(tempfile.mkdtemp(prefix="test-jev-ramdump-", dir=ROOT / "build" / "pc"))
     try:
         p = run(["--cue", str(CUE), "--frames", "30", "--no-audio", "--no-card2", "--jev-log", str(out / "x.jev"),
                  "--jev-from", "1", "--jev-step", "1", "--jev-ramdump", "10,20-21"])
@@ -54,9 +53,7 @@ def test_the_listed_passes_get_two_mebibytes_each_and_no_other():
 def test_a_linked_dump_name_is_refused_and_its_target_untouched():
     """m7-replaydiv1fix: the dumps open through pc_out_open, like the log: a symlink or hard link at a dump name is refused before
     any truncation; the run notes each refusal in the log's end line and goes on to the other dumps."""
-    out = ROOT / "build/pc/test-jev-ramdump-link"
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
+    out = Path(tempfile.mkdtemp(prefix="test-jev-ramdump-link-", dir=ROOT / "build" / "pc"))
     try:
         victim = out / "victim.txt"
         victim.write_text("keep me\n")

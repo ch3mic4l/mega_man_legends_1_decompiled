@@ -1,3 +1,4 @@
+#include "version.h"
 #include "poseangles.h"
 #include "common.h"
 #include "memmap.h"
@@ -725,6 +726,7 @@ void Actor_pose_build_yaw(u8 *rec) {
     yaw.vx = 0;
     yaw.vy = *(u16 *)(rec + 0x56); /* PS1-layout */
     yaw.vz = 0;
+    PC_HOOK(pose_matrix_init, &rot_matrix);
     RotMatrix(&yaw, &rot_matrix);
     Actor_joint_pose_build(rec, &rot_matrix);
 }
@@ -734,6 +736,7 @@ void Actor_pose_build_yaw(u8 *rec) {
 void Actor_pose_build_yxz(u8 *rec) {
     MATRIX rot_matrix;
 
+    PC_HOOK(pose_matrix_init, &rot_matrix);
     RotMatrixYXZ((SVECTOR *)(rec + 0x54), &rot_matrix);
     Actor_joint_pose_build(rec, &rot_matrix);
 }
