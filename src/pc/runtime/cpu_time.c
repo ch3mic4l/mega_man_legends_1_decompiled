@@ -5,7 +5,7 @@
 
 static int enabled;
 static u32 carry;   /* tenths of a cycle charged and not yet a whole tick */
-static int setup_enabled;   /* the stage set-up charges (opt-in, m7-cdcharge1) */
+static int setup_enabled;   /* the stage set-up charges (m7-cdcharge1; pc_game turns them on, m7-cdcharge5) */
 
 void pc_cpu_time_enable(int on) {
     enabled = on != 0;

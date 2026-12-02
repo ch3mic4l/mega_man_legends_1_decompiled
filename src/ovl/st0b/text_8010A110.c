@@ -73,7 +73,7 @@ void Camera_reset_to_player(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -765,7 +765,7 @@ void St0b_step_phase_and_animate_a(ObjHdr *h) {
 /* FAKEMATCH(ps1-split, D7, edited body): the object address word at scene + 0x24 read through PS1_GET_BYTE_QUAD_WORD (R1, user 2026-11-19); the scene address held in s1 across two calls for that one read (D7, refused 2026-11-02/11-09). Functest st0b_func_8010B118. */
 void St0b_init_scene_variant_actor(StgRec *rec) {
     /* device: the scene address is held in s1 across two calls for one read at +0x24 (D7 one-use pointer,
-     * refused 2026-11-02/11-09); D_800C4C6C[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
+     * refused 2026-11-02/11-09); Scene_slot_actors[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
     u8 *scene = D_800C4C48;
     StgMove *o;
 
@@ -816,15 +816,15 @@ void St0b_start_anim_3_once(StgRec *rec) {
     }
 }
 
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 
-/* f0D = 0; copies pos and fix from the object whose address is D_800C4C6C[0], then adds 0x39A to
+/* f0D = 0; copies pos and fix from the object whose address is Scene_slot_actors[0], then adds 0x39A to
  * the halfword at +0x16 (pos.y) and to fix.y. */
 void St0b_place_below_first_spawned_actor(StgRec *rec) {
     StgMove *src;
 
     rec->f0D = 0;
-    src = PS1_P(StgMove, D_800C4C6C[0]);
+    src = PS1_P(StgMove, Scene_slot_actors[0]);
     ((StgMove *)rec)->pos = src->pos;
     *(u16 *)((u8 *)rec + 0x16) += 0x39A;
     ((StgMove *)rec)->fix = src->fix;
@@ -3885,12 +3885,12 @@ void St0b_dispatch_slot0_follower(ObjHdr *hdr) {
 
 extern VECTOR D_8011B778[1];
 
-/* Copies pos and fix from the record at D_800C4C6C[0]; f00 |= 6; func_8002F9C4(rec, NULL); fB4 =
+/* Copies pos and fix from the record at Scene_slot_actors[0]; f00 |= 6; func_8002F9C4(rec, NULL); fB4 =
  * 0x808080; f78 = 0; f8C, f90, f94, f98, f9C, fA0 = 0x1000, 0, 0x1000, 0, 0x1000, 0, and the
  * word at +0xA4 (fA4..fA7) and fA8 = 0; f08++; ScaleMatrix(matrix at +0x8C, D_8011B778); pos
  * copied to +0xAC. */
 void Stg_follow_slot0_init(StgRec *rec) {
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
 
     ((StgMove *)rec)->pos = src->pos;
     ((StgMove *)rec)->fix = src->fix;
@@ -3913,9 +3913,9 @@ void Stg_follow_slot0_init(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
 }
 
-/* Copies pos and fix from the record at D_800C4C6C[0], sets rot.z = 0, and copies pos to +0xAC. */
+/* Copies pos and fix from the record at Scene_slot_actors[0], sets rot.z = 0, and copies pos to +0xAC. */
 void Stg_follow_slot0_step(StgRec *rec) {
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
     ((StgMove *)rec)->pos = src->pos;
     ((StgMove *)rec)->fix = src->fix;
     ((StgMove *)rec)->rot.z = 0;
@@ -3928,11 +3928,11 @@ typedef struct {
 } StgQuad;
 PS1_LAYOUT(StgQuad, 0x10);
 
-/* Copies pos from the record at D_800C4C6C[0] and the StgQuad at +0x1C from the source's +0x1C;
+/* Copies pos from the record at Scene_slot_actors[0] and the StgQuad at +0x1C from the source's +0x1C;
  * f0C ^= 1; pos copied to +0xAC, then the halfword at +0xAC (pos.x) is changed by +8 when f0C
  * mask 0x01 is set, by -8 otherwise. */
 void Stg_follow_slot0_jitter_step(StgRec *rec) {
-    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
     u8 *s = (u8 *)src;
     u32 v;
 
@@ -4394,15 +4394,15 @@ extern s32 D_8011BC2C[5];
  * the player's fBD, f09++. 1: func_80053A08(0, a1) when a1 is set; f09++. 2: when a1 is set, waits while
  * D_80098A58 has mask 0x08000000; then when a0 is set, Sce_flag_test(a0) nonzero gives
  * Fade_start_task(0xA), f09 = 3, otherwise f0E = 0, f09 = 4; with a0 not set, f09 = 4 (the a1 not
- * set case does the same test with a0 != a1). 3: waits while D_80098A72 != 0, then f09++. 4:
+ * set case does the same test with a0 != a1). 3: waits while Fade_timer != 0, then f09++. 4:
  * clears mask 0x40 in the player's fBD, f09++. 5: func_8001DA8C(s1) when s1 is set and (a0 is
  * not set or Sce_flag_test(a0) != 0); when (s8)f0E == 1: with an entry col = D_8011BC18[f0D]
  * that is set, copies its halfwords at +0, +2, +4, +6 to D_800C3560, D_800C3562, D_800C3564,
- * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, D_800C356E, D_800C356F, sets
+ * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, Stage_request_stage, Stage_request_entry, sets
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then Contact_clear_carry_links(rec)
  * and func_800318D8(rec); otherwise f0E = 1, f09 = 0. */
 /* A stage exit taken when the player binds to this record (named m7-stgapply43 r1; the owning actor is still unidentified): the
- * entry it copies is the stage request (D_800C356E stage, D_800C356F entry), not a camera setup as earlier comments said. */
+ * entry it copies is the stage request (Stage_request_stage stage, Stage_request_entry entry), not a camera setup as earlier comments said. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 event_id = D_8011BBCC[rec->f0D];
@@ -4454,7 +4454,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
         rec->f09 = 4;
         return;
     case 3:
-        if (D_80098A72 != 0) {
+        if (Fade_timer != 0) {
             return;
         }
         rec->f09++;
@@ -4472,8 +4472,8 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
             if (exit_address != 0x7FFFFFFF) {
                 u8 *exit_entry = PS1_P(u8, exit_address); /* the stage exit entry (PS1-layout): s16 x, y, z and a fourth halfword at 0..6, then bytes mode, stage, entry at 8, 9, 0xA */
                 D_800C356C = exit_entry[8]; /* PS1-layout */
-                D_800C356E = exit_entry[9]; /* PS1-layout */
-                D_800C356F = exit_entry[0xA]; /* PS1-layout */
+                Stage_request_stage = exit_entry[9]; /* PS1-layout */
+                Stage_request_entry = exit_entry[0xA]; /* PS1-layout */
                 D_800C3560 = *(u16 *)exit_entry; /* PS1-layout */
                 D_800C3562 = *(u16 *)(exit_entry + 2); /* PS1-layout */
                 D_800C3564 = *(u16 *)(exit_entry + 4); /* PS1-layout */
@@ -4759,7 +4759,7 @@ void Stg_particle_start(StgRec *rec) {
     Stg_particle_fade_step(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_34D0(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -4947,7 +4947,7 @@ void Stg_colour_pulse_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_3A40(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -5518,7 +5518,7 @@ void St0b_step_fading_matrix_effect(StgRec *rec) {
     RotMatrixY((frame & 0xFF) << 7, (MATRIX *)((u8 *)fx + 0x18)); /* PS1-layout */
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_4B24(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -5655,7 +5655,7 @@ void St0b_step_grey_fade_out_effect(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_4E3C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -5742,7 +5742,7 @@ void Stg_effect_fade_step(u8 *fx) {
     *(u16 *)(fx + 0x20) = *(u16 *)(fx + 0x20) + *(u16 *)(fx + 0x2C);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_5048(u8 *rec) {
     func_80031988(rec);
 }
@@ -5989,7 +5989,7 @@ void Stg_slot_emitter_spiral_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_5760(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -6516,7 +6516,7 @@ void Stg_lake_step_run(StgRec *obj) {
     PS1_FN(StgFn, D_8011C178[obj->f09])(obj);
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_24_free_6A68(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }

@@ -17,7 +17,7 @@
 #include "ovl/st1b_decls.h"
 
 void func_80042314(u8 *);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 
 /* Facing-dialogue mode holds the scene camera and turns the actor and
  * player toward each other. It opens message 0x35 when the turn and
@@ -41,7 +41,7 @@ void Flutter_step_facing_dialogue(u8 *header) {
         }
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             pl->f448 = 0x30;
             camera_pos[0] = obj->f180[0].vx;
             camera_pos[1] = obj->f180[0].vy - 0x20;

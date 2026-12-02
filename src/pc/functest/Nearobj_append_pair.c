@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, masks and expected words derived by hand from the asm. */
 /* Equivalence test of the MATCHING `Nearobj_append_pair` (src/main/nearobj_table.c): the two-record variant of func_800341BC. It appends two records to the near-object
- * table D_800A2F48 (12 bytes each, the count D_800988E0, at most 0x40) and marks objects. The asm is Nearobj_append_pair.s of the matching build's split. With A the first
+ * table Nearobj_table (12 bytes each, the count Nearobj_count, at most 0x40) and marks objects. The asm is Nearobj_append_pair.s of the matching build's split. With A the first
  * source (a0), B the second (a2), f the record (the eighth argument, stack +0x1C), n the count:
  *
  *   - n >= 0x3F: return 0, nothing is stored; else
- *   - the 8 bytes at A (any alignment) are loaded as two words BEFORE any store and stored to entry n (12 n + D_800A2F48), then the halfword at entry +6 =
- *     (b >> 2 logical) | c | d (low 16 bits), the word at +8 = (e << 24) | (f & 0x7FFFFF) | h, and D_800A32E0[n] = g; then the 8 bytes at B are loaded AFTER those
- *     stores and stored to entry n + 1 in the same way, the halfword at +6 = (b2 >> 2) | c | d and the same link word, D_800A32E0[n + 1] = g;
- *   - a3 = the word at f + 4 (loaded AFTER those stores), mask = D_80098798, the count is loaded again and stored n + 2, bits = a3 & mask (no byte is cleared), the
+ *   - the 8 bytes at A (any alignment) are loaded as two words BEFORE any store and stored to entry n (12 n + Nearobj_table), then the halfword at entry +6 =
+ *     (b >> 2 logical) | c | d (low 16 bits), the word at +8 = (e << 24) | (f & 0x7FFFFF) | h, and Nearobj_entry_value[n] = g; then the 8 bytes at B are loaded AFTER those
+ *     stores and stored to entry n + 1 in the same way, the halfword at +6 = (b2 >> 2) | c | d and the same link word, Nearobj_entry_value[n + 1] = g;
+ *   - a3 = the word at f + 4 (loaded AFTER those stores), mask = Nearobj_slot_mask, the count is loaded again and stored n + 2, bits = a3 & mask (no byte is cleared), the
  *     word at f + 4 is stored bits | i (after the count store), the delay slot of the branch on bits == 0: it is stored in both cases; bits == 0: return 1;
  *   - otherwise for k = 0..23 (bits shifted left by one after each): when bits > 0x7FFFFFFF the three signed halfwords at A and the three at B (loaded AGAIN, a store
  *     of an earlier iteration or the stores above may have changed them) give the midpoints (sum >> 1, arithmetic, low 16 bits) stored to a stack slot, then the pointer
@@ -15,7 +15,7 @@
  *     return 1.
  *
  * What the memory is: the COMPLETE RAM (`ps1ram`) and the complete scratchpad as one image (fullmem.h: `fm_save`/`fm_load`), a non-uniform pattern everywhere (fm_pattern)
- * with the fixtures installed in six windows (the count and mask words with 0x10 bytes before and 0x20 after them, the table, the D_800A32E0 words, the 24 object pointers,
+ * with the fixtures installed in six windows (the count and mask words with 0x10 bytes before and 0x20 after them, the table, the Nearobj_entry_value words, the 24 object pointers,
  * and an area of 0x2000 bytes at 0x150000 for the sources, the record and the objects); the model and the C run on the same start snapshot, which is put back whole before
  * each run and between the cases, and the results are compared byte for byte over all RAM and the scratchpad.
  *
@@ -50,10 +50,10 @@
 
 typedef unsigned long long U64;
 
-#define COUNT_P 0x000988E0u /* D_800988E0 */
-#define MASK_P 0x00098798u  /* D_80098798 */
-#define TAB_P 0x000A2F48u   /* D_800A2F48: 64 entries of 12 bytes */
-#define GT_P 0x000A32E0u    /* D_800A32E0: 64 words */
+#define COUNT_P 0x000988E0u /* Nearobj_count */
+#define MASK_P 0x00098798u  /* Nearobj_slot_mask */
+#define TAB_P 0x000A2F48u   /* Nearobj_table: 64 entries of 12 bytes */
+#define GT_P 0x000A32E0u    /* Nearobj_entry_value: 64 words */
 #define PTRS_P 0x000BE478u  /* D_800BE478: 24 object addresses */
 #define AREA_P 0x00150000u
 #define SRC_P 0x00150100u
@@ -259,7 +259,7 @@ typedef struct {
 
 typedef struct {
     const char *name;
-    u32 count, mask, f4; /* D_800988E0, D_80098798 and the word at f + 4 before the call */
+    u32 count, mask, f4; /* Nearobj_count, Nearobj_slot_mask and the word at f + 4 before the call */
     u32 a, b, a2, b2, c, d, e, f, g, h, i; /* the eleven arguments (a, a2 and f PS1 addresses) */
     s32 ret;
     u32 copies; /* bit k: object k's default store place DST(k) gets `cw` (8 bytes) */
@@ -307,7 +307,7 @@ static const Row rows[] = {
      {ENT(11, WA, 0xBFFF, LINK), ENT(12, WB, 0xC000, LINK), GT2(11), CNT(13), F4(0)}},
     {"link: e << 24, f & 0x7FFFFF (KSEG1), h", 12, ALL, 0, K(SRC_P), 0x20, K(SRC2_P), 0x40, 0, 0x2000, 0x1FF, 0xA0150200u, 0x02000000u, 0x12, 0, 1, 0, 0, {{0}},
      {ENT(12, WA, 0x2008, 0xFF150212u), ENT(13, WB, 0x2010, 0xFF150212u), GT2(12), CNT(14), F4(0)}},
-    {"g into D_800A32E0", 0x20, ALL, 0, K(SRC_P), 0x20, K(SRC2_P), 0x40, 0, 0x2000, 7, K(F_P), 0xDEADBEEFu, 0x800000u, 0, 1, 0, 0, {{0}},
+    {"g into Nearobj_entry_value", 0x20, ALL, 0, K(SRC_P), 0x20, K(SRC2_P), 0x40, 0, 0x2000, 7, K(F_P), 0xDEADBEEFu, 0x800000u, 0, 1, 0, 0, {{0}},
      {ENT2(0x20, LINK), GTP(0x20, 0xDEADBEEFu), GTP(0x21, 0xDEADBEEFu), CNT(0x22), F4(0)}},
     /* overlaps */
     {"B on the entry n: loaded after its stores", 2, ALL, SGN, AR(K(SRC_P), K(TAB_P + 24), K(F_P), 0), 1, 0x1, 0x0000003000200010ULL, {{0}},
@@ -506,7 +506,7 @@ static void gen(Img *m, Sc *sc) {
         case 1: /* B on entry n or near it (loaded after its stores) */
             sc->a2 = K(fit(TAB_P + 12u * n + (u32)rnd(0, 14) * 2u - 6u, S_TAB));
             break;
-        case 2: /* A or B on D_800A32E0[n] / [n + 1] */
+        case 2: /* A or B on Nearobj_entry_value[n] / [n + 1] */
             if (rng() % 2u)
                 sc->a = K(fit(GT_P + 4u * n + (u32)rnd(0, 4) * 2u - 4u, S_GT));
             else
@@ -525,7 +525,7 @@ static void gen(Img *m, Sc *sc) {
         case 4: /* the +4 word on a word of entry n or n + 1 */
             sc->f = K(fit(TAB_P + 12u * n + 4u * rnd(0, 6), S_TAB) - 4u);
             break;
-        case 5: /* the +4 word on D_800A32E0[n] / [n + 1] */
+        case 5: /* the +4 word on Nearobj_entry_value[n] / [n + 1] */
             sc->f = K(fit(GT_P + 4u * n + 4u * rnd(0, 1), S_GT) - 4u);
             break;
         case 6: /* the +4 word on the count or the mask */
@@ -547,7 +547,7 @@ static void gen(Img *m, Sc *sc) {
             for (j = 0; j < 3; j++)
                 set(m, PTRS_P + 4u * rnd(0, 23), 4, K(fit((sc->f & 0x1FFFFFu) + 4u + (u32)rnd(0, 14) - 7u, S_AREA) - 0xBCu + rng() % 2u));
             break;
-        case 10: /* objects' stores on the count, the mask, the new entries and their D_800A32E0 words */
+        case 10: /* objects' stores on the count, the mask, the new entries and their Nearobj_entry_value words */
             for (j = 0; j < 3; j++) {
                 u32 t, r = rng() % 4u;
 

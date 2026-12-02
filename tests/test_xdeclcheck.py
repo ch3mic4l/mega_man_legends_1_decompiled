@@ -308,7 +308,7 @@ def test_range_exception_list_is_read_at_b(repo):
 def test_real_exception_file_parses_and_lists_the_pool_words():
     exc = xdeclcheck.load_exceptions((ROOT / "config/xdecl_exceptions.yaml").read_text())
     names, files, reason = exc[0]
-    assert {"D_800989CC", "D_800989F0", "D_800987E8", "D_80098B20", "D_800987CC", "D_800987EC", "D_8009883C"} == names and reason
+    assert {"D_800989CC", "Pool_child_effect_in_use", "D_800987E8", "D_80098B20", "D_800987CC", "Pool_classC0_in_use", "D_8009883C"} == names and reason
     assert "src/main/pool_alloc.c" in files and "src/main/game_800485E4.c" in files
 
 

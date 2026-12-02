@@ -11,7 +11,7 @@
 void st1a__Stg_transition_step(StgRec *);
 _Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_transition_step),StgFn),"handler type");
 extern u32 D_80139710;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 #define BASE 0x1c0000u
 #define SIZE 0x1000u
 #define REC 0x100u
@@ -70,7 +70,7 @@ static void model(void) {
     case 1:
         boundary(TICK,15,0,0); *flags|=0x80; image[REC+6]++; return;
     case 2:
-        if(D_80098A72==0) {
+        if(Fade_timer==0) {
             boundary(FREE,(s32)offset(word(REC+0x24)),0,0); boundary(FADE,0x60,0x80,0);
             image[REC+10]=60; image[REC+6]++; return;
         }
@@ -95,7 +95,7 @@ static void model(void) {
     }
 }
 void functest_st1a_Stg_transition_step(void) {
-    u8 saved[SIZE]; u32 saved_flags=D_80139710,expect_flags; s16 saved_ready=D_80098A72;
+    u8 saved[SIZE]; u32 saved_flags=D_80139710,expect_flags; s16 saved_ready=Fade_timer;
     u16 *scratch=MEMMAP_PTR(SCRATCHPAD(2)),saved_frame=*scratch,expect_frame;
     FtGenHook *old_gen=ft_gen_hook,*old_debris=ft_hook_debris; FtPoolHook *old_pool=ft_hook_pool;
     FtCdReady *old_ready=ft_hook_cd_ready;
@@ -112,7 +112,7 @@ void functest_st1a_Stg_transition_step(void) {
          * game input (effect and owner come from distinct pools) and is UB for the copy. */
         { const u32 places[]={0,0xa00,SOURCE+0x148};
           allocation=places[(seed>>2)%3]; }
-        D_80098A72=(s16)((seed>>4)&1); expect_flags=seed*97u; expect_frame=(u16)seed;
+        Fade_timer=(s16)((seed>>4)&1); expect_flags=seed*97u; expect_frame=(u16)seed;
         memcpy(expected,initial,SIZE); memset(&wanted,0,sizeof wanted);
         image=expected; logp=&wanted; flags=&expect_flags; frame=&expect_frame; model();
         memcpy(ps1ram+BASE,initial,SIZE); memset(&actual,0,sizeof actual);
@@ -125,5 +125,5 @@ void functest_st1a_Stg_transition_step(void) {
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
         FT_CHECK(D_80139710==expect_flags && *scratch==expect_frame);
     }
-    D_80139710=saved_flags; D_80098A72=saved_ready; *scratch=saved_frame; memcpy(ps1ram+BASE,saved,SIZE);
+    D_80139710=saved_flags; Fade_timer=saved_ready; *scratch=saved_frame; memcpy(ps1ram+BASE,saved,SIZE);
 }

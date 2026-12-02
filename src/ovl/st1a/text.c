@@ -297,7 +297,7 @@ extern u16 D_801396F8;
  * 0x80), sets state = 0x80, D_801396F4 = Map_cell_tile(D_8012F708), D_801396F8 = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
  * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
- * func_8001E6C0(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
+ * Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
  * 3, f09 = 1, saved position, fix and rotation fields and f448 = 0x30, ORs fBD with 0x10,
  * calls Scene_spawn_record(D_8012E958), sets f04 = 1, f05, f06 and f07 = 0, and calls
  * Camera_step_scene_script() and Scene_step_script_record(). */
@@ -326,7 +326,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 2:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8012EB4C);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012F580);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -402,7 +402,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(0x156, 0x80);
             player->kind = 3;
             player->f09 = 1; /* stores kept in this source order (not the asm's): it makes cc1 load the 1 and 0x800 constants ahead of the first stores */
@@ -434,8 +434,8 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
         break;
     case 1:
         D_800C356C = 2;
-        D_800C356E = 0x1A;
-        D_800C356F = 1; /* stored here, not in its asm position: it keeps the constant 1 loaded ahead of the other stores */
+        Stage_request_stage = 0x1A;
+        Stage_request_entry = 1; /* stored here, not in its asm position: it keeps the constant 1 loaded ahead of the other stores */
         D_800C3562 = -1;
         D_800C3564 = 0x800;
         D_800C356A = 0x800;
@@ -1271,8 +1271,8 @@ void Stg_sequence_pair_step_player(void) {
  * state halfwords and the spawn selector. */
 void MainGate_set_stage1A_entry_request(s32 event_index) {
     D_800C356C = -1;
-    D_800C356E = 0x1A;
-    D_800C356F = event_index;
+    Stage_request_stage = 0x1A;
+    Stage_request_entry = event_index;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -1745,7 +1745,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         Sound_queue_command(0x2E, 1, 0);
         player->f00 &= 0xFD;
         func_8002EE90(0x17E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request(2);
         Scene_reset_script_counters();
         D_800BC7F0 = PS1_A(D_8012F894);
@@ -1823,7 +1823,7 @@ void MainGate_step_arena_start(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             player->kind = 3;
             player->f09 = 1;
             player->savedPos.y = -1;
@@ -1876,8 +1876,8 @@ void MainGate_step_arena_start(StgRec *scene) {
         }
         D_800C356C = -1;
         D_800C3570 = 0xFF; /* stored here, not in its asm position: it keeps the 0xFF load ahead of the other stores */
-        D_800C356E = 0x1A;
-        D_800C356F = 0xF;
+        Stage_request_stage = 0x1A;
+        Stage_request_entry = 0xF;
         D_800C3562 = -1;
         D_800C3560 = 0;
         D_800C3564 = 0;
@@ -1953,13 +1953,13 @@ void Stg_sequence_pair_step_player_b(void) {
     player->f169 = cursors[3]; /* PS1-layout */
 }
 
-/* Sets D_800C356C = -1, D_800C356E = 0x1A, D_800C356F = event_index, D_800C3560 = field_3560, D_800C3562 =
+/* Sets D_800C356C = -1, Stage_request_stage = 0x1A, Stage_request_entry = event_index, D_800C3560 = field_3560, D_800C3562 =
  * field_3562, D_800C3564 = field_3564, D_800C356A = field_356a, D_800C356D = 0 and D_800C3571 and D_800C3570 =
  * 0xFF. */
 void MainGate_set_stage1A_entry_request_at(s8 event_index, s16 field_3560, s16 field_3562, s16 field_3564, u16 field_356a) {
     D_800C356C = -1;
-    D_800C356E = 0x1A;
-    D_800C356F = event_index;
+    Stage_request_stage = 0x1A;
+    Stage_request_entry = event_index;
     D_800C3560 = field_3560;
     D_800C3562 = field_3562;
     D_800C3564 = field_3564;

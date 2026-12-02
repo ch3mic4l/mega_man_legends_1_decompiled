@@ -9259,7 +9259,7 @@ Normal 1/10, 520/520 B.
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -9321,7 +9321,7 @@ Normal 1/10, 520/520 B.
 @@ -1406,8 +1405,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -9379,7 +9379,7 @@ Normal 19/670, 528/520 B.
 @@ -1406,8 +1407,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -9443,7 +9443,7 @@ Normal 40/948, 516/520 B.
 @@ -1406,8 +1407,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -9507,7 +9507,7 @@ Normal 23/410, 516/520 B.
 @@ -1406,8 +1407,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -9565,7 +9565,7 @@ Normal 19/670, 528/520 B.
 @@ -1406,8 +1407,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;
@@ -9636,7 +9636,7 @@ Normal 19/670, 528/520 B.
 @@ -1406,8 +1414,11 @@
          break;
      case 2:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            rec->state = rec->state + 1;
 -            rec->f00 = rec->f00 & 0xFD;
 +            state = rec->state;

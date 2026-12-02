@@ -299,12 +299,12 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 }
 
 void func_80042314(u8 *);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 
 /* Switch on f09; the player is D_800B51B0.
  0: if func_80042238(player) != 0: player kind = 3, player f09 = 0, the player word at +0xC = 0, f09++.
  1: player f448 = 0x30, f09++, then continues into 2.
- 2: if D_80098A72 == 0: func_80063BC8(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
+ 2: if Fade_timer == 0: func_80063BC8(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
  3: the halfword at +0x34C -= 1; if it is 0: f09++; continues into 4.
  4: func_8002FEA4(rec, f44, 0, 0); Stg_walker_fall_to_ground(rec, func_8004B414(rec)); if D_800987B0[0] == 0: func_80042314(player), player f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
  Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
@@ -338,7 +338,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         obj->f09 = obj->f09 + 1;
         /* fallthrough */
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, 5);
             obj->f44 = 0x200;
             obj->f56 = 0xA8C;

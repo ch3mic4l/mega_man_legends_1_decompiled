@@ -376,7 +376,7 @@ The pool (the census's FUNCTIONAL rows of 29-60 lines) and the figures are in [t
 | `st1d:St1d_step_countdown_point_fx` | 340 | FUNCTIONAL | 44 lines; raw record offsets need typing first |
 | `st02:Stg_step_sequences_ab` | 360 | FUNCTIONAL | 40 lines; best device form 20 (swfix14), not a match |
 | `st02:Stg_step_sequences_cd` | 360 | FUNCTIONAL | same code as `_ab` (census error) |
-| `main:func_8005D6E8` | 216 | FUNCTIONAL | 48 lines; word view of the row through `D_800BBD78` |
+| `main:func_8005D6E8` | 216 | FUNCTIONAL | 48 lines; word view of the row through `Hud_work` |
 | `main:Sound_mixer_step` | 1,024 | FUNCTIONAL | 13 lines (was 19); mode/seq pointer strength reduction |
 | `main:Map_probe_trigger_part` | 696 | FUNCTIONAL | 49 lines; the permuter's match is the refused `do { } while (0)` |
 | `st1d:Stg_interactive_object_state` | 1,080 | FUNCTIONAL | 41 lines; MATCH only with the split `n * 10 / 10` (cancelling arithmetic, no class) plus carry-temp: promoted in `4ec62933c4`, back to FUNCTIONAL in `fcd54784e2` (m7-stgfamsw4fix r1) |

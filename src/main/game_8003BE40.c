@@ -3120,7 +3120,7 @@ s32 Actor_weapon_blocks_turn_movement(u8 *actor) {
     return 0;
 }
 
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800BF118[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
+extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_classE0_records[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
 u32 func_8003A13C(void);
 
 /* The head every pool record shares (PS1-layout): the live bits (+0, mask 3 = in use), the kind byte (+2), the owner word (+0x10), two positions (+0x14,
@@ -3213,7 +3213,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
                 }
             }
         }
-        candidate_slot = (SeekPoolSlot50 *)D_800BF118;
+        candidate_slot = (SeekPoolSlot50 *)Pool_classE0_records;
         for (i = 0; i < 0x20; i++, candidate_slot++) {
             slot_flags = candidate_slot->flag;
             if ((slot_flags & 3) == 3 && candidate_slot->owner != 0) {

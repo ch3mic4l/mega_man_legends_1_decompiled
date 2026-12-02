@@ -40,7 +40,7 @@ void Stg_run_row_handler(StgHdlRec *obj) {
     }
 }
 
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -59,15 +59,15 @@ void Flutter_finish_uptown_departure(StgRec *scene) {
         scene->f04 = scene->f04 + 1;
         return;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8001DA8C(0x22D);
             scene->f04 = scene->f04 + 1;
         }
         return;
     case 2:
         D_800C356C = 2; /* stored first: the 2 is then loaded before the stage bytes, as the original has it */
-        D_800C356E = 8;
-        D_800C356F = 1;
+        Stage_request_stage = 8;
+        Stage_request_entry = 1;
         D_800C3560 = -0x100;
         D_800C3562 = -1;
         D_800C3564 = 0x80;
@@ -105,7 +105,7 @@ void Flutter_begin_scene_dialogue(StgRec *scene) {
         player->savedFix.x = (u32)px << 0x10;
         player->savedFix.y = (u32)py << 0x10;
         player->savedFix.z = (u32)pz << 0x10;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC740 = 0xFFEE0000;
         D_800BC744 = 0xFF690000;
         D_800BC748 = 0xFFCC0000;
@@ -122,9 +122,9 @@ void Flutter_begin_scene_dialogue(StgRec *scene) {
 void Camera_reset_to_player(void);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
-extern u8 D_800C3558[];
+extern u8 Stage_request[];
 
-/* The request record at D_800C3558 (PS1-layout, the same bytes as st0d's St0dReq). */
+/* The request record at Stage_request (PS1-layout, the same bytes as st0d's St0dReq). */
 typedef struct {
     u8 pad00[0x8];
     s16 h08;     /* 0x08 */
@@ -134,8 +134,8 @@ typedef struct {
     u16 ang;     /* 0x12, D_800C356A */
     s8 mode;     /* 0x14, D_800C356C */
     s8 b15;      /* 0x15, D_800C356D */
-    u8 b16;      /* 0x16, D_800C356E */
-    u8 b17;      /* 0x17, D_800C356F */
+    u8 b16;      /* 0x16, Stage_request_stage */
+    u8 b17;      /* 0x17, Stage_request_entry */
     u8 b18;      /* 0x18, D_800C3570 */
     u8 b19;      /* 0x19, D_800C3571 */
 } St1bReq;
@@ -145,12 +145,12 @@ PS1_LAYOUT(St1bReq, 0x1A);
  * Requests re-entry at Flutter entry 7, then plays the final message. */
 void Flutter_step_scene_dialogue(StgRec *scene) {
     u8 *camera = D_800BC730; /* PS1-layout */
-    St1bReq *request = (St1bReq *)D_800C3558;
+    St1bReq *request = (St1bReq *)Stage_request;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_80053A08(0, 0xA);
             scene->f05++;
         }
@@ -1007,13 +1007,13 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
     }
 }
 
-/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0);
+/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. Camera_init_scene_motion(0, 0, 0);
  * Scene_start_script(Flutter_post_maingate_script, Flutter_post_maingate_script_stop_word); then Scene_spawn_record(Flutter_post_maingate_spawn_records + i * 0x14) for i = 0 to 6. */
 void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *table_entry;
     s32 entry_index;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     entry_index = 0;
     Scene_start_script(Flutter_post_maingate_script, Flutter_post_maingate_script_stop_word);
     table_entry = Flutter_post_maingate_spawn_records;
@@ -1080,7 +1080,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         obj->f04++;
         /* fall through */
     case 4:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             if (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 obj->f04++;
@@ -1091,7 +1091,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         Stg_run_row_handler_b((StgHdlRec *)obj);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if ((obj->f04 == 5) && (D_80098A72 == 0)) {
+        if ((obj->f04 == 5) && (Fade_timer == 0)) {
             PL_WORK *pl;
 
             Cd_enqueue_2(0, 1, 0);
@@ -1269,7 +1269,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
     u16 *counter;
 
     Scene_release_spawned_actors();
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     entry_index = 0;
     Scene_start_script(Flutter_ending_departure_script, Flutter_ending_departure_stop_word);
     table_entry = Flutter_ending_departure_spawn_records;
@@ -1282,8 +1282,8 @@ void Flutter_begin_ending_departure(StgRec *unused) {
     if (*counter != 0xFFFF) {
         *counter += 1;
     }
-    D_800C1B24 = D_800C1B1C;
-    if (((u32) D_800C1B1C <= 0x4F19FU) || (D_800C1B6B == 2)) {
+    D_800C1B24 = Game_play_frames;
+    if (((u32) Game_play_frames <= 0x4F19FU) || (D_800C1B6B == 2)) {
         D_800C1B2A = 1;
     }
 }

@@ -1,9 +1,9 @@
-/* Equivalence test of the FUNCTIONAL `Pool_take_classC0_object` (src/main/game_80031618.c): takes the first free slot of the 16-slot pool D_800A2D08 (slots of 0x24
- * bytes), in-use word D_800987EC: the first slot whose bit is clear is marked in use and its header fields are cleared, its address is returned;
+/* Equivalence test of the FUNCTIONAL `Pool_take_classC0_object` (src/main/game_80031618.c): takes the first free slot of the 16-slot pool Pool_classC0_records (slots of 0x24
+ * bytes), in-use word Pool_classC0_in_use: the first slot whose bit is clear is marked in use and its header fields are cleared, its address is returned;
  * 0 when all 16 are in use.
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_classC0_object.s of the matching build's split):
  *
- *   - the in-use word is loaded once before the loop; the index i runs 0..15 and the slot cursor starts at D_800A2D08, advancing 0x24 per index
+ *   - the in-use word is loaded once before the loop; the index i runs 0..15 and the slot cursor starts at Pool_classC0_records, advancing 0x24 per index
  *     (in the delay slot of the loop branch);
  *   - slot i is free when the loaded word shifted left by i is not negative: bit 31 - i clear; the low 16 bits of the word are never looked at;
  *   - on a free slot: the word at +0x10 is zeroed first, then the in-use word is loaded again, 0x80000000 >> i is or'ed in and it is stored, then
@@ -31,9 +31,9 @@ u8 *Pool_take_classC0_object(void);
 
 #define NSLOT 16
 #define STRIDE 0x24u
-#define POOL_OFF 0x000A2D08u       /* D_800A2D08: 16 slots of 0x24 bytes */
+#define POOL_OFF 0x000A2D08u       /* Pool_classC0_records: 16 slots of 0x24 bytes */
 #define POOL_LEN (NSLOT * STRIDE)
-#define INUSE_OFF 0x000987ECu     /* D_800987EC */
+#define INUSE_OFF 0x000987ECu     /* Pool_classC0_in_use */
 #define AREA_LO (INUSE_OFF & ~0xFFu) /* the words around the in-use word */
 #define AREA_LO_LEN 0x200u
 #define AREA_HI ((POOL_OFF - 0x100u) & ~0xFu) /* the pool with margins on both sides */

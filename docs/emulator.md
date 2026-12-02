@@ -820,7 +820,7 @@ At the top of every pass of the game's frame loop (the input observer of `hooks.
 `pass >= N and (pass - N) % K == 0` (defaults N = 0, K = 6; `jev_probe.lua`'s schedule), it writes the **state line** of the probe to the log:
 `S pass=<P> cd=<C> stage=.. win=.. x=.. y=.. z=.. yaw=.. hp=.. gmode=.. mode=.. msg=.. ask=.. sel=.. txt=.. stun=.. lock=.. fire=.. rand_calls=..`.
 `--jev-foe` (m7-pcplay3) appends ` foe=<life> fx=<x> fy=<y> fz=<z> fm=<f08 << 8 | f09>` for the object of the first taken enemy row (rows 2..4)
-of the HUD block `D_800BBD78` (a boss's life bar: life halfword +0x6E, point +0x14/+0x16/+0x18), or ` foe=-1` with no row taken; `doorroute.py walk`'s KITE
+of the HUD block `Hud_work` (a boss's life bar: life halfword +0x6E, point +0x14/+0x16/+0x18), or ` foe=-1` with no row taken; `doorroute.py walk`'s KITE
 leg reads it, and `jev_run`'s comparisons ignore the extra keys. `--jev-foe-sel LIST` (m7-pcplay11; comma-separated selectors 0..255,
 decimal or 0x hex) takes the foe from the pool `D_8009F108` instead (16 records of 0x3C0, in-use bits `D_800987E8`; enemies with no HUD row,
 such as st05 area 1's robots, selector 0x1C): the nearest (x/z) record in use and run (`flag & mask & 1`) whose ObjHdr kind is in LIST and
@@ -1273,7 +1273,7 @@ the live walk covers less than r2's did from 4506: the false-wall-free map is al
 
 **Supported: no exit and no stage change found.** In the measured runs (the 21-press hand path, the walker's `fight-d1` run, the north-end interaction
 script `exit-r1-e1.txt`, and the r2 walks below) nothing wrote the stage-change request byte (`Game_work`+0x81, 0x800C1B91), `Game_stage` (0x800C1B60), the
-area byte (0x800C1B61), the spawn/request record (`D_800C3558..`, 0x1A bytes) or the window word (0x80100000) after the title/tutorial set-up (passes about
+area byte (0x800C1B61), the spawn/request record (`Stage_request..`, 0x1A bytes) or the window word (0x80100000) after the title/tutorial set-up (passes about
 4119-4502: the load of the stage and `func_80101260`, which fills the record once), and the hand run's death path (6495-6496) is a state-byte change only.
 **Not supported: that the area has no progress.** The scenario flags (below) do change in the first area; they are progress candidates (what the area's
 hint messages have been read), not an exit signal, and `jev_agent` still has no goal field: the flags that changed are bookkeeping of messages, and
@@ -1342,7 +1342,7 @@ angle within 0x200 of the entry's angle or of that plus 0x800 (`((a - ent.ang + 
 of the door's point (for the quarter 0 the player's z not below the door's, 2 not above it, 1 and 3 the same in x); then the lock test `func_800519E4`: it passes (returns 0) only when
 flag **0x7E0** and flag `0x7E0 | (ent.flags & 0x1F)` are both clear (byte 0x800BE474, bit `0x80 >> (n & 7)`; otherwise it returns 1, and shows the entry's message
 `func_80063BC8(0, 0, 0, ent.h4)` unless a flag of the 0x7C0 bank is set); then **`ent.flags & 0x8000` clear: set event 0x7B1 and return, a local door; set: the transfer** (fills the request
-record `D_800C3558`, sound `func_8002EE90(0x56, 5)`, sets 0x7B0, `func_8001F6C4`), which main state 3 (`D_80082114[3]` = `Game_play_state`) carries out: at state 3 / substate 2 a request byte of
+record `Stage_request`, sound `func_8002EE90(0x56, 5)`, sets 0x7B0, `func_8001F6C4`), which main state 3 (`D_80082114[3]` = `Game_play_state`) carries out: at state 3 / substate 2 a request byte of
 1 maps to state 5 (`Support_screen_state`) and 2 to state 6 (`func_800164B4`, back to 3 / 2); the spawn-stage comparison is that handler's **substate 6** (`spawn->clear14 == 3`, then `rec->b50 !=
 spawn->b16` sends the machine to state 1 / substate 1, the same stage to state 2 / substate 0). No st00 code writes 0x800C1B91.
 

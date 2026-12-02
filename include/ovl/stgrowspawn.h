@@ -38,7 +38,7 @@ typedef struct {
 } StgRowObj;
 PS1_LAYOUT(StgRowObj, 0x58);
 
-/* The object of a row of the kind 0xE0 (a 0x50-byte record of the pool D_800BF118): the same bytes, then the three halfwords as they are. */
+/* The object of a row of the kind 0xE0 (a 0x50-byte record of the pool Pool_classE0_records): the same bytes, then the three halfwords as they are. */
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01;

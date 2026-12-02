@@ -3,7 +3,7 @@
  * matching build's split):
  *
  *   - the sub-state is the signed byte at D_80098A6B (`lb`): 0 runs the set-up, 1 and 2 a frame, anything else (3..0x7F and the negative bytes) returns with nothing written;
- *   - set-up: for i = 0..31 the table D_80099AD8 (four bytes an entry) takes the halfwords rcos(i << 7) at +0 and rsin(i << 7) at +2; then for the display buffer k = 0, 1
+ *   - set-up: for i = 0..31 the table Load_screen_ring_sincos (four bytes an entry) takes the halfwords rcos(i << 7) at +0 and rsin(i << 7) at +2; then for the display buffer k = 0, 1
  *     (row stride 0x480 in the ring D_800991D8) and its 32 quads i (stride 0x24): the words +0 = 0x08000000 (length 8, link 0), +4 = 0x3A000000 (code 0x3A, colour 0),
  *     +0xC = 0, +0x14 = 0xFFFFFF, +0x1C = 0xFFFFFF; the other words are not written. After each buffer's quads SetDrawMode(Load_screen_draw_modes + 0xC * k, 1, 1, 0x140, NULL), which
  *     the PC build's HLE leaves as: tag length byte (+3) 2, word +4 = 0xE1000000 | 0x400 | 0x200 | 0x140, word +8 = 0 (the link bytes kept). Then the counter byte
@@ -16,7 +16,7 @@
  *     takes the quad's address (low 24 bits). Then D_80098934 is read again and the draw-mode packet Load_screen_draw_modes + 0xC * b (b of the last quad) is linked the same way. The
  *     counter byte is decremented (unsigned load, byte store); at 0 it is set to 5 and D_80098A6B = (unsigned byte) + 1;
  *   - frame 2: the counter byte is decremented first (unsigned load, byte store), c = the result as a signed byte, r = 4 * c; at c == 0: Fade_overlay_enable = 1 (halfword),
- *     D_80098A6A = (unsigned byte) + 1, the byte D_80098A68 = 0, D_80098A6B = 0, Fade_overlay_colour = 0xFF (halfword). Then R = 16 * c + 16 and the 32 quads as in frame 1 with the
+ *     D_80098A6A = (unsigned byte) + 1, the byte Fade_ctl = 0, D_80098A6B = 0, Fade_overlay_colour = 0xFF (halfword). Then R = 16 * c + 16 and the 32 quads as in frame 1 with the
  *     inner radius r and the outer R, all four corners `>> 12` ((cos * R) >> 12 + 0xA0, ...), and the draw-mode packet linked last.
  *
  * One expectation per call, `asm_model()`, the asm's loads and stores in order on a shadow image, which does not call the C; a few hand-computed rows check the model itself.
@@ -37,7 +37,7 @@
 
 _Static_assert(FT_SAME_TYPE(Load_screen_close_ring, ModeFn), "Load_screen_close_ring is a step of the table Load_screen_step_handlers (ModeFn)");
 
-#define OFF_KIND 0x00098A68u  /* D_80098A68: u8 (the first byte of the fade control) */
+#define OFF_KIND 0x00098A68u  /* Fade_ctl: u8 (the first byte of the fade control) */
 #define OFF_A6A 0x00098A6Au   /* D_80098A6A: u8 */
 #define OFF_SUB 0x00098A6Bu   /* D_80098A6B: s8 */
 #define OFF_CNT 0x00098A6Cu   /* D_80098A6C: the counter byte */
@@ -46,7 +46,7 @@ _Static_assert(FT_SAME_TYPE(Load_screen_close_ring, ModeFn), "Load_screen_close_
 #define OFF_BUSY 0x00098810u  /* Frame_skip_draw_otag: s32 */
 #define OFF_PTR 0x00098934u   /* D_80098934: address of the display buffer */
 #define OFF_RING 0x000991D8u  /* D_800991D8: 2 rows of 32 quads, 0x24 each */
-#define OFF_TAB 0x00099AD8u   /* D_80099AD8: 32 x {s16 cos, s16 sin} */
+#define OFF_TAB 0x00099AD8u   /* Load_screen_ring_sincos: 32 x {s16 cos, s16 sin} */
 #define OFF_DR 0x00098160u    /* Load_screen_draw_modes: DR_MODE[], 0xC each */
 #define ROW 0x480u
 #define QUAD 0x24u

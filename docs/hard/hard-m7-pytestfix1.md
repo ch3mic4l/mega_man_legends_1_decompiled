@@ -48,13 +48,13 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/main/game_80017618.c:422 | `func_80017C30` | `*(s32 *)&D_80098A68.b4` |
-| src/main/game_80017618.c:430 | `func_80017C30` | `*(s32 *)&D_80098A68.b4` |
-| src/main/game_80017618.c:438 | `func_80017C30` | `*(s32 *)&D_80098A68.b4` |
-| src/main/game_80017618.c:446 | `func_80017C30` | `*(s32 *)&D_80098A68.b4` |
-| src/main/game_80017618.c:454 | `func_80017C30` | `*(s32 *)&D_80098A68.b4` |
-| src/main/game_80017618.c:462 | `func_80017C30` | `*(s32 *)&D_80098A68.b4` |
-| src/main/game_80017618.c:470 | `func_80017C30` | `*(s32 *)&D_80098A68.b4` |
+| src/main/game_80017618.c:422 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
+| src/main/game_80017618.c:430 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
+| src/main/game_80017618.c:438 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
+| src/main/game_80017618.c:446 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
+| src/main/game_80017618.c:454 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
+| src/main/game_80017618.c:462 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
+| src/main/game_80017618.c:470 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
 | src/main/game_800485E4.c:9287 | `func_8005D298` | `*(u32 *)&p->r0` |
 | src/main/game_800485E4.c:9288 | `func_8005D298` | `*(u32 *)&p->u0` |
 | src/main/game_800485E4.c:10181 | `Map_draw_marker_frame` | `*(u32 *)&poly->r0` |

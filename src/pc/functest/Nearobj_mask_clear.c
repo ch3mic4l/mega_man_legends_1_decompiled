@@ -1,6 +1,6 @@
-/* Equivalence test of `Nearobj_mask_clear` (FUNCTIONAL until m7-userpath30, MATCHING since the -G0 cut; the test stays) (src/main/game_8003545C.c): takes one object out of the near-object mask, D_80098798 &= ~(0x80000000 >> n).
+/* Equivalence test of `Nearobj_mask_clear` (FUNCTIONAL until m7-userpath30, MATCHING since the -G0 cut; the test stays) (src/main/game_8003545C.c): takes one object out of the near-object mask, Nearobj_slot_mask &= ~(0x80000000 >> n).
  * From the original asm (Nearobj_mask_clear.s of the matching build's split), read instruction by instruction: v0 = 0x80000000 >> a0 (`srlv`: the shift count is the **low five
- * bits** of the register, so a byte count of 32 shifts by 0 and a negative one by (n & 31)), v1 = the word D_80098798, v1 &= ~v0, the word is stored back. Nothing else is
+ * bits** of the register, so a byte count of 32 shifts by 0 and a negative one by (n & 31)), v1 = the word Nearobj_slot_mask, v1 &= ~v0, the word is stored back. Nothing else is
  * read or written, no register but v0 / v1 / at survives, nothing is called.
  *
  * Expectation: the model `asm_model()` below is that sequence over a copy of the window; the C (the real compiled function) runs on the same input and the whole window (the
@@ -19,7 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define MASK_P 0x00098798u /* D_80098798 */
+#define MASK_P 0x00098798u /* Nearobj_slot_mask */
 #define WIN_LO (MASK_P - 0x20u)
 #define WIN_LEN 0x44u
 

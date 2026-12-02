@@ -78,7 +78,7 @@ Each screened row took under one focused minute, excluding shared setup/history 
 | `st10/text_80108C68:Stg_intro_step` | Stg_intro_step (st10/text_80108C68) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | untried; unchanged FUNCTIONAL | Always-zero arithmetic turn local remains a refused device; hard-m7-walkstops1.md / hard-m7-devsweep2.md / hard-m7-solsw13.md. |
 | `st10/text_80108C68:func_8010A584` | func_8010A584 (st10/text_80108C68) (nonmatching): 12 differing lines (score 70) | miss; unchanged FUNCTIONAL | Real four-pair array view leaves register mismatch; details above. |
 | `shl_04/text:func_800D8AE4` | func_800D8AE4 (shl_04/text) (nonmatching): 37 differing lines (score 793) | untried; unchanged FUNCTIONAL | No one original sibling covers the entire sp+0x20..0x37 gap; hard-m7-leftover1.md / hard-m7-stageasm54.md. |
-| `st06/text_80106618:func_801067CC` | func_801067CC (st06/text_80106618) (nonmatching): 5 differing lines, size 180 vs 176 bytes (score 230) | untried; unchanged FUNCTIONAL | Prior natural index/pointer/do/while/typed-result and goto forms already miss. Exact prior forms need an empty block or a false return type for void func_8001E6C0; hard-m7-stagesingle1.md / hard-m7-stageasm41.md / prior solsw19. |
+| `st06/text_80106618:func_801067CC` | func_801067CC (st06/text_80106618) (nonmatching): 5 differing lines, size 180 vs 176 bytes (score 230) | untried; unchanged FUNCTIONAL | Prior natural index/pointer/do/while/typed-result and goto forms already miss. Exact prior forms need an empty block or a false return type for void Camera_init_scene_motion; hard-m7-stagesingle1.md / hard-m7-stageasm41.md / prior solsw19. |
 
 ## Family boundaries
 

@@ -3,11 +3,11 @@
  * m7-demfunc1): the title object's set-up. The expectation comes from the original asm (func_80101330.s of the matching build's split, 0xB0 bytes), read
  * instruction by instruction:
  *
- *   func_8001E6C0(0, 0, 0); Sce_flag_test(0x641) (byte 0xC8 of Sce_flag, mask 0x40); set: word D_800BC7F0 = &D_8012E4DC, then word +0xA4 = &D_8012E740 (in the
+ *   Camera_init_scene_motion(0, 0, 0); Sce_flag_test(0x641) (byte 0xC8 of Sce_flag, mask 0x40); set: word D_800BC7F0 = &D_8012E4DC, then word +0xA4 = &D_8012E740 (in the
  *   j's delay slot); clear: D_800BC7F0 = &D_8012E60C, +0xA4 = &D_8012E790; then v0 = word D_80138088, word +0x24 = v0, v1 = word D_8013808C (loaded after that
  *   store), byte +0xB = 0, byte +0xA = 0, word +0xC = 0, byte +0xA = 1, word +0x28 = v1.
  *
- * func_8001E6C0 is a recording double (wraps.h: the generic hook `ft_gen_hook`, FTG_E6C0; test doubles of pc_functest only): one log record per call (its three
+ * Camera_init_scene_motion is a recording double (wraps.h: the generic hook `ft_gen_hook`, FTG_E6C0; test doubles of pc_functest only): one log record per call (its three
  * arguments, and a snapshot at the call of D_800BC7F0 and of the record's +0x24/+0xA4 words, so a call made later than the stores is seen); Sce_flag_test is
  * the production C. Two independent expectations: literal rows (the words written out) and `model()`, the asm in its order over an image of ps1ram, for a seeded
  * sweep that includes records lying over the globals: +0x24 on D_8013808C (the load must come after the store), +0xA4 on D_800BC7F0 (the record's store is the

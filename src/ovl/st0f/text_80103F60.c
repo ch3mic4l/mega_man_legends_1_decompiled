@@ -261,7 +261,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
 void Sce_flag_select_in_group(u32 which);
 void Scene_add_fade_step(s32 which);
 void Moji_set_price(s32 value);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s8 D_800C1B88;
 void Sce_flag_clear(u32 id);
 extern s32 D_80106138;
@@ -277,7 +277,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
         actor->f08 += 1;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             actor->f08 += 1;
         }
         break;
