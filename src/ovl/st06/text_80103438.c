@@ -519,13 +519,13 @@ void St06_cue_spawn_and_face_actor_800_a(StgHdlRec *h) {
 void St06_cue_walk_actor_then_place_actor_and_player_a(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x140;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0x140;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 2;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 2;
     }
     if (((StgRec *)h)->f10 == 0x5B) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0;
     }
     if (((StgRec *)h)->f10 >= 0x5B && !(D_80098A58 & 0x08000000)) {
         pl->savedPos.x = 0x329;
@@ -545,7 +545,7 @@ void St06_cue_walk_actor_then_place_actor_and_player_a(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0xCF6;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0;
         func_8001F158();
     }
 }
@@ -590,7 +590,7 @@ void Stg_advance_player_entry1(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)hdr)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)hdr)->f24)->f44 = 0x40;
+        PS1_P(StgRec, ((StgRec *)hdr)->f24)->vel_x = 0x40;
     }
     player->savedFix.z = (u32)player->savedFix.z + 0x50000u;
     player->savedPos.z = player->savedFix.z >> 16; /* integer copy read back from the stored 16.16 field */
@@ -640,16 +640,16 @@ void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f56 = 0x800;
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
-        PS1_P(StgRec, r->f24)->f44 = 0;
+        PS1_P(StgRec, r->f24)->vel_x = 0;
         Scene_spawn_record(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
         Scene_spawn_record(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
         Scene_spawn_record(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
         PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f28)->f44 = 0;
+        PS1_P(StgRec, r->f28)->vel_x = 0;
         PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f2C)->f44 = 0;
+        PS1_P(StgRec, r->f2C)->vel_x = 0;
         PS1_P(StgRec, r->f30)->f56 = 0x800; /* likewise r->f30: 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f30)->f44 = 0;
+        PS1_P(StgRec, r->f30)->vel_x = 0;
     }
 }
 
@@ -803,13 +803,13 @@ void St06_step_message_3D_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0x3C;
+        PS1_P(StgRec, ((StgRec *)h)->f30)->vel_x = 0x3C;
         func_80053A08(0, 0x3D);
     }
     if (((StgRec *)h)->f10 >= 0x56) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f30)->vel_x = 0;
     }
     if ((((StgRec *)h)->f10 >= 0x57) && !(D_80098A58 & 0x08000000)) {
         func_8001F158();
@@ -914,13 +914,13 @@ void St06_cue_spawn_and_face_actor_800_b(StgHdlRec *h) {
 void St06_cue_walk_actor_then_place_actor_and_player_b(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x140;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0x140;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 2;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 2;
     }
     if (((StgRec *)h)->f10 == 0x5B) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0;
     }
     if (((StgRec *)h)->f10 >= 0x5B && !(D_80098A58 & 0x08000000)) {
         pl->savedPos.x = 0x329;
@@ -940,7 +940,7 @@ void St06_cue_walk_actor_then_place_actor_and_player_b(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0xCF6;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0;
         func_8001F158();
     }
 }
@@ -1009,7 +1009,7 @@ void Stg_advance_player_entry4(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)hdr)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)hdr)->f24)->f44 = 0x40;
+        PS1_P(StgRec, ((StgRec *)hdr)->f24)->vel_x = 0x40;
     }
     player->savedFix.z = (u32)player->savedFix.z + 0x50000u;
     player->savedPos.z = player->savedFix.z >> 16; /* integer copy read back from the stored 16.16 field */
@@ -1059,16 +1059,16 @@ void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f56 = 0x800;
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
-        PS1_P(StgRec, r->f24)->f44 = 0;
+        PS1_P(StgRec, r->f24)->vel_x = 0;
         Scene_spawn_record(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
         Scene_spawn_record(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
         Scene_spawn_record(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
         PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f28)->f44 = 0;
+        PS1_P(StgRec, r->f28)->vel_x = 0;
         PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f2C)->f44 = 0;
+        PS1_P(StgRec, r->f2C)->vel_x = 0;
         PS1_P(StgRec, r->f30)->f56 = 0x800; /* likewise r->f30: 2 lines, 432 -> 424 B (formlint NEEDED) */
-        PS1_P(StgRec, r->f30)->f44 = 0;
+        PS1_P(StgRec, r->f30)->vel_x = 0;
     }
 }
 
@@ -1222,13 +1222,13 @@ void St06_step_message_3D_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0x3C;
+        PS1_P(StgRec, ((StgRec *)h)->f30)->vel_x = 0x3C;
         func_80053A08(0, 0x3D);
     }
     if (((StgRec *)h)->f10 >= 0x56) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f30)->vel_x = 0;
     }
     if ((((StgRec *)h)->f10 >= 0x57) && !(D_80098A58 & 0x08000000)) {
         func_8001F158();

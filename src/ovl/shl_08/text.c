@@ -62,19 +62,19 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     transform_input.vy = 0;
     transform_input.vz = -0x1000;
     ApplyMatrix(matrix, &transform_input, &direction);
-    rec->f44 = direction.vx;
-    rec->f46 = direction.vy;
-    rec->f48 = direction.vz;
+    rec->vel_x = direction.vx;
+    rec->vel_y = direction.vy;
+    rec->vel_z = direction.vz;
     direction.vy = 0x200;
     direction.vz = 0x200;
     direction.vx = 0x200;
     ScaleMatrix(matrix, &direction);
-    rec->f4C = 0;
-    rec->f4E = 0;
+    rec->accel_x = 0;
+    rec->accel_y = 0;
     rec->f50 = 0;
     rec->f7C = 0;
     rec->pos.x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
-    PS1_SET_BYTE_PAIR_HALF(rec->fAC, rec->fAD, rec->pos.x); /* fAC is a signed byte, the copy is a halfword */
+    PS1_SET_BYTE_PAIR_HALF(rec->anim_id, rec->prev_anim_id, rec->pos.x); /* fAC is a signed byte, the copy is a halfword */
     rec->pos.y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     rec->fAE = rec->pos.y;
     rec->pos.z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
@@ -163,11 +163,11 @@ void Shl08_update_homing_shot(StgRec *rec) {
             }
         }
         scale = Shl08_speed_scales[D_800B56E6];
-        rec->f1C = rec->f1C + rec->f44 * scale * 0x10;
+        rec->f1C = rec->f1C + rec->vel_x * scale * 0x10;
         pos_x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
-        rec->f20 = rec->f20 + rec->f46 * scale * 0x10;
+        rec->f20 = rec->f20 + rec->vel_y * scale * 0x10;
         rec->pos.x = pos_x;
-        rec->f24 = rec->f24 + rec->f48 * scale * 0x10;
+        rec->f24 = rec->f24 + rec->vel_z * scale * 0x10;
         *(u16 *)(pos_copy + 0x24) = pos_x; /* PS1-layout */
         pos_y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
         rec->pos.y = pos_y;

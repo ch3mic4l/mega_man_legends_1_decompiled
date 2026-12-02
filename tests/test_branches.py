@@ -112,17 +112,31 @@ def test_converted_tools_use_override(monkeypatch, tmp_path, capsys):
 # merge subjects and synthetic fixture text are not operational Git refs.
 # This one live-owned file is deliberately left for the next brief (step 3).
 LIVE_FOLLOWUP = {"tools/flowreport.py": "mml-m7-alertquiet1-r1"}
-REF = re.compile(r"^(?:refs/heads/|refs/remotes/origin/|origin/)?master(?:$|[.:^~])")
+# A ref string that starts with master (`master..X`, `origin/master`) or names it after a range operator (`HEAD..master`,
+# `X...master`, the `"..master"` constant of f"{base}..master"; intbranch1 review #1, m7-toolcarry2).
+REF = re.compile(r"^(?:\.\.\.?)?(?:refs/heads/|refs/remotes/origin/|origin/)?master(?:$|[.:^~])|\.\.\.?(?:origin/)?master(?:$|[.:^~])")
 
 
 def literal_findings(path, text):
     if path.endswith(".py"):
         return [(node.lineno, node.value) for node in ast.walk(ast.parse(text))
                 if isinstance(node, ast.Constant) and isinstance(node.value, str)
-                and REF.match(node.value)]
+                and REF.search(node.value)]
     return [(n, line) for n, line in enumerate(text.splitlines(), 1)
             if not line.lstrip().startswith("#")
             and re.search(r"\bgit\s+(?:merge|merge-base|diff|rev-list|rev-parse|log)\b[^\n]*\bmaster\b", line)]
+
+
+@pytest.mark.parametrize("src", ['"master..HEAD"', '"origin/master"', '"HEAD..master"', '"HEAD...master"', 'f"{base}..master"',
+                                 'f"{base}...origin/master"', '"refs/heads/master"', '"master~1"'])
+def test_literal_lint_finds_master_in_every_range_form(src):
+    assert literal_findings("x.py", f"x = {src}\n")
+
+
+@pytest.mark.parametrize("src", ['"mastery"', '"HEAD..masterplan"', '"master_plan"', '"the master copy"', '"main..HEAD"',
+                                 '"docs/master.md"', 'f"{base}..main"'])
+def test_literal_lint_leaves_other_strings(src):
+    assert literal_findings("x.py", f"x = {src}\n") == []
 
 
 def test_no_new_operational_master_literals():

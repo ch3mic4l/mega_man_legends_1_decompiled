@@ -670,7 +670,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
     u32 z_word;
     if (Sce_flag_test(0x7B1U) != 0) {
         s32 tile = Map_cell_tile(D_800B51C4);
-        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
+        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
             func_8001DA8C(0x7B2U);
@@ -838,11 +838,11 @@ void Stg_shootable_object_init(StgRec *r) {
     r->f09 = 0;
     ((StgStateHw *)r)->state_f0B = 0;
     if (r->f03 & 0xF0) {
-        r->f44 = 0x22;
+        r->vel_x = 0x22;
     } else {
-        r->f44 = 0xA0;
+        r->vel_x = 0xA0;
     }
-    r->f46 = r->f38.w;
+    r->vel_y = r->f38.w;
     tail[1] = 0;
     tail[2] = 0;
     Stg_shootable_object_frame_update(r);
@@ -932,11 +932,11 @@ void Stg_shootable_object_die(StgRec *rec) {
             hit_kind = rec->f03 & 0xF;
             if (hit_kind == 1) {
                 Stage_pickup_drop_row(rec, &rec->f38, 2);
-                func_8001DA8C(rec->f46);
+                func_8001DA8C(rec->vel_y);
                 return;
             }
             if (hit_kind == 2) {
-                func_8001DA8C(rec->f46);
+                func_8001DA8C(rec->vel_y);
             }
             Stage_pickup_drop_row(rec, &rec->f38, PS1_GET_WORD_HI_U16(*p2C) & 1);
             return;
@@ -961,8 +961,8 @@ s32 Stg_shootable_object_take_hit(StgRec *r) {
     s32 dmg = hit & 0x00FFFFFF;
     if (dmg != 0) {
         if (hit & 0x1C000000) {
-            r->f44 -= dmg;
-            if (r->f44 <= 0) {
+            r->vel_x -= dmg;
+            if (r->vel_x <= 0) {
                 r->f09 = 1;
                 ((StgStateHw *)r)->state_f0B = 0;
                 *(u16 *)&r->f2C &= 0xFFFD;
@@ -1542,7 +1542,7 @@ void Stg_spawn_pass(void) {
                                     obj->f24 = 0;
                                     obj->f28 = 0x1000;
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
-                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
                                     obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows)[row].head);
                                 }

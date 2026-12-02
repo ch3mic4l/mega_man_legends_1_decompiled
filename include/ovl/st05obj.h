@@ -70,7 +70,7 @@ typedef struct { s32 a, b, c, d; } St05P16; /* four words copied as one unit */
 PS1_LAYOUT(St05P16, 16);
 typedef struct {
     u16 flags;      /* 0x00 */
-    u16 f2;         /* 0x02: a random number each frame */
+    u16 rand_value; /* 0x02: a random number each frame (Stg_update_actor_and_companion: rand()) */
     union { u32 w; s16 h; s16 hs[2]; } f4; /* 0x04: cleared as a word by St05_init_near_object_with_companion, a countdown halfword in St05_step_linked_signal_sounds and Stg_turn_shoot_substate (hs[1], +6, is a second counter set to 0x5A there) */
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
     s16 fA;         /* 0x0A: a counter that counts down */
@@ -78,16 +78,16 @@ typedef struct {
     u32 f14;        /* 0x14 */
     u32 f18;        /* 0x18 */
     u8 pad1C[0x18];
-    u32 f34;        /* 0x34, address of the near-object entry made by func_80036294 (PS1_P) */
+    u32 near_entry; /* 0x34, address of the near-object entry made by func_80036294 (PS1_P) */
     s16 f38;        /* 0x38: a counter that counts down */
-    s16 f3A;        /* 0x3A: 3 or 5, the index of the vector at +0x180 (+0x198 / +0x1A8) that Stg_turn_shoot_substate turns toward the player */
-    u32 f3C;        /* 0x3C, the address of f40 */
-    u16 f40[2];     /* 0x40 */
-    u32 f44;        /* 0x44, address of the companion object made by St05_init_near_object_with_companion (PS1_P) */
+    s16 muzzle_index; /* 0x3A: 3 or 5, the index of the vector at +0x180 (+0x198 / +0x1A8) that Stg_turn_shoot_substate turns toward the player */
+    u32 aim_pitch_addr; /* 0x3C, the address of aim_pitch[0] or [1] (with muzzle_index 3 or 5): Stg_turn_shoot_substate steps that angle toward the player */
+    u16 aim_pitch[2]; /* 0x40, the two pitch angles (& 0xFFF) of the turn-and-shoot sub-state */
+    u32 companion;  /* 0x44, address of the companion object made by St05_init_near_object_with_companion (PS1_P) */
     s32 f48;        /* 0x48 */
     u32 f4C;        /* 0x4C */
-    u32 f50;        /* 0x50 */
-    u32 f54;        /* 0x54, address of the player's record (PS1_P), set by St05_step_near_object_face_player */
+    u32 shot;       /* 0x50, address of the last shot object Stg_turn_shoot_substate made (func_80031518, kind 0x2E) */
+    u32 player;     /* 0x54, address of the player's record (PS1_P), set by St05_step_near_object_face_player */
     u32 f58;        /* 0x58 */
     u32 f5C;        /* 0x5C */
 } St05Rec328;
@@ -107,8 +107,8 @@ typedef struct {
     u32 list;     /* +0x00 address of the Ent6 list */
     u32 pairs;    /* +0x04 address of the (x, z) halfword pairs */
     u32 limit[4]; /* +0x08 timer limits per count (D_800C1BA0[index].count) */
-    u32 f18[4];   /* +0x18 per-count values passed to Moji_set_price */
-    u8 f28;       /* +0x28 passed to Moji_set_call_index */
+    u32 prices[4]; /* +0x18 per-count values passed to Moji_set_price */
+    u8 call_index; /* +0x28 passed to Moji_set_call_index */
     u8 pad29[3];
     u16 posX;     /* +0x2C the player position and y-rotation St05_set_trial_player_start_pose sets */
     u16 posZ;

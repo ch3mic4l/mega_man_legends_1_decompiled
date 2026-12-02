@@ -119,7 +119,7 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
     case 0:
         ((StgRec *)header)->f00 |= 2;
         func_8002F9C4((u8 *)header, NULL);
-        ((StgRec *)header)->f158 = 0x02000200;
+        ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f78 = 0;
         ((StgRec *)header)->f10 = 0;
@@ -184,15 +184,15 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
     motion->rot2 = motion->rot;
-    ((StgRec *)header)->fAD = ((StgRec *)header)->fAC;
+    ((StgRec *)header)->prev_anim_id = ((StgRec *)header)->anim_id;
     if (((StgRec *)header)->f08 == 0) {
         func_8002F9C4((u8 *)header, NULL);
-        ((StgRec *)header)->f158 = 0x02000200;
+        ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f15E = 0x4210;
         ((StgRec *)header)->f78 = 0;
-        ((StgRec *)header)->fAC = 0;
-        ((StgRec *)header)->fAD = 0xFF;
+        ((StgRec *)header)->anim_id = 0;
+        ((StgRec *)header)->prev_anim_id = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
         Stg_start_first_script_cursor(header, cursor, 0);
@@ -321,17 +321,17 @@ void Stg_select_flight_model_A_clip(u8 *h);
 void Stg_init_flight_model_A(u8 *record) {
     StgRec *actor = (StgRec *)record;
     u8 next = actor->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later */
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;
-    actor->f58 = 0;
-    actor->f54 = 0;
+    actor->rot_z = 0;
+    actor->rot_x = 0;
     actor->f56 = 0;
     actor->f78 = 0;
     actor->f00 |= 3;
     actor->f08 = next;
     Stg_select_flight_model_A_clip(record);
-    actor->f58 = 0xB4;
+    actor->rot_z = 0xB4;
 }
 
 extern s32 D_800C4C58;
@@ -346,7 +346,7 @@ void Stg_select_flight_model_A_clip(u8 *record) {
                 ((StgRec *)record)->f0C = 1;
                 func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
                 func_800322A8((u8 *)record, 1, 0);
-                ((StgRec *)record)->f58 = 0;
+                ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
@@ -405,9 +405,9 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
         }
         break;
     case 1:
-        actor->f54 -= 1;
+        actor->rot_x -= 1;
         actor->f56 += 4;
-        if (actor->f54 < -0x1D) {
+        if (actor->rot_x < -0x1D) {
             actor->state++;
         }
         break;
@@ -452,7 +452,7 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
     case 6:
         actor->pos.y -= 2;
         actor->pos.x += 0x18; /* store order kept for the match: f58 last */
-        actor->f58 -= 0x10;
+        actor->rot_z -= 0x10;
         func_8002FEA4((u8 *)actor, 0x900, -0xFA, 0);
         STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
         if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
@@ -475,7 +475,7 @@ void Stg_step_flight_actor_rise(StgRec *actor) {
     case 0:
         actor->pos.x = -0x12AC;
         actor->pos.y = -0x76C;
-        actor->f54 = 0;
+        actor->rot_x = 0;
         actor->f56 = 0;
         actor->pos.z = 0x118;
         actor->state = actor->state + 1;
@@ -491,10 +491,10 @@ extern u32 St16_flight_actor_phases[];
 /* Starts clip 0 and sets yaw to 0x800 on entry. Runs the flight phase callback and advances the animation each frame. */
 void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
-        ((StgRec *)header)->f158 = 0x02000200;
+        ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
-        ((StgRec *)header)->f58 = 0;
-        ((StgRec *)header)->f54 = 0;
+        ((StgRec *)header)->rot_z = 0;
+        ((StgRec *)header)->rot_x = 0;
         ((StgRec *)header)->f56 = 0;
         ((StgRec *)header)->f78 = 0;
         ((StgRec *)header)->f10 = 0;
@@ -549,16 +549,16 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     cursor = (StgInitA *)actor->f4E0; /* PS1-layout: sub-record view of f4E0 */
     if (actor->f08 == 0) {
         func_8002F9C4((u8 *)actor, 0);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->fAC = 0;
-        actor->fAD = 0xFF;
+        actor->anim_id = 0;
+        actor->prev_anim_id = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
         Stg_start_first_script_cursor_b(actor, cursor, 0);
@@ -695,17 +695,17 @@ void Stg_select_flight_model_B_clip(u8 *h);
 void Stg_init_flight_model_B(u8 *record) {
     StgRec *actor = (StgRec *)record;
     u8 next = actor->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later; the byte width of next is needed too (a temporary made s32 changes seven listing lines and moves the f08 load later) */
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;
-    actor->f58 = 0;
-    actor->f54 = 0;
+    actor->rot_z = 0;
+    actor->rot_x = 0;
     actor->f56 = 0;
     actor->f78 = 0;
     actor->f00 |= 3;
     actor->f08 = next;
     Stg_select_flight_model_B_clip(record);
-    actor->f58 = 0xB4;
+    actor->rot_z = 0xB4;
 }
 
 /* Selects clip 0 outside scene variant 1. In variant 1,
@@ -717,7 +717,7 @@ void Stg_select_flight_model_B_clip(u8 *record) {
                 ((StgRec *)record)->f0C = 1;
                 func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
                 func_800322A8((u8 *)record, 1, 0);
-                ((StgRec *)record)->f58 = 0;
+                ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
@@ -1196,7 +1196,7 @@ void Stg_anim_start(StgRec *obj) {
     if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
-    ((StgAnim *)obj)->f08 = 1;
+    ((StgAnim *)obj)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);

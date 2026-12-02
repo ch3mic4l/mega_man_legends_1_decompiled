@@ -25,7 +25,7 @@ static long long helpers(int kind, long long a, long long b, long long c) {
         return flag ? -0x2345 : -0x1234;
     }
     FT_CHECK(a == 0xe1 && b == 0);
-    if (selection == 0) FT_CHECK(r->f44 == (s16)-0x1234);
+    if (selection == 0) FT_CHECK(r->vel_x == (s16)-0x1234);
     else FT_CHECK(r->state == initial_state);
     FT_CHECK(kind == (selection == 1 ? FT_STAGEFIX_EBC : FT_STAGEFIX_ECC));
     return selection == 1 ? -3 : 0x1a5;

@@ -302,7 +302,7 @@ void Stg_route_point_event(StgRec *obj) {
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
                 func_80053A08(0, 0x17);
-                obj->f44 = 0;
+                obj->vel_x = 0;
                 obj->state = obj->state + 1;
             }
         } else if (st == 1) {
@@ -317,7 +317,7 @@ void Stg_route_point_event(StgRec *obj) {
             if (!(D_80098A58 & 0x08000000)) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
-                obj->f44 = 0;
+                obj->vel_x = 0;
                 Stg_route_aim_point(obj);
                 obj->state = 0;
             }
@@ -331,11 +331,11 @@ void Stg_route_point_event(StgRec *obj) {
                 func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (obj->state != 0) {
             obj->f09 = 0;
-            if (obj->f44 == 0) {
+            if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -351,11 +351,11 @@ void Stg_route_point_event(StgRec *obj) {
                 func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (obj->state != 0) {
             obj->f09 = 0;
-            if (obj->f44 == 0) {
+            if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -371,11 +371,11 @@ void Stg_route_point_event(StgRec *obj) {
                 func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (obj->state != 0) {
             obj->f09 = 0;
-            if (obj->f44 == 0) {
+            if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -397,7 +397,7 @@ void Stg_route_point_event(StgRec *obj) {
                 dist = func_800302E4(St08_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St08_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
-                obj->f44 = 0;
+                obj->vel_x = 0;
             }
         } else if (obj->state == 1) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -410,19 +410,19 @@ void Stg_route_point_event(StgRec *obj) {
                 *(s8 *)(sub + 0x21) = *(s8 *)(sub + 0x21) - 1; /* PS1-layout */
             } else {
                 obj->f09 = 1;
-                obj->f4C = 0xF;
+                obj->accel_x = 0xF;
                 func_8001A050(0x17E, &obj->pos);
                 obj->state = 0;
             }
         }
         break;
     case 13:
-        if (obj->f44 > 0) {
-            func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-            obj->f44 = (u16)obj->f44 - (u16)obj->f4C;
+        if (obj->vel_x > 0) {
+            func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+            obj->vel_x = (u16)obj->vel_x - (u16)obj->accel_x;
         } else {
             obj->f03 = 1;
-            obj->f44 = 0;
+            obj->vel_x = 0;
             obj->f08 = 0;
             obj->f09 = 0;
             obj->state = 0;
@@ -446,8 +446,8 @@ void Stg_route_curve_to_point(StgRec *r) {
     s32 v;
 
     sub = (u8 *)r + 0xCC /* PS1-layout */;
-    if (r->f44 != 0x140) {
-        r->f44 = r->f44 + (u16)r->f4C;
+    if (r->vel_x != 0x140) {
+        r->vel_x = r->vel_x + (u16)r->accel_x;
     }
     if (r->f56 != 0x800) {
         r->f56 = r->f56 - 10;
@@ -455,7 +455,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, St08_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -466,7 +466,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         r->f09 = 3;
         sub[0x21] = 0x3C;
         *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
-        r->f44 = 0;
+        r->vel_x = 0;
     }
 }
 
@@ -550,10 +550,10 @@ extern u8 D_801140B4[];
 void Stg_facing_actor_init(StgRec *rec, u32 unused) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
-    rec->f54 = 0;
-    rec->f58 = 0;
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->rot_x = 0;
+    rec->rot_z = 0;
+    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
@@ -623,8 +623,8 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     switch (st32) {
     case 0:
         rec->state = st + 1;
-        STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-        STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+        STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(rec)) {
@@ -736,12 +736,12 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
         }
         D_800C4C53 = 0;
         bearing = Bearing_between_svec((SVECTOR *)&((StgMove *)rec)->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
-        rec->f44 = (u32)(rsin(bearing) * 0x19) >> 0xB;
-        rec->f46 = -0x10;
-        rec->f48 = (u32)(rcos(bearing) * 0xF) >> 9;
+        rec->vel_x = (u32)(rsin(bearing) * 0x19) >> 0xB;
+        rec->vel_y = -0x10;
+        rec->vel_z = (u32)(rcos(bearing) * 0xF) >> 9;
         rec->f08 += 1;
     } else if (((StgMove *)rec)->pos.x > 0) {
-        rec->f58 = rec->f58 - 0x100;
+        rec->rot_z = rec->rot_z - 0x100;
         ((StgMove *)rec)->pos.x = ((StgMove *)rec)->pos.x - 0x14;
     } else {
         ((StgMove *)rec)->pos.x = 0;
@@ -767,10 +767,10 @@ void St08_step_struck_object_flight(StgRec *r) {
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    r->pos.x += r->f44;
-    r->pos.y += r->f46;
-    r->pos.z += r->f48;
-    r->f54 -= 0x100;
+    r->pos.x += r->vel_x;
+    r->pos.y += r->vel_y;
+    r->pos.z += r->vel_z;
+    r->rot_x -= 0x100;
     r->f1C = (u32)(s32)r->pos.x << 0x10;
     r->f20 = (u32)(s32)r->pos.y << 0x10;
     r->f24 = (u32)(s32)r->pos.z << 0x10; /* formlint: reread `r->pos.z` x2 cached in a new local of the field's own type would give 6 differing lines, 388 -> 384 B */
@@ -780,13 +780,13 @@ void St08_step_struck_object_flight(StgRec *r) {
             id = 0x162;
         }
         func_8001A050(id, &r->pos);
-        if (r->f44 < 0) { /* the store in each arm: a shared local holds the value in another register and hoists the f08 load */
-            r->f44 = -0x50;
+        if (r->vel_x < 0) { /* the store in each arm: a shared local holds the value in another register and hoists the f08 load */
+            r->vel_x = -0x50;
         } else {
-            r->f44 = 0x50;
+            r->vel_x = 0x50;
         }
-        r->f48 = 0;
-        r->f46 = -0x3C;
+        r->vel_z = 0;
+        r->vel_y = -0x3C;
         r->f08 += 1;
     } else {
         St08_add_struck_object_near_entry(r);
@@ -804,9 +804,9 @@ void Stg_step_launched_scene_object(StgRec *obj) {
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
     motion->rot2 = motion->rot;
-    obj->pos.x += obj->f44;
-    obj->pos.y += obj->f46;
-    obj->pos.z += obj->f48;
+    obj->pos.x += obj->vel_x;
+    obj->pos.y += obj->vel_y;
+    obj->pos.z += obj->vel_z;
     motion->fix.x = (u32)(s32)obj->pos.x << 0x10;
     motion->fix.y = (u32)(s32)obj->pos.y << 0x10; /* NEEDED: caching pos.y changes 23 lines, 276 -> 272 B. */
     motion->fix.z = (u32)(s32)obj->pos.z << 0x10;
@@ -879,8 +879,8 @@ void Stg_spawn_trial_split_object(StgRec *source, s32 bearing) {
             spawn->fCC = (rand() & 3) * 10 + 50;
         }
         heading = bearing - 0x400;
-        spawn->f44 = (u32)(rsin(heading) * spawn->fCC) >> 12;
-        spawn->f48 = (u32)(rcos(heading) * spawn->fCC) >> 12;
+        spawn->vel_x = (u32)(rsin(heading) * spawn->fCC) >> 12;
+        spawn->vel_z = (u32)(rcos(heading) * spawn->fCC) >> 12;
     }
 }
 
@@ -902,9 +902,9 @@ void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_a
     thrown->f56 = 0x400;
     thrown->f00 |= 6;
     motion->pos2 = motion->pos;
-    thrown->f4E = 0x10;
-    thrown->f46 = 0;
-    thrown->f4C = 0;
+    thrown->accel_y = 0x10;
+    thrown->vel_y = 0;
+    thrown->accel_x = 0;
     thrown->f50 = 0;
     thrown->fB4 = 0x808080;
     /* each copy (fix2) is stored before the current value and the components go x, z, y, as in the original: any other order changes six lines */
@@ -942,13 +942,13 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     if (flags & 0x20000000) {
         thrown->fCC = (rand() & 3) * 10 + 300;
         bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
-        thrown->f44 = (u32)(rsin(bearing) * thrown->fCC) >> 12;
-        thrown->f48 = (u32)(rcos(bearing) * thrown->fCC) >> 12;
+        thrown->vel_x = (u32)(rsin(bearing) * thrown->fCC) >> 12;
+        thrown->vel_z = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
     } else if (flags & 0x02000000) {
         bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
-        thrown->f44 = (u32)(rsin(bearing) * thrown->fCC) >> 12;
-        thrown->f48 = (u32)(rcos(bearing) * thrown->fCC) >> 12;
+        thrown->vel_x = (u32)(rsin(bearing) * thrown->fCC) >> 12;
+        thrown->vel_z = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
     } else if (flags & 0x08000000) {
         if (thrown->f0C != 0) {
@@ -970,20 +970,20 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         thrown->f0E = 1;
         thrown->f78 = PS1_A(D_801140D0) + thrown->f0D * 0xC;
         bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
-        thrown->f44 = (u32)(rsin(bearing + 0x400) * thrown->fCC) >> 12;
-        thrown->f48 = (u32)(rcos(bearing + 0x400) * thrown->fCC) >> 12;
+        thrown->vel_x = (u32)(rsin(bearing + 0x400) * thrown->fCC) >> 12;
+        thrown->vel_z = (u32)(rcos(bearing + 0x400) * thrown->fCC) >> 12;
         Stg_spawn_trial_split_object(thrown, bearing);
     } else if (flags & 0x04000000) {
         bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)((u8 *)thrown + 0xC4)); /* PS1-layout */
-        thrown->f44 = (u32)(rsin(bearing) * thrown->fCC) >> 12;
-        thrown->f48 = (u32)(rcos(bearing) * thrown->fCC) >> 12;
+        thrown->vel_x = (u32)(rsin(bearing) * thrown->fCC) >> 12;
+        thrown->vel_z = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
     }
     thrown->f56 = (thrown->f56 + 8) & 0xFFF;
-    thrown->f46 += thrown->f4E;
-    ((StgMove *)thrown)->fix.x = (s32)((u32)((StgMove *)thrown)->fix.x + ((u32)(s32)thrown->f44 << 12));
-    ((StgMove *)thrown)->fix.z = (s32)((u32)((StgMove *)thrown)->fix.z + ((u32)(s32)thrown->f48 << 12));
-    ((StgMove *)thrown)->fix.y = (s32)((u32)((StgMove *)thrown)->fix.y + ((u32)(s32)thrown->f46 << 12));
+    thrown->vel_y += thrown->accel_y;
+    ((StgMove *)thrown)->fix.x = (s32)((u32)((StgMove *)thrown)->fix.x + ((u32)(s32)thrown->vel_x << 12));
+    ((StgMove *)thrown)->fix.z = (s32)((u32)((StgMove *)thrown)->fix.z + ((u32)(s32)thrown->vel_z << 12));
+    ((StgMove *)thrown)->fix.y = (s32)((u32)((StgMove *)thrown)->fix.y + ((u32)(s32)thrown->vel_y << 12));
     func_80030150(((StgMotionArr *)thrown)->fix.values, ((StgMotionArr *)thrown)->pos.values);
     hit = func_8004B414((u8 *)thrown);
     if (hit != 0) {
@@ -1245,7 +1245,7 @@ void Stg_step_and_queue_near_entry(ObjHdr *h) {
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x50;
     func_800341BC(buf, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
 /* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
@@ -1845,7 +1845,7 @@ void Stg_award_a_update(StgRec *rec) {
         query_pos = rec->f38;
         query_pos.y -= 0x2D;
         func_800341BC((u8 *)&query_pos, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
-        STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+        STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     }
 }
 
@@ -2010,7 +2010,7 @@ void Stg_award_a_turn(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             r->f09 = 0;
             r->state = 0;
-            STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+            STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
         }
         break;
     }
@@ -2073,7 +2073,7 @@ void Stg_award_a_part_move(StgRec *r) {
     child = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44)); /* PS1-layout */
     switch (r->f09) {
     case 0:
-        STG_SET_HALF_PAIR(r->f4C, r->f4E, 0, 0x20);
+        STG_SET_HALF_PAIR(r->accel_x, r->accel_y, 0, 0x20);
         r->f09 = 1;
         *(s32 *)((u8 *)r + 0x48) = (s32)((u32)r->f38.y << 0x10); /* PS1-layout */
         /* fallthrough */
@@ -2095,8 +2095,8 @@ void Stg_award_a_part_move(StgRec *r) {
             child->f03 = 0;
             child->f08 = 1;
             child->f09 = 0;
-            STG_SET_HALF_PAIR(child->f48, child->f4A, 0, 0);
-            STG_SET_HALF_PAIR(child->f4C, child->f4E, 0, 0);
+            STG_SET_HALF_PAIR(child->vel_z, child->f4A, 0, 0);
+            STG_SET_HALF_PAIR(child->accel_x, child->accel_y, 0, 0);
             func_8002F9C4((u8 *)child, (u8 *)child + 3); /* PS1-layout */
             STG_SET_HALF_PAIR(child->pos.z, child->pos.w, 0x1000, 0);
             *(s32 *)((u8 *)child + 0x1C) = 0; /* PS1-layout */
@@ -2184,7 +2184,7 @@ void Stg_award_b_update(ObjHdr *h) {
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x2D;
     func_800341BC(buf, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
 extern u8 D_801141B0[];
@@ -2212,8 +2212,8 @@ void Stg_award_b_init(StgRec *r) {
     RotMatrixY((u32)(s32)(s8)r->f0F << 0xA, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
     r->f40 = 0x808080;
     r->f10 = (s32)PS1_A(D_801141B0);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
-    STG_SET_HALF_PAIR(r->f4C, r->f4E, 0, 0);
+    STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->accel_x, r->accel_y, 0, 0);
     r->f08++;
 }
 
@@ -2549,10 +2549,10 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     if (obj_axis_cell != other_axis_cell) {
         return;
     }
-    /* See docs/hard/hard-m7-retry45o.md for the obj->f44 cache trial. */
-    speed_delta = obj->f44 - other->f44;
+    /* See docs/hard/hard-m7-retry45o.md for the obj->vel_x cache trial. */
+    speed_delta = obj->vel_x - other->vel_x;
     distance_limit = (speed_delta * ((speed_delta >> 4) + 6)) >> 4;
-    if (obj->f44 > 0x100 || obj->f44 == 0) {
+    if (obj->vel_x > 0x100 || obj->vel_x == 0) {
         distance_limit += 0x600;
     } else {
         distance_limit += 0x400;
@@ -2569,7 +2569,7 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     }
     other_speed = other_cell->f10;
     do {
-        if (obj->f44 > other_speed) {
+        if (obj->vel_x > other_speed) {
             cell->f10 = other_speed;
         }
     } while (0);
@@ -2709,7 +2709,7 @@ void Stg_route_member_check_stop(StgRec *r) {
     }
     if (f & 0x10) {
         r->fDC = 0;
-        if (r->f44 != 0) {
+        if (r->vel_x != 0) {
             return;
         }
         if (a & 0x80) {
@@ -2724,7 +2724,7 @@ void Stg_route_member_check_stop(StgRec *r) {
         } else {
             r->fDB |= 0x20;
         }
-        r->f4C = 0;
+        r->accel_x = 0;
     } else if (!(f & 2)) {
         s32 v;
 
@@ -2897,8 +2897,8 @@ void Stg_spawn_trial_round_objects(void *trial_arg) {
             }
             spawn->fCC = speed;
             heading = rand() & 0xF00;
-            spawn->f44 = (u32)(rsin(heading) * spawn->fCC) >> 12;
-            spawn->f48 = (u32)(rcos(heading) * spawn->fCC) >> 12;
+            spawn->vel_x = (u32)(rsin(heading) * spawn->fCC) >> 12;
+            spawn->vel_z = (u32)(rcos(heading) * spawn->fCC) >> 12;
         }
     }
 }

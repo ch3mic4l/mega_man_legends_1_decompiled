@@ -100,7 +100,7 @@ void St1b_defer_record_3C0_free_6A34(u8 *rec) {
 void Flutter_init_actor_model_b(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 = obj->f08 + 1;
 }

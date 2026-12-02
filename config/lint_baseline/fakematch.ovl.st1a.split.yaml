@@ -1,8 +1,8 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
-# reported at a96f0269f4303190398b1f50cf7abb1627134e12 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported at 3e08e76a8db481b5bc449fd0a7f343d9a1195369 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st1a. A range or whole-tree check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline a96f0269f4303190398b1f50cf7abb1627134e12 --tool fakematch --split-casts --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 3e08e76a8db481b5bc449fd0a7f343d9a1195369 --tool fakematch --split-casts --write` rewrites it, `--check` compares it.
 
 - id: "bl-fakematch-ovl.st1a-split-Stg_enemy_hit_step-1"
   kind: "baseline"
@@ -12,7 +12,7 @@
   function: "Stg_enemy_hit_step"
   text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( StgSubTail * ) ( ( u8 * ) rec + 0x348 )`"
   body_sha256: "9deae6fc6f814ac4b8a2ee75acfcf6004c6a9b664d447fa7d6f85ddc7feda21a"
-  base: "a96f0269f4303190398b1f50cf7abb1627134e12"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
   commits: "-"
 - id: "bl-fakematch-ovl.st1a-split-Stg_ground_check_flags-1"
@@ -23,6 +23,6 @@
   function: "Stg_ground_check_flags"
   text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( StgSubTail * ) ( ( u8 * ) r + 0x348 )`"
   body_sha256: "ba1a1bc14647754119649dddfd18f4210f1a6cd65be0c05c826ffcd866807261"
-  base: "a96f0269f4303190398b1f50cf7abb1627134e12"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
   commits: "-"
