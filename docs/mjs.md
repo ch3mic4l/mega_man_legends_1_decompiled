@@ -96,6 +96,20 @@ each test, which then sees a workstation's defaults. A whole-suite run builds
     bash -c 'make check && make pc-check && make hygiene && make expected && .venv/bin/python -m pytest tests -q -n 8'
 ```
 
+Memory cap of `make mergetests-range` in a job (m7-mjsgap1): a job has no systemd
+user scope, but its container's cgroup v2 has the job's `-m` as `memory.max`
+(job 261202-063117-1712cd: `0::/`, `memory.max` 4294967296 at `-m 4G`).
+`tools/orch/mergetests.py` relies on that limit when the scope is missing (the cap
+line says `this cgroup's memory.max`; the peak is read against it) and falls
+back to `prlimit --as` only with no cgroup limit, since an address-space cap
+stops AddressSanitizer from mapping its shadow memory (pubaudit1's
+`tests/test_entryalias.py` sanitizer test, job 261202-053409-3d8825). Size `-m`
+for the whole run: it is the cap. Known gap: `tests/test_orch_mergetests.py::
+test_mml_temp_same_group_does_not_forward_a_second_sigint` timed out once
+under a parallel mergetests run (job 261202-053842-3caaf1) but passed 5 of 5
+alone in a job (261202-063117-1712cd; the job shell is in process group 1,
+which the test does not rely on): a flake under load, nothing changed.
+
 ## Submit
 
 ```sh
