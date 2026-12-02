@@ -491,5 +491,5 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1b 0x8010CD7C` | `St1b_entry_scratchpad50_words` (was `D_8010CD7C`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1b/text.c:272`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
-| `st1b 0x8010C7B8` | `St1b_pool_60_handlers` (was `D_8010C7B8`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x60; main game_800155A4.c pool dispatch consumes this table. |
-| `st1b 0x8010C884` | `St1b_pool_E0_handlers` (was `D_8010C884`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x6C; main game_800155A4.c pool dispatch consumes this table. |
+| `st1b 0x8010C7B8` | `St1b_pool_60_handlers` (was `D_8010C7B8`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x60; read by `Actor_step_pool_60` (`src/main/game_800155A4.c:1127`) through scratchpad 0x60. |
+| `st1b 0x8010C884` | `St1b_pool_E0_handlers` (was `D_8010C884`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x6C; read by `Actor_step_pool_E0` (`src/main/game_800155A4.c:1194`) through scratchpad 0x6C. |
