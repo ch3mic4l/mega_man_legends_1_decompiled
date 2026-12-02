@@ -29,10 +29,14 @@ The score is the permuter’s best score. The seed column identifies the source 
 | F115 | `main/game_80031618:func_80031D5C` | 112 | committed FUNCTIONAL | 261202-035300-1ddb13 | 30 | remains FUNCTIONAL |
 | F022 | `main/game_80017618:Cd_read_buffer_start` | 228 | committed FUNCTIONAL | 261202-035338-527dcf | 420 | remains FUNCTIONAL |
 | F098 | `main/game_8005ECE0:Start_pair_digits_draw` | 236 | committed FUNCTIONAL | 261202-035410-e0e7e5 | 1567 | remains FUNCTIONAL |
-| F097 | `main/game_8005ECE0:Start_strip_digits_draw` | 240 | committed FUNCTIONAL | 261202-045447-da96e4 | unavailable | timed out (exit 124), no result package |
+| F097 | `main/game_8005ECE0:Start_strip_digits_draw` | 240 | committed FUNCTIONAL | 261202-045447-da96e4 | unavailable | timed out (exit 124), lowest logged score 1462, no result package |
 | F176 | `st0a/text_80108794:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045456-568700 | 30 | remains FUNCTIONAL, no improvement |
 | F188 | `st0c/text_80105868:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045546-a47efa | 35 | remains FUNCTIONAL, no improvement |
 | F196 | `st10/text_8010558C:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045608-64e0b8 | 35 | remains FUNCTIONAL, no improvement |
+| F198 | `st11/text_801041A4:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-053606-8b7a66 | 30 | no improvement |
+| F016 | `main/game_80017618:Fade_draw_overlay` | 268 | committed FUNCTIONAL | 261202-053708-5b098c | 30 | remains FUNCTIONAL |
+| F213 | `st17/text_80109334:St17_cursor_effect_start` | 280 | committed FUNCTIONAL | 261202-053559-5841d9 | unavailable | worker killed during shutdown, exit 2, lowest logged score 119 |
+| F228 | `st1a/text_8011C870:St1a_step_spinning_fade` | 300 | committed FUNCTIONAL | 261202-053638-8f92a4 | 1257 | remains FUNCTIONAL |
 
 ### First four submissions
 
@@ -60,3 +64,16 @@ The score is the permuter’s best score. The seed column identifies the source 
 .venv/bin/python tools/mjs/run.py 20c3a77b21b8954f3697783298e239478d20a0e5 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-20c3a77b21b8954f3697783298e239478d20a0e5-470893467d4748d1 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-470893467d4748d1
 .venv/bin/python tools/mjs/run.py 20c3a77b21b8954f3697783298e239478d20a0e5 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-20c3a77b21b8954f3697783298e239478d20a0e5-09e288a8d64d5f87 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-09e288a8d64d5f87
 ```
+
+### Fourth batch submissions
+
+```sh
+.venv/bin/python tools/mjs/run.py 163612916c87b8b748f761c6009eb134ffe70754 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-163612916c87b8b748f761c6009eb134ffe70754-fde84294e711738b -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-fde84294e711738b
+.venv/bin/python tools/mjs/run.py 163612916c87b8b748f761c6009eb134ffe70754 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-163612916c87b8b748f761c6009eb134ffe70754-0fbaa95c1cc24265 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-0fbaa95c1cc24265
+.venv/bin/python tools/mjs/run.py 163612916c87b8b748f761c6009eb134ffe70754 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-163612916c87b8b748f761c6009eb134ffe70754-b1eb38dd73011bb6 -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-b1eb38dd73011bb6
+.venv/bin/python tools/mjs/run.py 163612916c87b8b748f761c6009eb134ffe70754 -d -c 8 -m 12G -t 1799 -n mml-permute --key mml-pm-163612916c87b8b748f761c6009eb134ffe70754-bcdca7a6a6608cfa -- .venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/pf-bcdca7a6a6608cfa
+```
+
+## Next sweep
+
+Resume the smallest unsearched rows with F126 and F127 (312 bytes each), F006 (324 bytes) and F125 (360 bytes). The report lists all 120 deferred rows. Recover F097 and F213 with enough time for shutdown and collection. The four prepared seeds still need worker input support.
