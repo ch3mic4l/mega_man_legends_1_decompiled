@@ -318,15 +318,15 @@ void St0f_init_talk_npc(StgRec *r) {
     s32 v;
 
     r->f56 = 0xC00;
-    r->f54 = 0;
-    r->f58 = 0;
+    r->rot_x = 0;
+    r->rot_z = 0;
     r->f64 = 0x80;
-    r->f48 = 0;
-    r->f46 = 0;
-    r->f44 = 0;
+    r->vel_z = 0;
+    r->vel_y = 0;
+    r->vel_x = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x1D701D7;
+    r->scale_xy = 0x1D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     r->f15E = 0x4210;
     r->f78 = 0;

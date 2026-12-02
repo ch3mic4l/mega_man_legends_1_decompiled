@@ -251,7 +251,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f24)->f56 = 0;
             PS1_P(StgRec, rec->f24)->f0E = 0;
             PS1_P(StgRec, rec->f24)->f0D = 1;
-            PS1_P(StgRec, rec->f24)->f44 = 0;
+            PS1_P(StgRec, rec->f24)->vel_x = 0;
             Scene_spawn_record(D_80123EFC + 0x50);
             Scene_spawn_record(D_80123EFC + 0x64);
             Scene_spawn_record(D_80123EFC + 0x3C);
@@ -262,11 +262,11 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f24)->f0C = 0x46;
             PS1_P(StgRec, rec->f30)->f0C = 0x47;
             PS1_P(StgRec, rec->f28)->f56 = 0;
-            PS1_P(StgRec, rec->f28)->f44 = 0;
+            PS1_P(StgRec, rec->f28)->vel_x = 0;
             PS1_P(StgRec, rec->f2C)->f56 = 0;
-            PS1_P(StgRec, rec->f2C)->f44 = 0;
+            PS1_P(StgRec, rec->f2C)->vel_x = 0;
             PS1_P(StgRec, rec->f30)->f56 = 0x800;
-            PS1_P(StgRec, rec->f30)->f44 = 0;
+            PS1_P(StgRec, rec->f30)->vel_x = 0;
             Fade_start_task(1);
             rec->f04 += 1;
         }
@@ -300,7 +300,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f24)->f56 = 0;
         PS1_P(StgRec, rec->f24)->f0E = 0;
         PS1_P(StgRec, rec->f24)->f0D = 1;
-        PS1_P(StgRec, rec->f24)->f44 = 0;
+        PS1_P(StgRec, rec->f24)->vel_x = 0;
         PS1_P(StgRec, rec->f24)->f03 = PS1_P(StgRec, rec->f30)->f03 = 1;
         PS1_P(StgRec, rec->f30)->pos.x += 0xA;
         PS1_P(StgRec, rec->f30)->pos.z = -0x13D;
@@ -313,7 +313,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f24)->f0C = 0x46;
         PS1_P(StgRec, rec->f30)->f0C = 0x47;
         PS1_P(StgRec, rec->f30)->f56 = 0x800;
-        PS1_P(StgRec, rec->f30)->f44 = 0;
+        PS1_P(StgRec, rec->f30)->vel_x = 0;
         func_8001DA8C(0x2C);
         func_80042314(D_800B51B0);
         func_80031824(PS1_P(u8, rec->f28));

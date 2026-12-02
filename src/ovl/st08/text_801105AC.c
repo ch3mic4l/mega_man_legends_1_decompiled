@@ -372,7 +372,7 @@ void Stg_step_timed_trial(StgRec *trial) {
             func_8001A050(0x16D, &player->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
-            STG_SET_HALF_PAIR(trial->f48, trial->f4A, 0, 0);
+            STG_SET_HALF_PAIR(trial->vel_z, trial->f4A, 0, 0);
             trial->f0C = 0;
             func_80053A08(2, 0x1A);
             func_80053A08(3, D_800C1C60[0] + 0x28);
@@ -541,7 +541,7 @@ extern u32 D_801143A0[];
 void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_801143A0[rec->f08])(rec);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
 extern u8 D_801143A8[];
@@ -895,7 +895,7 @@ void Stg_anim_start(StgRec *obj) {
     if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
-    ((StgAnim *)obj)->f08 = 1;
+    ((StgAnim *)obj)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgAnim *);

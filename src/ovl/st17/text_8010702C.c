@@ -67,17 +67,17 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
+        obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
-        obj->fAC = 6;
-        obj->fAD = 0xFF;
+        obj->anim_id = 6;
+        obj->prev_anim_id = 0xFF;
         obj->f78 = 0;
         t->f02 = 0x37;
         t->f00 = 0;
@@ -91,7 +91,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         }
         break;
     case 2:
-        obj->fAC = 7;
+        obj->anim_id = 7;
         t->f02 = 0;
         obj->f08 += 1;
         break;
@@ -101,7 +101,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         }
         break;
     case 4:
-        obj->fAC = 8;
+        obj->anim_id = 8;
         obj->f08 += 1;
         break;
     case 5: /* empty arm kept: the jump table has six entries */
@@ -128,8 +128,8 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         break;
     }
     Stg_step_model_row_script_pair_33_37_b((u8 *)obj, t);
-    a = obj->fAC;
-    if (a != obj->fAD) {
+    a = obj->anim_id;
+    if (a != obj->prev_anim_id) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
@@ -297,13 +297,13 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
     case 0:
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, 0);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->f44 = 0;
-        actor->f46 = 0;
-        actor->f48 = 0;
+        actor->vel_x = 0;
+        actor->vel_y = 0;
+        actor->vel_z = 0;
         actor->f0C = 0;
         actor->f0D = 0;
         St17_text_pair_select_first(cursor, 0);
@@ -312,11 +312,11 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         actor->f08 += 1;
         break;
     case 2:
-        actor->f48 = 0x20;
+        actor->vel_z = 0x20;
         actor->f08 += 1;
         /* fall through */
     case 3:
-        func_8002FEA4((u8 *)actor, actor->f48, 0, 0);
+        func_8002FEA4((u8 *)actor, actor->vel_z, 0, 0);
         func_80032488(actor);
         break;
     case 1:
@@ -375,7 +375,7 @@ void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 arg2);
 /* State 0 of the timed paired-script actor (D_8011B648[0], before St17_step_timed_paired_script_cues): sets scale, colour
  * 0x4210 and f00 mask 0x02, starts clip 1, cues paired script 6 on the +0x4E0 cursor (Stg_init_script_pair_cursor) and advances f09. */
 void St17_init_timed_paired_script_actor(StgRec *obj) {
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 0x2;
     func_8002F9C4((u8 *)obj, 0);
@@ -491,25 +491,25 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     cursor = (StgInit *)actor->f4E0;
     switch (actor->f08) {
     case 0:
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, 0);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is stored again next, as in the original */
         actor->f15E = 0x4210;
-        actor->fAC = 1;
+        actor->anim_id = 1;
         actor->f78 = 0;
-        actor->fAD = 0xFF;
+        actor->prev_anim_id = 0xFF;
         cursor->f02 = 0;
         Stg_start_first_script_cursor_c(actor, cursor, 0);
         Stg_start_second_script_cursor_c(actor, cursor, 0);
         actor->f08 += 1;
         break;
     case 1:
-        actor->fAD = 0xFF;
+        actor->prev_anim_id = 0xFF;
         if (D_800C4C51 == 3 && D_800C4C58 == 0xA) {
             Stg_start_first_script_cursor_c(actor, cursor, 2);
             actor->f08 += 1;
@@ -536,8 +536,8 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
         break;
     }
     Stg_step_model_row_script_pair_rows_10_12_a((u8 *)actor, cursor);
-    clip = actor->fAC;
-    if (clip != actor->fAD) {
+    clip = actor->anim_id;
+    if (clip != actor->prev_anim_id) {
         func_800322A8((u8 *)actor, clip, cursor->f02);
         return;
     }
@@ -627,25 +627,25 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     scene = (SceneRec *)D_800C4C48;
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
+        obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
-        obj->fAC = 1;
+        obj->anim_id = 1;
         obj->f78 = 0;
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         t->f02 = 0;
         Stg_start_first_script_cursor_d(obj, t, 1);
         Stg_start_second_script_cursor_d(obj, t, 0);
         obj->f08 += 1;
         break;
     case 1:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (D_800C4C51 == 3) {
             if (D_800C4C58 == 0x37) {
                 Stg_start_first_script_cursor_d(obj, t, 3);
@@ -660,7 +660,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
             Stg_start_second_script_cursor_d(obj, t, 0);
         } else if (scene->f09 == 4) {
             if (scene->f10 == 1) {
-                obj->fAC = 2;
+                obj->anim_id = 2;
                 Stg_start_first_script_cursor_d(obj, t, 1);
                 Stg_start_second_script_cursor_d(obj, t, 1);
                 obj->f08 += 1;
@@ -684,8 +684,8 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         break;
     }
     Stg_step_model_row_script_pair_rows_10_12_b((u8 *)obj, t);
-    a = obj->fAC;
-    if (a != obj->fAD) {
+    a = obj->anim_id;
+    if (a != obj->prev_anim_id) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
@@ -836,13 +836,13 @@ void St17_group_09_step_timed_text(ObjHdr *h) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
+        obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match (a single final word changes code generation) */
         obj->f15E = 0x4210;
         obj->f78 = 0;
-        obj->f44 = 0;
-        obj->f46 = 0;
-        obj->f48 = 0;
+        obj->vel_x = 0;
+        obj->vel_y = 0;
+        obj->vel_z = 0;
         obj->f0C = 0;
         obj->f0D = 0;
         St17_text_pair_select_first_b(tab, 0);
@@ -888,13 +888,13 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
     case 0:
         ((StgRec *)header)->f00 |= 2;
         func_8002F9C4((u8 *)header, 0);
-        ((StgRec *)header)->f158 = 0x02000200;
+        ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f15E = 0x4210;
         ((StgRec *)header)->f78 = 0;
-        ((StgRec *)header)->f44 = 0;
-        ((StgRec *)header)->f46 = 0;
-        ((StgRec *)header)->f48 = 0;
+        ((StgRec *)header)->vel_x = 0;
+        ((StgRec *)header)->vel_y = 0;
+        ((StgRec *)header)->vel_z = 0;
         ((StgRec *)header)->f0C = 0;
         ((StgRec *)header)->f0D = 0;
         func_800322A8((u8 *)header, 1, 0);
@@ -914,7 +914,7 @@ void St17_step_clip_00_actor(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f08 == 0) {
         ((StgRec *)hdr)->f00 |= 0x2;
         func_8002F9C4((u8 *)hdr, NULL);
-        ((StgRec *)hdr)->f158 = 0x02000200;
+        ((StgRec *)hdr)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)hdr, 0x200, 0x4210);
         ((StgRec *)hdr)->f78 = 0;
         func_800322A8((u8 *)hdr, 0, 0);
@@ -940,12 +940,12 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = rec->fAC;
+    rec->prev_anim_id = rec->anim_id;
     cursor = (StgTabRec *)rec->f4E0;
     PS1_FN(StgFnArgs, St17_scene_model_script_states[rec->f08])(rec, D_800C4C48, cursor);
     Stg_step_model_row_script_pair_2A_40_a(rec, cursor);
-    new_anim = rec->fAC;
-    if (new_anim != rec->fAD) {
+    new_anim = rec->anim_id;
+    if (new_anim != rec->prev_anim_id) {
         func_800322A8((u8 *)h, (s32)new_anim, (s32)cursor->f02);
     } else {
         func_80032488((StgRec *)h);
@@ -963,12 +963,12 @@ void St17_init_multi_phase_scene_actor(StgRec *rec, void *unused, void *cursor_a
 
     rec->f00 |= 0x2;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is stored again next, as in the original */
     rec->f15E = 0x4210;
-    rec->fAC = 9;
+    rec->anim_id = 9;
     rec->f78 = 0;
-    rec->fAD = 0xFF;
+    rec->prev_anim_id = 0xFF;
     cursor->f00 = 0;
     cursor->f02 = 0;
     Stg_start_first_script_cursor_e(rec, cursor, 6);

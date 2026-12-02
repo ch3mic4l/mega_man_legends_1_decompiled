@@ -26,7 +26,7 @@ void St06_init_grounded_scene_actor(StgRec *rec) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     height = func_80048E6C((u8 *)rec);
@@ -37,10 +37,10 @@ void St06_init_grounded_scene_actor(StgRec *rec) {
     rec->fB0 = 0;
     rec->fB2 = 0;
     rec->f10 = 0;
-    rec->f54 = 0;
-    rec->f58 = 0;
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->rot_x = 0;
+    rec->rot_z = 0;
+    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     rec->f08 = 1;
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -61,7 +61,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            actor->f44 = 0x200;
+            actor->vel_x = 0x200;
             actor->f0C = -0x60;
             actor->f09 = actor->f09 + 1;
         }
@@ -71,7 +71,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
         if (actor->f0C == 0) {
             func_8001F158();
             actor->f0C = 3;
-            actor->f44 = 0;
+            actor->vel_x = 0;
             actor->f09 = actor->f09 + 1;
         }
         if (actor->fA6 != 0) {
@@ -87,7 +87,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
             actor->pos.x = 0x1EA;
             actor->pos.y = -1;
             actor->pos.z = -0x1371;
-            actor->f44 = 0x140;
+            actor->vel_x = 0x140;
             actor->f0C = -0x22;
             actor->f56 = 0;
             actor->f1C = (u32)(s32)actor->pos.x << 0x10;
@@ -111,7 +111,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
         }
         break;
     }
-    func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+    func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -160,7 +160,7 @@ void St06_init_grounded_scene_actor_b(StgRec *rec, s32 unused) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     height = func_80048E6C((u8 *)rec);
@@ -171,10 +171,10 @@ void St06_init_grounded_scene_actor_b(StgRec *rec, s32 unused) {
     rec->fB0 = 0;
     rec->fB2 = 0;
     rec->f10 = 0;
-    rec->f54 = 0;
-    rec->f58 = 0;
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->rot_x = 0;
+    rec->rot_z = 0;
+    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     rec->f08 = 1;
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);

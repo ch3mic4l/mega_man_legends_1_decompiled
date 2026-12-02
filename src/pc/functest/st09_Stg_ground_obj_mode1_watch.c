@@ -22,7 +22,7 @@ static s32 signed16(u32 v){v&=0xffff;return v<0x8000?(s32)v:(s32)v-0x10000;}
 static void call_effects(int kind,StgRec *r){
     static const u8 modes[]={255,0,1,254};static const s8 signs[]={-128,-1,0,127};static const u16 flags[]={0,0x20,0xff20,0xffff};
     if(!effects)return;
-    r->f03=0;r->f08=modes[kind==KTURN?effects%4:effects-1];r->f09=0xa5;r->fAC=-128;
+    r->f03=0;r->f08=modes[kind==KTURN?effects%4:effects-1];r->f09=0xa5;r->anim_id=-128;
     r->fA7=signs[kind==KTURN?(effects+1)%4:effects-1];r->sub.flags=flags[(effects+(unsigned)kind)%4];
     if(kind!=KTURN)r->f56=(s16)(0x1234+effects);
 }
@@ -52,11 +52,11 @@ void functest_st09_Stg_ground_obj_mode1_watch(void){
         if(types[t] && distance>=11){expected.f08=6;expected.f09=0;}
         else{
             model_call(FTG_ST09_F8E8,&expected);
-            if(signed_damage){expected.f08=signed_damage<0?5:2;expected.f09=0;if(signed_damage>0)expected.fAC=0;}
+            if(signed_damage){expected.f08=signed_damage<0?5:2;expected.f09=0;if(signed_damage>0)expected.anim_id=0;}
             else if(expected.sub.flags&0x20){
                 heading=expected.f56;model_call(KTURN,&expected);
                 expected.f56=(s16)signed16(((u32)(s32)expected.f56+(u32)turn_result)&0xfff);
-                if(expected.fA7<0){expected.fAC=0;expected.f08++;}
+                if(expected.fA7<0){expected.anim_id=0;expected.f08++;}
             }
         }
         memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st09__Stg_ground_obj_mode1_watch((StgRec *)(ps1ram+REC));

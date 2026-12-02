@@ -86,24 +86,24 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     if (!(shot->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) /* PS1-layout */ >= 3) {
         /* NEEDED rereads: vx 14 lines, 1016 -> 996 B; vy/vz 24 lines,
          * 1016 -> 988/992 B when cached (formlint). */
-        shot->f44 = ((u32)direction.vx * 0xF) >> 1;
-        shot->f46 = ((u32)direction.vy * 0xF) >> 1;
+        shot->vel_x = ((u32)direction.vx * 0xF) >> 1;
+        shot->vel_y = ((u32)direction.vy * 0xF) >> 1;
         /* NEEDED vz reread: 24 lines, 1016 -> 992 B when cached. */
-        shot->f48 = ((u32)direction.vz * 0xF) >> 1;
+        shot->vel_z = ((u32)direction.vz * 0xF) >> 1;
     } else {
-        shot->f44 = ((u32)direction.vx * 0x19) >> 2;
-        shot->f46 = ((u32)direction.vy * 0x19) >> 2;
-        shot->f48 = ((u32)direction.vz * 0x19) >> 2;
+        shot->vel_x = ((u32)direction.vx * 0x19) >> 2;
+        shot->vel_y = ((u32)direction.vy * 0x19) >> 2;
+        shot->vel_z = ((u32)direction.vz * 0x19) >> 2;
     }
-    shot->f4C = 0;
-    shot->f4E = 0;
+    shot->accel_x = 0;
+    shot->accel_y = 0;
     shot->f50 = 0;
     shot->f7C = 0;
     /* NEEDED f1C reread: caching differs by 9 lines (1016 B, formlint). */
     if (shot->f03 & 0x40) {
-        shot->f1C = (u32)shot->f1C + (u32)(s32)shot->f44 * 0x1C0;
-        shot->f20 += (u32)(s32)shot->f46 * 0x1C0;
-        shot->f24 += (u32)(s32)shot->f48 * 0x1C0;
+        shot->f1C = (u32)shot->f1C + (u32)(s32)shot->vel_x * 0x1C0;
+        shot->f20 += (u32)(s32)shot->vel_y * 0x1C0;
+        shot->f24 += (u32)(s32)shot->vel_z * 0x1C0;
     }
     x = (u32)shot->f1C >> 16;
     y = shot->f20 >> 16;
@@ -155,14 +155,14 @@ void Shl_update_aimed_shot(StgRec *shot) {
     shot->f40 = shot->f28;
     *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (shot->f0B-- != 0) {
-        shot->f1C += (u32)(s32)shot->f44 << 8;
-        shot->f20 += (u32)(s32)shot->f46 << 8;
-        shot->f24 += (u32)(s32)shot->f48 << 8;
+        shot->f1C += (u32)(s32)shot->vel_x << 8;
+        shot->f20 += (u32)(s32)shot->vel_y << 8;
+        shot->f24 += (u32)(s32)shot->vel_z << 8;
         pos_x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
         pos_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
         pos_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
         shot->pos.x = pos_x;
-        PS1_SET_BYTE_PAIR_HALF(shot->fAC, shot->fAD, pos_x); /* fAC/fAD as one halfword */
+        PS1_SET_BYTE_PAIR_HALF(shot->anim_id, shot->prev_anim_id, pos_x); /* fAC/fAD as one halfword */
         shot->pos.y = pos_y;
         shot->fAE = pos_y;
         shot->pos.z = pos_z;
@@ -226,9 +226,9 @@ void Stg_shot_fx_spawn(StgRec *shot, s32 mode) {
         effect->f1C = shot->pos.x;
         effect->f1E = shot->pos.y;
         effect->f20 = shot->pos.z;
-        *(u16 *)((u8 *)effect + 0x30) = shot->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
-        *(u16 *)((u8 *)effect + 0x32) = shot->f46; /* PS1-layout */
-        *(u16 *)((u8 *)effect + 0x34) = shot->f48; /* PS1-layout */
+        *(u16 *)((u8 *)effect + 0x30) = shot->vel_x; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
+        *(u16 *)((u8 *)effect + 0x32) = shot->vel_y; /* PS1-layout */
+        *(u16 *)((u8 *)effect + 0x34) = shot->vel_z; /* PS1-layout */
         /* matching form: the yaw and the byte +3 are stored in every arm of the chain (a switch on f03, or one default store overwritten by the kinds
          * 0x41/0x42 with a single f03 >= 0x40 && f03 <= 0x42 test for the +0x10, changes the size: 280 B / 248 B against 256). The yaw shot->f64 is
          * read again in each arm: caching it in a local changes 36 lines and grows the function from 256 to 264 bytes. */

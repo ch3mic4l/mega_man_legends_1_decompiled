@@ -299,7 +299,7 @@ void Stg_route_point_event(StgRec *obj) {
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
                 func_80053A08(0, 0x17);
-                obj->f44 = 0;
+                obj->vel_x = 0;
                 obj->state = obj->state + 1;
             }
         } else if (st == 1) {
@@ -314,7 +314,7 @@ void Stg_route_point_event(StgRec *obj) {
             if (!(D_80098A58 & 0x08000000)) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
-                obj->f44 = 0;
+                obj->vel_x = 0;
                 Stg_route_aim_point(obj);
                 obj->state = 0;
             }
@@ -328,11 +328,11 @@ void Stg_route_point_event(StgRec *obj) {
                 func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (obj->state != 0) {
             obj->f09 = 0;
-            if (obj->f44 == 0) {
+            if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -348,11 +348,11 @@ void Stg_route_point_event(StgRec *obj) {
                 func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (obj->state != 0) {
             obj->f09 = 0;
-            if (obj->f44 == 0) {
+            if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -368,11 +368,11 @@ void Stg_route_point_event(StgRec *obj) {
                 func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (obj->state != 0) {
             obj->f09 = 0;
-            if (obj->f44 == 0) {
+            if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -394,7 +394,7 @@ void Stg_route_point_event(StgRec *obj) {
                 dist = func_800302E4(St03_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St03_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
-                obj->f44 = 0;
+                obj->vel_x = 0;
             }
         } else if (obj->state == 1) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -407,19 +407,19 @@ void Stg_route_point_event(StgRec *obj) {
                 *(s8 *)(sub + 0x21) = *(s8 *)(sub + 0x21) - 1; /* PS1-layout */
             } else {
                 obj->f09 = 1;
-                obj->f4C = 0xF;
+                obj->accel_x = 0xF;
                 func_8001A050(0x17E, &obj->pos);
                 obj->state = 0;
             }
         }
         break;
     case 13:
-        if (obj->f44 > 0) {
-            func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-            obj->f44 = (u16)obj->f44 - (u16)obj->f4C;
+        if (obj->vel_x > 0) {
+            func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+            obj->vel_x = (u16)obj->vel_x - (u16)obj->accel_x;
         } else {
             obj->f03 = 1;
-            obj->f44 = 0;
+            obj->vel_x = 0;
             obj->f08 = 0;
             obj->f09 = 0;
             obj->state = 0;
@@ -445,8 +445,8 @@ void Stg_route_curve_to_point(StgRec *r) {
     s32 v;
 
     sub = (u8 *)r + 0xCC /* PS1-layout */;
-    if (r->f44 != 0x140) {
-        r->f44 = r->f44 + (u16)r->f4C;
+    if (r->vel_x != 0x140) {
+        r->vel_x = r->vel_x + (u16)r->accel_x;
     }
     if (r->f56 != 0x800) {
         r->f56 = r->f56 - 10;
@@ -454,7 +454,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, St03_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -465,7 +465,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         r->f09 = 3;
         sub[0x21] = 0x3C;
         *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
-        r->f44 = 0;
+        r->vel_x = 0;
     }
 }
 
@@ -552,11 +552,11 @@ extern u8 D_80117408[];
  * Slot 0 of the facing actor's f08 table St03_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *r) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
-    r->f54 = 0;
-    r->f58 = 0;
+    r->rot_x = 0;
+    r->rot_z = 0;
     /* Required for matching: the two speed word stores (four assignments to f44/f46/f48/f4A change eight listing lines and grow the function from 184 to 192 bytes). */
-    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->vel_x, r->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
@@ -629,8 +629,8 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     switch (sel) {
     case 0:
         rec->state = st + 1;
-        STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-        STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+        STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(rec)) {
@@ -694,10 +694,10 @@ void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
     s32 scale[3];
 
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
-    obj->f54 = 0;
-    obj->f58 = 0;
-    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    obj->rot_x = 0;
+    obj->rot_z = 0;
+    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     *(u32 *)((u8 *)obj + 0x70) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
@@ -751,8 +751,8 @@ void St03_post_player_request_when_bound(StgRec *obj) {
     case 0:
         obj->state = state + 1;
         *(u16 *)((u8 *)obj + 0xC0) = 0; /* PS1-layout */
-        STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+        STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(obj)) {
@@ -793,7 +793,7 @@ void Stg_hoverer_init(StgRec *rec) {
     rec->f78 = PS1_A(D_8011743C);
     rec->f74 = 1;
     rec->f0C = 0;
-    rec->f44 = 0;
+    rec->vel_x = 0;
     rec->f56 = rand() & 0xFFF;
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
@@ -828,17 +828,17 @@ void Stg_hoverer_idle(StgRec *r) {
 
     if (Stg_hoverer_chase_step_nonzero((u8 *)r) != 0) {
         r->f09 = 1;
-        r->f46 = 0;
+        r->vel_y = 0;
         r->f66 = r->f56;
     }
     r->fDC += 0x22;
     r->f20 = ((u32)(r->fDE + r->fE0) << 16) + (u32)(rsin(r->fDC) * 0x190);
     r->f56 = (r->f56 + 0x14) & 0xFFF;
-    r->f44 -= 5;
-    if (r->f44 < 0) {
-        r->f44 = 0;
+    r->vel_x -= 5;
+    if (r->vel_x < 0) {
+        r->vel_x = 0;
     }
-    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->vel_x, 0, 0);
     if (func_8004B414((u8 *)r) == 0) {
         h = func_80048E6C((u8 *)r);
         d = h - r->fDE;
@@ -883,19 +883,19 @@ void Stg_hoverer_chase_player(StgRec *r) {
     if ((s32)((u32)pl->fix.y - r->f20) < 0) {
         step = -5;
     }
-    r->f46 = r->f46 + step;
-    if (r->f46 >= 0 ? r->f46 > 0xA0 : -r->f46 > 0xA0) {
-        if (r->f46 > 0) {
-            r->f46 = 0xA0;
+    r->vel_y = r->vel_y + step;
+    if (r->vel_y >= 0 ? r->vel_y > 0xA0 : -r->vel_y > 0xA0) {
+        if (r->vel_y > 0) {
+            r->vel_y = 0xA0;
         } else {
-            r->f46 = -0xA0;
+            r->vel_y = -0xA0;
         }
     }
-    sub->f14 += r->f46 >> 4;
+    sub->f14 += r->vel_y >> 4;
     limit = sub->f16;
     if (sub->f14 > limit) {
         sub->f14 = limit;
-        r->f46 = 0;
+        r->vel_y = 0;
     }
     r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
     r->f20 += (u32)(rsin(sub->f10) * 0x190);
@@ -904,11 +904,11 @@ void Stg_hoverer_chase_player(StgRec *r) {
     here.vy = ((StgMove *)r)->fix.y >> 16;
     here.vz = ((StgMove *)r)->fix.z >> 16;
     r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
-    r->f44 += 5;
-    if (r->f44 > 0xA0) {
-        r->f44 = 0xA0;
+    r->vel_x += 5;
+    if (r->vel_x > 0xA0) {
+        r->vel_x = 0xA0;
     }
-    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->vel_x, 0, 0);
     hit = func_8004B414((u8 *)r);
     if (hit == 0) {
         h = func_80048E6C((u8 *)r);
@@ -944,7 +944,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
 
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
-        r->f54 = r->f54 + 0x190;
+        r->rot_x = r->rot_x + 0x190;
         Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
@@ -1273,8 +1273,8 @@ void St03_init_pool_object_eighth_scale(StgRec *rec) {
     ScaleMatrix(m, &v);
     RotMatrixY(rec->f0C * 32, m);
     rec->f40 = 0x808080;
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->accel_x, rec->accel_y, 0, 0);
     rec->f08++;
 }
 

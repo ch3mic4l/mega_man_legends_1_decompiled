@@ -684,7 +684,7 @@ void Title_step_scene_6_effects(StgHdlRec *h) {
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f40);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f44);
+        b = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->vel_x);
         b->f00 |= 2;
         sp[0] = 0xB8;
         sp[1] = -0x6E;
@@ -701,7 +701,7 @@ void Title_step_scene_6_effects(StgHdlRec *h) {
         sp[0] = 0xC8;
         sp[2] = 0x8C;
         Stg_spawn_effect_0D(sp);
-        fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->f48);
+        fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->vel_z);
         fx->f38.x = 0xF0;
         fx->f38.y = -0x46;
         fx->f09 = 2;
@@ -803,18 +803,18 @@ void Title_step_linked_actor_and_effect_cues(StgHdlRec *h) {
 
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgObjX, *(u32 *)&((StgRec *)h)->f38.z)->f110 = 0xA;
-        o = PS1_P(StgObjX, *(u32 *)&((StgRec *)h)->f44);
+        o = PS1_P(StgObjX, *(u32 *)&((StgRec *)h)->vel_x);
         o->f0C = 1;
         o->f09 = 6;
         o->f0A = 0;
-        fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->f48);
+        fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->vel_z);
         fx->f38.x = 0x180;
         fx->f38.y = -0xC8;
         fx->f38.z = 0;
         fx->f09 = 0;
     }
     if (((StgRec *)h)->f10 == 0x1E) {
-        fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->f48);
+        fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->vel_z);
         fx->f38.x = -0x80;
         fx->f38.y = -0xC8;
         fx->f38.z = 0;
@@ -822,7 +822,7 @@ void Title_step_linked_actor_and_effect_cues(StgHdlRec *h) {
         fx->f0A = 0;
     }
     if (((StgRec *)h)->f10 == 0x28) {
-        o = PS1_P(StgObjX, *(u32 *)&((StgRec *)h)->f44);
+        o = PS1_P(StgObjX, *(u32 *)&((StgRec *)h)->vel_x);
         o->f110 = 9;
         o->f0C = 0;
     }
@@ -1219,7 +1219,7 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
         c2->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x83) {
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f44); /* PS1-layout */
+        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->vel_x); /* PS1-layout */
         c2->f110 = 9;
         c2->f09 = 7;
         c2->state = 0;
@@ -1357,10 +1357,10 @@ void Stg_init_scene_actor(StgRec *a) {
     a->f00 |= 2;
     func_8002F9C4((u8 *)a, NULL);
     if ((s8)a->f0E == 1) {
-        a->f158 = 0x04000400;
+        a->scale_xy = 0x04000400;
         STG_SET_SCALEZ_COLOUR(a, 0x400, 0);
     } else {
-        a->f158 = 0x02000200;
+        a->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
     }
     if ((s8)a->f0F == 1) {
@@ -1403,7 +1403,7 @@ void Stg_step_scaled_actor_radius(StgRec *a) {
         func_80032488(a);
     }
     n = 0x28;
-    if ((s16)a->f158 == 0x400) { /* NEEDED: removing s16 gives 1 differing line. */
+    if ((s16)a->scale_xy == 0x400) { /* NEEDED: removing s16 gives 1 differing line. */
         n = 0x50;
     }
     func_8002C8CC((u8 *)a, n, 0x200, 0);
@@ -1537,7 +1537,7 @@ void Stg_step_optional_actor_animation(StgRec *actor);
 void Stg_init_animated_actor(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
     Stg_step_optional_actor_animation(r);
@@ -1685,7 +1685,7 @@ void Stg_step_actor_motion_snapshot(StgRec *obj) {
     if (obj->f08 == 0) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
-        obj->f158 = 0x02000200;
+        obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
         obj->f15E = 0x4210;
         func_800322A8((u8 *)obj, 0, 0);
@@ -1706,7 +1706,7 @@ void Stg_step_actor_animation(StgRec *actor);
 void Stg_init_animated_actor_b(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
     Stg_step_actor_animation(r);
@@ -1759,7 +1759,7 @@ void St07_step_actor_anim_13(ObjHdr *h) {
     if (a->f08 == 0) {
         a->f00 |= 2;
         func_8002F9C4((u8 *)a, NULL);
-        a->f158 = 0x02000200;
+        a->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
         a->f15E = 0x4210;
         a->f78 = 0;
@@ -1791,7 +1791,7 @@ void St07_step_actor_anim_0(ObjHdr *h) {
     if (a->f08 == 0) {
         a->f00 |= 2;
         func_8002F9C4((u8 *)a, NULL);
-        a->f158 = 0x02000200;
+        a->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
         a->f15E = 0x4210;
         a->f78 = 0;
@@ -1817,7 +1817,7 @@ void Stg_step_actor_animation_b(StgRec *actor);
 void Stg_init_animated_actor_c(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
     Stg_step_actor_animation_b(r);
@@ -1965,7 +1965,7 @@ void St07_init_scheduled_actor(StgRec *r) {
 
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     if (D_800C1B62[0] == 6) {
         D_80108C20 = PS1_A(D_8010687C);
@@ -2125,7 +2125,7 @@ void Stg_step_scripted_actor(ObjHdr *hdr) {
     if (actor->f08 == 0) {
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, NULL);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
         actor->f78 = 0;
@@ -2319,7 +2319,7 @@ void St07_init_scheduled_actor_alt(StgRec *r) {
 
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     if (D_800C1B62[0] == 6) {
         var = PS1_A(D_80106B7C);
@@ -2497,14 +2497,14 @@ void St07_step_static_transform(StgRec *r) {}
 void Stg_step_swaying_transform(StgRec *r) {
     switch (r->state) {
     case 0:
-        r->f44 = 0;
+        r->vel_x = 0;
         STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0, 0);
         STG_SET_BYTE_PAIR(r->f0E, r->f0F, 0, 0xc);
         r->state += 1;
         /* fallthrough */
     case 1:
-        r->f44 += 0x40;
-        if (r->f44 >= 0xC0) {
+        r->vel_x += 0x40;
+        if (r->vel_x >= 0xC0) {
             r->f0B = 5;
             r->state += 1;
         }
@@ -2516,8 +2516,8 @@ void Stg_step_swaying_transform(StgRec *r) {
         }
         break;
     case 3:
-        r->f44 -= 0x40;
-        if (r->f44 < -0xBF) {
+        r->vel_x -= 0x40;
+        if (r->vel_x < -0xBF) {
             r->state = 0;
             r->f0B = 5;
         }
@@ -2567,8 +2567,8 @@ void Stg_step_scaled_transform(ObjHdr *header) {
         *(s16 *)((u8 *)actor + 0x10) = 0; /* PS1-layout */
         STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0, 0);
         STG_SET_BYTE_PAIR(actor->f0E, actor->f0F, 0, 0xc);
-        actor->f44 = 0;
-        actor->f46 = 0;
+        actor->vel_x = 0;
+        actor->vel_y = 0;
         actor->f08++;
     } else {
         PS1_FN(StgFn, St07_scaled_transform_mode_handlers[actor->f09])(actor);
@@ -2592,7 +2592,7 @@ void Stg_step_scaled_transform(ObjHdr *header) {
     ScaleMatrix((MATRIX *)((u8 *)actor + 0x18), &scale); /* PS1-layout */
     angles.vx = *(s16 *)((u8 *)actor + 0xC); /* PS1-layout */
     angles.vy = *(s16 *)((u8 *)actor + 0xE); /* PS1-layout */
-    angles.vz = actor->f44;
+    angles.vz = actor->vel_x;
     /* identity matrices written as words, as the original (two halfwords per store; element stores are halfword stores) */
     ((s32 *)&rotation)[0] = 0x1000;
     ((s32 *)&rotation)[1] = 0;
@@ -2893,7 +2893,7 @@ void Stg_anim_start(StgRec *r) {
     if (Stg_anim_advance((StgAnim *)r) != 0) {
         func_800319F4((u8 *)r);
     }
-    ((StgAnim *)r)->f08 = 1;
+    ((StgAnim *)r)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);

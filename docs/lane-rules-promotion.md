@@ -15,8 +15,9 @@ docs/lane-rules-history.md`**: a ruling may already have decided it (stays FUNCT
   the fixture exercises every branch check of the asm and verifies its call order; the report claims only what the test proves. Big
   path stops (over 1,000 B) go FUNCTIONAL first.
 - [P16] `.venv/bin/python tools/pc/untested_functional.py --untested` lists FUNCTIONAL functions with no functest (largest first).
-- [P17] Time box: 45 min plus the permuter, then FUNCTIONAL or a row in your hard doc (`docs/hard/hard-m7-<task>.md`). Farm permuter: `tools/permute_farm.py --where
-  any` (`nfs` leaves chris-box out); start several jobs at once (seeds, start forms), each at most 1800 s; give a generous deadline.
+- [P17] Time box: 45 min plus the permuter, then FUNCTIONAL or a row in your hard doc (`docs/hard/hard-m7-<task>.md`). Permuter runs go through MJS
+  (`tools/permute_farm.py` / `tools/permute_sweep.py`, `docs/mjs.md` "Phase 4 adapters"; MJS places them, no `--where`, no local fallback);
+  start several jobs at once (seeds, start forms), each at most 1800 s; give a generous deadline.
 - [P11] Big functions: never print a whole asm file, function, `tools/decompile.py` or `tools/diff.py` output; `grep -n`, then at most
   120 lines at a time; keep block notes in `~/.cache/mml-tmp/<task>`.
 - [P18] Before each commit: `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`; a

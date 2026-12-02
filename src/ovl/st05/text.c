@@ -779,8 +779,8 @@ void Title_step_place_player_after_load(StgRec *record) {
             obj->f04 = 0;
             obj->f03 = 0;
             STG_SET_BYTE_QUAD(obj->f08, obj->f09, obj->state, obj->f0B, 0, 0, 0, 0); /* f08..f0B */
-            STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0); /* f44, f46 */
-            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0); /* f48, f4A */
+            STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0); /* f44, f46 */
+            STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0); /* f48, f4A */
             obj->f1C = (u32)(s32)obj->pos.x << 16;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
             obj->f24 = (u32)(s32)obj->pos.z << 16;
@@ -1160,8 +1160,8 @@ void Title_place_linked_scene_actor(TitleCtl *controller) {
         placed_actor->f09 = 1;
         placed_actor->f0F = 1;
         placed_actor->pos.z = 0x2108;
-        STG_SET_HALF_PAIR(placed_actor->f44, placed_actor->f46, 0, 0);
-        STG_SET_HALF_PAIR(placed_actor->f48, placed_actor->f4A, 0, 0);
+        STG_SET_HALF_PAIR(placed_actor->vel_x, placed_actor->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(placed_actor->vel_z, placed_actor->f4A, 0, 0);
         placed_actor->f1C = (u32)(s32)placed_actor->pos.x << 16;
         placed_actor->f20 = (u32)(s32)placed_actor->pos.y << 16;
         placed_actor->f24 = (u32)(s32)placed_actor->pos.z << 16;
@@ -1457,12 +1457,12 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
             actor->pos.x = -0x1C0;
             actor->pos.z = 0x1978;
             actor->pos.y = -1;
-            actor->f54 = 0;
+            actor->rot_x = 0;
             actor->f56 = 0x140;
             actor->f1C = (s32)((u32)actor->pos.x << 0x10);
             actor->f20 = (u32)actor->pos.y << 0x10;
             actor->f24 = (u32)actor->pos.z << 0x10;
-            actor->f58 = 0;
+            actor->rot_z = 0;
             scene->f07 = 0;
             scene->f05 += 1;
         }
