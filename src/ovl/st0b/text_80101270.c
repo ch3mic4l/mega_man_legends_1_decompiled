@@ -2071,7 +2071,6 @@ extern u32 D_8011AB08[];
 extern u32 D_8011AB38[];
 
 extern u32 D_80098A58;
-#ifdef NON_MATCHING
 extern u32 D_8011AB30[], D_8011AB40[];
 extern s16 D_8011AB54[];
 s32 St0b_apply_multi_part_damage(StgRec *);
@@ -2132,12 +2131,17 @@ typedef struct {
     StgMultipartTail tail;
 } StgMultipartActor;
 PS1_LAYOUT(StgMultipartActor, 0x464);
+/* FAKEMATCH(parked-const, edited body): the colour 0x4210 is parked in a local ahead of the parts loop (target `li v1,0x4210` before the counter;
+ * the plain constant loads it after the counter), and the same local then holds the mode byte f09 for its toggle
+ * test (target `lbu v1`); a constant parked in a local, refused 2026-11-01. Found in m7-opusform1 (MJS permuter 261202-115728-cba3c8).
+ * Functest: st0b_Stg_update_multi_part_actor. */
 void Stg_update_multi_part_actor(StgRec *obj) {
     StgMultipartActor *actor = (StgMultipartActor *)obj;
     StgMultipartTail *tail = &actor->tail;
     StgMultipartActor *companion;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     int i;
+    u32 value; /* the colour 0x4210, then the mode byte f09 (see the FAKEMATCH marker) */
     u32 *handlers;
     u32 bit;
     u32 phase;
@@ -2148,7 +2152,8 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     actor->fix2 = actor->fix;
     actor->rot2 = actor->rot;
     if (tail->flags & 0x4000) {
-        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
+        value = 0x4210;
+        for (i = 8; i >= 0; --i) actor->parts[i].w = value;
     } else actor->f15E = 0x4210;
     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
     tail->random = rand();
@@ -2178,9 +2183,10 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     if (tail->flags & 2) PS1_FN(StgFn, D_8011AB40[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
     if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
     if (tail->flags & 1) {
-        if (actor->f09 == 0) actor->f09 = 2;
+        value = actor->f09;
+        if (value == 0) actor->f09 = 2;
         else actor->f09 = 0;
-        *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         tail->flags &= ~1;
     }
     if (tail->timerC) --tail->timerC;
@@ -2205,8 +2211,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
             PS1_P(StgMultipartActor, tail->companion)->fix = actor->fix;
             PS1_P(StgMultipartActor, tail->companion)->rot.y = actor->rot.y;
             companion = PS1_P(StgMultipartActor, tail->companion);
-            Position_add_rotated_offset((s16 *)((u8 *)companion + 0x14), /* PS1-layout */
-                         (s32 *)((u8 *)companion + 0x1C) /* PS1-layout */, actor->rot.y,
+            Position_add_rotated_offset(&companion->pos.x, &companion->fix.x, actor->rot.y,
                          D_8011AB54[0] * 16, D_8011AB54[1] * 16, D_8011AB54[2] * 16);
             tail->effects2[2].pos = PS1_P(StgMultipartActor, tail->companion)->pos;
             tail->effects2[2].pos.y = PS1_P(StgMultipartActor, tail->companion)->pos.y - 0x40;
@@ -2253,9 +2258,6 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     }
     Stg_emit_lake_actor_effect((StgRec *)actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_actor);
-#endif
 
 /* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
  * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers D_8011AB08[f09] and
