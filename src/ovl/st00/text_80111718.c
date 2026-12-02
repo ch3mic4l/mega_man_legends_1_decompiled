@@ -863,7 +863,7 @@ void Stg_tile_trigger_init(StgRec *rec) {
     w[9] = 0;
     w[10] = 0x1000;
     RotMatrixY((s32)((u32)(s32)rec->f0C << 10), (MATRIX *)&w[6]);
-    PS1_SET_HALF_PAIR_WORD(rec->f44, rec->f46, Map_cell_tile((s16 *)&rec->f38));
+    PS1_SET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y, Map_cell_tile((s16 *)&rec->f38));
     rec->f08 += 1;
     w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
@@ -896,7 +896,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
     u32 z_word;
     if (Sce_flag_test(0x7B1U) != 0) {
         s32 tile = Map_cell_tile(D_800B51C4);
-        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
+        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
             func_8001DA8C(0x7B2U);
@@ -1154,14 +1154,14 @@ void St00_init_object_unit_scale(StgRec *rec) {
 /* The word holding f44 and f46 = 0, state++. */
 void St00_init_spin_angle(StgRec *rec) {
     /* PS1-layout: f44/f46 cleared as one word */
-    *(s32 *)&rec->f44 = 0;
+    *(s32 *)&rec->vel_x = 0;
     rec->state++;
 }
 
 /* The word holding f44 and f46 += 0x91A2B. */
 void St00_step_spin_angle(StgRec *rec) {
     /* PS1-layout: f44/f46 as one word */
-    *(s32 *)&rec->f44 += 0x91A2B;
+    *(s32 *)&rec->vel_x += 0x91A2B;
 }
 
 /* Calls the handler St00_spin_matrix_state_handlers[state]; then the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f46, the matrix at word 6). */
@@ -1178,7 +1178,7 @@ void St00_step_spin_matrix_about_y(StgRec *rec) {
     w[11] = 0;
     w[12] = 0;
     w[13] = 0;
-    RotMatrixY(rec->f46, (MATRIX *)&w[6]);
+    RotMatrixY(rec->vel_y, (MATRIX *)&w[6]);
 }
 
 extern u32 Scene_slot_actors[32]; /* 32 address words, 0x800C4C6C..0x800C4CEB; only slot 0 read here */
@@ -1333,13 +1333,13 @@ void St00_step_y_by_scratchpad_parity(StgRec *rec) {
 
 /* The word holding f44 and f46 = f38.y << 16, state++. */
 void St00_init_jitter_base_from_y(StgRec *rec) {
-    *(s32 *)&rec->f44 = rec->f38.y << 16; /* PS1-layout: f44 = 0 and f46 = y as one word */
+    *(s32 *)&rec->vel_x = rec->f38.y << 16; /* PS1-layout: f44 = 0 and f46 = y as one word */
     rec->state++;
 }
 
 /* The word holding f44 and f46 += 0x1999A. */
 void St00_step_sink_jitter_base(StgRec *rec) {
-    *(s32 *)&rec->f44 += 0x1999A; /* PS1-layout: the 16.16 word at 0x44 (f44, f46) */
+    *(s32 *)&rec->vel_x += 0x1999A; /* PS1-layout: the 16.16 word at 0x44 (f44, f46) */
 }
 
 /* Calls the handler St00_vertical_jitter_state_handlers[state]; then f38.y = f46 + 2 when bit 0 of the halfword at SCRATCHPAD(2) is set, else f46 - 2. */
@@ -1347,7 +1347,7 @@ void St00_step_object_vertical_jitter(StgRec *rec) {
     s32 y;
 
     PS1_FN(StgFn, St00_vertical_jitter_state_handlers[rec->state])(rec);
-    y = rec->f46;
+    y = rec->vel_y;
     rec->f38.y = y;
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) {
         rec->f38.y = y + 2;
@@ -1458,15 +1458,15 @@ void St00_dispatch_state(StgRec *rec) {
 /* f0C = 0x12, the word at 0x44 = f38.y << 16, state++. */
 void St00_init_descent_from_y(StgRec *rec) {
     rec->f0C = 0x12;
-    *(s32 *)&rec->f44 = rec->f38.y << 16; /* PS1-layout: the word at 0x44 */
+    *(s32 *)&rec->vel_x = rec->f38.y << 16; /* PS1-layout: the word at 0x44 */
     rec->state++;
 }
 
 /* The word at 0x44 += 0x14000, f38.y = word >> 16; when rand() % 6 == 0 it calls St00_spawn_effect_random_x(rec); once f38.y > 0: state++. */
 void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
-    s32 v = *(s32 *)&rec->f44 + 0x14000; /* PS1-layout: the word at 0x44 */
+    s32 v = *(s32 *)&rec->vel_x + 0x14000; /* PS1-layout: the word at 0x44 */
     s32 r;
-    *(s32 *)&rec->f44 = v;
+    *(s32 *)&rec->vel_x = v;
     rec->f38.y = v >> 16;
     r = rand();
     if (r % 6 == 0) {
@@ -1516,15 +1516,15 @@ void St00_idle_z_motion_phase(StgRec *actor) {
 
 /* The word at 0x44 = f38.z << 16, state++. */
 void St00_init_z_motion_word(StgRec *rec) {
-    *(s32 *)&rec->f44 = rec->f38.z << 16; /* PS1-layout: the word at 0x44 */
+    *(s32 *)&rec->vel_x = rec->f38.z << 16; /* PS1-layout: the word at 0x44 */
     rec->state++;
 }
 
 /* The word at 0x44 += -0x28000, f38.z = word >> 16. */
 void St00_step_decrease_z_motion_word(StgRec *rec) {
-    s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
+    s32 v = *(s32 *)&rec->vel_x; /* PS1-layout: the word at 0x44 */
     v += -0x28000;
-    *(s32 *)&rec->f44 = v;
+    *(s32 *)&rec->vel_x = v;
     rec->f38.z = v >> 16;
 }
 
@@ -1549,7 +1549,7 @@ void St00_idle_landing_phase(StgRec *actor) {
 /* f0C = 0x12, the word at 0x44 = 0, state++. */
 void St00_init_fall_velocity(StgRec *rec) {
     rec->f0C = 0x12;
-    *(s32 *)&rec->f44 = 0; /* PS1-layout: the word at 0x44 */
+    *(s32 *)&rec->vel_x = 0; /* PS1-layout: the word at 0x44 */
     rec->state++;
 }
 
@@ -1559,9 +1559,9 @@ void St00_spawn_fx_at_random_side(StgRec *rec);
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
-    s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
+    s32 v = *(s32 *)&rec->vel_x; /* PS1-layout: the word at 0x44 */
     v += 0x14E80;
-    *(s32 *)&rec->f44 = v;
+    *(s32 *)&rec->vel_x = v;
     rec->f38.y += v >> 16;
     if (rec->f38.y > 0) {
         St00_spawn_land_fx(rec);
@@ -1881,8 +1881,8 @@ void Stg_shootable_object_init(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
     ((StgStateHw *)obj)->state_f0B = 0;
-    obj->f44 = variant ? 0x22 : 0xA0;
-    obj->f46 = *(u16 *)((u8 *)obj + 0x3E); /* PS1-layout */
+    obj->vel_x = variant ? 0x22 : 0xA0;
+    obj->vel_y = *(u16 *)((u8 *)obj + 0x3E); /* PS1-layout */
     words[1] = 0;
     words[2] = 0;
     Stg_shootable_object_frame_update(obj);
@@ -1972,11 +1972,11 @@ void Stg_shootable_object_die(StgRec *obj) {
             Pool_defer_classE0_free((u8 *)obj);
             if ((obj->f03 & 0xF) == 1) {
                 Stage_pickup_drop_row(obj, &obj->f38, 2);
-                func_8001DA8C(obj->f46);
+                func_8001DA8C(obj->vel_y);
                 return;
             }
             if ((obj->f03 & 0xF) == 2) {
-                func_8001DA8C(obj->f46);
+                func_8001DA8C(obj->vel_y);
             }
             Stage_pickup_drop_row(obj, &obj->f38, PS1_GET_WORD_HI_U16(*flag_hw) & 1);
             return;
@@ -2001,8 +2001,8 @@ s32 Stg_shootable_object_take_hit(StgRec *obj) {
     amount = hit & 0xFFFFFF;
     if (amount != 0) {
         if (hit & 0x1C000000) {
-            hp = (u16)obj->f44 - amount;
-            obj->f44 = hp;
+            hp = (u16)obj->vel_x - amount;
+            obj->vel_x = hp;
             if (hp <= 0) {
                 obj->f09 = 1;
                 ((StgStateHw *)obj)->state_f0B = 0;
@@ -2703,7 +2703,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
         rec->f08 = 1;
         *(s16 *)&w[8] = 0;
         v = Map_cell_tile((s16 *)&rec->f38);
-        PS1_SET_HALF_PAIR_WORD(rec->f44, rec->f46, v);
+        PS1_SET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y, v);
         w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
         w[12] = func_8003AC24(0x40500);
     }

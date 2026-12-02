@@ -10,7 +10,7 @@
  * attr in its attribute word and f14 as the word it fills (cleared every frame); f38 is copied to scratchpad+0x13C. */
 typedef struct {
     u16 flags;      /* 0x00, bit 3: append a near-object record */
-    u16 f02;        /* 0x02, a random halfword set every frame */
+    u16 rand_value; /* 0x02, a random halfword set every frame (rand()) */
     u8 pad04[4];
     u16 attr;       /* 0x08, ORed into the record's attribute word */
     u8 pad0A[2];

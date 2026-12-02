@@ -69,6 +69,22 @@ int main(void) {
     CHECK(before.dev != after.dev || before.ino != after.ino);
     CHECK(pc_out_final_unchanged(file, &before, err, sizeof(err)) != 0);
     CHECK(pc_out_confine_dir(root, "build", normal, sizeof(normal), err, sizeof(err)) == 0);
+    {
+        /* m7-relpath1fix1: a release build's root is the executable's folder, a drive-letter path (pc_win_data_root: "C:/...", no
+         * PC_REPO_ROOT). pc_out_confine_dir takes it with '/' or '\\' separators, a relative or a drive-absolute output folder, and
+         * refuses a folder outside its build/ and a root that does not exist. */
+        char broot[PATH_MAX], expect[PATH_MAX], missing[PATH_MAX];
+        CHECK(root[0] != 0 && root[1] == ':' && root[2] == '/');
+        snprintf(expect, sizeof(expect), "%s/build", root);
+        CHECK(pc_out_confine_dir(root, "build", normal, sizeof(normal), err, sizeof(err)) == 0 && _stricmp(normal, expect) == 0);
+        strcpy(broot, root);
+        for (char *p = broot; *p; p++) if (*p == '/') *p = '\\';
+        CHECK(pc_out_confine_dir(broot, "build", normal, sizeof(normal), err, sizeof(err)) == 0 && _stricmp(normal, expect) == 0);
+        CHECK(pc_out_confine_dir(root, expect, normal, sizeof(normal), err, sizeof(err)) == 0 && _stricmp(normal, expect) == 0);
+        CHECK(pc_out_confine_dir(root, "disks", normal, sizeof(normal), err, sizeof(err)) != 0);
+        snprintf(missing, sizeof(missing), "%s/relpath1fix1-no-such-root", root);
+        CHECK(pc_out_confine_dir(missing, "build", normal, sizeof(normal), err, sizeof(err)) != 0);
+    }
     CHECK(pc_win_junction(root, junction) == 0);
     CHECK(pc_out_confine_dir(root, "build/winpaths-junction", normal, sizeof(normal), err, sizeof(err)) != 0);
     snprintf(normal, sizeof(normal), "%s/build/winpaths-junction/build/winpaths-control.bin", root);

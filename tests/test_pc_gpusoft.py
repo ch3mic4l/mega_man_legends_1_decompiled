@@ -6,6 +6,7 @@ import re
 import struct
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -108,9 +109,8 @@ def play_exe(tmp_path_factory):
 
 @pytest.fixture
 def play_dir():
-    d = ROOT / "build" / "pc" / "gpusoft-play-test"
-    shutil.rmtree(d, ignore_errors=True)
-    d.mkdir(parents=True)
+    (ROOT / "build" / "pc").mkdir(parents=True, exist_ok=True)
+    d = Path(tempfile.mkdtemp(prefix="gpusoft-play-test-", dir=ROOT / "build" / "pc"))
     yield d
     shutil.rmtree(d, ignore_errors=True)
 

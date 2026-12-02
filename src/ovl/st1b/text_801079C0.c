@@ -56,23 +56,23 @@ void Stg_walker_step(StgRec *obj) {
             return;
         }
         if (sub->dist < 0x12C) {
-            obj->f44 = 0x80;
-            if ((u8)obj->fAC != 2) {
+            obj->vel_x = 0x80;
+            if ((u8)obj->anim_id != 2) {
                 func_800322A8((u8 *)obj, 2, 0);
             }
         } else {
-            obj->f44 = 0x40;
-            if ((u8)obj->fAC != 1) {
+            obj->vel_x = 0x40;
+            if ((u8)obj->anim_id != 1) {
                 func_800322A8((u8 *)obj, 1, 0);
             }
         }
-        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
         hit = func_8004B414((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
         if (limit != 0 && limit < (func_800302E4((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
-            obj->f44 = 0x80;
-            if ((u8)obj->fAC != 2) {
+            obj->vel_x = 0x80;
+            if ((u8)obj->anim_id != 2) {
                 func_800322A8((u8 *)obj, 2, 0);
             }
             sub->countdown = (s32)((u32)(u8)obj->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)obj->f0D * 4 changes the code (36 listing lines, the function size) */
@@ -81,7 +81,7 @@ void Stg_walker_step(StgRec *obj) {
             Stg_walker_pick_turn_rate(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
             Stg_walker_turn_back_after_hits(obj, hit);
-            if (obj->f46 == 0) {
+            if (obj->vel_y == 0) {
                 if (sub->countdown == 0) {
                     obj->f09 += 1;
                     sub->countdown = (rand() & 0x1F) + 1;
@@ -94,8 +94,8 @@ void Stg_walker_step(StgRec *obj) {
     case 2:
         if (obj->fA7 < 0) {
             func_800322A8((u8 *)obj, 0, 0);
-            obj->f44 = 0;
-            obj->f46 = 0;
+            obj->vel_x = 0;
+            obj->vel_y = 0;
             obj->f09 += 1;
         }
     case 3:
@@ -117,7 +117,7 @@ void Stg_walker_step(StgRec *obj) {
             break;
         }
     case 15:
-        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
@@ -175,7 +175,7 @@ void Stg_intro_step(StgRec *rec) {
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
     case 0:
-        if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
+        if ((u8)rec->anim_id != 3) { /* unsigned byte load (lbu) */
             func_800322A8((u8 *)rec, 0, 0);
             rec->f0B = 0;
             rec->f09 = rec->f09 + 1;
@@ -202,7 +202,7 @@ void Stg_intro_step(StgRec *rec) {
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
-            if ((u8)rec->fAC != 3) {
+            if ((u8)rec->anim_id != 3) {
                 rec->f08 = 1;
                 rec->f09 = 0;
             }
@@ -251,8 +251,8 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     switch (rec->f09) {
     case 0:
         rec->f56 = D_800B5206[0];
-        rec->f44 = rec->f46 = 0x200;
-        sub->f1C = 0x18;
+        rec->vel_x = rec->vel_y = 0x200;
+        sub->decel = 0x18;
         rec->f368 = 0;
         rec->f366 = 0;
         func_800322A8((u8 *)rec, 4, 0);
@@ -263,24 +263,24 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         if (sub->fC & 0x2000000) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
-            if ((u8)rec->fAC != 0) {
+            if ((u8)rec->anim_id != 0) {
                 func_800322A8((u8 *)rec, 0, 0);
                 rec->f0B = 0;
             }
             break;
         }
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
         contact = func_8004B414((u8 *)rec);
         if (contact != 0) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
         }
-        speed = rec->f44;
-        decel = sub->f1C;
+        speed = rec->vel_x;
+        decel = sub->decel;
         if ((speed >= 0 ? speed : -speed) <= (decel >= 0 ? decel : -decel)) {
-            sub->f1C = 0;
-            rec->f44 = 0;
+            sub->decel = 0;
+            rec->vel_x = 0;
         } else {
-            rec->f44 = speed >= 0 ? speed - decel : speed + decel;
+            rec->vel_x = speed >= 0 ? speed - decel : speed + decel;
         }
         if (func_800302E4((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
@@ -289,7 +289,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         Stg_walker_fall_to_ground(rec, contact);
         if (rec->fA7 < 0) {
             func_800322A8((u8 *)rec, 0, 0);
-            rec->f44 = rec->f46 = rec->f48 = 0;
+            rec->vel_x = rec->vel_y = rec->vel_z = 0;
             rec->f08 = 1;
             rec->f09 = 0;
             rec->f0B = 0;
@@ -340,7 +340,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
     case 2:
         if (Fade_timer == 0) {
             func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, 5);
-            obj->f44 = 0x200;
+            obj->vel_x = 0x200;
             obj->f56 = 0xA8C;
             obj->f00 |= 2;
             sub->f4 = 0xB4; /* PS1-layout */
@@ -366,7 +366,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         }
         /* fallthrough */
     case 4:
-        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
@@ -439,17 +439,17 @@ void Stg_walker_fall_to_ground(StgRec *obj, u32 hit_flags) {
     s16 y;
 
     if (!(hit_flags & 0x1000)) {
-        d = obj->f46 + 4;
+        d = obj->vel_y + 4;
         y = obj->pos.y + d;
         obj->pos.y = y;
-        obj->f46 = d;
+        obj->vel_y = d;
         if (y > (s16) h) {
             goto reset;
         }
     } else {
 reset:
         obj->pos.y = h;
-        obj->f46 = 0;
+        obj->vel_y = 0;
     }
     obj->f20 = obj->pos.y * 0x10000;
 }
@@ -609,7 +609,7 @@ void Flutter_init_actor_vertex_cues(StgRec *actor) {
         D_80113EA4 = PS1_A(Flutter_slot5_pair_10_default_cues);
         Flutter_slot5_pair_12_cue_cursor = PS1_A(Flutter_slot5_pair_12_default_cues);
     }
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f08 += 1;
 }
@@ -684,10 +684,10 @@ void Flutter_update_talk_actor(ObjHdr *header) {
 void Flutter_init_talk_actor(StgRec *actor) {
     ((StgTabRec *)actor->f4E0)->f00 = 2;
     actor->f10 = PS1_A(D_8010E8F0);
-    actor->f54 = 0;
-    actor->f58 = 0;
-    actor->f44 = 0;
-    actor->f48 = 0;
+    actor->rot_x = 0;
+    actor->rot_z = 0;
+    actor->vel_x = 0;
+    actor->vel_z = 0;
     actor->f6E = 0;
     actor->fB0 = 0;
     actor->fB2 = 0;
@@ -696,7 +696,7 @@ void Flutter_init_talk_actor(StgRec *actor) {
     actor->f00 |= 2;
     ((StgTabRec *)actor->f4E0)->f0A = actor->f56;
     func_8002F9C4((u8 *)actor, 0);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     func_800322A8((u8 *)actor, 0, 0);
     actor->f08 = actor->f08 + 1;
@@ -714,7 +714,7 @@ void Flutter_step_talk_actor(StgRec *obj) {
     u8 animation;
     u8 *tab; /* the flag halfword at f4E0, read again after the calls */
 
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     move = (StgMove *)obj;
     PS1_COPY_BYTES8(move->pos2, move->pos);
     move->fix2 = move->fix;
@@ -724,8 +724,8 @@ void Flutter_step_talk_actor(StgRec *obj) {
         Flutter_begin_target_actor_talk((s32)PS1_A(obj));
     }
     PS1_FN(StgFn, Flutter_talk_actor_mode_handlers[obj->f09])(obj);
-    animation = obj->fAC;
-    if (obj->fAD != animation) {
+    animation = obj->anim_id;
+    if (obj->prev_anim_id != animation) {
         func_800322A8((u8 *)obj, (s32)animation, 0);
     } else {
         func_80032488(obj);
@@ -772,7 +772,7 @@ void Flutter_set_actor_idle_timer(StgRec *actor) {
     u8 next_state;
     u32 delay;
 
-    actor->fAC = 0;
+    actor->anim_id = 0;
     delay_index = rand() & 0xF;
     next_state = actor->state + 1;
     delay = Flutter_talk_actor_idle_delays[delay_index];
@@ -789,7 +789,7 @@ void Flutter_count_actor_idle_timer(StgRec *actor) {
     timer = talk->idle_timer - 1;
     talk->idle_timer = timer;
     if ((timer << 0x10) == 0) {
-        actor->fAC = 9;
+        actor->anim_id = 9;
         actor->state = actor->state + 1;
     }
 }
@@ -817,8 +817,8 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
      */
     u8 saved_animation;
 
-    saved_animation = actor->fAC;
-    actor->fAC = 0U;
+    saved_animation = actor->anim_id;
+    actor->anim_id = 0U;
     talk->step = (talk->step + 1);
     talk->saved_heading = actor->f56;
     talk->saved_animation = saved_animation;
@@ -839,12 +839,12 @@ void Flutter_step_talk_actor_turn(StgRec *actor) {
     actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56,
                                                      talk->turn_rate)) & 0xFFF);
     if (D_80098A58 & 0x200000) {
-        actor->fAC = 9;
+        actor->anim_id = 9;
         talk->step = (talk->step + 1);
     }
     if (D_800987B0[0] == 0) {
         talk->step = 3U;
-        actor->fAC = 0;
+        actor->anim_id = 0;
         talk->flags = (talk->flags & 0xFFFB);
     }
 }
@@ -855,12 +855,12 @@ void Flutter_step_talk_actor_anim_09(StgRec *actor) {
     FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
     actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, talk->turn_rate)) & 0xFFF);
     if (actor->fA7 < 0) {
-        actor->fAC = 0;
+        actor->anim_id = 0;
         talk->step = (talk->step - 1);
     }
     if (D_800987B0[0] == 0) {
         talk->step = 3;
-        actor->fAC = 0;
+        actor->anim_id = 0;
         talk->flags = (talk->flags & 0xFFFB);
     }
 }
@@ -877,7 +877,7 @@ void Flutter_restore_talk_actor_heading(StgRec *actor) {
     heading_step = func_80031D5C(talk->saved_heading, actor->f56, talk->turn_rate);
     if ((((u32)heading_step << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
         actor->f09 = 1;
-        actor->fAC = talk->saved_animation;
+        actor->anim_id = talk->saved_animation;
         talk->flags |= 2;
         return;
     }
@@ -995,7 +995,7 @@ void Flutter_init_scene_animation_tracks(StgRec *actor) {
         Flutter_slot6_pair_10_cue_cursor = PS1_A(Flutter_slot6_pair_10_default_cues);
         Flutter_slot6_pair_12_cue_cursor = PS1_A(Flutter_slot6_pair_12_default_cues);
     }
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f08 += 1;
 }

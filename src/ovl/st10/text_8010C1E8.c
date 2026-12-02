@@ -498,7 +498,7 @@ void Stg_chance_event_step(StgRec *obj) {
             p->f03 = 0x41;
             p->f38 = obj->f38;
             p->f38.y = obj->f38.y - 0x64;
-            STG_SET_HALF_PAIR_WORD(obj->f44, obj->f46, PS1_A(p));
+            STG_SET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y, PS1_A(p));
             obj->f00 &= 0xFD;
             if (!(obj->f0C & 8)) {
                 Stg_flags_220_advance();
@@ -688,7 +688,7 @@ void Stg_award_a_update(StgRec *obj) {
         p = obj->f38;
         p.y -= 0x2D;
         func_800341BC((u8 *)&p, 0x28, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
-        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+        STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     }
 }
 
@@ -855,7 +855,7 @@ void Stg_award_a_turn(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             rec->f09 = 0;
             rec->state = 0;
-            STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+            STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
         }
         break;
     default:
@@ -883,7 +883,7 @@ void Stg_award_a_part_spawn(StgRec *rec) {
         child->f38.y = rec->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(rec));
+        STG_SET_HALF_PAIR_WORD(child->vel_x, child->vel_y, PS1_A(rec));
         func_8002F9C4((u8 *)child, &child->f03);
         rec->f03 = 1;
         func_8002F9C4((u8 *)rec, &rec->f03);
@@ -931,9 +931,9 @@ void Stg_award_a_part_move(StgRec *record) {
 
     switch (record->f09) {
     case 0:
-        STG_SET_HALF_PAIR(record->f4C, record->f4E, 0, 0x20);
+        STG_SET_HALF_PAIR(record->accel_x, record->accel_y, 0, 0x20);
         record->f09 = 1;
-        STG_SET_HALF_PAIR_WORD(record->f48, record->f4A, (s32)((u32)(s32)record->f38.y << 0x10));
+        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, (s32)((u32)(s32)record->f38.y << 0x10));
         /* fallthrough */
     case 1:
         if ((*(u32 *)((u8 *)obj + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout */
@@ -943,16 +943,16 @@ void Stg_award_a_part_move(StgRec *record) {
         /* fallthrough */
     case 2:
         lim = (u16)obj->f38.y - 0x50; /* limit read first, as locals y/lim: the plain form schedules the loads differently */
-        STG_SET_HALF_PAIR_WORD(record->f48, record->f4A, *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
+        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
         y = record->f4A;
         record->f38.y = y;
-        STG_SET_HALF_PAIR_WORD(record->f4C, record->f4E, *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ + 0xFFFC0000);
+        STG_SET_HALF_PAIR_WORD(record->accel_x, record->accel_y, *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ + 0xFFFC0000);
         if (lim < (s16)y) {
             obj->f03 = 0;
             obj->f08 = 1;
             obj->f09 = 0;
-            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-            STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+            STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+            STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
             func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
             /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
             STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -1038,7 +1038,7 @@ void Stg_award_b_update(ObjHdr *h) {
     p = obj->f38;
     p.y -= 0x2D;
     func_800341BC((u8 *)&p, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }
 
 extern u8 D_8011499C[];
@@ -1052,7 +1052,7 @@ void Stg_award_b_init(StgRec *obj) {
     obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
     saved = *(s16 *)((u8 *)obj + 0x3E); /* PS1-layout */
     *(s16 *)((u8 *)obj + 0x3E) = 0; /* PS1-layout */
-    STG_SET_HALF_PAIR_WORD(obj->f44, obj->f46, saved);
+    STG_SET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y, saved);
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -1066,8 +1066,8 @@ void Stg_award_b_init(StgRec *obj) {
     RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(D_8011499C);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
 }
 
@@ -1176,7 +1176,7 @@ void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     PS1_FN(StgFn, D_801149A8[rec->f08])(rec);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
 extern u8 D_801149B4[];
@@ -1252,8 +1252,8 @@ void Stg_hold_marker_init(StgRec *obj) {
         }
     }
     obj->f10 = (s32)PS1_A(D_801149B4);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
 }
 

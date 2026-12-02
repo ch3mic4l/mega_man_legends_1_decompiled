@@ -89,13 +89,13 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
     switch (obj->f09) {
     case 0:
         if (obj->fA4 == 0xE) {
-            obj->fAD = 0xFF;
+            obj->prev_anim_id = 0xFF;
             cursor->f02 = 0xE;
             goto step;
         }
         break;
     case 1:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (scene_rec->f09 == 0) {
             switch (scene_rec->f10) {
             case 0x14:
@@ -129,7 +129,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         break;
     case 2:
         if (scene_rec->f09 == 1 && scene_rec->f10 == 1) {
-            obj->fAC = 0xA;
+            obj->anim_id = 0xA;
             cursor->f02 = 0;
             Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 2);
             Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 6);
@@ -147,7 +147,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         }
         break;
     case 4:
-        obj->fAC = 0xB;
+        obj->anim_id = 0xB;
         cursor->f02 = 0;
         Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 0);
         Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 0xB);
@@ -168,7 +168,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
             }
         } else if (scene_rec->f09 == 4) {
             if (scene_rec->f10 == 1) {
-                obj->fAC = 0xC;
+                obj->anim_id = 0xC;
                 cursor->f02 = 0;
                 Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 2);
                 Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 0xC);
@@ -177,7 +177,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         }
         break;
     case 6:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (cursor->f00 < 0xA) {
             cursor->f00++;
             break;
@@ -207,7 +207,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
             }
         } else if (scene_rec->f09 == 5) {
             if (scene_rec->f10 == 1) {
-                obj->fAC = 0xD;
+                obj->anim_id = 0xD;
                 cursor->f02 = 0;
                 Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 5);
                 Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 7);
@@ -217,7 +217,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         break;
     case 8:
         if (obj->fA4 == 0xE) {
-            obj->fAD = 0xFF;
+            obj->prev_anim_id = 0xFF;
             cursor->f02 = 0xE;
             /* the same two calls as case 9 / 0x78 and case 11 / 0xC8, repeated per arm: a goto into one of them changes the call setup */
             Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 7);
@@ -226,7 +226,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         }
         break;
     case 9:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         switch (scene_rec->f10) {
         case 0x32:
             Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 5);
@@ -246,13 +246,13 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         break;
     case 10:
         if (obj->fA4 == 0x20) {
-            obj->fAD = 0xFF;
+            obj->prev_anim_id = 0xFF;
             cursor->f02 = 0x20;
             goto step;
         }
         break;
     case 11:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (scene_rec->f10 == 0xAA) {
             Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 5);
             Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 7);

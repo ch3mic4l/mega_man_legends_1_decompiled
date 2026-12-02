@@ -15,7 +15,8 @@ the wake no longer depends on the orchestrator re-arming it at the end of each t
 The prompt is sent only while the pane's agent is `idle` or `done` (never into a running turn), and it must start a turn (status
 `working`/`blocked`, or its state counter moves) within --took seconds, else it is sent once more; the pane is waited for at most
 --wake-timeout seconds, then the wake is logged as undelivered (the text file is still there) and the loop goes on. This is the
-pattern of ~/.claude/skills/farm/scripts/farmwake.py --wake, with its limit: **a pane whose agent waits on its own background shell
+pattern of the mjs skill's mjswake.py --wake (/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/; it replaced the deleted farm
+skill's farmwake.py), with its limit: **a pane whose agent waits on its own background shell
 reports `working`, so it looks busy** and is not prompted until that shell ends. The orchestrator therefore leaves no background
 shell running while the service watches for it (it no longer needs its own `orch_wake.py` run: the service holds the lock).
 

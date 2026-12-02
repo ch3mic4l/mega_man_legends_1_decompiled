@@ -518,7 +518,7 @@ extern u32 D_8010E178[];
 void Stg_run_state_clear_f48(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E178[r->f08])(r);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
 
 void Pool_defer_classE0_free(u8 *arg0);
@@ -595,8 +595,8 @@ void Stg_hold_marker_init(StgRec *obj) {
         }
     }
     obj->f10 = (s32)PS1_A(D_8010E184);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
 }
 

@@ -557,10 +557,10 @@ void St19_init_early_script_actor(StgRec *r) {
     u8 *sub = r->f4E0;
 
     if (r->state == 0) {
-        r->f54 = 0;
+        r->rot_x = 0;
         r->f56 = 0;
-        r->f58 = 0;
-        r->f158 = 0x02000200;
+        r->rot_z = 0;
+        r->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, &r->f03);
