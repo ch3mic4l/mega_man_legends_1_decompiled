@@ -936,6 +936,20 @@ def byte_pointer_info(func_text, file_arrays=()):
                 return True
         return False
 
+    def plain_offset(suffix):
+        """SUFFIX (the text after a string base) is empty or a plain `+ n` / `- n` offset: outside parentheses and brackets it
+        holds only names, numbers, member access and arithmetic, so no conditional, comma, assignment, comparison or logical
+        operator can swap the whole argument for another pointer (`s + n ? rec : s`; toolcarry5 review #1, m7-toolcarry5fix1).
+        When in doubt it is not one, and the search is no string cursor."""
+        if not suffix.strip():
+            return True
+        flat, prev = suffix, None
+        while flat != prev:                                     # collapse groups, innermost first
+            prev, flat = flat, re.sub(r"\([^()\[\]]*\)|\[[^()\[\]]*\]", "0", flat)
+        flat = flat.replace("->", ".")
+        return (re.fullmatch(r"\s*[-+](?![-+=])[\w\s.+\-*/%]*", flat, re.S) is not None
+                and not re.search(r"[-+*/%]\s*$|\+\+|--", flat))
+
     def string_cursor(expr, depth=0):
         """EXPR is a string search over a string: `strchr(s, c)`, `strstr(s + n, "..")`, `strpbrk(strchr(s, c), "..")` (also
         strrchr), its first argument a char pointer or array (not a cast record view), that pointer plus or minus an offset, or
@@ -944,12 +958,12 @@ def byte_pointer_info(func_text, file_arrays=()):
         if not call or depth > 4 or close_paren(expr, call.end() - 1) != len(expr) - 1:
             return False
         first = unwrap(split_top(expr[call.end():-1])[0].strip())
-        base = re.fullmatch(r"([A-Za-z_]\w*)(?:\s*[-+](?![-+=>])[^,]*)?", first, re.S)
-        if base:
+        base = re.fullmatch(r"([A-Za-z_]\w*)(.*)", first, re.S)
+        if base and plain_offset(base.group(2)):
             return base.group(1) in (charptrs | arrays) and not cast_view(base.group(1))
         inner = re.match(STRING_SEARCH + r"\s*\(", first)              # another search, bare or plus an offset
         end = close_paren(first, inner.end() - 1) if inner else -1
-        if end < 0 or not re.fullmatch(r"(?:\s*[-+](?![-+=>])[^,]*)?", first[end + 1:], re.S):
+        if end < 0 or not plain_offset(first[end + 1:]):
             return False
         return string_cursor(first[:end + 1], depth + 1)
 

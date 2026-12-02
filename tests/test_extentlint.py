@@ -451,6 +451,45 @@ def test_toolcarry5_record_views_through_new_shapes_still_report(view, init):
     assert any("end + CONST" in h for h in lint(text))
 
 
+@pytest.mark.parametrize("init", [
+    'strstr(s + n ? rec : s, "x")',                   # toolcarry5 review #1: a conditional is no offset (plain cursor branch)
+    'strstr(strchr(s, 0) + n ? rec : s, "x")',        # the same through the nested-search branch
+    'strstr(s - 1 ? rec : s, "x")',
+    'strstr((s + n, rec), "x")',                      # a comma expression's value is its last operand
+    'strstr(s + (n ? 1 : 0) ? rec : s, "x")',         # a conditional inside parentheses hides none at the top level
+    'strstr(s += n, "x")',                            # an assignment is not an offset
+    'strstr(s + n || rec, "x")',
+])
+def test_toolcarry5fix1_conditional_offsets_still_report(init):
+    """m7-toolcarry5fix1: the offset suffix after a string base may not swallow a top-level conditional, comma, assignment or
+    logical expression that can pick the record view `rec` instead; these report as at BASE."""
+    text = f"""void f(char *s, Rec *r, int n) {{
+    char *rec = (char *)r;
+    char *end = {init};
+    char *p = end + 4;
+}}
+"""
+    assert any("end + CONST" in h for h in lint(text))
+
+
+@pytest.mark.parametrize("init", [
+    "strchr(s + n, ':')",                              # plain offsets still clear
+    "strchr(s - 1, ':')",
+    "strchr(s + (n ? 1 : 2), ':')",                    # a conditional inside parentheses is part of the offset
+    "strchr(s + t[n] * 2, ':')",
+    "strchr(strchr(s, ':') + n, ':')",
+    "strchr(strchr(s, ':') - 1, ':')",
+])
+def test_toolcarry5fix1_plain_offsets_still_clear(init):
+    text = f"""void f(char *s, Rec *r, int n, int *t) {{
+    char *rec = (char *)r;
+    char *end = {init};
+    char *p = end + 4;
+}}
+"""
+    assert not [h for h in lint(text) if "end + CONST" in h]
+
+
 def test_toolcarry5_byte_pointer_from_strstr_still_reports():
     text = """void f(u8 *record) {
     u8 *end = strstr(record, "x");
