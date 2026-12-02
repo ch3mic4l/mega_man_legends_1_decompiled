@@ -15,6 +15,27 @@ import notices  # noqa: E402
 ELF = b"\x7fELF\x02\x01\x01" + b"\0" * 11 + b"\x3e\x00" + b"\0" * 64
 
 
+@pytest.mark.parametrize("suffix", ["o", "obj"])
+def test_sdl_notice_sources_for_native_object_suffixes(tmp_path, monkeypatch, suffix):
+    source = tmp_path / "sdl" / "src"
+    source.mkdir(parents=True)
+    unit, header = source / "SDL.c", source / "local.h"
+    unit.write_text('#include "local.h"\n')
+    header.write_text('/* Copyright 2026 Synthetic Notice Author. Permission to test. */\n')
+    build = tmp_path / "build"
+    build.mkdir()
+    member = f"SDL.c.{suffix}"
+    (build / "build.ninja").write_text(
+        f"build CMakeFiles/SDL3-static.dir/src/{member}: C_COMPILER {unit}\n")
+    monkeypatch.setattr(notices, "ROOT", tmp_path)
+    monkeypatch.setattr(notices, "SDL_SRC", source.parent)
+    files = notices.sdl_sources({member}, build)
+    assert files == sorted([unit, header])
+    assert any("Synthetic Notice Author" in block for block in notices.foreign_notices(files))
+    with pytest.raises(notices.Refusal, match="without a source"):
+        notices.sdl_sources({f"missing.c.{suffix}"}, build)
+
+
 def good_files():
     return {"pc_game": ELF, "THIRD_PARTY_NOTICES.txt": b"notices\n", "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
 
