@@ -29,15 +29,15 @@ void Pool_defer_classE0_free(u8 *arg0);
 extern u8 St14_pool_20_handler_rows[];
 extern u8 St14_pool_40_handler_rows[];
 extern u8 St14_pool_60_handlers[];
-extern u8 D_80114754[];
+extern u8 St14_stage_effect_kind_handlers[];
 extern u8 St14_pool_C0_handlers[];
 extern u8 St14_pool_E0_handlers[];
-/* Scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C = PS1_A(St14_pool_20_handler_rows), PS1_A(St14_pool_40_handler_rows), PS1_A(St14_pool_60_handlers), PS1_A(D_80114754), PS1_A(St14_pool_C0_handlers), PS1_A(St14_pool_E0_handlers). */
+/* Scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C = PS1_A(St14_pool_20_handler_rows), PS1_A(St14_pool_40_handler_rows), PS1_A(St14_pool_60_handlers), PS1_A(St14_stage_effect_kind_handlers), PS1_A(St14_pool_C0_handlers), PS1_A(St14_pool_E0_handlers). */
 void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St14_pool_20_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St14_pool_40_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St14_pool_60_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80114754);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St14_stage_effect_kind_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St14_pool_C0_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St14_pool_E0_handlers);
 }

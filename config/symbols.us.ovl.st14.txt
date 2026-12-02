@@ -375,3 +375,4 @@ St14_pool_E0_handlers = 0x8011485C;
 St14_watch_spawn_pairs = 0x80116260;
 St14_enemy_shot_handlers = 0x80115E74;
 St14_turn_choice_weights = 0x80115AE8;
+St14_stage_effect_kind_handlers = 0x80114754;
