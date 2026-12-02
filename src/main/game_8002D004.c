@@ -357,72 +357,94 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites
  * Applies depth culling and optional fog, then links visible packets
  * through the scratchpad ordering table and writes their screen corners. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: projects queued square effects, with optional depth colour.
- * Equivalence test: src/pc/functest/Effect_draw_queued_squares.c. */
+/* FUNCTIONAL: projects queued square effects, with optional depth colour. The body is byte-identical on the PS1 (linked
+ * MATCH outside the guard, m7-fablepass7), but stays FUNCTIONAL: as FAKEMATCH(ps1-split) (the centre's two word stores over
+ * corners[0]'s halfword pairs, the other two pads unset) tools/fakematch.py refuses the scratchpad casts and addPrimLen in
+ * the same body (the question FP6-Q1 asks for Scene_draw_step). Equivalence test: src/pc/functest/Effect_draw_queued_squares.c. */
 extern MATRIX D_80097CD4[];
+typedef struct {
+    u32 tag;
+    u32 colour; /* the first corner's colour and the primitive code; the fog-blended colour when drawn with fog */
+    u32 xy;     /* in: the centre's x and y halfwords; out: the first corner's screen x and y */
+    u32 fC;     /* the fog factor is ORed in */
+    u32 z;      /* in: the centre's z halfword; out: the second corner's screen x and y */
+    u32 f14;
+    u32 radius; /* in: half the side; out: the third corner's screen x and y */
+    u32 f1C;
+    u32 flags;  /* in: bit 3 = no fog; out: the fourth corner's screen x and y */
+    u32 f24;
+} EffectSquare;
+PS1_LAYOUT(EffectSquare, 0x28);
+
+typedef struct {
+    s16 vx, vy;
+} EffectScreenXY;
+
 void Effect_draw_queued_squares(void) {
-    u32 count = (u32)D_800988FC, i;
+    VECTOR centre;
+    SVECTOR corners[3];
+    EffectScreenXY sxy0, sxy1;
+    u32 colour;
+    u32 count = D_800988FC;
+    u32 i;
+
+    PS1_RESIDUE(corners[1].pad);
+    PS1_RESIDUE(corners[2].pad);
+
     D_800988FC = 0;
     for (i = 0; i < count; i++) {
-        u8 *rec;
-        s32 center[3], depth;
-        u32 radius, sxy0, sxy1, fog;
+        EffectSquare *rec;
+        s32 depth, x, y;
+        u32 radius;
         u32 *slot;
-        SVECTOR corners[3] = {0};
+
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
-        rec = PS1_P(u8, D_800BE6D8[i]);
-        /* PS1-layout: centre XY +8, Z +10, radius +18, flags +20. */
-        gte_lwc2(0, rec + 8, 0);
-        gte_lwc2(1, rec + 0x10, 0);
+        PS1_SET_HALF_PAIR_WORD(corners[0].vx, corners[0].vy, PS1_P(EffectSquare, D_800BE6D8[i])->xy);
+        PS1_SET_HALF_PAIR_WORD(corners[0].vz, corners[0].pad, PS1_P(EffectSquare, D_800BE6D8[i])->z);
+        gte_ldv0(&corners[0]);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2_mac(center);
-        depth = center[2];
-        if (depth > *(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) * 4 || depth < 0xC0) continue;
+        gte_swc2_mac(&centre);
+        depth = centre.vz;
+        if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) * 4 < depth || depth < 0xC0) {
+            continue;
+        }
         gte_ctc2_rt(D_80097CD4);
         gte_ctc2_tr(D_80097CD4);
-        rec = PS1_P(u8, D_800BE6D8[i]);
-        radius = *(u32 *)(rec + 0x18);
-        /* VZ upper halves are ignored by the GTE; initialize their C storage. */
-        corners[0].vx = (u32)center[0] - radius;
-        corners[0].vy = (u32)center[1] - radius;
-        corners[0].vz = depth;
-        corners[1].vx = (u32)center[0] + radius;
-        corners[1].vy = (u32)center[1] + radius;
-        corners[1].vz = depth;
-        corners[2].vx = center[0];
-        corners[2].vy = center[1];
-        corners[2].vz = depth;
-        gte_lwc2(0, corners, 0);
-        gte_lwc2(1, corners, 4);
-        gte_lwc2(2, corners, 8);
-        gte_lwc2(3, corners, 12);
-        gte_lwc2(4, corners, 16);
-        gte_lwc2(5, corners, 20);
+        rec = PS1_P(EffectSquare, D_800BE6D8[i]);
+        x = centre.vx;
+        y = centre.vy;
+        radius = rec->radius;
+        corners[2].vx = x;
+        corners[2].vy = y;
+        corners[0].vz = corners[1].vz = corners[2].vz = depth;
+        corners[0].vx = x - radius;
+        corners[0].vy = y - radius;
+        corners[1].vx = x + radius;
+        corners[1].vy = y + radius;
+        gte_ldv3(corners);
         gte_ld_wait();
         gte_rtpt();
         slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (depth >> 3);
-        if (*(u32 *)(PS1_P(u8, D_800BE6D8[i]) + 0x20) & 8) {
+        if (PS1_P(EffectSquare, D_800BE6D8[i])->flags & 8) {
             addPrimLen(slot, rec, 9);
         } else {
-            fog = (u32)D_800C0DC0[(depth / 512) & 31] * 65536;
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = fog;
-            gte_lwc2(6, PS1_P(u8, D_800BE6D8[i]) + 4, 0);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = (u32)D_800C0DC0[(depth / 512) & 31] << 16;
+            gte_lwc2(6, &PS1_P(EffectSquare, D_800BE6D8[i])->colour, 0);
             gte_ld_wait();
             gte_dpcs();
             addPrimLen(slot, rec, 9);
-            /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
-            gte_swc2(22, rec + 4, 0);
-            *(u32 *)(rec + 0xC) |= *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            gte_swc2(22, &colour, 0);
+            rec->colour = colour;
+            rec->fC |= *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
         }
-        /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
-        gte_swc2(12, rec + 8, 0);
-        sxy0 = gte_mfc2(12);
-        gte_swc2(13, rec + 0x20, 0);
-        sxy1 = gte_mfc2(13);
-        *(u32 *)(rec + 0x10) = (sxy0 & 0xFFFF0000) | (sxy1 & 0xFFFF);
-        *(u32 *)(rec + 0x18) = (sxy1 & 0xFFFF0000) | (sxy0 & 0xFFFF);
+        gte_swc2(12, &rec->xy, 0);
+        gte_swc2(12, &sxy0, 0);
+        gte_swc2(13, &rec->flags, 0);
+        gte_swc2(13, &sxy1, 0);
+        rec->z = (sxy0.vy << 16) | (u16)sxy1.vx;
+        rec->radius = (sxy1.vy << 16) | (u16)sxy0.vx;
     }
 }
 #else
