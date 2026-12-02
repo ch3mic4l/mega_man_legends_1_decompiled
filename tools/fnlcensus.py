@@ -276,19 +276,42 @@ def newest_pass(rev, matcher, root=ROOT):
     return {k: v[1] for k, v in best.items()}
 
 
+IDENTITY = re.compile(r"^\W*(?:id|f-?id|rows?|units?|functions?|files?|names?|family|symbols?|overlays?|copies|stages?)\b"
+                      r"|^\s*(?:#|no\.?)\s*$|\bunit and function\b|\bunit:function\b", re.I)
+SIZE = re.compile(r"^\W*(?:size|bytes?|b)\W*(?:b|bytes?)?\W*$", re.I)      # a bare size column is no result
+CLOCK = re.compile(r"\butc\b|\btimes?\b|\bstart\b|\bminutes?\b", re.I)     # `UTC start -> stop` is a time span, not a figure
+
+
+def figure_kind(h):
+    """0 best or before/after figure, 1 lines, 2 result/outcome/stopping reason, None: not a figure header."""
+    if re.search(r"\bbest\b", h, re.I) or (re.search(r"→|->", h) and not CLOCK.search(h)):
+        return 0
+    if re.search(r"\blines?\b", h, re.I):
+        return 1
+    if re.search(r"\bresult\b|\boutcome\b|\bstop(?:ped|ping)\b", h, re.I):
+        return 2
+    return None
+
+
 def figure_columns(header):
-    """(figure columns, measured columns) of a table. Figure: the headers (third column on) naming a best or before/after
-    figure, then lines, then result/outcome, then the third column (the first non-empty one is shown). Measured: the best and
-    lines columns; when a table has any, a row with all of them empty or a dash records no attempt (a ledger's "Excluded" or
-    "Deferred" row) and is not a form-pass row."""
-    found = []
-    for pat in (r"→|->|\bbest\b", r"\blines?\b", r"\bresult\b|\boutcome\b"):
-        found.append([i for i, h in enumerate(header[2:], 2) if re.search(pat, h, re.I)])
+    """(figure columns, measured columns) of a table. The identity columns are the leading ones (at most two) whose header
+    names a row (`ID`, `Unit and function`, `Function`, ...) and no figure. The figure columns are the later headers naming a
+    best or before/after figure (an arrow that is no clock span), then lines, then result/outcome/stopping reason, then the
+    first later column that is no bare size (`Bytes`); the first non-empty one is shown. So a two-column table (`Unit and
+    function` | `Best observed and stopping reason`) shows its second cell. Measured: the best and lines columns; when a table
+    has any, a row with all of them empty or a dash records no attempt (a ledger's "Excluded" or "Deferred" row) and is not a
+    form-pass row."""
+    n_id = 0
+    while n_id < min(2, len(header) - 1) and IDENTITY.search(header[n_id]) and figure_kind(header[n_id]) is None:
+        n_id += 1
+    n_id = max(n_id, 1)
+    found = [[i for i, h in enumerate(header[n_id:], n_id) if figure_kind(h) == g] for g in range(3)]
     measured = sorted(set(found[0] + found[1]))
     cols = []
     for group in found:
         cols += [i for i in group if i not in cols]
-    return cols + [2], measured
+    rest = [i for i in range(n_id, len(header)) if not SIZE.search(header[i])]
+    return cols + [rest[0] if rest else n_id], measured
 
 
 def section(text, title):

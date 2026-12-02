@@ -125,6 +125,13 @@ def test_own_fids_skips_other_tasks_rows():
 def test_figure_columns():
     cols, measured = fnlcensus.figure_columns(["ID", "Unit and function", "Bytes", "Job", "Best score", "Outcome"])
     assert cols[0] == 4 and measured == [4]
+    # two-column form-pass table (hard-m7-nearretry2.md): the result is the second cell, not a missing third (censustool1fix1)
+    cols, measured = fnlcensus.figure_columns(["Unit and function", "Best observed and stopping reason"])
+    assert cols[0] == 1 and measured == [1]
+    assert fnlcensus.figure_columns(["Row", "Tried", "Why stopped / next lever", "Final farm job"])[0][0] == 2
+    assert fnlcensus.figure_columns(["Row", "Farm client UTC start -> stop", "Farm job / best permuter score"])[0][0] == 2
+    assert fnlcensus.figure_columns(["Function", "Bytes", "Sweep evidence", "Honest comparison"])[0] == [2]
+    assert fnlcensus.figure_columns(["#", "function", "result", "what was tried"])[0][0] == 2
 
 
 # --- a synthetic repo: newest pass, exclusions, holds ---------------------------------------------------------------------------
@@ -276,6 +283,11 @@ def test_pinned_counts_at_ca63dca0a1():
                      ("support/text:Support_draw_weapon_gauge", "F248")]:
         assert keys.get(key) == fid, key
     assert not {h[1].split(":")[1] for h in helpers} & {r["key"].split(":")[1] for r in rows}
+    # the two-column hard-m7-nearretry2.md table gives its result cell (censustool1fix1)
+    newest = {r["id"]: r["newest"] for r in rows}
+    assert newest["F095"].startswith("hard-m7-nearretry2.md:11 5 lines (548 B)"), newest["F095"]
+    assert newest["F135"].startswith("hard-m7-nearretry2.md:12 Stopped at 25 differing lines"), newest["F135"]
+    assert newest["F175"].startswith("hard-m7-nearretry2.md:7 5 lines in each copy (score 45"), newest["F175"]
 
 
 def test_claim_live():
