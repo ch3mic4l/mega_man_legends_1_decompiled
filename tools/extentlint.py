@@ -911,6 +911,16 @@ def byte_pointer_info(func_text, file_arrays=()):
     for m in re.finditer(r"\(\s*(\w+)\s*=\s*([^;=,()][^;=,()]*),", body):
         inits[m.group(1)] = (inits[m.group(1)] + " | " if m.group(1) in inits else "") + m.group(2).strip()
 
+    # A char pointer set from a cast (`char *rec = (char *)r;`) is a byte view of a record, not a string, and so is a copy of
+    # one: the strchr cursor exemption below never takes it as its source (toolcarry1 review #2, m7-toolcarry2).
+    def cast_view(n, seen=()):
+        for r in (x.strip() for x in inits.get(n, "").split(" | ")):
+            if re.match(r"\(\s*(?:const\s+|volatile\s+|unsigned\s+|signed\s+)*char\s*\*", r):
+                return True
+            if r in charptrs and r not in seen and r != n and cast_view(r, seen + (n,)):
+                return True
+        return False
+
     def is_alias(n):
         for r in (x.strip() for x in inits.get(n, "").split(" | ")):
             core = unwrap(re.sub(CAST_PTR + "+", "", r.strip()))         # `(u8 *)(D_x + 4)`: the cast goes, then the parentheses
@@ -920,7 +930,7 @@ def byte_pointer_info(func_text, file_arrays=()):
             # strchr/strrchr return cursors into a string. Keep this exemption
             # on char pointers; an arbitrary byte view of a record is not one.
             search = re.fullmatch(r"strr?chr\s*\(\s*([A-Za-z_]\w*)\s*,.*\)", core, re.S)
-            if n in charptrs and search and search.group(1) in (charptrs | arrays):
+            if n in charptrs and search and search.group(1) in (charptrs | arrays) and not cast_view(search.group(1)):
                 return True
             am = ALIAS_RE.fullmatch(core)
             if am and ((re.fullmatch(r"D_\w+", am.group(1)) and (n in ptrs or am.group(1) in file_arrays)) or am.group(1) in arrays):

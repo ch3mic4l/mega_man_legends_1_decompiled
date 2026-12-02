@@ -343,6 +343,23 @@ def test_toolcarry1_string_search_keeps_byte_record_checks():
     assert any("end + CONST" in h for h in lint(text))
 
 
+@pytest.mark.parametrize("view", [
+    "char *rec = (char *)r;",
+    "const char *rec = (const char *)r;",
+    "char *rec;\n    rec = (char *)r;",
+    "char *v = (char *)r;\n    char *rec = v;",
+])
+def test_toolcarry2_string_search_keeps_cast_record_view_checks(view):
+    """toolcarry1 review #2: a char pointer cast from a record is a byte view, not a string; its strchr cursor stays checked."""
+    text = f"""void f(Rec *r) {{
+    {view}
+    char *end = strchr(rec, 0);
+    char *p = end + 4;
+}}
+"""
+    assert any("end + CONST" in h for h in lint(text))
+
+
 def test_toolcarry1_string_search_cursor_from_buffer():
     text = """void f(void) {
     char input[80];
