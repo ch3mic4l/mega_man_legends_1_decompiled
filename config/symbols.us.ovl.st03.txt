@@ -403,3 +403,7 @@ St03_drift_weights_odd = 0x801168BC;
 St03_drift_weights = 0x801168C4;
 St03_forest_waypoint_actor_update = 0x8011006C; // type:func
 St03_forest_waypoint_actor_mode_handlers = 0x801171F0;
+St03_fast_walk_substate_handlers = 0x80117110;
+St03_slow_walk_start_fix = 0x8011CAB8;
+St03_fast_walk_start_fix = 0x8011CAC8;
+St03_fixed_point_walk_start_fix = 0x8011CAD8;

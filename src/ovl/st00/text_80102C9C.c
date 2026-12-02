@@ -55,7 +55,7 @@ s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
-extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
+extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
@@ -73,7 +73,7 @@ extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
 void Stg_start_sequence_a(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
-extern s32 D_8011CD74[]; /* a table of s32 steps */
+extern s32 St00_pulse_effect_steps[]; /* a table of s32 steps */
 extern u8 D_80122424;
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pool_id; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
@@ -1000,11 +1000,11 @@ void St00_set_paired_effect_timer(StgRec *rec) {
 }
 
 StgFx *StgFx_spawn_attached(u32, s16, s16, s16, u8);
-extern u32 D_80122450;
-extern u32 D_80122454;
+extern u32 St00_rise_fx_pair_a;
+extern u32 St00_rise_fx_pair_b;
 
 /* Decrements the halfword at offset 0xC; when it reaches 0 it is set to 0x80, the results of StgFx_spawn_attached(record, +-0x14A, 0xA, 0x244, 0)
- * are stored (as addresses) in D_80122450 and D_80122454, and state is incremented. Every call adds 0xFFFCF8B0 to f20. */
+ * are stored (as addresses) in St00_rise_fx_pair_a and St00_rise_fx_pair_b, and state is incremented. Every call adds 0xFFFCF8B0 to f20. */
 void St00_step_rise_spawn_effect_pair_on_timer(StgRec *rec) {
     s32 t;
 
@@ -1012,8 +1012,8 @@ void St00_step_rise_spawn_effect_pair_on_timer(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, t);
     if ((s16)t == 0) {
         STG_SET_BYTE_PAIR(rec->f0C, rec->f0D, 0x80, 0);
-        D_80122450 = PS1_A(StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x244, 0));
-        D_80122454 = PS1_A(StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x244, 0));
+        St00_rise_fx_pair_a = PS1_A(StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x244, 0));
+        St00_rise_fx_pair_b = PS1_A(StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x244, 0));
         rec->state++;
     }
     rec->f20 += 0xFFFCF8B0;
@@ -1028,18 +1028,18 @@ void St00_step_paired_effect_cues(StgRec *rec) {
     remaining = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, remaining);
     if ((s16)remaining == 0x1C) {
-        PS1_P(StgRec, D_80122450)->f08 = 2;
-        PS1_P(StgRec, D_80122454)->f08 = 2;
-        D_80122450 = PS1_A(StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x244, 1));
-        D_80122454 = PS1_A(StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x244, 1));
+        PS1_P(StgRec, St00_rise_fx_pair_a)->f08 = 2;
+        PS1_P(StgRec, St00_rise_fx_pair_b)->f08 = 2;
+        St00_rise_fx_pair_a = PS1_A(StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x244, 1));
+        St00_rise_fx_pair_b = PS1_A(StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x244, 1));
     }
     if (*(s16 *)((u8 *)rec + 0xC) == 4) { /* PS1-layout */
         StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x208, 2);
         StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x208, 2);
     }
     if (*(s16 *)((u8 *)rec + 0xC) == 0) { /* PS1-layout */
-        PS1_P(StgRec, D_80122450)->f08 = 2;
-        PS1_P(StgRec, D_80122454)->f08 = 2;
+        PS1_P(StgRec, St00_rise_fx_pair_a)->f08 = 2;
+        PS1_P(StgRec, St00_rise_fx_pair_b)->f08 = 2;
         rec->state++;
     }
     rec->f20 += 0xFFFEF8B0;
