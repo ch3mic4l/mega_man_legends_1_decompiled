@@ -393,14 +393,14 @@ endef
 
 pc-test: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS)
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py -j $(PC_JOBS)
 	build/pc/pc_cardtest
 
 # the quick tier (docs/commands.md, "make pc-test-quick"): the same runtime programs, then only part of pc_functest's functions (the changed ones and the
 # fast ones; the last line says how many were skipped). Not a substitute for pc-test before a merge or a commit that touches PC code or tests.
 pc-test-quick: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS) --quick
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py -j $(PC_JOBS) --quick
 	build/pc/pc_cardtest
 
 # the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in

@@ -352,7 +352,7 @@ class Env:
                 "--node-data-dir", str(self.node_data)] + list(extra)
 
     def run(self, *extra, san=False, capsys=None):
-        code = ff.main(self.args(*extra, san=san))
+        code = ff.legacy_main(self.args(*extra, san=san))
         return code
 
 
@@ -1147,12 +1147,12 @@ def test_gc_keeps_the_newest_per_kind_and_refuses_while_jobs_run(env, capsys):
             names.append(f.name)
     (d / "notes.txt").write_text("not ours")
     env.runs.mkdir(parents=True)
-    assert ff.main(["--gc", "2", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--where", "nfs", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 0
+    assert ff.legacy_main(["--gc", "2", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--where", "nfs", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 0
     left = sorted(p.name for p in d.iterdir())
     assert left == sorted([f"pc_functest-{k}-{i:064x}" for k in ("plain", "san") for i in (2, 3)] + ["notes.txt"])
     (env.state / "state.json").write_text(json.dumps({"jobs": [{"id": "zz1", "group": "g", "key": "mml-ft-x-a1", "state": "running", "active": True, "cwd": "/x", "argv": [], "name": "n"}],
                                                       "calls": [], "next": 5, "waits": 0, "cancels": []}))
-    assert ff.main(["--gc", "1", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--where", "nfs", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 2
+    assert ff.legacy_main(["--gc", "1", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--where", "nfs", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 2
     assert len(list(d.iterdir())) == 5
 
 
@@ -1464,7 +1464,7 @@ def test_gc_also_cleans_the_node_share(env, capsys):
             f.write_text("x")
             os.utime(f, (1000 + i, 1000 + i))
     env.runs.mkdir(parents=True)
-    assert ff.main(["--gc", "1", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--data-dir", str(env.data), "--runs-dir", str(env.runs)] + env.node_args()) == 0
+    assert ff.legacy_main(["--gc", "1", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--data-dir", str(env.data), "--runs-dir", str(env.runs)] + env.node_args()) == 0
     assert len(list((env.data / "functest").iterdir())) == 1 and len(list((env.node_data / "functest").iterdir())) == 1
 
 
