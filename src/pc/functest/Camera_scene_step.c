@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, the camera block's field offsets and values derived by hand from the asm. */
 /* Equivalence test of the FAKEMATCH `Camera_scene_step` (src/main/game_80037534.c, 2,616 bytes): the scene camera's step. The asm is Camera_scene_step.s of the matching build's split; no argument.
- * The camera block D_800A3958 is s0 throughout (its bytes +1..+0xA, its words +0xC..+0xA0, the target object's address +0xE0); in the asm's order:
+ * The camera block Camera_work is s0 throughout (its bytes +1..+0xA, its words +0xC..+0xA0, the target object's address +0xE0); in the asm's order:
  *
  *   - Camera_run_queued_command(); the mode byte +4 (lbu) not 1: Camera_build_eye(), the word D_80098668 = 0, return;
  *   - D_80098668 += 1; the hold byte +6 nonzero: Camera_step_behind_player(), then D_8009866C = +6 read again (lbu), return;
@@ -50,7 +50,7 @@ s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
-#define CAM 0x000A3958u   /* D_800A3958, the camera block */
+#define CAM 0x000A3958u   /* Camera_work, the camera block */
 #define PX 0x000B51C4u    /* the player's position halfwords x, y, z; the word at x */
 #define PY 0x000B51C6u
 #define PZ 0x000B51C8u

@@ -20,7 +20,7 @@
   rule: "LINT"
   file: "src/main/game_80017618.c"
   function: "Fade_task"
-  text: "Fade_task: `extern FadeCtl D_80098A68;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_80098A68[];`, or the record type's array) and pass the array"
+  text: "Fade_task: `extern FadeCtl Fade_ctl;` is one scalar but its address is used: declare the real storage as an array (`extern u8 Fade_ctl[];`, or the record type's array) and pass the array"
   body_sha256: "79a2a1e90f8137a6953361ecffcad847b47ebf66c5e92770b994032ab7ad8d15"
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"

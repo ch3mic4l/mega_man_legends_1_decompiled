@@ -2,7 +2,7 @@
  * bodies changed in m7-stgunblock5 r1's formlint repair: the local v u16 -> u32, the (s8) cast on the f0C store dropped,
  * a NEEDED comment on the f0C reread). The model is written from the st0b asm with the record's asm offsets (PS1-layout),
  * never from the C:
- *   s = lw D_800C4C6C; the 8 bytes s+0x14..+0x1B to +0x14..+0x1B (unaligned); the words s+0x1C..+0x28 to +0x1C..+0x28;
+ *   s = lw Scene_slot_actors; the 8 bytes s+0x14..+0x1B to +0x14..+0x1B (unaligned); the words s+0x1C..+0x28 to +0x1C..+0x28;
  *   sb lbu +0x0C ^ 1 at +0x0C; the 8 bytes +0x14..+0x1B to +0xAC..+0xB3; sh lhu +0xAC + 8 (lbu +0x0C & 1) or - 8 at +0xAC.
  * No calls. Cases also put the source record at the record itself (s == r). */
 #include "functest.h"
@@ -18,7 +18,7 @@ void st0b__Stg_follow_slot0_jitter_step(StgRec *);
 #define JS_REC 0x150000u
 #define JS_SRC 0x151000u
 #define JS_LEN 0xC0u
-#define JS_SLOT 0x000C4C6Cu /* D_800C4C6C[0] */
+#define JS_SLOT 0x000C4C6Cu /* Scene_slot_actors[0] */
 
 static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static u32 r32(const u8 *p) { u32 x; memcpy(&x, p, 4); return x; }

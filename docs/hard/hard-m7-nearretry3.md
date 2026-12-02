@@ -1,10 +1,10 @@
 # Near-row retries, lane7, 2026-12-01
 
-Starting revision `97d22f7802`. Distances count differing disassembly lines. A zero in a refused control records the linked bytes produced by that control. All rows below retain FUNCTIONAL.
+Starting revision `97d22f7802`. Distances count differing disassembly lines. A zero in a refused control records the linked bytes produced by that control. All rows below retained FUNCTIONAL at the reviewed tip. The trials measured 0.16–3.73 minutes per row (about 20 minutes total). Claim to final commit took about 23 minutes, 13:49–14:12.
 
 | Function | Units | Start | Best observed | Evidence and stopping point |
 |---|---|---:|---:|---|
-| Stg_enemy_hit_step | st09, st13 | 4 each | 0 each, refused | The st1a donor linked identically in both units. Its private declaration passes a pointer to the f370 word where the callee takes a vector and reads its pad. Building the complete target from f370, f374 and f376 cost 27 lines each. RB3 / P5 / M11. |
+| Stg_enemy_hit_step | st09, st13 | 4 each | 0 each, refused | The st1a donor linked identically in both units. Its private declaration passes a pointer to the f370 word where the callee takes a vector and reads its pad. Building the complete target from f370, f374 and f376 cost 27 lines each. P5 excludes the out-of-bounds read, and M11 requires the shared prototype. |
 | Stg_interactive_object_state | st00, st09, st1a, st1d | 41 each | 0 each, refused | The st13 donor linked identically in all four. Removing its multiply-by-ten followed by division restored the 41-line gap. The sweep duplicated a message call under equivalent arms. M1 / D10 / M34. |
 | func_80048EA4 | main/game_800485E4 | 66 | 62 | The memmove snapshot scored 62. Two saved words gave 70, four saved halves 86. The sweep assigned partially overlapping records and added a neutral XOR. P5 excludes the overlap. |
 | Contact_test_object | main/game_800485E4 | 65 | 11 | Restoring the height in target order gave 57. A saved unsigned halfword with the natural frame gave 32, with an eight-byte frame pad 11. The remaining register and frame differences prevent promotion. |
@@ -18,3 +18,9 @@ Starting revision `97d22f7802`. Distances count differing disassembly lines. A z
 | Stg_init_sequence_actor_cd | st02/text | 2 | 0, refused | The three-argument cast linked identically. A direct call through the declared two-argument prototype gave 4 lines and 128/132 bytes. P5 excludes the incompatible call. |
 | St03_step_idle | st03/text_8010CD68 | 1 | 1 | The starting body gave 32/28 bytes. Reversing the stores gave 6 lines and 40 bytes. The target borrows the following symbol's instruction as its return delay slot (M41). |
 | Model_draw_jointed_unflagged | main/game_8002D004 | 6 | 6 | The fog-index form gave 6 lines and 1248/1252 bytes. A fog-table pointer gave 7 at target size, a real joint bound 23, and shared rotation 27. The sweep made the draw loop unreachable. |
+
+## Carried from review
+
+- `Stg_interactive_object_state` in st00, st09, st1a and st1d was refused under M1 for the multiply-by-ten followed by division. Matching siblings already used that form in `src/ovl/st13/text_80104F90.c`, `src/ovl/st0e/text_8010148C.c:124` and `src/ovl/st14/text_80108290.c:164`. The review asked whether the four twins could use that C or the donors needed a device sweep. The subsequent family-specific FP5-Q1 ruling on swfix (`da3540ccb9`) accepts it. The four twins landed there in `48626414bd`.
+- `Stg_enemy_hit_step` in st09 and st13 refused `func_80031F84(&rec->pos, (u8 *)&rec->f370, ...)`. The st1a FAKEMATCH retains that call in `src/ovl/st1a/text_8010C530.c:1957`. Its marker at line 1934 names only ps1-split and D7. A ruling is still needed on the shared prototype and the extent of the target vector read.
+- The failed pc-san-test reported six functest timeouts. The reviewed tip and BASE have identical `src/` trees (`git diff 97d22f7802 c28f60b236 -- src` is empty), so this task introduced no source change that could cause them.

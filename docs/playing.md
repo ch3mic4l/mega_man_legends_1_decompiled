@@ -213,6 +213,12 @@ one field from completion.
 Sustained overload can still lower the attained rate. Headless developer runs advance virtual
 time without wall-clock pacing.
 
+Loading follows the original CD timing. Since 2026-12-01 that includes the CPU time the game
+spends setting up a stage (the stage set-up charge, m7-cdcharge5), so a stage's first disc
+reads finish when they did on the console. `build/pc/pc_game --no-stage-setup-charge` turns this off
+(the behaviour before 2026-12-01, kept for comparisons); `--cd-timing off` turns off all modelled
+CPU time. Faster loading is planned as an option after 1.0.
+
 For a timing capture, build the PC program and run from the checkout:
 
 ```sh

@@ -1,5 +1,5 @@
 /* DATA-OK: invented work bytes, pad words and callback addresses.
- * func_800665FC, original instructions 0x665FC..0x66660: lhu edge at C0C2A,
+ * Card_screen_step, original instructions 0x665FC..0x66660: lhu edge at C0C2A,
  * lhu pad at C0C26, lb state at 98914; sh mode at 98912, edge at 9891A,
  * pad at 98918, then jalr table 8FD10[state] with a0 = 98910. Return v0.
  * All 256 signed state bytes select an invented entry, including negative
@@ -12,7 +12,7 @@
 #include "cardwork.h"
 #include "r4.h"
 
-s32 func_800665FC(s32 mode);
+s32 Card_screen_step(s32 mode);
 #define WORK 0x98910u
 #define TABLE 0x8FD10u
 #define EDGE 0xC0C2Au
@@ -39,7 +39,7 @@ static const Ps1FnEntry entries[] = {
 };
 static const char *const names[] = {"card_first", "card_second"};
 static const Ps1FnTable table = {entries, names, 2, NULL, 0};
-void functest_func_800665FC(void) {
+void functest_Card_screen_step(void) {
     static const s32 modes[] = {0, 1, -1, 0x12348000};
     unsigned b, m, controls = 0;
     int state;
@@ -63,10 +63,10 @@ void functest_func_800665FC(void) {
         expected.ram[WORK + 4] ^= 0xA5;
         put16(expected.ram, WORK + 0xA, 0xBEAD);
         calls = 0;
-        FT_CHECK(func_800665FC(modes[m]) == result);
+        FT_CHECK(Card_screen_step(modes[m]) == result);
         FT_CHECK(calls == 1);
         fm_save(&actual);
-        FT_CHECK(fm_cmp("func_800665FC", "C", &expected, &actual) == 0);
+        FT_CHECK(fm_cmp("Card_screen_step", "C", &expected, &actual) == 0);
         actual.ram[FM_FAR_RAM] ^= 1;
         FT_CHECK(!fm_equal(&actual, &expected));
         controls++;

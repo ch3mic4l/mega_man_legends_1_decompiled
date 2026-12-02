@@ -14,7 +14,7 @@
  *     in this order is linked at the head of that entry: packet.tag keeps its length byte and takes the entry's 24-bit link, the entry keeps its length byte and takes the
  *     packet's address (low 24 bits). Result: entry -> DR -> lower -> upper -> the old link;
  *   - then the counter byte is decremented (unsigned load, byte store). While it is non-zero the function ends. At zero: Fade_overlay_enable = 1 (halfword), D_80098A6A = (unsigned byte)
- *     + 1, the byte D_80098A68 = 0, D_80098A6B = 0, Fade_overlay_colour = 0xFF (halfword).
+ *     + 1, the byte Fade_ctl = 0, D_80098A6B = 0, Fade_overlay_colour = 0xFF (halfword).
  *
  * Two independent expectations per call: (1) `construct()`, field by field from the description above for the buffers the game uses (b = 0, 1); (2) `asm_model()`, the asm's
  * loads and stores in order on a shadow image. Neither calls the C. Synthetic data in `ps1ram` at the data symbols' offsets, the display buffer at a place of its own; every
@@ -34,7 +34,7 @@
 _Static_assert(FT_SAME_TYPE(Load_screen_bands_close, ModeFn), "Load_screen_bands_close is a step of the table Load_screen_step_handlers (ModeFn)");
 
 
-#define OFF_KIND 0x00098A68u  /* D_80098A68: u8 (the first byte of the fade control) */
+#define OFF_KIND 0x00098A68u  /* Fade_ctl: u8 (the first byte of the fade control) */
 #define OFF_A6A 0x00098A6Au   /* D_80098A6A: u8 */
 #define OFF_SUB 0x00098A6Bu   /* D_80098A6B: s8 */
 #define OFF_CNT 0x00098A6Cu   /* D_80098A6C: the counter byte */

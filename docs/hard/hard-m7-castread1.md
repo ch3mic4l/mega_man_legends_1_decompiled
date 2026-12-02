@@ -18,7 +18,7 @@ reverted: master's own m7-retry41mfix demoted the same typed form for bound-over
   `D_80115568`). State 0 (`Stg_obj_init_child`) stores the child's address at 0x48 as one word (`STG_SET_HALF_PAIR_WORD` over f48/f4A);
   state 1 reads it back as `u32 child`.
 - `StgTurnGateRec` (0x38): st0e kind 0 of `D_80110604` (`func_80109DB0` -> `D_80110624[f08]`; state 1 `func_8010A228` ->
-  `D_80110630[f09]`), an 0x50-byte actor (`D_800BF118` pool). State 0 (`func_80109DEC`) stores 0, the heading and 0 at 0x30/0x32/0x34,
+  `D_80110630[f09]`), an 0x50-byte actor (`Pool_classE0_records` pool). State 0 (`func_80109DEC`) stores 0, the heading and 0 at 0x30/0x32/0x34,
   passes 0x30 to `RotMatrixYXZ` as an `SVECTOR`, and stores a word at 0x2C; `StgTurnGate2C gate` = `u32 ground_y` + `SVECTOR rot`.
 - The region macros are swfix's verbatim (its `ee9c7102a`, `ceca3cf24`: `STG_REC_010_B`, `STG_REC_02C_GENERIC`, `STG_REC_038`,
   `STG_REC_048_GENERIC`, `STG_REC_04C`, ...): my first split at 0x48 and at 0x2C used the same names with other text, and

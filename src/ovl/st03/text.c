@@ -277,14 +277,14 @@ adv:
     ctl->state++;
 }
 
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 
 /* State machine of a scene controller on ctl->state. State 0 tests scene flags (func_8001DA58) in a fixed order and calls Stg_spawn_list_by_index
  * with a number chosen by the first flag that is set (the branch needing flags 1 and 2 calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to
  * 3 instead; the flag 0xC branch also calls Stg_run_queued_obj_slot(0) and Scene_spawn_record when flag 0x22 is set and flag 0x45 is clear), then sets the
  * state to 2 or 0xFF (the last three branches call func_8001DA8C(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
  * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, Stg_run_queued_obj_handlers, Stg_spawn_list_by_index(0xA), state
- * 0xFF). State 4 keeps D_800C4C6C[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
+ * 0xFF). State 4 keeps Scene_slot_actors[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
  * record that slot points to when its first byte is nonzero, calls Scene_start_transition(0x61), func_8001DA8C(0x46) and goes to state 0xFF. State
  * 0xFF does nothing. */
 #ifdef NON_MATCHING
@@ -364,14 +364,14 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
         }
         break;
     case 4:
-        val = D_800C4C6C[0];
+        val = Scene_slot_actors[0];
         Scene_start_transition(0x60);
-        D_800C4C6C[0] = val;
+        Scene_slot_actors[0] = val;
         ctl->state = 5;
         break;
     case 5:
         if (Sce_flag_test(0x45) != 0) {
-            actor = PS1_P(ObjHdr, D_800C4C6C[0]);
+            actor = PS1_P(ObjHdr, Scene_slot_actors[0]);
             if (actor->flag != 0) {
                 func_80031824((u8 *)actor);
             }
@@ -927,7 +927,7 @@ extern s8 D_800C1B11;
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Scene_reset_script_counters(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 void func_80030150(s32 *, s16 *);
@@ -954,7 +954,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
             break;
         }
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80115FC4);
         controller->cb = PS1_A(D_80115FB4);
         controller->f06++;
@@ -988,7 +988,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         ((u8 *)controller)[7] = 1; /* PS1-layout: TitleCtl byte 7 */
         controller->f06++;
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80116034);
         controller->cb = PS1_A(D_8011600C);
     case 4:
@@ -1152,7 +1152,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         }
         Sound_queue_command(0x10E, 0, 0);
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80116164);
         controller->cb = PS1_A(D_8011614C);
         player->savedFix.x = 0xF6400000;
@@ -1276,7 +1276,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->fBD &= 0xBF;
         controller->f06++;
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_801161F8);
         controller->cb = PS1_A(D_801161D0);
         func_80053A08(0, 0x2E);
@@ -1520,7 +1520,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         }
         Camera_start_player();
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011644C);
         controller->cb = PS1_A(D_8011642C);
         player->kind = 3;
@@ -1760,7 +1760,7 @@ void Stg_step_officer_scene(StgRec *record) {
         }
         Stg_spawn_list_by_index(0xB);
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         if (Sce_flag_test(0x16) != 0) {
             D_800BC7F0 = PS1_A(D_8011639C);
         } else {
@@ -1922,7 +1922,7 @@ extern StgEnt8 D_80116578[];
 extern u32 D_8011536C;
 
 /* D_8011536C = 0. With e = D_80116578[(s8)arg0]: for i in 0..e->f0 - 1, p = the byte record at e->f4 + i * 20 (PS1 address), idx = *p; Scene_spawn_record(p);
- * D_8011CB30[idx] = D_800C4C6C[idx]; mask 0x20 of byte 6 of that record is cleared; D_8011536C |= 0x80000000 >> idx. */
+ * D_8011CB30[idx] = Scene_slot_actors[idx]; mask 0x20 of byte 6 of that record is cleared; D_8011536C |= 0x80000000 >> idx. */
 void Stg_spawn_list_by_index(s32 entry_index) {
     StgEnt8 *e = &D_80116578[(s8)entry_index];
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
@@ -1936,7 +1936,7 @@ void Stg_spawn_list_by_index(s32 entry_index) {
             idx = *p;
             Scene_spawn_record(p);
             i++;
-            rec = D_8011CB30[idx] = D_800C4C6C[idx];
+            rec = D_8011CB30[idx] = Scene_slot_actors[idx];
             PS1_P(u8, rec)[6] &= 0xDF;
             D_8011536C |= (1u << 31) >> idx;
         } while ((u32)i < e->f0);
@@ -2035,7 +2035,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
 }
 
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 
 /* Run the middle D_801166A8 phase. Show 0x6D, turn the player
  * and move the actor, then save the new pose and show 0x68.
@@ -2105,7 +2105,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
         PS1_P(StgRec, ctl->obj)->f0E = 8;
         PS1_P(StgRec, ctl->obj)->pos.z = 0x413C;
         PS1_P(StgRec, ctl->obj)->f24 = 0x413C0000;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         *(u32 *)(scene_obj + 0x10) = 0x19A10000; /* PS1-layout */
         *(u32 *)(scene_obj + 0x14) = 0xFF740000; /* PS1-layout */
         *(u32 *)(scene_obj + 0x18) = 0x41B20000; /* PS1-layout */
@@ -2122,7 +2122,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
         break;
     }
     if (Scene_check_skip_request() != 0 && ctl->state == 1) {
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         D_8011CA88 = 1;
         ctl->sub = 0;
         ctl->state++;
@@ -2259,7 +2259,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         player->fBD |= 0x10;
         player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
         player->savedRot.z = 0;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC740 = 0xF6400000;
         D_800BC744 = 0xFF7C0000;
         D_800BC748 = 0xAEB90000;
@@ -2300,7 +2300,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
     }
     if (Scene_check_skip_request() != 0 && ctl->state == 1) {
         D_8011CA90 = 1;
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         ctl->sub = 0;
         ctl->state++;
     }

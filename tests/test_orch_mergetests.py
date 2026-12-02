@@ -169,6 +169,9 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Mergetests test")
     git(r, "config", "user.email", "mergetests@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    (r / "config").mkdir(exist_ok=True)
+    (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     for f in ("mergetip.sh", "mergetests.py"):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")     # -p mergetests_hook (m7-orchtool1fix)
@@ -346,11 +349,14 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
     marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_stuck ", ignore=True, ready=ready)
     clock = __import__("time")
     popen, killpg = mt.subprocess.Popen, mt.os.killpg
-    sent = []
+    sent, launched = [], []
 
     def ready_popen(*args, **kwargs):
+        started = clock.monotonic()
         child = popen(*args, **kwargs)
-        deadline = clock.monotonic() + 120
+        if str(tmp_path / "fakepytest") not in [str(a) for a in args[0]]:
+            return child
+        deadline = started + 120
         try:
             while not ready.exists():
                 assert child.poll() is None, "fake pytest exited before readiness"
@@ -360,6 +366,7 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
             child.kill()
             child.wait(timeout=120)
             raise
+        launched.append(clock.monotonic())
         return child
 
     def record_signal(pgid, sig):
@@ -372,6 +379,7 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
     assert mt.main(["--base", "B", "--cap", "1"]) == 0
     assert [sig for _, sig, _ in sent] == [signal.SIGINT, signal.SIGKILL]
     assert sent[0][0] == sent[1][0]
+    assert len(launched) == 1 and 0 <= sent[0][2] - launched[0] < 20
     # Bound the grace after SIGINT, excluding interpreter startup and planning.
     assert mt.GRACE <= sent[1][2] - sent[0][2] < 20 and not marks.exists()
     assert "running: tests/test_a.py::test_stuck;" in capsys.readouterr().out

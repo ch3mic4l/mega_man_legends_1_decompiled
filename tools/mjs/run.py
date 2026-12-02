@@ -48,11 +48,14 @@ def submodules(source, rev, prefix, ref):
 
 
 def main(argv):
+    mode = 'map' if argv[:1] == ['--map'] else 'run'
+    if mode == 'map':
+        argv = argv[1:]
     if argv == ['--image-tag']:
         print(image_tag())
         return 0
     if '--' not in argv or argv.index('--') < 1 or not argv[argv.index('--') + 1:]:
-        print('usage: run.py REV [mjs run options] -- CMD ... | --image-tag', file=sys.stderr)
+        print('usage: run.py [--map] REV [mjs options] -- CMD ... | --image-tag', file=sys.stderr)
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
@@ -71,7 +74,7 @@ def main(argv):
         submodules(ROOT, sha, Path(), ref)
         publish(ROOT, SHARE / 'mml.git', sha, ref)
     # Explicit entry is needed because MJS starts its own shell wrapper.
-    args = ['mjs', 'run', '--image', image_tag(), *options, '--', '/opt/mml/entry.sh', sha, *command]
+    args = ['mjs', mode, '--image', image_tag(), *options, '--', '/opt/mml/entry.sh', sha, *command]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
     return subprocess.run(args, cwd=ROOT).returncode
 

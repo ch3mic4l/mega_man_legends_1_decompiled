@@ -133,9 +133,9 @@ extern u32 D_80098934[];
 extern u32 D_800BC7F0;
 extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
@@ -575,7 +575,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     s32 i;
     StgRec *r;
     StgFx *fx;
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011AF4C);
     for (i = 0; i < 0x10; i++) {
         r = (StgRec *)Scene_spawn_record((u8 *)&D_8011AE0C[i * 5]);

@@ -117,9 +117,11 @@ def fake_program(damage=None, fail=False):
 
 @pytest.fixture
 def scratch():
-    d = ROOT / "build" / "pc" / "xa-pytest"
-    shutil.rmtree(d, ignore_errors=True)
-    d.mkdir(parents=True)
+    """A fresh directory per test under ROOT/build/pc (the wav files must land under build/). One fixed shared directory let
+    two xdist workers delete each other's files (mergetests run -n 8 --dist loadgroup)."""
+    parent = ROOT / "build" / "pc"
+    parent.mkdir(parents=True, exist_ok=True)
+    d = Path(tempfile.mkdtemp(prefix="xa-pytest-", dir=parent))
     yield d
     shutil.rmtree(d, ignore_errors=True)
 

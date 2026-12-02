@@ -3,7 +3,7 @@
  * ASM (state 5): jal Stg_run_row_handler(rec); jal Stg_cue_player_run(&Player_work); s1 = &D_800C356C; if lb 0(s1) == -1:
  * lh Player_work+0x42A, +0x42E, +0x432 (the upper halves of savedFix x/y/z), lhu +0x442 (savedRot.y), then sh to
  * D_800C3560, D_800C3562, D_800C3564, D_800C356A in that order; then jal Camera_step_scene_script, jal Scene_step_script_record, and the
- * fixed-camera block only when f04 == 5 and D_80098A72 and D_80098788 are 0 (kept off here by one of the two).
+ * fixed-camera block only when f04 == 5 and Fade_timer and D_80098788 are 0 (kept off here by one of the two).
  * The two st0c callees go through ft_hook_st0c_camera, the two main ones through ft_gen_hook (ft_st1a_wrap): their order
  * and arguments are checked. The player step's double writes savedFix/savedRot, so the copy must read them after it;
  * at Camera_step_scene_script the camera words must already hold the copy. Every mode other than -1 (0, 1, 2, 0x7F, -2, -128) must
@@ -26,7 +26,7 @@ extern s16 D_800C3562;
 extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_80098788;
 
 #define CC_REC 0x150000u
@@ -82,7 +82,7 @@ void functest_st0c_Stg_stage_start_step(void) {
     s16 savecam[4], cam[4], ctl[4];
     s32 xyz[3];
     s8 savemode = D_800C356C;
-    s16 savea72 = D_80098A72;
+    s16 savea72 = Fade_timer;
     u8 save788 = D_80098788;
     FtGenHook *oldgen = ft_gen_hook, *oldcam = ft_hook_st0c_camera;
     int oldst1a = ft_st1a_wrap;
@@ -102,7 +102,7 @@ void functest_st0c_Stg_stage_start_step(void) {
             D_800C3560 = cc_sent[0]; D_800C3562 = cc_sent[1]; D_800C3564 = cc_sent[2]; D_800C356A = cc_sent[3];
             D_800C356C = cc_modes[mi];
             /* keep the fixed-camera block off, alternately through each gate */
-            if ((ci + mi) & 1) { D_80098A72 = 1; D_80098788 = 0; } else { D_80098A72 = 0; D_80098788 = 1; }
+            if ((ci + mi) & 1) { Fade_timer = 1; D_80098788 = 0; } else { Fade_timer = 0; D_80098788 = 1; }
             /* the asm's model: sh of lh +0x42A/+0x42E/+0x432 and lhu +0x442 (the upper halves; the yaw as is) */
             cc_want[0] = (s16)((u32)k->x >> 16); cc_want[1] = (s16)((u32)k->y >> 16); cc_want[2] = (s16)((u32)k->z >> 16);
             cc_want[3] = (s16)k->roty;
@@ -138,5 +138,5 @@ void functest_st0c_Stg_stage_start_step(void) {
     ft_gen_hook = oldgen; ft_hook_st0c_camera = oldcam; ft_st1a_wrap = oldst1a;
     memcpy(ps1ram + CC_REC, saved, CC_WIN); memcpy(D_800B51B0, savepl, sizeof savepl);
     D_800C3560 = savecam[0]; D_800C3562 = savecam[1]; D_800C3564 = savecam[2]; D_800C356A = savecam[3];
-    D_800C356C = savemode; D_80098A72 = savea72; D_80098788 = save788;
+    D_800C356C = savemode; Fade_timer = savea72; D_80098788 = save788;
 }

@@ -332,6 +332,9 @@ sys.exit(rc)
 def mt_repo(tmp_path):
     r = tmp_path / "mt"
     (r / "tools/orch").mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    (r / "config").mkdir(exist_ok=True)
+    (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     sh(r, "git", "init", "-q", "-b", "master")
     sh(r, "git", "config", "user.name", "Demotecheck test")
     sh(r, "git", "config", "user.email", "demotecheck@example.invalid")

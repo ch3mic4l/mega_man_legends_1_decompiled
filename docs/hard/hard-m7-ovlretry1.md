@@ -562,7 +562,7 @@ Every other census row that names a type or field is an overlapping view (R3) or
 - **The record type (`d1a188b691`, struct work, `make check` green, no PS1 byte changed).** `SceneRec` (`include/scene.h`) now covers the whole
   scene record, 0xA8 bytes: main's bss has it from `D_800C4C48` to the next object `D_800C4CF0`, and main's set-up `func_8001DDE4` writes
   f00 (1), f01 (the mode), f04, f08..f0B, f0C, f10, f14 / f18 (`Scene_script_total_frames` / `Scene_script_first_selector_frames`), f1C,
-  fA4 (`Scene_script_record_address`) and the 16 slot words f24..f60 (`D_800C4C6C`). Other fields come from the overlays' uses: f64
+  fA4 (`Scene_script_record_address`) and the 16 slot words f24..f60 (`Scene_slot_actors`). Other fields come from the overlays' uses: f64
   (`D_800C4CAC`, st00) and fA0 (st17's linked record). The rest is padding. st17 `text_8010C36C.c`'s `St17SceneLink` (SceneRec plus fA0)
   is folded into it (`St17_init_stage_actor_and_link`, MATCHING, `make check` green). No field holds a pointer, so C8 needs no native
   definition. The 37 functests of the six units that use `SceneRec` pass with `--only`.

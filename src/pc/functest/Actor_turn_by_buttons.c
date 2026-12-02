@@ -13,7 +13,7 @@
  * and the original contents come back at the end).
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x600 bytes, the two 8-byte windows of the extreme rows, the first three queue slots and the slot at
- * the sentinel, the write pointer D_80098938 and all 64 GTE registers) = the initial snapshot plus only the changes listed by hand (`out`). The position move at angle 0: the words
+ * the sentinel, the write pointer Sound_queue_tail and all 64 GTE registers) = the initial snapshot plus only the changes listed by hand (`out`). The position move at angle 0: the words
  * +0x1C, +0x20, +0x24 (0x10000, 0x20000, 0x18000 in the base) change by (vx << 12, 0, -(vz << 12)) with vx = +0x48, vz = +0x44; at 0x400 by (-vz << 12, 0, -vx << 12); at 0x800 by
  * (-vx << 12, 0, vz << 12); a negative +0x44 adds the half turn of Offset_rotate_y; +0x14..+0x18 = (v >> 16) + ((v >> 15) & 1); every component is a multiple of 8 so IR1..3, MAC1..3,
  * IRGB, ORGB and FLAG end as zeros and the control registers 0..4 as the rotation matrix. (2) `model()`, the asm instruction by instruction, calling the same real Actor_move_local;

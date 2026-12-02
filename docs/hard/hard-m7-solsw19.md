@@ -51,7 +51,7 @@ Fresh baseline: 5 lines / score 230, 180/176 B; comparable by-name baseline: 3 /
 Unlogged indexed `goto next_row` loop: 23 lines / 1299, 176/176 B.
 Unlogged typed-byte cursor with the stride advance only on the goto-back edge: 8 / 245,
 176/176 B. The 11-01 goto-loop and array-cursor rules cover these forms. Neither matches.
-The real void prototype of `func_8001E6C0` was preserved; no empty wrapper was introduced.
+The real void prototype of `Camera_init_scene_motion` was preserved; no empty wrapper was introduced.
 Both scratch variants were restored.
 
 ## func_801058E4 (st0b/text_80101270): miss, under 1 minute

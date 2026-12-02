@@ -151,6 +151,7 @@ Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line 
 
 The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
+from branches import integration_branch
 import argparse
 import contextlib
 import copy
@@ -365,7 +366,7 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     compare. The paste's one result line must equal the real one byte for byte; each pasted skipped entry must be an entry the
     real run prints, for a file the range changes (so its owners are the real ones); every real UNRELEASED row must be a pasted
     table row or have such an entry; every pasted table row must be one the run prints."""
-    lane, master = (meta.group(1), meta.group(2)) if meta else (None, "master")
+    lane, master = (meta.group(1), meta.group(2)) if meta else (None, integration_branch())
     real, why = np_real(tree, rbase, rtip, lane, master, report_text)
     if real is None:
         return [f"cannot run tools/namepreflight.py over {rbase[:10]}..{rtip[:10]} (master {master}) to check the paste: {why}; "
@@ -914,7 +915,7 @@ def naming_evidence(text, lines, brief, tree, rng):
     if blocks:
         names = {x.strip() for x in (git(tree, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").split()} \
             if tree else set()
-        names = {n for n in names if n != "master"} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits", "neon"}
+        names = {n for n in names if n != integration_branch()} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits", "neon"}
         alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
         pair = re.compile(rf"(?<![\w/-])(?:{alt})(?:['’]s)?`?\s*(?:@|=|:|\bat\b)?\s*`?[0-9a-f]{{7,40}}\b")
         name_re = re.compile(rf"(?<![\w/.~-])({alt})(?![\w/-])")
@@ -1808,7 +1809,7 @@ def brief_waives_farm(brief):
     return bool(required) and required <= waived
 
 
-STEP0_MASTER_MERGE_RE = re.compile(r"^Merge branch 'master'(?: into \S+)?$")
+STEP0_MASTER_MERGE_RE = re.compile(r"^Merge branch '(?:master|" + re.escape(integration_branch()) + r")'(?: into \S+)?$")
 
 
 def own_task_id(text, report_path=None):
@@ -2032,7 +2033,7 @@ def later_task_moves(tree, tip, head, own_task, report_path=None):
             is_step0 = bool(STEP0_MASTER_MERGE_RE.match(subj))
             if not is_step0 and len(parents) == 2:
                 if master_fp is None:
-                    raw_fp = git(tree, "rev-list", "--first-parent", "master")
+                    raw_fp = git(tree, "rev-list", "--first-parent", integration_branch())
                     master_fp = set(raw_fp.splitlines()) if raw_fp else set()
                 is_step0 = parents[1] in master_fp
             if is_step0:
@@ -2159,7 +2160,7 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
     log = git(tree, "log", "--first-parent", "--merges", "--format=%H%x00%P%x00%s", f"{rbase}..{rtip}")
     if not log:
         return [], []
-    raw = git(tree, "rev-list", "--first-parent", "master")
+    raw = git(tree, "rev-list", "--first-parent", integration_branch())
     if not raw:
         return [], [("G1", line, "the review range holds merge commits and the tree has no `master` ref: whether each is a Step 0 "
                      "master merge is unchecked, not a pass; run reportlint in a worktree that has the `master` branch")]

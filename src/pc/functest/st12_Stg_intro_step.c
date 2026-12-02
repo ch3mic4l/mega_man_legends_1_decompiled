@@ -14,7 +14,7 @@
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for func_800322A8, func_80053A08 and
  * func_8001DA8C, `ft_hook_func_80031824` and `ft_hook_camera_end_restore`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the
- * record and the player at the call). func_8003A13C runs for real on the byte D_800A3962 (it answers 1 when the byte is >= 0). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must
+ * record and the player at the call). func_8003A13C runs for real on the byte Camera_blend_ticks (it answers 1 when the byte is >= 0). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must
  * equal the model's, for the st12 function and for the st03 one. (2) By construction (independent of the model): the fields each state leaves. Model-only controls (each must differ from the asm model
  * on at least three cases): the halfword +0x56 not masked, masked to 8 bits; state 0 not falling into 1; the test of func_8003A13C inverted in state 1; func_80053A08's first argument 1, its second
  * argument unsigned; the flag 0x04000000; state 2 jumping to 0x15; the stage compared with 0x13; the low byte of D_80098A58 ignored; state 4 not clearing the 0x40 bit, setting 4 instead of 2; state 22's
@@ -45,7 +45,7 @@ void st13__Stg_intro_step(StgRec *arg0);
 #define SZ_P 0x100u /* the player bytes the function touches lie below +0xC0 */
 #define A_98A58 0x00098A58u /* D_80098A58 */
 #define A_STAGE 0x000C1B60u /* Game_stage */
-#define A_3962 0x000A3962u /* D_800A3962: func_8003A13C's byte */
+#define A_3962 0x000A3962u /* Camera_blend_ticks: func_8003A13C's byte */
 #define NFLAW 19
 #define MAXCALL 6
 #define K_31824 190 /* the log kind of func_80031824 (own hook) */

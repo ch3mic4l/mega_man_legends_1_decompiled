@@ -4,7 +4,7 @@
  * build's split, 520 bytes). Arguments: a0 kind (s7), a1 idx (s4), a2 count (s6), a3 pos (s5, three halfwords), 0x58(sp) start angle (s2), 0x5C(sp) end angle.
  *   - t0 = (end - start) / count (signed division, kept in the frame; the asm traps when count is 0 or for the overflow case, which the test never calls); s3 = 0; when count <= 0 the loop does not run and
  *     nothing is drawn from the generator (no initial rand, unlike st0e);
- *   - the pass: s0 = func_80031618() (the 64-record pool of 0x48 bytes at D_800A3B40, the in-use bits D_80098838[0..1]); when it is 0 the pass jumps to the end (the angle step below, no store, no extra rand);
+ *   - the pass: s0 = func_80031618() (the 64-record pool of 0x48 bytes at Pool_class80_records, the in-use bits Pool_class80_in_use[0..1]); when it is 0 the pass jumps to the end (the angle step below, no store, no extra rand);
  *     else byte 0 = 1, byte 2 = 0x11, byte 3 = kind, byte 0xC = idx, word 0x18 = 0x2E808080, halfwords 0x1C / 0x1E / 0x20 = pos[0..2];
  *     kind 0: s1 = D_8011BD6C + idx * 0x10, word 0x14 = lw 8(s1), byte 0x22 = lbu 0xC(s1), byte 0x23 = lbu 0xD(s1);
  *     else: s1 = D_8011BE0C + idx * 0x14, words 0x34 / 0x38 / 0x3C = lw 8 / 0xC / 0x10 (s1);
@@ -33,8 +33,8 @@
 
 void st0b__Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end);
 
-#define POOL_OFF 0x000A3B40u /* D_800A3B40: 64 records of 0x48 bytes */
-#define BITS_OFF 0x00098838u /* D_80098838: two in-use words */
+#define POOL_OFF 0x000A3B40u /* Pool_class80_records: 64 records of 0x48 bytes */
+#define BITS_OFF 0x00098838u /* Pool_class80_in_use: two in-use words */
 #define TA_OFF 0x0011BD6Cu   /* D_8011BD6C: rows of 0x10 */
 #define TB_OFF 0x0011BE0Cu   /* D_8011BE0C: rows of 0x14 */
 #define POS_OFF 0x001F0000u

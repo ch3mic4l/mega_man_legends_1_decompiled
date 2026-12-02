@@ -683,7 +683,7 @@ still apply.
       after it). The local gets a neutral honest name. Raised for main `func_8002CB18` (+6, then +8).
     - Allowed, under the named-constant-local limits above: a one-use pointer local set once at the top from a global when the asm holds
       that address in its own register from there, with no call between the set and the use; a real name, never reassigned. A pointer that
-      survives a call stays the D7 device. Raised for main `func_800664BC` (`D_800C3558`, used at `[0x15]`).
+      survives a call stays the D7 device. Raised for main `func_800664BC` (`Stage_request`, used at `[0x15]`).
     - Frame gaps: a sibling counts by its original asm, whatever its tier; the slot must sit at the same offsets in the sibling's asm frame,
       and the comment names the sibling. Raised for main `func_8002786C` (sibling `Contact_carry_position`, FUNCTIONAL).
     - Refused: copying a record through a pair of locals (two loads into two locals, then two stores) only to steer registers; main
@@ -1217,3 +1217,13 @@ differences. This specific acceptance waives no PC/Redux comparison, child repla
 milestone fact or tolerance; R4 changes only with the complete passing charged chain.
 
 2026-12-01: user retired the compute farm; C20 now requires local suites (nice, at most -j16, any hour) until MJS; farm entry points require `MML_FARM=1`.
+
+2026-12-01: MJS phase 4 wires committed long suites and tip checks to MJS; C20 permits MJS on committed revisions, otherwise local nice, at most -j16, at any hour. The compute farm remains retired.
+
+### R3b
+
+2026-12-01, user 20:2x, CC4-Q1 (a) (asked in m7-cdcharge4's report; rule added in m7-cdcharge5): "accept `cd`, `msg` and `txt` as
+live, never-replayed fields on this card" (the charged `card-lake-earned-mb-street3-clear`; same class as the 11-17 `rand_calls`
+ruling). The re-rooted card stands at the committed place (x, z, yaw 5188, -1787, 3894), but the committed card was saved during the
+stage-clear message box (`msg` 16, `txt` 1388983) and one CD request later (`cd` 14 -> 15), which no save at that place can catch.
+Nothing starts from the card. It unblocked the charge flip (CC2-Q1 (b), at 373/373).

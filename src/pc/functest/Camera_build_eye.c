@@ -2,7 +2,7 @@
  * the record D_800BC730, offsets below are from it):
  *
  *   - byte +3 == 0: a0 = (w+0x10 + w+0xA0) >> 16, a1 = (w+0x14 + w+0xA4) >> 16, z = w+0x18 + w+0xA8 (no store);
- *   - else: t = D_800C4C6C[byte +9]; w+0x10 = t[0x1C] + w+0xB0; w+0x14 = t[0x20] + w+0xB4; z = t[0x24] + w+0xB8; w+0x18 = z;
+ *   - else: t = Scene_slot_actors[byte +9]; w+0x10 = t[0x1C] + w+0xB0; w+0x14 = t[0x20] + w+0xB4; z = t[0x24] + w+0xB8; w+0x18 = z;
  *     a0 / a1 are the stored +0x10 / +0x14 shifted down;
  *   - a2 = z >> 16 (all shifts arithmetic);
  *   - byte +8 == 0: Camera_set_orbit_view(a, (s16)h+0x4A, (s16)h+0x42, (s16)h+0x46);
