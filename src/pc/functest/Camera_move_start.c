@@ -25,6 +25,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "mojislot.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
@@ -35,8 +36,8 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot);
 void st03__Stg_step_city_gate_unlock_scene(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
 void st0d__Stg_near_mode7_camera_begin(void *rec);  /* a StgRec * in the overlay */
 void st06__Stg_city_hall_step_scene(void *scene);   /* a StgRec * in the overlay */
-void st05__St05_step_paprika_camera_hold(void *obj); /* a StgRec * in the overlay */
-void st08__St08_step_painter_talk_camera_on_kind_50(void *rec); /* a StgRec * in the overlay */
+void st05__St05_step_paprika_camera_hold(StgRec *obj);
+void st08__St08_step_painter_talk_camera_on_kind_50(StgRec *rec);
 
 #define CAM 0x000A3958u    /* Camera_work, the camera block; CAMW(off) = the word at CAM + off */
 #define G2C 0x00097D2Cu    /* D_80097D2C */
@@ -292,7 +293,7 @@ static void run_paprika(void) {
     wr32(PAP + 0x90, PS1_A(ps1ram + ANIM));
     wr32(PAP + 0xA0, PS1_A(ps1ram + ANIM));
     dirty_stack();
-    st05__St05_step_paprika_camera_hold(ps1ram + PAP);
+    st05__St05_step_paprika_camera_hold((StgRec *)(ps1ram + PAP));
     FT_CHECK((s32)camw(0x88) == (300 + 100) >> 1);
     FT_CHECK((s32)camw(0x8C) == ((-128 + 8) >> 1) - 0x60);
     FT_CHECK((s32)camw(0x90) == (600 + 400) >> 1);
@@ -317,7 +318,7 @@ static void run_painter(void) {
     wr16(POOL + 0x56, 0x900); /* f56: the yaw is f56 - 0x800 = 0x100 */
     ps1ram[PAINT] = 0xFF;
     dirty_stack();
-    st08__St08_step_painter_talk_camera_on_kind_50(ps1ram + PAINT);
+    st08__St08_step_painter_talk_camera_on_kind_50((StgRec *)(ps1ram + PAINT));
     FT_CHECK((s32)camw(0x88) == 0x220);
     FT_CHECK((s32)camw(0x8C) == 0x10 - 0x79);
     FT_CHECK((s32)camw(0x90) == 0x318);
