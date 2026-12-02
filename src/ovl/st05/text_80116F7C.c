@@ -409,11 +409,11 @@ extern u32 St05_paired_actor_mode_handlers[];
 void Stg_step_paired_actor_state_a(StgRec *arg0);
 void Stg_step_paired_actor_state_b(StgRec *arg0);
 void St05_step_paired_actor_wait_60_frames(StgRec *arg0);
-extern u32 D_80131424[];
+extern u32 St05_paired_mode1_steps[];
 void St05_set_state_and_dispatch_f03(StgRec *arg0);
-extern u32 D_80131430[];
+extern u32 St05_paired_mode2_steps[];
 void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
-extern u16 D_8013179C[];
+extern u16 St05_route_walk_speeds[];
 void St05_step_actor_brake_forward(StgRec *arg0);
 void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
@@ -742,10 +742,10 @@ void St05_step_actor_turn_to_scene_mark(StgRec *actor) {
     }
 }
 
-extern SVECTOR D_80131860[1];
+extern SVECTOR St05_delayed_walk_target[1];
 extern s16 D_80131864;
 
-/* Waits for the opening animation, then walks to D_80131860.
+/* Waits for the opening animation, then walks to St05_delayed_walk_target.
  * The walking cue follows fA6 and the actor stops on arrival. */
 void St05_step_delayed_waypoint_walk(StgRec *actor) {
     s32 dx;
@@ -773,10 +773,10 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
             Sound_queue_command(0x111, 0, 0);
         }
         /* The assembly reloads f56 after the turn callback; sequence the call before that read. */
-        turn = func_80031BEC((SVECTOR *)&actor->pos, &PS1_RAM_REF(SVECTOR, D_80131860[0]), actor->f56, actor->f64);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &PS1_RAM_REF(SVECTOR, St05_delayed_walk_target[0]), actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
-        dx = actor->pos.x - PS1_RAM_REF(SVECTOR, D_80131860[0]).vx;
+        dx = actor->pos.x - PS1_RAM_REF(SVECTOR, St05_delayed_walk_target[0]).vx;
         dz = actor->pos.z - PS1_RAM_REF(s16, D_80131864);
         if (dx * dx + dz * dz < 0x800) {
             actor->anim_id = 0;

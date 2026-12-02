@@ -381,8 +381,8 @@ void St05_step_one_shot_hop(StgRec *h) {
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 u8 *func_80031618(void);
-extern u8 D_80130B6C[4]; /* the f4 value that triggers the spawn, by f0B */
-extern u8 D_80130B70[4][4]; /* four rows of four f180 indexes, by f0B */
+extern u8 St05_leap_puff_frames[4]; /* the f4 value that triggers the spawn, by f0B */
+extern u8 St05_leap_puff_points[4][4]; /* four rows of four f180 indexes, by f0B */
 
 /* Per-frame handler of a stage object: it moves the object and responds to its collisions (turning it
  * around, playing a sound, sometimes spawning a hit effect); between moves it spawns groups of child effect
@@ -396,7 +396,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
     switch (obj->state) {
     case 4:
         if (!(*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000)) {
-            if (tail->f4 == D_80130B6C[obj->f0B]) {
+            if (tail->f4 == St05_leap_puff_frames[obj->f0B]) {
                 if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
                     do {
@@ -407,9 +407,9 @@ void St05_step_two_bounce_leap(StgRec *obj) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = obj->f180[D_80130B70[obj->f0B][i]].vx;
-                        fx->f1E = (u16)obj->f180[D_80130B70[obj->f0B][i]].vy - i * 0xC;
-                        fx->f20 = obj->f180[D_80130B70[obj->f0B][i]].vz;
+                        fx->f1C = obj->f180[St05_leap_puff_points[obj->f0B][i]].vx;
+                        fx->f1E = (u16)obj->f180[St05_leap_puff_points[obj->f0B][i]].vy - i * 0xC;
+                        fx->f20 = obj->f180[St05_leap_puff_points[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
                     obj->f0B = (obj->f0B + 1) & 3;

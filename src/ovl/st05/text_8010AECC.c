@@ -865,7 +865,7 @@ void St05_step_offset_actor_animation_21(StgRec *obj) {
 }
 
 /* The three waypoints of the walker St05_step_flag_waypoint_walk steers to, one per f03 (x, y, z and the turn limit it uses as f64). */
-extern StgPos D_80130B24[3];
+extern StgPos St05_flag_walk_waypoints[3];
 
 /* Walks toward the waypoint for this actor variant and plays the cue
  * during its walk animation. Arrival stops movement and sets scene flag
@@ -885,7 +885,7 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
         obj->state = obj->state + 1;
         obj->anim_id = 2;
         obj->vel_x = 0x80;
-        obj->f64 = D_80130B24[obj->f03].w; /* stored between f44 and f110, in field order */
+        obj->f64 = St05_flag_walk_waypoints[obj->f03].w; /* stored between f44 and f110, in field order */
         obj->f110 = 9;
         obj->f36C = 0xA;
         return;
@@ -902,10 +902,10 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
     if (obj->fA6 != 0) {
         func_8001A050(0xD7, &obj->pos);
     }
-    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&D_80130B24[obj->f03], obj->f56, obj->f64)) & 0xFFF;
+    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&St05_flag_walk_waypoints[obj->f03], obj->f56, obj->f64)) & 0xFFF;
     func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, obj->vel_z);
-    dx = obj->pos.x - D_80130B24[obj->f03].x;
-    dz = obj->pos.z - D_80130B24[obj->f03].z;
+    dx = obj->pos.x - St05_flag_walk_waypoints[obj->f03].x;
+    dz = obj->pos.z - St05_flag_walk_waypoints[obj->f03].z;
     if (dx * dx + dz * dz < 0x800) {
         obj->anim_id = 0;
         obj->vel_x = 0;

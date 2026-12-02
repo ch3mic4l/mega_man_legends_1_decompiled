@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of `Stg_turn_shoot_substate` of the st05 overlay (src/ovl/st05/text_80111F80.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_turn_shoot_substate): the turn-and-shoot sub-state
- * (entry 3 of the sub-state table D_80131398) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
+ * (entry 3 of the sub-state table St05_chase_substate_handlers) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
  * (Stg_turn_shoot_substate.s of the matching build's split and the jump table jtbl_8010045C):
  *
  *   - First, always: the word S+0x54 = 0x800B51B0 (the player's record). Then the step byte O+0xA (lbu) selects: 0..4 below, else nothing.
@@ -46,7 +46,7 @@ typedef uint64_t u64;
 
 void st05__Stg_turn_shoot_substate(StgRec *obj);
 
-/* the target has the production type (include/ovl/st05obj.h) and the dispatch type of the sub-state table D_80131398 */
+/* the target has the production type (include/ovl/st05obj.h) and the dispatch type of the sub-state table St05_chase_substate_handlers */
 _Static_assert(FT_SAME_TYPE(st05__Stg_turn_shoot_substate, Stg_turn_shoot_substate), "st05__Stg_turn_shoot_substate vs Stg_turn_shoot_substate");
 _Static_assert(FT_SAME_TYPE(st05__Stg_turn_shoot_substate, StgFn), "st05__Stg_turn_shoot_substate vs StgFn");
 

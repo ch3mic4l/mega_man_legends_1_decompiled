@@ -416,11 +416,11 @@ extern u32 St05_paired_actor_mode_handlers[];
 void Stg_step_paired_actor_state_a(StgRec *arg0);
 void Stg_step_paired_actor_state_b(StgRec *arg0);
 void St05_step_paired_actor_wait_60_frames(StgRec *arg0);
-extern u32 D_80131424[];
+extern u32 St05_paired_mode1_steps[];
 void St05_set_state_and_dispatch_f03(StgRec *arg0);
-extern u32 D_80131430[];
+extern u32 St05_paired_mode2_steps[];
 void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
-extern u16 D_8013179C[];
+extern u16 St05_route_walk_speeds[];
 void St05_step_actor_brake_forward(StgRec *arg0);
 void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
@@ -3813,13 +3813,13 @@ void St05_step_halfword_table_pair(StgRec *obj, StgTabRec *table_record) {
     }
 }
 
-extern u8 D_80131C9C[];
-extern u8 D_80131CA4[];
+extern u8 St05_burst_offsets_x[];
+extern u8 St05_burst_offsets_z[];
 
 /* A burst of eight effects around the scene actor, from St05_step_scene_actor_intro (cases 0 and 1); a failed allocation
  * skips that one. Eight times, takes an effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 1, clears f0C and f0D,
- * puts the halfwords +0x1C, +0x1E and +0x20 at the caller's pos.x + (s8)D_80131C9C[i], pos.y + (rand() & 0x3F) - 0x20 and
- * pos.z + (s8)D_80131CA4[i], and sets f09 to rand() & 0xF. */
+ * puts the halfwords +0x1C, +0x1E and +0x20 at the caller's pos.x + (s8)St05_burst_offsets_x[i], pos.y + (rand() & 0x3F) - 0x20 and
+ * pos.z + (s8)St05_burst_offsets_z[i], and sets f09 to rand() & 0xF. */
 void St05_spawn_eight_effects(StgRec *obj) {
     s32 i;
     StgRec *fx;
@@ -3834,23 +3834,23 @@ void St05_spawn_eight_effects(StgRec *obj) {
             fx->f0C = 0;
             fx->f0D = 0;
             /* NEEDED (formlint): cast `(s8)` removed (expression): 8 differing lines, size 224 -> 220 B. */
-            *(s16 *)&fx->f1C = *(u16 *)&obj->pos.x + (s8)D_80131C9C[i]; /* PS1-layout */
+            *(s16 *)&fx->f1C = *(u16 *)&obj->pos.x + (s8)St05_burst_offsets_x[i]; /* PS1-layout */
             ((s16 *)&fx->f1C)[1] = (*(u16 *)&obj->pos.y + (rand() & 0x3F)) - 0x20; /* PS1-layout */
             /* NEEDED (formlint): cast `(s8)` removed (expression): 6 differing lines, size 224 -> 220 B. */
-            *(s16 *)&fx->f20 = *(u16 *)&obj->pos.z + (s8)D_80131CA4[i]; /* PS1-layout */
+            *(s16 *)&fx->f20 = *(u16 *)&obj->pos.z + (s8)St05_burst_offsets_z[i]; /* PS1-layout */
             fx->f09 = rand() & 0xF;
         }
         i += 1;
     } while (i < 8);
 }
 
-extern u8 D_80131CAC[];
-extern u8 D_80131CB4[];
-extern u8 D_80131CBC[];
+extern u8 St05_burst_above_offsets_x[];
+extern u8 St05_burst_above_offsets_y[];
+extern u8 St05_burst_above_offsets_z[];
 
 /* St05_spawn_eight_effects higher up (y - 0x78; negative Y is up), from St05_tab_obj_run_tables_0_and_1's first frame and the intro's case 3.
- * Like St05_spawn_eight_effects: eight effect records, each placed at the caller's pos.x + (s8)D_80131CAC[i], pos.y + (s8)D_80131CB4[i] - 0x78 and
- * pos.z + (s8)D_80131CBC[i], with f09 set to rand() & 0xF. */
+ * Like St05_spawn_eight_effects: eight effect records, each placed at the caller's pos.x + (s8)St05_burst_above_offsets_x[i], pos.y + (s8)St05_burst_above_offsets_y[i] - 0x78 and
+ * pos.z + (s8)St05_burst_above_offsets_z[i], with f09 set to rand() & 0xF. */
 void St05_spawn_eight_effects_above(StgRec *obj) {
     s32 i;
     StgRec *fx;
@@ -3865,11 +3865,11 @@ void St05_spawn_eight_effects_above(StgRec *obj) {
             fx->f0C = 0;
             fx->f0D = 0;
             /* NEEDED (formlint): cast `(s8)` removed (expression): 10 differing lines, size 236 -> 232 B. */
-            *(s16 *)&fx->f1C = *(u16 *)&obj->pos.x + (s8)D_80131CAC[i]; /* PS1-layout */
+            *(s16 *)&fx->f1C = *(u16 *)&obj->pos.x + (s8)St05_burst_above_offsets_x[i]; /* PS1-layout */
             /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 236 -> 232 B. */
-            ((s16 *)&fx->f1C)[1] = (*(u16 *)&obj->pos.y + (s8)D_80131CB4[i]) - 0x78; /* PS1-layout */
+            ((s16 *)&fx->f1C)[1] = (*(u16 *)&obj->pos.y + (s8)St05_burst_above_offsets_y[i]) - 0x78; /* PS1-layout */
             /* NEEDED (formlint): cast `(s8)` removed (expression): 6 differing lines, size 236 -> 232 B. */
-            *(s16 *)&fx->f20 = *(u16 *)&obj->pos.z + (s8)D_80131CBC[i]; /* PS1-layout */
+            *(s16 *)&fx->f20 = *(u16 *)&obj->pos.z + (s8)St05_burst_above_offsets_z[i]; /* PS1-layout */
             fx->f09 = rand() & 0xF;
         }
         i += 1;
