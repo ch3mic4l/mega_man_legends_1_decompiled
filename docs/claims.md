@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane3 | m7-nolocalmsg1 r1 (mml-m7-nolocalmsg1-r1): `docs/claims.md` (own row), `tools/permute_farm.py`, `tools/pc/pc_farm_build.py`, `tools/ci_local.sh`, `tests/test_mjs_wire.py`, `docs/commands.md` (permuter, PC build and CI rows) | live |
+| lane3 | m7-nolocalmsg1 r1 (mml-m7-nolocalmsg1-r1): `docs/claims.md` (own row), `tools/permute_farm.py`, `tools/pc/pc_farm_build.py`, `tools/ci_local.sh`, `tests/test_mjs_wire.py`, `docs/commands.md` (permuter, PC build and CI rows) | released |
 | lane3 | m7-retrotool17 r1 (mml-m7-retrotool17-r1): `docs/claims.md` (own row), `tools/xdeclcheck.py`, `tests/test_xdeclcheck.py`, `docs/lane-rules.md`, `docs/lane-rules-promotion.md`, `docs/lane-rules-history.md`, `docs/commands.md`, `docs/team.md` (xdeclcheck range commands only; task step 3 templates) | released: inherited declaration shapes and range commands; local test: lane tip (orchestrator); final mergetests in MJS |
 | lane3 | m7-portable1 r1 (mml-m7-portable1-r1): `docs/claims.md` (own row), `tools/mjs/**` (no Containerfile or image change), `tools/orch/gate_pytest_farm.py` (portable caller if proved), `tests/test_mjs*.py`, `docs/mjs.md`, `docs/commands.md` (run.py row only) | released: audited source-only GTE bundle and option guards; MJS proofs and range tests in task report |
 | lane3 | m7-psyqcarry1-r1: tools/fetch.py; tests/test_fetch.py; tools/psyq_detect.py (header); docs/psyq.md (line 3); docs/naming/st12.md; docs/naming/st13.md; docs/naming/st14.md; docs/naming/st1b.md; docs/naming/st1d.md | released: optional fetch repair and reader citations; local test: lane tip (orchestrator) |
