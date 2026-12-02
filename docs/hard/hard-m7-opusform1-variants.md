@@ -3,7 +3,9 @@
 Companion to `hard-m7-opusform1.md`. Each form is measured with `tools/diff.py FUNC --nonmatching --by-name` on the
 unit (the scratch object built with `-DNON_MATCHING`), unless a line says "linked" (the normal build with the body enabled).
 
-### F237 `st1d/text:St1d_step_damage_dispatch`: byte-identical form (not committed)
+## F237 `st1d/text:St1d_step_damage_dispatch`
+
+### byte-identical form (not committed)
 
 Linked: `tools/diff.py St1d_step_damage_dispatch` prints `diff: St1d_step_damage_dispatch (st1d/text): MATCH` with the
 diff below applied and the function's `#ifdef NON_MATCHING` read as `#if 1` (build at `1cc0e80acc`, tree restored afterwards).
