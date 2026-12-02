@@ -390,7 +390,7 @@ void Stg_lake_wait_encounter_cue(StgRec *arg0);
 void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
 void Actor_action_flags_reset(u8 *);
-void Moji_stop_slot();
+void Moji_stop_slot(s32 window_index);
 extern s8 D_800B5325;
 extern s8 D_800B55F9;
 extern s8 D_800C1B11;

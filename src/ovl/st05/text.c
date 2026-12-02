@@ -1941,7 +1941,6 @@ void St05_run_scene_0E_with_slots(TitleCtl *c) {
 extern u32 D_800BC7F0;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
-void Camera_init_scene_motion(s32, s32, s32);
 void func_8001F158(void);
 void Player_clear_request(void);
 void Sound_key_off_voices_15_to_23(void);

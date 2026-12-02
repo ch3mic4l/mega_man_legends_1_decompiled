@@ -2820,7 +2820,6 @@ void Stg_state_dispatch_frame_update_a(ObjHdr *h) {
 }
 
 void St08_init_fade_message_actor(StgRec *);
-extern s16 Fade_timer;
 
 /* Per frame: a switch on f09. Case 0 calls St08_init_fade_message_actor and f09++. Case 1 when Fade_timer is 0:
  * func_80053A08(0, 3) and f09++; then falls through to case 2, which calls func_8002FEA4(rec,
