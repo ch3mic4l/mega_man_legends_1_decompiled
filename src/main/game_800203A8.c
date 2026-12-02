@@ -1407,8 +1407,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 #undef SP_U16
 #undef SP_U32
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. */
+/* Native fixture: src/pc/functest/Scene_draw_step.c (calls, RAM, scratchpad, GTE and the timer wrap). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
@@ -1418,7 +1417,6 @@ void Map_draw_tiles(void);
 void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h);
 void Map_draw_visible_models(void);
 
-#define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
 /* The frame's scene draw step, unless D_80098824 is set: loads the GTE rotation matrix and translation from the eight scratchpad words at 0x08..0x24
@@ -1429,62 +1427,58 @@ void Map_draw_visible_models(void);
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
  * into D_800D9BEC. D_800D9BE4 holds the last reading. */
+/* FAKEMATCH(ps1-split, edited body): the vector's pad is left as the loop left it, as the original leaves it, through PS1_RESIDUE (R2,
+ * user 2026-11-19): the second V0 word is loaded whole and VZ0 keeps its low halfword; the PC build supplies zero. */
 void Scene_draw_step(void) {
-    u32 *m;
-    u8 *p;
+    u8 *mode;
     s32 i;
+    u32 off;
     SVECTOR v;
-    u32 sxy;
-    u32 sz;
+    SVECTOR screen;
+    s32 sz;
+    s32 *last;
 
     if (D_80098824[0] != 0) {
         return;
     }
-    m = MEMMAP_PTR(SCRATCHPAD(8));
+    mode = MEMMAP_PTR(SCRATCHPAD(0x75));
     D_80098A08 = 0;
     D_800989AC = 0;
-    SP_U8(0x75) = D_800C0DE6[0];
-    gte_ctc2_rt(m);
-    gte_ctc2_tr(m);
+    *mode = D_800C0DE6[0];
+    gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
+    gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 1);
     D_800D9BE4[0] = VSync(1);
-    if (SP_U8(0x75) == 1) {
+    if (*mode == 1) {
         Map_window_draw();
     } else {
         Map_draw_tiles();
     }
     /* SUBU elapsed time wraps modulo 2^32 before the low-half mask. */
     D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
-    m = MEMMAP_PTR(SCRATCHPAD(8));
-    gte_ctc2_rt(m);
-    gte_ctc2_tr(m);
-    p = D_8009CF88;
-    for (i = 0; i < 0x20; i++, p += 0x10C) { /* PS1-layout */
-        if (p[2] == 0x33 && (p[0] & 1) != 0 && p[3] == 0xFE) {
-            v = *(SVECTOR *)(p + 0xAC);
-            gte_lwc2(0, &v, 0);
-            gte_lwc2(1, &v, 4);
+    gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
+    gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+    for (i = 0, off = 0; i < 0x20; i++, off += 0x10C) {
+        if (D_8009CF88[off + 2] == 0x33 && (D_8009CF88[off] & 1) != 0 && D_8009CF88[off + 3] == 0xFE) {
+            v = *(SVECTOR *)&D_8009CF88[off + 0xAC];
+            gte_ldv0(&v);
             gte_ld_wait();
             gte_rtps();
-            gte_swc2(14, &sxy, 0);
+            gte_swc2(14, &screen, 0);
             gte_swc2(7, &sz, 0);
-            if ((s32)sz > 0) {
-                Effect_draw_radial_mesh((s16)sxy, (s16)(sxy >> 16), p[0xA] << 1, p[0xB] << 1);
+            if (sz > 0) {
+                Effect_draw_radial_mesh(screen.vx, screen.vy, D_8009CF88[off + 0xA] << 1, D_8009CF88[off + 0xB] << 1);
             }
         }
     }
     v.vx = *(u16 *)D_800B51C4;
     v.vy = *(u16 *)D_800B51C6;
     v.vz = *(u16 *)D_800B51C8;
-    v.pad = 0;
-    gte_lwc2(0, &v, 0);
-    gte_lwc2(1, &v, 4);
+    PS1_RESIDUE(v.pad); /* the PS1 leaves the pad as the loop left it (VZ0 takes only the low halfword); PC supplies zero */
+    gte_ldv0(&v);
     gte_ld_wait();
     gte_mvmva(1, 0, 0, 0, 0);
-    m = MEMMAP_PTR(SCRATCHPAD(0x1B8));
-    gte_swc2(25, m, 0);
-    gte_swc2(26, m, 4);
-    gte_swc2(27, m, 8);
+    gte_swc2_mac(MEMMAP_PTR(SCRATCHPAD(0x1B8)));
     if (Scene_work.f00 != 0) {
         SP_U32(0x7C) = 0;
     } else {
@@ -1492,17 +1486,14 @@ void Scene_draw_step(void) {
     }
     SP_U32(0x1BC) = SP_U32(0x1C0) + 0x172;
     func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
+    last = MEMMAP_PTR(DRAW_TIMER_LAST);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
-    D_800D9BE4[0] = VSync(1);
+    *last = VSync(1);
     Map_draw_visible_models();
-    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)*last) & 0xFFFF;
 }
 
-#undef SP_U8
 #undef SP_U32
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Scene_draw_step);
-#endif
 
 void Map_walk_models_mode01(void *block, s32 mode);
 void Map_walk_models_mode23(void *block, s32 mode);
