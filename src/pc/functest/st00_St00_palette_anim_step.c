@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the MATCHING (m7-fablepass3; FUNCTIONAL before) `St00_palette_anim_step` of the st00 overlay (src/ovl/st00/text_80118B1C.c; the C symbol of the PC build is st00__St00_palette_anim_step): the palette/animation
+/* Equivalence test of the FUNCTIONAL `St00_palette_anim_step` (MATCHING for a while in m7-fablepass3; back to FUNCTIONAL in m7-fablepass3fix1, d3f48273f5: the body reads the typed table D_80122640 by index) of the st00 overlay (src/ovl/st00/text_80118B1C.c; the C symbol of the PC build is st00__St00_palette_anim_step): the palette/animation
  * step of an object. The expectation comes from the original asm (St00_palette_anim_step.s of the matching build's split), written as `model()` over an image of ps1ram, independent of the C:
  *   word +0x0C += 0x1000; when it is then above 0x3FFFF it loses 0x40000 and `wrapped` is set; add := (word +0x0C >> 12) & 0x3F; byte +0x0B := the byte + 1, or 0 when that is 16 or more;
  *   for k = 0..2: the set record at the word +0x18 + 4k has the source record at its word +0x18, whose word +8 (masked to 24 bits) addresses eight destination words; destination word i := the
