@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic PS1-layout records, no game data.
  * st05 St05_step_scene_actor_turn_after_animation (228 B asm, MATCHING; m7-stgapply70 r1): a handler of St05_scene_actor_mode_handlers (obj a0, block a1). lbu D_800C4C4F == 3:
- * lbu +9 + 1, sb; lbu D_800C4C4F + 1, sb. Then lbu +9 == 0: St05_init_halfword_table_pair(block, 3); lbu +8 (after the call) indexes St05_scene_actor_mode_anims (lbu)
+ * lbu +9 + 1, sb; lbu D_800C4C4F + 1, sb. Then lbu +9 == 0: St05_init_halfword_table_pair(block, 3); lbu +8 (after the call) indexes D_80131BBC (lbu)
  * for func_800322A8(obj, it, 0). Else lb +0xA7 == -1: lbu +8, lhu +0x56; sb 0 +9; sh +0x56 + 0x80; sb +8 + 1; then (either way)
  * func_80032488(obj). Last func_8002C8CC(obj, 0x30, 0x200, 0).
  * Every callee goes through ft_gen_hook (FTG_ST05_200DC, FTG_22A8, FTG_2488, FTG_C8CC): the hook checks the arguments and the window,
@@ -14,7 +14,7 @@
 #define REC 0x140000u
 #define WIN 0x240
 #define SUB 0x200u          /* the block's offset in the window (obj at 0) */
-#define O_TBL 0x131BBCu     /* St05_scene_actor_mode_anims: the animation byte per f08 */
+#define O_TBL 0x131BBCu     /* D_80131BBC: the animation byte per f08 */
 #define O_SCENE 0xC4C4Fu    /* D_800C4C4F */
 #define NCALL 6
 typedef struct { u8 win[WIN], tbl[0x100], scene; } Img;

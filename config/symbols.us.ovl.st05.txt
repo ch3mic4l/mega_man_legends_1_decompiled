@@ -769,7 +769,6 @@ St05_sway_lean_angles = 0x8013192C;
 St05_attack_cell_windows = 0x801319D4;
 St05_kind0_object_starts = 0x80131910;
 St05_scene_actor_mode_handlers = 0x80131B9C;
-St05_scene_actor_mode_anims = 0x80131BBC;
 St05_f0C_handlers_a = 0x801322C4;
 St05_f0C_handlers_b = 0x801323E4;
 St05_kind9_anim_rows = 0x80131A70;

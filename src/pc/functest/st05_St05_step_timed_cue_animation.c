@@ -1,9 +1,9 @@
 /* DATA-OK: synthetic PS1-layout records, no game data.
  * st05 St05_step_timed_cue_animation (392 B asm, MATCHING; m7-stgapply70 r1): a handler of St05_scene_actor_mode_handlers (obj a0, block a1). lbu +9 == 0: sh lhu +0x56
- * + 0x200 (before the call); St05_init_halfword_table_pair(block, 6); lbu +8 (after it) indexes St05_scene_actor_mode_anims for func_800322A8(obj, it,
+ * + 0x200 (before the call); St05_init_halfword_table_pair(block, 6); lbu +8 (after it) indexes D_80131BBC for func_800322A8(obj, it,
  * 0); sb 0 block +0x15 and +0x16; lbu +9 + 1, sb; return. Else lb +0xA7 == -1: lbu +8, sb 0 +9, sb +8 + 1. lbu block +0x16: 0x41,
  * 0xAA, 0 -> St05_init_halfword_table_pair(block, 4); 0xFF, 0xA5, 0x3C -> (block, 6). Then lbu block +0x16 and +0x15 (after the call);
- * sb +0x16 + 1; +0x15 below 0xAA and lbu +0xA4 == 0xE: func_800322A8(obj, St05_scene_actor_mode_anims[lbu +8], 0xE), lbu block +0x15 + 1, sb, return;
+ * sb +0x16 + 1; +0x15 below 0xAA and lbu +0xA4 == 0xE: func_800322A8(obj, D_80131BBC[lbu +8], 0xE), lbu block +0x15 + 1, sb, return;
  * else func_80032488(obj). Every callee goes through ft_gen_hook (FTG_ST05_200DC, FTG_22A8, FTG_2488): the hook checks the arguments
  * and the window, the table and the scene byte at each call, then changes them, so each reload after a call shows. */
 #include "functest.h"
@@ -15,7 +15,7 @@
 #define REC 0x140000u
 #define WIN 0x240
 #define SUB 0x200u          /* the block's offset in the window (obj at 0) */
-#define O_TBL 0x131BBCu     /* St05_scene_actor_mode_anims: the animation byte per f08 */
+#define O_TBL 0x131BBCu     /* D_80131BBC: the animation byte per f08 */
 #define O_SCENE 0xC4C4Fu    /* D_800C4C4F */
 #define NCALL 6
 typedef struct { u8 win[WIN], tbl[0x100], scene; } Img;

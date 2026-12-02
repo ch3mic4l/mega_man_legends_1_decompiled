@@ -621,7 +621,7 @@ typedef void StgFnT(StgRec *, StgTabRec *);
 extern u32 St05_scene_actor_mode_handlers[];
 void St05_spawn_effect_at_fixed_y(StgRec *);
 void St05_spawn_eight_effects_above(StgRec *);
-extern u8 St05_scene_actor_mode_anims[];
+extern u8 D_80131BBC[];
 void St05_tab_obj_run_tables_0_and_1(StgRec *arg0, void *arg1);
 void St05_step_timed_cue_animation(StgRec *arg0, void *arg1);
 void St05_step_scene_actor_exit_animation(StgRec *arg0, void *arg1);

@@ -3452,7 +3452,7 @@ void St05_step_scene_actor_frame(ObjHdr *hdr) {
 extern u8 D_800C4C4D;
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
-extern u8 St05_scene_actor_mode_anims[];
+extern u8 D_80131BBC[];
 void St05_init_halfword_table_pair(u8 *, s32);
 void St05_spawn_eight_effects(StgRec *);
 void St05_spawn_eight_effects_above(StgRec *);
@@ -3479,7 +3479,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             obj->f20 = (u32)height << 0x10;
             sub[0x15] = 0; /* PS1-layout */
             St05_init_halfword_table_pair(sub, 0);
-            func_800322A8((u8 *)obj, (s32)St05_scene_actor_mode_anims[obj->f08], 0);
+            func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
             St05_spawn_eight_effects(obj);
             obj->state = obj->state + 1;
         } else {
@@ -3533,7 +3533,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
 void St05_spawn_effect_at_fixed_y(StgRec *);
 
 /* A handler of the table St05_scene_actor_mode_handlers with the block at +0x4E0 as the second argument. When f09 is 0 it clears the block's bytes +0x15 and
- * +0x14, calls St05_init_halfword_table_pair(sub, 0) and St05_spawn_eight_effects_above(rec), starts the animation St05_scene_actor_mode_anims[f08] and adds 1 to f09; otherwise it calls
+ * +0x14, calls St05_init_halfword_table_pair(sub, 0) and St05_spawn_eight_effects_above(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
  * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls St05_init_halfword_table_pair(sub, 1) and
  * St05_spawn_effect_at_fixed_y(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
@@ -3546,7 +3546,7 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
         *((u8 *)sub_record + 0x14) = 0;
         St05_init_halfword_table_pair(sub_record, 0);
         St05_spawn_eight_effects_above(obj);
-        func_800322A8((u8 *)obj, (s32)St05_scene_actor_mode_anims[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
     } else {
         func_80032488(obj);
@@ -3558,13 +3558,13 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
-/* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 5), starts the animation St05_scene_actor_mode_anims[f08], clears the
+/* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 5), starts the animation D_80131BBC[f08], clears the
  * block's byte +0x16 and adds 1 to f09. Otherwise it switches on that byte: 0x14, 0x50 and 0x5 call St05_init_halfword_table_pair(sub, 2); 0x87, 0x46
  * and 0xA call St05_init_halfword_table_pair(sub, 5); then it calls func_80032488 and adds 1 to the byte. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_step_scene_actor_timed_tables(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         St05_init_halfword_table_pair(sub_record, 5);
-        func_800322A8((u8 *)obj, (s32)St05_scene_actor_mode_anims[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         *((u8 *)sub_record + 0x16) = 0; /* PS1-layout */
         obj->f09 = obj->f09 + 1;
     } else {
@@ -3587,7 +3587,7 @@ void St05_step_scene_actor_timed_tables(StgRec *obj, void *sub_record) {
 }
 
 /* A handler of the table St05_scene_actor_mode_handlers. When the byte D_800C4C4F is 3, adds 1 to f09 and to that byte. When f09 is 0 it calls
- * St05_init_halfword_table_pair(sub, 3) and starts the animation St05_scene_actor_mode_anims[f08]; otherwise, when fA7 is -1, it clears f09, adds 0x80 to f56 and adds 1 to
+ * St05_init_halfword_table_pair(sub, 3) and starts the animation D_80131BBC[f08]; otherwise, when fA7 is -1, it clears f09, adds 0x80 to f56 and adds 1 to
  * f08, then calls func_80032488. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_step_scene_actor_turn_after_animation(StgRec *obj, void *sub_record) {
     if (D_800C4C4F == 3) {
@@ -3598,7 +3598,7 @@ void St05_step_scene_actor_turn_after_animation(StgRec *obj, void *sub_record) {
     }
     if (obj->f09 == 0) {
         St05_init_halfword_table_pair(sub_record, 3);
-        func_800322A8((u8 *)obj, (s32)St05_scene_actor_mode_anims[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
     } else {
         if (obj->fA7 == -1) {
             obj->f09 = 0;
@@ -3619,7 +3619,7 @@ void St05_step_actor_animated_advance(StgRec *actor, void *sub_record) {
 
     if (actor->f09 == 0) {
         actor->f56 = 0x800;
-        func_800322A8((u8 *)actor, (s32)St05_scene_actor_mode_anims[actor->f08], 0);
+        func_800322A8((u8 *)actor, (s32)D_80131BBC[actor->f08], 0);
         *((u8 *)sub_record + 0x14) = 0; /* PS1-layout */
         actor->f09 += 1;
     } else {
@@ -3645,7 +3645,7 @@ advance:
     func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
 }
 
-/* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it starts the animation St05_scene_actor_mode_anims[f08], clears the block's byte +0x15 and adds 1 to
+/* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it starts the animation D_80131BBC[f08], clears the block's byte +0x15 and adds 1 to
  * f09. Otherwise, when fA7 is -1 it clears f09 and adds 1 to f08; else, while the byte +0x15 is below 0x28, it moves the position by
  * (+3, -4, f1C += 0x30000, f20 -= 0x40000) on an even count and (+3, -3, f20 -= 0x68000) on an odd one, then adds 1 to the byte. Then
  * func_80032488. func_8002C8CC(rec, 0x30, 0x200, 0) is called only while the byte is below 8. */
@@ -3654,7 +3654,7 @@ void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
     u32 t;
 
     if (obj->f09 == 0) {
-        func_800322A8((u8 *)obj, (s32)St05_scene_actor_mode_anims[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         ex[0x15] = 0; /* PS1-layout */
         obj->f09 = (u8)(obj->f09 + 1);
     } else {
@@ -3684,9 +3684,9 @@ void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
 }
 
 /* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it adds 0x200 to f56, calls St05_init_halfword_table_pair(sub, 6), starts the animation
- * St05_scene_actor_mode_anims[f08], clears the block's bytes +0x15 and +0x16, adds 1 to f09 and returns. Otherwise, when fA7 is -1 it clears f09 and adds
+ * D_80131BBC[f08], clears the block's bytes +0x15 and +0x16, adds 1 to f09 and returns. Otherwise, when fA7 is -1 it clears f09 and adds
  * 1 to f08; it switches on the byte +0x16 (0x41, 0xAA and 0 call St05_init_halfword_table_pair(sub, 4); 0xFF, 0xA5 and 0x3C call St05_init_halfword_table_pair(sub, 6))
- * and adds 1 to it. When the byte +0x15 is below 0xAA and fA4 is 0xE it restarts the animation St05_scene_actor_mode_anims[f08] from frame 0xE, adds 1
+ * and adds 1 to it. When the byte +0x15 is below 0xAA and fA4 is 0xE it restarts the animation D_80131BBC[f08] from frame 0xE, adds 1
  * to the byte +0x15 and returns; else it calls func_80032488. */
 void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     s32 table_index;
@@ -3695,7 +3695,7 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         *(u16 *)&obj->f56 += 0x200;
         St05_init_halfword_table_pair(sub_record, 6);
-        func_800322A8((u8 *)obj, (s32)St05_scene_actor_mode_anims[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         /* PS1-layout: record views use the explicit byte offsets below. */
         *((u8 *)sub_record + 0x15) = 0;
         /* PS1-layout: record views use the explicit byte offsets below. */
@@ -3727,7 +3727,7 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     *((u8 *)sub_record + 0x16) += 1;
     /* PS1-layout: record views use the explicit byte offsets below. */
     if ((*((u8 *)sub_record + 0x15) < 0xAA) && (*((u8 *)obj + 0xA4) == 0xE)) {
-        func_800322A8((u8 *)obj, (s32)St05_scene_actor_mode_anims[obj->f08], 0xE);
+        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0xE);
         /* PS1-layout: record views use the explicit byte offsets below. */
         *((u8 *)sub_record + 0x15) += 1;
         return;
@@ -3735,13 +3735,15 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     func_80032488(obj);
 }
 
+extern u8 D_80131BBC[];
+
 /* Entry 7 of St05_scene_actor_mode_handlers (the scene actor's modes): selects the final cue tables, plays the slot's last animation and, at its
- * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 3), starts the animation St05_scene_actor_mode_anims[f08], adds 1 to f09
+ * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
  * and returns. Otherwise it calls Pool_defer_class40_free(rec) when fA7 is -1, then func_80032488. */
 void St05_step_scene_actor_exit_animation(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         St05_init_halfword_table_pair(sub_record, 3);
-        func_800322A8((u8 *)obj, St05_scene_actor_mode_anims[obj->f08], 0);
+        func_800322A8((u8 *)obj, D_80131BBC[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
         return;
     }
