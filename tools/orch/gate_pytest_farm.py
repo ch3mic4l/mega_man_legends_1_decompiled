@@ -525,6 +525,7 @@ def mjs_shard_worker(payload, root=ROOT):
     if not (stage / 'junit.xml').is_file():
         raise ValueError('pytest did not produce JUnit evidence')
     (stage / 'result.json').write_text(json.dumps(dict(rev=actual, files=spec['files'], rc=p.returncode)))
+    mjs_suite.readable_tree(stage)
     stage.rename(out)
     print('mjs-pytest: ' + json.dumps(dict(shard=spec['shard'], rc=p.returncode, rev=actual)), flush=True)
     print('\n'.join((out / 'pytest.log').read_text().splitlines()[-5:]), flush=True)
@@ -541,6 +542,7 @@ def mjs_shards(a, shards, root):
     if not mjs_suite.reachable():
         raise ValueError('MJS unavailable; run these pytest files locally')
     token = secrets.token_hex(8)
+    mjs_suite.shared_run(MJS_RUNS / token)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     # Remove stale verdicts before any submission; list/revision/rc/log/xml form one obligation.

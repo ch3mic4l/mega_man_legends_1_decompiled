@@ -1440,6 +1440,7 @@ def mjs_build_worker(value, root=ROOT):
         if not mjs_build_provenance(binary,spec['rev']):
             raise ValueError('missing or dirty build provenance')
     (stage/'manifest.json').write_text(json.dumps(dict(rev=spec['rev'],repo_root=spec['repo_root'],files=files)))
+    ff.mjs_suite.readable_tree(stage)
     stage.rename(run/'result')
     print('mjs-pc-build: published '+str(run/'result'),flush=True)
     return 0
@@ -1537,8 +1538,9 @@ def main(argv=None,root=ROOT):
             remaining = int(end-time.monotonic())
             if remaining < 1: raise ValueError('build deadline exhausted')
             run = MJS_RUNS/('pcb-'+secrets.token_hex(8))
-            run.mkdir(parents=True)
+            ff.mjs_suite.shared_run(run)
             (run/'request.json').write_text(json.dumps(dict(rev=rev,repo_root=a.repo_root or str(root))))
+            (run/'request.json').chmod(0o644)
             key = f'mml-mjswire1-pcb-{rev}-{run.name[4:]}'
             print('pc-farm-build: submitting key '+key+' run '+str(run),flush=True)
             budget = min(duration,max(1,remaining//2) if attempt==0 else remaining)

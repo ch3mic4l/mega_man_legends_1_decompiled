@@ -104,6 +104,37 @@ def test_suite_refuses_dirty_tree(tmp_path, monkeypatch):
     assert suite.main(['pc-test']) == 2
 
 
+def test_shared_result_permissions_cross_runtime_identities(tmp_path):
+    import stat
+    run = tmp_path / 'runs' / 'invented'
+    previous = os.umask(0o077)
+    try:
+        assert suite.shared_run(run) == run
+        assert stat.S_IMODE(run.stat().st_mode) == 0o1777
+        assert stat.S_IMODE(run.parent.stat().st_mode) == 0o755
+        result = run / 'result'
+        result.mkdir()
+        (result / 'nested').mkdir()
+        (result / 'nested/proof.json').write_text('{}')
+        program = result / 'program'
+        program.write_text('invented executable')
+        program.chmod(0o700)
+        suite.readable_tree(result)
+        assert stat.S_IMODE(result.stat().st_mode) == 0o755
+        assert stat.S_IMODE((result / 'nested').stat().st_mode) == 0o755
+        assert stat.S_IMODE((result / 'nested/proof.json').stat().st_mode) == 0o644
+        assert stat.S_IMODE(program.stat().st_mode) == 0o755
+        run.chmod(0o755)
+        with pytest.raises(FileExistsError):
+            suite.shared_run(run)
+        assert stat.S_IMODE(run.stat().st_mode) == 0o755
+        (result / 'link').symlink_to(program)
+        with pytest.raises(ValueError, match='symlink'):
+            suite.readable_tree(result)
+    finally:
+        os.umask(previous)
+
+
 @pytest.mark.parametrize('record,expected', [
     ({'reason':'timeout','exit':124}, True), ({'exit':137},True),
     ({'state':'lost'},True), ({'reason':'exit code 1','exit':1},False),

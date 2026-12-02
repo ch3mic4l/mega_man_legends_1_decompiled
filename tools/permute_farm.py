@@ -1163,6 +1163,7 @@ def mjs_permute_worker(value, root=ROOT):
         shutil.copyfile(source, dest)
     (stage / 'job.txt').write_text(f"node={os.environ.get('MJS_NODE','?')} cpus={os.environ.get('MJS_CPUS','1')} rc={rc} rev={spec['rev']}\n")
     (stage / 'result.json').write_text(json.dumps(dict(rev=spec['rev'],func=spec['func'],unit=unit['name'],rc=0)))
+    mjs_suite.readable_tree(stage)
     stage.rename(run / 'result')
     print('mjs-permute: result ' + str(run / 'result'), flush=True)
     return 0
@@ -1283,8 +1284,9 @@ def main(argv=None, root=ROOT):
             budget = min(remaining, max(a.seconds+600, remaining//2)) if attempt < a.retries else remaining
             token = secrets.token_hex(8)
             run = MJS_RUNS / ('pf-' + token)
-            run.mkdir(parents=True)
+            mjs_suite.shared_run(run)
             (run / 'request.json').write_text(json.dumps(dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds)))
+            (run / 'request.json').chmod(0o644)
             key = f'mml-mjswire1-pm-{rev}-{token}'
             print(f"permute: {a.func} ({a.unit or 'auto'}): permuter directory {dest or run}", flush=True)
             print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)

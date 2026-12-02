@@ -18,6 +18,34 @@ JOB = r'\d{6}-\d{6}-[0-9a-f]{6}'
 GROUP = 'g' + JOB
 
 
+def shared_run(path):
+    """A new unpredictable run: rootless Podman's uid differs from the host uid.
+
+    Sticky write access lets that uid publish its own results while protecting
+    the host-owned request. Never change permissions of existing shared runs.
+    """
+    path = Path(path)
+    try:
+        path.parent.mkdir(parents=True)
+    except FileExistsError:
+        if path.parent.is_symlink() or not path.parent.is_dir():
+            raise ValueError('invalid shared run namespace')
+    else:
+        path.parent.chmod(0o755)
+    path.mkdir()
+    path.chmod(0o1777)
+    return path
+
+
+def readable_tree(path):
+    """Make a newly produced result readable by its submitting host identity."""
+    path.chmod(0o755)
+    for child in path.rglob('*'):
+        if child.is_symlink():
+            raise ValueError('symlink in worker result')
+        child.chmod(0o755 if child.is_dir() or child.stat().st_mode & 0o111 else 0o644)
+
+
 def committed(root=ROOT):
     if subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=normal'], cwd=root, text=True).strip():
         raise ValueError('refuse dirty tree; commit first')

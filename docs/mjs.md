@@ -186,3 +186,11 @@ already supplies uid 1000. This makes read-only input/test checks effective on
 both hosts. Only the explicit offline mirrors are marked safe for Git when
 their mapped ownership differs from the job user. The MJS wrapper retains
 responsibility for writing scheduler results outside the build process.
+
+Application results (permuter, build and pytest) use fresh unpredictable run
+directories with mode 1777: rootless Podman's build uid maps to a different
+host uid, so host-owned mode 775 directories cannot accept its publications.
+The sticky bit protects host-owned request files, which are mode 644. Workers
+publish new result directories as 755 and regular evidence as 644 (programs
+755), so the submitting host can collect them. Existing runs are never chmodded
+to enable a new job; their scheduler and revision proof is still required.
