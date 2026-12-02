@@ -3,6 +3,7 @@
 All repository evidence is read at the reported revisions; never check out or
 modify a lane. Findings use reportlint's (rule, report line, message) protocol.
 """
+import os
 import re
 import subprocess
 import posixpath
@@ -425,9 +426,14 @@ def edited_functions(tree, base, tip):
     Work from committed files, not a unit index of the current working tree.
     Conditional definitions that cannot be separated are an explicit error.
     """
+    return set(edited_function_paths(tree, base, tip))
+
+
+def edited_function_paths(tree, base, tip):
+    """edited_functions as {`unit:name`: path}."""
     import decompile
     import formlint
-    found = set()
+    found = {}
     paths = git(tree, "diff", "--name-only", base, tip, "--", "src/", ":(exclude)src/pc/").splitlines()
     for path in paths:
         if not path.endswith(".c"):
@@ -459,8 +465,45 @@ def edited_functions(tree, base, tip):
             return result
         old, new = bodies(base), bodies(tip)
         unit = path.split("/")[2] if path.startswith("src/ovl/") else path.split("/")[1]
-        found.update(f"{unit}:{name}" for name, body in new.items() if old.get(name) != body)
+        found.update({f"{unit}:{name}": path for name, body in new.items() if old.get(name) != body})
     return found
+
+
+def rename_only_headers(tree, base, tip, path, name):
+    """The headers whose member renames are the only change of `name`'s body in `path` between `base` and `tip`, or None. The
+    proof is fakematch's own (m7-renameproof1 item 2; reused, not reimplemented): the function is followed back from `tip` to
+    `base` along fakematch's history walk (`lint_accepted.Baseline.walk`), and every step that changed its tokens must be proved by
+    `fakematch.body_change` as a shared-header member rename (the global or the per-record proof) of the same function name, with
+    no refused rename. A [sym] default-name rename, a PC macro swap or any other edit returns None (that body keeps its own row)."""
+    import fakematch
+    import lint_accepted
+    bl = lint_accepted.Baseline(str(tree))
+    base_sha, tip_sha = bl.resolve(base), bl.resolve(tip)
+    if not base_sha or not tip_sha:
+        return None
+    walk = bl.walk(path, name, tip_sha, base_sha)
+    if walk is None or not walk[2]:
+        return None
+    headers = set()
+    with lint_accepted._InRoot(str(tree)):
+        for c, q, subject, old, new, old_def, new_def, old_text, new_text in walk[2]:
+            edits = fakematch.body_rename_edits(old_def, new_def)
+            if old != new or not edits or not all(member for *_, member, _ in edits):
+                return None     # not a member-access substitution: no rename proof is asked
+            _, rewrite, _, refused, _, _ = fakematch.body_change(subject, old_def, new_def, old_text, new_text, path, path, q, c,
+                                                                 old, new, base_sha)
+            if (refused or rewrite is None or not rewrite[2].startswith(f"shared-header rename at {c[:12]}:")
+                    or list(rewrite[0]) != list(old_def) or list(rewrite[1]) != list(new_def)):
+                return None
+            headers |= set(re.findall(r"\((include/[^()\s]+\.h)\)", rewrite[2]))
+    return headers or None
+
+
+def _names_header(text, header):
+    """True when `text` names `header`: its path, its file name, or its stem as a word (`stgrec` for StgRec's rows)."""
+    stem = os.path.splitext(os.path.basename(header))[0]
+    return (header in text or os.path.basename(header) in text
+            or re.search(rf"(?<![A-Za-z0-9_]){re.escape(stem)}(?![A-Za-z0-9_])", text, re.I) is not None)
 
 
 def item_rows(tree, base, tip, brief, rows):
@@ -483,7 +526,18 @@ def item_rows(tree, base, tip, brief, rows):
         patch = git(tree, "diff", "--unified=0", base, tip, "--", "config/symbols*.txt")
         pool |= {name for name, tail in re.findall(r"(?m)^\+\s*(\w+)\s*=\s*0x[0-9a-fA-F]+\s*;([^\n]*)", patch)
                  if not re.match(r"(?:func|D|jtbl)_[0-9A-Fa-f]+$", name) and not re.search(r"\btype:func\b", tail)}
-    expected = pool | edited_functions(tree, base, tip)
+    edited = edited_function_paths(tree, base, tip)
+    expected = pool | set(edited)
+    # m7-renameproof1 item 2: a body whose only change in the range is a proved member rename (rename_only_headers) needs no row of
+    # its own when a row names the renamed header (its path, file name or stem); every other edited body keeps its row.
+    changed_headers = [h for h in git(tree, "diff", "--name-only", base, tip, "--", "include/").splitlines() if h.endswith(".h")]
+    named = [row.raw for row in rows if any(_names_header(row.raw, h) for h in changed_headers)]
+    for item, path in sorted(edited.items()):
+        if item in pool or not named:
+            continue
+        headers = rename_only_headers(tree, base, tip, path, item.split(":")[-1])
+        if headers and any(_names_header(text, h) for text in named for h in headers):
+            expected.discard(item)
     out = []
     identities = {}
     for row in rows:
