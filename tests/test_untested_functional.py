@@ -997,3 +997,18 @@ def test_a_grouped_ordinary_callee_keeps_its_credit(tmp_path, body):
 def test_a_live_loop_still_proves_its_entries(tmp_path):
     got = fixtures(tmp_path, {"a.c": DEAD_T + 'int functest_a(void) { if (x) return 1; for (int i = 0; i < 2; i++) t[i](); return 0; }\n'})
     assert got == {"src/pc/functest/a.c": {"func_80012345": "t"}}
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+@needs_cpp
+def test_an_entry_alias_is_never_a_functional_row(tmp_path, monkeypatch):
+    """The alias has no C body in either build, so it is neither a FUNCTIONAL function nor a helper: its owner (here FUNCTIONAL)
+    is the row, and the alias's own symbol in the expected object adds none."""
+    write(tmp_path, "src/stxx/game.c", '#include "include_asm.h"\n#include "entryalias.h"\nvoid f_tail(void);\n'
+          '#ifdef NON_MATCHING\nvoid f_host(void) { }\n#else\nINCLUDE_ASM("asm/us/stxx/nonmatchings/game", f_host);\n#endif\n'
+          "void f_plain(void) { }\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n")
+    monkeypatch.setattr(progress, "object_functions", lambda path: {"f_host": 20, "f_tail": 12, "f_plain": 8})
+    u = uf.scan_unit(tmp_path, {"name": "stxx/game", "source": "src/stxx/game.c", "target": "game.o"}, [*FLAGS, f"-I{tmp_path}"])
+    assert [(r["name"], r["size"], r["helper"]) for r in u["records"]] == [("f_host", 20, False)]
+    assert "f_tail" not in u["defs"]

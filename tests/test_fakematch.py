@@ -2250,3 +2250,17 @@ def test_marker_body_history_distinguishes_imported_events_from_merge_resolution
         assert findings == []
     # The side branch's own range still owns its event.
     assert len(list(fakematch.marker_body_history(base, side))) == 1
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+def test_an_entry_alias_line_is_no_definition_and_no_marker_problem():
+    """The macro line after a marked host changes nothing: the marker still names the host only, and a plain comment above the
+    line is not read as a loose FAKEMATCH comment."""
+    text = MARK + "void f_host(void) {}\n\n/* the second entry: the last 12 bytes of f_host */\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n"
+    assert fakematch.marked(text) == {"f_host": ["D7"]}
+    assert fakematch.marker_problems(text) == []
+    # a marker put above the line itself names no function: the alias has no body to carry a device
+    above = "void f_host(void) {}\n" + MARK + "PS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n"
+    assert fakematch.marked(above) == {}
+    assert any("definition" in m for _, m in fakematch.marker_problems(above))

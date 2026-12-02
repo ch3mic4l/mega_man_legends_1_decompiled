@@ -1091,6 +1091,26 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
     `func_8010D9F8` stays under [M39]. Same class as the open dual-entry rows (nearpass2 F140/F141, fnlstage3 P020); one later survey task
     proposes a single dual-entry strategy for the user.
 
+### M42: User 2026-12-01, DE-Q1 (a) (dual entries, `PS1_ENTRY_ALIAS`)
+
+(added lines only; [M39]'s stale-tail sentence and [M41] Q2 get a pointer to it; m7-dualentry2 r1)
+
+  - Question DE-Q1 (`docs/dualentry-survey.md`, m7-dualentry1 and its fix round): one strategy for every dual-entry row, after [M41] Q2
+    refused a one-off "func + N" symbol. Choices: (a) S1, one `PS1_ENTRY_ALIAS(alias, owner, offset, size, STOP | FORWARD(target))`
+    line per site (a sized `.set` alias on PS1, a stop or a forwarder on PC); (b) S2, the same contract as a linker-script list; (c)
+    S5, leave the six symbols FUNCTIONAL. **The user chose (a), S1 with the survey's [M42] text** (2026-12-01).
+  - The rule's wording in `docs/lane-rules-promotion.md` is the survey's proposed text, as approved; the one addition is the allowlist's
+    path (`config/dualentry.us.yaml`).
+  - Rows it covers (the survey's inventory): DE1 st03 `Stg_face_near_obj_step` (D400, form (ii), `FORWARD` to the face body at D404),
+    DE2 st13 `func_8010D9F8` (`Stg_chase_player_timed` + 208, 60 B, form (i), `STOP`), DE3 st14 `St14_stop_at_crossing_fx_tail`
+    (`St14_spawn_crossing_fx` + 116, 56 B, form (i), `STOP`). Measured byte-identical with a `.set` alias: DE2 and DE1 (scratch
+    experiments in the survey). DE3 waits for its host's codegen (172 B).
+  - Supersedes, for those rows only and as each promotion lands: [M39]'s "a FUNCTIONAL body per symbol that stops on PC; PS1 keeps
+    `INCLUDE_ASM`" and [M41] Q2's refusal. Until a row's promotion adds its line the row is "pending" on the allowlist and its
+    symbols keep their present tiers. Any other build-defined symbol inside a function stays refused.
+  - Tooling: m7-dualentry2 (`include/entryalias.h`, `tools/dualentry.py` in `make check`, the tools that count functions learn the
+    macro).
+
 ### N3: A rename resolves its exposed formlint findings
 
 (old: `docs/lane-rules-functions.md` lines 328-329)

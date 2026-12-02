@@ -22,6 +22,10 @@ found by a top-level scan of the output, limited to the text that comes from `.c
 markers), so `#include "x.inc.c"` bodies count and headers do not. A still-spliced function is recognised by
 the `# mml-include-asm NAME` comment that INCLUDE_ASM (include/include_asm.h) puts in its expansion.
 
+A dual entry declared with `PS1_ENTRY_ALIAS(alias, owner, offset, size, STOP | FORWARD(target))` (include/entryalias.h, rule [M42]) is
+a second symbol over its owner's bytes, with no code and no tier of its own: the alias counts in the tier of its owner (STOP) or of
+its target (FORWARD), with its own symbol's size.
+
 Usage: progress.py [--version us] [--units] [--write] [--objdiff-report FILE]
   --write   append one dated row to docs/progress.csv (skipped if nothing changed since the last row)
   --objdiff-report FILE   also check the counts against `objdiff-cli report generate` output
@@ -51,6 +55,8 @@ ADJACENT_STRINGS_RE = re.compile(r'"\s+"')
 STATIC_RE = re.compile(r"\bstatic\b")
 INLINE_RE = re.compile(r"\b(?:inline|__inline|__inline__)\b")
 ASM_STMT_RE = re.compile(r"\s*__asm__\s*\(.*# mml-include-asm (\w+)")
+# PS1_ENTRY_ALIAS's expansion (include/entryalias.h, [M42]): `# mml-entry-alias ALIAS OWNER OFFSET SIZE STOP|FORWARD(TARGET)`
+ALIAS_STMT_RE = re.compile(r"\s*__asm__\s*\(.*# mml-entry-alias (\w+) (\w+) \w+ \w+ (?:STOP|FORWARD\((\w+)\))")
 HACK_PREFIX = "__maspsx_include_asm_hack_"
 # An old-style (K&R) definition header: `type name(a, b, c)` followed by the parameter declarations. Seen at the
 # first `;` of a statement: the identifier list must be followed by something that starts a declaration (a
@@ -130,7 +136,7 @@ def is_helper(header, name_pos):
     return STATIC_RE.search(spec) is not None and INLINE_RE.search(spec) is not None
 
 
-def top_level(text, bodies=None):
+def top_level(text, bodies=None, aliases=None):
     """(c_functions, asm_functions) of preprocessed C: names defined in C at file scope, and names spliced
     by INCLUDE_ASM (whose expansion carries the `# mml-include-asm NAME` marker, include/include_asm.h:
     a file-scope `__asm__(...)`, or a `__maspsx_include_asm_hack_NAME` wrapper function). The wrapper form of
@@ -138,7 +144,9 @@ def top_level(text, bodies=None):
     of the C, not a function of the original: it is left out.
 
     `bodies`, if a dict, receives every C definition, helpers included: {name: (header, body)} (the text
-    before the opening brace and the text between the braces)."""
+    before the opening brace and the text between the braces). `aliases`, if a dict, receives the PS1_ENTRY_ALIAS lines
+    (include/entryalias.h): {alias: the function it counts with} (its target for FORWARD, else its owner); an alias is in
+    neither list."""
     c_funcs, asm_funcs = [], []
     stmt, depth, paren, i, n = [], 0, 0, 0, len(text)
     is_func, body_start, kr_name, kr_pos, helper = False, 0, None, 0, False
@@ -166,9 +174,16 @@ def top_level(text, bodies=None):
                 i += 1
                 continue
             if ch == ";" and paren == 0:
-                m = ASM_STMT_RE.match(ADJACENT_STRINGS_RE.sub("", "".join(stmt)))
+                joined = ADJACENT_STRINGS_RE.sub("", "".join(stmt))
+                m = ASM_STMT_RE.match(joined)
                 if m:
                     asm_funcs.append(m.group(1))
+                elif aliases is not None:
+                    m = ALIAS_STMT_RE.match(joined)
+                    if m:
+                        if m.group(1) in aliases:
+                            raise ScanError(f"PS1_ENTRY_ALIAS({m.group(1)}, ...) appears twice")
+                        aliases[m.group(1)] = m.group(3) or m.group(2)
                 stmt, is_func = [], False
                 i += 1
                 continue
@@ -217,11 +232,19 @@ def top_level(text, bodies=None):
     return c_funcs, asm_funcs
 
 
-def classify_source(path, cpp_flags, cwd="."):
+def classify_source(path, cpp_flags, cwd=".", aliases=None):
     """{function: tier} for one C file, from the real preprocessor's output for the matching build
-    (the unit's flags) and for the PC build (`-DNON_MATCHING` added)."""
-    plain = top_level(c_source_text(preprocess(path, cpp_flags, cwd)))
-    pc = top_level(c_source_text(preprocess(path, cpp_flags, cwd, ["-DNON_MATCHING"])))
+    (the unit's flags) and for the PC build (`-DNON_MATCHING` added). A PS1_ENTRY_ALIAS name ([M42]) gets the tier of the function
+    it counts with (its owner, or its FORWARD target); `aliases`, if a dict, receives {alias: that function}."""
+    plain_aliases, pc_aliases = {}, {}
+    plain = top_level(c_source_text(preprocess(path, cpp_flags, cwd)), aliases=plain_aliases)
+    pc = top_level(c_source_text(preprocess(path, cpp_flags, cwd, ["-DNON_MATCHING"])), aliases=pc_aliases)
+    if plain_aliases != pc_aliases:
+        name = sorted(set(plain_aliases.items()) ^ set(pc_aliases.items()))[0][0]
+        raise ScanError(f"{path}: PS1_ENTRY_ALIAS({name}, ...) differs between the matching and the NON_MATCHING build")
+    for name in plain_aliases:
+        if name in plain[0] + plain[1] or name in pc[0] + pc[1]:
+            raise ScanError(f"{path}: {name} is a PS1_ENTRY_ALIAS and also defined in C or INCLUDE_ASM'd")
     tiers = {}
     for label, (c_funcs, asm_funcs) in (("matching build", plain), ("NON_MATCHING build", pc)):
         both = set(c_funcs) & set(asm_funcs)
@@ -236,6 +259,12 @@ def classify_source(path, cpp_flags, cwd="."):
             tiers[name] = "matching"
         else:
             tiers[name] = "functional" if name in c_b else "asm"
+    for name, counts_with in plain_aliases.items():
+        if counts_with not in tiers or counts_with in plain_aliases:
+            raise ScanError(f"{path}: PS1_ENTRY_ALIAS({name}, ...) names {counts_with}, which this file does not define")
+        tiers[name] = tiers[counts_with]
+    if aliases is not None:
+        aliases.update(plain_aliases)
     return tiers
 
 
@@ -243,11 +272,14 @@ def source_tiers(source, cpp_flags, cwd=".", fakematch_tier=False):
     """{function: tier} for one unit's C file `source` (relative to `cwd`, the tree it is read from): `classify_source`, and with
     `fakematch_tier` a MATCHING function with a FAKEMATCH marker (tools/fakematch.py) in that file's text is `fakematch`. Shared by
     `measure_unit` and tools/demotecheck.py (which reads two revisions' trees)."""
-    tiers = classify_source(source, cpp_flags, cwd)
+    aliases = {}
+    tiers = classify_source(source, cpp_flags, cwd, aliases)
     if fakematch_tier:
         for name in fakematch.marked((Path(cwd) / source).read_text(errors="replace")):
-            if tiers.get(name) == "matching":
+            if tiers.get(name) == "matching" and name not in aliases:
                 tiers[name] = "fakematch"
+        for name, counts_with in aliases.items():        # an alias has no marker of its own: its owner's (or target's) tier
+            tiers[name] = tiers[counts_with]
     return tiers
 
 
