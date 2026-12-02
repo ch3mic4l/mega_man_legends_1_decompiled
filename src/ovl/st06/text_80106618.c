@@ -258,7 +258,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
     StgCamObj *camera = (StgCamObj *)D_800BC730; /* PS1-layout */
     StgMove *spawned_actor;
     StgRec *second_actor;
-    s32 target[3]; /* the point Camera_move_start turns to */
+    s32 target[4]; /* the point Camera_move_start turns to; it copies four words (x, y, z and a pad word: Camera_work +0x88..+0x94) */
     s8 *cue_counter;
     u8 *actor_slots;
     SVECTOR *from_pos;
@@ -278,6 +278,9 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             target[0] = lead_actor->pos.x;
             target[1] = lead_actor->pos.y - 0x80;
             target[2] = lead_actor->pos.z - 0x102;
+            /* m7-winproof1: the fourth word is stack residue on the PS1 and was read past a three-word array on the host (an
+             * out-of-bounds read the caller sweep found; route-attack's Camera_work +0x94 difference came from st05's paprika camera); zero there */
+            PS1_RESIDUE(target[3]);
             Camera_move_start(target, 0, 0, 0);
             D_8012BA00 = 1;
             scene->f05++;

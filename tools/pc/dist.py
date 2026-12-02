@@ -11,20 +11,21 @@ and `README-FIRST.txt`. Windows uses `-windows-x86_64.zip`, `pc_game.exe` and it
 
 The shipped Linux `pc_game` is the release program `build/pc/release/pc_game` (tools/pc/configure_pc.py `PCGAME_RELEASE`: compiled
 with `-DPC_RELEASE` and no `PC_REPO_ROOT`, linked without debug sections; user ruling RP-Q2 (b), 2026-12-01), not the developer
-build `build/pc/pc_game`, which bakes in the checkout path. The Windows zip ships `build/win/pc_game.exe` (m7-winpack2).
+build `build/pc/pc_game`, which bakes in the checkout path. The Windows zip likewise ships the release program
+`build/win/release/pc_game.exe` (configure_win.py `PCGAME_RELEASE`, m7-relpath1fix1; m7-winproof1), not the developer
+`build/win/pc_game.exe`.
 
 Steps: (1) the platform's launcher must be up to date (`ninja -n` has no work; the make target builds it first);
 (2) replay its link with `-Wl,-Map` and require byte-identical output, so the map describes the shipped binary;
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
-regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; a Linux
-archive also has no member holding a build path (the checkout's root and the builder's home directory, as given and resolved,
-read at run time: `build_paths`). The member list (mode, size, sha256) and the archive's sha256 are printed.
+regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; no member
+of either archive holds a build path (the checkout's root and the builder's home directory, as given and resolved, read at run
+time: `build_paths`; searched as UTF-8 and, in a Windows zip, also as UTF-16LE). The member list (mode, size, sha256) and the archive's sha256 are printed.
 
 Version: `--version`, else the platform's `v<version>-linux` or `v<version>-windows` tag on HEAD, else
 `dev-<12-hex commit>`; `-dirty` is added when the tracked tree has changes. Warnings (printed, not fatal): an untagged or dirty
-tree, and (Windows) the build checkout path embedded in the binary (`PC_REPO_ROOT`, its developer defaults). A build path in
-the Linux release binary or any Linux archive member is a refusal. Exit 0 written and checked, 1 refused, 2 usage.
+tree. A build path in the release binary or any archive member is a refusal (Linux m7-relpath1, Windows m7-winproof1). Exit 0 written and checked, 1 refused, 2 usage.
 """
 import argparse
 import gzip
@@ -168,9 +169,9 @@ def build_paths():
     return found
 
 
-def embedded_paths(data, paths):
-    """The entries of `paths` that occur in `data` (bytes)."""
-    return [p for p in paths if p.encode() in data]
+def embedded_paths(data, paths, wide=False):
+    """The entries of `paths` that occur in `data` (bytes) as UTF-8, or with `wide` also as UTF-16LE (Windows wide strings)."""
+    return [p for p in paths if p.encode() in data or (wide and p.encode("utf-16-le") in data)]
 
 
 def exe_kind(data):
@@ -186,14 +187,14 @@ def exe_kind(data):
 
 def check_exe(path, forbidden=None):
     """`--check-exe` (m7-relpath1fix1; RP-Q2 (b) covers both release binaries): a release executable (build/pc/release/pc_game or the
-    Windows build/win/release/pc_game.exe; m7-winpack2's zip still ships build/win/pc_game.exe) is an x86-64 ELF or PE image holding none of `forbidden` (default
+    Windows build/win/release/pc_game.exe, which `make dist-windows` ships since m7-winproof1) is an x86-64 ELF or PE image holding none of `forbidden` (default
     `build_paths()`), searched as UTF-8 and as UTF-16LE (Windows wide strings). Returns (kind, the paths searched); raises Refusal."""
     forbidden = build_paths() if forbidden is None else forbidden
     data = Path(path).read_bytes()
     kind = exe_kind(data)
     if kind is None:
         raise Refusal(f"{path}: not an x86-64 ELF or PE executable")
-    found = embedded_paths(data, forbidden) + [p for p in forbidden if p.encode("utf-16-le") in data]
+    found = embedded_paths(data, forbidden, wide=True)
     if found:
         raise Refusal(f"{path} holds the build path {found[0]}: a release build bakes in no checkout or home path")
     return kind, forbidden
@@ -234,10 +235,10 @@ def version_info(explicit, platform=PLATFORM):
 
 
 def game_paths(platform):
-    """(the shipped executable, its ninja file): Linux the release program build/pc/release/pc_game (m7-relpath1, RP-Q2 (b)),
-    Windows build/win/pc_game.exe (m7-winpack2)."""
+    """(the shipped executable, its ninja file): the release programs (RP-Q2 (b)), Linux build/pc/release/pc_game (m7-relpath1),
+    Windows build/win/release/pc_game.exe (m7-relpath1fix1; shipped since m7-winproof1)."""
     if platform == "windows":
-        return ROOT / "build/win/pc_game.exe", ROOT / "build/win/build.ninja"
+        return ROOT / "build/win/release/pc_game.exe", ROOT / "build/win/build.ninja"
     return ROOT / "build/pc/release/pc_game", ROOT / "build/pc/build.ninja"
 
 
@@ -335,11 +336,11 @@ def archive_members(path, windows):
 
 
 def check_archive(path, forbidden=None):
-    """The shared allow-list gate for Linux tarballs and Windows zip files; a Linux archive also has no member holding one of
-    `forbidden` (default `build_paths()`; m7-relpath1). Returns [(mode, size, sha256, name)]; raises Refusal on the first problem."""
+    """The shared allow-list gate for Linux tarballs and Windows zip files; no member holds one of `forbidden` (default
+    `build_paths()`; Linux m7-relpath1, Windows m7-winproof1, which also searches UTF-16LE). Returns [(mode, size, sha256, name)];
+    raises Refusal on the first problem."""
     windows = path.name.endswith("-windows-x86_64.zip")
-    if not windows:
-        forbidden = build_paths() if forbidden is None else forbidden
+    forbidden = build_paths() if forbidden is None else forbidden
     platform, suffix = ("windows", ".zip") if windows else ("linux", ".tar.gz")
     if not re.fullmatch(rf"mml-pc-(.+)-{platform}-{ARCH}{re.escape(suffix)}", path.name):
         raise Refusal(f"{path.name}: not a mml-pc-<version>-{platform}-{ARCH}{suffix} name")
@@ -377,7 +378,7 @@ def check_archive(path, forbidden=None):
                 raise Refusal(f"{member}: not UTF-8 text")
         if data[:8] == b"PS-X EXE" or data[0x8001:0x8006] == b"CD001" or data[0x9311:0x9316] == b"CD001":
             raise Refusal(f"{member}: a PlayStation executable or disc image header")
-        found = [] if windows else embedded_paths(data, forbidden)
+        found = embedded_paths(data, forbidden, wide=windows)
         if found:
             raise Refusal(f"{member}: holds the build path {found[0]} (the checkout's root or the builder's home directory)")
         rows.append((oct(mode), len(data), hashlib.sha256(data).hexdigest(), member))
@@ -435,14 +436,12 @@ def main(argv=None):
         glibc = min_glibc(game_path) if platform == "linux" else ""
         game = game_path.read_bytes()
         target = game_path.relative_to(ROOT)
-        if platform == "linux":
-            found = embedded_paths(game, build_paths())
-            if found:
-                raise Refusal(f"{target} holds the build path {found[0]}: a release build bakes in no checkout or home path")
-            print(f"dist: path check: {target} holds none of {len(build_paths())} build path(s) (checkout root, home)")
-        elif str(ROOT).encode() in game:
-            warnings.append(f"pc_game.exe embeds the build checkout path {ROOT} (PC_REPO_ROOT: developer defaults, "
-                            "the fallback disc path and messages)")
+        windows = platform == "windows"
+        found = embedded_paths(game, build_paths(), wide=windows)
+        if found:
+            raise Refusal(f"{target} holds the build path {found[0]}: a release build bakes in no checkout or home path")
+        print(f"dist: path check: {target} holds none of {len(build_paths())} build path(s) (checkout root, home"
+              f"{'; UTF-8 and UTF-16LE' if windows else ''})")
         files = {
             executable: game,
             "THIRD_PARTY_NOTICES.txt": notice.read_bytes(),
