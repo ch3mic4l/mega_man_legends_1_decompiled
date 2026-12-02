@@ -270,7 +270,7 @@ def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypat
     monkeypatch.setattr(pf.pm,'run_permuter',lambda *a: 0)
     assert pf.mjs_permute_worker(str(run),tmp_path)==0
     job='261201-123456-abcdef'
-    record=dict(id=job,key='mml-mjswire1-pm-'+spec['rev']+'-'+run.name[3:],argv=['--mjs-worker',str(run)],state='done',exit=0)
+    record=dict(id=job,key='mml-pm-'+spec['rev']+'-'+run.name[3:],argv=['--mjs-worker',str(run)],state='done',exit=0)
     monkeypatch.setattr(pf,'mjs_status',lambda _: record)
     dest=tmp_path/'collected'
     assert pf.mjs_collect(job,dest,tmp_path)==0
@@ -286,14 +286,14 @@ def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypat
 @pytest.mark.parametrize('state,exit_code', [('failed',1),('failed',124),('done',1),('lost',0)])
 def test_permuter_collection_never_succeeds_for_bad_scheduler_record(pf,tmp_path,monkeypatch,state,exit_code):
     run=pf.MJS_RUNS/('pf-'+'a'*16)
-    record=dict(key='mml-mjswire1-pm-test',argv=['--mjs-worker',str(run)],state=state,exit=exit_code)
+    record=dict(key='mml-pm-test',argv=['--mjs-worker',str(run)],state=state,exit=exit_code)
     monkeypatch.setattr(pf,'mjs_status',lambda _:record)
     with pytest.raises(ValueError): pf.mjs_collect('261201-123456-abcdef',tmp_path/'out',tmp_path)
 
 
 def test_permuter_partial_and_wrong_job_are_not_collected(pf,tmp_path,monkeypatch):
     run=pf.MJS_RUNS/('pf-'+'a'*16)
-    record=dict(key='mml-mjswire1-pm-test',argv=['--mjs-worker',str(run)],state='running',active=True)
+    record=dict(key='mml-pm-test',argv=['--mjs-worker',str(run)],state='running',active=True)
     monkeypatch.setattr(pf,'mjs_status',lambda _:record)
     assert pf.mjs_collect('261201-123456-abcdef',tmp_path/'out',tmp_path)==2
     record['key']='unrelated'
@@ -601,3 +601,49 @@ def test_pc_builder_local_fallback_never_submits(pcb,tmp_path,monkeypatch,why):
 def test_pc_builder_custom_root_local_fallback_refused(pcb,tmp_path,monkeypatch):
     monkeypatch.setattr(pcb.subprocess,'run',lambda *a,**kw:pytest.fail('must not build with wrong runtime root'))
     assert pcb.main(['--local','--repo-root','/invented/runtime'],root=tmp_path)==2
+
+
+@pytest.mark.parametrize('fault', ['missing', 'unreadable', 'encoding'])
+def test_sweep_validates_pool_before_preparation(tmp_path, monkeypatch, capsys, fault):
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import permute_sweep as sweep
+    pool = tmp_path / 'pool'
+    if fault == 'unreadable':
+        pool.mkdir()  # EISDIR is deterministic, including when tests run as root.
+    elif fault == 'encoding':
+        pool.write_bytes(b'\xff')
+    ledger, work = tmp_path / 'ledger', tmp_path / 'work'
+    assert sweep.main([str(pool), '--ledger', str(ledger), '--work', str(work)]) == 2
+    output = capsys.readouterr()
+    assert len(output.err.splitlines()) == 1
+    assert 'cannot read pool' in output.err and 'Traceback' not in output.err
+    assert not work.exists()
+    assert not ledger.exists()
+    assert not Path(str(ledger) + '.lock').exists()
+
+
+def test_explicit_infrastructure_attempt_changes_key(fake, capsys):
+    rev, targets = 'e'*40, ['check']
+    assert tip.key(rev, targets) == tip.key(rev, targets, 0)
+    assert tip.key(rev, targets, 1) != tip.key(rev, targets, 0)
+    assert tip.launch(rev, targets, wait=1, attempt=1) == 0
+    out = fake / 'out'
+    out.write_text(capsys.readouterr().out)
+    assert json.loads((fake / 'record').read_text())['key'] == tip.key(rev, targets, 1)
+    assert tip.check(rev, targets, out, attempt=1) == 0
+    with pytest.raises(ValueError, match='key'):
+        tip.check(rev, targets, out)
+    assert tip.launch(rev, targets, wait=1, attempt=1) == 0
+
+
+def test_tip_attempt_cli_rejects_negative(capsys):
+    assert tip.main(['launch', 'HEAD', '--attempt', '-1']) == 2
+    assert '--attempt must be nonnegative' in capsys.readouterr().out
+
+
+def test_servbot_attempt_template():
+    import yaml
+    config = yaml.safe_load((ROOT / 'config/servbot.yaml').read_text())
+    for command in ('launch', 'check'):
+        argv = config['jobs']['mjstest'][command]
+        assert argv[argv.index('--attempt') + 1] == '{attempt|0}'

@@ -1669,7 +1669,7 @@ def main(argv=None):
             if budget < 1:
                 raise ValueError('deadline exhausted before retry')
             group = mjs_suite.submit_map(rev, command, remaining, cpus=a.jobs, timeout=max(1, budget // 2) if attempt == 0 else budget,
-                        memory='12G' if attempt == 0 else '24G', key=f'mml-mjswire1-ft-{rev}-{token}-a{attempt}', name='functest')
+                        memory='12G' if attempt == 0 else '24G', key=f'mml-ft-{rev}-{token}-a{attempt}', name='functest')
             groups.append(group)
             print('functest_mjs: group ' + group, flush=True)
             result = mjs_suite.wait_group(group, budget)

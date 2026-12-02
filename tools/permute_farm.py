@@ -1121,7 +1121,7 @@ def legacy_main(argv=None, root=ROOT):
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite as mjs_suite  # noqa: E402
 from tip_test import status as mjs_status  # noqa: E402
-MJS_RUNS = Path('/mjs/runs/mml-mjswire1-permute')
+MJS_RUNS = Path('/mjs/runs/mml-permute')
 MJS_JOB_RE = re.compile(mjs_suite.JOB)
 
 
@@ -1170,7 +1170,7 @@ def mjs_permute_worker(value, root=ROOT):
 
 
 def mjs_job_run(record):
-    if not str(record.get('key','')).startswith('mml-mjswire1-pm-'):
+    if not str(record.get('key','')).startswith('mml-pm-'):
         raise ValueError('job is not an MML MJS permuter job')
     argv = record.get('argv') or []
     try:
@@ -1191,7 +1191,7 @@ def mjs_collect(job, dest=None, root=ROOT):
     if record.get('state') != 'done' or record.get('exit') != 0:
         raise ValueError(f"{job}: {record.get('state')} exit {record.get('exit')} ({record.get('reason')})")
     spec = json.loads((run / 'request.json').read_text())
-    if record.get('key') != f"mml-mjswire1-pm-{spec['rev']}-{run.name[3:]}":
+    if record.get('key') != f"mml-pm-{spec['rev']}-{run.name[3:]}":
         raise ValueError('scheduler key/request mismatch')
     result = run / 'result'
     if result.is_symlink():
@@ -1287,12 +1287,12 @@ def main(argv=None, root=ROOT):
             mjs_suite.shared_run(run)
             (run / 'request.json').write_text(json.dumps(dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds)))
             (run / 'request.json').chmod(0o644)
-            key = f'mml-mjswire1-pm-{rev}-{token}'
+            key = f'mml-pm-{rev}-{token}'
             print(f"permute: {a.func} ({a.unit or 'auto'}): permuter directory {dest or run}", flush=True)
             print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)
             args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,'-d','-c',str(a.cores),
                     '-m',a.mem if attempt == 0 else '24G','-t',str(budget),
-                    '-n','mml-mjswire1-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]
+                    '-n','mml-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]
             reply = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
             print(reply.stdout, end='', flush=True)
             ids = re.findall(r'^(' + mjs_suite.JOB + r')$', reply.stdout, re.M)

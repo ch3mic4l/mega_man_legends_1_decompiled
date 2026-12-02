@@ -2,7 +2,7 @@
 """Servbot command job: keyed MJS submission and scheduler-backed verdicts.
 
 The checker consults MJS even if the launch/wait process died. Relaunching the
-same revision and steps reattaches to the original job, including failed jobs.
+same revision, steps and attempt reattaches to the original job, including failed jobs.
 """
 import argparse
 import hashlib
@@ -24,8 +24,8 @@ def steps(value):
     return values
 
 
-def key(rev, targets):
-    return 'mml-mjswire1-tip-' + rev + '-' + hashlib.sha256(','.join(targets).encode()).hexdigest()[:12]
+def key(rev, targets, attempt=0):
+    return 'mml-tip-' + rev + '-' + hashlib.sha256(','.join(targets).encode()).hexdigest()[:12] + '-a' + str(attempt)
 
 
 def status(job):
@@ -52,7 +52,7 @@ def logs(job):
     return '\n'.join(p.stdout.splitlines()[-60:])
 
 
-def check(rev, targets, out_file):
+def check(rev, targets, out_file, attempt=0):
     # Never trust the waiter's exit file: a dead waiter says nothing about MJS.
     out = Path(out_file).read_text()
     ids = re.findall(r'^mjstest: ' + re.escape(rev) + r' job (' + JOB + r')$', out, re.M)
@@ -60,18 +60,18 @@ def check(rev, targets, out_file):
         raise ValueError('no retained MJS ID; relaunch with the same revision/steps to reattach')
     job = ids[-1]
     record = status(job)
-    if record.get('key') != key(rev, targets):
-        raise ValueError('MJS job key does not match revision and steps')
+    if record.get('key') != key(rev, targets, attempt):
+        raise ValueError('MJS job key does not match revision, steps and attempt')
     rc, word = verdict(record)
     print(f'mjstest {rev}: {word} (MJS {job})', flush=True)
     return rc
 
 
-def launch(rev, targets, wait=15000):
+def launch(rev, targets, wait=15000, attempt=0):
     command = '; '.join('nice make ' + t for t in targets)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
             '-d', '-c', '8', '-m', '12G', '-t', '14400',
-            '-n', 'mml-mjswire1-tip', '--key', key(rev, targets),
+            '-n', 'mml-tip', '--key', key(rev, targets, attempt),
             '--', 'bash', '-ec', command]
     p = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     print(p.stdout, end='', flush=True)
@@ -97,14 +97,17 @@ def main(argv=None):
     ap.add_argument('--steps', default='check,pc-check,pc-test')
     ap.add_argument('--exit-file')  # Servbot interface; deliberately not authoritative.
     ap.add_argument('--out-file')
+    ap.add_argument('--attempt', type=int, default=0, help='explicit infrastructure retry number (default 0)')
     ap.add_argument('--wait', type=int, default=15000)
     a = ap.parse_args(argv)
     try:
         targets = steps(a.steps)
         rev = subprocess.check_output(['git', 'rev-parse', '--verify', a.rev + '^{commit}'], cwd=ROOT, text=True).strip()
+        if a.attempt < 0:
+            raise ValueError('--attempt must be nonnegative')
         if a.wait < 1:
             raise ValueError('--wait must be positive')
-        return check(rev, targets, a.out_file) if a.mode == 'check' else launch(rev, targets, a.wait)
+        return check(rev, targets, a.out_file, a.attempt) if a.mode == 'check' else launch(rev, targets, a.wait, a.attempt)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f'mjstest: NO VERDICT: {error}', flush=True)
         return 2

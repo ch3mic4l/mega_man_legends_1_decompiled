@@ -131,8 +131,8 @@ panes:
 # Retired farm defaults removed: mjstest is a project command job, using MJS.
 jobs:
   mjstest:
-    launch: [".venv/bin/python", "tools/mjs/tip_test.py", "launch", "{rev}", "--steps", "{steps|check,pc-check,pc-test}"]
-    check: [".venv/bin/python", "tools/mjs/tip_test.py", "check", "{rev}", "--steps", "{steps|check,pc-check,pc-test}", "--exit-file", "{exit_file}", "--out-file", "{out_file}"]
+    launch: [".venv/bin/python", "tools/mjs/tip_test.py", "launch", "{rev}", "--steps", "{steps|check,pc-check,pc-test}", "--attempt", "{attempt|0}"]
+    check: [".venv/bin/python", "tools/mjs/tip_test.py", "check", "{rev}", "--steps", "{steps|check,pc-check,pc-test}", "--attempt", "{attempt|0}", "--exit-file", "{exit_file}", "--out-file", "{out_file}"]
   runner:                      # servbot job launch --kind command --type runner --arg rev=SHA [--arg steps=base|all|LIST] [--arg wait=SECS] --task ID
     launch: ["tools/ci_remote.sh", "--rev", "{rev}", "--steps", "{steps|base}", "--wait", "{wait|3600}"]
     check: ["tools/servbot_ci_remote_check.sh", "{rev}", "{exit_file}", "{out_file}"]

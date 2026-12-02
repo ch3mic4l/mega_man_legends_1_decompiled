@@ -110,7 +110,11 @@ with group IDs and the full tested revision. Group IDs look like
 `g261201-123456-abcdef`; job IDs omit the initial `g`.
 
 Servbot's `mjstest` command job and `tips.test` use `tip_test.py`. Its key
-includes the full revision and a digest of the requested make steps. Relaunch
+includes the full revision, a digest of the requested make steps and `--attempt N`
+(default 0). Incrementing `--attempt` is the only way to rerun a revision
+whose job failed for an infrastructure reason; pass the same attempt to launch
+and check. Servbot supports `{attempt|0}` in both commands, so the orchestrator
+passes `--arg attempt=N` when explicitly retrying. Relaunch
 with the same arguments to reattach, including to a failed job; this never
 silently replaces a failed run. The checker reads the retained `mjstest: SHA
 job ID` line and queries the scheduler, independently of the waiter's exit
@@ -139,7 +143,7 @@ checker can recover the result.
 `permute_farm.py` and the default `permute_sweep.py` client use MJS. They build,
 prepare and search committed clean source in container-local scratch, then
 publish a limited package and result under
-`/mjs/runs/mml-mjswire1-permute/pf-TOKEN`. Retain the printed key, run directory
+`/mjs/runs/mml-permute/pf-TOKEN`. Retain the printed key, run directory
 and job ID. `permute_farm.py --collect ID` verifies terminal scheduler success,
 revision/function proof and a complete package before copying results locally.
 An interrupted client retains these identities for the sweep's reconciliation

@@ -27,7 +27,6 @@ endif
 .PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
-	@echo "make pc-test-mjs / pc-test-quick-mjs / pc-san-test-mjs  clean committed HEAD on MJS"
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
 	@echo "               build.ninja) + ninja -j$(JOBS): build/$(VERSION)/{SLUS_006.03,ROCK_NEO.EXE}, the 44 overlay payloads"
 	@echo "               build/$(VERSION)/ovl/*.bin and the 205 archives build/$(VERSION)/disc/CDDATA/DAT/*.BIN"
@@ -84,6 +83,7 @@ help:
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
 	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use *-mjs for committed HEAD or local targets"
+	@echo "make pc-test-mjs / pc-test-quick-mjs / pc-san-test-mjs  clean committed HEAD on MJS"
 	@echo "make pc-test-quick  make pc, the same runtime programs as pc-test, then only the changed and the fast functions of pc_functest (~1 min"
 	@echo "               instead of ~7; the last functest line names what was skipped); iterate with this, run make pc-test before a merge"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"

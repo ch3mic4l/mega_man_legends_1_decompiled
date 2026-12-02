@@ -61,10 +61,10 @@ def reachable():
 
 
 def submit_map(rev, command, items, *, cpus=8, memory='12G', timeout=14400, key=None, name='functest'):
-    key = key or 'mml-mjswire1-' + name + '-' + rev + '-' + uuid.uuid4().hex
+    key = key or 'mml-' + name + '-' + rev + '-' + uuid.uuid4().hex
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), '--map', rev,
             '-d', '-c', str(cpus), '-m', memory, '-t', str(timeout),
-            '-n', 'mml-mjswire1-' + name, '--key', key, '--', *command, ':::', *items]
+            '-n', 'mml-' + name, '--key', key, '--', *command, ':::', *items]
     # Identical command/key can be reissued by the caller after an ambiguous reply.
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     # Map job lines contain large batch payloads; keep identities, not payloads, in the client log.

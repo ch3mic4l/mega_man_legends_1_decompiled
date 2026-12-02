@@ -895,6 +895,11 @@ def main(argv=None, root=ROOT, resolver=None):
         farm_gate.require()
     if resolver:
         a.resolver = resolver
+    try:
+        pool = read_pool(a.pool)
+    except (OSError, UnicodeError) as error:
+        say(f"cannot read pool: {str(error).replace(chr(10), ' ')}")
+        return 2
     Path(a.work).mkdir(parents=True, exist_ok=True)
     lock = open(str(a.ledger) + ".lock", "a")
     try:
@@ -903,7 +908,7 @@ def main(argv=None, root=ROOT, resolver=None):
         say(f"another sweep holds {a.ledger}.lock")
         return 2
     s = Sweep(a, root)
-    s.add_rows(read_pool(a.pool))
+    s.add_rows(pool)
     old = {n: signal.signal(n, s.on_signal) for n in (signal.SIGINT, signal.SIGTERM)}
     try:
         return s.run()
