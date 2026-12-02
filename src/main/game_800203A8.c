@@ -311,8 +311,8 @@ void Map_window_draw(void) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
  * Byte-identical since m7-fablepass7 (linked comparison MATCH outside the guard; 118 lines before, docs/hard/hard-m7-mainbig5.md): the sine and
  * cosine variables reused for the window centre and the skip half-width, the term variable for the tile, a table-word store in each branch, and the
- * second yaw read as D_800A3A10[1]. That last read keeps it FUNCTIONAL: one object through two extern views is refused (FM8-R R1) until
- * question FP7-Q1 is answered, docs/hard/hard-m7-fablepass7.md.
+ * second yaw read as D_800A3A10[1]. That last read keeps it FUNCTIONAL: one halfword through two extern declarations, chosen for the code
+ * it gives, is a device the promotion sheet refuses until question FP7-Q1 is answered, docs/hard/hard-m7-fablepass7.md.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
 extern u32 Map_tile_queue_count[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
