@@ -26,7 +26,7 @@
 #include "plwork.h"
 #include "stgreq_ids.h"
 #include "stage_id.h"
-extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], St00_descent_shake_state_handlers[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], St00_texture_scroll_state_handlers[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -34,13 +34,13 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
-extern volatile u32 D_80122468; /* a stored address (u32 slot) */
-extern u16 D_8012246C;
-extern volatile u32 D_80122460; /* stored address (u32 slot) */
-extern u16 D_80122464;
-extern volatile u32 D_80122478, D_80122480, D_80122490, D_80122498; /* stored addresses (u32 slots) */
-extern u16 D_8012247C, D_80122484, D_80122494, D_8012249C;
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], St00_sequence_b_scripts[], St00_sequence_a_scripts[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern volatile u32 St00_sequence_b_cursor; /* a stored address (u32 slot) */
+extern u16 St00_sequence_b_tick_count;
+extern volatile u32 St00_sequence_a_cursor; /* stored address (u32 slot) */
+extern u16 St00_sequence_a_tick_count;
+extern volatile u32 St00_sprite_sequence_a_cursor, St00_sprite_sequence_b_cursor, D_80122490, D_80122498; /* stored addresses (u32 slots) */
+extern u16 St00_sprite_sequence_a_tick_count, St00_sprite_sequence_b_tick_count, D_80122494, D_8012249C;
 typedef struct { u8 id; u8 pad1; s16 ticks; } StgSeq; /* PS1-layout, 4 bytes */
 PS1_LAYOUT(StgSeq, 4);
 extern u32 D_8011A4D0[], D_8011A5B0[], D_8011A5D4[], D_8011A604[], D_8011A644[], D_8011A6CC[];
@@ -79,10 +79,10 @@ u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot p
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
-extern u32 D_8011C338[], D_8011C3A4[];
+extern u32 St00_sequence_a_triggers[], St00_sequence_b_triggers[];
 extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
 s32 Map_probe_record_ceiling(u8 *);
-extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
+extern u32 St00_sequence_a_trigger_cursor, St00_sequence_b_trigger_cursor; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
@@ -1158,25 +1158,25 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     return 1;
 }
 
-/* D_80122460 = D_8011C2A8[table_index]; D_80122464 = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(the
- * byte at the address D_80122460, 0x2A, 0x33, 6)). */
+/* St00_sequence_a_cursor = St00_sequence_a_scripts[table_index]; St00_sequence_a_tick_count = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(the
+ * byte at the address St00_sequence_a_cursor, 0x2A, 0x33, 6)). */
 void Stg_start_sequence_a(StgRec *rec, s32 table_index) {
-    D_80122460 = D_8011C2A8[table_index];
-    D_80122464 = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80122460), 0x2A, 0x33, 6));
+    St00_sequence_a_cursor = St00_sequence_a_scripts[table_index];
+    St00_sequence_a_tick_count = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, St00_sequence_a_cursor), 0x2A, 0x33, 6));
 }
 
-/* D_80122468 = D_8011C2E0[table_index]; D_8012246C = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(the
- * byte at the address D_80122468, 0x2A, 0x33, 6)). */
+/* St00_sequence_b_cursor = St00_sequence_b_scripts[table_index]; St00_sequence_b_tick_count = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(the
+ * byte at the address St00_sequence_b_cursor, 0x2A, 0x33, 6)). */
 void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
-    D_80122468 = D_8011C2E0[table_index];
-    D_8012246C = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80122468), 0x2A, 0x33, 6));
+    St00_sequence_b_cursor = St00_sequence_b_scripts[table_index];
+    St00_sequence_b_tick_count = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St00_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
 #ifdef NON_MATCHING
-/* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor D_80122460 / D_80122468 stays
- * on an entry for `ticks` calls (counter D_80122464 / D_8012246C), then moves to the next one and sets that entry's sprite id;
+/* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor St00_sequence_a_cursor / St00_sequence_b_cursor stays
+ * on an entry for `ticks` calls (counter St00_sequence_a_tick_count / St00_sequence_b_tick_count), then moves to the next one and sets that entry's sprite id;
  * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
  * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
  * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
@@ -1187,32 +1187,32 @@ void Stg_step_sequences_ab(StgRec *a) {
     u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */
     s16 d;
     u16 n;
-    d = PS1_P_LOW(StgSeq, D_80122460)->ticks;
+    d = PS1_P_LOW(StgSeq, St00_sequence_a_cursor)->ticks;
     if (d <= 0) {
-        D_80122464 = 0;
-        D_80122460 += d * 4;
+        St00_sequence_a_tick_count = 0;
+        St00_sequence_a_cursor += d * 4;
     }
-    n = D_80122464 + 1;
-    D_80122464 = n;
-    c = D_80122460;
+    n = St00_sequence_a_tick_count + 1;
+    St00_sequence_a_tick_count = n;
+    c = St00_sequence_a_cursor;
     p = PS1_P_LOW(StgSeq, c);
     if ((s16)n == p->ticks) {
-        D_80122460 = c + 4;
-        D_80122464 = 0;
+        St00_sequence_a_cursor = c + 4;
+        St00_sequence_a_tick_count = 0;
         Model_rows_copy_with_delta(a->f88, 0x110010, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
     }
-    d = PS1_P_LOW(StgSeq, D_80122468)->ticks;
+    d = PS1_P_LOW(StgSeq, St00_sequence_b_cursor)->ticks;
     if (d <= 0) {
-        D_8012246C = 0;
-        D_80122468 += d * 4;
+        St00_sequence_b_tick_count = 0;
+        St00_sequence_b_cursor += d * 4;
     }
-    n = D_8012246C + 1;
-    D_8012246C = n;
-    c = D_80122468;
+    n = St00_sequence_b_tick_count + 1;
+    St00_sequence_b_tick_count = n;
+    c = St00_sequence_b_cursor;
     p = PS1_P_LOW(StgSeq, c);
     if ((s16)n == p->ticks) {
-        D_80122468 = c + 4;
-        D_8012246C = 0;
+        St00_sequence_b_cursor = c + 4;
+        St00_sequence_b_tick_count = 0;
         Model_rows_copy_with_delta(a->f88, 0x130012, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
     }
 }
@@ -1220,26 +1220,26 @@ void Stg_step_sequences_ab(StgRec *a) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sequences_ab);
 #endif
 
-/* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
+/* The two cursors St00_sequence_a_trigger_cursor / St00_sequence_b_trigger_cursor walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/Scene_script_second_selector_frames for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void Stg_step_sequence_triggers_ab(StgRec *a) {
     u8 *w = D_800C4C48;
-    StgTrig *t = PS1_P(StgTrig, D_80122470);
+    StgTrig *t = PS1_P(StgTrig, St00_sequence_a_trigger_cursor);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
         Stg_start_sequence_a(a, t->f4);
-        D_80122470 += 6;
+        St00_sequence_a_trigger_cursor += 6;
     }
-    t = PS1_P(StgTrig, D_80122474);
+    t = PS1_P(StgTrig, St00_sequence_b_trigger_cursor);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
         Stg_start_sequence_b(a, t->f4);
-        D_80122474 += 6;
+        St00_sequence_b_trigger_cursor += 6;
     }
     Stg_step_sequences_ab(a);
 }
 
 /* f00 |= 2, calls func_8002F9C4(rec, 0), sets the three halfwords from 0x158 to 0x200, fAC = f78 = 0, f56 = 0x8A5, calls
- * func_800322A8(rec, 0, 0), sets D_80122470 = D_8011C338 and D_80122474 = D_8011C3A4 (addresses), f08++. */
+ * func_800322A8(rec, 0, 0), sets St00_sequence_a_trigger_cursor = St00_sequence_a_triggers and St00_sequence_b_trigger_cursor = St00_sequence_b_triggers (addresses), f08++. */
 void St00_init_published_scene_actor(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
@@ -1251,8 +1251,8 @@ void St00_init_published_scene_actor(StgRec *rec) {
     rec->f78 = 0;
     rec->f56 = 0x8A5;
     func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
-    D_80122470 = PS1_A(D_8011C338);
-    D_80122474 = PS1_A(D_8011C3A4);
+    St00_sequence_a_trigger_cursor = PS1_A(St00_sequence_a_triggers);
+    St00_sequence_b_trigger_cursor = PS1_A(St00_sequence_b_triggers);
     rec->f08++;
 }
 
@@ -1565,17 +1565,17 @@ void St00_step_move_x_until_pose_20(StgRec *rec) {
     }
 }
 
-/* Entry 3 of D_8011C498 leaves the record unchanged.
+/* Entry 3 of St00_anim_1C_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_1C_x_motion(StgRec *actor) {
 }
 
-extern u32 D_8011C498[];
+extern u32 St00_anim_1C_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C498 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_anim_1C_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_d(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C498[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_1C_state_handlers[obj->state])(obj);
 }
 
 /* fAC = 0x1D, func_800322A8(rec, 0x1D, 0), state++. */
@@ -1609,17 +1609,17 @@ void St00_move_down_until_frame(StgRec *rec) {
     }
 }
 
-/* Entry 4 of D_8011C4A8 leaves the record unchanged.
+/* Entry 4 of St00_anim_1D_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_1D_motion(StgRec *actor) {
 }
 
-extern u32 D_8011C4A8[];
+extern u32 St00_anim_1D_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C4A8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_anim_1D_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_e(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C4A8[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_1D_state_handlers[obj->state])(obj);
 }
 
 /* The sibling of St00_start_anim_1D with 0x1E: fAC = 0x1E, func_800322A8((u8 *)rec, 0x1E, 0), state++, and the scene object at D_800C4C70 gets f09 = 3. */
@@ -1635,12 +1635,12 @@ void St00_step_move_z_minus_20(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x200000;
 }
 
-extern u32 D_8011C4BC[];
+extern u32 St00_anim_1E_state_handlers[];
 
-/* Calls the handler D_8011C4BC[state]; then, when the object at f98 has f00 == 3 or 0xB, Sound_queue_command(0x91, 0, 0x64). */
+/* Calls the handler St00_anim_1E_state_handlers[state]; then, when the object at f98 has f00 == 3 or 0xB, Sound_queue_command(0x91, 0, 0x64). */
 void St00_step_with_frame_sound(StgRec *rec) {
     u32 k;
-    PS1_FN(StgFn, D_8011C4BC[rec->state])(rec);
+    PS1_FN(StgFn, St00_anim_1E_state_handlers[rec->state])(rec);
     k = PS1_P(StgRec, rec->f98)->f00;
     if (k == 3 || k == 0xB) {
         Sound_queue_command(0x91, 0, 0x64);
@@ -1684,17 +1684,17 @@ void St00_start_anim_20(StgRec *rec) {
     rec->state++;
 }
 
-/* Entry 5 of D_8011C4C4 leaves the record unchanged.
+/* Entry 5 of St00_anim_1F_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_1F_sequence(StgRec *actor) {
 }
 
-extern u32 D_8011C4C4[];
+extern u32 St00_anim_1F_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C4C4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_anim_1F_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_f(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C4C4[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_1F_state_handlers[obj->state])(obj);
 }
 
 /* Calls the handler St00_published_scene_actor_mode_handlers[f09]; then func_80030150(the three words from 0x1C, the three halfwords at 0x14); when f0C is 0, func_80032488(rec);
@@ -1724,23 +1724,23 @@ void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
     D_800B51C8[0] = ((StgRec *)h)->pos.z;
 }
 
-extern u32 D_8011C5CC[];
-/* Starts the first message/script list slot: stores the idx-th pointer of table D_8011C5CC in D_80122478, clears D_8012247C, then
+extern u32 St00_sprite_sequence_a_scripts[];
+/* Starts the first message/script list slot: stores the idx-th pointer of table St00_sprite_sequence_a_scripts in St00_sprite_sequence_a_cursor, clears St00_sprite_sequence_a_tick_count, then
  * calls Model_rows_copy_with_delta on obj's field f88 with a value from Math_pack_divmod_scaled of the first byte of that data. Called by
  * Stg_step_sequence_triggers_sprite with a trigger's value; idx is that value. */
 void Stg_start_sprite_sequence_a(StgRec *obj, s32 idx) {
-    D_80122478 = D_8011C5CC[idx];
-    D_8012247C = 0;
-    Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80122478), 0x2A, 0x33, 6));
+    St00_sprite_sequence_a_cursor = St00_sprite_sequence_a_scripts[idx];
+    St00_sprite_sequence_a_tick_count = 0;
+    Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, St00_sprite_sequence_a_cursor), 0x2A, 0x33, 6));
 }
 
-extern u32 D_8011C5F4[];
-/* Same as Stg_start_sprite_sequence_a for the second list: stores the idx-th pointer of table D_8011C5F4 in D_80122480, clears D_80122484, then
+extern u32 St00_sprite_sequence_b_scripts[];
+/* Same as Stg_start_sprite_sequence_a for the second list: stores the idx-th pointer of table St00_sprite_sequence_b_scripts in St00_sprite_sequence_b_cursor, clears St00_sprite_sequence_b_tick_count, then
  * calls Model_rows_copy_with_delta on obj's field f88. Called by Stg_step_sequence_triggers_sprite with a trigger's value; idx is that value. */
 void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
-    D_80122480 = D_8011C5F4[idx];
-    D_80122484 = 0;
-    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
+    St00_sprite_sequence_b_cursor = St00_sprite_sequence_b_scripts[idx];
+    St00_sprite_sequence_b_tick_count = 0;
+    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St00_sprite_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
 #ifdef NON_MATCHING
@@ -1749,7 +1749,7 @@ void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
  * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
  * (22 lines, 312 B) but is the early-address device. */
 /* Steps the two sprite-id sequences of Stg_step_sequences_ab's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
- * D_80122478 / D_80122480 stays on an entry for `ticks` calls (counter D_8012247C / D_80122484), then moves to the next entry
+ * St00_sprite_sequence_a_cursor / St00_sprite_sequence_b_cursor stays on an entry for `ticks` calls (counter St00_sprite_sequence_a_tick_count / St00_sprite_sequence_b_tick_count), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
 void Stg_step_sprite_sequences(StgRec *obj) {
@@ -1758,66 +1758,66 @@ void Stg_step_sprite_sequences(StgRec *obj) {
     s16 t;
     u16 n;
 
-    n = D_8012247C + 1;
-    D_8012247C = n;
-    c = D_80122478;
+    n = St00_sprite_sequence_a_tick_count + 1;
+    St00_sprite_sequence_a_tick_count = n;
+    c = St00_sprite_sequence_a_cursor;
     p = PS1_P_LOW(StgSeq, c);
     if ((s16)n == p->ticks) {
         next = c + 4;
-        D_80122478 = next;
+        St00_sprite_sequence_a_cursor = next;
         t = p[1].ticks;
         if (t <= 0) {
-            D_80122478 = next + t * 4;
+            St00_sprite_sequence_a_cursor = next + t * 4;
         }
-        D_8012247C = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122478)->id, 0x2A, 0x33, 6));
+        St00_sprite_sequence_a_tick_count = 0;
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, St00_sprite_sequence_a_cursor)->id, 0x2A, 0x33, 6));
     }
-    n = D_80122484 + 1;
-    D_80122484 = n;
-    c = D_80122480;
+    n = St00_sprite_sequence_b_tick_count + 1;
+    St00_sprite_sequence_b_tick_count = n;
+    c = St00_sprite_sequence_b_cursor;
     p = PS1_P_LOW(StgSeq, c);
     if ((s16)n == p->ticks) {
         next = c + 4;
-        D_80122480 = next;
+        St00_sprite_sequence_b_cursor = next;
         t = p[1].ticks;
         if (t <= 0) {
-            D_80122480 = next + t * 4;
+            St00_sprite_sequence_b_cursor = next + t * 4;
         }
-        D_80122484 = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122480)->id, 0x2A, 0x33, 6));
+        St00_sprite_sequence_b_tick_count = 0;
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, St00_sprite_sequence_b_cursor)->id, 0x2A, 0x33, 6));
     }
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences);
 #endif
 
-extern u32 D_80122488;
+extern u32 St00_sprite_sequence_a_trigger_cursor;
 void Stg_start_sprite_sequence_a(StgRec *, s32);
-extern u32 D_8012248C;
+extern u32 St00_sprite_sequence_b_trigger_cursor;
 void Stg_step_sprite_sequences(StgRec *);
 void Stg_start_sprite_sequence_b(StgRec *, s32);
-/* The two cursors D_80122488 / D_8012248C walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
+/* The two cursors St00_sprite_sequence_a_trigger_cursor / St00_sprite_sequence_b_trigger_cursor walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/Scene_script_second_selector_frames for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
  * The same function as st00's Stg_step_sequence_triggers_ab (identical asm: tools/families.py). */
 void Stg_step_sequence_triggers_sprite(StgRec *a) {
     u8 *w = D_800C4C48;
-    StgTrig *t = PS1_P(StgTrig, D_80122488);
+    StgTrig *t = PS1_P(StgTrig, St00_sprite_sequence_a_trigger_cursor);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
         Stg_start_sprite_sequence_a(a, t->f4);
-        D_80122488 += 6;
+        St00_sprite_sequence_a_trigger_cursor += 6;
     }
-    t = PS1_P(StgTrig, D_8012248C);
+    t = PS1_P(StgTrig, St00_sprite_sequence_b_trigger_cursor);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
         Stg_start_sprite_sequence_b(a, t->f4);
-        D_8012248C += 6;
+        St00_sprite_sequence_b_trigger_cursor += 6;
     }
     Stg_step_sprite_sequences(a);
 }
 
-extern u32 D_8011C630[], D_8011C684[];
+extern u32 St00_sprite_sequence_a_triggers[], St00_sprite_sequence_b_triggers[];
 /* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), sets fAC = 0 and calls func_800322A8(obj, 0, 0),
- * sets the three scale halfwords to 0x200 and f15E to 0x2108, points D_80122488 / D_8012248C at D_8011C630 / D_8011C684, clears f78 and
+ * sets the three scale halfwords to 0x200 and f15E to 0x2108, points St00_sprite_sequence_a_trigger_cursor / St00_sprite_sequence_b_trigger_cursor at St00_sprite_sequence_a_triggers / St00_sprite_sequence_b_triggers, clears f78 and
  * advances f08. */
 void St00_init_actor_trigger_cursors(StgRec *obj) {
     StgScale *scale = (StgScale *)((u8 *)obj + 0x158); /* PS1-layout */
@@ -1829,8 +1829,8 @@ void St00_init_actor_trigger_cursors(StgRec *obj) {
     scale->z = 0x200;
     scale->y = 0x200;
     scale->x = 0x200;
-    D_80122488 = PS1_A(D_8011C630);
-    D_8012248C = PS1_A(D_8011C684);
+    St00_sprite_sequence_a_trigger_cursor = PS1_A(St00_sprite_sequence_a_triggers);
+    St00_sprite_sequence_b_trigger_cursor = PS1_A(St00_sprite_sequence_b_triggers);
     obj->f15E = 0x2108;
     obj->f78 = 0;
     obj->f08++;
@@ -1890,15 +1890,15 @@ void St00_wait_frame_5_start_anim_0(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
-/* Entry 2 of D_8011C6F4 leaves the record unchanged.
+/* Entry 2 of St00_anim_12_to_0_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_12_to_0_sequence(StgRec *actor) {}
 
-extern u32 D_8011C6F4[];
-/* Object step: runs the state handler D_8011C6F4[state] on obj. */
+extern u32 St00_anim_12_to_0_state_handlers[];
+/* Object step: runs the state handler St00_anim_12_to_0_state_handlers[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_g(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C6F4[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_12_to_0_state_handlers[obj->state])(obj);
 }
 
 /* State step: starts animation 0x13 and advances state. */
@@ -2004,11 +2004,11 @@ void St00_round_pos_from_fix_c(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
-extern u32 D_8011C70C[];
-/* Object step: runs the state handler D_8011C70C[state] on obj. */
+extern u32 St00_anim_19_recede_state_handlers[];
+/* Object step: runs the state handler St00_anim_19_recede_state_handlers[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_h(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C70C[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_19_recede_state_handlers[obj->state])(obj);
 }
 
 /* State step: at state 0 starts animation 0x1C and advances the state. */
@@ -2293,11 +2293,11 @@ void St00_step_actor_move_with_pose_sound(StgRec *actor) {
     actor->f24 += 0x200000;
 }
 
-extern u32 D_8011C7C4[];
-/* Object step: runs the state handler D_8011C7C4[state] on obj. */
+extern u32 St00_anim_10_state_handlers_a[];
+/* Object step: runs the state handler St00_anim_10_state_handlers_a[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_i(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C7C4[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_10_state_handlers_a[obj->state])(obj);
 }
 
 extern u32 St00_tracked_scene_actor_mode_handlers[];
@@ -2383,11 +2383,11 @@ void St00_step_move_forward_17(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x17, 0, 0);
 }
 
-extern u32 D_8011C7E4[];
-/* Object step: runs the state handler D_8011C7E4[state] on obj. */
+extern u32 St00_anim_10_state_handlers_b[];
+/* Object step: runs the state handler St00_anim_10_state_handlers_b[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_j(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C7E4[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_10_state_handlers_b[obj->state])(obj);
 }
 
 /* State step: starts animation 0x12 (func_800322A8 also stores the ID in fAC) and advances state; unlike St00_start_anim_12 it
@@ -2406,15 +2406,15 @@ void St00_start_anim_14_on_frame_77(StgRec *obj) {
     }
 }
 
-/* Entry 2 of D_8011C7F0 leaves the record unchanged.
+/* Entry 2 of St00_anim_12_to_14_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_12_to_14_sequence(StgRec *actor) {}
 
-extern u32 D_8011C7F0[];
-/* Object step: runs the state handler D_8011C7F0[state] on obj. */
+extern u32 St00_anim_12_to_14_state_handlers[];
+/* Object step: runs the state handler St00_anim_12_to_14_state_handlers[state] on obj. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_k(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
+    PS1_FN(StgFn, St00_anim_12_to_14_state_handlers[obj->state])(obj);
 }
 
 /* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0.

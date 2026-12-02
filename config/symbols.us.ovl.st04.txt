@@ -261,3 +261,5 @@ St04_near_walk_speeds = 0x8010C6C0;
 St04_idle_wait_delays = 0x8010C77C;
 St04_talk_camera_target = 0x80111D50;
 St04_tile_vertex_0_v_offsets = 0x8010CBD4;
+St04_thrown_object_update = 0x801083E4; // type:func
+St04_thrown_object_handlers = 0x8010CBB0;

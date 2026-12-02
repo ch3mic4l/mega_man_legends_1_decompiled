@@ -19,3 +19,7 @@ St01_idle_title_entry_4 = 0x801002D4; // type:func
 St01_idle_title_sprite_0 = 0x801006A0; // type:func
 St01_step_scene_47 = 0x8010049C; // type:func
 St01_title_picture_handlers = 0x80101094;
+St01_title_entry_handlers = 0x80100F08;
+St01_title_sprite_handlers = 0x80100F8C;
+St01_title_scene_cues = 0x80100F7C;
+St01_title_spawn_record = 0x80100F1C;
