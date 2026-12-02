@@ -162,7 +162,6 @@ extern StgCursor D_80137E00;
 extern u16 D_80137E02;
 extern s16 D_80137E04;
 extern u32 D_80137E0C;
-void St05_step_cursor_cue_scripts(u8 *arg0);
 typedef struct {
     u8 flags;
     u8 pad1[3];
