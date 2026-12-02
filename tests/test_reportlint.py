@@ -3908,3 +3908,40 @@ def test_x2_base_run_must_be_of_the_same_selection():
 def test_x2_through_lint_text():
     found = [x for x in rp.lint_text(X2_MJSWIRE1, None, None) if x[0] == "X2"]
     assert len(found) == 3
+
+
+# m7-retrotool16fix2 r1 (review /home/chris/MML1/.team/m7-retrotool16fix1-r1-review.md #1, #2): each result belongs to its own
+# run (comma-separated runs in one clause, the cells of a table row), with its own revision and its own file selection.
+X2_CARRY = "## Carried environment failure\n"
+
+
+def test_x2_comma_and_table_runs_keep_their_revision():
+    # review #1: the tip's failure beside a clean BASE result is not a BASE failure
+    for line in ("pytest tests/test_demo.py: 1 failed, 20 passed at tip, 21 passed at BASE",
+                 "| tests/test_demo.py | tip: 1 failed, 20 passed | BASE: 21 passed |"):
+        found = x2(X2_CARRY + line + "\n")
+        assert len(found) == 1 and found[0][1].startswith("tests/test_demo.py fails at the tip")
+        assert "the report has it passing at BASE" in found[0][1]
+    # the failure really at BASE too (comma and table forms): no finding; the mixed-summary control stays
+    assert x2(X2_CARRY + "pytest tests/test_demo.py: 1 failed, 20 passed at tip, 1 failed, 20 passed at BASE\n") == []
+    assert x2(X2_CARRY + "| tests/test_demo.py | tip: 1 failed, 20 passed | BASE: 1 failed, 20 passed |\n") == []
+    assert x2(X2_MIXED) == []
+    assert [r for r, _ in rp._x2_runs("pytest tests/test_demo.py: 1 failed, 20 passed at tip, 21 passed at BASE")] == [
+        "pytest tests/test_demo.py: 1 failed, 20 passed at tip", "21 passed at BASE"]
+
+
+def test_x2_comma_and_table_runs_keep_their_selection():
+    # review #2: another file's BASE run in the same clause does not cover the failing file
+    for line in ("pytest tests/test_demo.py: 1 failed at tip, pytest tests/test_other.py at BASE: 20 passed",
+                 "| tests/test_demo.py: 1 failed at tip | tests/test_other.py at BASE: 20 passed |"):
+        found = x2(line + "\n")
+        assert len(found) == 1 and "no BASE run of the same files named" in found[0][1] and "tests/test_demo.py" in found[0][1]
+        # cleared once the BASE run selects the failing file
+        assert x2(line.replace("tests/test_other.py", "tests/test_demo.py") + "\n") == []
+    # a table's file cell labels the result cells after it; a file-less BASE cell takes the row's files
+    runs = rp._x2_runs("| tests/test_demo.py | tip: 1 failed, 20 passed | BASE: 21 passed |")
+    assert runs == [("tests/test_demo.py, tip: 1 failed, 20 passed", frozenset({"tests/test_demo.py"})),
+                    ("BASE: 21 passed", frozenset())]
+    # several files listed before one result stay one run
+    assert rp._x2_runs("pytest tests/test_a.py, tests/test_b.py: 2 failed at tip")[0][1] == frozenset(
+        {"tests/test_a.py", "tests/test_b.py"})

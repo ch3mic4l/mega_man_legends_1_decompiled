@@ -2275,6 +2275,39 @@ def _x2_clauses(x):
     return [x] if x.lstrip().startswith("|") else re.split(r"(?<=[.;])\s+", x)
 
 
+X2_TIP_RE = re.compile(r"\btip\b|\bHEAD\b")
+X2_RESULT_RE = re.compile(X2_COUNT_RE.pattern + "|" + X2_FAIL_RE.pattern + "|" + X2_FAILSTATE_RE.pattern + "|"
+                          + X2_PASSSTATE_RE.pattern, re.I)
+
+
+def _x2_runs(x):
+    """The runs of one line, each with its own revision (m7-retrotool16fix2 r1, review m7-retrotool16fix1 #1, #2). A table row
+    splits into cells, prose into `.`/`;` clauses; each cell or clause splits at `, `. Segments join into one run until it has a
+    result (a count or a pass/fail word); then a segment starts a new run when it names a test command or file, or opens with
+    a revision (`BASE: 21 passed`, `at tip: ...`), and a revision after the result (`20 passed at tip`) closes its run. Prose
+    runs never cross a clause boundary; table cells do (a file cell labels the result cell after it).
+    Returns [(run text, own files)]."""
+    if x.lstrip().startswith("|"):
+        groups = [[s for cell in x.strip().strip("|").split("|") for s in re.split(r",\s+", cell.strip()) if s.strip()]]
+    else:
+        groups = [re.split(r",\s+", c) for c in _x2_clauses(x)]
+    runs = []
+    for segs in groups:
+        cur, closed = None, False
+        for s in segs:
+            tag = [m.start() for r in (X2_BASE_RE, X2_PREEXIST_RE, X2_TIP_RE) for m in r.finditer(s)]
+            res = X2_RESULT_RE.search(s)
+            lead = bool(tag) and (not res or min(tag) < res.start())
+            if cur is None or (X2_RESULT_RE.search(cur[0]) and (closed or lead or X2_SUITE_RE.search(s))):
+                cur, closed = [s], False
+                runs.append(cur)
+            else:
+                cur[0] += ", " + s
+            if tag and not lead:
+                closed = True
+    return [(r[0], frozenset(X2_FILE_RE.findall(r[0]))) for r in runs]
+
+
 def _x2_base_state(c):
     """'fail', 'pass' or None for one BASE clause. A nonzero failure count wins over any `passed` count beside it (`1 failed,
     20 passed` at BASE is a BASE failure; m7-retrotool16fix1 r1, review #1); a clean BASE needs zero failures or a passing verdict."""
@@ -2298,7 +2331,9 @@ def carried_failures(lines, rbase=None):
     Selections (m7-retrotool16fix1 r1, review #2): a run's file selection is the `tests/test_*.py` files of its own clause (none = the
     whole suite); a BASE clause naming no file takes its line's files. A failing run is matched only by a BASE run of the same
     selection (a superset of its files, or whole suite for whole suite), or by a file-less BASE clause on its own line; a BASE
-    run of another file does not count. The BASE state is read per clause: a nonzero failure count there wins over `passed`."""
+    run of another file does not count. The BASE state is read per clause: a nonzero failure count there wins over `passed`.
+    Runs (m7-retrotool16fix2 r1): every "clause" above is one run of `_x2_runs()`, so a comma-separated tip and BASE result, or
+    the cells of a table row, are separate runs with their own revision and their own file selection."""
     clean = [re.sub(r"\bBASE=`?[0-9a-f]{7,40}`?", "", x) for x in lines]
     if rbase:
         clean = [re.sub(rf"\b(?:at|on)\s+`?{rbase[:7]}[0-9a-f]*`?", "at BASE", x) for x in clean]
@@ -2316,10 +2351,9 @@ def carried_failures(lines, rbase=None):
     for i, x in enumerate(clean):
         if X2_DONE_RE.search(x) or "reportlint" in x:
             continue
-        for c in _x2_clauses(x):
+        for c, own in _x2_runs(x):
             if not (X2_BASE_RE.search(c) or X2_PREEXIST_RE.search(c)):
                 continue
-            own = frozenset(X2_FILE_RE.findall(c))
             bases.append((i, own, own or frozenset(X2_FILE_RE.findall(x)), _x2_base_state(c),
                           bool(X2_BASE_RE.search(c) and X2_COUNT_RE.search(c))))
     fails = []
@@ -2328,10 +2362,10 @@ def carried_failures(lines, rbase=None):
             continue
         if not (X2_SUITE_RE.search(x) or X2_SUITE_RE.search(heading.get(sections[i], ""))):
             continue
-        for c in _x2_clauses(x):
+        for c, own in _x2_runs(x):
             m = X2_FAIL_RE.search(c)
             if m:
-                fails.append((i, m.group(0), frozenset(X2_FILE_RE.findall(c))))
+                fails.append((i, m.group(0), own))
     if not fails:
         return []
 
@@ -2361,7 +2395,7 @@ def carried_failures(lines, rbase=None):
             continue
         if not (X2_CARRY_RE.search(x) or X2_CARRY_RE.search(" ".join(section_text[sections[i]]))):
             continue
-        clauses = _x2_clauses(x)
+        clauses = [c for c, _own in _x2_runs(x)]
         for f in files:
             own = [c for c in clauses if f in c]
             # the file's own clause says it fails, or it says nothing of passing on a line that counts failures
