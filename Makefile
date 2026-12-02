@@ -27,6 +27,7 @@ endif
 .PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
+	@echo "make pc-test-mjs / pc-test-quick-mjs / pc-san-test-mjs  clean committed HEAD on MJS"
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
 	@echo "               build.ninja) + ninja -j$(JOBS): build/$(VERSION)/{SLUS_006.03,ROCK_NEO.EXE}, the 44 overlay payloads"
 	@echo "               build/$(VERSION)/ovl/*.bin and the 205 archives build/$(VERSION)/disc/CDDATA/DAT/*.BIN"
@@ -513,3 +514,8 @@ redux:
 # boot smoke test (tools/smoke.py): the rebuilt image must boot to the first stage in PCSX-Redux. Too slow for make check.
 smoke: disc
 	$(PYTHON) tools/smoke.py --cue build/$(VERSION)/MML.cue --elf build/$(VERSION)/main.elf
+
+# MJS builds and tests only the clean committed HEAD; no local build prerequisite.
+.PHONY: pc-test-mjs pc-test-quick-mjs pc-san-test-mjs
+pc-test-mjs pc-test-quick-mjs pc-san-test-mjs:
+	$(PYTHON) tools/mjs/suite.py $(patsubst %-mjs,%,$@)
