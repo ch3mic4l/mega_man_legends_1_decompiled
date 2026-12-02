@@ -1,52 +1,16 @@
 #!/usr/bin/env python3
-"""decomp-permuter for one function on the compute farm (docs/commands.md; the farm twin of `tools/permute.sh`).
+"""Permute one committed function on MJS; collect retained results by job ID.
 
-  .venv/bin/python tools/permute_farm.py FUNC [--unit NAME] [--time 10m] [--cores 8] [--out DIR] [--deadline S] [--queue-wait S] [--remote USER@HOST] [--mem 1G] [--version us]
-  .venv/bin/python tools/permute_farm.py --collect JOB [JOB...] [--out DIR]       (a result whose client is gone: JOB = the farm's job id or `pf-<token>`)
-  .venv/bin/python tools/permute_farm.py --collect-all --since DATE [--out DIR]   (this user's finished permuter runs since DATE, `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`, local time)
-
-Use it where you would run `tools/permute.sh FUNC --unit U --time T`: the same preparation (`permute.prepare`: base.c, compile.sh, settings.toml, target.o in
-`build/us/permute/FUNC/nonmatchings/FUNC/`), the search runs on the farm instead of this machine, and the answer lands in the same folder: `output-<score>-<n>/
-{source.c,score.txt,diff.txt}` and the same last line, `permute: best result: .../source.c (permuter score N); then ...` (score 0 = a hit) or `permute: no
-output written ...`. `--out DIR` puts the answer in DIR instead (default: the prepared folder). `make` and `make expected` must have run, as for permute.sh.
-
-What goes where (user's decisions of 2026-10-23, as `functest_farm.py`): the run's files (the four package files, the job script) are in a folder of their own on
-the container, `<runs dir>/pf-<token>/` (default /farm/home/chris/ftruns), made for this run and deleted, with the check that it is gone, on every exit path
-(success, error, Ctrl-C, SIGTERM; a signal after the job ended `done` first fetches its result, else keeps the folder for `--collect` and exits 2,
-not `cancelled`). The compilers, maspsx, the permuter and its venv are the game-free toolchain folder `/farm/home/chris/mml` (built by
-`.team/swarm-next/permfarm3.sh cluster-setup` / `permfarm.sh cluster-setup`); this tool compares the hashes of maspsx and the permuter with this tree's first and
-refuses (exit 2) when they differ. Nothing is stored on the container's own disk. The package holds game code (target.o), so it lives only on the farm NFS.
-
-One job: `farm run -d --key mml-pm-<token>-a1 -c CORES -m MEM -t ... --where WHERE` from the run folder, the permuter with `-j CORES --stop-on-zero` under `timeout --time`. `--avx2` is opt-in. The toolchain supports older CPUs through static i386 compilers and Python packages that dispatch at runtime. `--where any` (the default) also lets the farm use the node chris-box,
-which has its own copy of the farm folder: the run folder is put in both copies and the toolchain folder is copied once to the node's copy (again only when its files differ), as `functest_farm.py`
-stages its runs; the answer is read from the side where the job ran. `--where nfs` = the lab machines only, `--where local` = the node only.
-Waiting costs nothing (`farm wait ID --timeout 300` over ssh in a loop; a timeout is never a resubmit). A job that is `lost` or died of `out of memory` is
-resubmitted ONCE (key `-a2`, memory x1.5, at most 6G). This run's job is the one whose cwd is its run folder and whose key starts with its token: the farm's
-records decide, only that id is ever cancelled (`farm cancel --wait --timeout 60 ID`), never `--all`. Several runs (other lanes, `permfarm.sh`'s feeder,
-`make pc-test-farm`) go at the same time: no lock, a token each.
-
-Cores: the account has 32 cores and 64 jobs for ALL lanes. `--cores` defaults to 8 (at most 16, the farm's per-job limit). When the farm is full the job queues
-(`farm ls` shows `queued`, `waiting 3m25s`): this tool keeps waiting, and the time in the queue does not count against the run: `--queue-wait` seconds at most in
-the queue (default 6 h, then the job is cancelled and the exit is 2), then `--deadline` seconds from the job's recorded START (the farm's `started`, not the first poll that sees it; default time + 30 min: the permuter's own
-`timeout` ends the search at `--time`, the deadline is only the safety net for a job that does not end; then the job is cancelled and the exit is 2). (Until
-2026-10-25 the deadline counted from the submit: runs that queued for 30 to 35 minutes were cancelled with 30 minutes of their search left.) One budget per run: `--deadline` + `--queue-wait` (together at most 2 days) is counted once from the start of the run, and a resubmit after a lost or out-of-memory job gets what is left of it, never fresh time (no retry when less than `--time` is left). A search of 10 minutes on 8 cores is about 80 core-minutes of the quota: use a short `--time` and a few cores for a first look.
-
-A result outlives the client (`--collect`): starting a run prints the job id and the exact `--collect` line for later. A client that dies with -9 (or loses its terminal)
-leaves the run folder, and the job goes on; `--collect JOB` reads the result from it (the farm's records, which keep only the last few hours, name the folder; `pf-<token>`
-works without them) into the prepared permuter folder of the function (made if it is not there) or `--out`, and prints `FUNC JOB score N` per job (`score 0` = a hit; `score none`
-= nothing scored better than the start; `partial` = the job still runs and this is its best so far). A run folder whose job ended is kept until it is 14 days old (a folder with no
-finished job: 12 hours, unless a job still uses it), so a late `--collect` finds it; the run that fetches its own result removes the folder as before, but keeps it when the fetch failed.
-`--collect-all --since DATE` lists the folders (container and node) whose job ended since DATE, and the farm's records of this user's permuter jobs since then, and collects each.
-A job that is gone (no folder) is reported on stderr, never guessed.
-
-Exit 0 a result (or none better) came back, 2 a setup or farm error (no verdict; fall back to `tools/permute.sh`), 130 cancelled with the cleanup confirmed.
-`--collect`: exit 0 every job was found, 1 some job is gone or unknown (the others are still collected), 2 a setup or farm error, 130 cancelled.
+Historical filename retained. MJS builds the committed source and expected
+objects inside its container; packages/results stay on the private /mjs share.
+The old protocol helpers below remain solely for synthetic regression tests.
 """
 import argparse
 import datetime
 import hashlib
 import io
 import json
+import math
 import os
 import posixpath
 import re
@@ -131,14 +95,14 @@ tool=${PF_TOOL:?}; cd "$tool" || exit 3
 pkg=$run/pkg; out=$run/permuter.raw; peak=$run/peak; echo 0 > "$peak"
 ( while :; do s=$(ps -eo rss= | awk '{s+=$1} END{print s+0}'); read -r m < "$peak"; [ "$s" -gt "$m" ] && echo "$s" > "$peak"; sleep 2; done ) &
 sp=$!; SECONDS=0
-timeout -s TERM -k 20 "$secs" "$tool/.venv/bin/python" tools/decomp-permuter/permuter.py "$pkg" -j "${FARM_CPUS:-1}" --stop-on-zero @SCORE_OPTIONS@ > "$out" 2>&1
+timeout -s TERM -k 20 "$secs" "$tool/.venv/bin/python" tools/decomp-permuter/permuter.py "$pkg" -j "${MJS_CPUS:-${FARM_CPUS:-1}}" --stop-on-zero @SCORE_OPTIONS@ > "$out" 2>&1
 rc=$?
 kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
 tr '\r' '\n' < "$out" | awk '/base score/ && !b {print; b=1; next} /^iteration/ {last=$0; next} n < 40 {print; n++} END {if (last != "") print last}' > "$pkg/permuter.log"
 pk=$(cat "$peak" 2>/dev/null); pk=${pk:-0}
-echo "node=${FARM_NODE:-?} cpus=${FARM_CPUS:-1} rc=$rc secs=$SECONDS peak_kb=$pk" > "$pkg/job.txt"
+echo "node=${MJS_NODE:-${FARM_NODE:-?}} cpus=${MJS_CPUS:-${FARM_CPUS:-1}} rc=$rc secs=$SECONDS peak_kb=$pk" > "$pkg/job.txt"
 rm -f "$out" "$peak"
-echo "pfjob rc=$rc node=${FARM_NODE:-?} secs=$SECONDS peak_mb=$((pk / 1024))"
+echo "pfjob rc=$rc node=${MJS_NODE:-${FARM_NODE:-?}} secs=$SECONDS peak_mb=$((pk / 1024))"
 [ "$rc" = 124 ] && exit 0
 exit "$rc"
 '''.replace("@SCORE_OPTIONS@", shlex.join(pm.SCORE_OPTIONS))
@@ -1088,7 +1052,7 @@ def collect_main(a, root):
     return 0 if ok else 1
 
 
-def main(argv=None, root=ROOT):
+def legacy_main(argv=None, root=ROOT):
     ff.farm_gate.require()
     a = parse(argv)
     if a.collect or a.collect_all:
@@ -1152,6 +1116,212 @@ def main(argv=None, root=ROOT):
     else:
         print(f"permute: no output written: nothing scored better than the start. Results go to {shown('output-<score>-<n>')}/")
     return 0
+
+
+sys.path.insert(0, str(ROOT / 'tools/mjs'))
+import suite as mjs_suite  # noqa: E402
+from tip_test import status as mjs_status  # noqa: E402
+MJS_RUNS = Path('/mjs/runs/mml-permute')
+MJS_JOB_RE = re.compile(mjs_suite.JOB)
+
+
+def mjs_run_path(value):
+    p = Path(value)
+    if p.parent != MJS_RUNS or not RUN_RE.fullmatch(p.name) or p.is_symlink():
+        raise ValueError('invalid MJS permuter run path')
+    return p
+
+
+def mjs_permute_worker(value, root=ROOT):
+    import shutil
+    run = mjs_run_path(value)
+    spec = json.loads((run / 'request.json').read_text())
+    actual = subprocess.check_output(['git','rev-parse','HEAD'], cwd=root, text=True).strip()
+    if actual != spec['rev']:
+        raise ValueError('worker revision mismatch')
+    subprocess.run(['nice','make','all','expected'], cwd=root, check=True)
+    unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'])
+    print('permute: ' + pm.check_start(root, unit, spec['func'], directory), flush=True)
+    rc = pm.run_permuter(root, directory, ['-j', os.environ.get('MJS_CPUS','1'), '--stop-on-zero'], spec['seconds'])
+    if rc not in (0, -signal.SIGINT):
+        raise ValueError('permuter/guard failed: ' + str(rc))
+    # Publish only permitted regular package/result files, atomically as one folder.
+    stage = run / 'result.tmp'
+    stage.mkdir()
+    for source in directory.rglob('*'):
+        rel = source.relative_to(directory)
+        if source.is_symlink() or not source.is_file():
+            continue
+        if len(rel.parts) == 1 and source.name in FILES:
+            pass
+        elif len(rel.parts) == 2 and re.fullmatch(r'output-\d+-\d+', rel.parts[0]) and rel.name in ('source.c','score.txt','diff.txt'):
+            pass
+        else:
+            continue
+        dest = stage / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, dest)
+    (stage / 'job.txt').write_text(f"node={os.environ.get('MJS_NODE','?')} cpus={os.environ.get('MJS_CPUS','1')} rc={rc} rev={spec['rev']}\n")
+    (stage / 'result.json').write_text(json.dumps(dict(rev=spec['rev'],func=spec['func'],unit=unit['name'],rc=0)))
+    mjs_suite.readable_tree(stage)
+    stage.rename(run / 'result')
+    print('mjs-permute: result ' + str(run / 'result'), flush=True)
+    return 0
+
+
+def mjs_job_run(record):
+    if not str(record.get('key','')).startswith('mml-pm-'):
+        raise ValueError('job is not an MML MJS permuter job')
+    argv = record.get('argv') or []
+    try:
+        value = argv[argv.index('--mjs-worker')+1]
+    except (ValueError, IndexError):
+        raise ValueError('job has no retained run directory') from None
+    return mjs_run_path(value)
+
+
+def mjs_collect(job, dest=None, root=ROOT):
+    if not MJS_JOB_RE.fullmatch(job):
+        raise ValueError('expected an MJS job ID')
+    record = mjs_status(job)
+    run = mjs_job_run(record)
+    if record.get('active') or record.get('state') in ('queued','starting','running'):
+        print(f'{job} {run} score none partial', flush=True)
+        return 2
+    if record.get('state') != 'done' or record.get('exit') != 0:
+        raise ValueError(f"{job}: {record.get('state')} exit {record.get('exit')} ({record.get('reason')})")
+    spec = json.loads((run / 'request.json').read_text())
+    if record.get('key') != f"mml-pm-{spec['rev']}-{run.name[3:]}":
+        raise ValueError('scheduler key/request mismatch')
+    result = run / 'result'
+    if result.is_symlink():
+        raise ValueError('symlink result directory')
+    proof = json.loads((result / 'result.json').read_text())
+    if proof.get('rev') != spec['rev'] or proof.get('func') != spec['func'] or proof.get('rc') != 0:
+        raise ValueError('result provenance mismatch')
+    got = {}
+    for source in result.rglob('*'):
+        rel = source.relative_to(result)
+        if source.is_symlink():
+            raise ValueError('symlink in retained result')
+        if not source.is_file():
+            continue
+        name = str(rel)
+        if name in FILES + ('job.txt',) or re.fullmatch(r'output-\d+-\d+/(?:source\.c|score\.txt|diff\.txt)', name):
+            if source.stat().st_size > MAXBYTES:
+                raise ValueError('oversized retained result')
+            got[name] = source.read_bytes()
+    if not all(name in got for name in FILES):
+        raise ValueError('incomplete package in result')
+    dest = Path(dest) if dest else root / 'build' / spec['version'] / 'permute' / spec['func'] / ('mjs-' + job)
+    write_results_safely(got, dest, label=job)
+    best = best_of(got)
+    print(f"{job} {dest} score {best[0][0] if best else 'none'}", flush=True)
+    if best:
+        print(f"permute: best result: {dest / best[1]}/source.c (permuter score {best[0][0]}); then `ninja && tools/diff.py {spec['func']}`", flush=True)
+    else:
+        print(f'permute: no output written: nothing scored better than the start. Results go to {dest}/output-<score>-<n>/', flush=True)
+    return 0
+
+
+def mjs_parse(argv):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('func', nargs='?')
+    ap.add_argument('--unit')
+    ap.add_argument('--version', choices=['us'], default='us')
+    ap.add_argument('--time', default='10m')
+    ap.add_argument('--cores', type=int, default=8)
+    ap.add_argument('--mem', default='12G', help='container memory, includes source build')
+    ap.add_argument('--deadline', type=float)
+    ap.add_argument('--queue-wait', type=float, default=21600)
+    ap.add_argument('--retries', type=int, choices=(0,1), default=1, help='one timeout/lost/137 retry within --deadline; 0 disables it')
+    ap.add_argument('--out')
+    ap.add_argument('--workdir')
+    ap.add_argument('--collect', nargs='+')
+    ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
+    # Compatibility with the sweep's old argv; these never select a farm host.
+    ap.add_argument('--where', choices=['any'], default='any', help=argparse.SUPPRESS)
+    ap.add_argument('--remote', default=REMOTE, help=argparse.SUPPRESS)
+    ap.add_argument('--ssh', default=SSH_DEFAULT, help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    try:
+        a.seconds = int(parse_time(a.time))
+    except (ValueError, OverflowError) as error:
+        ap.error(str(error))
+    if not 1 <= a.seconds <= 21600 or not 1 <= a.cores <= 16:
+        ap.error('--time 1s..6h and --cores 1..16')
+    if not ff.SIZE_RE.fullmatch(a.mem) or not 1 <= ff.mem_bytes(a.mem) <= 24 * (1 << 30):
+        ap.error('--mem must be a size up to 24G')
+    a.deadline = a.deadline or a.seconds + 1800
+    if not math.isfinite(a.deadline) or not 0 < a.deadline <= 86400 or not math.isfinite(a.queue_wait) or not 0 < a.queue_wait <= 86400:
+        ap.error('deadline/queue wait must be finite, positive and at most 1 day each')
+    if not a.mjs_worker and not a.collect and (not a.func or not FUNC_RE.fullmatch(a.func)):
+        ap.error('FUNC required, or --collect JOB')
+    return a
+
+
+def main(argv=None, root=ROOT):
+    a = mjs_parse(argv)
+    job = None
+    try:
+        if a.mjs_worker:
+            return mjs_permute_worker(a.mjs_worker, root)
+        if a.collect:
+            return max(mjs_collect(j, a.out, root) for j in a.collect)
+        rev = mjs_suite.committed(root)
+        if not mjs_suite.reachable():
+            print('permute_farm: MJS unavailable; use tools/permute.sh locally', file=sys.stderr)
+            return 2
+        dest = a.out or (str(Path(a.workdir) / 'results') if a.workdir else None)
+        if dest:
+            Path(dest).mkdir(parents=True, exist_ok=True)
+        end = time.monotonic() + a.deadline
+        for attempt in range(a.retries + 1):
+            remaining = int(end - time.monotonic())
+            if remaining < 1:
+                raise ValueError('permuter deadline exhausted before retry')
+            # Leave a retry budget, but give the first build at least search+600s.
+            budget = min(remaining, max(a.seconds+600, remaining//2)) if attempt < a.retries else remaining
+            token = secrets.token_hex(8)
+            run = MJS_RUNS / ('pf-' + token)
+            mjs_suite.shared_run(run)
+            (run / 'request.json').write_text(json.dumps(dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds)))
+            (run / 'request.json').chmod(0o644)
+            key = f'mml-pm-{rev}-{token}'
+            print(f"permute: {a.func} ({a.unit or 'auto'}): permuter directory {dest or run}", flush=True)
+            print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)
+            args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,'-d','-c',str(a.cores),
+                    '-m',a.mem if attempt == 0 else '24G','-t',str(budget),
+                    '-n','mml-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]
+            reply = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+            print(reply.stdout, end='', flush=True)
+            ids = re.findall(r'^(' + mjs_suite.JOB + r')$', reply.stdout, re.M)
+            if reply.returncode or len(ids) != 1:
+                raise ValueError('submit unconfirmed; retain key/run directory for sweep reattachment')
+            job = ids[0]
+            print(f'permute_farm: job {job} submitted', flush=True)
+            try:
+                subprocess.run(['mjs','wait',job,'--timeout',str(int(remaining+a.queue_wait))], timeout=remaining+a.queue_wait+30, check=False)
+            except subprocess.TimeoutExpired:
+                subprocess.run(['mjs','cancel','--wait','--timeout','60',job], timeout=90, check=True)
+                raise ValueError('waiter deadline expired; retained job ' + job) from None
+            record = mjs_status(job)
+            if record.get('active') or record.get('state') in ('queued','starting','running'):
+                subprocess.run(['mjs','cancel','--wait','--timeout','60',job], timeout=90, check=True)
+                raise ValueError('wait deadline expired')
+            print(subprocess.check_output(['mjs','logs',job],text=True,timeout=60)[-6000:],flush=True)
+            if attempt < a.retries and mjs_suite.retryable(record):
+                print(f"permute_farm: retry {job}: {record.get('reason') or record.get('exit')}",flush=True)
+                continue
+            return mjs_collect(job, dest, root)
+    except KeyboardInterrupt:
+        if job:
+            # Retain scheduler identity and artifacts for the sweep/--collect.
+            print(f'permute_farm: interrupted; job {job} run folder kept for --collect; not cancelled; exit 2', flush=True)
+        return 2
+    except (OSError, ValueError, ff.FarmError, pm.PermuteError, subprocess.SubprocessError) as error:
+        print('permute_farm: MJS error: ' + str(error), file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

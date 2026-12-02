@@ -8,6 +8,8 @@ build/pc/jev/loop/STOP exists. Findings (pc_missing_*, failed runs, replay misma
 """
 import json, os, re, subprocess, sys, time
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from branches import integration_branch
 
 WT = Path.home() / "MML1-jev"
 LOOP = WT / "build/pc/jev/loop"
@@ -39,7 +41,7 @@ def sh(cmd, **kw):
 
 
 def refresh():
-    head = sh(["git", "-C", str(Path.home() / "MML1"), "rev-parse", "--short", "master"]).stdout.strip()
+    head = sh(["git", "-C", str(Path.home() / "MML1"), "rev-parse", "--short", integration_branch()]).stdout.strip()
     if head == st["built"]:
         return
     if sh(["git", "checkout", "-q", "--detach", head]).returncode != 0:

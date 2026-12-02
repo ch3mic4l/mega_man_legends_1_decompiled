@@ -18,6 +18,9 @@ from orch_gatelock import gate_running  # noqa: E402
 @pytest.fixture
 def repo(tmp_path):
     (tmp_path / "tools/orch").mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/branches.py", tmp_path / "tools/branches.py")
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     for f in ("gate.sh", "mergetip.sh"):
         shutil.copy(ROOT / "tools/orch" / f, tmp_path / "tools/orch" / f)
     shutil.copy(ROOT / "tools/mml_temp.py", tmp_path / "tools")

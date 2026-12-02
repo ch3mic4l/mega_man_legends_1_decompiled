@@ -18,7 +18,8 @@ lists and sources as text (no build) and fails with every stale name and its fil
     `config/functest_descriptive.txt` (tests of several functions; a listed name must be registered and must not be live).
   - every `<id>__<name>` identifier in `src/pc/functest/` (an overlay function as ovl_link names it, also inside `__real_` / `__wrap_`):
     `name` is a function of `src/ovl/<id>/`, or the tests define `<id>__<name>` themselves (a stand-in in wraps.c).
-"A function of a unit" is a definition in its C (both arms of `#ifdef NON_MATCHING` count, comments do not) or an `INCLUDE_ASM` line
+"A function of a unit" is a definition in its C (both arms of `#ifdef NON_MATCHING` count, comments do not), an `INCLUDE_ASM` line or
+the entry a `PS1_ENTRY_ALIAS` line names ([M42], include/entryalias.h: a second entry inside another function, still a symbol a test wraps)
 (an asm function keeps its `func_` name: tools/rename.py refuses to rename it). Listed with `--verbose`, not failed: a registered
 test still named for the address of a function renamed since (`st05_func_8010A9EC`, which tools/pc/functest_select.py resolves
 through the symbol list), and plain main names in the test sources (a stale one is any C compile error, not a link list).
@@ -41,6 +42,8 @@ SOURCE_EXT = (".c", ".h", ".inc")
 WRAP_LISTS = ("FUNCTEST_FIXED_WRAPS", "FUNCTEST_GEN_WRAPS", "FUNCTEST_HIT_WRAPS", "FUNCTEST_FX_WRAPS")
 COMMENT = re.compile(r"""/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S)
 INCLUDE_ASM = re.compile(r"INCLUDE_ASM\(\s*\"[^\"]*\"\s*,\s*([A-Za-z_]\w*)\s*\)")
+# a dual entry ([M42], include/entryalias.h): the alias is a function of its file with a native body on PC (a stop or a forwarder)
+ENTRY_ALIAS = re.compile(r"^[ \t]*PS1_ENTRY_ALIAS\(\s*([A-Za-z_]\w*)\s*,", re.M)
 REG_ROW = re.compile(r"\{\s*\"([^\"]+)\"\s*,\s*([A-Za-z_]\w*)\s*\}")
 # an old-style definition `s32 f(a, b) u8 *a; s32 b; {` (main Actor_probe_player_direction): an identifier list, then parameter declarations, then the body
 KR_DEF = re.compile(r"^[A-Za-z_][\w \t\*]*[ \t\*]([A-Za-z_]\w*)[ \t]*\(\s*[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*\)\s*(?:[^;{}()#]+;\s*)+\{", re.M)
@@ -74,7 +77,7 @@ class Tree:
             if p.is_file():
                 raw = p.read_text(errors="replace")
                 code = strip_comments(raw)
-                c_names = defined_names(code) | set(KR_DEF.findall(code))
+                c_names = defined_names(code) | set(KR_DEF.findall(code)) | set(ENTRY_ALIAS.findall(code))
                 asm_names = set(INCLUDE_ASM.findall(strip_comments(raw, keep_strings=True)))
             self._files[rel] = (c_names, asm_names)
         return self._files[rel]

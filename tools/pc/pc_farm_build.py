@@ -1,97 +1,15 @@
 #!/usr/bin/env python3
-"""Build build/pc and build/pc-san as one farm job and fetch their programs (the farmtest's PC builds, off this host).
+"""Build committed PC programs on MJS and fetch hash-verified outputs.
 
-    .venv/bin/python tools/pc/pc_farm_build.py [--local-in-window]     # from the tree whose build/us is built (`make`)
-
-What it does, in this order (every farm command runs from inside /farm/home/chris, as the farm wants):
-1. one `true` over the farm's ssh (unreachable: see the local window below);
-2. packs the tree's sources: `git ls-files`, the PS1 build outputs configure_pc reads (build/us main.elf, the linker scripts and
-   undefined-symbol files, build/us/ovl, objdiff.json), the splat inputs and outputs and the SDL3 source (bin/sdl3-src) into a tar.zst
-   (~40 MB) in build/pc-farm/;
-3. makes one run folder `<runs>/pcb-<rev12>-<token>`, owned before it is visible: one command, under the flock of `.pcb-<rev12>-<token>.lock`
-   beside it, refuses a lock that is not empty or a staging folder or run folder of that name already there, records a per-invocation
-   nonce (in no name) in the lock, makes `.pcb-<rev12>-<token>.stage`, records `made`, writes `.owner` = the nonce into it and renames it
-   to the run folder in one step (`mv -T`); a `.lease` names this host, pid, time and Servbot task), uploads the pack and job.sh, and submits ONE `farm run -d --key mml-pcb-<token>-a1[@TASK] -c 16 -m 4G
-   -t 45m --where any --no-venv` (`--where`, below); a doubtful reply is settled by sending the identical command again (same key), then by the farm's
-   records, never with a new key;
-4. the job (job.sh, in the run folder on the NFS: the farm's /scratch is a tmpfs sized to -m) unpacks the tree, makes a uv venv with
-   requirements.txt's pins, runs `configure_pc.py --repo-root <this tree>` and `--sanitize` (PC_REPO_ROOT names this tree, where the
-   programs run), `ninja -j16` for build/pc (`pc` plus DISC_PROGRAMS, the disc checks' programs outside `pc`) and then
-   build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the top-level programs (build/pc/pc_*, build/pc-san/pc_*), their
-   build-revision sidecars (pc_*.rev: the link step's build_rev.py records the packed snapshot's revision and dirty flag, read here from git
-   (never an inherited MML_BUILD_REV) just before packing, checked again after it (snapshot_prov(): `none` when the checkout moved or a clean
-   claim's pack differs from HEAD) and passed as job.sh's 4th argument, MML_BUILD_REV) and each tree's syms.ld into out.tar.zst with its sha256;
-5. waits (`farm wait ID` in 300 s steps), judges the job by `farm status --json` and job.sh's status file, fetches out.tar.zst,
-   checks its sha256 and unpacks it here (every old local pc_*.rev sidecar deleted first);
-5b. a job the farm ended by its time limit or reported lost is resubmitted once with the same options and the next attempt's key
-   after the run folder's job outputs are deleted (the upload stays). A second failure fails the run.
-5a. core fallback (m7-farmfit1, user 2026-11-17): a first job of more than FALLBACK_CPUS cores still `queued` FALLBACK_WAIT seconds
-   after its submit (`--fallback-wait`; no machine had 16 free cores) is cancelled (`farm cancel --wait`; an exit other than 0, or a
-   record still active afterwards, is an error, never a resubmit; a job that started is left alone) and resubmitted ONCE at `-c 8`
-   (`ninja -j8`), the same memory, -t scaled by cpus/8 (45m -> 90m), under the next attempt's key (the command differs); the run folder's
-   `job.all` lists every job id it had (the cancelled one too). It does not use 5b's one resubmit: a fallen-back job still gets that
-   (as attempt 3). The farm cannot cancel only a queued job (m7-farmfit1fix): the record after the cancel decides. Ended `done`/`failed`
-   = judged as it is; `cancelled` with a `started` time = the job began before the cancel took effect, a lost attempt: resubmitted once
-   on the original rule (the same -c and -t, the next attempt's key; not the fallback, and not 5b's resubmit either); `cancelled`
-   without one = the fallback. No fallback when --deadline leaves less than FALLBACK_COST (a cancel and an 8-core build), no
-   replacement submit when less than FALLBACK_RUN_MIN remains after output cleanup; the polls never sleep past the deadline. The --local-in-window
-   wait's clock starts at the first submit and runs through the fallback. A confirmed start on any attempt rules out the local move;
-6. on every exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder
-   and its lock; the intent to create it is recorded before the creation, so a lost or cancelled reply is reconciled under the same lock
-   (waiting up to 120 s for a creation command still running there): an empty lock gets `closed` (a creation arriving later refuses),
-   the staging folder is deleted when the lock records this nonce and `made`, the run folder when its `.owner` holds the nonce; a
-   creation still holding the lock, a staging folder made but not yet recorded (cut off between its mkdir and `made`) or a path that
-   will not go is reported as a cleanup problem. After the programs are fetched and verified the verdict survives with one warning.
-   A deletion failure is recorded by run name and owner nonce in the local cache, scoped to this farm host and runs directory.
-   The next start retries these deletions first and expires their records once both paths are confirmed gone.
-   A cleanup failure before verification is an error. Foreign paths are kept and said. SIGKILL leaves cleanup to a later start.
-   Both the build and release clients check pcb- folders and creation leftovers older than six hours. "In use" is
-   functest_farm's FarmView verdict over the whole `farm ls -a`
-   list (the newest 2001 records; plain `ls`, `--active` too, gives only ~200) plus `farm status` of the folder's recorded job id (its
-   `job` file, written after the submit): a folder whose status file says ok/fail, or whose job the farm reports ended or forgot, or that
-   the list must cover, is swept; one it cannot tell about (its job may be past the cap) is kept and said, and a farm error keeps them
-   all. "deleted" is said only when that rm exits 0 and the path is gone, else "cannot delete" (kept for a later run; the sweep never
-   changes the exit code).
-
-The node (m7-tiptest1, 2026-11-20). `--where any` (the default) lets the farm place the job on the lab machines or on chris-box, the
-user's own private node (MODE local: our jobs only; its own copy of the farm folder, functest_farm's `probe_node`): a full farm used to
-queue tip tests for hours while chris-box had free cores, since `--where nfs` can never land there. With `any` the run folder is made on
-the NFS share as above and then copied, the same files (.owner, .lease, job.sh, src.tar.zst), to the same path in the node's copy; the
-job's outputs are read from the side it ran on (its record's `node`); a resubmit deletes the job outputs on both sides; cleanup removes
-the node's copy (only when its .owner holds this run's nonce) after the NFS folder. A node that cannot be used (ssh, config, the copy
-failed) is said and the run goes on with `--where nfs`; `--where local` fails instead. When the copy fails after the node's check (its
-mkdir, an upload or its ssh), the node's partial copy is removed first, and only a removal confirmed on the node lets the run go on with
-`nfs`; a path there it cannot confirm gone is exit 2 with nothing submitted (m7-farmnode1 r2's guarantee, kept by m7-farmnode2fix).
-The start also deletes the node's pcb- folders over STALE_MIN minutes old whose NFS folder is gone (the NFS folder outlives every job
-of its run). release_farm.py's Build (disc inputs) never uses the node: without `where` in its options a Build is `nfs`.
-
-No verdict. Every exit 2 prints `pc-farm-build: NO VERDICT: <why> (nothing was built here; retry the farm)`; a job that never left the
-queue before --deadline says `NO VERDICT: queued N s (...)`. It is neither a pass nor a failure: tools/ci_local.sh turns it into its own
-`ci_local: <sha>: NO VERDICT (...)` (exit 3) and tools/orch_automerge.py launches the lane tip's test again.
-
-A failed farm build fails this command (exit 1) with the job's first ninja `FAILED:` block (the target, its command and its errors: 40
-lines, then only the error lines past them) and the last 60 lines of its build.log on stderr.
-
-The local window (`--local-in-window`, tools/local_window.py) is always open (user 2026-12-01). Farm first: a confirmed farm outage
-(the shared functest_farm ssh probe retried until every try is a timeout or network error) or a job still queued after `--farm-wait`
-(at least 1800 s, the default; needs --local-in-window) cancels this run's job and builds here (`nice make pc pc-san`), saying why.
-The window hook is checked again after cleanup. Other ssh failures (config, key, host key) remain exit 2 at once.
-
-gcc line (stderr, every farm run that reaches its verdict): `pc_farm_build: gcc farm X.Y (NODE), here A.B` (the job's and this host's
-`gcc -dumpfullversion` major.minor, `?` when unknown; read in the same ssh hop as the status file), plus a WARNING naming both when the
-majors differ (never a failure: the fetched programs may behave unlike a local build, as ftcov1g's 14 fixtures did under 13.3 vs 15.2).
-
-Output (stdout): one line `pc-farm-build: PASS (<rev12>: job ID on NODE, -c C[ after a fallback from -c 16 (job ID0 cancelled)], N programs, build W s wall, peak M MB, fetched F MB)` or
-`pc-farm-build: LOCAL (<reason>)` or `pc-farm-build: FAIL (...)`. Exit 0 PASS/LOCAL pass, 1 build failure, 2 farm or setup error
-(nothing was built here), 130 cancelled.
-
-Test hooks: PC_FARM_BUILD_FORCE_FAIL=1 makes the farm job's build fail (an `#error` appended to src/pc/selftest/selftest.c in the
-job's copy). TEST ONLY (never in production): PC_FARM_BUILD_TEST_FORCE_FULL=1 counts the job as queued for the whole --farm-wait;
-PC_FARM_BUILD_TEST_CLOCK=S moves the queued wait's clock S seconds per look; PC_FARM_BUILD_FAST skips the pauses.
+Dirty or unreachable checkouts build locally, nice, at most 16 jobs. The
+Windows build remains local because the MJS image has no MinGW. --collect
+recovers a retained scheduler-backed result after the waiter disappears.
+Historical farm helpers remain behind legacy_main for synthetic controls.
 """
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -1392,7 +1310,7 @@ def local_build(root, reason):
     return r.returncode
 
 
-def main(argv=None, root=ROOT):
+def legacy_main(argv=None, root=ROOT):
     ff.farm_gate.require()
     ap = argparse.ArgumentParser(description="Build build/pc and build/pc-san as one farm job and fetch their programs.")
     ap.add_argument("--remote", default=ff.REMOTE, help="the farm's container (default $FARM_REMOTE or chris@chris)")
@@ -1465,6 +1383,189 @@ def main(argv=None, root=ROOT):
             say(f"error: {e}")
             print(no_verdict(str(e)), flush=True)
             return 2
+
+
+from tip_test import status as mjs_status
+
+
+MJS_RUNS = Path('/mjs/runs/mml-mjswire1-build')
+
+
+def mjs_build_run(value):
+    path = Path(value)
+    if path.parent != MJS_RUNS or not re.fullmatch(r'pcb-[0-9a-f]{16}', path.name) or path.is_symlink():
+        raise ValueError('invalid MJS build run directory')
+    return path
+
+
+def mjs_build_provenance(binary, rev):
+    rec = json.loads(build_rev.sidecar(binary).read_text())
+    return rec.get('rev') == rev and rec.get('dirty') is False and rec.get('sha256') == build_rev.sha256_file(binary)
+
+
+def mjs_build_worker(value, root=ROOT):
+    run = mjs_build_run(value)
+    spec = json.loads((run/'request.json').read_text())
+    actual = subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
+    if actual != spec['rev'] or not os.path.isabs(spec['repo_root']):
+        raise ValueError('worker revision/root mismatch')
+    cpus = max(1,min(16,int(os.environ.get('MJS_CPUS','1'))))
+    env = dict(os.environ, PC_JOBS=str(cpus))
+    subprocess.run(['nice','make','all'],cwd=root,env=env,check=True)
+    for mode in ('pc','pc-san'):
+        cmd = [sys.executable,'tools/pc/configure_pc.py','--repo-root',spec['repo_root']]
+        if mode == 'pc-san': cmd.append('--sanitize')
+        subprocess.run(cmd,cwd=root,env=env,check=True)
+        targets = ['pc',*DISC_PROGRAMS] if mode == 'pc' else ['pc']
+        subprocess.run(['nice','ninja','-f',f'build/{mode}/build.ninja','-j',str(cpus),*targets],cwd=root,env=env,check=True)
+    stage = run/'result.tmp'
+    stage.mkdir()
+    files = {}
+    for mode in ('pc','pc-san'):
+        base = root/'build'/mode
+        candidates = [*base.glob('pc_*'),base/'syms.ld']
+        for src in candidates:
+            if src.is_symlink(): raise ValueError('symlink build output')
+            if not src.is_file(): continue
+            rel = str(src.relative_to(root))
+            if not re.fullmatch(r'build/(?:pc|pc-san)/(?:pc_[A-Za-z0-9_]+(?:\.rev)?|syms\.ld)',rel):
+                continue
+            dest = stage/rel
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(src,dest)
+            dest.chmod(0o644 if src.suffix in ('.rev','.ld') else 0o755)
+            files[rel] = build_rev.sha256_file(dest)
+    for mode in ('pc','pc-san'):
+        binary = stage/'build'/mode/'pc_functest'
+        if not mjs_build_provenance(binary,spec['rev']):
+            raise ValueError('missing or dirty build provenance')
+    (stage/'manifest.json').write_text(json.dumps(dict(rev=spec['rev'],repo_root=spec['repo_root'],files=files)))
+    ff.mjs_suite.readable_tree(stage)
+    stage.rename(run/'result')
+    print('mjs-pc-build: published '+str(run/'result'),flush=True)
+    return 0
+
+
+def mjs_build_collect(job,root=ROOT):
+    record = mjs_status(job)
+    run = mjs_build_run(record['argv'][record['argv'].index('--mjs-worker')+1])
+    spec = json.loads((run/'request.json').read_text())
+    if record.get('key') != f"mml-mjswire1-pcb-{spec['rev']}-{run.name[4:]}":
+        raise ValueError('scheduler key/request mismatch')
+    if record.get('state') != 'done' or record.get('exit') != 0:
+        raise ValueError('build has no successful terminal verdict')
+    result = run/'result'
+    if result.is_symlink() or (result/'build').is_symlink():
+        raise ValueError('symlink result directory')
+    manifest = json.loads((result/'manifest.json').read_text())
+    if manifest.get('rev') != spec['rev'] or manifest.get('repo_root') != spec['repo_root']:
+        raise ValueError('build manifest provenance mismatch')
+    files = manifest['files']
+    required = {f'build/{m}/{n}' for m in ('pc','pc-san') for n in ('pc_functest','pc_functest.rev','syms.ld')} | set(DISC_PROGRAMS)
+    if not required <= files.keys(): raise ValueError('incomplete build manifest')
+    for rel,digest in files.items():
+        if not re.fullmatch(r'build/(?:pc|pc-san)/(?:pc_[A-Za-z0-9_]+(?:\.rev)?|syms\.ld)',rel):
+            raise ValueError('unsafe build output path')
+        src = result/rel
+        if src.is_symlink() or src.parent.is_symlink() or not src.is_file() or build_rev.sha256_file(src) != digest:
+            raise ValueError('build output checksum or type mismatch')
+    if (root/'build').is_symlink(): raise ValueError('symlink build destination')
+    for mode in ('pc','pc-san'):
+        if not mjs_build_provenance(result/'build'/mode/'pc_functest',spec['rev']):
+            raise ValueError('missing or dirty build provenance')
+        dest = root/'build'/mode
+        if dest.is_symlink(): raise ValueError('symlink build destination')
+        dest.mkdir(parents=True,exist_ok=True)
+    for rel in files:
+        dest = root/rel
+        temp = dest.with_name(dest.name+'.mjs.tmp')
+        if dest.is_symlink() or temp.exists() or temp.is_symlink():
+            raise ValueError('occupied or symlink output destination')
+    # All outputs are verified before replacing any local program. A missing
+    # sidecar can never vouch for a binary retained from an older build.
+    for mode in ('pc','pc-san'):
+        for old in (root/'build'/mode).glob('pc_*.rev'): old.unlink()
+    for rel in files:
+        dest = root/rel
+        if dest.is_symlink(): raise ValueError('symlink output destination')
+        temp = dest.with_name(dest.name+'.mjs.tmp')
+        if temp.exists() or temp.is_symlink(): raise ValueError('occupied output staging path')
+        shutil.copyfile(result/rel,temp)
+        temp.chmod(0o644 if dest.suffix in ('.rev','.ld') else 0o755)
+        temp.replace(dest)
+    print(f"pc-farm-build: PASS (MJS job {job}; rev {spec['rev']}; {len(files)} verified outputs)",flush=True)
+    return 0
+
+
+def main(argv=None,root=ROOT):
+    ap = argparse.ArgumentParser(description='Build committed PC programs on MJS and fetch hash-verified outputs; local fallback.')
+    ap.add_argument('--repo-root')
+    ap.add_argument('--cpus',type=int,default=8)
+    ap.add_argument('--mem',default='12G')
+    ap.add_argument('--time',default='45m')
+    ap.add_argument('--deadline',type=float,default=14400)
+    ap.add_argument('--local',action='store_true')
+    ap.add_argument('--local-in-window',action='store_true',help=argparse.SUPPRESS)
+    ap.add_argument('--win-check',action='store_true',help='run the Windows build locally (MJS image has no MinGW)')
+    ap.add_argument('--collect')
+    ap.add_argument('--mjs-worker',help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    job = None
+    try:
+        if a.mjs_worker: return mjs_build_worker(a.mjs_worker,root)
+        if a.collect: return mjs_build_collect(a.collect,root)
+        if not 1 <= a.cpus <= 16 or not ff.SIZE_RE.fullmatch(a.mem) or not 0 < ff.mem_bytes(a.mem) <= 24*(1<<30):
+            raise ValueError('--cpus 1..16 and --mem up to 24G required')
+        if not re.fullmatch(r'[1-9][0-9]*[smh]?',a.time) or not math.isfinite(a.deadline) or not 1 <= a.deadline <= 14400:
+            raise ValueError('invalid time/deadline')
+        if a.repo_root and not os.path.isabs(a.repo_root): raise ValueError('--repo-root must be absolute')
+        reason = 'requested' if a.local else 'Windows build' if a.win_check else 'inside MJS' if os.environ.get('MJS_NODE') else None
+        if not reason:
+            try: rev = ff.mjs_suite.committed(root)
+            except ValueError: reason = 'uncommitted work'
+            if not reason and not ff.mjs_suite.reachable(): reason = 'MJS unavailable'
+        if reason:
+            if a.repo_root and a.repo_root != str(root):
+                raise ValueError('local fallback requires the current runtime root; configure a custom root locally')
+            targets = ['win-check'] if a.win_check else ['pc','pc-san']
+            print('pc-farm-build: local backend: '+reason,flush=True)
+            rc = subprocess.run(['nice','make',f'PC_JOBS={a.cpus}',*targets],cwd=root,timeout=a.deadline).returncode
+            print(f"pc-farm-build: LOCAL {'PASS' if rc==0 else 'FAIL'}",flush=True)
+            return 0 if rc==0 else 1
+        duration = int(a.time.rstrip('smh')) * {'s':1,'m':60,'h':3600}.get(a.time[-1],1)
+        end = time.monotonic()+a.deadline
+        for attempt in range(2):
+            remaining = int(end-time.monotonic())
+            if remaining < 1: raise ValueError('build deadline exhausted')
+            run = MJS_RUNS/('pcb-'+secrets.token_hex(8))
+            ff.mjs_suite.shared_run(run)
+            (run/'request.json').write_text(json.dumps(dict(rev=rev,repo_root=a.repo_root or str(root))))
+            (run/'request.json').chmod(0o644)
+            key = f'mml-mjswire1-pcb-{rev}-{run.name[4:]}'
+            print('pc-farm-build: submitting key '+key+' run '+str(run),flush=True)
+            budget = min(duration,max(1,remaining//2) if attempt==0 else remaining)
+            args = [sys.executable,str(root/'tools/mjs/run.py'),rev,'-d','-c',str(a.cpus),'-m',a.mem if attempt==0 else '24G',
+                    '-t',str(budget),'-n','mml-mjswire1-build','--key',key,'--','.venv/bin/python','tools/pc/pc_farm_build.py','--mjs-worker',str(run)]
+            reply = subprocess.check_output(args,cwd=root,text=True,timeout=300)
+            print(reply,end='',flush=True)
+            ids = re.findall(r'^('+ff.mjs_suite.JOB+r')$',reply,re.M)
+            if len(ids)!=1: raise ValueError('submit unconfirmed; retain key/run for reattachment')
+            job = ids[0]
+            subprocess.run(['mjs','wait',job,'--timeout',str(remaining)],timeout=remaining+30,check=False)
+            rec = mjs_status(job)
+            if rec.get('active') or rec.get('state') in ('queued','starting','running'):
+                subprocess.run(['mjs','cancel','--wait','--timeout','60',job],timeout=90,check=True)
+                raise ValueError('build wait deadline expired')
+            print(subprocess.check_output(['mjs','logs',job],text=True,timeout=60)[-12000:],flush=True)
+            if attempt==0 and ff.mjs_suite.retryable(rec): continue
+            return mjs_build_collect(job,root)
+    except (KeyboardInterrupt,subprocess.TimeoutExpired):
+        if job: subprocess.run(['mjs','cancel','--wait','--timeout','60',job],timeout=90,check=False)
+        print('pc-farm-build: NO VERDICT: interrupted or deadline expired',flush=True)
+        return 2
+    except (OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
+        print('pc-farm-build: NO VERDICT: MJS: '+str(error),flush=True)
+        return 2
 
 
 if __name__ == "__main__":

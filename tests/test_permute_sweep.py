@@ -531,7 +531,11 @@ def test_partial_package_of_an_ended_job_is_settled(env):
         return collect(sweep, row)
 
     env.mp.setattr(ps.Sweep, "collect", bounded_collect)
-    assert env.run() == 0
+    watchdog = guard(env, 120)
+    try:
+        assert env.run() == 0
+    finally:
+        watchdog.cancel()
     assert calls == {"main:func_A#1": 2, "main:func_B#1": 2}
     for f in ("func_A", "func_B"):
         r = env.rows()[f"main:{f}#1"]

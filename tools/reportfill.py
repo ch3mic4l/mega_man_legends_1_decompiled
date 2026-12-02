@@ -18,12 +18,13 @@ TIP defaults to HEAD; both are read in the tree (default: the current directory'
   `## Checks`: `tools/checksummary.py summary --task ID --range BASE..TIP [--brief BRIEF] [--report REPORT]` exactly as printed:
       one canonical result line per retained run (make check, make pc-check's file count, formlint, devicelint, fakematch, ...),
       the brief's required checks marked MISSING when not retained. Without `--task` the section says how to get it.
-  The `Tested:` line for the end of the report (above `STATUS:`): `Tested: <full TIP> (make check, make pc-check; farm test: lane
+  The `Tested:` line for the end of the report (above `STATUS:`): `Tested: <full TIP> (make check, make pc-check; local test: lane
       tip, orchestrator)` ([C23]), or with `--farm-line` the farm line quoted whole ([C25]).
 
 It decides nothing: no verdict, no STATUS line, no prose. Each part that cannot be read says so on its own line (`reportfill: ...`)
 and the rest is still printed. Exit 0, 2 when BASE or TIP is not a commit of the tree. Tests: tests/test_reportfill.py.
 """
+from branches import integration_branch
 import argparse
 import collections
 import os
@@ -69,12 +70,12 @@ def commits(tree, base, tip):
 def commit_section(tree, base, tip):
     lines = ["## Commits", ""]
     cs = commits(tree, base, tip)
-    master = git(tree, "rev-parse", "--verify", "--quiet", "master^{commit}", check=False)
+    master = git(tree, "rev-parse", "--verify", "--quiet", f"{integration_branch()}^{{commit}}", check=False)
     on_master = set((git(tree, "rev-list", "--first-parent", master, check=False) or "").split()) if master else set()
     for sha, subject, merged in cs:
         tag = ""
         if merged:
-            where = [f"`{p[:10]}`" + (" (on master)" if p in on_master else "" if not master else " (not on master)") for p in merged]
+            where = [f"`{p[:10]}`" + (f" (on {integration_branch()})" if p in on_master else "" if not master else f" (not on {integration_branch()})") for p in merged]
             tag = " (merge of " + ", ".join(where) + ")"
         lines.append(f"- `{sha[:10]}` {subject}{tag}")
     if not cs:
@@ -222,7 +223,7 @@ def checks_section(tree, base, tip, task, brief, report):
 def tested_line(tip, farm_line=None):
     if farm_line:
         return f"Tested: {tip} ({farm_line.strip()})"
-    return f"Tested: {tip} (make check, make pc-check; farm test: lane tip, orchestrator)"
+    return f"Tested: {tip} (make check, make pc-check; local test: lane tip, orchestrator)"
 
 
 def fill(tree, base, tip, task=None, brief=None, report=None, tiers=True, want_progress=True, farm_line=None):

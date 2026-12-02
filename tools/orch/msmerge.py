@@ -29,6 +29,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from branches import integration_branch
 
 import yaml
 
@@ -226,7 +228,7 @@ def press_changes(root, base, rev):
 
 def default_order(root, ours, theirs):
     def in_master(r):
-        return git(root, "merge-base", "--is-ancestor", r, "master", check=False).returncode == 0
+        return git(root, "merge-base", "--is-ancestor", r, integration_branch(), check=False).returncode == 0
     return "theirs" if in_master(theirs) and not in_master(ours) else "ours"
 
 
