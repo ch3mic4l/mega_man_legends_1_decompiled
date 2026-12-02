@@ -5,7 +5,7 @@
  *   - Backdrop_load_layers(the table at the word D_8011499C[idx]);
  *   - idx and place are read again; row = idx*8; the halfword sp+0x44 := w, sp+0x46 := h, the bytes sp+0x40 := x, sp+0x42 := w+x, sp+0x41 := y, sp+0x43 := h+y
  *     (sp = the scratchpad; the sums are stored as bytes); D_800B55FE := 1; the words sp+0x4C := 0x8015C000, sp+0x48 := the row's word,
- *     sp+0x50 := D_80114A14[idx];
+ *     sp+0x50 := St0a_entry_scratchpad50_words[idx];
  *   - func_8002EA50(the list at the word St0a_entry_spawn_lists[idx], place);
  *   - idx is read a third time; Scene_apply_environment(0x80114A40 + 8*D_80114AD8[idx], 0x80114A18 + 40*idx); Map_overlay_select_stage_row(0); St0a_setup_area_locks().
  *

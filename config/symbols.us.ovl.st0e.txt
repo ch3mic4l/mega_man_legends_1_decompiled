@@ -320,3 +320,5 @@ St0e_entry_environment_indices = 0x8010FED4;
 St0e_entry_object_phases = 0x80110630;
 St0e_squash_object_states = 0x80110B24;
 St0e_cardon_scene_actor_handlers = 0x801102E0;
+St0e_entry_scratchpad50_words = 0x8010FE18;
+St0e_entry_map_rows = 0x8010F294;

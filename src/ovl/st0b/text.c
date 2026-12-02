@@ -66,7 +66,7 @@ void Stg_install_kind_handlers(void) {
 }
 
 void St0b_reset_spawn_tracking_and_entry_word(void);
-extern u32 D_80119354[], D_80119554[], D_801195EC[], St0b_entry_environment_indices[];
+extern u32 D_80119354[], D_80119554[], St0b_entry_scratchpad50_words[], St0b_entry_environment_indices[];
 extern u8 St0b_entry_environment_records[], St0b_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B88;
@@ -106,7 +106,7 @@ void Stg_entry_setup(void) {
         D_800C1B89[0] = 8;
         D_800C1B8A[0] = 0;
     }
-    extra = &D_801195EC[entry];
+    extra = &St0b_entry_scratchpad50_words[entry];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_80119554[entry]), D_800C356D);
     rec = D_800C1B61[0];

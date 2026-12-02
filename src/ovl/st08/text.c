@@ -60,7 +60,7 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St08_pool_E0_handlers);
 }
 
-extern u32 D_80112434[], St08_entry_spawn_lists[], D_801127DC[], D_8011295C[];
+extern u32 D_80112434[], St08_entry_spawn_lists[], St08_entry_scratchpad50_words[], D_8011295C[];
 extern u8 St08_entry_environment_records[], St08_environment_blocks[];
 extern s16 D_80112974[];
 extern s8 D_800C1B62[];
@@ -113,7 +113,7 @@ void Stg_entry_setup(void) {
         pl->f44E = 0;
         break;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_801127DC[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St08_entry_scratchpad50_words[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, St08_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment(&St08_environment_blocks[D_8011295C[rec] * 8], &St08_entry_environment_records[rec * 40]);

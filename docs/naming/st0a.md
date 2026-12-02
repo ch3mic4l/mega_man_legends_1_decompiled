@@ -454,3 +454,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x801160B4` | `St0a_wander_kind_2A_fast_walk_choices` (was `D_801160B4`) | data | Family copy (m7-namepass20 r1) of stem `wander_kind_2A_fast_walk_choices`: the same statement in `Stg_wander_pick` at `src/ovl/st0a/text_80103168.c:1735` reads `Flutter_wander_kind_2A_fast_walk_choices` (st1b) in the other copies; identifier-only. |
 | `st0a 0x80116084` | `St0a_wander_action_choices` (was `D_80116084`) | data | Family copy (m7-namepass20 r1) of stem `wander_action_choices`: the same statement in `Stg_wander_pick` at `src/ovl/st0a/text_80103168.c:1738` reads `Flutter_wander_action_choices` (st1b) in the other copies; identifier-only. |
 | `st0a 0x801160A4` | `St0a_wander_fast_walk_choices` (was `D_801160A4`) | data | Family copy (m7-namepass20 r1) of stem `wander_fast_walk_choices`: the same statement in `Stg_wander_pick` at `src/ovl/st0a/text_80103168.c:1739` reads `Flutter_wander_fast_walk_choices` (st1b) in the other copies; identifier-only. |
+
+### m7-namepass25 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x80114A14` | `St0a_entry_scratchpad50_words` (was `D_80114A14`) | data | Family copy (m7-namepass25 r1) of stem `entry_scratchpad50_words`: `Stg_entry_setup` at `src/ovl/st0a/text.c:88` copies the entry-indexed word (`D_800C1B61[0]`) to scratchpad 0x50, as `St15_entry_scratchpad50_words` (st15) and `St16_entry_scratchpad50_words` (st16) do in their copies; no stronger meaning claimed; identifier-only. |

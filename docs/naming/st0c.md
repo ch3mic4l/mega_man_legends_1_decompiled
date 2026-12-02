@@ -298,3 +298,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0c 0x8010D5D8` | `St0c_wander_kind_2A_fast_walk_choices` (was `D_8010D5D8`) | data | Family copy (m7-namepass20 r1) of stem `wander_kind_2A_fast_walk_choices`: the same statement in `Stg_wander_pick` at `src/ovl/st0c/text.c:2076` reads `Flutter_wander_kind_2A_fast_walk_choices` (st1b) in the other copies; identifier-only. |
 | `st0c 0x8010D5A8` | `St0c_wander_action_choices` (was `D_8010D5A8`) | data | Family copy (m7-namepass20 r1) of stem `wander_action_choices`: the same statement in `Stg_wander_pick` at `src/ovl/st0c/text.c:2079` reads `Flutter_wander_action_choices` (st1b) in the other copies; identifier-only. |
 | `st0c 0x8010D5C8` | `St0c_wander_fast_walk_choices` (was `D_8010D5C8`) | data | Family copy (m7-namepass20 r1) of stem `wander_fast_walk_choices`: the same statement in `Stg_wander_pick` at `src/ovl/st0c/text.c:2080` reads `Flutter_wander_fast_walk_choices` (st1b) in the other copies; identifier-only. |
+
+### m7-namepass25 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010C4D8` | `St0c_entry_scratchpad50_words` (was `D_8010C4D8`) | data | Family copy (m7-namepass25 r1) of stem `entry_scratchpad50_words`: `Stg_entry_setup` at (no reader found) copies the entry-indexed word (`D_800C1B61[0]`) to scratchpad 0x50, as `St15_entry_scratchpad50_words` (st15) and `St16_entry_scratchpad50_words` (st16) do in their copies; no stronger meaning claimed; identifier-only. |

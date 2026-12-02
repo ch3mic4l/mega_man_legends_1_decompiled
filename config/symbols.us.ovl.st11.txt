@@ -207,3 +207,4 @@ St11_wander_fast_walk_choices = 0x8010A370;
 St11_tile_vertex_1_v_offsets = 0x8010E169;
 St11_tile_vertex_2_v_offsets = 0x8010E16A;
 St11_tile_vertex_3_v_offsets = 0x8010E16B;
+St11_entry_scratchpad50_words = 0x80109820;

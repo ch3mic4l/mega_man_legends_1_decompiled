@@ -57,7 +57,7 @@ void Stg_install_kind_handlers(void) {
 
 void St0a_setup_area_locks(void);
 extern s8 D_800C356D[];
-extern u32 D_8011499C[], St0a_entry_spawn_lists[], D_80114A14[], D_80114AD8[];
+extern u32 D_8011499C[], St0a_entry_spawn_lists[], St0a_entry_scratchpad50_words[], D_80114AD8[];
 extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on by address */
 
 /* Sets the selected entry's rectangle and table words in scratchpad 0x40..0x53,
@@ -85,7 +85,7 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off);
     ((PL_WORK *)D_800B51B0)->f44E = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80114A14[D_800C1B61[0]];
+    extra = &St0a_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(void, St0a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);

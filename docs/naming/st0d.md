@@ -341,3 +341,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0d 0x8010E704` | `St0d_anim_palette_fades` (was `D_8010E704`) | data | Family copy (m7-namepass20 r1) of stem `anim_palette_fades`: the same statement in `Stg_anim_palette_step` at `src/ovl/st0d/text_80104C9C.c:2918` reads `St15_anim_palette_fades` (st15), `St16_anim_palette_fades` (st16) in the other copies; identifier-only. |
 | `st0d 0x8010E700` | `St0d_anim_palette_bases` (was `D_8010E700`) | data | Family copy (m7-namepass20 r1) of stem `anim_palette_bases`: the same statement in `Stg_anim_palette_step` at `src/ovl/st0d/text_80104C9C.c:2909` reads `St1d_anim_palette_bases` (st1d) in the other copies; identifier-only. |
 | `st0d 0x8010E702` | `St0d_anim_palette_counts` (was `D_8010E702`) | data | Family copy (m7-namepass20 r1) of stem `anim_palette_counts`: the same statement in `Stg_anim_palette_step` at `src/ovl/st0d/text_80104C9C.c:2910` reads `St17_anim_palette_counts` (st17), `St15_anim_palette_counts` (st15) in the other copies; identifier-only. |
+
+### m7-namepass25 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x8010C1DC` | `St0d_entry_scratchpad50_words` (was `D_8010C1DC`) | data | Family copy (m7-namepass25 r1) of stem `entry_scratchpad50_words`: `Stg_entry_setup` at `src/ovl/st0d/text.c:100` copies the entry-indexed word (`D_800C1B61[0]`) to scratchpad 0x50, as `St15_entry_scratchpad50_words` (st15) and `St16_entry_scratchpad50_words` (st16) do in their copies; no stronger meaning claimed; identifier-only. |

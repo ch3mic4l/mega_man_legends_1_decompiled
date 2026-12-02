@@ -538,3 +538,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0e 0x80110630` | `St0e_entry_object_phases` (was `D_80110630`) | data | Family copy (m7-namepass20 r1) of stem `entry_object_phases`: the same statement in `Stg_entry_object_step` at `src/ovl/st0e/text_80109094.c:630` reads `St14_entry_object_phases` (st14) in the other copies; identifier-only. |
 | `st0e 0x80110B24` | `St0e_squash_object_states` (was `D_80110B24`) | data | Family copy (m7-namepass20 r1) of stem `squash_object_states`: the same statement in `Stg_obj_squash_run` at `src/ovl/st0e/text_80109094.c:2050` reads `St14_squash_object_states` (st14), `St1a_squash_object_states` (st1a) in the other copies; identifier-only. |
 | `st0e 0x801102E0` | `St0e_cardon_scene_actor_handlers` (was `D_801102E0`) | data | behaviour: `St0e_run_cardon_scene_actor` calls entry [f08] of this table every frame (`src/ovl/st0e/text_8010148C.c:486`); slot 0 is `St0e_init_scene_actor` (its comment), which sets f08 = 1 and calls `func_801021D4` directly. st0e-only (no family). |
+
+### m7-namepass25 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x8010FE18` | `St0e_entry_scratchpad50_words` (was `D_8010FE18`) | data | Family copy (m7-namepass25 r1) of stem `entry_scratchpad50_words`: `Stg_entry_setup` at `src/ovl/st0e/text.c:101` copies the entry-indexed word (`D_800C1B61[0]`) to scratchpad 0x50, as `St15_entry_scratchpad50_words` (st15) and `St16_entry_scratchpad50_words` (st16) do in their copies; no stronger meaning claimed; identifier-only. |
+| `st0e 0x8010F294` | `St0e_entry_map_rows` (was `D_8010F294`) | data | Family copy (m7-namepass25 r1) of stem `entry_map_rows`: `Stg_entry_setup` at `src/ovl/st0e/text.c:106` passes the entry-indexed word to `Map_overlay_select_stage_row`, as `St13_entry_map_rows` (st13) and `St14_entry_map_rows` (st14) do; identifier-only. |

@@ -265,3 +265,4 @@ St0d_wander_fast_walk_choices = 0x8010E398;
 St0d_anim_palette_fades = 0x8010E704;
 St0d_anim_palette_bases = 0x8010E700;
 St0d_anim_palette_counts = 0x8010E702;
+St0d_entry_scratchpad50_words = 0x8010C1DC;

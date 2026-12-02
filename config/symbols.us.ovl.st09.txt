@@ -384,3 +384,5 @@ St09_two_child_actor_handlers = 0x8011E154;
 St09_two_child_actor_mode_handlers = 0x8011E168;
 St09_shootable_object_mode_handlers = 0x8011E4E4;
 St09_squash_object_states = 0x8011E914;
+St09_entry_scratchpad50_words = 0x8011DAAC;
+St09_entry_map_rows = 0x8011BBB4;
