@@ -99,7 +99,7 @@ extern u8 D_801102B0[];
 extern u8 D_801102BC[];
 extern u8 D_801102C8[];
 extern u8 D_801102D4[];
-extern u32 D_801102E0[];
+extern u32 St0e_cardon_scene_actor_handlers[];
 extern u32 D_801102F8[];
 extern u32 St0e_patrol_states[];
 extern u32 St0e_close_range_states[];
