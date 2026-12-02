@@ -6611,7 +6611,6 @@ void Scene_add_fade_step(s32);
  * and updates its life, cooldown and spin. It moves the actor, rebuilds its
  * matrix and emits a collision effect after drawing. The actor identity and
  * the wider meanings of its mode and sound tables remain unknown. */
-#ifdef NON_MATCHING
 extern u32 St05_hit_spin_mode_handlers[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
@@ -6636,15 +6635,14 @@ void Stg_hit_spin_step(StgRec *obj) {
     u32 spin;
     u32 decay;
     s32 delta;
-    s32 cooldown;
-    s32 sound;
-    s32 phase;
-    s8 count;
-    u16 heading;
+    s8 cooldown; /* NEEDED: as s32, 24 differing lines (976 B) */
+    s8 phase;    /* NEEDED: as s32, 29 differing lines */
+    s8 count;    /* NEEDED: as s32, 32 differing lines (976 B) */
+    u16 heading; /* NEEDED: as u32 or s32, 7 differing lines (976 B) */
 
     PS1_FN(St05HitStep, St05_hit_spin_mode_handlers[obj->f09])(obj);
-    coord = (St05Coord *)((u8 *)obj + 0x88); /* PS1-layout: coordinate block */
     player = (PL_WORK *)D_800B51B0;
+    coord = (St05Coord *)((u8 *)obj + 0x88); /* PS1-layout: coordinate block */
     if (obj->f0B != 0 && obj->f03 == 0) {
         Stg_dispatch_f0B_handler(obj);
         St05_dispatch_f0C_handler_b(obj);
@@ -6653,10 +6651,12 @@ void Stg_hit_spin_step(StgRec *obj) {
         if ((hit & 0x28000000) == 0x08000000 && (hit & 0x00FFFFFF) != 0) {
             obj->fCC = (u32)obj->fCC + 0x100;
             if (!(D_80098A58 & 0x08000000)) {
+                s32 sound;
+
                 if (obj->f03 == 0) {
-                    phase = (s8)obj->f0F;
+                    phase = obj->f0F;
                     count = obj->f0C - 1;
-                    sound = *PS1_P(u8, PS1_A(D_801323A0) + (u32)phase);
+                    sound = D_801323A0[phase];
                     obj->f0C = count;
                     obj->f0F = (phase + 1) % 6;
                     if (count == 0) {
@@ -6665,21 +6665,20 @@ void Stg_hit_spin_step(StgRec *obj) {
                         obj->f0B = 1;
                     }
                 } else {
-                    phase = (s8)obj->f0F;
-                    sound = *PS1_P(u8, PS1_A(D_801323A8) + (u32)phase);
+                    phase = obj->f0F;
+                    sound = D_801323A8[phase];
                     obj->f0F = (phase + 1) % 4;
                     Scene_add_fade_step(0x1C);
                 }
                 if (sound != 0) func_80053A08(0, sound);
             }
         }
-        cooldown = (s8)obj->f0E;
+        cooldown = obj->f0E;
         if (cooldown == 0) {
             if (*(u32 *)((u8 *)obj + 0xBC) & 0x02000000) { /* PS1-layout */
                 delta = player->pos.y - obj->pos.y;
-                if (delta < 0) delta = -delta;
-                if (delta < 0x10) {
-                    if (obj->f03 == 0 && (obj->f0C = (u8)obj->f0C - 1) == 0) {
+                if ((delta < 0 ? -delta : delta) < 0x10) {
+                    if (obj->f03 == 0 && (obj->f0C = obj->f0C - 1) == 0) {
                         obj->rot_z = 0;
                         obj->f0B = 1;
                     } else {
@@ -6690,7 +6689,7 @@ void Stg_hit_spin_step(StgRec *obj) {
             }
         } else {
             if (cooldown >= 9) {
-                obj->f56 = (u16)obj->f56 + D_80132390[cooldown & 7];
+                obj->f56 = obj->f56 + D_80132390[cooldown & 7];
                 St05_spawn_timed_offset_effect(obj, 0);
             }
             obj->f0E--;
@@ -6701,7 +6700,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     heading = obj->f56;
     obj->f56 = heading + ((u32)obj->fCC & 0xFFF);
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), &coord->matrix); /* PS1-layout: rotation triple */
-    scale.vx = scale.vy = scale.vz = 0x200;
+    scale.vz = scale.vy = scale.vx = 0x200;
     ScaleMatrix(&coord->matrix, &scale);
     decay = (s32)obj->f64;
     spin = obj->fCC;
@@ -6712,15 +6711,12 @@ void Stg_hit_spin_step(StgRec *obj) {
     effectPos = obj->pos;
     effectPos.y -= 0x50;
     /* Both library calls occur in the original path; their results are unused. */
-    rsin((s16)heading);
-    rcos((s16)heading);
+    effectPos.x += (rsin((s16)heading) * 0) >> 12;
+    effectPos.z += (rcos((s16)heading) * 0) >> 12;
     func_800341BC((u8 *)&effectPos, 0x80, 0, 0x8000, obj->f01,
                  (u8 *)obj + 0xBC, 0x08880000, 0, 0x80); /* PS1-layout: hit-status output */
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
-#endif
 
 /* Calls Contact_clear_carry_links with the record's address, then frees the record with func_800318D8. */
 void St05_clear_carry_links_and_free(StgRec *obj) {
