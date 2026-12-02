@@ -444,8 +444,8 @@ PS1_LAYOUT(Stg09GrpFx, 0x50);
 
 extern u32 D_8011DDD4[];
 extern s16 D_8011DE2C[];
-extern StgPos D_8011E930;
-extern StgPos32 D_8011E938;
+extern StgPos St09_child_step_saved_position;
+extern StgPos32 St09_child_step_saved_fixed_position;
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yaw(u8 *);
@@ -478,8 +478,8 @@ void Stg_obj_links_update(ObjHdr *h) {
     }
     grp->idx = 0;
     do {
-        D_8011E930 = ((StgMove *)obj)->pos;
-        D_8011E938 = ((StgMove *)obj)->fix;
+        St09_child_step_saved_position = ((StgMove *)obj)->pos;
+        St09_child_step_saved_fixed_position = ((StgMove *)obj)->fix;
         obj->f64 = obj->f56;
         ((StgMove *)obj)->pos = *(StgPos *)&obj->f180[2]; /* PS1-layout */
         ((StgMove *)obj)->fix.x = (s32)((u32)((StgMove *)obj)->pos.x << 16);
@@ -490,8 +490,8 @@ void Stg_obj_links_update(ObjHdr *h) {
         PS1_P(Stg09Mark, grp->mark[grp->idx])->x = ((StgMove *)obj)->pos.x;
         PS1_P(Stg09Mark, grp->mark[grp->idx])->y = ((StgMove *)obj)->pos.y;
         PS1_P(Stg09Mark, grp->mark[grp->idx])->z = ((StgMove *)obj)->pos.z;
-        ((StgMove *)obj)->pos = D_8011E930;
-        ((StgMove *)obj)->fix = D_8011E938;
+        ((StgMove *)obj)->pos = St09_child_step_saved_position;
+        ((StgMove *)obj)->fix = St09_child_step_saved_fixed_position;
         obj->f56 = obj->f64;
         grp->idx++;
     } while (grp->idx < 2);

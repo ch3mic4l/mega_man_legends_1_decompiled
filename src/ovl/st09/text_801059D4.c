@@ -731,14 +731,14 @@ void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 void Actor_pose_build_yaw(u8 *);
 void Stg_obj_links_update(ObjHdr *h);
 extern u32 St09_actor_with_children_handlers[];
-extern s16 D_8011DF30[];
-extern StgPos D_8011E950;
-extern StgPos32 D_8011E958;
+extern s16 St09_linked_child_forward_offsets[];
+extern StgPos St09_link_step_saved_position;
+extern StgPos32 St09_link_step_saved_fixed_position;
 
 /* The per-frame kind entry of the actor with children (kind table word st09 D_8011CC98): saves the motion block, runs its mode
  * handler (St09_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
- * children at +0x378 and +0x37C to the points D_8011DF30 turned by its heading. */
+ * children at +0x378 and +0x37C to the points St09_linked_child_forward_offsets turned by its heading. */
 void Stg_actor_with_children_frame(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *grp;
@@ -778,17 +778,17 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
                 }
                 i = 0;
                 do {
-                    D_8011E950 = ((StgMove *)rec)->pos;
-                    D_8011E958 = ((StgMove *)rec)->fix;
+                    St09_link_step_saved_position = ((StgMove *)rec)->pos;
+                    St09_link_step_saved_fixed_position = ((StgMove *)rec)->fix;
                     ang = rec->f56;
                     rec->f56 = (*(u16 *)(grp + 0x46) + ang) & 0xFFF; /* PS1-layout */
-                    func_8002FEA4((u8 *)rec, D_8011DF30[i], -0x8A0, 0);
+                    func_8002FEA4((u8 *)rec, St09_linked_child_forward_offsets[i], -0x8A0, 0);
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1C) = rec->pos.x; /* PS1-layout */
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1E) = rec->pos.y; /* PS1-layout */
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x20) = rec->pos.z; /* PS1-layout */
                     i++;
-                    ((StgMove *)rec)->pos = D_8011E950;
-                    ((StgMove *)rec)->fix = D_8011E958;
+                    ((StgMove *)rec)->pos = St09_link_step_saved_position;
+                    ((StgMove *)rec)->fix = St09_link_step_saved_fixed_position;
                     rec->f56 = ang;
                 } while (i < 2);
             }

@@ -27,7 +27,7 @@
 #include "ovl/stgsparkline.h"
 #include "stage_id.h"
 extern u8 St0e_watch_spawn_pairs[];
-extern u8 D_80110CD9;
+extern u8 St0e_watch_first_spawn_id;
 extern u32 D_80110544[];
 void Stg_watch_update(StgRec *);
 
@@ -38,7 +38,7 @@ PS1_LAYOUT(Stage1, 1);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* Init: f00 = 1; bytes 0x1C and 0x1D = -1; the word at pos (+0x14) = D_80110544[Game_stage][D_800C1B61[0]] (a PS1
- * address), the word at +0x18 = 0; St0e_watch_spawn_pairs[0] = -1, D_80110CD9 = 0xFF. Switch on Game_stage: Sce_flag_clear with
+ * address), the word at +0x18 = 0; St0e_watch_spawn_pairs[0] = -1, St0e_watch_first_spawn_id = 0xFF. Switch on Game_stage: Sce_flag_clear with
  * 0x630 (stage 0), 0x610 (9, 14), 0x620 (19), 0x609 (20), 0x605 (26), 0x604 (29). Then f08 = 1,
  * Stg_watch_update(rec). */
 void Stg_watch_init(StgRec *rec) {
@@ -49,7 +49,7 @@ void Stg_watch_init(StgRec *rec) {
     *(u32 *)&rec->pos = PS1_P(u32, D_80110544[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
     *(s8 *)St0e_watch_spawn_pairs = -1;
-    D_80110CD9 = 0xFF;
+    St0e_watch_first_spawn_id = 0xFF;
     switch (((Stage1 *)&Game_stage)->v) {
     case 0:
         Sce_flag_clear(0x630);
@@ -84,11 +84,11 @@ extern u32 D_80098B20[];
 extern u32 D_80110CC8, D_80110CCC, D_80110CD0, D_80110CD4;
 
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update, st1d's Stg_watch_update and st09's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St0e_watch_spawn_pairs
- * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_80110CD9, which is 0xFF for an empty list):
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is St0e_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_80110CD9 is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or St0e_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -105,7 +105,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
 
                 if (dx < PS1_P(StgWatch, entry_addr)->w && dz < PS1_P(StgWatch, entry_addr)->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St0e_watch_spawn_pairs, D_80110CD9 != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St0e_watch_spawn_pairs, St0e_watch_first_spawn_id != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -160,7 +160,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = St0e_watch_spawn_pairs, D_80110CD9 != 0xFF) {
+            } else if (slot = St0e_watch_spawn_pairs, St0e_watch_first_spawn_id != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -2242,7 +2242,7 @@ void Stg_tile_trigger_restore_node(StgRec *door) {
     door->f08 = 0;
 }
 
-extern StgSpawnMap D_801109D4[];
+extern StgSpawnMap St0e_spawn_maps[];
 extern StgSpawnTurn D_80110B14[];
 extern u8 D_800C1B8E[];
 
@@ -2260,9 +2260,9 @@ void Stg_spawn_pass(void) {
 
     rows = 1;
     found = 0;
-    for (map = 0; D_801109D4[map].stage != 0xFF; map++) {
-        if (Game_stage[0] == D_801109D4[map].stage && Game_stage[1] == D_801109D4[map].entry) {
-            rows = D_801109D4[map].rows;
+    for (map = 0; St0e_spawn_maps[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == St0e_spawn_maps[map].stage && Game_stage[1] == St0e_spawn_maps[map].entry) {
+            rows = St0e_spawn_maps[map].rows;
             found = 1;
             break;
         }
