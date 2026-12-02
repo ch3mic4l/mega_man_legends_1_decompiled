@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane8 | m7-xfamname1 r1 (mml-m7-xfamname1-r1): `docs/claims.md` (own row), `docs/naming/st02.md`, `docs/naming/st07.md`, `docs/naming/st1c.md` and `docs/naming-log/st02.md` (cross-group table and animation-helper evidence) | LIVE |
+| lane8 | m7-xfamname1 r1 (mml-m7-xfamname1-r1): `docs/claims.md` (own row), `docs/naming/st02.md`, `docs/naming/st07.md`, `docs/naming/st1c.md` and `docs/naming-log/st02.md` (cross-group table and animation-helper evidence) | released; seven proposals |
 | lane8 | m7-astrafar6 r1 (mml-m7-astrafar6-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar6.md`, `src/main/game_800203A8.c` (Model_draw_entry_mode0, Model_draw_entry_mode3, Model_draw_entry_mode2, Backdrop_draw_layers), `src/main/game_800485E4.c` (Moji_cmd_E9_number_entry) | released, five FUNCTIONAL retries recorded in hard-m7-astrafar6.md |
 | lane8 | m7-namepass22 r1 (mml-m7-namepass22-r1): `docs/claims.md` (own row), `src/main/game_80017618.c`, `src/main/game_800358F0.c`, `src/main/game_80037534.c`, `src/main/game_80043F34.c`, `src/main/game_800485E4.c`, `src/main/game_80064060.c`, `config/symbols.us.main.txt`, `docs/naming/main-80040000.md`, `docs/naming-log/main-80040000.md` (main-only data identifiers and evidence) | released; local test: lane tip (orchestrator) |
 | lane8 | m7-astrafar1fix1 r1 (mml-m7-astrafar1fix1-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar1.md`, `src/main/game_800203A8.c` (Effect_draw_radial_mesh, Mesh_draw_colour_attributes, Model_draw_jointed_block), `src/main/game_800485E4.c` (Map_clip_octagon) | released: F034 promoted, three further retries recorded in hard-m7-astrafar1.md |
