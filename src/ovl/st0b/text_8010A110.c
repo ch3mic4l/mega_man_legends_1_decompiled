@@ -6018,8 +6018,8 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     s16 radius2;        /* the radius again for the second point (as a word: 80 differing lines, 608 B) */
     s16 second;         /* the second angle, a halfword (as a word: 65 differing lines, 624 B) */
     s32 rise;
-    u8 r, b;            /* the colour bytes 0xA0 and 0xF0 (r as a word: 7 differing lines, 616 B) */
-    u32 g;              /* the colour's middle byte 0xA0 */
+    u8 r;               /* the colour's low byte 0xA0 (as a word: 7 differing lines, 616 B) */
+    u32 g, b;           /* the colour's middle and high bytes 0xA0 and 0xF0 */
     u8 u, v;            /* the texture corner 0x80, 0x40 (as words: 20 and 11 differing lines) */
     u32 *packet;
 
@@ -6031,7 +6031,7 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     v = 0x40;
     turn = step * 16 + 0x400;
     first = (angle + turn) & 0xFFF;
-    rise = (step << 7) & 0xFFF;
+    rise = ((u32)(s32)step << 7) & 0xFFF;
     radius = step * 15;
     radius2 = radius;
     pos.vx = rec->x + ((rsin(first) * radius) >> 12);
@@ -6043,8 +6043,8 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     }
     packet = Effect_take_sprite_primitive();
     packet[1] = 0x2E000000 | (b << 16) | (g << 8) | r;
-    packet[3] = 0x3D480000 | (v << 8) | u;
-    packet[5] = 0x000E0000 | (v << 8) | (u + 0x1F);
+    packet[3] = 0x3D480000 | ((u32)v << 8) | u;
+    packet[5] = 0x000E0000 | ((u32)v << 8) | (u + 0x1F);
     packet[7] = ((v + 0x1F) << 8) | u;
     packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
     packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
@@ -6057,8 +6057,8 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     pos.vz = rec->z + ((rcos(second) * radius2) >> 12);
     packet = Effect_take_sprite_primitive();
     packet[1] = 0x2E000000 | (b << 16) | (g << 8) | r;
-    packet[3] = 0x3D480000 | (v << 8) | u;
-    packet[5] = 0x000E0000 | (v << 8) | (u + 0x1F);
+    packet[3] = 0x3D480000 | ((u32)v << 8) | u;
+    packet[5] = 0x000E0000 | ((u32)v << 8) | (u + 0x1F);
     packet[7] = ((v + 0x1F) << 8) | u;
     packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
     packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
