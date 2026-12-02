@@ -66,8 +66,8 @@ void Stg_install_kind_handlers(void) {
 }
 
 void St0b_reset_spawn_tracking_and_entry_word(void);
-extern u32 D_80119354[], D_80119554[], D_801195EC[], D_80119774[];
-extern u8 D_8011960C[], D_8011974C[];
+extern u32 D_80119354[], D_80119554[], D_801195EC[], St0b_entry_environment_indices[];
+extern u8 St0b_entry_environment_records[], St0b_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B88;
 extern s8 D_800C356D;
@@ -110,7 +110,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_80119554[entry]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_8011974C[D_80119774[rec] * 8], &D_8011960C[rec * 40]);
+    Scene_apply_environment((u8 *)&St0b_environment_blocks[St0b_entry_environment_indices[rec] * 8], &St0b_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     St0b_reset_spawn_tracking_and_entry_word();
 }

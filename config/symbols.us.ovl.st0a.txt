@@ -335,3 +335,4 @@ St0a_pool_60_handlers = 0x80114818;
 St0a_effect_kind_handlers = 0x801148D8;
 St0a_pool_C0_handlers = 0x80114918;
 St0a_pool_E0_handlers = 0x80114950;
+St0a_entry_spawn_lists = 0x801149C8;

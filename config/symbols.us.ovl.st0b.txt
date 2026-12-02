@@ -466,3 +466,6 @@ St0b_pool_60_handlers = 0x801191DC;
 St0b_effect_kind_handlers = 0x80119260;
 St0b_pool_C0_handlers = 0x801192C8;
 St0b_pool_E0_handlers = 0x801192FC;
+St0b_entry_environment_records = 0x8011960C;
+St0b_environment_blocks = 0x8011974C;
+St0b_entry_environment_indices = 0x80119774;

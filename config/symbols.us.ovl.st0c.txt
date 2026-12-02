@@ -253,3 +253,6 @@ St0c_pool_60_handlers = 0x8010C200;
 St0c_effect_kind_handlers = 0x8010C2BC;
 St0c_pool_C0_handlers = 0x8010C2FC;
 St0c_pool_E0_handlers = 0x8010C300;
+St0c_entry_spawn_lists = 0x8010C468;
+St0c_entry_environment_records = 0x8010C4E8;
+St0c_environment_blocks = 0x8010C588;

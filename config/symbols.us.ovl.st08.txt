@@ -358,3 +358,6 @@ St08_pool_60_handlers = 0x80112210;
 St08_effect_kind_handlers = 0x801122D0;
 St08_pool_C0_handlers = 0x80112300;
 St08_pool_E0_handlers = 0x8011234C;
+St08_entry_spawn_lists = 0x8011262C;
+St08_entry_environment_records = 0x801127F4;
+St08_environment_blocks = 0x801128E4;
