@@ -496,82 +496,82 @@ static inline u16 Pose_word_field(u32 word, u32 shift) {
     return (word & (0xFFFu << shift)) >> shift;
 }
 
-/* Copies both selected frames, then decodes 12-bit fields into scratchpad
- * vectors while preserving their pads. Root coordinates are signed. The last
- * first-frame component retains the original in-place overwrite quirk. */
-void Actor_anim_decode_frames(void *rec) {
-    u8 *r = rec;
-    s32 *f1, *f2;
-    u32 num1, num2;
-    u32 base1, base2;
+/* Actor_anim_start, Actor_anim_step_primary and Actor_frame_update call this to rebuild both poses.
+ * It copies the packed frames to scratchpad, decodes their 12-bit coordinates and sign-extends both roots.
+ * The first pose overwrites part of its packed input before the final component reads it. */
+void Actor_anim_decode_frames(void *record) {
+    u8 *actor = record;
+    s32 *primary_frame, *secondary_frame;
+    u32 primary_index, secondary_index;
+    u32 primary_bank, secondary_bank;
     u32 *packed;
     u16 *out, *root;
 
     /* PS1-layout: selectors at +0xAC and +0x104 use signed bank nibbles. Both ninth jump-table entries share the default. */
-    num1 = r[0xAC];
+    primary_index = actor[0xAC];
     /* Unsigned bank selection differs by 26 lines and shortens the function by four bytes. */
-    switch ((s8)num1 >> 4) {
+    switch ((s8)primary_index >> 4) {
     case 0:
     case 1:
     case 2:
     case 3:
-        base1 = POSE_TABLE_0;
+        primary_bank = POSE_TABLE_0;
         break;
     case 4:
     case 5:
-        base1 = POSE_TABLE_4A;
-        if (((s8 *)r)[0x170]) /* PS1-layout: alternate animation bank flag */
-            base1 = POSE_TABLE_4B;
-        num1 -= 0x40;
+        primary_bank = POSE_TABLE_4A;
+        if (((s8 *)actor)[0x170]) /* PS1-layout: alternate animation bank flag */
+            primary_bank = POSE_TABLE_4B;
+        primary_index -= 0x40;
         break;
     case 6:
     case 7:
-        base1 = POSE_TABLE_6A;
-        if (((s8 *)r)[0x171]) /* PS1-layout: alternate animation bank flag */
-            base1 = POSE_TABLE_6B;
-        num1 -= 0x60;
+        primary_bank = POSE_TABLE_6A;
+        if (((s8 *)actor)[0x171]) /* PS1-layout: alternate animation bank flag */
+            primary_bank = POSE_TABLE_6B;
+        primary_index -= 0x60;
         break;
     case 8:
     default:
-        base1 = POSE_TABLE_8;
-        num1 -= 0x80;
+        primary_bank = POSE_TABLE_8;
+        primary_index -= 0x80;
         break;
     }
-    num2 = r[0x104]; /* PS1-layout: second frame selector */
+    secondary_index = actor[0x104]; /* PS1-layout: second frame selector */
     /* Unsigned bank selection here differs by 14 lines and shortens the function by four bytes. */
-    switch ((s8)num2 >> 4) {
+    switch ((s8)secondary_index >> 4) {
     case 0:
     case 1:
     case 2:
     case 3:
-        base2 = POSE_TABLE_0;
+        secondary_bank = POSE_TABLE_0;
         break;
     case 4:
     case 5:
-        base2 = POSE_TABLE_4A;
-        if (((s8 *)r)[0x170]) /* PS1-layout: alternate animation bank flag */
-            base2 = POSE_TABLE_4B;
-        num2 -= 0x40;
+        secondary_bank = POSE_TABLE_4A;
+        if (((s8 *)actor)[0x170]) /* PS1-layout: alternate animation bank flag */
+            secondary_bank = POSE_TABLE_4B;
+        secondary_index -= 0x40;
         break;
     case 6:
     case 7:
-        base2 = POSE_TABLE_6A;
-        if (((s8 *)r)[0x171]) /* PS1-layout: alternate animation bank flag */
-            base2 = POSE_TABLE_6B;
-        num2 -= 0x60;
+        secondary_bank = POSE_TABLE_6A;
+        if (((s8 *)actor)[0x171]) /* PS1-layout: alternate animation bank flag */
+            secondary_bank = POSE_TABLE_6B;
+        secondary_index -= 0x60;
         break;
     case 8:
     default:
-        base2 = POSE_TABLE_8;
-        num2 -= 0x80;
+        secondary_bank = POSE_TABLE_8;
+        secondary_index -= 0x80;
         break;
     }
 
     /* Frame slots use signed byte offsets. Dropping either conversion differs by two lines and four bytes. */
-    f1 = Pose_frame(r, base1 + (s8)num1 * 4, 0x98);
-    Memory_copy_words(f1, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
-    f2 = Pose_frame(r, base2 + (s8)num2 * 4, 0xFC);
-    Memory_copy_words(f2, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
+    primary_frame = Pose_frame(actor, primary_bank + (s8)primary_index * 4, 0x98);
+    Memory_copy_words(primary_frame, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
+    secondary_frame = Pose_frame(actor, secondary_bank + (s8)secondary_index * 4, 0xFC);
+    Memory_copy_words(secondary_frame, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
 
     /* PS1-layout: write x, y and z while preserving each fourth halfword. */
     packed = MEMMAP_PTR(SCRATCHPAD(0x164));
