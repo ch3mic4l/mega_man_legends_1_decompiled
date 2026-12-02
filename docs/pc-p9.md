@@ -1486,3 +1486,34 @@ Card bytes: the new card and cdcharge3's 52976 card differ in 126 bytes (13 runs
 `txt` beyond R3's allowed set and R3a's Zenny, and R3 asks for a ruling on those three live fields (the m7-cdcharge4 report). The
 charged release check on the task's pre-flip tip (`658a5cd1d5`, local, `--stage-setup-charge --jobs 8`, run `run-e703liyn`) is
 373/373 with 66 charged entries, the clear entry passing. `--stage-setup-charge` stays opt-in.
+
+### The charge becomes the default, m7-cdcharge5 r1 (2026-12-01)
+
+**Rule [R3b]** (`docs/lane-rules-route.md`, user 2026-12-01 20:2x, CC4-Q1 (a); commit `0155e54bcb`): on the charged
+`card-lake-earned-mb-street3-clear` card only, `cd`, `msg` and `txt` may differ from the committed card (live, never replayed:
+nothing starts from that card). Its place and every other field must still match; it waives no child replay, milestone fact or
+comparison, and `tools/statecmp.py`'s default allow list is unchanged. `statecmp.py state` (committed 29000 against cdcharge4's
+53719) with `--allow hp,pass,rand_calls,cd,msg,txt,zenny_raw` (R3, R3a, R3b): 68 of 75 keys equal, "State identity: holds"; with the
+default allow list it still fails on `cd`, `msg`, `txt` and `zenny_raw`.
+
+**The flip** (commit `aa7f370589`, on its own): `pc_game` turns the stage set-up charge on at start; `--no-stage-setup-charge` turns
+it off (the pre-2026-12-01 default, for comparisons) and `--stage-setup-charge` is still accepted. How the route overlay is chosen:
+before, `release_check.py` read `config/release_charged.yaml` (66 entries replacing the manifest's of the same id) only with
+`--stage-setup-charge`; now it reads it by default and passes `--stage-setup-charge` to every replay, and `--no-stage-setup-charge`
+runs `config/release_milestones.yaml` alone with `pc_game --no-stage-setup-charge`. `redux_chain.py` follows the same default (its
+PC side: charged entries and charged start cards); `frame_card.py`'s uncharged cards (`make pc-frame`'s `release_card` moments)
+pass `--no-stage-setup-charge`, so they stay the pre-flip cards.
+
+**Release checks** (local, `--no-build --jobs 8`, the `pc_game` built at `aa7f370589`; both runs started 21:04 and ended 22:38):
+- default, no flag: `release-check: PASS (373/373 milestones; 5645.151s wall; default cd-timing=cpu; stage set-up charge on, 66
+  charged entries)`, run `run-0be0tvf4`.
+- `--no-stage-setup-charge`: `release-check: PASS (373/373 milestones; 5648.468s wall; default cd-timing=cpu; stage set-up charge
+  off, --no-stage-setup-charge)`, run `run-lfi32sjj`.
+
+Both `results.json` record revision `26a4181974` (dirty none): `revision()` is read at the end of a run, and another task's five
+commits (m7-namepass18fix1: declarations in five C files, one functest, `config/xdecl_exceptions.yaml`, claims) landed on the branch
+meanwhile. The binary was built before them and no file the release check reads changed. `make pc-test` and `make pc-san-test`
+(revision `26a4181974`) pass with no re-ack: no functest, `pc-frame` moment, ramhash or cdtest moved.
+
+**Still open:** the Redux chain comparison under the charge has one measured leg (cdcharge3's Main Gate entry); the other charged
+legs have no Redux figures yet.
