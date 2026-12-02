@@ -497,7 +497,7 @@ static inline u16 Pose_word_field(u32 word, u32 shift) {
 }
 
 /* Actor_anim_start, Actor_anim_step_primary and Actor_frame_update call this to rebuild both poses.
- * It copies the packed frames to scratchpad, decodes their 12-bit coordinates and sign-extends both roots.
+ * It copies the packed frames to scratchpad, decodes their 12-bit coordinates and sign-extends the first pose’s three root coordinates.
  * The first pose overwrites part of its packed input before the final component reads it. */
 void Actor_anim_decode_frames(void *record) {
     u8 *actor = record;
