@@ -647,3 +647,75 @@ def test_servbot_attempt_template():
     for command in ('launch', 'check'):
         argv = config['jobs']['mjstest'][command]
         assert argv[argv.index('--attempt') + 1] == '{attempt|0}'
+
+
+def test_permuter_prepared_seed_is_staged_checked_and_used(pf, tmp_path, monkeypatch, capsys):
+    """toolcarry3 item 4: --seed stages a private base.c in the job's own run folder (never --portable), the worker checks its
+    sha256 and starts the search from it, and the collected proof names the same seed."""
+    monkeypatch.setattr(suite,'committed',lambda *a:'b'*40)
+    monkeypatch.setattr(suite,'reachable',lambda:True)
+    seed=tmp_path/'seed-base.c'
+    seed.write_text('int synthetic_seed(void) { return 1; }\n')
+    submissions=[]
+    def run(args,**kw):
+        if 'tools/mjs/run.py' in str(args[1]):
+            submissions.append(args)
+            return subprocess.CompletedProcess(args,0,'261201-123456-abcdef\n')
+        return subprocess.CompletedProcess(args,0)
+    monkeypatch.setattr(pf.subprocess,'run',run)
+    monkeypatch.setattr(pf.subprocess,'check_output',lambda *a,**kw:'synthetic log')
+    monkeypatch.setattr(pf,'mjs_status',lambda j: dict(state='done',exit=0))
+    monkeypatch.setattr(pf,'mjs_collect',lambda j,*a: 0)
+    assert pf.main(['Synthetic','--time','2s','--seed',str(seed)],root=tmp_path)==0
+    args=submissions[0]
+    assert '--portable' not in args and '--input' not in args and '--when' not in args
+    run_dir=Path(args[-1])
+    spec=json.loads((run_dir/'request.json').read_text())
+    assert spec['seed_sha256']==pf.hashlib.sha256(seed.read_bytes()).hexdigest()
+    assert (run_dir/'seed/base.c').read_bytes()==seed.read_bytes()
+    assert oct((run_dir/'seed/base.c').stat().st_mode & 0o777)=='0o644'
+    # The worker: prepare's imported base.c is replaced by the seed before the start is scored.
+    pkg=tmp_path/'pkg'
+    pkg.mkdir()
+    for name in pf.FILES: (pkg/name).write_bytes(b'imported start')
+    started=[]
+    monkeypatch.setattr(pf.subprocess,'check_output',lambda *a,**kw: spec['rev'])
+    monkeypatch.setattr(pf.pm,'prepare',lambda *a,**k: (dict(name='main/synthetic'),pkg))
+    monkeypatch.setattr(pf.pm,'check_start',lambda root,unit,func,d: started.append((d/'base.c').read_bytes()) or 'synthetic preflight')
+    monkeypatch.setattr(pf.pm,'run_permuter',lambda *a: 0)
+    assert pf.mjs_permute_worker(str(run_dir),tmp_path)==0
+    assert started==[seed.read_bytes()]
+    proof=json.loads((run_dir/'result/result.json').read_text())
+    assert proof['seed_sha256']==spec['seed_sha256']
+    assert 'seed='+spec['seed_sha256'] in (run_dir/'result/job.txt').read_text()
+    monkeypatch.undo()
+    monkeypatch.setattr(pf,'MJS_RUNS',tmp_path/'runs')
+    job='261201-123456-abcdef'
+    record=dict(id=job,key='mml-pm-'+spec['rev']+'-'+run_dir.name[3:],argv=['--mjs-worker',str(run_dir)],state='done',exit=0)
+    monkeypatch.setattr(pf,'mjs_status',lambda _: record)
+    assert pf.mjs_collect(job,tmp_path/'out',tmp_path)==0
+    # A result whose proof names another (or no) seed is not collected.
+    proof['seed_sha256']=None
+    (run_dir/'result/result.json').write_text(json.dumps(proof))
+    with pytest.raises(ValueError,match='provenance'):
+        pf.mjs_collect(job,tmp_path/'out2',tmp_path)
+
+
+def test_permuter_seed_tampered_or_unsafe_is_refused(pf, tmp_path):
+    run=pf.MJS_RUNS/('pf-'+'c'*16)
+    run.mkdir(parents=True)
+    sha=pf.stage_seed(run,b'int a;\n')
+    spec=dict(seed_sha256=sha)
+    assert pf.worker_seed(run,spec)==b'int a;\n'
+    assert pf.worker_seed(run,{}) is None
+    (run/'seed/base.c').chmod(0o644)
+    (run/'seed/base.c').write_bytes(b'int b;\n')
+    with pytest.raises(ValueError,match='hash mismatch'): pf.worker_seed(run,spec)
+    with pytest.raises(ValueError,match='invalid seed hash'): pf.worker_seed(run,dict(seed_sha256='x'))
+    (run/'seed/base.c').unlink()
+    (run/'seed/base.c').symlink_to(tmp_path/'elsewhere.c')
+    with pytest.raises(ValueError,match='symlink'): pf.worker_seed(run,spec)
+    binary=tmp_path/'bin.c'
+    binary.write_bytes(b'\0\1')
+    with pytest.raises(ValueError,match='binary'): pf.seed_bytes(binary)
+    with pytest.raises(ValueError,match='regular'): pf.seed_bytes(tmp_path/'missing.c')
