@@ -4765,11 +4765,11 @@ Linked comparison: 28/1288, 232/228. Normal ELF: 1/58 words, 232/228 B, differs.
      s32 lba;
 
 @@ -10,5 +11,5 @@
-     D_80098A7C = lba;
-     CdIntToPos(lba, D_80098814);
--    D_800987A4 = PS1_A(dest);
-+    D_800987A4 = dest_addr;
-     D_8009881C = Cd_file_table[file].size;
+     Cd_read_next_lba = lba;
+     CdIntToPos(lba, Cd_read_loc);
+-    Cd_read_dest = PS1_A(dest);
++    Cd_read_dest = dest_addr;
+     Cd_read_bytes_left = Cd_file_table[file].size;
      CdReadyCallback(Cd_ready_cb_buffer);
 ```
 
@@ -4789,15 +4789,15 @@ Linked comparison: 37/2409, 228/228. Normal ELF: 19/57 words, 228/228 B, differs
 
 -    lba = Cd_file_table[file].lba;
 +    lba = entry->lba;
-     D_800988C0 = 1;
+     Cd_callback_status = 1;
      D_80098B42 = 7;
 @@ -11,5 +12,5 @@
-     CdIntToPos(lba, D_80098814);
-     D_800987A4 = PS1_A(dest);
--    D_8009881C = Cd_file_table[file].size;
-+    D_8009881C = entry->size;
+     CdIntToPos(lba, Cd_read_loc);
+     Cd_read_dest = PS1_A(dest);
+-    Cd_read_bytes_left = Cd_file_table[file].size;
++    Cd_read_bytes_left = entry->size;
      CdReadyCallback(Cd_ready_cb_buffer);
-     Cd_control_b_retry(2, D_80098814, D_80098A98);
+     Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
 ```
 
 ### entry-position-result
@@ -4811,28 +4811,28 @@ Linked comparison: 37/2409, 228/228. Normal ELF: 19/57 words, 228/228 B, differs
 +++ entry-position-result/src/main/game_80017618.c
 @@ -1,6 +1,9 @@
  void Cd_read_buffer_start(s32 file, u8 *dest) {
-+    u8 *position = D_80098814;
++    u8 *position = Cd_read_loc;
 +    CdFileEntry *entry = &Cd_file_table[file];
 +    u8 *result;
      s32 lba;
 
 -    lba = Cd_file_table[file].lba;
 +    lba = entry->lba;
-     D_800988C0 = 1;
+     Cd_callback_status = 1;
      D_80098B42 = 7;
 @@ -9,9 +12,10 @@
-     D_80098964 = 0;
-     D_80098A7C = lba;
--    CdIntToPos(lba, D_80098814);
+     Cd_drive_paused = 0;
+     Cd_read_next_lba = lba;
+-    CdIntToPos(lba, Cd_read_loc);
 +    CdIntToPos(lba, position);
-     D_800987A4 = PS1_A(dest);
--    D_8009881C = Cd_file_table[file].size;
-+    D_8009881C = entry->size;
+     Cd_read_dest = PS1_A(dest);
+-    Cd_read_bytes_left = Cd_file_table[file].size;
++    Cd_read_bytes_left = entry->size;
      CdReadyCallback(Cd_ready_cb_buffer);
--    Cd_control_b_retry(2, D_80098814, D_80098A98);
+-    Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
 -    Cd_control_b_retry(6, NULL, D_80098A98);
 +    result = D_80098A98;
-+    Cd_control_b_retry(2, D_80098814, result);
++    Cd_control_b_retry(2, Cd_read_loc, result);
 +    Cd_control_b_retry(6, NULL, result);
  }
 ```
@@ -4848,16 +4848,16 @@ Linked comparison: 28/1288, 232/228. Normal ELF: 1/58 words, 232/228 B, differs.
 +++ position-first/src/main/game_80017618.c
 @@ -1,3 +1,4 @@
  void Cd_read_buffer_start(s32 file, u8 *dest) {
-+    u8 *position = D_80098814;
++    u8 *position = Cd_read_loc;
      s32 lba;
 
 @@ -9,5 +10,5 @@
-     D_80098964 = 0;
-     D_80098A7C = lba;
--    CdIntToPos(lba, D_80098814);
+     Cd_drive_paused = 0;
+     Cd_read_next_lba = lba;
+-    CdIntToPos(lba, Cd_read_loc);
 +    CdIntToPos(lba, position);
-     D_800987A4 = PS1_A(dest);
-     D_8009881C = Cd_file_table[file].size;
+     Cd_read_dest = PS1_A(dest);
+     Cd_read_bytes_left = Cd_file_table[file].size;
 ```
 
 ### size-after-callback
@@ -4870,14 +4870,14 @@ Linked comparison: 30/1403, 236/228. Normal ELF: 2/59 words, 236/228 B, differs.
 --- BASE/src/main/game_80017618.c
 +++ size-after-callback/src/main/game_80017618.c
 @@ -10,6 +10,7 @@
-     D_80098A7C = lba;
-     CdIntToPos(lba, D_80098814);
+     Cd_read_next_lba = lba;
+     CdIntToPos(lba, Cd_read_loc);
 +    lba = Cd_file_table[file].size;
-     D_800987A4 = PS1_A(dest);
--    D_8009881C = Cd_file_table[file].size;
-+    D_8009881C = lba;
+     Cd_read_dest = PS1_A(dest);
+-    Cd_read_bytes_left = Cd_file_table[file].size;
++    Cd_read_bytes_left = lba;
      CdReadyCallback(Cd_ready_cb_buffer);
-     Cd_control_b_retry(2, D_80098814, D_80098A98);
+     Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
 ```
 
 ## Stage_pickup_spray
@@ -5758,7 +5758,7 @@ Linked comparison: 37/3680, 116/152. Normal ELF: 0/38 words, 116/152 B, differs.
 --- BASE/src/main/game_80017618.c
 +++ byte-copy/src/main/game_80017618.c
 @@ -2,13 +2,16 @@
-     u32 mask = D_80098868;
+     u32 mask = Cd_image_marked_pages;
      u8 *page = D_800AD168;
 -    s32 i;
 -
@@ -5777,7 +5777,7 @@ Linked comparison: 37/3680, 116/152. Normal ELF: 0/38 words, 116/152 B, differs.
          mask >>= 1;
 -    }
 +    } while (page != D_800AD168 + 0x4000);
-     D_80098868 = 0;
+     Cd_image_marked_pages = 0;
  }
 ```
 
@@ -5791,7 +5791,7 @@ Linked comparison: 39/1435, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
 --- BASE/src/main/game_80017618.c
 +++ last-block/src/main/game_80017618.c
 @@ -2,13 +2,29 @@
-     u32 mask = D_80098868;
+     u32 mask = Cd_image_marked_pages;
      u8 *page = D_800AD168;
 -    s32 i;
 -
@@ -5823,7 +5823,7 @@ Linked comparison: 39/1435, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
          mask >>= 1;
 -    }
 +    } while (page != D_800AD168 + 0x4000);
-     D_80098868 = 0;
+     Cd_image_marked_pages = 0;
  }
 ```
 
@@ -5837,7 +5837,7 @@ Linked comparison: 39/1440, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
 --- BASE/src/main/game_80017618.c
 +++ registered/src/main/game_80017618.c
 @@ -2,13 +2,30 @@
-     u32 mask = D_80098868;
+     u32 mask = Cd_image_marked_pages;
      u8 *page = D_800AD168;
 -    s32 i;
 -
@@ -5870,7 +5870,7 @@ Linked comparison: 39/1440, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
          mask >>= 1;
 -    }
 +    } while (page != D_800AD168 + 0x4000);
-     D_80098868 = 0;
+     Cd_image_marked_pages = 0;
  }
 ```
 
@@ -10094,13 +10094,13 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 --- BASE/src/main/game_80017618.c
 +++ both-indices/src/main/game_80017618.c
 @@ -44,6 +44,6 @@
-         while (Cd_ring_flags[D_800987A8] == 1) {
+         while (Cd_ring_flags[Cd_ring_read_slot] == 1) {
              w = D_800C5604;
 -            q = w + 2;
 -            r = w + 7;
 +
 +
-             switch (D_800989C8) {
+             switch (Cd_chunk_substate) {
              case 0:
 @@ -60,19 +60,19 @@
                  switch (type) {
@@ -10132,7 +10132,7 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 +                    w[9] = rec[10];
 +                    w[13] = 0;
 +                    w[12] = 0;
-                     rect = &D_8009BE48;
+                     rect = &Cd_image_rect;
                      if (v != -1) {
 @@ -103,10 +103,10 @@
                      break;
@@ -10149,8 +10149,8 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 +                    w[5] = rec[6];
 +                    w[13] = 0;
 +                    w[12] = 0;
-                     D_8009BE48.w = 0x20;
-                     D_8009BE48.h = 0x20;
+                     Cd_image_rect.w = 0x20;
+                     Cd_image_rect.h = 0x20;
 @@ -144,17 +144,17 @@
                      goto next;
                  case 5:
@@ -10179,12 +10179,12 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
                      }
 @@ -233,12 +233,12 @@
              case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
-                 rect = &D_8009BE48;
+                 rect = &Cd_image_rect;
 -                rect->x = q[0] + ((u32)q[10] << 5);
--                D_8009BE48.y = q[1] + ((u32)q[11] << 5);
+-                Cd_image_rect.y = q[1] + ((u32)q[11] << 5);
 +                rect->x = w[2] + ((u32)w[12] << 5);
-+                D_8009BE48.y = w[3] + ((u32)w[13] << 5);
-                 LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
++                Cd_image_rect.y = w[3] + ((u32)w[13] << 5);
+                 LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
 -                q[10] += 1;
 -                if (q[10] == q[2]) {
 -                    q[10] = 0;
@@ -10195,7 +10195,7 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 +                    w[12] = 0;
 +                    w[13] += 1;
 +                    if (w[13] == w[5]) {
-                         D_800989C8 = 0;
+                         Cd_chunk_substate = 0;
                      }
 @@ -246,20 +246,20 @@
                  break;
@@ -10206,29 +10206,29 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 +                if (*(u8 *)&w[7] == 0) {
 +                    w[1] -= 1;
 +                    if (w[1] == 0) {
-                         D_800989C8 = 0;
+                         Cd_chunk_substate = 0;
                      }
 -                } else if (r[-2] >= 0x800) {
--                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
+-                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, r[-1]), 0x40);
 +                } else if (w[5] >= 0x800) {
-+                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[6]), 0x40);
++                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[6]), 0x40);
                      PC_HOOK(cpu_sector_copy);
 -                    r[-1] += 0x800;
 -                    r[-2] -= 0x800;
 -                } else if (r[-2] != 0) {
--                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
+-                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, r[-1]), r[-2] / 4);
 -                    r[-2] = 0;
 -                    D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
 +                    w[6] += 0x800;
 +                    w[5] -= 0x800;
 +                } else if (w[5] != 0) {
-+                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, w[6]), w[5] / 4);
++                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, w[6]), w[5] / 4);
 +                    w[5] = 0;
 +                    D_800C1CC8[w[2]].v = SsVabOpenHeadSticky(PS1_P(u8, w[2] * 0x1820 + VAB_AREA), w[2], w[4]);
                  } else {
--                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
-+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
-                         D_800989C8 = 0;
+-                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
++                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
+                         Cd_chunk_substate = 0;
                      }
 ```
 
@@ -10246,7 +10246,7 @@ Linked comparison: 330/3344, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
              q = w + 2;
 -            r = w + 7;
 +
-             switch (D_800989C8) {
+             switch (Cd_chunk_substate) {
              case 0:
 @@ -246,20 +246,20 @@
                  break;
@@ -10257,29 +10257,29 @@ Linked comparison: 330/3344, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 +                if (*(u8 *)&w[7] == 0) {
 +                    w[1] -= 1;
 +                    if (w[1] == 0) {
-                         D_800989C8 = 0;
+                         Cd_chunk_substate = 0;
                      }
 -                } else if (r[-2] >= 0x800) {
--                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
+-                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, r[-1]), 0x40);
 +                } else if (w[5] >= 0x800) {
-+                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[6]), 0x40);
++                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[6]), 0x40);
                      PC_HOOK(cpu_sector_copy);
 -                    r[-1] += 0x800;
 -                    r[-2] -= 0x800;
 -                } else if (r[-2] != 0) {
--                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
+-                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, r[-1]), r[-2] / 4);
 -                    r[-2] = 0;
 -                    D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
 +                    w[6] += 0x800;
 +                    w[5] -= 0x800;
 +                } else if (w[5] != 0) {
-+                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, w[6]), w[5] / 4);
++                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, w[6]), w[5] / 4);
 +                    w[5] = 0;
 +                    D_800C1CC8[w[2]].v = SsVabOpenHeadSticky(PS1_P(u8, w[2] * 0x1820 + VAB_AREA), w[2], w[4]);
                  } else {
--                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
-+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
-                         D_800989C8 = 0;
+-                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
++                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
+                         Cd_chunk_substate = 0;
                      }
 ```
 
@@ -10293,12 +10293,12 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 --- BASE/src/main/game_80017618.c
 +++ indexed-params/src/main/game_80017618.c
 @@ -44,5 +44,5 @@
-         while (Cd_ring_flags[D_800987A8] == 1) {
+         while (Cd_ring_flags[Cd_ring_read_slot] == 1) {
              w = D_800C5604;
 -            q = w + 2;
 +
              r = w + 7;
-             switch (D_800989C8) {
+             switch (Cd_chunk_substate) {
 @@ -60,19 +60,19 @@
                  switch (type) {
                  case 0:
@@ -10329,7 +10329,7 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 +                    w[9] = rec[10];
 +                    w[13] = 0;
 +                    w[12] = 0;
-                     rect = &D_8009BE48;
+                     rect = &Cd_image_rect;
                      if (v != -1) {
 @@ -103,10 +103,10 @@
                      break;
@@ -10346,8 +10346,8 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 +                    w[5] = rec[6];
 +                    w[13] = 0;
 +                    w[12] = 0;
-                     D_8009BE48.w = 0x20;
-                     D_8009BE48.h = 0x20;
+                     Cd_image_rect.w = 0x20;
+                     Cd_image_rect.h = 0x20;
 @@ -144,17 +144,17 @@
                      goto next;
                  case 5:
@@ -10376,12 +10376,12 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
                      }
 @@ -233,12 +233,12 @@
              case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
-                 rect = &D_8009BE48;
+                 rect = &Cd_image_rect;
 -                rect->x = q[0] + ((u32)q[10] << 5);
--                D_8009BE48.y = q[1] + ((u32)q[11] << 5);
+-                Cd_image_rect.y = q[1] + ((u32)q[11] << 5);
 +                rect->x = w[2] + ((u32)w[12] << 5);
-+                D_8009BE48.y = w[3] + ((u32)w[13] << 5);
-                 LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
++                Cd_image_rect.y = w[3] + ((u32)w[13] << 5);
+                 LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
 -                q[10] += 1;
 -                if (q[10] == q[2]) {
 -                    q[10] = 0;
@@ -10392,7 +10392,7 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 +                    w[12] = 0;
 +                    w[13] += 1;
 +                    if (w[13] == w[5]) {
-                         D_800989C8 = 0;
+                         Cd_chunk_substate = 0;
                      }
 ```
 

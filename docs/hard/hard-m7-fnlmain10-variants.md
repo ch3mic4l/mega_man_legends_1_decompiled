@@ -3615,12 +3615,12 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -3076,5 +3076,5 @@
-     D_80098964 = 0;
-     D_80098A7C = lba;
--    CdIntToPos(lba, D_80098814);
-+    CdIntToPos(D_80098A7C, D_80098814);
-     D_800987A4 = PS1_A(dest);
-     D_8009881C = Cd_file_table[file].size;
+     Cd_drive_paused = 0;
+     Cd_read_next_lba = lba;
+-    CdIntToPos(lba, Cd_read_loc);
++    CdIntToPos(Cd_read_next_lba, Cd_read_loc);
+     Cd_read_dest = PS1_A(dest);
+     Cd_read_bytes_left = Cd_file_table[file].size;
 ```
 
 ### local-destination-address
@@ -3636,13 +3636,13 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    u32 destination = PS1_A(dest);
 +
      lba = Cd_file_table[file].lba;
-     D_800988C0 = 1;
+     Cd_callback_status = 1;
 @@ -3077,5 +3079,5 @@
-     D_80098A7C = lba;
-     CdIntToPos(lba, D_80098814);
--    D_800987A4 = PS1_A(dest);
-+    D_800987A4 = destination;
-     D_8009881C = Cd_file_table[file].size;
+     Cd_read_next_lba = lba;
+     CdIntToPos(lba, Cd_read_loc);
+-    Cd_read_dest = PS1_A(dest);
++    Cd_read_dest = destination;
+     Cd_read_bytes_left = Cd_file_table[file].size;
      CdReadyCallback(Cd_ready_cb_buffer);
 ```
 
@@ -3662,15 +3662,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +
 +    entry = &Cd_file_table[file];
 +    lba = entry->lba;
-     D_800988C0 = 1;
+     Cd_callback_status = 1;
      D_80098B42 = 7;
 @@ -3078,5 +3080,5 @@
-     CdIntToPos(lba, D_80098814);
-     D_800987A4 = PS1_A(dest);
--    D_8009881C = Cd_file_table[file].size;
-+    D_8009881C = entry->size;
+     CdIntToPos(lba, Cd_read_loc);
+     Cd_read_dest = PS1_A(dest);
+-    Cd_read_bytes_left = Cd_file_table[file].size;
++    Cd_read_bytes_left = entry->size;
      CdReadyCallback(Cd_ready_cb_buffer);
-     Cd_control_b_retry(2, D_80098814, D_80098A98);
+     Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
 ```
 
 ## Cd_supervise
@@ -3829,7 +3829,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -121,13 +121,19 @@
-     u32 mask = D_80098868;
+     u32 mask = Cd_image_marked_pages;
      u8 *page = D_800AD168;
 -    s32 i;
 -
@@ -3851,7 +3851,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          mask >>= 1;
 -    }
 +    } while (page != end);
-     D_80098868 = 0;
+     Cd_image_marked_pages = 0;
  }
 ```
 
@@ -3863,7 +3863,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -121,13 +121,32 @@
-     u32 mask = D_80098868;
+     u32 mask = Cd_image_marked_pages;
      u8 *page = D_800AD168;
 -    s32 i;
 -
@@ -3898,7 +3898,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          mask >>= 1;
 -    }
 +    } while (page != end);
-     D_80098868 = 0;
+     Cd_image_marked_pages = 0;
  }
 ```
 
@@ -3910,7 +3910,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -121,7 +121,7 @@
-     u32 mask = D_80098868;
+     u32 mask = Cd_image_marked_pages;
      u8 *page = D_800AD168;
 -    s32 i;
 -
@@ -3925,7 +3925,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          mask >>= 1;
 -    }
 +    } while (page != end);
-     D_80098868 = 0;
+     Cd_image_marked_pages = 0;
  }
 ```
 
@@ -4668,7 +4668,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2457,6 +2457,5 @@
-  * drive that does not report reading within 0x96 polls sets error flag 0x10. D_800988C0 is the flag the CD callbacks set (volatile). */
+  * drive that does not report reading within 0x96 polls sets error flag 0x10. Cd_callback_status is the flag the CD callbacks set (volatile). */
  void Cd_state_read_range(void) {
 -    u8 pos[8];
 -    u8 filter[2];
@@ -4745,14 +4745,14 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    switch (state) {
 +    default: return;
 +    case 0:
-     if (D_80098964 == 0) {
+     if (Cd_drive_paused == 0) {
          Cd_pause_drive();
 @@ -2481,5 +2470,5 @@
      D_800988D0 = 2;
      Cd_state += 1;
 -c1:
 +    case 1:
-     if (D_80098964 == 0) {
+     if (Cd_drive_paused == 0) {
          return;
 @@ -2488,5 +2477,5 @@
      Cd_set_mode(0xC8);
@@ -6618,7 +6618,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
              w = D_800C5604;
              q = w + 2;
 -            r = w + 7;
-             switch (D_800989C8) {
+             switch (Cd_chunk_substate) {
              case 0:
 @@ -2796,4 +2795,5 @@
                  break;
@@ -6639,7 +6639,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
              w = D_800C5604;
              q = w + 2;
 -            r = w + 7;
-             switch (D_800989C8) {
+             switch (Cd_chunk_substate) {
              case 0:
 @@ -2796,4 +2795,5 @@
                  break;
@@ -6660,7 +6660,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
              w = D_800C5604;
              q = w + 2;
 -            r = w + 7;
-             switch (D_800989C8) {
+             switch (Cd_chunk_substate) {
              case 0:
 @@ -2797,18 +2796,29 @@
              case 6: /* a sound bank: header copy, then the body through the SPU */
@@ -6669,12 +6669,12 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
                      r[-6] -= 1;
 +                    r = &D_800C5604[7];
                      if (r[-6] == 0) {
-                         D_800989C8 = 0;
+                         Cd_chunk_substate = 0;
                      }
 +                r = &D_800C5604[7];
                  } else if (r[-2] >= 0x800) {
 +                    r = &D_800C5604[7];
-                     func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
+                     func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, r[-1]), 0x40);
                      PC_HOOK(cpu_sector_copy);
 +                    r = &D_800C5604[7];
                      r[-1] += 0x800;
@@ -6683,15 +6683,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +                r = &D_800C5604[7];
                  } else if (r[-2] != 0) {
 +                    r = &D_800C5604[7];
-                     Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
+                     Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, r[-1]), r[-2] / 4);
 +                    r = &D_800C5604[7];
                      r[-2] = 0;
 +                    r = &D_800C5604[7];
                      D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                  } else {
 +                    r = &D_800C5604[7];
-                     if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
-                         D_800989C8 = 0;
+                     if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
+                         Cd_chunk_substate = 0;
 ```
 
 ### bank-whole-owner
@@ -6705,7 +6705,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
              w = D_800C5604;
              q = w + 2;
 -            r = w + 7;
-             switch (D_800989C8) {
+             switch (Cd_chunk_substate) {
              case 0:
 @@ -2796,20 +2795,20 @@
                  break;
@@ -6716,29 +6716,29 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +                if (*(u8 *)&w[7] == 0) {
 +                    w[1] -= 1;
 +                    if (w[1] == 0) {
-                         D_800989C8 = 0;
+                         Cd_chunk_substate = 0;
                      }
 -                } else if (r[-2] >= 0x800) {
--                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
+-                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, r[-1]), 0x40);
 +                } else if (w[5] >= 0x800) {
-+                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[6]), 0x40);
++                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[6]), 0x40);
                      PC_HOOK(cpu_sector_copy);
 -                    r[-1] += 0x800;
 -                    r[-2] -= 0x800;
 -                } else if (r[-2] != 0) {
--                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
+-                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, r[-1]), r[-2] / 4);
 -                    r[-2] = 0;
 -                    D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
 +                    w[6] += 0x800;
 +                    w[5] -= 0x800;
 +                } else if (w[5] != 0) {
-+                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, w[6]), w[5] / 4);
++                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, w[6]), w[5] / 4);
 +                    w[5] = 0;
 +                    D_800C1CC8[w[2]].v = SsVabOpenHeadSticky(PS1_P(u8, w[2] * 0x1820 + VAB_AREA), w[2], w[4]);
                  } else {
--                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
-+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
-                         D_800989C8 = 0;
+-                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
++                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
+                         Cd_chunk_substate = 0;
                      }
 ```
 
@@ -6762,7 +6762,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -                            k -= 0xF0;
 -                            k -= y & 0x100;
 +                            k = (y & ~0x100U) + ((y & 0x100) >> 4) - 0xF0;
-                             D_80098868 |= 1 << k;
+                             Cd_image_marked_pages |= 1 << k;
                          } else {
 @@ -2668,12 +2664,8 @@
                      if (x < 0x100) {
@@ -6777,7 +6777,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -                        k -= 0xF0;
 -                        k -= y & 0x100;
 +                        k = (y & ~0x100U) + ((y & 0x100) >> 4) - 0xF0;
-                         D_80098868 |= 1 << k;
+                         Cd_image_marked_pages |= 1 << k;
                      } else {
 ```
 
@@ -6789,13 +6789,13 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2594,5 +2594,6 @@
-         while (Cd_ring_flags[D_800987A8] == 1) {
+         while (Cd_ring_flags[Cd_ring_read_slot] == 1) {
              w = D_800C5604;
 -            q = w + 2;
 +            cnt = &w[1];
 +            q = cnt + 1;
              r = w + 7;
-             switch (D_800989C8) {
+             switch (Cd_chunk_substate) {
 @@ -2611,5 +2612,5 @@
                  case 0:
                      q[0] = rec[3];

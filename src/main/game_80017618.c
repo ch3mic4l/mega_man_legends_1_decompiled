@@ -109,16 +109,16 @@ void func_800176DC(void *src, void *dst, s32 blocks) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176DC);
 #endif
 
-extern u32 D_80098868;
+extern u32 Cd_image_marked_pages;
 extern u8 D_800AD168[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Cd_flush_marked_image_pages.c
  * (pc_functest: every page set, the inner loop's 16 blocks, the set cleared). Not
- * attempted for a match. Copies the image pages the loader marked in the bit set D_80098868 (bit n: page n of 0x200 bytes at D_800AD168)
+ * attempted for a match. Copies the image pages the loader marked in the bit set Cd_image_marked_pages (bit n: page n of 0x200 bytes at D_800AD168)
  * 0x4000 bytes on, then clears the set. */
 void Cd_flush_marked_image_pages(void) {
-    u32 mask = D_80098868;
+    u32 mask = Cd_image_marked_pages;
     u8 *page = D_800AD168;
     s32 i;
 
@@ -129,7 +129,7 @@ void Cd_flush_marked_image_pages(void) {
         page += 0x200;
         mask >>= 1;
     }
-    D_80098868 = 0;
+    Cd_image_marked_pages = 0;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_flush_marked_image_pages);
@@ -232,10 +232,10 @@ void Cd_copy_marked_image_pages(void) {
     s32 page;
 
     for (page = 0; page < 0x20; page++) {
-        if (D_80098868 & 1) {
+        if (Cd_image_marked_pages & 1) {
             Memory_copy_blocks16(&D_800AD168[page * 0x200], &D_800AD168[0x4000 + page * 0x200], 0x20);
         }
-        D_80098868 >>= 1;
+        Cd_image_marked_pages >>= 1;
     }
 }
 
@@ -2250,11 +2250,11 @@ typedef struct CdFileEntry {
 extern u16 Sound_mixer_flags[];
 extern u8 Cd_audio_level_saved;
 extern s32 Cd_ring_write_idx;
-extern volatile u8 D_800988C0;
+extern volatile u8 Cd_callback_status;
 extern u8 D_80098B42;
 extern u8 Cd_mode;
 extern u8 D_80098AA0;
-extern u8 D_80098964;
+extern u8 Cd_drive_paused;
 extern CdRequest Cd_request_queue[];
 extern u32 Cd_cur_request; /* the PS1 addresses of two records of Cd_request_queue: u32, not `CdRequest *`, so they keep their 4 bytes on the PC */
 extern u32 Cd_request_tail;
@@ -2263,7 +2263,7 @@ extern u32 Cd_request_tail;
 extern s32 D_80098828;
 extern u32 Cd_read_end_sector; /* the sector the current ranged read ends at */
 extern s32 D_80098968;
-extern s32 D_800989C8;
+extern s32 Cd_chunk_substate;
 extern s32 Cd_state;
 extern u8 D_800988D0;
 extern u8 Cd_error_flags;
@@ -2289,13 +2289,13 @@ void Cd_loader_init(void) {
     }
     Cd_audio_level_saved = 0;
     Cd_ring_write_idx = 0;
-    D_800988C0 = 0;
+    Cd_callback_status = 0;
     D_80098B42 = 7;
     Cd_mode = 0;
     D_80098AA0 = 0;
     Cd_audio_level_saved = 0;
     Cd_control_b_retry(0xE, &Cd_mode, D_80098A98);
-    D_80098964 = 1;
+    Cd_drive_paused = 1;
     for (i = 0xF; i >= 0; i--) {
         Cd_request_queue[i].kind = 0;
     }
@@ -2303,7 +2303,7 @@ void Cd_loader_init(void) {
     Cd_request_tail = PS1_A(Cd_request_queue);
     D_80098828 = 0;
     D_80098968 = 0;
-    D_800989C8 = 0;
+    Cd_chunk_substate = 0;
     Cd_state = 0;
     D_800988D0 = 0;
 }
@@ -2332,12 +2332,12 @@ void Cd_state_read_buffer(void) {
     }
     return;
 c0:
-    if (D_80098964 == 0) {
+    if (Cd_drive_paused == 0) {
         Cd_pause_drive();
     }
     Cd_state += 1;
 c1:
-    if (D_80098964 == 0) {
+    if (Cd_drive_paused == 0) {
         return;
     }
     Cd_set_mode(0xA0);
@@ -2355,7 +2355,7 @@ c3:
     D_80098828 += 1;
     if (D_80098828 == 0x96) {
         Cd_error_flags |= 2;
-    } else if (D_800988C0 == 0) {
+    } else if (Cd_callback_status == 0) {
         Cd_request_finish();
     }
 }
@@ -2382,7 +2382,7 @@ void Cd_fade_pause_for_reseek(void) {
         D_800988D0 = 1;
         Cd_state += 1;
     case 1:
-        if (D_80098964 != 0) {
+        if (Cd_drive_paused != 0) {
             D_80098B42 = 1;
             Cd_request_finish();
         }
@@ -2407,7 +2407,7 @@ void Cd_fade_pause_without_reseek(void) {
         D_800988D0 = 1;
         Cd_state += 1;
     case 1:
-        if (D_80098964 != 0) {
+        if (Cd_drive_paused != 0) {
             D_80098B42 = 2;
             Cd_request_finish();
         }
@@ -2455,7 +2455,7 @@ void Cd_state_dispatch(void) {
  * Matching attempts: docs/hard.md. The state handler of a kind-4 request (a ranged read of a file by sector offset): 0 pauses the drive
  * unless it is idle, 1 sets the mode, 2 waits out D_80098828 ticks, then issues Setfilter (file 1, channel from the top byte of +8),
  * Setloc and ReadS, 3 waits for the drive's "reading" status bit and then ends the request; the states fall through into the next one. A
- * drive that does not report reading within 0x96 polls sets error flag 0x10. D_800988C0 is the flag the CD callbacks set (volatile). */
+ * drive that does not report reading within 0x96 polls sets error flag 0x10. Cd_callback_status is the flag the CD callbacks set (volatile). */
 void Cd_state_read_range(void) {
     u8 pos[8];
     u8 filter[2];
@@ -2476,13 +2476,13 @@ void Cd_state_read_range(void) {
     }
     return;
 c0:
-    if (D_80098964 == 0) {
+    if (Cd_drive_paused == 0) {
         Cd_pause_drive();
     }
     D_800988D0 = 2;
     Cd_state += 1;
 c1:
-    if (D_80098964 == 0) {
+    if (Cd_drive_paused == 0) {
         return;
     }
     Sound_serial_fade[0] = 0x7F;
@@ -2493,8 +2493,8 @@ c2:
         D_80098828 -= 1;
         return;
     }
-    D_800988C0 = 0;
-    D_80098964 = D_800988C0;
+    Cd_callback_status = 0;
+    Cd_drive_paused = Cd_callback_status;
     Cd_error_flags = 0;
     if (D_80098B42 != 2) {
         CdRequest *req = CD_CUR();
@@ -2535,18 +2535,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
  * Matching attempts: docs/hard.md (88 differing lines at best, in a byte-offset form kept outside the repository). m7-lane6big14 put that form's
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
- * the absolute address, through D_800C5604 itself; the sector address as `(D_800987A8 << 11) + ring`; the texture-page row written out twice; the
+ * the absolute address, through D_800C5604 itself; the sector address as `(Cd_ring_read_slot << 11) + ring`; the texture-page row written out twice; the
  * sequence table through its own symbols (Sound_sequence_slot_data, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
  * from 237 to 228 differing lines (score 3890 to 2480), at 3232 B against 3236 B. Left: the record pointer and x in each other's registers, the shared 0x20
  * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
- * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state D_800989C8 0 reads a record header (type,
+ * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state Cd_chunk_substate 0 reads a record header (type,
  * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
  * take the data sectors: copies to RAM, image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the
  * request. Work block words: [0] bytes left, [1] sectors left, [2..9] the record's parameters, [12] and [13] chunk counters. */
-extern RECT D_8009BE48; /* the rectangle LoadImage is given */
+extern RECT Cd_image_rect; /* the rectangle LoadImage is given */
 extern s32 D_800C5604[];
-extern s32 D_800987A8; /* the ring slot being consumed */
-extern u32 D_80098A54; /* the current record's type */
+extern s32 Cd_ring_read_slot; /* the ring slot being consumed */
+extern u32 Cd_chunk_type; /* the current record's type */
 void Cd_ring_read_start(s32 file);
 
 void Cd_state_read_chunks(void) {
@@ -2566,12 +2566,12 @@ void Cd_state_read_chunks(void) {
 
     switch (Cd_state) {
     case 0:
-        if (D_80098964 == 0) {
+        if (Cd_drive_paused == 0) {
             Cd_pause_drive();
         }
         Cd_state += 1;
     case 1:
-        if (D_80098964 == 0) {
+        if (Cd_drive_paused == 0) {
             return;
         }
         Cd_set_mode(0xA0);
@@ -2583,7 +2583,7 @@ void Cd_state_read_chunks(void) {
         }
         Cd_ring_read_start(CD_CUR()->file);
         D_800988D0 = 0;
-        D_800987A8 = 0;
+        Cd_ring_read_slot = 0;
         D_80098828 = 0;
         Cd_state += 1;
     case 3:
@@ -2592,15 +2592,15 @@ void Cd_state_read_chunks(void) {
             Cd_error_flags |= 2;
             return;
         }
-        while (Cd_ring_flags[D_800987A8] == 1) {
+        while (Cd_ring_flags[Cd_ring_read_slot] == 1) {
             w = D_800C5604;
             q = w + 2;
             r = w + 7;
-            switch (D_800989C8) {
+            switch (Cd_chunk_substate) {
             case 0:
-                data = Cd_sector_ring.sectors[D_800987A8].data;
+                data = Cd_sector_ring.sectors[Cd_ring_read_slot].data;
                 type = *(u32 *)data;
-                D_80098A54 = type;
+                Cd_chunk_type = type;
                 if (type == (u32)-1) {
                     Cd_state = 4;
                     return;
@@ -2625,7 +2625,7 @@ void Cd_state_read_chunks(void) {
                     q[7] = rec[10];
                     q[11] = 0;
                     q[10] = 0;
-                    rect = &D_8009BE48;
+                    rect = &Cd_image_rect;
                     if (v != -1) {
                         x = rec[3];
                         if (x < 0x140) {
@@ -2638,12 +2638,12 @@ void Cd_state_read_chunks(void) {
                             k = y + ((y & 0x100) >> 4);
                             k -= 0xF0;
                             k -= y & 0x100;
-                            D_80098868 |= 1 << k;
+                            Cd_image_marked_pages |= 1 << k;
                         } else {
                             rect->x = x;
-                            D_8009BE48.y = rec[4];
-                            D_8009BE48.w = rec[5];
-                            D_8009BE48.h = rec[6];
+                            Cd_image_rect.y = rec[4];
+                            Cd_image_rect.w = rec[5];
+                            Cd_image_rect.h = rec[6];
                             LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                         }
                     }
@@ -2659,8 +2659,8 @@ void Cd_state_read_chunks(void) {
                     q[3] = rec[6];
                     q[11] = 0;
                     q[10] = 0;
-                    D_8009BE48.w = 0x20;
-                    D_8009BE48.h = 0x20;
+                    Cd_image_rect.w = 0x20;
+                    Cd_image_rect.h = 0x20;
                     break;
                 case 4:
                 case 9:
@@ -2676,22 +2676,22 @@ void Cd_state_read_chunks(void) {
                         k = y + ((y & 0x100) >> 4);
                         k -= 0xF0;
                         k -= y & 0x100;
-                        D_80098868 |= 1 << k;
+                        Cd_image_marked_pages |= 1 << k;
                     } else {
-                        rect = &D_8009BE48;
+                        rect = &Cd_image_rect;
                         rect->x = x;
-                        D_8009BE48.y = rec[4];
-                        if (D_80098A54 != 10) {
-                            D_8009BE48.w = rec[5];
+                        Cd_image_rect.y = rec[4];
+                        if (Cd_chunk_type != 10) {
+                            Cd_image_rect.w = rec[5];
                             v = rec[6];
                         } else {
                             v = (rec[5] * rec[6]) >> 6;
-                            D_8009BE48.w = 0x40;
+                            Cd_image_rect.w = 0x40;
                         }
-                        D_8009BE48.h = v;
+                        Cd_image_rect.h = v;
                         LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                     }
-                    D_800989C8 = 0;
+                    Cd_chunk_substate = 0;
                     goto next;
                 case 5:
                     q[0] = rec[3];
@@ -2742,17 +2742,17 @@ void Cd_state_read_chunks(void) {
                     break;
                 }
                 }
-                D_800989C8 = D_80098A54 + 1;
+                Cd_chunk_substate = Cd_chunk_type + 1;
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[2]), 0x40);
+                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[2]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     w[0] -= 0x800;
                     w[2] += 0x800;
                 } else {
                     data = PS1_P(u8, w[2]);
-                    src = Cd_sector_ring.sectors[D_800987A8].data;
+                    src = Cd_sector_ring.sectors[Cd_ring_read_slot].data;
                     if (w[0] != 0) {
                         do {
                             *data++ = *src++;
@@ -2764,34 +2764,34 @@ void Cd_state_read_chunks(void) {
                 cnt = &D_800C5604[1];
                 *cnt -= 1;
                 if (*cnt == 0) {
-                    D_800989C8 = 0;
+                    Cd_chunk_substate = 0;
                 }
                 break;
             case 2: /* an image of 32x32 blocks, one block per sector: origin w[6], w[7], w[8] x w[9] pixels */
-                rect = &D_8009BE48;
+                rect = &Cd_image_rect;
                 rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
-                D_8009BE48.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
-                LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
+                Cd_image_rect.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
+                LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
                 D_800C5604[12] += 1;
                 if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
                     D_800C5604[12] = 0;
                     D_800C5604[13] += 1;
                     if (D_800C5604[13] == (s32)((u32)D_800C5604[9] >> 5)) {
-                        D_800989C8 = 0;
+                        Cd_chunk_substate = 0;
                     }
                 }
                 break;
             case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
-                rect = &D_8009BE48;
+                rect = &Cd_image_rect;
                 rect->x = q[0] + ((u32)q[10] << 5);
-                D_8009BE48.y = q[1] + ((u32)q[11] << 5);
-                LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
+                Cd_image_rect.y = q[1] + ((u32)q[11] << 5);
+                LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
                 q[10] += 1;
                 if (q[10] == q[2]) {
                     q[10] = 0;
                     q[11] += 1;
                     if (q[11] == q[3]) {
-                        D_800989C8 = 0;
+                        Cd_chunk_substate = 0;
                     }
                 }
                 break;
@@ -2799,20 +2799,20 @@ void Cd_state_read_chunks(void) {
                 if (*(u8 *)r == 0) {
                     r[-6] -= 1;
                     if (r[-6] == 0) {
-                        D_800989C8 = 0;
+                        Cd_chunk_substate = 0;
                     }
                 } else if (r[-2] >= 0x800) {
-                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
+                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, r[-1]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     r[-1] += 0x800;
                     r[-2] -= 0x800;
                 } else if (r[-2] != 0) {
-                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
+                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, r[-1]), r[-2] / 4);
                     r[-2] = 0;
                     Sound_bank_slots[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {
-                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, Sound_bank_slots[r[-5]].v) == Sound_bank_slots[r[-5]].v) {
-                        D_800989C8 = 0;
+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, Sound_bank_slots[r[-5]].v) == Sound_bank_slots[r[-5]].v) {
+                        Cd_chunk_substate = 0;
                     }
                     SsVabTransCompleted(1);
                     PC_HOOK(cpu_vab_body);
@@ -2821,7 +2821,7 @@ void Cd_state_read_chunks(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[4]), 0x40);
+                        func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[4]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
@@ -2829,7 +2829,7 @@ void Cd_state_read_chunks(void) {
                 } else {
                     if (*(u8 *)&w[5] != 0) {
                         data = PS1_P(u8, w[4]);
-                        src = Cd_sector_ring.sectors[D_800987A8].data;
+                        src = Cd_sector_ring.sectors[Cd_ring_read_slot].data;
                         if (w[0] != 0) {
                             do {
                                 *data++ = *src++;
@@ -2838,13 +2838,13 @@ void Cd_state_read_chunks(void) {
                             } while (w[0] != 0);
                         }
                     }
-                    D_800989C8 = 0;
+                    Cd_chunk_substate = 0;
                 }
                 break;
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[5]), 0x40);
+                        func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[5]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
@@ -2852,7 +2852,7 @@ void Cd_state_read_chunks(void) {
                 } else {
                     if (*(u8 *)&w[6] != 0) {
                         data = PS1_P(u8, w[5]);
-                        src = Cd_sector_ring.sectors[D_800987A8].data;
+                        src = Cd_sector_ring.sectors[Cd_ring_read_slot].data;
                         if (w[0] != 0) {
                             do {
                                 *data++ = *src++;
@@ -2861,17 +2861,17 @@ void Cd_state_read_chunks(void) {
                             } while (w[0] != 0);
                         }
                     }
-                    D_800989C8 = 0;
+                    Cd_chunk_substate = 0;
                 }
                 break;
             default:
                 break;
             }
         next:
-            Cd_ring_flags[D_800987A8] = 0;
-            D_800987A8 += 1;
-            if (D_800987A8 == 10) {
-                D_800987A8 = 0;
+            Cd_ring_flags[Cd_ring_read_slot] = 0;
+            Cd_ring_read_slot += 1;
+            if (Cd_ring_read_slot == 10) {
+                Cd_ring_read_slot = 0;
             }
         }
         break;
@@ -2911,12 +2911,12 @@ void Cd_state_seek(void) {
     }
     return;
 c0:
-    if (D_80098964 == 0) {
+    if (Cd_drive_paused == 0) {
         Cd_pause_drive();
     }
     Cd_state += 1;
 c1:
-    if (D_80098964 == 0) {
+    if (Cd_drive_paused == 0) {
         return;
     }
     D_800988D0 = 0;
@@ -2939,7 +2939,7 @@ c3:
 
 /* The chunk being streamed: the id Cd_enqueue_4_id queued last and the range (arg8/argC) of the request that was current then.
  * Written only together, by Cd_enqueue_4_id; Cd_supervise reads id and end (bit 30, the re-queue flag); start is
- * never read back. 12 bytes from 0x800989B8, between Cd_read_end_sector's two words and D_800989C8. */
+ * never read back. 12 bytes from 0x800989B8, between Cd_read_end_sector's two words and Cd_chunk_substate. */
 typedef struct CdChunkRange {
     u32 id;
     u32 start;
@@ -2961,10 +2961,10 @@ void Cd_enqueue_4_id(u32 id);
 
 void Cd_supervise(void) {
     if (Cd_error_flags != 0) {
-        D_80098964 = 0;
+        Cd_drive_paused = 0;
         Cd_mode = 0;
         Cd_error_flags = 0;
-        D_800989C8 = 0;
+        Cd_chunk_substate = 0;
         Cd_state = 0;
         CdSyncCallback(NULL);
         CdReadyCallback(NULL);
@@ -3008,7 +3008,7 @@ void Cd_request_finish(void) {
     }
     tail = CD_TAIL();
     rec->kind = 0;
-    D_800989C8 = 0;
+    Cd_chunk_substate = 0;
     Cd_state = 0;
     Cd_request_tail = PS1_A(tail - 1);
 }
@@ -3043,26 +3043,26 @@ void Cd_pause_drive(void) {
 }
 
 
-/* CdSync callback of a pause: removes itself; on result 2 (complete) sets D_80098964 to 1 and clears D_800988C0, otherwise sets D_800988C0 to 0x80 and error flag 8. */
+/* CdSync callback of a pause: removes itself; on result 2 (complete) sets Cd_drive_paused to 1 and clears Cd_callback_status, otherwise sets Cd_callback_status to 0x80 and error flag 8. */
 void Cd_sync_cb(u8 intr, u8 *result) {
     CdSyncCallback(NULL);
     if (intr == 2) {
-        D_80098964 = 1;
-        D_800988C0 = 0;
+        Cd_drive_paused = 1;
+        Cd_callback_status = 0;
     } else {
-        D_800988C0 = 0x80;
+        Cd_callback_status = 0x80;
         Cd_error_flags |= 8;
     }
 }
 
-extern s32 D_80098A7C;
-extern s32 D_8009881C;
-extern u32 D_800987A4; /* the PS1 address the sector data goes to (u32: it keeps its 4 bytes on the PC) */
-extern u8 D_80098814[]; /* the read position (CdlLOC) */
+extern s32 Cd_read_next_lba;
+extern s32 Cd_read_bytes_left;
+extern u32 Cd_read_dest; /* the PS1 address the sector data goes to (u32: it keeps its 4 bytes on the PC) */
+extern u8 Cd_read_loc[]; /* the read position (CdlLOC) */
 #ifdef NON_MATCHING
 /* Starts the sector-by-sector read of file `file` into `dest`: resets the state bytes, sets the read position from the file's LBA, the destination
  * and the remaining size, installs Cd_ready_cb_buffer and issues the seek (2) and read (6) commands.
- * FUNCTIONAL; equivalence test: src/pc/functest/Cd_read_buffer_start.c. The original rebuilds the addresses of D_80098814 and D_80098A98 before each call
+ * FUNCTIONAL; equivalence test: src/pc/functest/Cd_read_buffer_start.c. The original rebuilds the addresses of Cd_read_loc and D_80098A98 before each call
  * where cc1 keeps them in saved registers (docs/hard.md, "Cd_read_buffer_start"), the only difference. */
 void Cd_ready_cb_buffer(u8 intr, u8 *result);
 
@@ -3070,17 +3070,17 @@ void Cd_read_buffer_start(s32 file, u8 *dest) {
     s32 lba;
 
     lba = Cd_file_table[file].lba;
-    D_800988C0 = 1;
+    Cd_callback_status = 1;
     D_80098B42 = 7;
     Cd_error_flags = 0;
     D_80098828 = 0;
-    D_80098964 = 0;
-    D_80098A7C = lba;
-    CdIntToPos(lba, D_80098814);
-    D_800987A4 = PS1_A(dest);
-    D_8009881C = Cd_file_table[file].size;
+    Cd_drive_paused = 0;
+    Cd_read_next_lba = lba;
+    CdIntToPos(lba, Cd_read_loc);
+    Cd_read_dest = PS1_A(dest);
+    Cd_read_bytes_left = Cd_file_table[file].size;
     CdReadyCallback(Cd_ready_cb_buffer);
-    Cd_control_b_retry(2, D_80098814, D_80098A98);
+    Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
     Cd_control_b_retry(6, NULL, D_80098A98);
 }
 #else
@@ -3088,7 +3088,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_read_buffer_start);
 #endif
 
 
-/* CdReady callback of the read into a buffer: each data-ready sector (interrupt 1) is checked against the expected position (error 0x40); whole 0x800-byte sectors go to the destination D_800987A4 (the first word of the first one is checked against the file table's first4, error 0x20), the last partial sector is copied byte by byte, and the drive is paused when the file is done. Any other interrupt is error 4; an error sets D_800988C0 to 0x80 and removes the callback. */
+/* CdReady callback of the read into a buffer: each data-ready sector (interrupt 1) is checked against the expected position (error 0x40); whole 0x800-byte sectors go to the destination Cd_read_dest (the first word of the first one is checked against the file table's first4, error 0x20), the last partial sector is copied byte by byte, and the drive is paused when the file is done. Any other interrupt is error 4; an error sets Cd_callback_status to 0x80 and removes the callback. */
 void Cd_ready_cb_buffer(u8 intr, u8 *result) {
     s32 pos;
     s32 bytes_left;
@@ -3099,34 +3099,34 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
     if (intr == 1) {
         CdGetSector(Cd_sector_ring.sectors[0].data, 3);
         pos = CdPosToInt(Cd_sector_ring.sectors[0].data);
-        if (pos != D_80098A7C) {
+        if (pos != Cd_read_next_lba) {
             flags = Cd_error_flags | 0x40;
             goto fail;
         }
-        D_80098A7C = pos + 1;
-        if (D_8009881C >= 0x800) {
-            CdGetSector(PS1_P(u8, D_800987A4), 0x200);
-            if (D_800989C8 == 0) {
-                if (Cd_file_table[CD_CUR()->file].first4 != *PS1_P(s32, D_800987A4)) {
+        Cd_read_next_lba = pos + 1;
+        if (Cd_read_bytes_left >= 0x800) {
+            CdGetSector(PS1_P(u8, Cd_read_dest), 0x200);
+            if (Cd_chunk_substate == 0) {
+                if (Cd_file_table[CD_CUR()->file].first4 != *PS1_P(s32, Cd_read_dest)) {
                     flags = Cd_error_flags | 0x20;
                     goto fail;
                 }
-                D_800989C8 = intr;
+                Cd_chunk_substate = intr;
             }
-            D_8009881C -= 0x800;
-            if (D_8009881C == 0) {
+            Cd_read_bytes_left -= 0x800;
+            if (Cd_read_bytes_left == 0) {
                 CdReadyCallback(NULL);
                 CdSyncCallback(Cd_sync_cb);
                 Cd_control_retry(9, NULL, D_80098A98);
             } else {
-                D_800987A4 += 0x800;
+                Cd_read_dest += 0x800;
             }
         } else {
             CdGetSector(Cd_sector_ring.sectors[0].data, 0x200);
             src = Cd_sector_ring.sectors[0].data;
-            for (bytes_left = D_8009881C; bytes_left != 0; bytes_left--) {
-                *PS1_P(u8, D_800987A4) = *src++;
-                D_800987A4 += 1;
+            for (bytes_left = Cd_read_bytes_left; bytes_left != 0; bytes_left--) {
+                *PS1_P(u8, Cd_read_dest) = *src++;
+                Cd_read_dest += 1;
             }
             CdSyncCallback(Cd_sync_cb);
             Cd_control_retry(9, NULL, D_80098A98);
@@ -3136,7 +3136,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
         flags = Cd_error_flags | 4;
     fail:
         Cd_error_flags = flags;
-        D_800988C0 = 0x80;
+        Cd_callback_status = 0x80;
     ready:
         CdReadyCallback(NULL);
     }
@@ -3155,25 +3155,25 @@ void Cd_ring_read_start(s32 file_index) {
     s32 slot_index;
     s32 lba;
 
-    read_position = D_80098814;
+    read_position = Cd_read_loc;
     for (slot_index = 0; slot_index < 10; slot_index++) {
         Cd_ring_flags[slot_index] = 0;
     }
     lba = Cd_file_table[file_index].lba;
-    D_800988C0 = 1;
+    Cd_callback_status = 1;
     D_80098B42 = 7;
     Cd_error_flags = 0;
     D_80098828 = 0;
-    D_80098964 = 0;
+    Cd_drive_paused = 0;
     Cd_ring_write_idx = 0;
-    D_80098A7C = lba;
+    Cd_read_next_lba = lba;
     CdIntToPos(lba, read_position);
-    D_8009881C = Cd_file_table[file_index].size;
+    Cd_read_bytes_left = Cd_file_table[file_index].size;
     CdReadyCallback(Cd_ready_cb_ring);
-    Cd_control_b_retry(6, D_80098814, D_80098A98);
+    Cd_control_b_retry(6, Cd_read_loc, D_80098A98);
 }
 
-/* CdReady callback of the ring reader: stores each data-ready sector (checked against the expected position, error 0x40) in the next slot of Cd_sector_ring and marks it in Cd_ring_flags (a slot still full is error 1, another interrupt error 4); when the remaining size D_8009881C is used up, or on an error, it removes the callbacks and pauses the drive. */
+/* CdReady callback of the ring reader: stores each data-ready sector (checked against the expected position, error 0x40) in the next slot of Cd_sector_ring and marks it in Cd_ring_flags (a slot still full is error 1, another interrupt error 4); when the remaining size Cd_read_bytes_left is used up, or on an error, it removes the callbacks and pauses the drive. */
 void Cd_ready_cb_ring(u8 intr, u8 *result) {
     s32 pos;
     u32 flags;
@@ -3183,25 +3183,25 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
         if (Cd_ring_flags[Cd_ring_write_idx] == 0) {
             CdGetSector(Cd_sector_ring.sectors[Cd_ring_write_idx].data, 3);
             pos = CdPosToInt(Cd_sector_ring.sectors[Cd_ring_write_idx].data);
-            if (pos != D_80098A7C) {
+            if (pos != Cd_read_next_lba) {
                 flags = Cd_error_flags | 0x40;
                 goto fail;
             }
-            D_80098A7C = pos + 1;
+            Cd_read_next_lba = pos + 1;
             CdGetSector(Cd_sector_ring.sectors[Cd_ring_write_idx].data, 0x200);
             Cd_ring_flags[Cd_ring_write_idx] = 1;
             Cd_ring_write_idx += 1;
             if (Cd_ring_write_idx == 10) {
                 Cd_ring_write_idx = 0;
             }
-            D_8009881C -= 0x800;
-            if (D_8009881C <= 0) {
+            Cd_read_bytes_left -= 0x800;
+            if (Cd_read_bytes_left <= 0) {
                 CdReadyCallback(NULL);
                 Cd_control_retry(9, NULL, D_80098A98);
                 CdSyncCallback(Cd_sync_cb);
             }
         } else {
-            D_800988C0 = 0x80;
+            Cd_callback_status = 0x80;
             Cd_error_flags |= 1;
             goto done;
         }
@@ -3209,7 +3209,7 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
         flags = Cd_error_flags | 4;
     fail:
         Cd_error_flags = flags;
-        D_800988C0 = 0x80;
+        Cd_callback_status = 0x80;
     done:
         CdReadyCallback(NULL);
         CdSyncCallback(Cd_sync_cb);

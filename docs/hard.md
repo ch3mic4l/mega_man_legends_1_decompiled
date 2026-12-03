@@ -252,7 +252,7 @@ flag override for a split-out file, or leave as `INCLUDE_ASM`.
 Under `-O2 -fno-expensive-optimizations` (scratch compile of the file, not enabled for it; `docs/compiler.md`,
 "-fno-expensive-optimizations, observed and not adopted") this C **matches exactly**, the two compared variables being `u32`
 (a signed type gives a signed comparison). It needs these externs next to the ones the file already declares (`Cd_error_flags`,
-`D_80098964`, `Cd_mode`, `D_800989C8`, `Cd_state`, `D_800988D0`, `D_80098A98`, `D_80098AB8`, `Cd_cur_request`,
+`Cd_drive_paused`, `Cd_mode`, `Cd_chunk_substate`, `Cd_state`, `D_800988D0`, `D_80098A98`, `D_80098AB8`, `Cd_cur_request`,
 `Cd_control_b_retry`, `CdReset` and the Cd callbacks):
 
 ```c
@@ -266,10 +266,10 @@ void Cd_enqueue_4_id(u32 id);
 
 void func_8001C95C(void) {
     if (Cd_error_flags != 0) {
-        D_80098964 = 0;
+        Cd_drive_paused = 0;
         Cd_mode = 0;
         Cd_error_flags = 0;
-        D_800989C8 = 0;
+        Cd_chunk_substate = 0;
         Cd_state = 0;
         CdSyncCallback(NULL);
         CdReadyCallback(NULL);
@@ -303,7 +303,7 @@ natural form, and `CD60` lies between `CC7C` and `CF98`, which want the flag, so
 Starts a sector-by-sector read of file `arg0` (file table entry at `Cd_file_table`, 12 bytes each) into the buffer `arg1`:
 sets the state bytes, converts the file's start address to a position, sets the remaining-size word from the entry,
 installs `Cd_ready_cb_buffer` as the ready callback and issues the seek and read commands. The position conversion has to
-take the table load directly as its argument while the same value is stored to `D_80098A7C`; the original keeps it in a
+take the table load directly as its argument while the same value is stored to `Cd_read_next_lba`; the original keeps it in a
 scratch value across the store and the call, where cc1 keeps it in a saved register and moves it into the argument later
 (best 7 differing lines under `-fno-expensive-optimizations`, 18 lines and 232 against 228 bytes at the file's flags). Tried: a `lba`
 local, the assignment folded into the call argument, a different order for the two file-table reads. The permuter (10 min,
@@ -312,18 +312,18 @@ None of the forms tried matched. Not a global-addressing failure.
 
 Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the file; `docs/compiler.md`,
 "-fno-expensive-optimizations, observed and not adopted") it reaches 7 differing lines (score 330): the original builds the
-address of `D_80098814` ahead of the file-table index arithmetic and cc1 places it after it, and the table load goes into
+address of `Cd_read_loc` ahead of the file-table index arithmetic and cc1 places it after it, and the table load goes into
 the position conversion's argument register directly in the original where cc1 moves it in the call's delay slot. The
 permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with valid C.
 
-m7-mainsecond3 r1 (2026-10-28), four more forms at the file's flags, none better: `D_80098814` held in a `pos` local before the table load
-(also after it), the two final calls passing `D_80098814` directly, the assignment folded into the call (`CdIntToPos(D_80098A7C = ...lba, ...)`) and
-a `CdFileEntry *ent` pointer (31 lines). The first three give 22 differing lines, 232 against 228 bytes (score 1248): cc1 keeps `D_80098814`,
-`D_80098A98` and `dest` in `s1`, `s0`, `s2`, where the original uses only `s0` (the table offset `file * 12`) and `s1` (`dest`), loads `D_80098814` into
+m7-mainsecond3 r1 (2026-10-28), four more forms at the file's flags, none better: `Cd_read_loc` held in a `pos` local before the table load
+(also after it), the two final calls passing `Cd_read_loc` directly, the assignment folded into the call (`CdIntToPos(Cd_read_next_lba = ...lba, ...)`) and
+a `CdFileEntry *ent` pointer (31 lines). The first three give 22 differing lines, 232 against 228 bytes (score 1248): cc1 keeps `Cd_read_loc`,
+`D_80098A98` and `dest` in `s1`, `s0`, `s2`, where the original uses only `s0` (the table offset `file * 12`) and `s1` (`dest`), loads `Cd_read_loc` into
 `a1` first of all and rebuilds both addresses before each later call. Left as `INCLUDE_ASM` (a functest would need the three CD calls mocked).
 
 ### Cd_ring_read_start (`src/main/game_80017618.c`, 0xE0 bytes)
-**MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `D_80098814` held in a local before the flag-clearing loop. The history follows.
+**MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `Cd_read_loc` held in a local before the flag-clearing loop. The history follows.
 
 FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C; the ring flags are cleared by index; the match state below stands).
 
@@ -344,7 +344,7 @@ FUNCTIONAL since decomp7-r1: the typed rewrite in the file (record words as `rec
 
 The loader's chunk dispatcher: an outer switch on `Cd_state` (states 0 to 3: start the first read, wait, forward the
 request, then the record reader), whose last state loops while the current sector's flag in `Cd_ring_flags` is 1, and
-runs an inner switch on `D_800989C8` (ten sub-states: read a record header from the sector buffer `Cd_sector_ring`,
+runs an inner switch on `Cd_chunk_substate` (ten sub-states: read a record header from the sector buffer `Cd_sector_ring`,
 copy its fields into the work block at `D_800C5604` per record type, upload image and sound data in chunks through
 `LoadImage`, `func_800176A4`, `func_800176DC` and the `SsVab*` calls, and count down `D_800C5608`). Three jump tables
 (`jtbl_80010244`, `jtbl_8001025C`, `jtbl_80010284`) match in their own file now, so this is not a rodata block. First
@@ -357,7 +357,7 @@ byte tables need to be 2-D arrays of 8-byte rows (separate elements of one exter
 their addresses too; the record pointer needs two variables, one used up to the first switch and for the `+ 0x100` data
 addresses, a copy for the field reads inside the per-type cases (the original keeps both, in different registers);
 the texture-page arithmetic (`y + ((y & 0x100) >> 4) - 0xF0 - (y & 0x100)`) matches only as three statements on an
-unsigned variable (a single expression is re-associated by cc1); the `D_8009BE48` rectangle goes through a local pointer
+unsigned variable (a single expression is re-associated by cc1); the `Cd_image_rect` rectangle goes through a local pointer
 assigned in each case; `D_800C5608` is decremented through a pointer (that makes cc1 share the tail between cases as
 the original does). Still off in that form: the record pointer and the first index in different registers than the
 original in every per-type case (one cascade of register assignment), the order of a few stores around the delay slot
@@ -371,7 +371,7 @@ assigned at the top of the loop body, next to the work-block pointers (the hoist
 order); in type 1, the store of the field at +40 before the two stores of zero (a store to a scalar global is not moved
 past a store through an in-struct pointer, so source order decides); the three inner conditions written as
 `(u32)w[0] >= 0x800` with the large-chunk branch first and the copy loop in the else branch (the biggest single step,
-244 to 146 together with the previous one); every sector address written as `(u8 *)((D_800987A8 << 11) + (s32)buf)`
+244 to 146 together with the previous one); every sector address written as `(u8 *)((Cd_ring_read_slot << 11) + (s32)buf)`
 (operand order of the sum follows the cast form); in type 3, the field at +24 stored before the zero stores and the
 rectangle size stores; the tail of inner case 1 decrementing `D_800C5608` through a pointer and testing the same
 pointer; `D_80098AD4` declared as a flat `s32` array and indexed through a byte-offset cast (`* 8`), with cases 7 and 8
@@ -400,7 +400,7 @@ What remains at 88 lines, by cause: (1) about 45 lines, one register-assignment 
 the record pointer and the first index (the field at +12) sit in swapped registers relative to the original, and it
 carries into the second texture-page computation (different registers for the page value and the shift amount);
 (2) about 18 lines, the three copy loops (inner cases 1, 8, 9): the count and the destination pointer are in swapped
-registers; (3) about 6 lines, in the types 4/9/10 `D_80098A54 == 10` path the constant store lands before the
+registers; (3) about 6 lines, in the types 4/9/10 `Cd_chunk_type == 10` path the constant store lands before the
 multiplication result is read instead of after; (4) 4 lines, case 5: the VAB base address is rebuilt before the call
 where the original keeps it in a register; (5) 2 lines, case 2: the original stores the rectangle x before loading the
 next global, ours after; (6) the rest, branch-target and size consequences of the above (8 bytes of size difference).

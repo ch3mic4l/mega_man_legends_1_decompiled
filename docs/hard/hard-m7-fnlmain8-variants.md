@@ -6729,14 +6729,14 @@ Linked figure: 22/565, 228/228 B.
 +++ crb-scalar-aliases/src/main/game_80017618.c
 @@ -2276,2 +2276,4 @@
  void Cd_sync_cb(u8 intr, u8 *result);
-+extern u8 D_80098814_s __asm__("D_80098814");
++extern u8 Cd_read_loc_s __asm__("Cd_read_loc");
 +extern u8 D_80098A98_s __asm__("D_80098A98");
  void Cd_read_buffer_start(s32 arg0, u8 *arg1);
 @@ -3081,4 +3083,4 @@
      CdReadyCallback(Cd_ready_cb_buffer);
--    Cd_control_b_retry(2, D_80098814, D_80098A98);
+-    Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
 -    Cd_control_b_retry(6, NULL, D_80098A98);
-+    Cd_control_b_retry(2, &D_80098814_s, &D_80098A98_s);
++    Cd_control_b_retry(2, &Cd_read_loc_s, &D_80098A98_s);
 +    Cd_control_b_retry(6, NULL, &D_80098A98_s);
  }
 ```
