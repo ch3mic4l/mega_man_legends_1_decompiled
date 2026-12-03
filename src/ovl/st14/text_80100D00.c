@@ -43,11 +43,11 @@ s32 func_80042238(u8 *);
 extern u8 D_80098788;
 extern s16 Fade_timer[];
 extern u32 D_800BC7F0;
-extern u8 D_80115250[];
-extern u8 D_80115264[];
-extern u8 D_801152B4[];
-extern u8 D_801153E4[];
-extern u8 D_801153F4[];
+extern u8 St14_scene_1B_spawn_records[];
+extern u8 St14_scene_1B_camera_commands[];
+extern u8 St14_scene_1B_second_camera_commands[];
+extern u8 St14_scene_1B_scene_cues[];
+extern u8 St14_scene_1B_second_scene_cues[];
 
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
@@ -75,9 +75,9 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             func_8002EE90(0x28, 0x80);
             Camera_init_scene_motion(0, 0, 0);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
-            D_800BC7F0 = PS1_A(D_80115264);
-            ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153E4);
-            Scene_spawn_record(D_80115250);
+            D_800BC7F0 = PS1_A(St14_scene_1B_camera_commands);
+            ((StgHdlRec *)controller)->fA4 = PS1_A(St14_scene_1B_scene_cues);
+            Scene_spawn_record(St14_scene_1B_spawn_records);
             Camera_step_scene_script();
             Scene_step_script_record();
             controller->f05 = controller->f05 + 1;
@@ -101,8 +101,8 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
     case 4:
         if (Fade_timer[0] == 0) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(D_801152B4);
-            ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153F4);
+            D_800BC7F0 = PS1_A(St14_scene_1B_second_camera_commands);
+            ((StgHdlRec *)controller)->fA4 = PS1_A(St14_scene_1B_second_scene_cues);
             controller->f05 = 0;
             controller->state = controller->state & 1;
             controller->f04++;
@@ -184,7 +184,7 @@ void St14_cue_00_step_linked_actor_phases(StgHdlRec *handler) {
     }
 }
 
-/* D_801153F4 row 1 (word 3), between the named cue 00 and 02 callbacks. This slot returns without changing the record. */
+/* St14_scene_1B_second_scene_cues row 1 (word 3), between the named cue 00 and 02 callbacks. This slot returns without changing the record. */
 void St14_idle_scene_1B_cue_01(StgHdlRec *unused) {}
 
 /* Switch on f10, acting on the object at f24. 0: sets its f09 to 3 and f0E to 0. 0x64: sets its

@@ -116,3 +116,4 @@ St16_first_flight_spawn_records = 0x801036FC;
 St16_second_flight_camera_commands = 0x80103934;
 St16_second_flight_scene_cues = 0x80103AD4;
 St16_second_flight_spawn_records = 0x801038F8;
+St16_first_flight_cd_load_pick = 0x8010E050;

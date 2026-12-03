@@ -415,11 +415,11 @@ void St14_dispatch_spinning_object(ObjHdr *hdr) {
     PS1_FN(StgFn, St14_spinning_object_handlers[obj->f08])(obj);
 }
 
-extern u32 D_801162E0[];
+extern u32 St14_spin_object_effects[];
 void func_8002F9C4(u8 *, u8 *);
 
 /* Init: f00 |= 6; func_8002F9C4(rec, rec + 3); f40 = 0x02808080; word +0x4C = 0.
- * If f03 == 0: 7 times func_80031618(); a non-NULL slot is stored in D_801162E0[i] with bytes 0 = 1, 2 = 0x18, 3 = 0, 0xC = f01.
+ * If f03 == 0: 7 times func_80031618(); a non-NULL slot is stored in St14_spin_object_effects[i] with bytes 0 = 1, 2 = 0x18, 3 = 0, 0xC = f01.
  * Then Pool_take_classE0_object(): a non-NULL slot gets bytes 0 = f00, 2 = f02, 3 = 1, 0xC..0xF = 0, 8++, halfwords at 0x38, 0x3A, 0x3C = f38.x, .y, .z, func_8002F9C4(slot, slot + 3), words 0x40 = 0x2C808080, 0x4C = 0; the record gets f0D++ and its word at +0x48 = the slot address. f08++. */
 void Stg_spin_object_init(StgRec *rec) {
     u32 i;
@@ -436,7 +436,7 @@ void Stg_spin_object_init(StgRec *rec) {
             o = func_80031618();
             if (o != NULL) {
                 /* PS1-layout: the effect slot's bytes at 0, 2, 3 and 0xC */
-                D_801162E0[i] = PS1_A(o);
+                St14_spin_object_effects[i] = PS1_A(o);
                 o[0] = 1;
                 o[2] = 0x18;
                 o[3] = 0;
@@ -490,7 +490,7 @@ void Stg_spin_object_turn_step(StgRec *h) {
 }
 
 
-/* Pool_defer_classE0_free(rec); if f0D != 0, Pool_defer_classE0_free on the record pointed to by the word at +0x48. Then func_80031988 on each of the 7 pointers D_801162E0[0..6]. */
+/* Pool_defer_classE0_free(rec); if f0D != 0, Pool_defer_classE0_free on the record pointed to by the word at +0x48. Then func_80031988 on each of the 7 pointers St14_spin_object_effects[0..6]. */
 void Stg_spin_object_release(StgRec *rec) {
     u32 i;
 
@@ -500,7 +500,7 @@ void Stg_spin_object_release(StgRec *rec) {
     }
     i = 0;
     do {
-        func_80031988(PS1_P(u8, D_801162E0[i]));
+        func_80031988(PS1_P(u8, St14_spin_object_effects[i]));
         i++;
     } while (i < 7);
 }

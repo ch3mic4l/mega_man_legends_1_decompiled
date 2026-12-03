@@ -287,10 +287,10 @@ void func_80042314(u8 *);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B8B;
 extern u8 D_800C4C48[]; /* main's scene record */
-extern s16 D_8010E050;
+extern s16 St16_first_flight_cd_load_pick;
 
 /* Step machine on f04: waits for func_80042238 on the player, picks one of the CD loads 0x20010010..12 by rand()
- * (pick in D_8010E050; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
+ * (pick in St16_first_flight_cd_load_pick; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
  * each frame runs Stg_run_row_handler and the main updates; in state 0xA with Fade_timer clear it fills the D_800C356x
  * request block, clears f00 and calls Cd_enqueue_2(0, 1, 0). */
 void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
@@ -306,9 +306,9 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         return;
     case 1:
         Sound_stop_used_slots();
-        D_8010E050 = (rand() >> 8) & 3;
+        St16_first_flight_cd_load_pick = (rand() >> 8) & 3;
         scene[0xA] = 0;
-        switch (D_8010E050) {
+        switch (St16_first_flight_cd_load_pick) {
         case 0:
             Cd_enqueue_4_id(0x20010010);
             break;

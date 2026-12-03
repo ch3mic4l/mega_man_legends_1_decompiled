@@ -1685,12 +1685,12 @@ void St14_boss_step_landing_and_spawn_gate(StgRec *boss) {
     boss->vel_y = (u16) boss->vel_y + (u16) boss->accel_y;
 }
 
-extern s16 D_80115E20[];
-extern u16 D_80115E28[];
+extern s16 St14_countdown_gate_shake_far_distances[];
+extern u16 St14_countdown_gate_timers[];
 
 /* Steps a table-driven effect countdown, then enters the next state when the
- * external gate is clear and fA7 is set. D_80115E20 supplies the signed effect
- * argument; D_80115E28 supplies unsigned timer reloads. Their wider role is unknown. */
+ * external gate is clear and fA7 is set. St14_countdown_gate_shake_far_distances supplies the signed effect
+ * argument; St14_countdown_gate_timers supplies unsigned timer reloads. Their wider role is unknown. */
 void Stg_countdown_gate_step(StgRec *rec) {
     St14Area4E0 *countdown = &((St14BossRec *)rec)->work;
 
@@ -1699,9 +1699,9 @@ void Stg_countdown_gate_step(StgRec *rec) {
         if (count != 0) {
             count = count - 1;
             countdown->count = count;
-            Camera_set_shake_from_distance(0x1E, 0x64, D_80115E20[count], (s16 *)&rec->pos);
+            Camera_set_shake_from_distance(0x1E, 0x64, St14_countdown_gate_shake_far_distances[count], (s16 *)&rec->pos);
         }
-        countdown->timer = D_80115E28[countdown->count];
+        countdown->timer = St14_countdown_gate_timers[countdown->count];
     } else {
         countdown->timer = countdown->timer - 1;
     }
@@ -3265,7 +3265,7 @@ typedef struct {
 PS1_LAYOUT(St14ScrollRow, 12);
 typedef struct { u8 pad[0x88]; u32 ot; } St14ScrollDB;
 PS1_LAYOUT(St14ScrollDB, 0x8c);
-extern St14ScrollRow D_801161B0[];
+extern St14ScrollRow St14_vram_strip_scroll_rows[];
 extern u32 D_80098934[];
 
 /* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
@@ -3276,34 +3276,34 @@ void Stg_vram_strip_scroll(StgRec *rec) {
     u32 *ot;
     DR_MOVE *move;
     RECT rect;
-    if (!Sce_flag_test(D_801161B0[row_index].flag)) return;
+    if (!Sce_flag_test(St14_vram_strip_scroll_rows[row_index].flag)) return;
     if ((s8)rec->f0C != 2) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-        rect.x = D_801161B0[row_index].x0; rect.y = D_801161B0[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
-        SetDrawMove(move, &rect, D_801161B0[row_index].x0, D_801161B0[row_index].y0 - 64);
+        rect.x = St14_vram_strip_scroll_rows[row_index].x0; rect.y = St14_vram_strip_scroll_rows[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(move, &rect, St14_vram_strip_scroll_rows[row_index].x0, St14_vram_strip_scroll_rows[row_index].y0 - 64);
         ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-            rect.y = D_801161B0[row_index].y0; rect.h = phase;
-            SetDrawMove(move, &rect, D_801161B0[row_index].x0, D_801161B0[row_index].y0 - phase);
+            rect.y = St14_vram_strip_scroll_rows[row_index].y0; rect.h = phase;
+            SetDrawMove(move, &rect, St14_vram_strip_scroll_rows[row_index].x0, St14_vram_strip_scroll_rows[row_index].y0 - phase);
             ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
     phase >>= 1;
     if ((s8)rec->f0C != 1) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-        rect.x = D_801161B0[row_index].x1; rect.y = D_801161B0[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
-        SetDrawMove(move, &rect, D_801161B0[row_index].x1, D_801161B0[row_index].y1 - 32);
+        rect.x = St14_vram_strip_scroll_rows[row_index].x1; rect.y = St14_vram_strip_scroll_rows[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(move, &rect, St14_vram_strip_scroll_rows[row_index].x1, St14_vram_strip_scroll_rows[row_index].y1 - 32);
         ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-            rect.y = D_801161B0[row_index].y1; rect.h = phase;
-            SetDrawMove(move, &rect, D_801161B0[row_index].x1, D_801161B0[row_index].y1 - phase);
+            rect.y = St14_vram_strip_scroll_rows[row_index].y1; rect.h = phase;
+            SetDrawMove(move, &rect, St14_vram_strip_scroll_rows[row_index].x1, St14_vram_strip_scroll_rows[row_index].y1 - phase);
             ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    if (rec->f0B) rec->state = (rec->state + D_801161B0[row_index].step) & 0x3f;
-    else rec->state = (rec->state - D_801161B0[row_index].step) & 0x3f;
+    if (rec->f0B) rec->state = (rec->state + St14_vram_strip_scroll_rows[row_index].step) & 0x3f;
+    else rec->state = (rec->state - St14_vram_strip_scroll_rows[row_index].step) & 0x3f;
 }
 
 extern u32 St14_lake_message_states[];
