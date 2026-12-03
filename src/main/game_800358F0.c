@@ -14,7 +14,7 @@
 #include "nearobj.h"
 
 extern s32 Nearobj_count[]; /* [] as the asm reaches it by lui (outside the gp window) */
-extern u8 D_80097D02, D_80097D03, D_8009A300[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
+extern u8 D_80097D02, D_80097D03, Nearobj_list[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
 s32 Chase_step_toward_object(u8 *blk);
 void Nearobj_list_add(u32 id, u32 addr);
 
@@ -35,7 +35,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
     u32 obj_word, dist2;
     s32 dx, dy, dz;
 
-    for (i = 0, p = D_8009A300; i < 4; i++, p += 0x14) {
+    for (i = 0, p = Nearobj_list; i < 4; i++, p += 0x14) {
         Chase_step_toward_object(p);
     }
     /* PS1-layout: the record's raw byte offsets */
@@ -554,21 +554,21 @@ void Fog_restore_stage(void) {
 
 extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
 
-/* Adds an entry to the near-object list D_8009A300 (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
- * the four already or the count D_80098560 is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
+/* Adds an entry to the near-object list Nearobj_list (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
+ * the four already or the count Nearobj_list_count is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
  * (+0xF) toggled and raises the count. Matching form: the flag's "set" value is a named local declared where the search starts (named const
  * local, user 2026-11-01). */
 void Nearobj_list_add(u32 id, u32 addr) {
-    u8 *b = D_8009A306;
+    u8 *b = Nearobj_list_id0;
     u8 *p;
     s8 *f;
     s32 off;
     u32 i;
 
-    if (b[0] == (id & 0xFF) || D_8009A31A[0] == (id & 0xFF) || D_8009A32E[0] == (id & 0xFF) || D_8009A342[0] == (id & 0xFF)) {
+    if (b[0] == (id & 0xFF) || Nearobj_list_id1[0] == (id & 0xFF) || Nearobj_list_id2[0] == (id & 0xFF) || Nearobj_list_id3[0] == (id & 0xFF)) {
         return;
     }
-    if ((u32)D_80098560 >= 4) {
+    if ((u32)Nearobj_list_count >= 4) {
         return;
     }
     i = 0;
@@ -587,7 +587,7 @@ void Nearobj_list_add(u32 id, u32 addr) {
                 } else {
                     f[0] = set;
                 }
-                D_80098560++;
+                Nearobj_list_count++;
                 return;
             }
             f += 0x14;
@@ -603,7 +603,7 @@ extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for th
 #define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
 
-/* Steps one of four 0x14-byte slots in D_8009A300. Starts at the player's
+/* Steps one of four 0x14-byte slots in Nearobj_list. Starts at the player's
  * position once the target meets the view and kind tests. Steers toward the
  * target, clearing the slot on timeout, collision or arrival. On arrival
  * sets bit 0 at the saved flag address plus 4 and returns 1. */
@@ -704,7 +704,7 @@ s32 Chase_step_toward_object(u8 *chase) {
         chase[7] = 0; /* PS1-layout */
     free_id:
         chase[6] = 0; /* PS1-layout */
-        D_80098560--;
+        Nearobj_list_count--;
         return 0;
     }
     if ((u16)(BX(0) - object_pos.vx + 0x64) < 0xC8 && (u16)(BX(2) - object_pos.vy + 0x64) < 0xC8) {
@@ -715,10 +715,10 @@ s32 Chase_step_toward_object(u8 *chase) {
 
             chase[7] = 0; /* PS1-layout */
             chase[6] = 0; /* PS1-layout */
-            remaining = D_80098560;
+            remaining = Nearobj_list_count;
             flags = flag_words[1]; /* both loads come before the counter's store (flag_words + 4 can be the counter) */
             PS1_ORDER();  /* the host compiler would move the load of flag_words[1] below the store: it takes flag_words for no alias of the named counter */
-            D_80098560 = remaining - 1;
+            Nearobj_list_count = remaining - 1;
             PS1_ORDER();
             flag_words[1] = flags | 1;
             return 1;

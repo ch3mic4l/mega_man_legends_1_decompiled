@@ -4788,28 +4788,28 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -94,5 +94,6 @@
 
      if (n < 0x40) {
--        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
 +        QueueRec *slot;
-+        D_800ACE00[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
++        Shadow_queue[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -106,13 +107,14 @@
              }
          }
--        D_800ACE02[n * 6] = h;
--        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        slot = &D_800ACE00[n];
+-        Shadow_queue_ground_y[n * 6] = h;
+-        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        slot = &Shadow_queue[n];
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+-        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-         cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+         cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
 +        slot->f6 = (w56 & 0xFFF) | (((u32)div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         D_800987D8_view[0] = cnt + 1;
--        D_800ACE0A[n * 6] = h - w16;
+         Shadow_queue_count_view[0] = cnt + 1;
+-        Shadow_queue_drop_height[n * 6] = h - w16;
 +        slot->fA = h - w16;
      }
  }
@@ -4823,12 +4823,12 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_8002C794.c
 +++ b/src/main/game_8002C794.c
 @@ -111,5 +111,5 @@
-         D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-         cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
-+        D_800ACE06[n * 6] = (w56 & 0xFFF) | (((u32)div64 >> 6) << 12);
+         Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+         cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
++        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | (((u32)div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         D_800987D8_view[0] = cnt + 1;
+         Shadow_queue_count_view[0] = cnt + 1;
 ```
 
 ### whole-slot-unsigned-pack
@@ -4841,27 +4841,27 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -94,5 +94,6 @@
 
      if (n < 0x40) {
--        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &D_800ACE00[n];
+-        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &Shadow_queue[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -106,13 +107,13 @@
              }
          }
--        D_800ACE02[n * 6] = h;
--        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        Shadow_queue_ground_y[n * 6] = h;
+-        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+-        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-         cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+         cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
 +        slot->f6 = (w56 & 0xFFF) | (((u32)div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         D_800987D8_view[0] = cnt + 1;
--        D_800ACE0A[n * 6] = h - w16;
+         Shadow_queue_count_view[0] = cnt + 1;
+-        Shadow_queue_drop_height[n * 6] = h - w16;
 +        slot->fA = h - w16;
      }
  }
@@ -4957,31 +4957,31 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -58,5 +58,6 @@
 
      if (n < 0x40) {
--        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
 +        QueueRec *slot;
-+        D_800ACE00[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
++        Shadow_queue[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -64,16 +65,17 @@
              h = func_80048E6C(actor);
          }
--        D_800ACE02[n * 6] = h;
--        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        slot = &D_800ACE00[n];
+-        Shadow_queue_ground_y[n * 6] = h;
+-        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        slot = &Shadow_queue[n];
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
           * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+-        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-         cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+         cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
 +        slot->f6 = ((w56 - w116) & 0xFFF) | (((u32)div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         D_800987D8_view[0] = cnt + 1;
--        D_800ACE0A[n * 6] = h - w16;
+         Shadow_queue_count_view[0] = cnt + 1;
+-        Shadow_queue_drop_height[n * 6] = h - w16;
 +        slot->fA = h - w16;
      }
  }
@@ -4995,12 +4995,12 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_8002C794.c
 +++ b/src/main/game_8002C794.c
 @@ -72,5 +72,5 @@
-         D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-         cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
-+        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | (((u32)div64 >> 6) << 12);
+         Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+         cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
++        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | (((u32)div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         D_800987D8_view[0] = cnt + 1;
+         Shadow_queue_count_view[0] = cnt + 1;
 ```
 
 ### whole-slot-unsigned-pack
@@ -5013,30 +5013,30 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -58,5 +58,6 @@
 
      if (n < 0x40) {
--        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &D_800ACE00[n];
+-        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &Shadow_queue[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -64,16 +65,16 @@
              h = func_80048E6C(actor);
          }
--        D_800ACE02[n * 6] = h;
--        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        Shadow_queue_ground_y[n * 6] = h;
+-        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
           * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+-        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-         cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+         cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
 +        slot->f6 = ((w56 - w116) & 0xFFF) | (((u32)div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         D_800987D8_view[0] = cnt + 1;
--        D_800ACE0A[n * 6] = h - w16;
+         Shadow_queue_count_view[0] = cnt + 1;
+-        Shadow_queue_drop_height[n * 6] = h - w16;
 +        slot->fA = h - w16;
      }
  }

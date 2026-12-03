@@ -7179,24 +7179,24 @@ Linked comparison: 62/2136, 328/324. Normal ELF: 2/82 words, 328/324 B, differs.
 +++ height-copy/src/main/game_8002C794.c
 @@ -1,4 +1,5 @@
  void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = D_800987D8_view[0];
+-    u32 n = Shadow_queue_count_view[0];
 +    u16 actor_height;
-+    u32 n = D_800987D8;
++    u32 n = Shadow_queue_count;
      s32 h, cnt;
      u32 w56, w16;
 @@ -21,8 +22,9 @@
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
-         D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
--        cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+         Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+-        cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        D_800987D8_view[0] = cnt + 1;
-+        cnt = D_800987D8;
-+        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((u32)(div64 >> 6) << 12);
+-        Shadow_queue_count_view[0] = cnt + 1;
++        cnt = Shadow_queue_count;
++        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
-+        D_800987D8 = cnt + 1;
-         D_800ACE0A[n * 6] = h - w16;
++        Shadow_queue_count = cnt + 1;
+         Shadow_queue_drop_height[n * 6] = h - w16;
      }
 ```
 
@@ -7211,39 +7211,39 @@ Linked comparison: 68/3495, 296/324. Normal ELF: 8/81 words, 296/324 B, differs.
 +++ slot-count-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = D_800987D8_view[0];
+-    u32 n = Shadow_queue_count_view[0];
 +    u16 actor_height;
-+    u32 n = D_800987D8;
++    u32 n = Shadow_queue_count;
      s32 h, cnt;
      u32 w56, w16;
 
      if (n < 0x40) {
--        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &D_800ACE00[n];
+-        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &Shadow_queue[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -17,13 +19,15 @@
              }
          }
--        D_800ACE02[n * 6] = h;
--        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        Shadow_queue_ground_y[n * 6] = h;
+-        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
--        cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+-        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+-        cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        D_800987D8_view[0] = cnt + 1;
--        D_800ACE0A[n * 6] = h - w16;
+-        Shadow_queue_count_view[0] = cnt + 1;
+-        Shadow_queue_drop_height[n * 6] = h - w16;
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-+        cnt = D_800987D8;
++        cnt = Shadow_queue_count;
 +        slot->f6 = (w56 & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
 +        cnt = (s32)((u32)cnt + 1);
-+        __builtin_memcpy(&D_800987D8, &cnt, sizeof cnt);
++        __builtin_memcpy(&Shadow_queue_count, &cnt, sizeof cnt);
 +        slot->fA = h - w16;
      }
  }
@@ -7260,38 +7260,38 @@ Linked comparison: 69/3150, 288/324. Normal ELF: 8/81 words, 288/324 B, differs.
 +++ slot-height-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = D_800987D8_view[0];
+-    u32 n = Shadow_queue_count_view[0];
 +    u16 actor_height;
-+    u32 n = D_800987D8;
++    u32 n = Shadow_queue_count;
      s32 h, cnt;
      u32 w56, w16;
 
      if (n < 0x40) {
--        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &D_800ACE00[n];
+-        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &Shadow_queue[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -17,13 +19,14 @@
              }
          }
--        D_800ACE02[n * 6] = h;
--        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        Shadow_queue_ground_y[n * 6] = h;
+-        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
--        cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+-        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+-        cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        D_800987D8_view[0] = cnt + 1;
--        D_800ACE0A[n * 6] = h - w16;
+-        Shadow_queue_count_view[0] = cnt + 1;
+-        Shadow_queue_drop_height[n * 6] = h - w16;
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-+        cnt = D_800987D8;
++        cnt = Shadow_queue_count;
 +        slot->f6 = (w56 & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
-+        D_800987D8 = cnt + 1;
++        Shadow_queue_count = cnt + 1;
 +        slot->fA = h - w16;
      }
  }
@@ -7476,24 +7476,24 @@ Linked comparison: 66/2146, 320/312. Normal ELF: 1/80 words, 320/312 B, differs.
 +++ height-copy/src/main/game_8002C794.c
 @@ -1,4 +1,5 @@
  void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = D_800987D8_view[0];
+-    u32 n = Shadow_queue_count_view[0];
 +    u16 actor_height;
-+    u32 n = D_800987D8;
++    u32 n = Shadow_queue_count;
      s32 h, cnt;
      u32 w56, w116, w16;
 @@ -18,8 +19,9 @@
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
-         D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
--        cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+         Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+-        cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        D_800987D8_view[0] = cnt + 1;
-+        cnt = D_800987D8;
-+        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((u32)(div64 >> 6) << 12);
+-        Shadow_queue_count_view[0] = cnt + 1;
++        cnt = Shadow_queue_count;
++        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
-+        D_800987D8 = cnt + 1;
-         D_800ACE0A[n * 6] = h - w16;
++        Shadow_queue_count = cnt + 1;
+         Shadow_queue_drop_height[n * 6] = h - w16;
      }
 ```
 
@@ -7508,42 +7508,42 @@ Linked comparison: 69/3505, 284/312. Normal ELF: 4/78 words, 284/312 B, differs.
 +++ slot-count-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = D_800987D8_view[0];
+-    u32 n = Shadow_queue_count_view[0];
 +    u16 actor_height;
-+    u32 n = D_800987D8;
++    u32 n = Shadow_queue_count;
      s32 h, cnt;
      u32 w56, w116, w16;
 
      if (n < 0x40) {
--        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &D_800ACE00[n];
+-        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &Shadow_queue[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -11,16 +13,18 @@
              h = func_80048E6C(actor);
          }
--        D_800ACE02[n * 6] = h;
--        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        Shadow_queue_ground_y[n * 6] = h;
+-        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
           * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
--        cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+-        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+-        cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        D_800987D8_view[0] = cnt + 1;
--        D_800ACE0A[n * 6] = h - w16;
+-        Shadow_queue_count_view[0] = cnt + 1;
+-        Shadow_queue_drop_height[n * 6] = h - w16;
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-+        cnt = D_800987D8;
++        cnt = Shadow_queue_count;
 +        slot->f6 = ((w56 - w116) & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
 +        cnt = (s32)((u32)cnt + 1);
-+        __builtin_memcpy(&D_800987D8, &cnt, sizeof cnt);
++        __builtin_memcpy(&Shadow_queue_count, &cnt, sizeof cnt);
 +        slot->fA = h - w16;
      }
  }
@@ -7560,41 +7560,41 @@ Linked comparison: 71/3170, 276/312. Normal ELF: 4/78 words, 276/312 B, differs.
 +++ slot-height-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = D_800987D8_view[0];
+-    u32 n = Shadow_queue_count_view[0];
 +    u16 actor_height;
-+    u32 n = D_800987D8;
++    u32 n = Shadow_queue_count;
      s32 h, cnt;
      u32 w56, w116, w16;
 
      if (n < 0x40) {
--        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &D_800ACE00[n];
+-        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &Shadow_queue[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -11,16 +13,17 @@
              h = func_80048E6C(actor);
          }
--        D_800ACE02[n * 6] = h;
--        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        Shadow_queue_ground_y[n * 6] = h;
+-        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
           * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
--        cnt = D_800987D8_view[0];
--        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+-        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+-        cnt = Shadow_queue_count_view[0];
+-        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        D_800987D8_view[0] = cnt + 1;
--        D_800ACE0A[n * 6] = h - w16;
+-        Shadow_queue_count_view[0] = cnt + 1;
+-        Shadow_queue_drop_height[n * 6] = h - w16;
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-+        cnt = D_800987D8;
++        cnt = Shadow_queue_count;
 +        slot->f6 = ((w56 - w116) & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
-+        D_800987D8 = cnt + 1;
++        Shadow_queue_count = cnt + 1;
 +        slot->fA = h - w16;
      }
  }

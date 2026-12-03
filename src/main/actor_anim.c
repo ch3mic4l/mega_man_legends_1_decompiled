@@ -691,13 +691,13 @@ void Actor_bone_pose_build(u8 *actor, s32 bone_index, SVECTOR *rotation, SVECTOR
 }
 
 
-extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u32 Actor_pose_stack_top; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
+extern u8 Actor_pose_stack_base[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u32 Actor_pose_stack_top; /* the PS1 address of Actor_pose_stack_base, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
 
 /* Starts an empty matrix stack for Actor_pose_build and Actor_joint_pose_build.
- * The top address starts at D_800BC728 and grows down as matrices are saved. */
+ * The top address starts at Actor_pose_stack_base and grows down as matrices are saved. */
 void Actor_pose_stack_reset(void) {
-    Actor_pose_stack_top = PS1_A(D_800BC728);
+    Actor_pose_stack_top = PS1_A(Actor_pose_stack_base);
 }
 
 /* Saves a parent matrix before descending to child bones. Moves the pose
@@ -998,18 +998,18 @@ void Actor_pose_compose(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
 extern s32 Nearobj_count[], Nearobj_slot_mask[]; /* [] keeps lui addressing (outside the gp window) */
 
 /* Clears the near-object state: the record count Nearobj_count (Nearobj_collide_pairs's), the slot mask Nearobj_slot_mask set to 0xFF (the 24 top bits that
- * select near objects all clear: every slot free), the ids (byte +6) of the four 0x14-byte entries of the list D_8009A300, its count D_80098560 and the two
+ * select near objects all clear: every slot free), the ids (byte +6) of the four 0x14-byte entries of the list Nearobj_list, its count Nearobj_list_count and the two
  * words after it.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
 void Nearobj_state_clear(void) {
     Nearobj_count[0] = 0;
     Nearobj_slot_mask[0] = 0xFF;
-    D_8009A306[0] = 0;
-    D_8009A31A[0] = 0;
-    D_8009A32E[0] = 0;
-    D_8009A342[0] = 0;
-    D_80098560 = 0;
+    Nearobj_list_id0[0] = 0;
+    Nearobj_list_id1[0] = 0;
+    Nearobj_list_id2[0] = 0;
+    Nearobj_list_id3[0] = 0;
+    Nearobj_list_count = 0;
     Nearobj_selected_id = 0;
     Nearobj_switch_cooldown = 0;
 }
