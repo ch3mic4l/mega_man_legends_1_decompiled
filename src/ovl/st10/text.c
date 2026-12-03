@@ -187,7 +187,7 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     }
 }
 
-/* The Yass area tables reuse this empty handler in slots 1 through 3 of D_8010F914 and its sibling tables. */
+/* The Yass area tables reuse this empty handler in slots 1 through 3 of St10_area1_entry_handlers and its sibling tables. */
 void St10_idle_yass_area_entry(TitleCtl *record) {}
 
 /* While f04 == 0: Scene_spawn_list(D_8011005C), f04 += 1. */
@@ -217,7 +217,7 @@ void St10_spawn_list_0054_once(TitleCtl *h) {
     }
 }
 
-/* Slot 4 of D_8010F92C and D_8010F944 selects this second empty Yass area handler. */
+/* Slot 4 of St10_area2_entry_handlers and St10_area3_entry_handlers selects this second empty Yass area handler. */
 void St10_idle_yass_area_entry_b(TitleCtl *record) {}
 
 extern u8 D_80110064[];
@@ -254,7 +254,7 @@ void St10_spawn_list_set_FF_F9A4_0(TitleCtl *hdr) {
 }
 
 /* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
- * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: slot 4 of D_8010F9A4, D_8010F9BC and D_8010F9D4. */
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: slot 4 of St10_area8_entry_handlers, St10_area9_entry_handlers and St10_area10_entry_handlers. */
 void Stg_area_step_mark_done(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
