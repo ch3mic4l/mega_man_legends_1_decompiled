@@ -1772,8 +1772,8 @@ void St0e_defer_classE0_free_C694(StgRec *rec) {
  * f2C, f30 and f34. When the first flag is clear: counts how many of the three f2C/f30/f34 flags are set; 1 sets
 ^ * set1 (plus, in stage 0x13 with flag 0x4B clear and D_80098A58 mask 0x800000 clear, sets 0x4B, calls
  * func_80053A08(4, 0xE) and f08++), 2 sets set1 and set2, 3 sets set1, set2 and set3. Then stage 0xE calls
- * Stg_row_spawn_walk(rec, D_801107D4[D_800C1B61[0]]) and Pool_defer_classE0_free; stage 0x14 with f09 == 0 calls
- * Stg_row_spawn_walk_all(rec, D_801107E0[D_800C1B61[0]]) and sets f09 = 1. When the first flag is set: Pool_defer_classE0_free(rec). */
+ * Stg_row_spawn_walk(rec, St0e_cardon_flag_tally_spawn_lists[D_800C1B61[0]]) and Pool_defer_classE0_free; stage 0x14 with f09 == 0 calls
+ * Stg_row_spawn_walk_all(rec, St0e_lake_flag_tally_spawn_lists[D_800C1B61[0]]) and sets f09 = 1. When the first flag is set: Pool_defer_classE0_free(rec). */
 void Stg_flag_tally_spawn_rows(ObjHdr *h) {
     u8 n; /* narrow counter: the original masks it with 0xFF */
     s32 table;
@@ -1845,9 +1845,9 @@ call_last:
             func_8001DA8C(last);
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
-            table = D_801107D4[D_800C1B61[0]];
+            table = St0e_cardon_flag_tally_spawn_lists[D_800C1B61[0]];
         } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-            table = D_801107E0[D_800C1B61[0]];
+            table = St0e_lake_flag_tally_spawn_lists[D_800C1B61[0]];
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
             Stg_row_spawn_walk((StgRec *)h, table);

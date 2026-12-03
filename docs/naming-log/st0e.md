@@ -399,3 +399,5 @@ The Cardon prompt selects one of three phases and scans six zones. Its box, cond
 Cardon entries 0, 1 and 2 have 15, 8 and 25 initial spawns and 4, 6 and 3 triggers, respectively. Each spawn list ends with a 20-byte record whose first byte is −1. Each trigger list ends with a 24-byte record whose first halfword is −1.
 
 The class-0x20 and class-0x40 actor loops select a handler row by kind and index that row by subtype. The six Cardon rows include the title controller at kind 0x05, subtype 6 of class 0x40. Cardon entries 0, 1 and 2 also select separate tile maps of 352, 456 and 408 linked bytes. `Map_view_draw_cells` reads one tile byte per cell.
+
+The flag-tally controller selects an entry-specific spawn list for Cardon or Lake. The first four Lake entries each point to a separate list containing only the terminal record. The tile spawn pass uses a different set of five lists. Each serves every listed entry of one stage and selects spawn rows by tile-node key.
