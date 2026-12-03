@@ -738,8 +738,9 @@ def lane_ref_passages(lines):
     return out
 
 
-def attachments(text, tree):
-    """{path as written: its text} for every `.team/...` file the text names that can be read (the tree's root, then the cwd)."""
+def attachments(text, tree, paths=None):
+    """{path as written: its text} for every `.team/...` file the text names that can be read (the tree's root, then the cwd);
+    PATHS, a dict when given, gets {path as written: the file read} (--list-inputs)."""
     out = {}
     for m in ATTACH_RE.finditer(text):
         p = m.group(1).rstrip(".")
@@ -748,6 +749,8 @@ def attachments(text, tree):
         for c in cands:
             try:
                 out[p] = c.read_bytes().decode("utf-8", errors="replace")
+                if paths is not None:
+                    paths[p] = c
                 break
             except OSError:
                 continue
@@ -1873,14 +1876,17 @@ def _brief_names_lane(brief, tree, branch):
     return any(n in text for n in names) or bool(branch and re.search(r"\bbranch\W{0,2}" + re.escape(branch) + r"\b", text))
 
 
-def lane_reports(tree, report_path, own_task, out_dirs=None):
+def lane_reports(tree, report_path, own_task, out_dirs=None, out_paths=None):
     """(reports, branch): the other tasks' reports of TREE's lane as [(task id, text, done)], from `m7-<name>-rN-report.md`
     in the report's own folder, `<tree>/.team` and the main worktree's `.team`. A report is the lane's when its first line
     `Worktree: PATH, branch NAME, ...` names TREE or its branch; without that line, when it lies in a lane worktree's own
     `.team`, or when its brief `<stem>-task.md` beside it names the worktree or the branch. The own task (any attempt) is
-    left out; DONE means the report has its `STATUS:` line (else it is a draft)."""
+    left out; DONE means the report has its `STATUS:` line (else it is a draft). OUT_PATHS, a list when given, gets each kept
+    report's file and, when the brief beside it decided, that brief (--list-inputs); the other reports' first lines and briefs
+    are read only to leave them out."""
     own_name = own_task.split()[0]
     out_dirs = [] if out_dirs is None else out_dirs
+    out_paths = [] if out_paths is None else out_paths
     branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
     t = Path(tree).resolve()
     main = _main_worktree(tree)
@@ -1905,13 +1911,16 @@ def lane_reports(tree, report_path, own_task, out_dirs=None):
             except OSError:
                 continue
             w = WORKTREE_LINE_RE.match(first)
+            sibling = f.with_name(f.name[:-len("-report.md")] + "-task.md")
             if w:
                 ours = Path(w.group(1)).expanduser().resolve() == t or w.group(2) == branch
             else:
-                ours = (d == lane_team and t != main) \
-                    or _brief_names_lane(f.with_name(f.name[:-len("-report.md")] + "-task.md"), tree, branch)
+                ours = (d == lane_team and t != main) or _brief_names_lane(sibling, tree, branch)
             if not ours:
                 continue
+            out_paths.append(f)
+            if not w and sibling.is_file():
+                out_paths.append(sibling)
             try:
                 text = f.read_text(encoding="utf-8", errors="replace")
             except OSError:
@@ -3189,6 +3198,66 @@ def o_markers(tree, rbase, rtip, line):
 
 
 
+def lane_briefs(tree, dirs):
+    """The briefs `m7-<name>-rN-task.md` in DIRS of every task a docs/claims.md row of TREE's branch names in the last 400
+    first-parent commits that changed the file: a superset of the briefs briefed_claims() tests for (--list-inputs)."""
+    branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
+    raw = git(tree, "log", "--first-parent", "--no-merges", "-n", "400", "-p", "-U0", "--format=", "HEAD", "--",
+              "docs/claims.md") or ""
+    out = []
+    for x in raw.splitlines():
+        m = CLAIM_LANE_RE.match(x[1:]) if x.startswith("+") else None
+        if not m or m.group(1) != branch:
+            continue
+        for t in TASK_ATTEMPT_RE.finditer(x):
+            out += [d / f"{t.group(1)}-{t.group(2)}-task.md" for d in dirs]
+    return out
+
+
+def list_inputs(report_path, brief_path=None, tree=None):
+    """[absolute Path] of every file outside git a lint of REPORT (with BRIEF, in TREE) reads for its result, found by the
+    lint's own discovery code: the report, the brief, the `.team/` attachments and retained runs ([K1-K3]), the lane's other
+    reports and briefs (lane_reports(), briefed_claims()), cited release-check results ([R1]), `Evidence:` logs named in the
+    report ([V1]) and, with MML_FARM=1 only, the Servbot job files a farm row cites. Files the lint opens only to rule them out
+    (another lane's report's first line, its brief) are left out: absent, they are ruled out the same way. Only existing files."""
+    text = Path(report_path).read_text(errors="replace")
+    tree = Path(tree) if tree else find_tree(report_path)
+    found = [Path(report_path)] + ([Path(brief_path)] if brief_path else [])
+    att = {}
+    attachments(text, tree, att)
+    found += att.values()
+    stem = task_stem_of(text, report_path)
+    if tree and stem:
+        found += checksummary.retained_files(tree, stem, text)
+    own_task = own_task_id(text, report_path)
+    if tree and own_task:
+        dirs = []
+        lane_reports(tree, report_path, own_task, dirs, found)
+        found += lane_briefs(tree, dirs)
+    for m in RESULTS_RE.finditer(text):
+        run = m.group(1).rstrip("/.")
+        if tree:
+            found.append((Path(run).expanduser() if run.startswith(("/", "~")) else Path(tree) / run) / "results.json")
+    for x in text.splitlines():
+        prefix = evidence.PREFIX_RE.match(x)
+        log = evidence.LOG_RE.match(x, prefix.end()) if prefix and tree else None
+        if log:
+            found.append(evidence.resolve(log.group("path"), tree))
+    if checksummary.farm_gate.enabled():
+        data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+        for row in obligation_rows(report_lines(text))[0]:
+            if O_FARM_ROW_RE.search(row.requirement):
+                for job in O_FARM_JOB_RE.findall(row.evidence):
+                    found += [data / "servbot" / "jobs" / job / "exit", data / "servbot" / "jobs" / job / "out.log"]
+    out, seen = [], set()
+    for p in found:
+        q = Path(os.path.abspath(Path(p).expanduser()))
+        if q not in seen and q.is_file():
+            seen.add(q)
+            out.append(q)
+    return out
+
+
 def lint(report_path, brief_path=None, tree=None):
     """-> [(rule, line number, text)]."""
     text = Path(report_path).read_text(errors="replace")
@@ -3601,7 +3670,15 @@ def main(argv=None):
     ap.add_argument("--pre-review", action="store_true",
                     help="with REPORT: only findings the report does not acknowledge one by one (`reportlint ack [RULE] `<subject>`: <why>`) count; "
                          "short output, exit 0/1 (Servbot's pre_review check)")
+    ap.add_argument("--list-inputs", action="store_true",
+                    help="with REPORT: print the files outside git the lint would read (one absolute path a line), lint nothing")
     a = ap.parse_args(argv)
+    if a.list_inputs:
+        if not a.report or a.review_packet or a.pre_review or a.rev:
+            ap.error("--list-inputs takes REPORT [--brief BRIEF] [--tree DIR] only")
+        for p in list_inputs(a.report, a.brief, a.tree):
+            print(p)
+        return 0
     if (a.rev and (not a.report or a.review_packet)
             or a.review_packet and (a.report or a.brief)
             or a.review_rev and not a.review_packet

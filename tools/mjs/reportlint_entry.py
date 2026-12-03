@@ -1,0 +1,75 @@
+"""Inside the MJS job of tools/mjs/reportlint_job.py: rebuild the lane's git layout and its staged `.team/` text at the same
+absolute paths, then run reportlint there (docs/mjs.md, "Report lint in MJS"). Usage: python entry.py STAGE_DIR.
+
+STAGE_DIR (the job's `--input` copy) holds job.json and files/<absolute path>. No disc data, no make extract: the job needs only
+git (/mjs/repos) and the image's Python. Its last lines are `reportlint-job: begin`, reportlint's output, `reportlint-job: exit=N`;
+the job exits N."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+MIRROR = "file:///mjs/repos/mml.git"
+
+
+def linter_script(linter):
+    """The reportlint the job runs: the one committed at the linter revision (tests point it elsewhere)."""
+    return linter / "tools/reportlint.py"
+
+
+def run(*args, **kw):
+    subprocess.run([str(a) for a in args], check=True, stdin=subprocess.DEVNULL, **kw)
+
+
+def main(stage):
+    stage = Path(stage)
+    job = json.loads((stage / "job.json").read_text())
+    tree, main_tree, home = Path(job["tree"]), Path(job["main"]), Path(job["home"])
+    for path in (tree, main_tree):
+        if path.exists():
+            raise SystemExit(f"reportlint-job: {path} exists already in the job; refusing to reuse it")
+    home.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "HOME": str(home)}
+    for name in ("MML_FARM", "MML_INTEGRATION_BRANCH", "XDG_DATA_HOME", "XDG_CONFIG_HOME"):
+        env.pop(name, None)
+    run("git", "config", "--global", "--add", "safe.directory", MIRROR.removeprefix("file://"), env=env)
+    run("git", "init", "-q", main_tree, env=env)
+    ref = job["ref"]
+    run("git", "-C", main_tree, "fetch", "-q", "--no-tags", "--update-head-ok", MIRROR,
+        f"+{ref}/heads/*:refs/heads/*", f"+{ref}/head:refs/mjs/reportlint-head", f"+{ref}/linter:refs/mjs/reportlint-linter",
+        env=env)
+    # The main worktree's HEAD names its branch as on the submitting host, with no files checked out (reportlint reads it
+    # only through `git worktree list` and the common git dir).
+    if job.get("main_branch"):
+        run("git", "-C", main_tree, "symbolic-ref", "HEAD", "refs/heads/" + job["main_branch"], env=env)
+    if tree == main_tree:
+        target = ["-B", job["branch"], job["head"]] if job.get("branch") else ["--detach", job["head"]]
+        run("git", "-C", main_tree, "checkout", "-q", *target, env=env)
+    elif job.get("branch"):
+        run("git", "-C", main_tree, "worktree", "add", "-q", tree, job["branch"], env=env)
+    else:
+        run("git", "-C", main_tree, "worktree", "add", "-q", "--detach", tree, job["head"], env=env)
+    files = stage / "files"
+    for rel in job["files"]:
+        dest = Path("/") / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(files / rel, dest)
+    linter = tree
+    if job["linter"] != job["head"]:
+        linter = Path(os.environ.get("TMPDIR") or "/tmp") / "reportlint-linter"
+        run("git", "-C", main_tree, "worktree", "add", "-q", "--detach", linter, job["linter"], env=env)
+    cwd = Path(job["cwd"]) if Path(job["cwd"]).is_dir() else tree
+    print("reportlint-job: begin", flush=True)
+    rc = subprocess.run([sys.executable, str(linter_script(linter)), *job["argv"]], cwd=cwd, env=env,
+                        stdin=subprocess.DEVNULL).returncode
+    print(f"reportlint-job: exit={rc}", flush=True)
+    return rc
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("usage: entry.py STAGE_DIR", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(main(sys.argv[1]))
