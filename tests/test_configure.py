@@ -1315,6 +1315,43 @@ def test_code_only_splat_uses_generated_outputs_without_raw_payload(tmp_path, mo
         configure.splat_paths('config/test.yaml', code_only=True)
 
 
+def test_compiler_overrides_need_link_metadata_without_raw_payload(tmp_path, monkeypatch):
+    monkeypatch.setattr(configure, 'ROOT', tmp_path)
+    monkeypatch.setattr(configure, 'load_units', lambda version: {
+        'main': {'compiler': 'main', 'splat': 'config/test.yaml'},
+    })
+    config = tmp_path / 'config/test.yaml'
+    config.parent.mkdir()
+    config.write_text(yaml.safe_dump({'options': {
+        'base_path': '..',
+        'target_path': 'extract/us/disc/INVENTED.EXE',
+        'asm_path': 'asm/us/main',
+        'ld_script_path': 'build/us/main.ld',
+        'build_path': 'build/us/main',
+    }}))
+    ld = tmp_path / 'build/us/main.ld'
+    ld.parent.mkdir(parents=True)
+    ld.write_text('build/us/main/src/main/invented.c.o(.text);\n')
+    compilers = {'default': {'g': 32}, 'units': {'main': {
+        'files': {'src/main/invented.c': {'g': 0}},
+    }}}
+    configure.compiler_sources.cache_clear()
+    try:
+        assert not (tmp_path / 'extract').exists()
+        with pytest.raises(SystemExit, match='make extract'):
+            configure.splat_paths('config/test.yaml')
+        assert configure.unit_compiler(compilers, 'main', 'src/main/invented.c')['g'] == 0
+        compilers['units']['main']['files'] = {'src/main/stale.c': {'g': 0}}
+        with pytest.raises(SystemExit, match='no such C source'):
+            configure.unit_compiler(compilers, 'main')
+        ld.unlink()
+        configure.compiler_sources.cache_clear()
+        with pytest.raises(SystemExit, match='splat has not run'):
+            configure.unit_compiler(compilers, 'main')
+    finally:
+        configure.compiler_sources.cache_clear()
+
+
 def test_code_only_regeneration_omits_resources_and_preserves_normal_inputs():
     normal = configure.regeneration_inputs(ALL_UNITS, list(ALL_UNITS), 'us')
     code = configure.regeneration_inputs(ALL_UNITS, list(ALL_UNITS), 'us', code_only=True)

@@ -239,12 +239,13 @@ FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs"}  # what a unit's `files:` 
 @functools.cache  # parsing the units' yaml is slow and this runs on every unit_compiler call; splat has run by then
 def compiler_sources(compiler, version="us"):
     """The C files (repo-relative) that the link units using `compiler` build: the `.c` objects of their linker
-    scripts (splat's output, so `make extract` and splat must have run)."""
+    scripts. Only generated link metadata is needed, including in a verified code-only checkout."""
     out = set()
     for unit in load_units(version).values():
         if unit["compiler"] != compiler:
             continue
-        _, ld_path, _, opts = splat_paths(unit["splat"])
+        _, base, opts = splat_inputs(unit["splat"])
+        _, ld_path, _ = splat_outputs(base, opts)
         if not ld_path.exists():
             raise SystemExit(f"{ld_path.relative_to(ROOT)} is missing (run `make`; splat has not run for this unit)")
         out.update(src for _, src in parse_ld_objects(ld_path.read_text(), opts["build_path"]) if src.endswith(".c"))
