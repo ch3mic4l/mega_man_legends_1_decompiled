@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ops.h"
 #include "ps1ptr.h"
 #include "vararg.h"
 #include "debugtext.h"
@@ -3291,83 +3292,83 @@ void func_800272C8(void) {
 /* Scene_draw_step's radial mesh. Allocates eleven rings of sixteen textured quads from the packet cursor.
  * Projects radial coordinates through the sine/direction tables; only
  * packets with every UV below 256 are linked to the active ordering table. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: textured radial mesh, retaining partially written rejected quads.
- * Equivalence test: src/pc/functest/Effect_draw_radial_mesh.c. */
 extern s16 D_800BAEB8[], D_800BBD00[];
+/* FAKEMATCH(ps1-split, parked-const, edited body): two packet header word stores (R1, 2026-11-19) and a UV bound parked in both page arms (D4, 2026-11-04; literal: 24 lines off). */
 void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
-    u32 delta = (u32)h - (u32)w;
-    u32 accumulated = 0, increment = 0, previous_radius = 0, linear = 0;
     s32 dir_x = 4096, dir_y = 0;
+    u32 increment = 0, radius = 0, linear = 0;
+    s32 accumulated;
+    u32 delta = (u32)h - (u32)w;
+    accumulated = 0;
     do {
-        u32 phase = accumulated + increment, previous_linear = linear, j;
-        u32 radius = (u32)((s32)((u32)rsin(phase) * delta) >> 12) + (u32)w;
+        u32 previous_radius = radius, previous_linear, j;
+        u32 phase = accumulated + increment;
+        radius = (u32)((s32)((u32)rsin(phase) * delta) >> 12) + (u32)w;
+        previous_linear = linear;
         linear = (u32)((s32)(phase * delta) >> 10) + (u32)w;
         for (j = 0; j < 16; j++) {
             s32 old_x = dir_x, old_y = dir_y;
-            u32 address = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-            u8 *packet = PS1_P(u8, address);
-            u32 uv, offset;
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = address + 40;
-            *(u32 *)packet = 0x09000000;
-            /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
-            *(u32 *)(packet + 4) = 0x2C808080;
-            dir_x = ((s16 (*)[4])D_800BAEB8)[j][0];
-            dir_y = ((s16 (*)[4])D_800BBD00)[j][0];
-            /* PS1-layout: XY0/1/2/3 at +8/+10/+18/+20. */
-            *(u16 *)(packet + 8) = (u32)((s32)((u32)old_x * previous_radius) >> 12) + (u32)x;
-            *(u16 *)(packet + 10) = (u32)((s32)((u32)old_y * previous_radius) >> 12) + (u32)y;
-            *(u16 *)(packet + 24) = (u32)((s32)((u32)old_x * radius) >> 12) + (u32)x;
-            *(u16 *)(packet + 26) = (u32)((s32)((u32)old_y * radius) >> 12) + (u32)y;
-            *(u16 *)(packet + 16) = (u32)((s32)((u32)dir_x * previous_radius) >> 12) + (u32)x;
-            *(u16 *)(packet + 18) = (u32)((s32)((u32)dir_y * previous_radius) >> 12) + (u32)y;
-            *(u16 *)(packet + 32) = (u32)((s32)((u32)dir_x * radius) >> 12) + (u32)x;
-            *(u16 *)(packet + 34) = (u32)((s32)((u32)dir_y * radius) >> 12) + (u32)y;
-            if (*(s16 *)(packet + 8) < 160) {
+            u32 *cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            u32 address = *cursor;
+            POLY_FT4 *packet;
+            u32 uv, offset, page_width;
+            *cursor = address + sizeof(*packet);
+            packet = PS1_P(POLY_FT4, address);
+            PS1_SET_TAG_WORD(packet->tag, 0x09000000);
+            PS1_SET_BYTE_QUAD_WORD(packet->r0, packet->g0, packet->b0, packet->code, 0x2C808080);
+            dir_x = D_800BAEB8[j * 4];
+            dir_y = D_800BBD00[j * 4];
+
+            packet->x0 = (u32)((s32)((u32)old_x * previous_radius) >> 12) + (u32)x;
+            packet->y0 = (u32)((s32)((u32)old_y * previous_radius) >> 12) + (u32)y;
+            packet->x1 = (u32)((s32)((u32)dir_x * previous_radius) >> 12) + (u32)x;
+            packet->y1 = (u32)((s32)((u32)dir_y * previous_radius) >> 12) + (u32)y;
+            packet->x2 = (u32)((s32)((u32)old_x * radius) >> 12) + (u32)x;
+            packet->y2 = (u32)((s32)((u32)old_y * radius) >> 12) + (u32)y;
+            packet->x3 = (u32)((s32)((u32)dir_x * radius) >> 12) + (u32)x;
+            packet->y3 = (u32)((s32)((u32)dir_y * radius) >> 12) + (u32)y;
+            if (packet->x0 < 160) {
                 offset = 0;
-                *(u16 *)(packet + 22) = (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 16) | 0x100; /* PS1-layout: quad texture page halfword +0x16. */
+                page_width = 256;
+                packet->tpage = (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 16) | 0x100;
             } else {
                 offset = 64;
-                *(u16 *)(packet + 22) = (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 16) | 0x101; /* PS1-layout: quad texture page halfword +0x16. */
+                page_width = 256;
+                packet->tpage = (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 16) | 0x101;
             }
             uv = (u32)((s32)((u32)old_x * previous_linear) >> 12) + (u32)x - offset;
-            if (uv >= 256) continue;
-            packet[12] = uv; /* PS1-layout: quad UV byte +0xc. */
+            if (uv >= page_width) continue;
+            packet->u0 = uv;
             uv = (u32)((s32)((u32)old_y * previous_linear) >> 12) + (u32)y;
-            if (uv >= 256) continue;
-            packet[13] = uv; /* PS1-layout: quad UV byte +0xd. */
+            if (uv >= page_width) continue;
+            packet->v0 = uv;
             uv = (u32)((s32)((u32)dir_x * previous_linear) >> 12) + (u32)x - offset;
-            if (uv >= 256) continue;
-            packet[20] = uv; /* PS1-layout: quad UV byte +0x14. */
+            if (uv >= page_width) continue;
+            packet->u1 = uv;
             uv = (u32)((s32)((u32)dir_y * previous_linear) >> 12) + (u32)y;
-            if (uv >= 256) continue;
-            packet[21] = uv; /* PS1-layout: quad UV byte +0x15. */
+            if (uv >= page_width) continue;
+            packet->v1 = uv;
             uv = (u32)((s32)((u32)old_x * linear) >> 12) + (u32)x - offset;
-            if (uv >= 256) continue;
-            packet[28] = uv; /* PS1-layout: quad UV byte +0x1c. */
+            if (uv >= page_width) continue;
+            packet->u2 = uv;
             uv = (u32)((s32)((u32)old_y * linear) >> 12) + (u32)y;
-            if (uv >= 256) continue;
-            packet[29] = uv; /* PS1-layout: quad UV byte +0x1d. */
+            if (uv >= page_width) continue;
+            packet->v2 = uv;
             uv = (u32)((s32)((u32)dir_x * linear) >> 12) + (u32)x - offset;
-            if (uv >= 256) continue;
-            packet[36] = uv; /* PS1-layout: quad UV byte +0x24. */
+            if (uv >= page_width) continue;
+            packet->u3 = uv;
             uv = (u32)((s32)((u32)dir_y * linear) >> 12) + (u32)y;
-            if (uv >= 256) continue;
-            packet[37] = uv; /* PS1-layout: quad UV byte +0x25. */
+            if (uv >= page_width) continue;
+            packet->v3 = uv;
             {
                 u32 *slot = PS1_P(u32, D_80098934[0]) + 30;
-                *(u32 *)packet = (*(u32 *)packet & ~(u32)PSX_TAG_ADDR_MASK) | (*slot & PSX_TAG_ADDR_MASK);
-                *slot = (*slot & ~(u32)PSX_TAG_ADDR_MASK) | PSX_LINK(packet);
+                addPrim(slot, packet);
             }
         }
         increment += 16;
         accumulated += increment;
-        previous_radius = radius;
     } while (accumulated < 1024);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Effect_draw_radial_mesh);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM.

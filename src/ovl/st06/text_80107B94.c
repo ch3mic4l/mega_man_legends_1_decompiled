@@ -126,22 +126,22 @@ void St06_collect_flags_243_to_245_mask(StgRec *r) {
     }
 }
 
-/* For each of the masks 1, 2 and 4 set in the byte f05, calls Scene_add_fade_step with D_8012462C,
- * D_8012462E and D_80124630 respectively. */
+/* For each of the masks 1, 2 and 4 set in the byte f05, calls Scene_add_fade_step with St06_palette_fade_step_1,
+ * St06_palette_fade_step_2 and St06_palette_fade_step_4 respectively. */
 void St06_apply_scene_palette_fade_steps(StgRec *r) {
     if (r->f05 & 1) {
-        Scene_add_fade_step(D_8012462C);
+        Scene_add_fade_step(St06_palette_fade_step_1);
     }
     if (r->f05 & 2) {
-        Scene_add_fade_step(D_8012462E);
+        Scene_add_fade_step(St06_palette_fade_step_2);
     }
     if (r->f05 & 4) {
-        Scene_add_fade_step(D_80124630);
+        Scene_add_fade_step(St06_palette_fade_step_4);
     }
 }
 
 /* The scene actor setup cue table selects this empty callback.
- * D_80124934 word 1, D_80124934 word 3, D_80124934 word 5. */
+ * St06_scene_actors_scene_cues word 1, St06_scene_actors_scene_cues word 3, St06_scene_actors_scene_cues word 5. */
 void St06_step_scene_actor_setup_cue_idle(StgHdlRec *unused) {}
 
 /* Stage the player at (0x206, -0x301, 0x90F) and wait for scene byte 9.
@@ -203,17 +203,17 @@ void Stg_cue_player_run_b(u8 *player) {
     func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
 
-/* Calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
- * of D_80124934, calls Scene_spawn_record on D_801248E4 + 0, + 0x14, + 0x28 and + 0x3C, then sets
+/* Calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of St06_scene_actors_camera_commands and fA4 to the address
+ * of St06_scene_actors_scene_cues, calls Scene_spawn_record on St06_scene_actors_spawn_records + 0, + 0x14, + 0x28 and + 0x3C, then sets
  * D_800B51B8 to 3 and D_800B51B9 and D_800B51BC to 0. */
 void St06_setup_scene_actors(StgHdlRec *h) {
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_80124824);
-    h->fA4 = PS1_A(D_80124934);
-    Scene_spawn_record(D_801248E4);
-    Scene_spawn_record(D_801248E4 + 0x14);
-    Scene_spawn_record(D_801248E4 + 0x28);
-    Scene_spawn_record(D_801248E4 + 0x3C);
+    D_800BC7F0 = PS1_A(St06_scene_actors_camera_commands);
+    h->fA4 = PS1_A(St06_scene_actors_scene_cues);
+    Scene_spawn_record(St06_scene_actors_spawn_records);
+    Scene_spawn_record(St06_scene_actors_spawn_records + 0x14);
+    Scene_spawn_record(St06_scene_actors_spawn_records + 0x28);
+    Scene_spawn_record(St06_scene_actors_spawn_records + 0x3C);
     D_800B51B8 = 3;
     D_800B51B9 = 0;
     D_800B51BC = 0;

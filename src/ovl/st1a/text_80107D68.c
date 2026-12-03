@@ -1391,13 +1391,13 @@ void Stg_wander_pick(StgRec *record) {
     u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (record->f02 == 0x2A) {
-        row = D_80131D34;
-        away = D_80131D54;
-        wait = D_80131D64; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = St1a_wander_kind_2A_action_choices;
+        away = St1a_wander_kind_2A_fast_walk_choices;
+        wait = St1a_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_80131D24;
-        away = D_80131D44;
-        wait = D_80131D64;
+        row = St1a_wander_action_choices;
+        away = St1a_wander_fast_walk_choices;
+        wait = St1a_wander_delays;
     }
     s = row[rand() & 0xF];
     switch (s) {

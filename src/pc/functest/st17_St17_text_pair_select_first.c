@@ -28,7 +28,7 @@ void st17__St17_text_pair_select_second_b(u8 *, s32);
 void st17__St17_text_pair_select_first_c(u8 *, s32);
 void st17__St17_text_pair_select_second_c(u8 *, s32);
 
-extern u32 D_8011B618[], D_8011B63C[], D_8011B820[], D_8011B83C[], D_8011BACC[], D_8011BAEC[];
+extern u32 St17_text_pair_first_scripts[], St17_text_pair_second_scripts[], St17_text_pair_first_scripts_b[], St17_text_pair_second_scripts_b[], St17_text_pair_first_scripts_c[], St17_text_pair_second_scripts_c[];
 
 #define REC 0x001F0000u
 #define NFLAW 7
@@ -125,9 +125,9 @@ static void run_case(Fn *fn, const u32 *table, u32 b, u32 w, u32 seed) {
     free(fl);
 }
 
-void functest_st17_St17_text_pair_select_first(void) { run_case(w_7478, D_8011B618, 4, 8, 0x107478u); }
-void functest_st17_St17_text_pair_select_second(void) { run_case(w_7498, D_8011B63C, 6, 0xC, 0x107498u); }
-void functest_st17_St17_text_pair_select_first_b(void) { run_case(w_84C4, D_8011B820, 4, 8, 0x1084C4u); }
-void functest_st17_St17_text_pair_select_second_b(void) { run_case(w_84E4, D_8011B83C, 6, 0xC, 0x1084E4u); }
-void functest_st17_St17_text_pair_select_first_c(void) { run_case(w_98B4, D_8011BACC, 4, 8, 0x1098B4u); }
-void functest_st17_St17_text_pair_select_second_c(void) { run_case(w_98D4, D_8011BAEC, 6, 0xC, 0x1098D4u); }
+void functest_st17_St17_text_pair_select_first(void) { run_case(w_7478, St17_text_pair_first_scripts, 4, 8, 0x107478u); }
+void functest_st17_St17_text_pair_select_second(void) { run_case(w_7498, St17_text_pair_second_scripts, 6, 0xC, 0x107498u); }
+void functest_st17_St17_text_pair_select_first_b(void) { run_case(w_84C4, St17_text_pair_first_scripts_b, 4, 8, 0x1084C4u); }
+void functest_st17_St17_text_pair_select_second_b(void) { run_case(w_84E4, St17_text_pair_second_scripts_b, 6, 0xC, 0x1084E4u); }
+void functest_st17_St17_text_pair_select_first_c(void) { run_case(w_98B4, St17_text_pair_first_scripts_c, 4, 8, 0x1098B4u); }
+void functest_st17_St17_text_pair_select_second_c(void) { run_case(w_98D4, St17_text_pair_second_scripts_c, 6, 0xC, 0x1098D4u); }

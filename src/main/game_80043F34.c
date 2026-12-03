@@ -603,12 +603,12 @@ void StgFx_init_sprite(StgFx *fx) {
     fx->f08++;
 }
 
-extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
+extern u8 StgFx_phase1_timer_reloads[]; /* f0B reload per f3, a byte every 4 */
 
 /* Phase 1 of the effect set up by StgFx_init_sprite, state 1 of the dispatcher StgFx_dispatch_sprite (`fx` is the effect record, f3 its variant 0, 1 or 2).
  * Each frame the packed color word f18 has 0x40404 subtracted (added for variant 2) and the halfwords f1E and f24
  * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by StgFx_init_sprite from
- * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from D_80097DE5[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
+ * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from StgFx_phase1_timer_reloads[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
  * The billboard renderer `Model_draw_billboard` receives the record at +0x14 and reads f1E as Y, f24 as radius and f18 as the primitive color. */
 void StgFx_step_sprite_phase_1(StgFx *fx) {
     switch (fx->f3) {
@@ -629,13 +629,13 @@ void StgFx_step_sprite_phase_1(StgFx *fx) {
         break;
     }
     if (--fx->f0B == 0) {
-        fx->f0B = D_80097DE5[fx->f3 * 4];
+        fx->f0B = StgFx_phase1_timer_reloads[fx->f3 * 4];
         fx->f08++;
         fx->f22 = 0x40;
     }
 }
 
-extern u8 D_80097DE6[]; /* f0B reload per f3, a byte every 4 */
+extern u8 StgFx_phase2_timer_reloads[]; /* f0B reload per f3, a byte every 4 */
 
 /* Billboard sprite state 2. Dim the color and move the height and radius
  * according to the variant. Variant 2 now shrinks as its Y coordinate falls.
@@ -660,13 +660,13 @@ void StgFx_step_sprite_phase_2(StgFx *fx) {
         break;
     }
     if (--fx->f0B == 0) {
-        fx->f0B = D_80097DE6[fx->f3 * 4];
+        fx->f0B = StgFx_phase2_timer_reloads[fx->f3 * 4];
         fx->f08++;
         fx->f22 = 0x60;
     }
 }
 
-extern u8 D_80097DE7[]; /* f0B reload per f3, a byte every 4 */
+extern u8 StgFx_phase3_timer_reloads[]; /* f0B reload per f3, a byte every 4 */
 
 /* Billboard sprite state 3. Continue dimming and adjusting the radius.
  * Decrease variant 0's Y coordinate by two each frame.
@@ -691,7 +691,7 @@ void StgFx_step_sprite_phase_3(StgFx *fx) {
         break;
     }
     if (--fx->f0B == 0) {
-        fx->f0B = D_80097DE7[fx->f3 * 4];
+        fx->f0B = StgFx_phase3_timer_reloads[fx->f3 * 4];
         fx->f08++;
         fx->f22 = 0x80;
     }
@@ -784,10 +784,10 @@ typedef struct {
     u8 b08;
 } StgFxDef;
 PS1_LAYOUT(StgFxDef, 12);
-extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/lw from the label, so no $gp */
+extern StgFxDef StgFx_shot_setup_rows[]; /* 12-byte rows; the asm reads the fields by lui/lw from the label, so no $gp */
 
 /* State 0 of the effect made by Stg_shot_fx_spawn. Loads the variant's
- * render bytes and next state from D_80097DF0 and clears the step counter.
+ * render bytes and next state from StgFx_shot_setup_rows and clears the step counter.
  * Variants with the 0x10 offset use the same rows with a larger radius. */
 void StgFx_init_shot_effect(u8 *effect_bytes) {
     StgFx *fx = (StgFx *)effect_bytes;
@@ -803,14 +803,14 @@ void StgFx_init_shot_effect(u8 *effect_bytes) {
         row = lowered & 0xFF; /* Removing the mask gives 19 differing lines, 196 -> 192 B. */
         fx->f3 = lowered;
     } else {
-        fx->f24 = D_80097DF0[row].b24;
+        fx->f24 = StgFx_shot_setup_rows[row].b24;
     }
-    fx->f14 = D_80097DF0[row].w14;
-    fx->f18 = D_80097DF0[row].w18;
-    fx->f22 = D_80097DF0[row].b22;
-    fx->f23 = D_80097DF0[row].b23;
+    fx->f14 = StgFx_shot_setup_rows[row].w14;
+    fx->f18 = StgFx_shot_setup_rows[row].w18;
+    fx->f22 = StgFx_shot_setup_rows[row].b22;
+    fx->f23 = StgFx_shot_setup_rows[row].b23;
     fx->f0A = 0;
-    fx->f08 = D_80097DF0[row].b08;
+    fx->f08 = StgFx_shot_setup_rows[row].b08;
 }
 
 /* The effect record of StgFx_shot_effect_handlers as its states 1..7 see it (PS1-layout, 0x48 bytes): the position halfwords at 0x1C..0x20, the animation halves at 0x24..0x2C and the
@@ -919,7 +919,7 @@ void StgFx_free_shot_effect(u8 *rec) {
     func_80031988(rec);
 }
 
-/* State 5 begins the alternate shot sprite sequence selected by row 1 of D_80097DF0.
+/* State 5 begins the alternate shot sprite sequence selected by row 1 of StgFx_shot_setup_rows.
  * Loads the first texture origin, enters state 6 and plays sound 0x121 at the effect position. */
 void StgFx_begin_shot_sprite(u8 *record) {
     StgFxMv *effect = (StgFxMv *)record;
@@ -1269,17 +1269,17 @@ s32 Actor_get_id_class_b(u8 *record) {
 
 extern u32 Stage_pickup_handlers[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
 extern u32 StgFx_cached_spray_phase;   /* compared with the scratchpad halfword at +2 */
-extern u16 D_80097EC0[]; /* four halfword tables of 4 entries, 8 bytes apart (one frame of the animation each): the halfwords of the packet's words +0x0C, +0x14, +0x1C, +0x24 */
-extern u16 D_80097EC2[];
-extern u16 D_80097EC4[];
-extern u16 D_80097EC6[];
+extern u16 Stage_pickup_frame_uv0[]; /* four halfword tables of 4 entries, 8 bytes apart (one frame of the animation each): the halfwords of the packet's words +0x0C, +0x14, +0x1C, +0x24 */
+extern u16 Stage_pickup_frame_uv1[];
+extern u16 Stage_pickup_frame_uv2[];
+extern u16 Stage_pickup_frame_uv3[];
 extern u8 Stage_pickup_sprite_radii[]; /* per pickup type: radius consumed by the effect queue renderer */
 void StgFx_refill_spray_entries(void);
 u32 *Effect_take_sprite_primitive(void);
 
 /* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at StgFx_dispatch_effect): calls the handler of the record's state (byte 8, Stage_pickup_handlers, eight entries), after StgFx_refill_spray_entries when
  * StgFx_cached_spray_phase differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
- * quad (code 0x2C) into the packet Effect_take_sprite_primitive returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
+ * quad (code 0x2C) into the packet Effect_take_sprite_primitive returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables Stage_pickup_frame_uv0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {
     u32 uv0, uv1, uv2, uv3;
     s32 frame;
@@ -1295,10 +1295,10 @@ void Stage_pickup_update(u8 *rec) {
             rec[9] = 0;
         }
         frame = rec[9] * 4;
-        uv0 = D_80097EC0[frame];
-        uv1 = D_80097EC2[frame];
-        uv2 = D_80097EC4[frame];
-        uv3 = D_80097EC6[frame];
+        uv0 = Stage_pickup_frame_uv0[frame];
+        uv1 = Stage_pickup_frame_uv1[frame];
+        uv2 = Stage_pickup_frame_uv2[frame];
+        uv3 = Stage_pickup_frame_uv3[frame];
         packet = Effect_take_sprite_primitive();
         packet[1] = 0x2C808080;
         packet[2] = *(u32 *)(rec + 0x38); /* PS1-layout: the record's position words */
@@ -1332,10 +1332,10 @@ void Stage_pickup_start(u8 *rec) {
     rec[0xB] = 0xFF;
 }
 
-extern u8 D_8008A618[]; /* not $gp in the asm: size over 32 or unsized */
+extern u8 Stage_pickup_contact_rows[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (524 bytes; st00-SQUARE): the velocities (halfwords +0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the position (+0x38, +0x3A, +0x3C);
- * Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin runs, and Contact_move_effect moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
+ * Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin runs, and Contact_move_effect moves the old position to the new one against the stage (the table Stage_pickup_contact_rows, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
  * answer of the collision; when the answer has bit 0x1000, or the countdown byte +0xB reaches 0, the vertical speed is halved, and below 2 the record restarts (countdown 0x96, matrix reset as Stage_pickup_spin, state byte +8 up);
  * Contact_reflect_speed turns the speed by the answer; Stage_effect_pickup_test closes. */
 void Stage_pickup_move(u8 *rec) {
@@ -1354,7 +1354,7 @@ void Stage_pickup_move(u8 *rec) {
     } else {
         Stage_pickup_spin(rec);
     }
-    hit = Contact_move_effect(&dst, &src, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout: D_8008A618 is rows of 0x30 bytes per kind, 0xC per entry */
+    hit = Contact_move_effect(&dst, &src, 1, rec[3] * 0x30 + Stage_pickup_contact_rows + rec[0xA] * 0xC); /* PS1-layout: Stage_pickup_contact_rows is rows of 0x30 bytes per kind, 0xC per entry */
     if (hit != 0) {
         *(u16 *)(rec + 0x38) = dst.x;
         *(u16 *)(rec + 0x3A) = dst.y;
@@ -1384,7 +1384,7 @@ void Stage_pickup_move(u8 *rec) {
 }
 
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* game_800485E4.c, asm */
-extern u8 D_8008A622[]; /* the halfword at +0xA of the table entry: not $gp in the asm */
+extern u8 Stage_pickup_floor_clearances[]; /* the halfword at +0xA of the table entry: not $gp in the asm */
 
 /* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); func_80048EA4 probes the
  * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
@@ -1402,8 +1402,8 @@ void Stage_pickup_wait(u8 *rec) {
         rec[8]++; /* PS1-layout */
         rec[0xB] = (rand() & 7) + 0x1E; /* PS1-layout */
     }
-    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
-    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + Stage_pickup_contact_rows + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
+    lim = *(s16 *)(Stage_pickup_floor_clearances + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
     if (room > *(s16 *)(rec + 0x3A)) { /* PS1-layout */
@@ -1411,7 +1411,7 @@ void Stage_pickup_wait(u8 *rec) {
         *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
         *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
-    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
+    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + Stage_pickup_contact_rows + rec[0xA] * 0xC); /* PS1-layout */
     Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
         Stage_pickup_spin(rec);
@@ -1435,8 +1435,8 @@ void Stage_pickup_blink(u8 *rec) {
     if (count == 0) {
         rec[8]++; /* PS1-layout */
     }
-    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
-    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + Stage_pickup_contact_rows + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
+    lim = *(s16 *)(Stage_pickup_floor_clearances + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
     if (room > *(s16 *)(rec + 0x3A)) { /* PS1-layout */
@@ -1444,7 +1444,7 @@ void Stage_pickup_blink(u8 *rec) {
         *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
         *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
-    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
+    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + Stage_pickup_contact_rows + rec[0xA] * 0xC); /* PS1-layout */
     Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
         Stage_pickup_spin(rec);

@@ -298,7 +298,7 @@ void Stage_idx_push_break_cell(u16 rec) {
     }
 }
 
-extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour cell offsets: eight (x, z) pairs, then four; unsized: outside the gp window */
+extern s8 Stage_break_eight_neighbor_x[], Stage_break_eight_neighbor_z[], Stage_break_four_neighbor_x[], Stage_break_four_neighbor_z[]; /* neighbour cell offsets: eight (x, z) pairs, then four; unsized: outside the gp window */
 
 #define TILE_W (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)))
 #define TILE_H (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)))
@@ -306,8 +306,8 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
 
 /* One step of the flood fill of Stage_idx_drain_break_cells over the tile map (scratchpad: the window's width and height at 0x44 and 0x46, the address of the s16 map of IDX record numbers at 0x48):
  * `cell` (x in the low byte, z in the high byte) is a cell of the entry stack. The record in it is hit with count left (the halfword at +6 of the record, low 12 bits): the equal
- * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then Stage_idx_break_record clears the record. No count left: the entry is popped and the
- * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
+ * record in the eight cells around (offsets Stage_break_eight_neighbor_x / Stage_break_eight_neighbor_z) go on the stack, then Stage_idx_break_record clears the record. No count left: the entry is popped and the
+ * cells around it (four, Stage_break_four_neighbor_x / Stage_break_four_neighbor_z) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
  */
 /* FAKEMATCH(frame-pad, edited body): the unused eight-byte pad restores four frame operands (no same-file sibling, refused 2026-11-07). */
 void Stage_idx_break_cell_step(u16 cell) {
@@ -321,8 +321,8 @@ void Stage_idx_break_cell_step(u16 cell) {
     rec = *(TILE_MAP + x + z * TILE_W);
     if ((PS1_P(IdxRecord, STAGE_IDX)[rec].d & 0xFFF) != 0) {
         for (i = 0; i < 8; i++) {
-            nx = x + D_80089EEC[i];
-            nz = z + D_80089EF4[i];
+            nx = x + Stage_break_eight_neighbor_x[i];
+            nz = z + Stage_break_eight_neighbor_z[i];
             if (nx < TILE_W && nz < TILE_H) {
                 c = *(TILE_MAP + nx + nz * TILE_W);
                 if ((u32)(c - 1) < 0x7FF && c == rec) {
@@ -335,8 +335,8 @@ void Stage_idx_break_cell_step(u16 cell) {
     } else {
         Stage_break_cell_count--;
         for (i = 0; i < 4; i++) {
-            nx = x + D_80089EFC[i];
-            nz = z + D_80089F00[i];
+            nx = x + Stage_break_four_neighbor_x[i];
+            nz = z + Stage_break_four_neighbor_z[i];
             if (nx < TILE_W && nz < TILE_H) {
                 c = *(TILE_MAP + nx + nz * TILE_W);
                 if ((u32)(c - 1) < 0x7FF && c != rec

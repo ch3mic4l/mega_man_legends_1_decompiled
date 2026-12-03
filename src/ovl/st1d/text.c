@@ -153,15 +153,15 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
 }
 
 /* The area table selects this empty callback.
- * D_801149F8 word 3. */
+ * St1d_shared_area_scene_handlers word 3. */
 void Subcity_step_area_03_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_801149F8 word 4. */
+ * St1d_shared_area_scene_handlers word 4. */
 void Subcity_step_area_04_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_801149F8 word 5. */
+ * St1d_shared_area_scene_handlers word 5. */
 void Subcity_step_area_05_idle(StgRec *unused) {}
 
 /* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
@@ -381,12 +381,12 @@ void St1d_defer_class40_free_0E38(StgRec *h) {
     u8 *rec = (u8 *)h;
     Pool_defer_class40_free(rec);
 }
-extern u32 D_80114A94[];
+extern u32 St1d_path_population_state_handlers[];
 
 extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
 /* Counts the used slots of the pool D_8009F108 (byte +0 nonzero) whose byte +2 is 0x37 (c37) or 3 (c3); sub = h + 0x3E0.
- * When the halfword sub + 0x4E is 0x3C: f0C |= mask 0x01, calls D_80114A94[state](h) and returns. Otherwise calls
+ * When the halfword sub + 0x4E is 0x3C: f0C |= mask 0x01, calls St1d_path_population_state_handlers[state](h) and returns. Otherwise calls
  * Subcity_path_motion_handlers[f09](h), sets byte sub + 0x5C to 9 when f0D < 0, else to 8 when (s8)f0E < 0, and adds 1 to the halfword
  * sub + 0x4E when c37 + c3 < byte sub + 0x5C. */
 /* Step the route until the 60-tick population gate opens. The counts cover
@@ -413,7 +413,7 @@ void Stg_path_step_population_gate(StgRec *record) {
     } while (slot < 16);
     if (*(s16 *)(path + 0x4E) == 0x3C) { /* PS1-layout */
         record->f0C |= 1;
-        PS1_FN(StgFn, D_80114A94[record->state])(record);
+        PS1_FN(StgFn, St1d_path_population_state_handlers[record->state])(record);
         return;
     }
     PS1_FN(StgFn, Subcity_path_motion_handlers[record->f09])(record);
@@ -427,9 +427,9 @@ void Stg_path_step_population_gate(StgRec *record) {
     }
 }
 
-/* Calls D_80114A80[f0B](rec). */
+/* Calls St1d_path_anim_handlers[f0B](rec). */
 void Stg_dispatch_f0B_handler(StgRec *rec) {
-    PS1_FN(StgFn, D_80114A80[rec->f0B])(rec);
+    PS1_FN(StgFn, St1d_path_anim_handlers[rec->f0B])(rec);
 }
 
 extern u8 Subcity_path_row_kinds[];
@@ -1465,7 +1465,7 @@ void Stg_path_load_row_position(u8 *rec) {
 }
 
 /* The linked-object actor's per-frame entry (the one-word kind table st1d Subcity_pool_20_kind_02_subhandlers): saves the motion block, runs its mode
- * handler (D_80114BA0[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
+ * handler (St1d_obj_links_handlers[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
  * (Actor_anim_step_pose / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
  * Subcity_child_side_offsets[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
 void Stg_obj_links_update(ObjHdr *h) {
@@ -1479,7 +1479,7 @@ void Stg_obj_links_update(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     obj->f32A = rand();
-    PS1_FN(StgFn, D_80114BA0[obj->f08])(obj);
+    PS1_FN(StgFn, St1d_obj_links_handlers[obj->f08])(obj);
     sub = (St1dRec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     if (obj->prev_anim_id != *(u8 *)&obj->anim_id) {
         Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->anim_id, 0);

@@ -229,7 +229,7 @@ void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *h) {
     }
 }
 
-/* Entries 0xA and 0xD of the area table D_801172A4, which Stg_area_handler_run calls by the area D_800C1B61[0] once
+/* Entries 0xA and 0xD of the area table St13_shared_area_scene_handlers, which Stg_area_handler_run calls by the area D_800C1B61[0] once
  * scene flag 0x1FF is set (St13_area_handler_rows picks the table by D_800C1B62[0]; the other rows use Scene_idle_handler).
  * Empty: those two areas have no per-frame area code. */
 void St13_idle_area_0A_and_0D(TitleCtl *h) {}
@@ -426,10 +426,10 @@ void Stg_actor_chaser_check_wall_and_ground(StgRec *r);
 void Stg_actor_queue_hit_test(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_80117518[];
+extern u32 St13_actor_chaser_mode_handlers[];
 
 /* The chaser's frame update: f08 slot 1 of St13_actor_chaser_handlers (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
- * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
+ * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler St13_actor_chaser_mode_handlers[f09];
  * unless f08 == 2 it also calls Stg_actor_chaser_check_wall_and_ground and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st1a Stg_actor_chaser_frame_update (identical asm, F789). */
 /* Functest: src/pc/functest/st13_Stg_actor_chaser_frame_update.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard/hard-m7-rul111c.md). */
@@ -450,7 +450,7 @@ void Stg_actor_chaser_frame_update(StgRec *rec) {
     } else {
         tab->f10 = func_8003648C(tab, (u8 *)rec);
     }
-    PS1_FN(StgFn, D_80117518[rec->f09])(rec);
+    PS1_FN(StgFn, St13_actor_chaser_mode_handlers[rec->f09])(rec);
     if (rec->f08 != 2) {
         Stg_actor_chaser_check_wall_and_ground(rec);
         Stg_actor_queue_hit_test(rec);
@@ -761,7 +761,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
     }
 }
 
-/* Mode 3 of the chaser's f09 table D_80117518, which Stg_actor_chaser_frame_update runs each frame (mode 2
+/* Mode 3 of the chaser's f09 table St13_actor_chaser_mode_handlers, which Stg_actor_chaser_frame_update runs each frame (mode 2
  * Stg_actor_walk_toward_player, mode 4 Stg_actor_spark_attack_run): an empty mode, so the chaser does nothing in it.
  * The same slot and body as st1a's Stg_step_actor_chaser_mode_03_idle. */
 void Stg_step_actor_chaser_mode_03_idle(StgRec *unused) {}
@@ -882,12 +882,12 @@ void Stg_actor_turn_until_anim_end(StgRec *r) {
     func_80032488(r);
 }
 
-extern u32 D_80117534[];
+extern u32 St13_actor_chaser_knockdown_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117534 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St13_actor_chaser_knockdown_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *obj) {
-    PS1_FN(StgFn, D_80117534[obj->state])(obj);
+    PS1_FN(StgFn, St13_actor_chaser_knockdown_handlers[obj->state])(obj);
 }
 
 /* When (s8)f74 is 0: func_8001A050(0x1BC, &pos). If f6E is 0: fx = func_80031618(); when non-NULL, fx kind = 5, f2
@@ -923,7 +923,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
-/* Sub-state 1 of the chaser's knocked-down phase (D_80117534[1]; 0 Stg_fall_arc_then_check_life, 2 Stg_actor_get_up_turn_then_chase).
+/* Sub-state 1 of the chaser's knocked-down phase (St13_actor_chaser_knockdown_handlers[1]; 0 Stg_fall_arc_then_check_life, 2 Stg_actor_get_up_turn_then_chase).
  * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
@@ -934,7 +934,7 @@ void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     func_80032488(rec);
 }
 
-/* Sub-state 2 of the chaser's knocked-down phase (D_80117534[2]), after Stg_actor_wait_anim_end_start_clip_0D: when the
+/* Sub-state 2 of the chaser's knocked-down phase (St13_actor_chaser_knockdown_handlers[2]), after Stg_actor_wait_anim_end_start_clip_0D: when the
  * get-up clip ends (fA7 set) turns the heading f56 a quarter turn (-0x400) and goes back to the chase
  * (Stg_actor_return_to_chase); until then it only ticks the animation (func_80032488). */
 void Stg_actor_get_up_turn_then_chase(StgRec *rec) {
@@ -1900,13 +1900,13 @@ void Stg_leaper_init(StgRec *rec) {
 }
 
 void Stg_start_hit_knockback(StgRec *);
-extern u32 D_801175C4[];
+extern u32 St13_leaper_mode_handlers[];
 extern u16 D_801175E0[];
 void Stg_leaper_check_wall_and_ground(StgRec *);
 void Stg_leaper_queue_hit_test(StgRec *);
 
 /* Sets pos2 = pos, fix2 = fix, rot2 = rot, fB4 = 0x808080 and pad75[0] = f74; calls Stg_start_hit_knockback(rec) and sets
- * fE8 = func_8003648C(rec+0xD8, rec); calls D_801175C4[f09](rec). When f08 != 2: copies pos to +0xAC, adds a
+ * fE8 = func_8003648C(rec+0xD8, rec); calls St13_leaper_mode_handlers[f09](rec). When f08 != 2: copies pos to +0xAC, adds a
  * D_801175E0 entry (index from the post-incremented low byte of fCC, masked 0x1F) to fAE, builds a
  * RotMatrixYXZ(&rot, rec+0x8C) and ScaleMatrix(0x200, 0x200, 0x200), calls Stg_leaper_check_wall_and_ground(rec), Stg_leaper_queue_hit_test(rec)
  * unless f09 is 6, and func_8002C8CC(rec, 0x28, 0x200, 0) when mask 0x02 of f00 is set. */
@@ -1920,7 +1920,7 @@ void Stg_leaper_frame_update(StgRec *rec) {
     rec->f75 = rec->f74;
     Stg_start_hit_knockback(rec);
     rec->fE8 = func_8003648C((u8 *)rec + 0xD8 /* PS1-layout */, (u8 *)rec);
-    PS1_FN(StgFn, D_801175C4[rec->f09])(rec);
+    PS1_FN(StgFn, St13_leaper_mode_handlers[rec->f09])(rec);
     if (rec->f08 != 2) {
         *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
         rec->fAE = rec->fAE + D_801175E0[(*(u8 *)&rec->fCC)++];
