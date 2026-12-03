@@ -170,22 +170,22 @@ extern u32 D_8010D7B8[];
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
 s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
-extern u32 D_8010DBCC[];
+extern u32 St0d_bob_variant_frame_updates[];
 void Stg_variant_dispatch(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern VECTOR D_801000F0;
-extern u32 D_8010DBE0[];
+extern u32 St0d_bob_accelerate_state_handlers[];
 void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
 void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
-extern u32 D_8010DBE8[];
+extern u32 St0d_aim_state_handlers[];
 void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
 void Contact_clear_carry_links(s32);
-extern s32 D_8010DC14[];
-extern s32 D_8010DC28[];
-extern u32 D_8010DC60[];
-extern s32 D_8010DC74[];
+extern s32 St0d_stage_exit_message_ids[];
+extern s32 St0d_stage_exit_set_flags[];
+extern u32 St0d_stage_exit_entries[];
+extern s32 St0d_stage_exit_test_flags[];
 
 /* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
  * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (Fade_start_task(0xA), the proposed Fade_start_task, when it is set), clears the bit,
@@ -193,9 +193,9 @@ extern s32 D_8010DC74[];
  * Stage_request_entry entry) before Contact_clear_carry_links and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    s32 sound_id = D_8010DC14[rec->f0D];
-    u32 set_flag_id = D_8010DC28[rec->f0D];
-    u32 test_flag_id = D_8010DC74[rec->f0D];
+    s32 sound_id = St0d_stage_exit_message_ids[rec->f0D];
+    u32 set_flag_id = St0d_stage_exit_set_flags[rec->f0D];
+    u32 test_flag_id = St0d_stage_exit_test_flags[rec->f0D];
     u8 *exit_entry; /* the stage exit entry (PS1-layout: s16 x, y, z and a fourth halfword at 0, 2, 4, 6; bytes mode, stage, entry at 8, 9, 0xA) */
 
     switch (rec->f09) {
@@ -254,8 +254,8 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
         }
         /* NEEDED (formlint): removing this signed-byte cast changes 1 instruction line. */
         if ((s8)rec->f0E == 1) {
-            if (D_8010DC60[rec->f0D] != 0x7FFFFFFF) {
-                exit_entry = PS1_P(u8, D_8010DC60[rec->f0D]);
+            if (St0d_stage_exit_entries[rec->f0D] != 0x7FFFFFFF) {
+                exit_entry = PS1_P(u8, St0d_stage_exit_entries[rec->f0D]);
                 /* PS1-layout: the entry's bytes at 8, 9, 0xA and halfwords at 0, 2, 4, 6 */
                 D_800C356C = exit_entry[8]; /* PS1-layout */
                 Stage_request_stage = exit_entry[9]; /* PS1-layout */
@@ -284,9 +284,9 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     }
 }
 
-extern u32 D_8010DBF8[];
+extern u32 St0d_bob_no_hit_state_handlers[];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, calls D_8010DBF8[f08](rec, sub), then
+/* Copies pos, fix and rot to pos2, fix2 and rot2, calls St0d_bob_no_hit_state_handlers[f08](rec, sub), then
  * RotMatrixYXZ(rot) into the matrix at +0x8C, ScaleMatrix with the vector D_801000F0, and
  * copies the 8 bytes at +0x14 to +0xAC. */
 void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *sub) {
@@ -298,7 +298,7 @@ void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *sub) {
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFn2, D_8010DBF8[rec->f08])(rec, sub);
+    PS1_FN(StgFn2, St0d_bob_no_hit_state_handlers[rec->f08])(rec, sub);
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&m->rot, mtx);
     ScaleMatrix(mtx, &scale);
