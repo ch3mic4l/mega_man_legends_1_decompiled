@@ -7,6 +7,7 @@ import subprocess
 import sys
 import uuid
 
+import portable
 import verdicts
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -98,13 +99,43 @@ def main(argv):
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
+    kind = None
+    if '--kind' in options:
+        index = options.index('--kind')
+        if options.count('--kind') != 1 or index + 1 == len(options):
+            raise ValueError('--kind requires exactly one value')
+        kind = options[index + 1]
+        options = options[:index] + options[index + 2:]
+    dry_run = '--dry-run' in options
+    options = [v for v in options if v != '--dry-run']
     refused = non_portable(options)
-    if refused:
-        print(f'mjs-submit: {refused} refused: every job this helper submits runs /opt/mml/entry.sh, which clones '
-              '/mjs/repos and reads /mjs/data (private game data), so it is never portable (docs/mjs.md, "Portable jobs")',
+    if refused and kind is None:
+        print(f'mjs-submit: {refused} refused: the nonportable path runs /opt/mml/entry.sh, which clones '
+              '/mjs/repos and reads /mjs/data (private game data); portability requires an audited --kind '
+              '(docs/mjs.md, "Source-only portable kinds")',
               file=sys.stderr)
         return 2
+    wants_portable = bool(refused)
+    if kind is not None:
+        expected = portable.command(kind)
+        if mode != 'run' or command != expected:
+            raise ValueError('portable kind requires its fixed command (no map, arguments or replay): ' + ' '.join(expected))
+        if wants_portable:
+            # Keep MJS's abbreviation guard on the generic route. Audited kinds
+            # use an even smaller exact-spelling option set, with no raw inputs.
+            options = portable.options(options)
     sha = git('rev-parse', '--verify', rev + '^{commit}')
+    if dry_run:
+        print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
+              + (' source-only git archive; standard cc; no shared inputs' if wants_portable
+                 else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
+        return 0
+    if wants_portable:
+        staged, digest = portable.bundle(ROOT, sha, kind)
+        args = ['mjs', 'run', '--image', image_tag(), *options, '--input', str(staged), '--',
+                'sh', staged.name + '/entry.sh', staged.name, digest, kind]
+        print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
+        return subprocess.run(args, cwd=ROOT).returncode
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
     for name in ('requirements.txt',):

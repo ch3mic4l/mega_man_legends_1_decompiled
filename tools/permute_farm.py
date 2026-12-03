@@ -1319,7 +1319,8 @@ def main(argv=None, root=ROOT):
         seed = seed_bytes(a.seed) if a.seed else None
         rev = mjs_suite.committed(root)
         if not mjs_suite.reachable():
-            print('permute_farm: MJS unavailable; use tools/permute.sh locally', file=sys.stderr)
+            print('permute_farm: MJS unavailable; permuter runs are MJS jobs only '
+                  '(user 2026-12-01 22:11); report it', file=sys.stderr)
             return 2
         dest = a.out or (str(Path(a.workdir) / 'results') if a.workdir else None)
         if dest:

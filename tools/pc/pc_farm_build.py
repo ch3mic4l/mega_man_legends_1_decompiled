@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build committed PC programs on MJS and fetch hash-verified outputs.
 
-Dirty or unreachable checkouts build locally, nice, at most 16 jobs. The
-Windows build remains local because the MJS image has no MinGW. --collect
-recovers a retained scheduler-backed result after the waiter disappears.
+Dirty or unreachable checkouts stop without building. The explicit --local
+and --win-check backends, or invocation inside MJS, build in the current
+runtime root. Heavy builds must run in an MJS job. --collect recovers a
+retained scheduler-backed result after the waiter disappears.
 Historical farm helpers remain behind legacy_main for synthetic controls.
 """
 import argparse
@@ -1498,15 +1499,15 @@ def mjs_build_collect(job,root=ROOT):
 
 
 def main(argv=None,root=ROOT):
-    ap = argparse.ArgumentParser(description='Build committed PC programs on MJS and fetch hash-verified outputs; local fallback.')
+    ap = argparse.ArgumentParser(description='Build committed PC programs on MJS and fetch hash-verified outputs; no automatic outage fallback.')
     ap.add_argument('--repo-root')
     ap.add_argument('--cpus',type=int,default=8)
     ap.add_argument('--mem',default='12G')
     ap.add_argument('--time',default='45m')
     ap.add_argument('--deadline',type=float,default=14400)
-    ap.add_argument('--local',action='store_true')
+    ap.add_argument('--local',action='store_true',help='explicit build backend for an MJS job')
     ap.add_argument('--local-in-window',action='store_true',help=argparse.SUPPRESS)
-    ap.add_argument('--win-check',action='store_true',help='run the Windows build locally (MJS image has no MinGW)')
+    ap.add_argument('--win-check',action='store_true',help='explicit Windows cross-build backend; invoke in an MJS job with MinGW')
     ap.add_argument('--collect')
     ap.add_argument('--mjs-worker',help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
@@ -1521,12 +1522,14 @@ def main(argv=None,root=ROOT):
         if a.repo_root and not os.path.isabs(a.repo_root): raise ValueError('--repo-root must be absolute')
         reason = 'requested' if a.local else 'Windows build' if a.win_check else 'inside MJS' if os.environ.get('MJS_NODE') else None
         if not reason:
-            try: rev = ff.mjs_suite.committed(root)
-            except ValueError: reason = 'uncommitted work'
-            if not reason and not ff.mjs_suite.reachable(): reason = 'MJS unavailable'
+            rev = ff.mjs_suite.committed(root)
+            if not ff.mjs_suite.reachable():
+                print('pc-farm-build: NO VERDICT: MJS unavailable; PC builds are MJS jobs only '
+                      '(user 2026-12-01 22:11); report it',flush=True)
+                return 2
         if reason:
             if a.repo_root and a.repo_root != str(root):
-                raise ValueError('local fallback requires the current runtime root; configure a custom root locally')
+                raise ValueError('explicit backend requires the current runtime root')
             targets = ['win-check'] if a.win_check else ['pc','pc-san']
             print('pc-farm-build: local backend: '+reason,flush=True)
             rc = subprocess.run(['nice','make',f'PC_JOBS={a.cpus}',*targets],cwd=root,timeout=a.deadline).returncode
