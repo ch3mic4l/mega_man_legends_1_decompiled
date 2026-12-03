@@ -19,7 +19,7 @@ typedef void ObjFn(u8 *rec);
 extern u32 StgFx_effect_handlers[]; /* kind 0x80 effect state handlers */
 
 /* Dispatches the kind 0x80 effect using its state byte at +8. The three handlers initialize, step and release the record.
- * The stage object loop reaches this function through D_80089858[0x80]. */
+ * The stage object loop reaches this function through Effect_kind_handlers[0x80]. */
 void StgFx_dispatch_effect(u8 *rec) {
     PS1_FN(ObjFn, StgFx_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }

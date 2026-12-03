@@ -5266,17 +5266,17 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -1050,6 +1050,6 @@
      bar->y1 = 0;
      bar->x2 = 0;
-+    bar->y2 = 0x78 - D_800C1B18;
++    bar->y2 = 0x78 - Screen_curtain_gap;
      bar->x3 = 0x140;
--    bar->y2 = 0x78 - D_800C1B18;
+-    bar->y2 = 0x78 - Screen_curtain_gap;
      setRGB0(bar, 0, 0, 0);
      setSemiTrans(bar, 0);
 @@ -1062,6 +1062,6 @@
      setcode(bar, 0x28);
      bar->x0 = 0;
-+    bar->y0 = D_800C1B18 + 0x77;
++    bar->y0 = Screen_curtain_gap + 0x77;
      bar->x1 = 0x140;
--    bar->y0 = D_800C1B18 + 0x77;
+-    bar->y0 = Screen_curtain_gap + 0x77;
      setSemiTrans(bar, 0);
      bar->x2 = 0;
 ```
@@ -5296,14 +5296,14 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 
 @@ -1055,5 +1056,5 @@
      setSemiTrans(bar, 0);
-     bar->y3 = 0x78 - D_800C1B18;
+     bar->y3 = 0x78 - Screen_curtain_gap;
 -    disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    disp_buf = PS1_P(BarDB, *disp_slot);
      AddPrim(&disp_buf->ot1, bar);
      bar = PS1_P(POLY_F4, prim_addr + 0x28); /* the packets are 0x28 bytes apart whatever their size */
 @@ -1071,5 +1072,5 @@
      setRGB0(bar, 0, 0, 0);
-     bar->y1 = D_800C1B18 + 0x77;
+     bar->y1 = Screen_curtain_gap + 0x77;
 -    disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    disp_buf = PS1_P(BarDB, *disp_slot);
      AddPrim(&disp_buf->ot1, bar);
@@ -5320,31 +5320,31 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -1041,4 +1041,5 @@
      u32 prim_addr = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)); /* a PS1 address, advanced as it is: the second packet ends at the last byte of RAM at the most */
      POLY_F4 *bar = PS1_P(POLY_F4, prim_addr);
-+    volatile u16 *height = &D_800C1B18;
++    volatile u16 *height = &Screen_curtain_gap;
      BarDB *disp_buf;
 
 @@ -1051,8 +1052,8 @@
      bar->x2 = 0;
      bar->x3 = 0x140;
--    bar->y2 = 0x78 - D_800C1B18;
+-    bar->y2 = 0x78 - Screen_curtain_gap;
 +    bar->y2 = 0x78 - *height;
      setRGB0(bar, 0, 0, 0);
      setSemiTrans(bar, 0);
--    bar->y3 = 0x78 - D_800C1B18;
+-    bar->y3 = 0x78 - Screen_curtain_gap;
 +    bar->y3 = 0x78 - *height;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
      AddPrim(&disp_buf->ot1, bar);
 @@ -1063,5 +1064,5 @@
      bar->x0 = 0;
      bar->x1 = 0x140;
--    bar->y0 = D_800C1B18 + 0x77;
+-    bar->y0 = Screen_curtain_gap + 0x77;
 +    bar->y0 = *height + 0x77;
      setSemiTrans(bar, 0);
      bar->x2 = 0;
 @@ -1070,5 +1071,5 @@
      bar->y3 = 0xF0;
      setRGB0(bar, 0, 0, 0);
--    bar->y1 = D_800C1B18 + 0x77;
+-    bar->y1 = Screen_curtain_gap + 0x77;
 +    bar->y1 = *height + 0x77;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
      AddPrim(&disp_buf->ot1, bar);

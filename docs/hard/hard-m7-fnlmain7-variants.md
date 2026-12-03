@@ -8060,7 +8060,7 @@ Linked comparison: 69/3566, 332/324. Normal ELF: 1/83 words, 332/324 B, differs.
 --- BASE/src/main/game_800155A4.c
 +++ advance-before-link/src/main/game_800155A4.c
 @@ -17,6 +17,7 @@
-     bar->y3 = 0x78 - D_800C1B18;
+     bar->y3 = 0x78 - Screen_curtain_gap;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    prim_addr += 0x28;
      AddPrim(&disp_buf->ot1, bar);
@@ -8069,7 +8069,7 @@ Linked comparison: 69/3566, 332/324. Normal ELF: 1/83 words, 332/324 B, differs.
 
      setlen(bar, 5);
 @@ -33,6 +34,7 @@
-     bar->y1 = D_800C1B18 + 0x77;
+     bar->y1 = Screen_curtain_gap + 0x77;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    prim_addr += 0x28;
      AddPrim(&disp_buf->ot1, bar);
@@ -8096,11 +8096,11 @@ Linked comparison: 72/3801, 308/324. Normal ELF: 3/81 words, 308/324 B, differs.
      setlen(bar, 5);
 @@ -13,10 +14,12 @@
      bar->x3 = 0x140;
-     bar->y2 = 0x78 - D_800C1B18;
-+    edge = 0x78 - D_800C1B18;
+     bar->y2 = 0x78 - Screen_curtain_gap;
++    edge = 0x78 - Screen_curtain_gap;
      setRGB0(bar, 0, 0, 0);
      setSemiTrans(bar, 0);
--    bar->y3 = 0x78 - D_800C1B18;
+-    bar->y3 = 0x78 - Screen_curtain_gap;
 +    bar->y3 = edge;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    prim_addr += 0x28;
@@ -8111,14 +8111,14 @@ Linked comparison: 72/3801, 308/324. Normal ELF: 3/81 words, 308/324 B, differs.
      setlen(bar, 5);
 @@ -25,4 +28,5 @@
      bar->x1 = 0x140;
-     bar->y0 = D_800C1B18 + 0x77;
-+    edge = D_800C1B18 + 0x77;
+     bar->y0 = Screen_curtain_gap + 0x77;
++    edge = Screen_curtain_gap + 0x77;
      setSemiTrans(bar, 0);
      bar->x2 = 0;
 @@ -31,8 +35,9 @@
      bar->y3 = 0xF0;
      setRGB0(bar, 0, 0, 0);
--    bar->y1 = D_800C1B18 + 0x77;
+-    bar->y1 = Screen_curtain_gap + 0x77;
 +    bar->y1 = edge;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    prim_addr += 0x28;
@@ -8146,24 +8146,24 @@ Linked comparison: 72/4261, 304/324. Normal ELF: 3/81 words, 304/324 B, differs.
      setlen(bar, 5);
 @@ -13,7 +14,8 @@
      bar->x3 = 0x140;
-     bar->y2 = 0x78 - D_800C1B18;
-+    edge = 0x78 - D_800C1B18;
+     bar->y2 = 0x78 - Screen_curtain_gap;
++    edge = 0x78 - Screen_curtain_gap;
      setRGB0(bar, 0, 0, 0);
      setSemiTrans(bar, 0);
--    bar->y3 = 0x78 - D_800C1B18;
+-    bar->y3 = 0x78 - Screen_curtain_gap;
 +    bar->y3 = edge;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
      AddPrim(&disp_buf->ot1, bar);
 @@ -25,4 +27,5 @@
      bar->x1 = 0x140;
-     bar->y0 = D_800C1B18 + 0x77;
-+    edge = D_800C1B18 + 0x77;
+     bar->y0 = Screen_curtain_gap + 0x77;
++    edge = Screen_curtain_gap + 0x77;
      setSemiTrans(bar, 0);
      bar->x2 = 0;
 @@ -31,5 +34,5 @@
      bar->y3 = 0xF0;
      setRGB0(bar, 0, 0, 0);
--    bar->y1 = D_800C1B18 + 0x77;
+-    bar->y1 = Screen_curtain_gap + 0x77;
 +    bar->y1 = edge;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
      AddPrim(&disp_buf->ot1, bar);
@@ -8189,10 +8189,10 @@ Linked comparison: 74/5408, 264/324. Normal ELF: 2/81 words, 264/324 B, differs.
 -    bar->y1 = 0;
 -    bar->x2 = 0;
 -    bar->x3 = 0x140;
--    bar->y2 = 0x78 - D_800C1B18;
+-    bar->y2 = 0x78 - Screen_curtain_gap;
 -    setRGB0(bar, 0, 0, 0);
 -    setSemiTrans(bar, 0);
--    bar->y3 = 0x78 - D_800C1B18;
+-    bar->y3 = 0x78 - Screen_curtain_gap;
 -    disp_buf = PS1_P(BarDB, D_80098934[0]);
 -    AddPrim(&disp_buf->ot1, bar);
 -    bar = PS1_P(POLY_F4, prim_addr + 0x28); /* the packets are 0x28 bytes apart whatever their size */
@@ -8201,14 +8201,14 @@ Linked comparison: 74/5408, 264/324. Normal ELF: 2/81 words, 264/324 B, differs.
 -    setcode(bar, 0x28);
 -    bar->x0 = 0;
 -    bar->x1 = 0x140;
--    bar->y0 = D_800C1B18 + 0x77;
+-    bar->y0 = Screen_curtain_gap + 0x77;
 -    setSemiTrans(bar, 0);
 -    bar->x2 = 0;
 -    bar->y2 = 0xF0;
 -    bar->x3 = 0x140;
 -    bar->y3 = 0xF0;
 -    setRGB0(bar, 0, 0, 0);
--    bar->y1 = D_800C1B18 + 0x77;
+-    bar->y1 = Screen_curtain_gap + 0x77;
 -    disp_buf = PS1_P(BarDB, D_80098934[0]);
 -    AddPrim(&disp_buf->ot1, bar);
 -
@@ -8222,12 +8222,12 @@ Linked comparison: 74/5408, 264/324. Normal ELF: 2/81 words, 264/324 B, differs.
 +        bar->x1 = bar->x3 = 0x140;
 +        if (lower) {
 +            bar->y2 = bar->y3 = 0xf0;
-+            bar->y0 = D_800C1B18 + 0x77;
-+            bar->y1 = D_800C1B18 + 0x77;
++            bar->y0 = Screen_curtain_gap + 0x77;
++            bar->y1 = Screen_curtain_gap + 0x77;
 +        } else {
 +            bar->y0 = bar->y1 = 0;
-+            bar->y2 = 0x78 - D_800C1B18;
-+            bar->y3 = 0x78 - D_800C1B18;
++            bar->y2 = 0x78 - Screen_curtain_gap;
++            bar->y3 = 0x78 - Screen_curtain_gap;
 +        }
 +        setRGB0(bar, 0, 0, 0);
 +        setSemiTrans(bar, 0);
