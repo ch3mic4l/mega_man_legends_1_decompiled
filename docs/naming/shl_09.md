@@ -41,3 +41,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `shl_09 0x800D8F50` | `Shl09_update_attachment_matrix` (was `func_800D8F50`) | func (FUNCTIONAL) | m7-shlname4 r1, the m7-shlname2 r1 proposal applied (test `src/pc/functest/shl_09_Shl09_update_attachment_matrix.c`): behaviour: builds the attached effect's matrix from the player's matrix and the level tables `Shl09_attachment_offsets` / `_scales` / `_radii`, and registers it in the near-object table; run by the effect's set-up and its per-frame step. |
+
+### m7-shllogoname1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_09 D_800D96F8` | `Shl09_collision_bounds` | data | `Shl09_initialize_attached_effect` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. `Shl09_initialize_flying_effect` installs the same bounds. |
+| `shl_09 D_800D979C` | `Shl09_first_attachment_xz_scale` | data | Four-byte X/Z scale in row 0 of `Shl09_attachment_scales[8]`. `Shl09_update_attachment_matrix` reads row +4 with an eight-byte stride and adds 0x1000 for both X and Z. The linked fragment from this member through row 7 is 60 bytes. |

@@ -79,9 +79,9 @@ void Stg_dispatch_and_queue_contact(u8 *rec) {
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Shl_update_effect_contact(ShlFxRec *rec, s32 flags);
 s32 func_8001A050(s32 id, StgPos *pos);
-extern u8 D_800D8F7C[0xC];
+extern u8 Shl0b_collision_bounds[0xC];
 
-/* Init of the SHL effect record (its handler 0): clears its near-object mask, sets its piece table D_800D8F7C,
+/* Init of the SHL effect record (its handler 0): clears its near-object mask, sets its piece table Shl0b_collision_bounds,
  * a 240-frame life (+0xCC), the player's byte +0x54C as the colour choice (+0xD0) and the player's value 0xB
  * (+0xD4); builds the matrix +0x8C from the record's yaw +0x64, derives the velocity +0x44..+0x48 (5/2 of the
  * rotated -0x1000 z unit), copies the 16.16 position into the halfword positions (+0x14, +0xAC), sets the saved
@@ -98,7 +98,7 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
 
     matrix = (MATRIX *)((u8 *)effect + 0x8C); /* PS1-layout */
     Nearobj_mask_clear(effect->f0D);
-    effect->f78 = PS1_A(D_800D8F7C);
+    effect->f78 = PS1_A(Shl0b_collision_bounds);
     effect->f74 = 1;
     effect->fCC = 0xF0;
     STG_SET_HALF_PAIR(effect->fBC, effect->fBE, 0, 0);
