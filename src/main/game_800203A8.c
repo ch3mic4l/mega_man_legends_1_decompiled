@@ -605,7 +605,6 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U8
 
 extern u32 Map_tile_queue_count, Map_tile_queue[]; /* the queue of packed points Map_draw_queued_tiles drains */
-extern HedRecord Stage_hd2_records[]; /* the stage archive's HD2 chunk at 0x80139F00: 8-byte records {key, node} (include/stagedata.h) */
 extern u8 D_800C0DC0[];
 void Tile_draw_by_depth(s32 x, s32 y, s32 tile);
 void Tile_draw(u8 *src, SVECTOR *pos, u32 flags);
@@ -655,7 +654,7 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: the original never writes the vector's pad, which the second LWC2 reads (set to 0 here). 23 differing lines, score 815, 420 B
+ * Not MATCHING: the original never writes the vector's pad, which the second LWC2 reads (set to 0 here until m7-fp8form1). 23 differing lines, score 815, 420 B
  * against 424 B (73 lines, 5,953, 464 B before m7-lane6big14: the translations by gte_ctc2_tv, the fog word through a scratchpad pointer set
  * in the load delay, the fog index from the stack's depth word). Left: the original keeps the tile in t0 and the queue count's address
  * unshared (a 16-bit tile parameter gives t0 but turns the caller's andi into sll/sra). */
@@ -663,16 +662,17 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
  * and mutant checks in src/pc/functest/Tile_draw_by_depth.c. */
 /* m7-fablepass8: 14 differing lines, score 525 (22 before it), with the tile's low halfword in a local of its own from the sign test on (`t`: the
  * original's t0; the height and the table index keep the parameter, its a2). What is left needs rulings (docs/hard/hard-m7-fablepass8.md, FP8-Q2). */
-/* m7-fp8form1 (FP8-Q2 (a)-(c), user 2026-12-02): 1 differing line, score 10, 424 / 424 B. (b) the queue count as a scalar addressed absolutely: its load
- * and its store each form their own address (16 lines, score 180, 428 B with (b) and (c) alone); (a) the vector's pad left unwritten, as the original
- * leaves it; (c) the node table as the HD2 chunk's 8-byte records. The sign test of the tile's low byte is written as the shift the original does on
- * its copy of the tile (t0): `(s8)t < 0` tests the parameter's register (a2) and gives 2 lines, score 15. Left: the operand order of the node table's
- * address add. The assembler step gives the original's `addu $at, index, $at` only for a numeric address and `addu $at, $at, index` for a symbol, so
- * the original read the table at a fixed address (docs/hard/hard-m7-fp8form1.md, FP8-Q3). */
+/* m7-fp8form1 (FP8-Q2 (a)-(c), user 2026-12-02): byte-identical under NON_MATCHING (tools/diff.py --nonmatching: MATCH, 424 / 424 B); kept FUNCTIONAL
+ * for the rulings a promotion needs (docs/hard/hard-m7-fp8form1.md, FP8-Q3 and FP8-Q4). (b) the queue count as a scalar addressed absolutely: its
+ * load and its store each form their own address (16 lines, score 180, 428 B with (b) alone); (a) the vector's pad left unwritten, as the original
+ * leaves it (PS1_RESIDUE, a ps1-split macro; zero on the host); (c) the node table as the HD2 chunk's 8-byte records, read at the chunk's fixed
+ * address: the assembler step gives the original's `addu $at, index, $at` only for a numeric address and `addu $at, $at, index` for a symbol
+ * (1 line, score 10 through a symbol, which no link defines either). The sign test of the tile's low byte is written as the shift the original
+ * does on its copy of the tile (t0): `(s8)t < 0` tests the parameter's register (a2) and gives 1 line, score 5. */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into Map_tile_queue, up to 0x80 of them, for Map_draw_queued_tiles), or drawn now with Tile_draw on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
- * selects the node of Stage_hd2_records[(tile >> 2) & 0x1F], else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
+ * selects the node of the HD2 chunk's record (tile >> 2) & 0x1F, else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
  * and the translation of scratchpad 0x1C set (0x30 put back after). */
 void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     SVECTOR v;
@@ -692,7 +692,7 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     fog = MEMMAP_PTR(SCRATCHPAD(0x130)); /* the original's two instructions of load delay (no gte_ld_wait) */
     gte_mvmva(1, 0, 0, 0, 0);
     if ((s32)((u32)t << 24) < 0) { /* bit 7 of the tile, as the sign of its low byte */
-        tab = PS1_P(u8, Stage_hd2_records[(tile >> 2) & 0x1F].node);
+        tab = PS1_P(u8, ((HedRecord *)MEMMAP_PTR(STAGE_HD2))[(tile >> 2) & 0x1F].node); /* the HD2 chunk at its fixed address, as the STG chunk below */
     } else {
         tab = MEMMAP_PTR(STAGE_STG);
     }
@@ -947,12 +947,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw);
  * walker, the MAC stores by gte_swc2_mac, the translations by gte_ctc2_tv, the fog word through the 0x130 pointer, the tile word taken
  * once). Left: the pad store, and the record table's index added as `addu $at, idx, $at` (a numeric address's expansion, not a symbol's). */
 extern u32 Map_tile_queue_count, Map_tile_queue[];
-extern HedRecord Stage_hd2_records[]; /* the stage archive's HD2 chunk at 0x80139F00: 8-byte records {key, node} */
 extern u8 D_800C0DC0[];
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
 
 /* For each of the Map_tile_queue_count packed words w of Map_tile_queue (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
- * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the node of Stage_hd2_records[(w >> 2) & 0x1F] when bit 7 is set, else the
+ * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the node of the HD2 chunk's record (w >> 2) & 0x1F when bit 7 is set, else the
  * STG chunk), takes the pointer at its +0x18 and calls Tile_draw_subdivided on the record behind it (+8) and the point, with the
  * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
@@ -981,7 +980,7 @@ void Map_draw_queued_tiles(void) {
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         if ((s8)tile < 0) {
-            rec = PS1_P(u8, Stage_hd2_records[(w >> 2) & 0x1F].node);
+            rec = PS1_P(u8, ((HedRecord *)MEMMAP_PTR(STAGE_HD2))[(w >> 2) & 0x1F].node);
         } else {
             rec = MEMMAP_PTR(STAGE_STG);
         }

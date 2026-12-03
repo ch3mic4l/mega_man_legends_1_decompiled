@@ -1386,7 +1386,6 @@ StgFx_state_handlers = 0x8008A214;
 Model_slot_draw_handlers = 0x800898D0;
 Map_tile_queue_count = 0x8009886C;
 Map_tile_queue = 0x800BBE50;
-Stage_hd2_records = 0x80139F00; // the HD2 chunk of the stage archive, 8-byte records of key and node, read by Tile_draw_by_depth and Map_draw_queued_tiles
 Math_cos_table = 0x800BAEB0;
 Frame_skip_draw_otag = 0x80098810;
 Scene_mode = 0x800C4C49;
