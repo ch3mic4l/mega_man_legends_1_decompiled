@@ -856,7 +856,7 @@ extern u8 D_80111D64;
  * f34 = the bearing from the player to the object plus a half turn, f38 = cameraDistance, and clears the player's flag bit 0x02.
  * State 1 turns by f64 a frame until the countdown reaches 1, then sets animation 8 and calls func_80053A08(0, f0D); state 2 waits
  * for bit 0x08000000 of D_80098A58 to clear; state 3 counts f02 back up to 0x10, then restores the camera bytes, sets
- * f30 = followDistance, clears the player's f184 and bit 0x80 of fBD, sets the flag bit 0x02 again and marks the tail done (0x11). */
+ * f30 = followDistance, clears the player's f184 and bit 0x80 of fBD, sets the flag bit 0x02 again and sets bits 0x11 of the tail's flags. */
 void St04_step_face_player_message(StgRec *obj) {
     StgSub64 *tail = (StgSub64 *)&obj->sub;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
