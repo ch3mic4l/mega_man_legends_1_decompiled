@@ -58,7 +58,7 @@ extern u32 St14_watch_handlers[];
 void St14_dispatch_watch(ObjHdr *arg0);
 extern u32 D_80115420[];
 extern u8 St14_watch_spawn_pairs[];
-extern u8 D_80116261;
+extern u8 St14_watch_first_spawn_id;
 extern s8 Game_stage[];
 void Stg_watch_update(StgRec *arg0);
 
@@ -79,7 +79,7 @@ void Stg_watch_init(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
     STG_SET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y, first);
     *(s8 *)St14_watch_spawn_pairs = -1;
-    D_80116261 = 0xFF;
+    St14_watch_first_spawn_id = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
         Sce_flag_clear(0x630);
@@ -114,11 +114,11 @@ extern u32 D_80098B20[];
 extern u32 D_80116250, D_80116254, D_80116258, D_8011625C;
 
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update, st1d's Stg_watch_update and st09's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St14_watch_spawn_pairs
- * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_80116261, which is 0xFF for an empty list):
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is St14_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_80116261 is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or St14_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -135,7 +135,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
 
                 if (dx < PS1_P(StgWatch, entry_addr)->w && dz < PS1_P(StgWatch, entry_addr)->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St14_watch_spawn_pairs, D_80116261 != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St14_watch_spawn_pairs, St14_watch_first_spawn_id != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -190,7 +190,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = St14_watch_spawn_pairs, D_80116261 != 0xFF) {
+            } else if (slot = St14_watch_spawn_pairs, St14_watch_first_spawn_id != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -2029,13 +2029,13 @@ void Stg_tile_trigger_restore_node(StgRec *door) {
     door->f08 = 0;
 }
 
-extern StgSpawnMap D_80115878[];
-extern StgSpawnTurn D_801159B8[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
+extern StgSpawnMap St14_spawn_maps[];
+extern StgSpawnTurn St14_spawn_turn_offsets[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
 extern u8 D_800C1B8E[];
 
-/* Run by Stg_obj_squash_run when its object's f03 is 0xFF. When D_80115878 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
+/* Run by Stg_obj_squash_run when its object's f03 is 0xFF. When St14_spawn_maps has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
  * for each tile whose node key a row of that entry's spawn list matches, makes two class-0x2F objects (Pool_take_classE0_object) at the tile's IDX position
- * plus the row's offsets and the turn's offsets (D_801159B8), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
+ * plus the row's offsets and the turn's offsets (St14_spawn_turn_offsets), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
  * The same loop as st1d Stg_spawn_pass (include/ovl/stgspawnpass.h). */
 void Stg_spawn_pass(void) {
     s32 row;
@@ -2049,9 +2049,9 @@ void Stg_spawn_pass(void) {
 
     rows = 1;
     found = 0;
-    for (map = 0; D_80115878[map].stage != 0xFF; map++) {
-        if (Game_stage[0] == D_80115878[map].stage && Game_stage[1] == D_80115878[map].entry) {
-            rows = D_80115878[map].rows;
+    for (map = 0; St14_spawn_maps[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == St14_spawn_maps[map].stage && Game_stage[1] == St14_spawn_maps[map].entry) {
+            rows = St14_spawn_maps[map].rows;
             found = 1;
             break;
         }
@@ -2080,8 +2080,8 @@ void Stg_spawn_pass(void) {
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
-                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows)[row].dx + D_801159B8[obj->f0C].dx;
-                                    obj->f38.z = D_801159B8[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows)[row].dz);
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows)[row].dx + St14_spawn_turn_offsets[obj->f0C].dx;
+                                    obj->f38.z = St14_spawn_turn_offsets[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows)[row].dz);
                                     obj->f38.y = IDX_TILES[tile_index].rec.b + PS1_P(StgSpawnRow, rows)[row].dy;
                                     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
                                     obj->f1C = 0;
