@@ -4037,7 +4037,7 @@ void Contact_run_queue(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_test_object.c (pc_functest: recording doubles for the six callees that are asm or in another
  * unit, a model of the asm in its order, literal rows, boundary and random calls, flawed models and mutants). Not matched: 46 differing lines, 1568 B as the original (score 334,
- * m7-fablepass8; 66 lines, score 929 before it; 222 lines, 1328 B, score 15349, with the axis test a called helper). Measured in place: the three axis tests written out (HIT_AXIS: the limit computed before |a|, its `?:` on
+ * m7-fablepass8; 66 lines, score 939 before it; 222 lines, 1328 B, score 15349, with the axis test a called helper). Measured in place: the three axis tests written out (HIT_AXIS: the limit computed before |a|, its `?:` on
  * >= 0, the abs on < 0), the two position vectors copied as VECTOR blocks, the locals declared in the original's stack order (rot_matrix, cur, sav, gaps, object_pos, object_prev, rel, move, zero, rot), the
  * record addresses passed as PS1_A of the pointers (one register for both), the release's height written in each arm (`+=` in the first, the sum through the word local in the
  * second: 66 -> 58 lines with the next item alone, 46 with both), the hold's two bytes stored before its word (+0x74, +0x76, +0xC0). Residue: the original's frame is 0xF8 bytes
