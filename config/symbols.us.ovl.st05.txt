@@ -794,3 +794,4 @@ St05_trial_time_rank = 0x80138018;
 St05_response_transition_actions = 0x80131A34;
 St05_turn_ahead_point = 0x80137F30;
 St05_turn_ahead_fix = 0x80137F38;
+Stg_near_stand_anim = 0x8010FCC8; // type:func
