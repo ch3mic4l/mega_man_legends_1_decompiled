@@ -211,7 +211,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st0b 0x801048FC` | `Stg_update_multi_part_actor` (was `func_801048FC`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour: the earlier proposal (its `docs/naming.md` row or its comment) applied. |
+| `st0b 0x801048FC` | `Stg_update_multi_part_actor` (was `func_801048FC`) | func (FAKEMATCH since m7-opusform1 r1) | m7-stgfn1 r1: behaviour: the earlier proposal (its `docs/naming.md` row or its comment) applied. |
 | `st0b 0x801058E4` | `Stg_waypoint_component_step` (was `func_801058E4`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour: the earlier proposal (its `docs/naming.md` row or its comment) applied. |
 | `st0b 0x80117F30` | `Stg_scroll_vram_strips` (was `func_80117F30`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour: the earlier proposal (its `docs/naming.md` row or its comment) applied. |
 | `st0b 0x80117B14` | `Stg_lake_trigger_row_reached` (was `func_80117B14`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour: new: whether the player has reached the trigger row of the record (rows of 6 bytes by mode; kind 0xFF none); its callers `Stg_lake_step_spawn_waves` and the row-2 wait poll it. |
