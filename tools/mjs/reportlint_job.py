@@ -157,8 +157,17 @@ def publish(job):
         fcntl.flock(lock, fcntl.LOCK_EX)
         if not target.exists():
             subprocess.run(["git", "init", "--bare", "-q", str(target)], check=True)
-        subprocess.run(["git", "-C", job["tree"], "push", "-q", "--force", str(target), *specs], check=True,
-                       stdout=subprocess.DEVNULL)
+        # The tree's own refs must go; another lane's branch the pre-push hook refuses (a tip that still tracks a file the
+        # layout rules now refuse) is left out with a note: reportlint reads it only as a lane name.
+        must = {specs[-2], specs[-1]} | {s for s in specs if job["branch"] and s.startswith(f"refs/heads/{job['branch']}:")}
+        for spec in specs:
+            r = subprocess.run(["git", "-C", job["tree"], "push", "-q", "--force", str(target), spec], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+            if r.returncode and spec in must:
+                raise Refused(f"the share refused {spec.split(':')[0]} (pre-push hook); nothing submitted")
+            if r.returncode:
+                print(f"reportlint-job: note: {spec.split(':')[0]} not published (the share's pre-push hook refused it); "
+                      "the job sees no such branch", file=sys.stderr)
     return run.image_tag()
 
 
