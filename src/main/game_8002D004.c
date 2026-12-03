@@ -1042,7 +1042,7 @@ void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as
 void func_800319F4(u8 *rec);
 
 static inline void Player_release_slot(PL_WORK *slot, s32 number) {
-    u32 mask = 0x80000000u >> number;
+    u32 mask = (1u << 31) >> number;
 
     D_8009888C[0] &= ~mask;
     slot->f00 = 0;
@@ -1144,6 +1144,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             occupied = Pool_class80_in_use[i]; /* one occupancy word per bank of 32 records */
 
             for (g = 0; g < 0x20; g++, class80 += 0x48) {
+                /* PS1-layout: byte +2 selects the upper class in each 0x48-byte record. */
                 if (((s32)(occupied << g) < 0) && class80[2] >= 0x80) {
                     if (flags & 0x80) {
                         func_80031988(class80);
@@ -1161,6 +1162,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             occupied = Pool_class80_in_use[i];
 
             for (g = 0; g < 0x20; g++, class80 += 0x48) {
+                /* PS1-layout: byte +2 selects the lower class in each 0x48-byte record. */
                 if (((s32)(occupied << g) < 0) && class80[2] < 0x80) {
                     if (flags & 0x80) {
                         func_80031988(class80);
