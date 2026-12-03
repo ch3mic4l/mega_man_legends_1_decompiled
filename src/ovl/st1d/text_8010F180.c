@@ -125,9 +125,9 @@ void Stg_actor_defeat_release_alt(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-extern u32 D_80114ED0[];
+extern u32 St1d_actor_reaction_alt_handlers[];
 
-/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs D_80114ED0[state]; while the byte f387 is non-zero it only
+/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs St1d_actor_reaction_alt_handlers[state]; while the byte f387 is non-zero it only
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
 void Stg_actor_reaction_step_alt(StgRec *obj) {
@@ -137,7 +137,7 @@ void Stg_actor_reaction_step_alt(StgRec *obj) {
     s32 green;
     s32 blue;
 
-    PS1_FN(StgFn, D_80114ED0[obj->state])(obj);
+    PS1_FN(StgFn, St1d_actor_reaction_alt_handlers[obj->state])(obj);
     rec = (u8 *)obj; /* PS1-layout: bytes at +0x64..0x66 */
     hold = *(s8 *)&obj->f387;
     if (hold == 0) {

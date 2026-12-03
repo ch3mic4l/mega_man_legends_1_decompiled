@@ -18,7 +18,7 @@
 #include "stgqueue.h"
 #include "bearing.h"
 #include "ovl/st1a_decls.h"
-/* Step 1 of script variant 0 (D_80132360, run by MainGate_dispatch_script_actor_variant after
+/* Step 1 of script variant 0 (St1a_script_actor_variant_0_cues, run by MainGate_dispatch_script_actor_variant after
  * MainGate_step_actor_intro_cues): snapshots pos, fix and rot, then steps f09 (0 to 16) on the scene's
  * f09/f10 cues, restarting the cursor scripts (Stg_start_first_script_cursor_b / Stg_start_second_script_cursor_b). Afterwards Stg_step_model_row_script_pair_7E,
  * the animation call (func_800322A8 when fAC changed, else func_80032488) and func_8002C8CC
@@ -328,7 +328,7 @@ void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cur
     func_800322A8((u8 *)record, (u8)record->anim_id /* NEEDED: lbu of the s8 fAC; without the cast 1 line differs */, cursor->f02);
 }
 
-/* Step 1 of script variant 1 (D_80132368, after MainGate_begin_actor_anim_1A_tracks): the same transform
+/* Step 1 of script variant 1 (St1a_script_actor_variant_1_cues, after MainGate_begin_actor_anim_1A_tracks): the same transform
  * snapshot and f09 steps (0 to 17) on the scene's cues as MainGate_step_actor_variant_0_scene_cues; cases
  * 14 to 16 also call func_8002FEA4(rec, 0x200, 0, 0) each tick. Then the same model and effect calls. */
 void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void *cursor_data) {
