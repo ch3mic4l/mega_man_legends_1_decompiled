@@ -34,8 +34,8 @@ extern u8 D_8010A808[];
 void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32 arg0);
 void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
-extern u32 D_8010AF44;
-extern StgEnt8 D_8010AF4C[];
+extern u32 St04_area_lock_ids;
+extern StgEnt8 St04_area_lock_flag_rows[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
 void St04_setup_area_locks(void);
@@ -211,7 +211,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Actor_anim_step_pose(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_8010C980[];
+extern u32 St04_scene_mark_walker_mode_handlers[];
 void St04_step_scene_mark_walker(StgRec *arg0);
 void St04_defer_record_3C0_free_4E08(StgRec *arg0);
 extern u32 St04_watcher_handlers[];
@@ -512,7 +512,7 @@ void St04_init_kind_13(StgRec *obj) {
     }
 }
 
-extern u32 D_8010CA4C[];
+extern u32 St04_actor_action_substate_handlers[];
 s32 St04_start_face_player_message_when_bound(StgRec *arg0);
 /* Updates the current action and cooldown. When the sub-record
  * signals a change, remaps the action and resets its step counters. */
@@ -526,7 +526,7 @@ void St04_step_actor_action_dispatch(StgRec *obj) {
         St04_start_face_player_message_when_bound(obj);
     }
     /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 24 differing lines. */
-    PS1_FN(StgFn, D_8010CA4C[obj->f09])(obj);
+    PS1_FN(StgFn, St04_actor_action_substate_handlers[obj->f09])(obj);
     countdown = obj->f352;
     if (countdown != 0) {
         obj->f352 = countdown - 1;
@@ -572,7 +572,7 @@ void St04_step_sentinel_gate_dispatch(StgRec *obj) {
     /* codegen: f09 is read again for the switch below; one local for both reads gives 34 differing lines, 260 -> 264 B */
     /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 34 differing lines,
      * size 260 -> 264 B. */
-    PS1_FN(StgFn, D_8010CA4C[obj->f09])(obj);
+    PS1_FN(StgFn, St04_actor_action_substate_handlers[obj->f09])(obj);
     countdown = obj->f352;
     if (countdown != 0) {
         obj->f352 = countdown - 1;
@@ -601,7 +601,7 @@ void St04_step_sentinel_gate_dispatch(StgRec *obj) {
     }
 }
 
-/* Per frame: St04_start_face_player_message_when_bound if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 = 0, the state halfword and mask 0x01 of the sub flags are cleared. */
+/* Per frame: St04_start_face_player_message_when_bound if sub flags & 0x10; call St04_actor_action_substate_handlers[f09]; count f352 down when non-zero. When sub flags & 1: f09 = 0, the state halfword and mask 0x01 of the sub flags are cleared. */
 void St04_step_actor_action_dispatch_reset(StgRec *obj) {
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 9 differing lines, size 164 -> 160 B. */
     s16 countdown; /* codegen: an s32 countdown gives 9 differing lines, 164 -> 160 B */
@@ -609,7 +609,7 @@ void St04_step_actor_action_dispatch_reset(StgRec *obj) {
     if (obj->sub.flags & 0x10) {
         St04_start_face_player_message_when_bound(obj);
     }
-    PS1_FN(StgFn, D_8010CA4C[obj->f09])(obj);
+    PS1_FN(StgFn, St04_actor_action_substate_handlers[obj->f09])(obj);
     countdown = *(s16 *)&obj->f352;
     if (countdown != 0) {
         *(s16 *)&obj->f352 = countdown - 1;
@@ -752,7 +752,7 @@ typedef struct {
 } StgSub64;
 PS1_LAYOUT(StgSub64, 0x40);
 
-/* D_8010CA4C handler: wait, turn a quarter turn, then move and check hits.
+/* St04_actor_action_substate_handlers handler: wait, turn a quarter turn, then move and check hits.
  * Store the hit class in the tail, count down and undo the turn.
  * Uses the StgSub64 tail fields and sets completion mask 0x0001 when finished. */
 void St04_step_quarter_turn_hit_check(StgRec *obj) {

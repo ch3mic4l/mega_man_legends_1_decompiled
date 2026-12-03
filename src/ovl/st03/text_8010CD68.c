@@ -88,7 +88,7 @@ extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
-extern u8 D_801166C0[];
+extern u8 St03_flag_45_camera_commands[];
 extern u8 St03_flag_45_scene_cues[];
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
@@ -96,8 +96,8 @@ void St03_idle_flag_52A_scene_cue(StgHdlRec *arg0);
 extern u32 St03_scene_player_handlers[];
 void Stg_cue_player_run_b(StgRec *rec);
 u8 *Scene_spawn_record(u8 *arg0);
-extern u8 D_80116794[];
-extern u8 D_801167E8[];
+extern u8 St03_skip_52A_camera_commands[];
+extern u8 St03_skip_52A_spawn_records[];
 extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
@@ -386,12 +386,12 @@ typedef struct {
     s32 a, b, c, d;
 } Quad4;
 PS1_LAYOUT(Quad4, 0x10);
-extern Quad4 D_8011CAC8[];
+extern Quad4 St03_fast_walk_start_fix[];
 extern u8 D_80117128[];
 extern u8 D_80117134[];
 void St03_fast_walk_actor_frame_update(StgRec *rec);
 
-/* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CAC8) and moves the saved
+/* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to St03_fast_walk_start_fix) and moves the saved
  * position by the angle (Position_add_rotated_offset), sets the state byte +9 to 0 (kind +3 is 0) or 5, starts animation 0 and runs the update St03_fast_walk_actor_frame_update. */
 void St03_init_fast_walk_actor(StgRec *rec) {
     rec->f00 |= 2;
@@ -401,9 +401,9 @@ void St03_init_fast_walk_actor(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
-    D_8011CAC8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    St03_fast_walk_start_fix[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x354) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CAC8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &St03_fast_walk_start_fix[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
@@ -425,10 +425,10 @@ void St03_init_fast_walk_actor(StgRec *rec) {
     St03_fast_walk_actor_frame_update(rec);
 }
 
-extern u32 D_80117110[];
+extern u32 St03_fast_walk_substate_handlers[];
 
 /* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
- * f09 handler of D_80117110; sub.flags mask 0x01 resets state and f0B and is dropped (f09 is stored
+ * f09 handler of St03_fast_walk_substate_handlers; sub.flags mask 0x01 resets state and f0B and is dropped (f09 is stored
  * again only when it is 0, as in the original). Then restarts the animation when fAC
  * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
 void St03_fast_walk_actor_frame_update(StgRec *rec) {
@@ -439,7 +439,7 @@ void St03_fast_walk_actor_frame_update(StgRec *rec) {
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     /* NEEDED: f09 is read again after the handler call, which can change it; one local for both reads is 15 differing lines. */
-    PS1_FN(StgFn, D_80117110[rec->f09])(rec);
+    PS1_FN(StgFn, St03_fast_walk_substate_handlers[rec->f09])(rec);
     if (rec->sub.flags & 1) {
         if (rec->f09 == 0) {
             rec->f09 = 0;
@@ -485,7 +485,7 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", St03_step_idle);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C is the asm from 0x8010D404 on, in order (tools/diff.py --nonmatching: 22 differing lines, 168 B against 192 B). The original keeps the address of the record's
  * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
- * delay slot of St03_step_idle's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
+ * delay slot of St03_step_idle's `jr`, and the table entry St03_fast_walk_substate_handlers[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
  * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, St03_step_idle). Equivalence: src/pc/functest/st03_Stg_face_near_obj_step.c. */
 void Stg_face_near_obj_step(StgRec *rec) {
     StgRec *target; /* the near-object rec->f0C names */
@@ -672,12 +672,12 @@ void St03_dispatch_fixed_point_walk_actor(ObjHdr *hdr) {
     PS1_FN(StgFn, St03_fixed_point_walk_actor_handlers[obj->f08])(obj);
 }
 
-extern Quad4 D_8011CAD8[];
+extern Quad4 St03_fixed_point_walk_start_fix[];
 extern u8 D_8011715C[];
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec);
 
 /* The initialiser of this stage's object record (the sibling of St03_init_fast_walk_actor): binds the record (to its kind byte +3 when it is set), sets the colour words,
- * saves the position and the 16 bytes at +0x1C (to D_8011CAD8) and moves the saved position by the angle (Position_add_rotated_offset), sets the state byte +9 to 3,
+ * saves the position and the 16 bytes at +0x1C (to St03_fixed_point_walk_start_fix) and moves the saved position by the angle (Position_add_rotated_offset), sets the state byte +9 to 3,
  * starts animation 0 and runs the update St03_fixed_point_walk_actor_frame_update. */
 void St03_init_fixed_point_walk_actor(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub and the saved position at +0xC from the record base */
@@ -693,9 +693,9 @@ void St03_init_fixed_point_walk_actor(StgRec *rec) {
     rec->f15E = 0x4210;
     sub->flags = 0;
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
-    D_8011CAD8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    St03_fixed_point_walk_start_fix[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &D_8011CAD8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &St03_fixed_point_walk_start_fix[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;

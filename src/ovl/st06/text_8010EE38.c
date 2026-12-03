@@ -86,12 +86,12 @@ void St06_talk_npc_14_setup(StgRec *r) {
     r->prev_anim_id = 0xFF;
 }
 
-extern s32 D_8012BA40[4];
+extern s32 St06_npc_14_talk_camera_target[4];
 /* State 1 of St06_step_talk_npc_message_14: Stg_talk_npc_wait_select with fBD bit 0x80 (not 0x40); St06_talk_npc_13_wait_select is the same function. */
 /* Returns 1 when D_800B5334 equals the record's address, else 0. On 1: f64 (+0x64) = |func_80031BEC(pos, Player_work pos,
  * f56, 0x800)| / 8, the player's f184 = 0, mask 0x02 of its f00 cleared and 0x80 ORed into its byte +0xBD,
- * D_8012BA40 = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz) and
- * Camera_move_start_scene_hold(D_8012BA40, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
+ * St06_npc_14_talk_camera_target = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz) and
+ * Camera_move_start_scene_hold(St06_npc_14_talk_camera_target, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 St06_talk_npc_14_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -110,10 +110,10 @@ s32 St06_talk_npc_14_wait_select(StgRec *r) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x80;
-        D_8012BA40[0] = r->f180[0].vx;
-        D_8012BA40[1] = r->f180[0].vy - 0x20;
-        D_8012BA40[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA40, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        St06_npc_14_talk_camera_target[0] = r->f180[0].vx;
+        St06_npc_14_talk_camera_target[1] = r->f180[0].vy - 0x20;
+        St06_npc_14_talk_camera_target[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(St06_npc_14_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
