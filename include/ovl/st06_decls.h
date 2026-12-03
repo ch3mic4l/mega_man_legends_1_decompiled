@@ -314,7 +314,7 @@ extern u8 D_8012B0F7[];
 extern u8 D_8012B0F8[];
 extern u8 D_8012B0F9[];
 extern u32 D_8012B20C[];
-extern u32 D_8012B22C[];
+extern u32 St06_homing_shot_states[];
 extern u32 St06_track_actor_handlers[];
 extern u32 St06_track_actor_mode_handlers[];
 /* Two tables of 4-byte rows (halfword pairs, f0F rows each; PS1-layout: D_8012B692 and D_8012B6AA are the second column of D_8012B690 and
