@@ -12,6 +12,7 @@
 #include "stgmove.h"
 #include "psyq/libetc.h"
 #include "gte.h"
+#include "stagedata.h"
 #include "playerpos.h"
 #include "bearing.h"
 #include "meshdraw.h"
@@ -604,7 +605,7 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U8
 
 extern u32 Map_tile_queue_count[], Map_tile_queue[]; /* the queue of packed points Map_draw_queued_tiles drains */
-extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
+extern HedRecord Stage_hd2_records[]; /* the stage archive's HD2 chunk at 0x80139F00: 8-byte records {key, node} (include/stagedata.h) */
 extern u8 D_800C0DC0[];
 void Tile_draw_by_depth(s32 x, s32 y, s32 tile);
 void Tile_draw(u8 *src, SVECTOR *pos, u32 flags);
@@ -665,7 +666,7 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into Map_tile_queue, up to 0x80 of them, for Map_draw_queued_tiles), or drawn now with Tile_draw on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
- * selects D_80139F04's entry by (tile << 1) & 0xF8, else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
+ * selects the node of Stage_hd2_records[(tile >> 2) & 0x1F], else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
  * and the translation of scratchpad 0x1C set (0x30 put back after). */
 void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     SVECTOR v;
@@ -685,7 +686,7 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     fog = MEMMAP_PTR(SCRATCHPAD(0x130)); /* the original's two instructions of load delay (no gte_ld_wait) */
     gte_mvmva(1, 0, 0, 0, 0);
     if ((s8)t < 0) {
-        tab = PS1_P(u8, D_80139F04[(((u32)tile << 1) & 0xF8) >> 2]);
+        tab = PS1_P(u8, Stage_hd2_records[(tile >> 2) & 0x1F].node);
     } else {
         tab = MEMMAP_PTR(STAGE_STG);
     }
@@ -939,12 +940,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw);
  * (69 lines, 5,023, 428 B against 380 B before m7-lane6big14: the queue through a pointer, which cc1 strength-reduces to the original's
  * walker, the MAC stores by gte_swc2_mac, the translations by gte_ctc2_tv, the fog word through the 0x130 pointer, the tile word taken
  * once). Left: the pad store, and the record table's index added as `addu $at, idx, $at` (a numeric address's expansion, not a symbol's). */
-extern u32 Map_tile_queue_count[], Map_tile_queue[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
+extern u32 Map_tile_queue_count[], Map_tile_queue[];
+extern HedRecord Stage_hd2_records[]; /* the stage archive's HD2 chunk at 0x80139F00: 8-byte records {key, node} */
 extern u8 D_800C0DC0[];
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
 
 /* For each of the Map_tile_queue_count packed words w of Map_tile_queue (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
- * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the table D_80139F04 when bit 7 is set, else the
+ * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the node of Stage_hd2_records[(w >> 2) & 0x1F] when bit 7 is set, else the
  * STG chunk), takes the pointer at its +0x18 and calls Tile_draw_subdivided on the record behind it (+8) and the point, with the
  * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
@@ -973,7 +975,7 @@ void Map_draw_queued_tiles(void) {
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         if ((s8)tile < 0) {
-            rec = PS1_P(u8, D_80139F04[((w << 1) & 0xF8) >> 2]);
+            rec = PS1_P(u8, Stage_hd2_records[(w >> 2) & 0x1F].node);
         } else {
             rec = MEMMAP_PTR(STAGE_STG);
         }

@@ -7,7 +7,7 @@
 /* The records of a stage archive's data chunks, as the disc stores them (docs/formats/idx.md, hed.md, stg.md, mdt.md,
  * ebd.md). A field that holds an address is a `u32` on both platforms (C1) and is followed with PS1_P(T, v); the
  * structs are the layout contract (C3), their sizes are checked here. Offsets are from the start of the record.
- * Nothing in this header is used by PS1 code yet: the consumers (docs/pc-data-model.md, "Data model") will include it. */
+ * PS1 code uses the record types where it reads these chunks (IdxRecord: main and st1a; HedRecord: main's Stage_hd2_records). */
 
 /* IDX (load address 0x8015C000): an array of these; record 0 is null. Chunk size / 12 records. */
 typedef struct {
@@ -19,7 +19,8 @@ typedef struct {
 } IdxRecord;
 PS1_LAYOUT(IdxRecord, 12);
 
-/* HED and HD2 (0x8013A000, 0x80139F00): records up to a {0, 0} terminator. */
+/* HED and HD2 (0x8013A000, 0x80139F00): records up to a {0, 0} terminator. The HD2 records are the symbol Stage_hd2_records
+ * (main Tile_draw_by_depth and Map_draw_queued_tiles read the node of record (tile >> 2) & 0x1F). */
 typedef struct {
     u32 key;        /* +0x0 equals the key of the node it names */
     u32 node;       /* +0x4 address of an StgNode (never node 0) */
