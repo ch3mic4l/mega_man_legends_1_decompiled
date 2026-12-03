@@ -67,20 +67,20 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St10_pool_E0_handlers);
 }
 
-extern u32 D_8010F394[];
+extern u32 St10_entry_backdrop_lists[];
 extern u32 St10_entry_spawn_lists[];
-extern u32 D_8010F754[];
+extern u32 St10_entry_scratchpad50_words[];
 extern u8 St10_entry_environment_records[];
 extern u8 St10_environment_blocks[];
-extern u32 D_8010F8F4[];
+extern u32 St10_entry_environment_indices[];
 extern StgBlob24 D_8010F5D4;
 extern StgBlob24 D_8010F5EC;
 extern StgBlob24 D_8010F604;
 extern s16 D_8010F90C[];
 void Stg_reset_tracking_and_set_yass_entry_flags(void);
 
-/* The set-up of the entry D_800C1B61 selects (the family skeleton, see st1b Stg_entry_setup): the list Backdrop_load_layers gets from D_8010F394, the
- * entry's row of the rectangle table to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and D_8010F754's word to 0x50, then
+/* The set-up of the entry D_800C1B61 selects (the family skeleton, see st1b Stg_entry_setup): the list Backdrop_load_layers gets from St10_entry_backdrop_lists, the
+ * entry's row of the rectangle table to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and St10_entry_scratchpad50_words's word to 0x50, then
  * the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the next step Stg_reset_tracking_and_set_yass_entry_flags. The entry-specific part:
  * scene flags 0x21B and 0x218 are set once the earlier flag 0x21A / 0x217 is set and the scene D_800C1B72 is 0xB or later; in entry 0 the player's
  * f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes D_8010F604 (else D_8010F5EC) are copied to D_8010F5D4
@@ -91,7 +91,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, D_8010F394[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St10_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -126,10 +126,10 @@ void Stg_entry_setup(void) {
     } else {
         pl->f44E = 0;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010F754[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St10_entry_scratchpad50_words[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, St10_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&St10_environment_blocks[D_8010F8F4[rec] * 8], &St10_entry_environment_records[rec * 40]);
+    Scene_apply_environment(&St10_environment_blocks[St10_entry_environment_indices[rec] * 8], &St10_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     Stg_reset_tracking_and_set_yass_entry_flags();
 }
@@ -611,14 +611,14 @@ void St10_step_yass_scene_controller(StgRec *r) {
     }
 }
 
-extern u32 D_80113E84[];
+extern u32 St10_hopper_handlers[];
 typedef void StgBytesFn(u8 *);
 
-/* Calls the handler D_80113E84[f08] with the record, then clears the word at +0x35C. */
+/* Calls the handler St10_hopper_handlers[f08] with the record, then clears the word at +0x35C. */
 void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(StgBytesFn, D_80113E84[obj->f08])((u8 *)obj);
+    PS1_FN(StgBytesFn, St10_hopper_handlers[obj->f08])((u8 *)obj);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
 }
 
@@ -629,10 +629,10 @@ extern u32 D_80098844;
 extern u8 D_80113EA4[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
-/* Entry 0 of the mode table D_80113E84: set-up of the object the throw makes (st05 Stg_step_companion_throw). Sets the scale words, colour, sub flags
+/* Entry 0 of the mode table St10_hopper_handlers: set-up of the object the throw makes (st05 Stg_step_companion_throw). Sets the scale words, colour, sub flags
  * 0x10E, f37E = 0x12C, f78 = D_80113EA4 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
  * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 Stg_hopper_init.
- * Slot 0 of the hopping actor's three-entry state table D_80113E84 (slot 1 its shadow step, which runs the five-entry mode table). */
+ * Slot 0 of the hopping actor's three-entry state table St10_hopper_handlers (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(u8 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgTail348 *sub;

@@ -60,7 +60,7 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St08_pool_E0_handlers);
 }
 
-extern u32 D_80112434[], St08_entry_spawn_lists[], D_801127DC[], D_8011295C[];
+extern u32 St08_entry_backdrop_lists[], St08_entry_spawn_lists[], St08_entry_scratchpad50_words[], St08_entry_environment_indices[];
 extern u8 St08_entry_environment_records[], St08_environment_blocks[];
 extern s16 D_80112974[];
 extern s8 D_800C1B62[];
@@ -69,7 +69,7 @@ extern s8 D_800B55FE[];
 extern u8 D_800B5320[], D_800B5321[];
 void St08_setup_area_locks(void);
 
-/* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from D_80112434, the entry's rectangle
+/* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from St08_entry_backdrop_lists, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. Entry 0 sets scene flag 0x31B, clears D_800B55FE and,
  * from scene D_800C1B62 = 5 on, hands Stage_idx_swap_node the slot Map_cell_tile makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
  * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St08_setup_area_locks. */
@@ -79,7 +79,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, D_80112434[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St08_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -113,10 +113,10 @@ void Stg_entry_setup(void) {
         pl->f44E = 0;
         break;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_801127DC[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St08_entry_scratchpad50_words[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, St08_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&St08_environment_blocks[D_8011295C[rec] * 8], &St08_entry_environment_records[rec * 40]);
+    Scene_apply_environment(&St08_environment_blocks[St08_entry_environment_indices[rec] * 8], &St08_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     St08_setup_area_locks();
 }
@@ -145,19 +145,19 @@ void St08_setup_area_locks(void) {
 }
 
 extern u8 D_800989F8[];
-extern u32 D_801130D0[];
+extern u32 St08_area_handler_rows[];
 extern u32 D_80113110[];
 
 /* The handlers of D_80113110 return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
 typedef s32 StgFnR(StgRec *);
 
-/* Tests scene flag 0x1FF twice, in two separate ifs (so both handlers can run if the first one sets it). Scene flag 0x1FF clear: calls the handler D_80113110[D_800C1B61[0]] with D_800989F8. Scene flag 0x1FF set: calls D_801130D0[D_800C1B62[0]][D_800C1B61[0]] with D_800989F8. */
+/* Tests scene flag 0x1FF twice, in two separate ifs (so both handlers can run if the first one sets it). Scene flag 0x1FF clear: calls the handler D_80113110[D_800C1B61[0]] with D_800989F8. Scene flag 0x1FF set: calls St08_area_handler_rows[D_800C1B62[0]][D_800C1B61[0]] with D_800989F8. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(StgFnR, D_80113110[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_801130D0[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, St08_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 

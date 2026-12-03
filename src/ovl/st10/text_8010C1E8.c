@@ -162,7 +162,7 @@ void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void St10_defer_record_3C0_free_8C48(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
-extern u32 D_8011489C[];
+extern u32 St10_homing_shot_states[];
 void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
 void Stg_idle_homing_shot_2(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
@@ -1181,7 +1181,7 @@ void Stg_run_state_clear_f48(ObjHdr *h) {
 
 extern u8 D_801149B4[];
 
-/* A row of the table at D_80114A20 (8 bytes, ended by a negative stage byte; PS1-layout). */
+/* A row of the table at St10_hold_marker_stage_rows (8 bytes, ended by a negative stage byte; PS1-layout). */
 typedef struct {
     s8 stage;   /* 0x00 */
     u8 f1;      /* 0x01 */
@@ -1191,11 +1191,11 @@ typedef struct {
     s16 f6;     /* 0x06 */
 } StgFxRow;
 PS1_LAYOUT(StgFxRow, 8);
-extern StgFxRow D_80114A20[];
+extern StgFxRow St10_hold_marker_stage_rows[];
 extern u8 D_80114A40[][4];
 
 /* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
- * Otherwise: idx = the first entry of D_80114A20 whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = D_80114A40[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that D_80114A20 entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
+ * Otherwise: idx = the first entry of St10_hold_marker_stage_rows whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = D_80114A40[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that St10_hold_marker_stage_rows entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
  * In both cases (unless the early return above was taken): f10 = the address of D_801149B4; the words at 0x48, 0x4C = 0; f08++. */
 void Stg_hold_marker_init(StgRec *obj) {
     VECTOR sc;
@@ -1225,8 +1225,8 @@ void Stg_hold_marker_init(StgRec *obj) {
         obj->f40 = 0x808080;
     } else {
         idx = 0;
-        while (D_80114A20[idx].stage != Game_stage[0]) {
-            if (D_80114A20[idx].stage < 0) {
+        while (St10_hold_marker_stage_rows[idx].stage != Game_stage[0]) {
+            if (St10_hold_marker_stage_rows[idx].stage < 0) {
                 Pool_defer_classE0_free((u8 *)obj);
                 return;
             }
@@ -1243,11 +1243,11 @@ void Stg_hold_marker_init(StgRec *obj) {
         *(s16 *)((u8 *)obj + 0x20) = obj->f38.z; /* PS1-layout */
         if (obj->f03 != 3) {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
-                ((((u32)(s32)D_80114A20[idx].f6 << 6) | (u32)(D_80114A20[idx].f4 / 16)) << 0x10) |
-                (((u32)D_80114A20[idx].f1 << 7) | ((u32)D_80114A20[idx].f2 << 5) | D_80114A20[idx].f3));
+                ((((u32)(s32)St10_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St10_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
+                (((u32)St10_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St10_hold_marker_stage_rows[idx].f2 << 5) | St10_hold_marker_stage_rows[idx].f3));
         } else {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
-                ((u32)D_80114A20[idx].f1 << 7) | ((u32)D_80114A20[idx].f2 << 5) | D_80114A20[idx].f3 | 0x3EC00000);
+                ((u32)St10_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St10_hold_marker_stage_rows[idx].f2 << 5) | St10_hold_marker_stage_rows[idx].f3 | 0x3EC00000);
             *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout */
         }
     }

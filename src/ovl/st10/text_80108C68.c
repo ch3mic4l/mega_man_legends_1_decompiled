@@ -664,13 +664,13 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
     return 1;
 }
 
-extern u32 D_8011489C[];
+extern u32 St10_homing_shot_states[];
 
-/* Dispatch by f08 through D_8011489C.
+/* Dispatch by f08 through St10_homing_shot_states.
  * The table starts and steps the homing shot. */
 void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011489C[obj->f08])(obj);
+    PS1_FN(StgFn, St10_homing_shot_states[obj->f08])(obj);
 }
 
 extern u8 D_80114758[];
@@ -686,7 +686,7 @@ extern u32 St10_homing_shot_launch_cues[];
  * of its +0x8C matrix, registers it in the stage bank (func_8002F9C4), seeds its trail, and runs
  * Stg_homing_shot_add_near_entry and the row's handler (St10_homing_shot_launch_cues).
  * The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
- * Slot 0 of the homing projectile's state table (by f08) D_8011489C. */
+ * Slot 0 of the homing projectile's state table (by f08) St10_homing_shot_states. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_homing_shot_init(StgRec *obj) {
     SVECTOR sv;
@@ -754,11 +754,11 @@ extern u8 D_80114750[];
 extern u8 D_80114754[];
 extern u8 D_8011476A[];
 extern u8 D_8011476C[];
-extern u32 D_80114884[];
-extern u32 D_8011488C[];
+extern u32 St10_homing_shot_flight_cues[];
+extern u32 St10_homing_effect_spawners[];
 
 /* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
- * Slot 1 of the homing projectile's state table (by f08) D_8011489C, after Stg_homing_shot_init. */
+ * Slot 1 of the homing projectile's state table (by f08) St10_homing_shot_states, after Stg_homing_shot_init. */
 void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
@@ -778,7 +778,7 @@ void Stg_homing_shot_step(StgRec *proj) {
             goto done;
         }
         if (proj->fC4 & *(u32 *)(D_8011476C + proj->f03 * 0x2C)) {
-            PS1_FN(StgFn, D_8011488C[D_80114764[proj->f03 * 0x2C]])(proj);
+            PS1_FN(StgFn, St10_homing_effect_spawners[D_80114764[proj->f03 * 0x2C]])(proj);
             func_800318D8((u8 *)proj);
         }
     }
@@ -829,16 +829,16 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->fB0 = hz;
     } else {
 done:
-        PS1_FN(StgFn, D_8011488C[D_80114764[proj->f03 * 0x2C]])(proj);
+        PS1_FN(StgFn, St10_homing_effect_spawners[D_80114764[proj->f03 * 0x2C]])(proj);
         func_800318D8((u8 *)proj);
         return;
     }
     Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
-    PS1_FN(StgFn, D_80114884[D_80114764[proj->f03 * 0x2C]])(proj);
+    PS1_FN(StgFn, St10_homing_shot_flight_cues[D_80114764[proj->f03 * 0x2C]])(proj);
 }
 
-/* Slot 2 of the homing shot table D_8011489C returns without updating the record. */
+/* Slot 2 of the homing shot table St10_homing_shot_states returns without updating the record. */
 void Stg_idle_homing_shot_2(StgRec *unused) {}
 
 /* Calls func_8001A050(0x144, &pos). */
@@ -852,7 +852,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *obj) {
     func_8001A050(0x141, &obj->pos);
 }
 
-/* Slot 0 of the homing shot sound table D_80114884 returns without updating the record. */
+/* Slot 0 of the homing shot sound table St10_homing_shot_flight_cues returns without updating the record. */
 void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, &pos) if f0C is 1; then f0C--. */
@@ -1617,11 +1617,11 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
 }
 
 extern u8 St10_tile_vertex_0_v_offsets[16];
-extern u8 D_80114905[16];
-extern u8 D_80114906[16];
-extern u8 D_80114907[16];
+extern u8 St10_tile_vertex_1_v_offsets[16];
+extern u8 St10_tile_vertex_2_v_offsets[16];
+extern u8 St10_tile_vertex_3_v_offsets[16];
 
-/* When f0B is nonzero: f0B--; the words at 0x1C, 0x24 = 0 and at 0x18, 0x20, 0x28 = 0x1000; the halfword at 0x20 = ((f0B << 12) / 24); RotMatrixY(f0C << 10, the matrix at 0x18). Then for four records (12 bytes apart) starting at the pointer in the word at 0x44: bytes 1, 3, 5, 7 += St10_tile_vertex_0_v_offsets[ix], D_80114905[ix], D_80114906[ix], D_80114907[ix] (ix steps by 4). When f0B is 0: f08++.
+/* When f0B is nonzero: f0B--; the words at 0x1C, 0x24 = 0 and at 0x18, 0x20, 0x28 = 0x1000; the halfword at 0x20 = ((f0B << 12) / 24); RotMatrixY(f0C << 10, the matrix at 0x18). Then for four records (12 bytes apart) starting at the pointer in the word at 0x44: bytes 1, 3, 5, 7 += St10_tile_vertex_0_v_offsets[ix], St10_tile_vertex_1_v_offsets[ix], St10_tile_vertex_2_v_offsets[ix], St10_tile_vertex_3_v_offsets[ix] (ix steps by 4). When f0B is 0: f08++.
  * Slot 2 of the tile cube's handler table St10_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
@@ -1649,10 +1649,10 @@ void Stg_tile_cube_flatten(StgRec *obj) {
             e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */) + off;
             e[1] += St10_tile_vertex_0_v_offsets[ix]; /* PS1-layout */
             cnt++;
-            e[3] += D_80114905[ix]; /* PS1-layout */
+            e[3] += St10_tile_vertex_1_v_offsets[ix]; /* PS1-layout */
             off += 12;
-            e[5] += D_80114906[ix]; /* PS1-layout */
-            e[7] += D_80114907[ix]; /* PS1-layout */
+            e[5] += St10_tile_vertex_2_v_offsets[ix]; /* PS1-layout */
+            e[7] += St10_tile_vertex_3_v_offsets[ix]; /* PS1-layout */
             ix += 4;
         } while (cnt < 4);
         return;
@@ -1700,10 +1700,10 @@ void Stg_tile_cube_restore(StgRec *obj) {
             e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */) + off;
             e[1] -= St10_tile_vertex_0_v_offsets[ix]; /* PS1-layout */
             cnt++;
-            e[3] -= D_80114905[ix]; /* PS1-layout */
+            e[3] -= St10_tile_vertex_1_v_offsets[ix]; /* PS1-layout */
             off += 12;
-            e[5] -= D_80114906[ix]; /* PS1-layout */
-            e[7] -= D_80114907[ix]; /* PS1-layout */
+            e[5] -= St10_tile_vertex_2_v_offsets[ix]; /* PS1-layout */
+            e[7] -= St10_tile_vertex_3_v_offsets[ix]; /* PS1-layout */
             ix += 4;
         } while (cnt < 4);
         return;
