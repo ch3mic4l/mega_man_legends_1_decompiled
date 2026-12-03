@@ -1535,7 +1535,8 @@ s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     s32 n, k;
     s32 pass = 0;
     s32 moved = 0;
-    s32 cell, tile; /* function scope: tile is reused for the result below (m7-mapcoll1: 121 -> 107 differing lines) */
+    s32 cell, tile; /* function scope: tile is reused for the result below (m7-mapcoll1: 121 -> 107 differing lines),
+                     * cell for the ground limits (the asm keeps both in one register; m7-mapcoll1fix1: 105 -> 60 by name) */
     s32 dx, dy, dz;
 
     SPAD8(0xFF) = 0;
@@ -1582,14 +1583,15 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                     if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
                         s32 top = -((tile & 0x1F00) >> 1);
                         s32 top1 = top - 1; /* kept apart: cc1 folds (top - 1) - h into top - (h + 1) */
-                        s32 lim = top1 - SPAD16S(0x12E);
-                        s32 y = SPAD16S(0xC2);
+                        s32 y;
 
-                        if (lim < y) {
+                        cell = top1 - SPAD16S(0x12E);
+                        y = SPAD16S(0xC2);
+                        if (cell < y) {
                             SPAD16(0x106) = 0;
                             SPAD16(0x108) = 0;
                             SPAD16(0x10A) = 0;
-                            SPAD16(0xC2) = lim;
+                            SPAD16(0xC2) = cell;
                             moved = 1;
                             if (SPAD16S(0xD2) > 0) {
                                 SPAD8(0xF6) = 0;
@@ -1597,13 +1599,13 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                             goto pass_end;
                         }
                         if (tile & 0x6000) {
-                            lim = top - ((tile & 0x6000) >> 13) * 0x180 + 1;
-                            lim -= SPAD16S(0x12C);
-                            if (y < lim) {
+                            cell = top - ((tile & 0x6000) >> 13) * 0x180 + 1;
+                            cell -= SPAD16S(0x12C);
+                            if (y < cell) {
                                 SPAD16(0x106) = 0;
                                 SPAD16(0x108) = 0;
                                 SPAD16(0x10A) = 0;
-                                SPAD16(0xC2) = lim;
+                                SPAD16(0xC2) = cell;
                                 moved = 1;
                                 goto pass_end;
                             }
@@ -1672,11 +1674,10 @@ pass_end:
     adjust:
         {
             u16 *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
-            const u16 *correction = MEMMAP_PTR(SCRATCHPAD(0x106));
 
-            current[0] += correction[0];
-            current[2] += correction[2];
-            current[1] += correction[1];
+            current[0] += SPAD16(0x106);
+            current[2] += SPAD16(0x10A);
+            current[1] += SPAD16(0x108);
         }
         SPAD16(0x106) = SPAD16(0x100);
         SPAD16(0x108) = SPAD16(0x102);
@@ -2696,6 +2697,7 @@ s32 Map_wall_has_y_move(s16 *move);
 s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
     s16 edge_delta[3];
     s32 probe_x, probe_z, probe_y;
+    s16 neg; /* -edge_delta[0], computed before the shared x tail as the asm does (m7-mapcoll1fix1: 57 -> 52 by name) */
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) >= 0) {
         edge_delta[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     } else {
@@ -2742,6 +2744,7 @@ s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
         }
         if (probe_y == 0 || ABS(edge_delta[1]) > ABS(edge_delta[0])) {
             pos[0] += edge_delta[0];
+            neg = -(u16)edge_delta[0];
             goto move_x_tail;
         }
     }
@@ -2758,9 +2761,10 @@ both: /* both walls */
     }
     if (ABS(edge_delta[0]) < ABS(edge_delta[2])) {
         pos[0] += edge_delta[0];
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)edge_delta[0];
+        neg = -(u16)edge_delta[0];
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = neg;
 move_x_tail:
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)edge_delta[0];
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = neg;
         Map_record_move_x(edge_delta);
         return 0;
     }
@@ -4450,9 +4454,13 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
     }
     if (hit != 0) {
     adjust:
-        SPAD16(0xC0) += SPAD16(0x106);
-        SPAD16(0xC4) += SPAD16(0x10A);
-        SPAD16(0xC2) += SPAD16(0x108);
+        { /* the point through one pointer, the corrections read direct (m7-mapcoll1fix1: 77 -> 33 by name) */
+            u16 *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
+
+            current[0] += SPAD16(0x106);
+            current[2] += SPAD16(0x10A);
+            current[1] += SPAD16(0x108);
+        }
         SPAD16(0x106) = SPAD16(0x100);
         SPAD16(0x108) = SPAD16(0x102);
         SPAD16(0x10A) = SPAD16(0x104);
