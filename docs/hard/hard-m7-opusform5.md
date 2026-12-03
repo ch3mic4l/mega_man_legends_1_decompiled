@@ -1,0 +1,71 @@
+# Opus form pass 5 (m7-opusform5): F143 and F064 from cc1 dumps
+
+BASE `fb698ead0f` (the merge of master). Coder: Claude Opus 5.5, 2026-12-03, about 06:15 to 10:50. "Lines off" is the
+`tools/diff.py --nonmatching --by-name` count of a trial body in its unit (by name: the trial compiles one scratch object, so
+relocations are compared by symbol; "address-only" lines differ only in the symbol a `%hi/%lo` names, at the same address).
+Trials ran as MJS jobs on a scratch branch that was never merged; cc1 was run with `-da` for the RTL dumps (`.sched`, `.lreg`,
+`.greg`, `.sched2`), and gcc 2.7.2's `sched.c` was read (behaviour only, nothing copied) to name the causes below.
+Both rows promoted to plain MATCHING; no device, no demotion.
+
+| Row | Function | Lines off before -> best | Minutes | Forms | Result |
+|---|---|---|---|---|---|
+| F064 | `main/game_80043F34:StgFx_spray` | 12 (4 real: prologue order) -> 0 | ~80 | 12 | **MATCHING** (`58b0c5aa85`, naming `00b87e4f3d`) |
+| F143 | `st04/text_801061D8:St04_step_face_player_message` | 70 (astra best 59) -> 0 | ~130 | 24 | **MATCHING** (`233e3cfefb`; type move `2b67b2d9c3`; formlint follow-ups `572300ef87`; naming `dc140a0133`, `b863c68f94`) |
+
+## F064 `StgFx_spray`
+
+The only gap was the prologue: the target saves the parameters as `move s5,a2; move s0,a3; move s7,a1` (odds, row, count),
+the FUNCTIONAL body gave `a1, a3, a2`.
+
+Cause (sched.c, block 0 before reload): the first scheduling pass freezes the leading run of `hard reg -> pseudo` parameter
+moves in the order they come; the run ends at the first insn that is not an INSN, for example the `NOTE_INSN_DELETED` that combine
+leaves where it folded a parameter move away. A move into a pseudo set only once also gets `adjust_priority`'s birthing boost
+(`max_priority`), which decides the order of moves outside the frozen run. With `pos` and `count` read through local copies
+declared first (`void *from = pos; u32 n = count;`), combine deletes the moves of `pos` and `count`, the run left is `odds, row`,
+and the count copy follows: exactly the target. `odds` is then used directly (the FUNCTIONAL body's `odds_v` copy reordered it).
+
+| Form | Lines | Note |
+|---|---:|---|
+| base (FUNCTIONAL) | 12 | order a1, a3, a2 (8 of the 12 are jump-table addresses) |
+| no `odds_v` | 14 | a1, a2, a3 |
+| ternary clamp | 18 | 772 vs 764 B |
+| count copy, four placements | 14 each | a3, a1, a2 |
+| pos + count copies after the other locals (both orders) | 12 | |
+| pos copy only | 18 | |
+| **pos + count copies first** | 8, all address-only | byte-identical modulo layout |
+| the same with the typed slot `StgFxSpray` | 8, all address-only | landed; MATCH in the linked unit |
+
+The raw `/* PS1-layout */` byte stores became `StgFxSpray`, a typed view of the 0x48-byte pool slot as this function fills it
+(the sibling handlers read the same offsets as velocity, acceleration, position and scale); the in-struct stores kept the match.
+
+## F143 `St04_step_face_player_message`
+
+Gap at the start: case 0's stores were reordered (`0x100 -> f30` moved up, the `D_80111D60/64` saves moved down) and case 3's player
+load was hoisted; the size was 740 vs 744 B.
+
+Cause: the camera block was addressed as twelve separate globals (`D_800A395A..D_800A39D8`), the player fields as `D_800B5334` and
+`D_800B526D`. Two distinct symbols never conflict in gcc 2.7.2's `memrefs_conflict_p`, so the scheduler was free to move stores
+past each other that, as fields of one block, it keeps in order (the same base with offsets is compared by offset, and the
+target's order follows). As `Camera_work` fields (the existing `CameraWork` type) and `player->f184` / `player->fBD`, the order of
+the original falls out, once `f30 = 0x100` sits after the third target word (C order of the original).
+
+| Form | Lines | Size |
+|---|---:|---|
+| base (FUNCTIONAL) | 70 | 740 |
+| astra best | 59 | 740 |
+| direct `obj->sub` (both bodies) | 70 / 59 | 740 |
+| camera block as a struct view, all globals + astra tweaks | 55 | 740 |
+| struct view on the base body; words-only views | 67, 75, 81 | 740 |
+| inline player casts (three forms), plain bytes | 75 to 101 | 740 / 748 |
+| case 3 player store first; no flag temp | 55, 61 | 740 |
+| player fields as `PL_WORK` fields (two spellings) | 32 | 744 |
+| camera bytes as one struct; the target as a VECTOR; both | 38, 30, 38 | 744 |
+| `f30` as a scalar again; no flag temp | 37, 38 | 740 / 744 |
+| **`f30 = 0x100` after the third target word** | 24, all address-only | 744 |
+| the same with the real `CameraWork`, `player` fields, `&obj->sub` (four combinations) | 24 each, all address-only | landed |
+
+`CameraWork` moved from `src/main/game_80037534.c` to `include/camerawork.h` (type move, own commit) so st04 can use it.
+
+## Not done
+
+Nothing left on either row. The permuter was not needed.
