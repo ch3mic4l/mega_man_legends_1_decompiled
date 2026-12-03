@@ -517,3 +517,7 @@ St0b_turn_z_offset_xplus_phases = 0x8011C40C;
 St0b_turn_z_offset_xminus_phases = 0x8011C41C;
 St0b_turn_z_variant_handlers = 0x8011C42C;
 St0b_scene_player_handlers = 0x80120314;
+St0b_area0_to_4_entry_handlers = 0x801197F4;
+St0b_area5_entry_handlers = 0x80119794;
+St0b_area6_entry_handlers = 0x801197B4;
+St0b_area7_to_15_entry_handlers = 0x801197D4;

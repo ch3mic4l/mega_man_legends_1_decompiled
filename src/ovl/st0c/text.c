@@ -439,7 +439,7 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* Area 0 handler of the South Cardon area table D_8010C798 (St0c_area_handler_rows[0]): on its first step (f04 = 0) spawns record
+/* Area 0 handler of the South Cardon area table St0c_area0_entry_handlers (St0c_area_handler_rows[0]): on its first step (f04 = 0) spawns record
  * D_8010CB70 (Scene_spawn_record) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
  * (0xB00, 0, 0x900) for the node keyed 0xE0100 (Stage_idx_swap_node) and marks the step 0xFF (done). */
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
@@ -465,7 +465,7 @@ void St0c_spawn_list_set_FF_C7A8_0(StgRec *rec) {
     }
 }
 
-/* Area step table D_8010C7A8 selects this empty list handler in slot 1. */
+/* Area step table St0c_area1_entry_handlers selects this empty list handler in slot 1. */
 void St0c_idle_area_entry_C7A8_1(StgRec *rec) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
@@ -476,7 +476,7 @@ void St0c_spawn_list_set_FF_C7B8_0(StgRec *obj) {
     }
 }
 
-/* Area step table D_8010C7B8 selects this empty list handler in slot 1. */
+/* Area step table St0c_area2_entry_handlers selects this empty list handler in slot 1. */
 void St0c_idle_area_entry_C7B8_1(StgRec *rec) {}
 
 /* Starts transition 0x1E if flag 0x30 is clear. When the flag is

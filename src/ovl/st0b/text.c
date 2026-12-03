@@ -162,7 +162,7 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
     }
 }
 
-/* Lake Jyun transition table D_80119794[3] (after St0b_step_lake_flag_transition at [2]). While its step byte f05 is 0,
+/* Lake Jyun transition table St0b_area5_entry_handlers[3] (after St0b_step_lake_flag_transition at [2]). While its step byte f05 is 0,
  * waits for scene flag 0x1D, then starts transition 0x23 (Scene_start_transition) and marks the step 0xFF (done). */
 void St0b_step_lake_flag_1D_transition(StgRec *area) {
     if (area->f05 == 0 && Sce_flag_test(0x1D) != 0) {
@@ -175,7 +175,7 @@ void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 extern u8 D_80119898[];
 
-/* Lake Jyun battle setup in D_801197B4[2]. Selects an actor list
+/* Lake Jyun battle setup in St0b_area6_entry_handlers[2]. Selects an actor list
  * using flags 0x27 and 0x54. If the scene is pending, waits for
  * flag 0x29 before requesting scene 0x27. */
 void St0b_step_lake_battle_setup(StgRec *rec) {
