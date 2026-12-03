@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Permute one committed function on MJS; collect retained results by job ID.
 
-Historical filename retained. Prepare from the caller's committed build tree;
-only a missing tree needs a house preparation job. Searches use audited inputs.
+Historical filename retained. The submitting host always prepares the committed
+revision in MJS before submitting a search with audited portable inputs.
 The old protocol helpers below remain solely for synthetic regression tests.
 """
 import argparse

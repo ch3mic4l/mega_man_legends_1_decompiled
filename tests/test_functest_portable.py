@@ -421,7 +421,8 @@ def test_retry_is_nonportable_at_old_size(monkeypatch, tmp_path):
     assert fm is not None, 'portable batch dispatch absent'
     submissions = []
     monkeypatch.setattr(ff.fp, 'confine_times', lambda *a: tmp_path / 'times')
-    monkeypatch.setattr(ff.fp, 'discover', lambda *a, **kw: (['Alpha'], None))
+    monkeypatch.setattr(ff.fp, 'discover', lambda *a, **kw: pytest.fail('host executed discovery'))
+    monkeypatch.setattr(fm, 'prepared_names', lambda *a, **kw: ['Alpha'])
     monkeypatch.setattr(ff.fp, 'load_times', lambda *a: {})
     monkeypatch.setattr(ff.mjs_suite, 'committed', lambda *a: REV)
     monkeypatch.setattr(ff.mjs_suite, 'reachable', lambda: True)
@@ -469,7 +470,8 @@ def test_binary_input_retained_until_group_is_confirmed_finished(monkeypatch, tm
     staged.write_text('invented binary, never executed')
     monkeypatch.delenv('MJS_NODE', raising=False)
     monkeypatch.setattr(ff.fp, 'confine_times', lambda *a: tmp_path / 'times')
-    monkeypatch.setattr(ff.fp, 'discover', lambda *a, **kw: (['Alpha'], None))
+    monkeypatch.setattr(ff.fp, 'discover', lambda *a, **kw: pytest.fail('host executed discovery'))
+    monkeypatch.setattr(ff.mjs_binary, 'prepared_names', lambda *a, **kw: ['Alpha'])
     monkeypatch.setattr(ff.fp, 'load_times', lambda *a: {})
     monkeypatch.setattr(ff.mjs_suite, 'committed', lambda *a: REV)
     monkeypatch.setattr(ff.mjs_suite, 'reachable', lambda: True)
