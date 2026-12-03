@@ -68,7 +68,7 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
 - [C11] Run each required check through `.venv/bin/python tools/checksummary.py run --task ID --check NAME [--label base|tip] --
   COMMAND` and paste `tools/checksummary.py summary --task ID --brief BRIEF` as printed. Never retype results; a failed run is stated as
   failed; a PASS needs the tip's passing run; a required farm check needs a farm run of the final tip; `unchecked` lines are not passes.
-- [C12] Last: `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF`. Commit before any release check you cite. Its line
+- [C12] Last: `.venv/bin/python tools/mjs/reportlint_job.py REPORT --brief BRIEF --wait` (reportlint as an MJS job; docs/mjs.md, "Report lint in MJS"). Commit before any release check you cite. Its line
   `- reportlint: 0 findings (run last)` goes in the checks above `Tested:`; settle each finding or say why it is wrong, rerun. An item
   still open after the full time box: `STATUS: DONE` with the item named as not done (best result, lever); `STATUS: BLOCKED` only when
   the task cannot go on at all.
@@ -152,11 +152,11 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
 - For a finding that needs evidence, run that one test (`build/pc/pc_functest --only NAME`) and nothing more.
 - In the review tree you may run `make expected` and `make pc` for one probe. No source mutants: say what one would show.
 - Lints: `.venv/bin/python tools/extentlint.py --range BASE HEAD`, `tools/xdeclcheck.py --base BASE --head HEAD`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py --range BASE HEAD`. A new `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding; xdeclcheck lines labeled `inherited` retain their BASE declaration shapes through namepreflight's rename mapping and do not fail ([C31]/[P20]).
-- Route and report lints (2026-11-15): `.venv/bin/python tools/routelint.py --range BASE HEAD` and `tools/reportlint.py REPORT --brief BRIEF`
-  in the coder's tree. Each line they print is a finding as it stands; do not spend reading on what they check (forge disclosure in press
+- Route and report lints (2026-11-15): `.venv/bin/python tools/routelint.py --range BASE HEAD` and `tools/mjs/reportlint_job.py REPORT --brief BRIEF
+  --tree TREE --wait` (the coder's tree). Each line they print is a finding as it stands; do not spend reading on what they check (forge disclosure in press
   headers, a route's end check, presses past the frames, the tested revision, release evidence's recorded revision, checks without a
   result line). A `[D1]` line is a prompt: judge it against the brief.
-- **Fix-round report lint.** Run `tools/reportlint.py REPORT --brief BRIEF` only on the fix round's report, with the fix round's brief.
+- **Fix-round report lint.** Run `tools/mjs/reportlint_job.py REPORT --brief BRIEF --wait` only on the fix round's report, with the fix round's brief.
   The earlier report's review range, `Tested:` SHA and summary describe its own tip and are outside the fix-round findings.
   If a factual error in the earlier report still matters, record the correction in the fix report.
 - MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-promotion.md` (renames: `docs/lane-rules-naming.md`;

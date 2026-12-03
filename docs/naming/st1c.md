@@ -131,3 +131,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1c 0x80103940` | `St1c_entry_scratchpad50_words` (was `D_80103940`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1c/text.c:56`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
+
+### m7-xfamname1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80102CB0` | `Stg_near_stand_anim` (proposed) | func | `func_80102CB0` returns 1 when the low byte of the kind equals 0x11 and 0 otherwise (`src/ovl/st1c/text.c:1545`). `Stg_idle_wait_start` stores the result in anim_id. The complete 16-byte function has 18 linked copies. Four retain address names in st05, st06, st13 and st1c. The other fourteen already use this spelling. |

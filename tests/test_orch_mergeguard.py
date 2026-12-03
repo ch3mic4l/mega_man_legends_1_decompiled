@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import install
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -32,6 +34,7 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Mergeguard test")
     git(r, "config", "user.email", "mergeguard@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
     shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
@@ -108,6 +111,7 @@ def test_two_real_mergetips_at_once_one_is_refused(repo):
     gate = r.parent / "make-started"
     (fake / "make").write_text(f"#!/bin/sh\ntouch {gate}\nsleep 3\nexit 0\n")
     tip = git(r, "rev-parse", "lane")
+    live_head = git(r, "rev-parse", "HEAD")
     first = subprocess.Popen(["bash", "tools/orch/mergetip.sh", "lane", tip, "test"], cwd=r, env=env_of(fake), text=True,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     try:
@@ -115,6 +119,7 @@ def test_two_real_mergetips_at_once_one_is_refused(repo):
         while not gate.exists() and time.time() < deadline:                       # the first is inside its checks, its merge open
             time.sleep(0.05)
         assert gate.exists()
+        assert git(r, "rev-parse", "HEAD") == live_head and not (r / ".git/MERGE_HEAD").exists()
         _, res = mergetip(r, fake)
         assert res.returncode == 3 and "another mergetip.sh is running" in res.stdout, res.stdout + res.stderr
     finally:

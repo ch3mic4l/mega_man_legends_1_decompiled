@@ -24,8 +24,8 @@ void Scene_clear_spawned_actor_tracking(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_8010C7D8;
-extern StgEnt8 D_8010C7E0[];
+extern s32 St0d_scene_lock_slot_ids;
+extern StgEnt8 St0d_area_lock_flag_rows[];
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -61,7 +61,7 @@ void Stg_install_kind_handlers(void) {
 }
 
 void Stg_entry_finish_tracking_and_flags(void);
-extern u32 D_8010BFA4[], St0d_entry_spawn_lists[], D_8010C1DC[], St0d_entry_environment_indices[];
+extern u32 St0d_entry_backdrop_lists[], St0d_entry_spawn_lists[], St0d_entry_scratchpad50_words[], St0d_entry_environment_indices[];
 extern u8 St0d_entry_environment_records[], St0d_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -81,7 +81,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    Backdrop_load_layers(PS1_P(u32, D_8010BFA4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St0d_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -97,7 +97,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_8010C1DC[D_800C1B61[0]];
+    extra = &St0d_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St0d_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
@@ -108,11 +108,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&St0d_scene_lock_slot_ids, &St0d_area_lock_flag_rows[D_800C1B62[0]]), then sets
  * D_800989FC to 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_8010C7D8), (u8 *)&D_8010C7E0[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St0d_scene_lock_slot_ids), (u8 *)&St0d_area_lock_flag_rows[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -1188,12 +1188,12 @@ void St0d_animation_preview_setup(StgRec *ctl) {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur);
-extern u32 D_8010D440[];
+extern u32 St0d_scene_model_script_states[];
 extern u8 D_800C4C48[];
 typedef void StgFnInit(StgRec *, s32, StgInitA *);
 
 /* Per frame: copies pos, fix and rot to pos2, fix2 and rot2, sets fAD = fAC, then calls
- * D_8010D440[f08](rec, address of D_800C4C48, sub-record at +0x4E0) and Stg_step_model_row_script_pair_7E(rec, sub).
+ * St0d_scene_model_script_states[f08](rec, address of D_800C4C48, sub-record at +0x4E0) and Stg_step_model_row_script_pair_7E(rec, sub).
  * If fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at +0x4E2) and returns;
  * otherwise calls func_80032488(obj).
  */
@@ -1208,7 +1208,7 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     ((StgRec *)obj)->prev_anim_id = ((StgRec *)obj)->anim_id;
     init = (StgInitA *)((u8 *)obj + 0x4E0); /* PS1-layout: sub-record at +0x4E0 */
-    PS1_FN(StgFnInit, D_8010D440[((StgRec *)obj)->f08])((StgRec *)obj, (s32)PS1_A(D_800C4C48), init);
+    PS1_FN(StgFnInit, St0d_scene_model_script_states[((StgRec *)obj)->f08])((StgRec *)obj, (s32)PS1_A(D_800C4C48), init);
     Stg_step_model_row_script_pair_7E((u8 *)obj, init);
     animation = (u8)((StgRec *)obj)->anim_id; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
     if (animation != ((StgRec *)obj)->prev_anim_id) {
@@ -2186,10 +2186,11 @@ void St0d_step_model_row_script_7E(StgRec *rec, StgInitA *sub) {
     sub->fD = sub->fC;
 }
 
-extern u32 D_8010DBCC[];
+extern u32 St0d_bob_variant_frame_updates[];
 /* ObjCallR handler (objhdr.h): no result. */
 void Stg_variant_dispatch(ObjHdr *h) {
-    PS1_FN(StgFn2, D_8010DBCC[((StgRec *)h)->f03])((StgRec *)h, (s32 *)((u8 *)(StgRec *)h + 0xCC));
+    /* PS1-layout: the second argument is the record's bytes from +0xCC on */
+    PS1_FN(StgFn2, St0d_bob_variant_frame_updates[((StgRec *)h)->f03])((StgRec *)h, (s32 *)((u8 *)(StgRec *)h + 0xCC));
 }
 
 typedef struct {
@@ -2197,9 +2198,9 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 
 extern VECTOR D_801000F0;
-extern u32 D_8010DBE0[];
+extern u32 St0d_bob_accelerate_state_handlers[];
 
-/* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler D_8010DBE0[f08](rec, sub),
+/* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler St0d_bob_accelerate_state_handlers[f08](rec, sub),
  * builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with ScaleMatrix by the
  * vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls func_80051B68(rec,
  * 1, -1, 0). */
@@ -2212,7 +2213,7 @@ void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFn2, D_8010DBE0[rec->f08])(rec, sub);
+    PS1_FN(StgFn2, St0d_bob_accelerate_state_handlers[rec->f08])(rec, sub);
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&m->rot, mtx);
     ScaleMatrix(mtx, &scale);
@@ -2308,9 +2309,9 @@ void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
 }
 
 void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
-extern u32 D_8010DBE8[];
+extern u32 St0d_aim_state_handlers[];
 
-/* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler D_8010DBE8[f08](rec, the
+/* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler St0d_aim_state_handlers[f08](rec, the
  * sub-record at +0xCC), builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with
  * ScaleMatrix by the vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls
  * func_80051B68(rec, 1, -1, 0). It then calls Stg_actor_queue_near_pair(rec, the sub-record) and sets the word
@@ -2326,7 +2327,7 @@ void Stg_aim_frame_update(StgRec *rec, s32 *unused) {
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     sub = (s32 *)((u8 *)rec + 0xCC); /* PS1-layout */
-    PS1_FN(StgFn2, D_8010DBE8[rec->f08])(rec, sub);
+    PS1_FN(StgFn2, St0d_aim_state_handlers[rec->f08])(rec, sub);
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&m->rot, mtx);
     ScaleMatrix(mtx, &scale);
@@ -2367,15 +2368,15 @@ typedef struct {
 } StgAimRec;
 PS1_LAYOUT(StgAimRec, 0x30);
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
-extern StgAimSrc D_8010DB90[];
+extern StgAimSrc St0d_aim_second_path[];
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
 void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim);
 #ifdef NON_MATCHING
-extern u8 D_8010D7D0[];
-extern u8 D_8010DA34[];
+extern u8 St0d_aim_path_variant1[];
+extern u8 St0d_aim_path_default[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 /* Starts the aim state (state 0): sets mask 6 in f00, runs func_8002F9C4(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
- * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). Stg_aim_load_path_step loads
+ * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: St0d_aim_path_variant1, else St0d_aim_path_default). Stg_aim_load_path_step loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
 void Stg_aim_state_start(StgRec *rec, s32 *sub) {
@@ -2393,9 +2394,9 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     aim->f14 = rec->vel_z * 0x10000;
     aim->f20 = rec->f56 * 0x10000;
     if (rec->f03 == 1) {
-        aim->f2C = PS1_A(D_8010D7D0);
+        aim->f2C = PS1_A(St0d_aim_path_variant1);
     } else {
-        aim->f2C = PS1_A(D_8010DA34);
+        aim->f2C = PS1_A(St0d_aim_path_default);
     }
     Stg_aim_load_path_step(rec, aim);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
@@ -2427,18 +2428,18 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", Stg_aim_state_start);
 #endif
 
-extern u8 D_8010DC00[];
+extern u8 St0d_aim_second_path_trigger_pos[];
 s32 Math_horizontal_distance(s16 *, s16 *);
 extern u16 D_8010DB98;
 extern u16 D_800C1C84;
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
-/* State 1 of the aim object (table D_8010DBE8; state 0 Stg_aim_state_start): follows its path table and carries the player.
+/* State 1 of the aim object (table St0d_aim_state_handlers; state 0 Stg_aim_state_start): follows its path table and carries the player.
  * One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: Stg_aim_load_path_step sets
  * the per-step deltas); an entry whose first halfword is set also moves the record and the player by the difference to the entry's position. The
  * deltas then advance the aim position and the record's position and heading, which func_8002FEA4 applies. The record's first step from its start
- * (f09 == 0) near D_8010DC00 starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
+ * (f09 == 0) near St0d_aim_second_path_trigger_pos starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
  * health D_800C1B6C, outside the pause (D_800C1C84), and sets bit 0 of byte +0xC of the record at f28 once health is down to half the maximum.
  * The same function as st0b's Stg_aim_state_follow_path (identical asm: tools/families.py). */
 void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
@@ -2464,7 +2465,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
             next = aim->f0C;
             if (next < 0) {
                 if (next != -1) {
-                    aim->f2C = PS1_A(D_8010DB90) + (next & 0x7F) * 0xC;
+                    aim->f2C = PS1_A(St0d_aim_second_path) + (next & 0x7F) * 0xC;
                 }
             } else {
                 aim->f2C += 0xC;
@@ -2497,8 +2498,8 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     aim->f20 += aim->f24;
     rec->f56 = aim->f20 >> 16;
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, rec->vel_z);
-    if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)D_8010DC00) < 0x40) {
-        first = D_8010DB90;
+    if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)St0d_aim_second_path_trigger_pos) < 0x40) {
+        first = St0d_aim_second_path;
         aim->f2C = PS1_A(first);
         if (first->f00 != 0) {
             aim->f04 = D_8010DB98;
@@ -2572,10 +2573,10 @@ void Stg_actor_queue_near_pair(StgRec *rec, s32 *sub_words) {
     }
 }
 
-extern u32 D_8010DBF0[];
+extern u32 St0d_hover_bob_state_handlers[];
 
-/* Per-frame step of a hovering stage object (slot 3 of the variant table D_8010DBCC; the st0b copy's code): saves the previous position, fixed-point position and rotation,
- * runs the state handler D_8010DBF0[f08] with the block bob, then sets the y position to bob's second halfword plus a sway
+/* Per-frame step of a hovering stage object (slot 3 of the variant table St0d_bob_variant_frame_updates; the st0b copy's code): saves the previous position, fixed-point position and rotation,
+ * runs the state handler St0d_hover_bob_state_handlers[f08] with the block bob, then sets the y position to bob's second halfword plus a sway
  * taken from D_800BBCF8 indexed by the 6-bit counter in bob's first halfword (times 5, shifted right 12), counts that counter
  * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by D_801000F0, copies 8 bytes
  * from +0x14 to +0xAC and calls func_80051B68 (1, -1, 0), which queues a hit test only when bit 0 or 1 of the
@@ -2589,7 +2590,7 @@ void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFn2, D_8010DBF0[obj->f08])(obj, bob);
+    PS1_FN(StgFn2, St0d_hover_bob_state_handlers[obj->f08])(obj, bob);
     m->pos.y = ((u16 *)bob)[1] + ((D_800BBCF8[((u16 *)bob)[0] & 0x3F] * 5) >> 12);
     ((u16 *)bob)[0] = ((u16 *)bob)[0] + 1;
     mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */

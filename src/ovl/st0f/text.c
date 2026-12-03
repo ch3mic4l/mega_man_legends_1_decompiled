@@ -18,8 +18,8 @@
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_801058F8;
-extern StgEnt8 D_80105900[];
+extern s32 St0f_scene_lock_slot_ids;
+extern StgEnt8 St0f_area_lock_flag_rows[];
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -31,28 +31,28 @@ extern s8 D_800C1B10;
 void func_80031824(u8 *rec);
 
 extern s8 D_800B5320;
-extern s32 D_80104840;
-extern s32 D_801049C0;
-extern s32 D_801049DC;
+extern s32 St0f_pool_20_handler_rows;
+extern s32 St0f_pool_40_handler_rows;
+extern s32 St0f_pool_60_handlers;
 extern s32 D_80104A24;
-extern s32 D_80104A28;
-extern s32 D_80104A2C;
+extern s32 St0f_pool_C0_handlers;
+extern s32 St0f_pool_E0_handlers;
 
-/* Stores the addresses of D_80104840, D_801049C0, D_801049DC, D_80104A24, D_80104A28 and
- * D_80104A2C as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then clears
+/* Stores the addresses of St0f_pool_20_handler_rows, St0f_pool_40_handler_rows, St0f_pool_60_handlers, D_80104A24, St0f_pool_C0_handlers and
+ * St0f_pool_E0_handlers as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then clears
  * the byte D_800B5320. */
 void St0f_install_scratchpad_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_80104840);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_801049C0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_801049DC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&St0f_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&St0f_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&St0f_pool_60_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_80104A24);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_80104A28);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_80104A2C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&St0f_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&St0f_pool_E0_handlers);
     D_800B5320 = 0;
 }
 
 void Stg_entry_finish_tracking_and_flags(void);
-extern u32 St0f_entry_spawn_lists[], D_80104C54[], St0f_entry_environment_indices[];
+extern u32 St0f_entry_spawn_lists[], St0f_entry_scratchpad50_words[], St0f_entry_environment_indices[];
 extern u8 St0f_entry_environment_records[], St0f_environment_blocks[];
 extern s8 D_800C356D[], D_800B55FE[];
 
@@ -80,7 +80,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_80104C54[D_800C1B61[0]];
+    extra = &St0f_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St0f_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
@@ -90,11 +90,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&St0f_scene_lock_slot_ids, &St0f_area_lock_flag_rows[D_800C1B62[0]]), then
  * clears D_800989FC. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801058F8), (u8 *)&D_80105900[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St0f_scene_lock_slot_ids), (u8 *)&St0f_area_lock_flag_rows[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
