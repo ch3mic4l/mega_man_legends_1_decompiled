@@ -71,11 +71,11 @@ words:
   - lo: 0x80098708
     hi: 0x8009871B
     class: kernel
-    reason: "the kernel event handles the game stores (D_80098708..D_80098718, five words): Redux's first OpenEvent returns 0xF1000005 because the BIOS still holds slots 0..4, the PC's lowest-free table starts at 0xF1000000; the game only stores them and passes them back"
+    reason: "the kernel event handles the game stores (Card_sw_event_ioe..Card_hw_event_ioe, five words): Redux's first OpenEvent returns 0xF1000005 because the BIOS still holds slots 0..4, the PC's lowest-free table starts at 0xF1000000; the game only stores them and passes them back"
   - symbol: Debug_exception_event_handle
     words: 1
     class: kernel
-    reason: "one more event handle the game stores (the same slot-numbering difference as D_80098708..D_80098718)"
+    reason: "one more event handle the game stores (the same slot-numbering difference as Card_sw_event_ioe..Card_hw_event_ioe)"
   # --- loader-leftover (guarded: a masked word must still hold the leftover, zero on the PC, unchanged since checkpoint 0 on Redux)
   - lo: 0x800F0000
     hi: 0x800F07FF
