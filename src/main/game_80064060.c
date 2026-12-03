@@ -982,12 +982,12 @@ typedef s32 ScreenFn(ScreenWork *w);
 extern u32 Card_screen_state_handlers[]; /* per state: PS1 code address of the handler */
 extern u32 Card_screen_substate_handlers[]; /* per sub-state: PS1 code address of the handler */
 extern u16 D_800C0C26[], D_800C0C2A[];
-extern s16 D_80098912[];
-extern u16 D_80098918[], D_8009891A[];
+extern s16 Card_screen_mode[];
+extern u16 Card_screen_pad_state[], Card_screen_pad_edge[];
 
 /* Data the screens read (all PS1-layout; [] keeps absolute addressing). Texts are PS1 addresses of message data, passed on to func_8005382C. */
-extern u32 D_8008CAD8[], D_8008CADC[], D_8008CAEC[], D_8008CAF0[], D_8008CAF4[], D_8008CAF8[], D_8008CB00[], D_8008CB04[], D_8008CB08[];
-extern u32 D_8008CB10[], D_8008CB14[], D_8008CB18[], D_8008CB1C[], D_8008CB38[], D_8008CB40[], D_8008CB44[], D_8008CB48[], D_8008CB5C[];
+extern u32 Card_no_saves_message[], Card_load_no_space_message[], D_8008CAEC[], D_8008CAF0[], D_8008CAF4[], D_8008CAF8[], D_8008CB00[], Card_unavailable_message[], Card_save_no_space_message[];
+extern u32 Card_format_prompt[], Card_format_wait_message[], Card_format_success_message[], Card_format_failure_message[], D_8008CB38[], D_8008CB40[], D_8008CB44[], D_8008CB48[], Card_load_format_message[];
 /* The 0x180-byte card slot record: Save_image_build writes the stage index
  * at +0x100 and the eight play-time glyphs at +0x101; the card UI keeps its
  * read-status byte at +0x109. The first 0x100 bytes are the card header. */
@@ -1019,9 +1019,9 @@ s32 Card_screen_step(s32 mode) {
     u32 pad = D_800C0C26[0];
     s32 state = PS1_RAM_REF(s8, *(s8 *)D_80098914);
 
-    PS1_RAM_REF(s16, D_80098912[0]) = mode;
-    PS1_RAM_REF(u16, D_8009891A[0]) = edge;
-    PS1_RAM_REF(u16, D_80098918[0]) = pad;
+    PS1_RAM_REF(s16, Card_screen_mode[0]) = mode;
+    PS1_RAM_REF(u16, Card_screen_pad_edge[0]) = edge;
+    PS1_RAM_REF(u16, Card_screen_pad_state[0]) = pad;
     return PS1_FN(ScreenFn, Card_screen_state_handlers[state])((ScreenWork *)&PS1_RAM_REF(s16, D_80098910));
 }
 
@@ -1253,7 +1253,7 @@ s32 Card_show_unavailable_step(ScreenWork *screen) {
             func_8005382C(0, D_8008CB40[0], -1);
         }
         func_8005382C(1, D_8008CAF8[D_80098A48], -1);
-        func_8005382C(2, D_8008CB04[0], -1);
+        func_8005382C(2, Card_unavailable_message[0], -1);
         screen->step++;
         break;
     case 1:
@@ -1276,10 +1276,10 @@ s32 Card_show_no_space_step(ScreenWork *screen) {
         Moji_work_stop_all();
         if (screen->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
-            func_8005382C(2, D_8008CB08[0], -1);
+            func_8005382C(2, Card_save_no_space_message[0], -1);
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
-            func_8005382C(2, D_8008CADC[0], -1);
+            func_8005382C(2, Card_load_no_space_message[0], -1);
         }
         func_8005382C(1, D_8008CAF8[D_80098A48], -1);
         screen->step++;
@@ -1294,7 +1294,7 @@ s32 Card_show_no_space_step(ScreenWork *screen) {
     return 1;
 }
 
-extern s16 D_80098728;
+extern s16 Card_format_choice;
 
 /* Card screen sub-state 4. Offer to format the selected card in save mode
  * and poll it while awaiting a reply. On confirmation, wait briefly, format
@@ -1306,11 +1306,11 @@ s32 Card_format_step(ScreenWork *w) {
         func_8005382C(1, D_8008CAF8[D_80098A48], -1);
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
-            func_8005382C(2, D_8008CB10[0], -1);
+            func_8005382C(2, Card_format_prompt[0], -1);
             w->step++;
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
-            func_8005382C(2, D_8008CB5C[0], -1);
+            func_8005382C(2, Card_load_format_message[0], -1);
             w->step = 5;
         }
         w->wait = 0x1E;
@@ -1320,9 +1320,9 @@ s32 Card_format_step(ScreenWork *w) {
             /* `& 0xFF` kept: without it 3 differing lines (formlint) */
             s32 choice = D_80098A58[0] & 0xFF;
 
-            D_80098728 = choice;
+            Card_format_choice = choice;
             if (choice == 0) {
-                func_8005382C(2, D_8008CB14[0], -1);
+                func_8005382C(2, Card_format_wait_message[0], -1);
                 w->timer = 0xF;
                 w->step++;
             } else {
@@ -1348,11 +1348,11 @@ s32 Card_format_step(ScreenWork *w) {
         }
         break;
     case 3:
-        func_8005382C(2, D_8008CB1C[0], -1);
+        func_8005382C(2, Card_format_failure_message[0], -1);
         w->step += 2;
         break;
     case 4:
-        func_8005382C(2, D_8008CB18[0], -1);
+        func_8005382C(2, Card_format_success_message[0], -1);
         w->step++;
         break;
     case 5:
@@ -1572,7 +1572,7 @@ s32 Card_show_no_saves_step(ScreenWork *screen) {
             func_8005382C(0, D_8008CB40[0], -1);
         }
         func_8005382C(1, D_8008CAF8[D_80098A48], -1);
-        func_8005382C(2, D_8008CAD8[0], -1);
+        func_8005382C(2, Card_no_saves_message[0], -1);
         screen->step++;
         break;
     case 1:
