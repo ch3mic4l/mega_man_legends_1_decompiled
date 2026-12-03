@@ -85,3 +85,6 @@ Logo_fade_draw_modes = 0x8005A8F8;
 Logo_fade_image_data = 0x8001DFA4;
 Logo_launch_image_data = 0x800461C4;
 Logo_launch_draw_modes = 0x80059B40;
+Logo_init_clear_rect = 0x80059B1C;
+Logo_launch_draw_mode1 = 0x80059B4C;
+Logo_movie_stop_flag = 0x80059BA4;

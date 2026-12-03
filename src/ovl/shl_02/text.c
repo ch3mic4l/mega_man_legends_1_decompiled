@@ -23,7 +23,7 @@ void Stg_dispatch_and_queue_contact(StgRec *rec) {
 
 s32 func_8001A050(s32 id, StgPos *pos);
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_800D9008[];
+extern u8 Shl02_collision_bounds[];
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
@@ -43,7 +43,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
 
     shot->fC4 = 0;
     *(u32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
-    shot->f78 = PS1_A(D_800D9008);
+    shot->f78 = PS1_A(Shl02_collision_bounds);
     shot->f00 |= 6;
     shot->f06 |= 0x20;
     if (shot->f03 & 0x40) {
