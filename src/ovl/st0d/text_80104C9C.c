@@ -23,8 +23,8 @@ void Scene_clear_spawned_actor_tracking(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_8010C7D8;
-extern StgEnt8 D_8010C7E0[];
+extern s32 St0d_scene_lock_slot_ids;
+extern StgEnt8 St0d_area_lock_flag_rows[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -143,7 +143,7 @@ void St0d_animation_preview_setup(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_step_model_row_script_pair_7E(u8 *, void *);
-extern u32 D_8010D440[];
+extern u32 St0d_scene_model_script_states[];
 extern u8 D_800C4C48[];
 typedef void StgFnInit(StgRec *, s32, StgInitA *);
 void Stg_step_scene_model_scripts_and_animation(ObjHdr *h);
@@ -170,22 +170,22 @@ extern u32 D_8010D7B8[];
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
 s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
-extern u32 D_8010DBCC[];
+extern u32 St0d_bob_variant_frame_updates[];
 void Stg_variant_dispatch(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern VECTOR D_801000F0;
-extern u32 D_8010DBE0[];
+extern u32 St0d_bob_accelerate_state_handlers[];
 void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
 void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
-extern u32 D_8010DBE8[];
+extern u32 St0d_aim_state_handlers[];
 void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
 void Contact_clear_carry_links(s32);
-extern s32 D_8010DC14[];
-extern s32 D_8010DC28[];
-extern u32 D_8010DC60[];
-extern s32 D_8010DC74[];
+extern s32 St0d_stage_exit_message_ids[];
+extern s32 St0d_stage_exit_set_flags[];
+extern u32 St0d_stage_exit_entries[];
+extern s32 St0d_stage_exit_test_flags[];
 
 /* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
  * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (Fade_start_task(0xA), the proposed Fade_start_task, when it is set), clears the bit,
@@ -193,9 +193,9 @@ extern s32 D_8010DC74[];
  * Stage_request_entry entry) before Contact_clear_carry_links and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    s32 sound_id = D_8010DC14[rec->f0D];
-    u32 set_flag_id = D_8010DC28[rec->f0D];
-    u32 test_flag_id = D_8010DC74[rec->f0D];
+    s32 sound_id = St0d_stage_exit_message_ids[rec->f0D];
+    u32 set_flag_id = St0d_stage_exit_set_flags[rec->f0D];
+    u32 test_flag_id = St0d_stage_exit_test_flags[rec->f0D];
     u8 *exit_entry; /* the stage exit entry (PS1-layout: s16 x, y, z and a fourth halfword at 0, 2, 4, 6; bytes mode, stage, entry at 8, 9, 0xA) */
 
     switch (rec->f09) {
@@ -254,8 +254,8 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
         }
         /* NEEDED (formlint): removing this signed-byte cast changes 1 instruction line. */
         if ((s8)rec->f0E == 1) {
-            if (D_8010DC60[rec->f0D] != 0x7FFFFFFF) {
-                exit_entry = PS1_P(u8, D_8010DC60[rec->f0D]);
+            if (St0d_stage_exit_entries[rec->f0D] != 0x7FFFFFFF) {
+                exit_entry = PS1_P(u8, St0d_stage_exit_entries[rec->f0D]);
                 /* PS1-layout: the entry's bytes at 8, 9, 0xA and halfwords at 0, 2, 4, 6 */
                 D_800C356C = exit_entry[8]; /* PS1-layout */
                 Stage_request_stage = exit_entry[9]; /* PS1-layout */
@@ -284,9 +284,9 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     }
 }
 
-extern u32 D_8010DBF8[];
+extern u32 St0d_bob_no_hit_state_handlers[];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, calls D_8010DBF8[f08](rec, sub), then
+/* Copies pos, fix and rot to pos2, fix2 and rot2, calls St0d_bob_no_hit_state_handlers[f08](rec, sub), then
  * RotMatrixYXZ(rot) into the matrix at +0x8C, ScaleMatrix with the vector D_801000F0, and
  * copies the 8 bytes at +0x14 to +0xAC. */
 void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *sub) {
@@ -298,7 +298,7 @@ void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *sub) {
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFn2, D_8010DBF8[rec->f08])(rec, sub);
+    PS1_FN(StgFn2, St0d_bob_no_hit_state_handlers[rec->f08])(rec, sub);
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&m->rot, mtx);
     ScaleMatrix(mtx, &scale);
@@ -486,7 +486,7 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-extern s32 D_8010DC88[];
+extern s32 St0d_near_actor_draw_parameters[];
 extern u32 St0d_near_actor_mode_handlers[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
@@ -496,14 +496,14 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St0d_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_8010DC88[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St0d_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
 void Stg_near_actor_step(StgRec *actor) {
     StgMove *move = (StgMove *)actor;
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
-    s32 *shape = D_8010DC88 + actor->f02 * 3;
+    s32 *shape = St0d_near_actor_draw_parameters + actor->f02 * 3;
     /* u8 kept: widening `anim` to s32/u32 gives 2 differing lines (formlint) */
     u8 anim;
 
@@ -2429,23 +2429,23 @@ void Stg_spark_groups_step_six_always(StgRec *rec, s32 *row_words) { /* the tabl
     row_words[3]++;
 }
 
-extern u32 D_8010E4A0[];
-extern u32 D_8010E4B4[];
+extern u32 St0d_spark_motion_handlers[];
+extern u32 St0d_spark_packet_writers[];
 
 typedef void StgFnRecPos(StgRec *, StgPos *);
 typedef void StgFnPosS32(StgPos *, s32);
 
 /* pos = the address of rec's pos + ((a1 & 0xFF) << 7) + ((a2 & 0xFF) << 4). Calls
- * D_8010E4A0[(s8)f00](rec, pos); when (f01 >> (a1 & 0xFF)) & 1, also calls
- * D_8010E4B4[(s8)f0B](pos, f10). */
+ * St0d_spark_motion_handlers[(s8)f00](rec, pos); when (f01 >> (a1 & 0xFF)) & 1, also calls
+ * St0d_spark_packet_writers[(s8)f0B](pos, f10). */
 void Stg_spark_entry_step_and_draw(StgRec *rec, s32 row, s32 col) {
     StgPos *pos;
 
     /* PS1-layout: the position array of the record (rows of 0x80 bytes, entries of 0x10), indexed from the record's pos */
     pos = PS1_P(StgPos, PS1_A(&rec->pos) + ((row & 0xFF) << 7) + ((col & 0xFF) << 4));
-    PS1_FN(StgFnRecPos, D_8010E4A0[(s8)rec->f00])(rec, pos);
+    PS1_FN(StgFnRecPos, St0d_spark_motion_handlers[(s8)rec->f00])(rec, pos);
     if (((s32)rec->f01 >> (row & 0xFF)) & 1) {
-        PS1_FN(StgFnPosS32, D_8010E4B4[(s8)rec->f0B])(pos, rec->f10);
+        PS1_FN(StgFnPosS32, St0d_spark_packet_writers[(s8)rec->f0B])(pos, rec->f10);
     }
 }
 

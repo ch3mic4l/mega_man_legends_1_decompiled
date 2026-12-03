@@ -1120,6 +1120,7 @@ def legacy_main(argv=None, root=ROOT):
 
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite as mjs_suite  # noqa: E402
+import submit as mjs_submit  # noqa: E402
 from tip_test import status as mjs_status  # noqa: E402
 MJS_RUNS = Path('/mjs/runs/mml-permute')
 MJS_JOB_RE = re.compile(mjs_suite.JOB)
@@ -1346,7 +1347,7 @@ def main(argv=None, root=ROOT):
             args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,'-d','-c',str(a.cores),
                     '-m',a.mem if attempt == 0 else '24G','-t',str(budget),
                     '-n','mml-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]
-            reply = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+            reply = mjs_submit.submit(args, key)  # a timeout retries once with the same key (tools/mjs/submit.py)
             print(reply.stdout, end='', flush=True)
             ids = re.findall(r'^(' + mjs_suite.JOB + r')$', reply.stdout, re.M)
             if reply.returncode or len(ids) != 1:

@@ -654,3 +654,28 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_80119814` -> `St0b_area_handler_rows` (role `area_handler_rows`; identifier-only).
 - `D_8011B634` -> `St0b_sprite_drop_states` (role `sprite_drop_states`; identifier-only).
 - `D_8011BC74` -> `St0b_colour_pulse_source_handlers` (role `colour_pulse_source_handlers`; identifier-only).
+
+## m7-opusform1 r1
+
+- `Stg_update_multi_part_actor` (promoted FAKEMATCH(parked-const)): naming pass. Name, comment and locals kept; the one new
+  local is `value` (the colour 0x4210 for the parts loop, then the mode byte `f09` for its toggle test; named for both roles,
+  the marker says why one local holds both). No global or field renamed: the typed arguments use existing fields (`state`,
+  `f0B`, `pos`, `fix`).
+## m7-namepass28 r1
+
+Stage naming group B round 3 (st08-st11), data first: 70 data names, identifier-only, rows in `docs/naming/<unit>.md` under
+`### m7-namepass28 r1` (st08 2, st09 5, st0a 8, st0b 15, st0c 9, st0d 14, st10 9, st11 8; st0e and st0f none). Distinct `D_801xxxxx`
+tokens in the group's sources: 885 -> 815 (comment mentions included); no `func_` change.
+
+Evidence, by kind:
+- Entry set-up (15): `Stg_entry_setup` statements identical to the named copies in st12/st16/st18/st19/st1a (`entry_backdrop_lists`,
+  majority stem over st1d's `Subcity_entry_backdrop_layers`; `entry_environment_indices` over st1b's `Flutter_entry_environment_block_indices`),
+  plus st0a's environment pair and st0b's spawn lists from this group's own named copies.
+- Families whose every copy is in this group (st0b/st0d bob/aim/hover actor and its stage exit, 26; turning actor and shooter in
+  st0a/st0c/st10/st11, 16; hold marker in st0c/st10/st11, 9): the reader's call or index in C, and for handler tables the entries
+  listed in the local asm data listing (function names only; no data bytes copied into the repository).
+- st09-only handler tables (4): the dispatcher reads its own table at f08/f09; entries from the local asm data listing.
+
+Not named: families with a copy outside st08-st11 (leaper st09/st0e/st13, `Stg_vram_strip_scroll` st09/st14,
+`Stg_shootable_object_*` st09/st00, and the rest): proposals for m7-xfamname1 in the task report; record interiors (`D_8011B4BC`..
+homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_RODATA` scale vectors), and the namepass25 skips.

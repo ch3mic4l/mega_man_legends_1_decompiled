@@ -112,7 +112,7 @@ void Stg_ground_obj_mode2_run(StgRec *arg0);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
 extern u32 St09_ground_object_mode3_phases[];
 void Stg_ground_obj_mode3_run(StgRec *arg0);
-extern u32 D_8011E134[];
+extern u32 St09_ground_object_mode5_phases[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
@@ -133,9 +133,9 @@ extern u32 St09_child_actor_handlers[];
 void Stg_child_actor_run(ObjHdr *h);
 void St09_defer_record_10C_free_49F0(StgRec *h);
 void St09_idle_jumping_child_0(StgRec *arg0);
-extern u32 D_8011E304[];
+extern u32 St09_pacing_object_handlers[];
 void St09_step_mode_handler(ObjHdr *h);
-extern u32 D_8011E310[];
+extern u32 St09_pacing_object_mode_handlers[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
@@ -163,7 +163,7 @@ extern u32 St09_block_pair_handlers[];
 void Stg_dispatch_block_pair_cycle(StgRec *arg0);
 void Stg_idle_block_pair_2(StgRec *arg0);
 void Stg_idle_block_pair_3(StgRec *arg0);
-extern u32 D_8011E3BC[];
+extern u32 St09_three_tile_offset_handlers[];
 void St09_dispatch_three_tile_trigger_offsets(ObjHdr *arg0);
 extern u32 St09_vram_strip_scroll_handlers[];
 void St09_dispatch_vram_strip_scroll(ObjHdr *arg0);
@@ -1485,7 +1485,7 @@ void Stg_tile_trigger_restore_node_3(StgRec *door) {
     door->f08 = 0;
 }
 
-extern StgSpawnMap D_8011E7C4[];
+extern StgSpawnMap St09_spawn_maps[];
 extern StgSpawnTurn D_8011E904[];
 
 /* For the current stage/entry, walk the scratchpad tile window and spawn two class-0x2F records per matching row.
@@ -1502,9 +1502,9 @@ void Stg_spawn_pass(void) {
 
     rows = 1;
     found = 0;
-    for (map = 0; D_8011E7C4[map].stage != 0xFF; map++) {
-        if (Game_stage[0] == D_8011E7C4[map].stage && Game_stage[1] == D_8011E7C4[map].entry) {
-            rows = D_8011E7C4[map].rows;
+    for (map = 0; St09_spawn_maps[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == St09_spawn_maps[map].stage && Game_stage[1] == St09_spawn_maps[map].entry) {
+            rows = St09_spawn_maps[map].rows;
             found = 1;
             break;
         }

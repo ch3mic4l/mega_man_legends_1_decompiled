@@ -8,17 +8,22 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import install
+
 ROOT = Path(__file__).resolve().parents[1]
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 STUB = """#!/bin/bash
 echo "{name} $*" >> "$CMDLOG"
+if [[ {name} = make || {name} = ninja ]]; then
+    [[ -n "$MJS_JOB_ID" && "$PWD" != "$FAKE_LIVE_REPO" ]] || exit 92
+fi
 if [ "{name}" = make ] && [ "$1" = pc ] && [ -f broken-pc ]; then
     echo "fixture: PC build failed" >&2
     exit 42
 fi
-[ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_ON_CHECK" ] && git commit -q --allow-empty -m "landed under the run"
+[ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_ON_CHECK" ] && git -C "$FAKE_LIVE_REPO" commit -q --allow-empty -m "landed under the run"
 [ "{name}" = make ] && [ "$1" = check ] && [ -n "$EDIT_ON_CHECK" ] && echo edited >> "$EDIT_ON_CHECK"
-[ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_BRANCH" ] && git update-ref refs/heads/$MOVE_BRANCH $(git commit-tree "$MOVE_BRANCH^{{tree}}" -p "$MOVE_BRANCH" -m moved)
+[ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_BRANCH" ] && git -C "$FAKE_LIVE_REPO" update-ref refs/heads/$MOVE_BRANCH $(git -C "$FAKE_LIVE_REPO" commit-tree "$MOVE_BRANCH^{{tree}}" -p "$MOVE_BRANCH" -m moved)
 # docunion.py --resolve OUT BASE OURS THEIRS MERGED: "ok as is" writes MERGED to OUT, as the real tool does (mergetip checks every
 # docs/claims.md merge with it since m7-uniondup4)
 [ "{name}" = python ] && [ "$1" = tools/orch/docunion.py ] && [ "$2" = --resolve ] && cp "$7" "$3"
@@ -34,6 +39,7 @@ def sh(repo, *args):
 def repo(tmp_path):
     r = tmp_path / "repo"
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
     shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
@@ -203,7 +209,7 @@ def test_mergetip_merges_the_commit_the_branch_named_when_it_started(repo):
     assert "(make check + pc-check + pc + mergetests; push at the next full gate)" in p.stdout
 
 
-def test_mergetip_leaves_the_merge_staged_when_the_pc_build_fails(repo):
+def test_mergetip_discards_the_candidate_when_the_pc_build_fails(repo):
     r, run = repo
     head = sh(r, "rev-parse", "HEAD")
     sh(r, "checkout", "-qb", "lane9")
@@ -215,14 +221,14 @@ def test_mergetip_leaves_the_merge_staged_when_the_pc_build_fails(repo):
 
     p, cmds = run("mergetip.sh", "lane9", tip, "broken build")
     log = r / ".team/orch/mergetip.log"
-    diagnostic = f"CHECK FAILED (make pc) in lane9 (merge staged, not committed; see {log})"
+    diagnostic = p.stdout.strip()
+    assert diagnostic.startswith("CHECK FAILED (make pc) in lane9 (nothing merged; MJS 261202-")
     assert p.returncode == 1, p.stdout + p.stderr
-    assert p.stdout.strip() == diagnostic
-    assert log.read_text().splitlines()[-2:] == ["fixture: PC build failed", diagnostic]
+    assert "fixture: PC build failed" in log.read_text() and log.read_text().splitlines()[-1] == diagnostic
     assert cmds[-3:] == ["make check", "make pc-check", "make pc"]
     assert sh(r, "rev-parse", "HEAD") == head
-    assert sh(r, "rev-parse", "MERGE_HEAD") == tip
-    assert sh(r, "diff", "--cached", "--name-only") == "broken-pc"
+    assert not (r / ".git/MERGE_HEAD").exists() and sh(r, "diff", "--cached", "--name-only") == ""
+    assert sh(r, "worktree", "list", "--porcelain").count("worktree ") == 1
     assert not (r / ".team/orch/merge.log").exists()
 
 
@@ -269,8 +275,8 @@ def test_a_merge_that_renames_a_symbol_re_splits_and_rebuilds_expected_before_th
     sh(r, "checkout", "-q", "master")
     p, cmds = run("mergetip.sh", "lane9", "lane9", "rename")
     assert p.returncode == 0, p.stdout + p.stderr
-    assert "python configure.py --version us --force-splat" in cmds and "ninja -j16 expected" in cmds
-    assert _order(cmds, "python configure.py", "ninja -j16 expected", "make check")
+    assert "python configure.py --version us --force-splat" in cmds and "ninja -j8 expected" in cmds
+    assert _order(cmds, "python configure.py", "ninja -j8 expected", "make check")
 
 
 def test_a_merge_without_symbol_changes_does_not_re_split(repo):
@@ -281,7 +287,7 @@ def test_a_merge_without_symbol_changes_does_not_re_split(repo):
     sh(r, "commit", "-qm", "work")
     sh(r, "checkout", "-q", "master")
     p, cmds = run("mergetip.sh", "lane9", "lane9", "work")
-    assert "python configure.py --version us " in [c + " " for c in cmds] and "ninja -j16 expected" in cmds
+    assert "python configure.py --version us " in [c + " " for c in cmds] and "ninja -j8 expected" in cmds
 
 
 def test_the_gate_re_splits_when_the_symbol_files_changed_since_the_last_gate(repo, tmp_path):
@@ -293,7 +299,7 @@ def test_the_gate_re_splits_when_the_symbol_files_changed_since_the_last_gate(re
     configure = lambda cmds: [c for c in cmds if c.startswith("python configure.py")]  # noqa: E731
     _, cmds = run("gate.sh", "1")
     assert configure(cmds) == ["python configure.py --version us --force-splat"]         # no record of the last gate: re-split
-    assert _order(cmds, "python configure.py", "ninja -j16 expected", "make check")
+    assert _order(cmds, "python configure.py", "ninja -j8 expected", "make check")
     (tmp_path / "cmds").unlink()
     _, cmds = run("gate.sh", "2")
     assert configure(cmds) == ["python configure.py --version us"]                       # unchanged since gate 1
@@ -301,4 +307,4 @@ def test_the_gate_re_splits_when_the_symbol_files_changed_since_the_last_gate(re
     sh(r, "commit", "-qam", "rename merged")
     (tmp_path / "cmds").unlink()
     _, cmds = run("gate.sh", "3")
-    assert configure(cmds) == ["python configure.py --version us --force-splat"] and "ninja -j16 expected" in cmds
+    assert configure(cmds) == ["python configure.py --version us --force-splat"] and "ninja -j8 expected" in cmds

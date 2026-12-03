@@ -2,10 +2,10 @@
 /* Equivalence test of `Stg_entry_setup(void)` of the st11 overlay (src/ovl/st11/text.c, FUNCTIONAL after m7-stagerule1-r2; the C symbol of the PC build is st11__Stg_entry_setup):
  * the stage entry set-up. The asm, in its order (idx = the signed byte D_800C1B61, place = the signed byte D_800C356D, rows of the rect table at
  * 0x80164004 are 8 bytes: x, y, w, h, word):
- *   - Backdrop_load_layers(the table at the word D_80109768[idx]);
+ *   - Backdrop_load_layers(the table at the word St11_entry_backdrop_lists[idx]);
  *   - idx and place are read again; row = idx*8; the halfword sp+0x44 := w, sp+0x46 := h, the bytes sp+0x40 := x, sp+0x42 := w+x, sp+0x41 := y, sp+0x43 := h+y
  *     (sp = the scratchpad; the sums are stored as bytes); D_800B55FE := 1; the words sp+0x4C := 0x8015C000, sp+0x48 := the row's word,
- *     sp+0x50 := D_80109820[idx];
+ *     sp+0x50 := St11_entry_scratchpad50_words[idx];
  *   - func_8002EA50(the list at the word St11_entry_spawn_lists[idx], place);
  *   - idx is read a third time; Scene_apply_environment(0x8010984C + 8*St11_entry_environment_indices[idx], 0x80109824 + 40*idx); Map_overlay_select_stage_row(0); Stg_entry_finish_tracking_and_flags().
  *
@@ -33,9 +33,9 @@ void st11__Stg_entry_setup(void);
 #define O_PLACE 0x000C356Du  /* D_800C356D */
 #define O_55FE 0x000B55FEu   /* D_800B55FE */
 #define O_T4 0x00164004u     /* the rect table, 8-byte rows */
-#define O_TAB22 0x00109768u  /* D_80109768 */
+#define O_TAB22 0x00109768u  /* St11_entry_backdrop_lists */
 #define O_TABEA 0x001097BCu  /* St11_entry_spawn_lists */
-#define O_TABX 0x00109820u   /* D_80109820 */
+#define O_TABX 0x00109820u   /* St11_entry_scratchpad50_words */
 #define O_TABW 0x001098E4u   /* St11_entry_environment_indices */
 #define SPAN_LO O_TAB22
 #define SPAN_HI 0x00109904u

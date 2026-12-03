@@ -938,140 +938,141 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C54);
 #endif
 
-#ifdef NON_MATCHING
 #define SPH(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-/* One ramp (types 8..0xB, and 0x10..0x13 the same): the start height moved back by the slope over the cell's extent `d`, then the height at the
- * probe's distance `x` along the face, never below the start height; the marker when the far end is reached. Written out at each type, as the asm has it. */
-#define RAMP(lo, hi, d, x, mark)              \
-    den = (hi) - (lo);                        \
-    from_h -= ((to_h - from_h) * (d)) / den;  \
-    span = to_h - from_h;                     \
-    height = from_h + (span * (x)) / den;     \
-    if (height < start) {                     \
-        height = start;                       \
-    }                                         \
-    if (den < span) {                         \
-        marker = mark;                        \
+/* Scale using the low word of the product, then divide it as a signed height. */
+#define SLOPE_SCALE(rise, travel, extent) ((s32)((u32)(rise) * (u32)(travel)) / (extent))
+
+/* Move the ramp's start back by the cell span, then sample at the probe. */
+#define SLOPE_RAMP(extent, cell_span, distance, side) {                          \
+    from_h -= (u32)SLOPE_SCALE((u32)to_h - from_h, cell_span, extent);           \
+    height = (u32)from_h + SLOPE_SCALE((u32)to_h - from_h, distance, extent);    \
+    if (height < start) {                                                        \
+        height = start;                                                          \
+    }                                                                            \
+    if ((extent) < (s32)((u32)to_h - from_h)) {                                  \
+        marker = (side);                                                         \
+    }                                                                            \
+}
+
+/* Clip the two heights in box[4..5] against the scratchpad probe and cell extents.
+ * The low byte selects an axial ramp, a two-sided or four-sided face, or a diagonal.
+ * Every shape subtracts both cell offsets and writes its side marker at scratchpad +0xFE. */
+/* FAKEMATCH(narrow-latch, edited body): the masked shape fits 0..255 and stays in a register (P-Q1, 2026-11-29). */
+void Map_part_slope_height(s16 *box, u16 part_type) {
+    s32 shape_id;
+    s32 x_lo, x_hi;
+    s32 z_lo, z_hi;
+    s32 from_h, to_h;
+    s32 start;
+    s32 height;
+    s32 marker;
+    /* The epilogue reads both halfwords unsigned. Widening adjusted_height gives
+     * 10 differing lines, widening cell_offset gives 2 (s32 or u32). */
+    u16 adjusted_height, cell_offset;
+
+    marker = 0;
+    x_lo = box[0];
+    from_h = box[4];
+    start = from_h;
+    height = 0;
+    x_hi = box[1];
+    z_lo = box[2];
+    z_hi = box[3];
+    to_h = box[5];
+    part_type &= 0xFF;
+    {
+        const u8 shape = part_type; /* Widening this register copy to s32 or u32 gives 294 differing lines. */
+        shape_id = shape;
     }
 
-/* Clips one face's box (halfwords: x0, x1, z0, z1, and the two heights box[4], box[5], the slope's ends along the face) against the probe point
- * (scratchpad 0xC0 x, 0xC4 z) and the cell's extent (scratchpad 0x124..0x12A): the type byte part_type picks the shape: 8..0xB / 0x10..0x13 the four
- * ramps (the height at the probe along one axis, never below the start height; the marker byte 1..4 says which, 0 when the far end is not reached), 0xC / 0xD
- * the two-sided ones (marker 2 or 1 / 3 or 4 by which half the probe lies in), 0xE the four-quadrant one (marker 1..4), 0x18..0x55 the diagonals
- * (marker 5..8, the height at the probe's distance along both axes from one corner, from the start or mirrored from the end). Types 8..0xB leave the
- * result in box[4], 0x10..0x13 in box[5], the diagonals and 0xC..0xE in box[4]; both heights then lose the cell's offsets (scratchpad 0x12E, 0x12C) and the marker goes to
- * scratchpad 0xFE. Any other type only subtracts the offsets and zeroes the marker.
- * FUNCTIONAL: 343 differing lines, 3112 B against 3116 B (score 2170; it was 21135 with 2600 B, the four ramps sharing one body). Residue: the
- * original keeps the type in t9 and the switch index in a1, which shifts every register after it (box t6, marker t7, result t2); measured: the
- * type as u8, u32 and s32, the switch on part_type or on part_type & 0xFF, the tail's range tests as compares, two declaration orders: none moves it. */
-void Map_part_slope_height(s16 *box, u16 part_type) {
-    s32 type = part_type & 0xFF;
-    s32 x_lo = box[0];
-    s32 x_hi = box[1];
-    s32 z_lo = box[2];
-    s32 z_hi = box[3];
-    s32 from_h = box[4];
-    s32 to_h = box[5];
-    s32 start = from_h; /* the start height as read: a ramp moves from_h back */
-    s32 height = 0;
-    s32 marker = 0;
-    s32 x, den, rise, span;
-    u16 hw, off; /* the halfword being adjusted, the offset */
-
-    switch (type) {
-    case 0x8:
+    switch (part_type) {
+    case 0x08:
     case 0x10:
-        RAMP(z_lo, z_hi, SPH(0x12A) - SPH(0x128), z_hi - SPH(0xC4), 1);
-        goto store_ramp;
-    case 0x9:
-    case 0x11:
-        RAMP(z_lo, z_hi, SPH(0x12A) - SPH(0x128), SPH(0xC4) - z_lo, 2);
-        goto store_ramp;
-    case 0xA:
-    case 0x12:
-        RAMP(x_lo, x_hi, SPH(0x126) - SPH(0x124), SPH(0xC0) - x_lo, 3);
-        goto store_ramp;
-    case 0xB:
-    case 0x13:
-        RAMP(x_lo, x_hi, SPH(0x126) - SPH(0x124), x_hi - SPH(0xC0), 4);
-    store_ramp:
-        box[4 + ((part_type >> 4) & 1)] = height;
+        SLOPE_RAMP(z_hi - z_lo, SPH(0x12A) - SPH(0x128), z_hi - SPH(0xC4), 1);
         break;
-    case 0xC:
-        den = z_hi - z_lo;
-        x = SPH(0xC4);
-        height = (from_h + (from_h - to_h)) - ((to_h - from_h) * (SPH(0x12A) - SPH(0x128))) / den;
-        rise = to_h - height;
-        if (z_lo + den / 2 < x) {
-            box[4] = height + (rise * (x - z_lo)) / den;
+    case 0x09:
+    case 0x11:
+        SLOPE_RAMP(z_hi - z_lo, SPH(0x12A) - SPH(0x128), SPH(0xC4) - z_lo, 2);
+        break;
+    case 0x0A:
+    case 0x12:
+        SLOPE_RAMP(x_hi - x_lo, SPH(0x126) - SPH(0x124), SPH(0xC0) - x_lo, 3);
+        break;
+    case 0x0B:
+    case 0x13:
+        SLOPE_RAMP(x_hi - x_lo, SPH(0x126) - SPH(0x124), x_hi - SPH(0xC0), 4);
+        break;
+    case 0x0C:
+        height = (u32)(from_h + (from_h - to_h))
+               - SLOPE_SCALE(to_h - from_h, SPH(0x12A) - SPH(0x128), z_hi - z_lo);
+        if (z_lo + (z_hi - z_lo) / 2 < SPH(0xC4)) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, SPH(0xC4) - z_lo, z_hi - z_lo);
             if (box[4] < from_h) {
                 box[4] = from_h;
             }
             marker = 2;
         } else {
-            box[4] = height + (rise * (z_hi - x)) / den;
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, z_hi - SPH(0xC4), z_hi - z_lo);
             if (box[4] < from_h) {
                 box[4] = from_h;
             }
             marker = 1;
         }
         break;
-    case 0xD:
-        den = x_hi - x_lo;
-        x = SPH(0xC0);
-        height = (from_h + (from_h - to_h)) - ((to_h - from_h) * (SPH(0x126) - SPH(0x124))) / den;
-        rise = to_h - height;
-        if (x_lo + den / 2 < x) {
-            box[4] = height + (rise * (x - x_lo)) / den;
+    case 0x0D:
+        height = (u32)(from_h + (from_h - to_h))
+               - SLOPE_SCALE(to_h - from_h, SPH(0x126) - SPH(0x124), x_hi - x_lo);
+        if (x_lo + (x_hi - x_lo) / 2 < SPH(0xC0)) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, SPH(0xC0) - x_lo, x_hi - x_lo);
             if (box[4] < from_h) {
                 box[4] = from_h;
             }
             marker = 3;
         } else {
-            box[4] = height + (rise * (x_hi - x)) / den;
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, x_hi - SPH(0xC0), x_hi - x_lo);
             if (box[4] < from_h) {
                 box[4] = from_h;
             }
             marker = 4;
         }
         break;
-    case 0xE: {
-        s32 xm = SPH(0xC0);
-        s32 zm = SPH(0xC4);
-        s32 w = x_hi - x_lo;
-        s32 zd = z_hi - z_lo;
-        s32 zl = zm - z_lo;
-        s32 zh = z_hi - zm;
-        s32 k;
+    case 0x0E: {
+        s32 probe_x = SPH(0xC0);
+        s32 probe_z = SPH(0xC4);
+        s32 width = x_hi - x_lo;
+        s32 depth = z_hi - z_lo;
+        s32 from_z_lo = probe_z - z_lo;
+        s32 from_z_hi = z_hi - probe_z;
+        s32 quadrant;
 
         height = from_h + (from_h - to_h);
-        k = (xm < x_lo + (zl * w) / zd) * 2;
-        if (xm < x_lo + (zh * w) / zd) {
-            k |= 1;
+        quadrant = (probe_x < (s32)((u32)x_lo + SLOPE_SCALE(from_z_lo, width, depth))) * 2;
+        if (probe_x < (s32)((u32)x_lo + SLOPE_SCALE(from_z_hi, width, depth))) {
+            quadrant |= 1;
         }
-        switch (k) {
+        switch (quadrant) {
         case 0:
-            box[4] = height + ((to_h - height) * (xm - x_lo)) / w;
-            if (w < to_h - from_h) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, probe_x - x_lo, width);
+            if (width < to_h - from_h) {
                 marker = 3;
             }
             break;
         case 1:
-            box[4] = height + ((to_h - height) * zh) / zd;
-            if (zd < to_h - from_h) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, from_z_hi, depth);
+            if (depth < to_h - from_h) {
                 marker = 1;
             }
             break;
         case 2:
-            box[4] = height + ((to_h - height) * zl) / zd;
-            if (zd < to_h - from_h) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, from_z_lo, depth);
+            if (depth < to_h - from_h) {
                 marker = 2;
             }
             break;
         case 3:
-            box[4] = height + ((to_h - height) * (x_hi - xm)) / w;
-            if (w < to_h - from_h) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, x_hi - probe_x, width);
+            if (width < to_h - from_h) {
                 marker = 4;
             }
             break;
@@ -1081,56 +1082,73 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
     case 0x18:
     case 0x24:
         marker = 5;
-        box[4] = from_h + ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = (u32)from_h + SLOPE_SCALE(to_h - from_h,
+                (SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)), x_hi - x_lo);
         break;
     case 0x25:
         marker = 6;
-        box[4] = to_h - ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = (u32)to_h - SLOPE_SCALE(to_h - from_h,
+                (SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)), x_hi - x_lo);
         break;
     case 0x19:
     case 0x34:
         marker = 7;
-        box[4] = from_h + ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = (u32)from_h + SLOPE_SCALE(to_h - from_h,
+                (x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)), x_hi - x_lo);
         break;
     case 0x35:
         marker = 8;
-        box[4] = to_h - ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = (u32)to_h - SLOPE_SCALE(to_h - from_h,
+                (x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)), x_hi - x_lo);
         break;
     case 0x1A:
     case 0x44:
         marker = 8;
-        box[4] = from_h + ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = (u32)from_h + SLOPE_SCALE(to_h - from_h,
+                (SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo), x_hi - x_lo);
         break;
     case 0x45:
         marker = 7;
-        box[4] = to_h - ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = (u32)to_h - SLOPE_SCALE(to_h - from_h,
+                (SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo), x_hi - x_lo);
         break;
     case 0x1B:
     case 0x54:
         marker = 6;
-        box[4] = from_h + ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = (u32)from_h + SLOPE_SCALE(to_h - from_h,
+                (x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo), x_hi - x_lo);
         break;
     case 0x55:
         marker = 5;
-        box[4] = to_h - ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = (u32)to_h - SLOPE_SCALE(to_h - from_h,
+                (x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo), x_hi - x_lo);
         break;
     default:
         break;
     }
-    hw = (u16)box[4] - (u16)SPH(0x12E);
-    box[4] = hw;
-    /* box[5] and the offset are read before the marker's store, as the asm (the box can lie on the scratchpad's 0xFC..0xFF) */
-    hw = (u16)box[5];
-    off = (u16)SPH(0x12C);
+
+    if ((u32)(shape_id - 8) < 4) {
+        box[4] = height;
+    }
+    if ((u32)(shape_id - 16) < 4) {
+        box[5] = height;
+    }
+
+    adjusted_height = box[4];
+    cell_offset = SPH(0x12E);
+    adjusted_height -= cell_offset;
+    box[4] = adjusted_height;
+    adjusted_height = box[5];
+    cell_offset = SPH(0x12C);
+    /* The marker can overlap box[5]. Read both operands before writing it. */
     PS1_ORDER();
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) = marker;
-    box[5] = hw - off;
+    adjusted_height -= cell_offset;
+    box[5] = adjusted_height;
 }
-#undef RAMP
+#undef SLOPE_RAMP
+#undef SLOPE_SCALE
 #undef SPH
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_slope_height);
-#endif
 
 /* The bounce of a speed vector by a hit mask (the caller's func_8004B414 result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
