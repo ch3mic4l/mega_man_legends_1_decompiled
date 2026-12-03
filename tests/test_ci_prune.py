@@ -273,6 +273,61 @@ def test_identical_tree_names_in_another_cache_do_not_protect_ours(world):
             proc.wait()
 
 
+@pytest.mark.parametrize("script", ["ci_local.sh", "servbot_farmtest.sh"])
+def test_run_exiting_after_command_line_scan_does_not_protect_ours(world, script):
+    w = world
+    ours = w.tree()
+    # The matching basename makes prune resolve this argument after reading the
+    # process's command line. The realpath shim stops it at that exact point.
+    other = w.tmp / "other" / ours.name / "build"
+    fifo = w.tmp / "run-input"
+    os.mkfifo(fifo)
+    fake = w.tmp / script
+    fake.write_text(f'#!/usr/bin/env bash\nread -r line < "{fifo}"\n')
+    p = subprocess.Popen(["bash", str(fake), w.sha, str(other)], cwd=w.repo,
+                         env=dict(w.env, XDG_CACHE_HOME=str(w.tmp / "other-cache")))
+    realpath = shutil.which("realpath")
+    shim = w.tmp / "shim"
+    shim.mkdir()
+    stopped = w.tmp / "stopped"
+    (shim / "realpath").write_text(f'''#!{sys.executable}
+import os
+from pathlib import Path
+import signal
+import sys
+import time
+if sys.argv[-1] == {str(other)!r}:
+    os.kill({p.pid}, signal.SIGTERM)
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        try:
+            state = Path('/proc/{p.pid}/stat').read_text().rsplit(') ', 1)[1].split()[0]
+        except FileNotFoundError:
+            break
+        if state in ('Z', 'X'):
+            break
+        time.sleep(0.01)
+    else:
+        raise SystemExit('fixture process did not exit')
+    Path({str(stopped)!r}).touch()
+os.execv({realpath!r}, [{realpath!r}, *sys.argv[1:]])
+''')
+    (shim / "realpath").chmod(0o755)
+    w.env["PATH"] = f"{shim}:{w.env['PATH']}"
+    try:
+        assert wait_for(lambda: script in Path(f"/proc/{p.pid}/cmdline").read_text())
+        r = w.prune()
+        assert stopped.exists(), r.stdout + r.stderr
+        assert r.returncode == 0, r.stderr
+        assert summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent", r.stdout + r.stderr
+        assert not ours.exists()
+        assert_disc_intact(w)
+    finally:
+        if p.poll() is None:
+            p.terminate()
+        p.wait()
+
+
 def test_live_ci_local_without_a_pin_keeps_every_candidate(world):
     # a ci_local.sh with no pin (starting up, or an older ci_local.sh): its REV is never resolved again, every candidate stays
     w = world

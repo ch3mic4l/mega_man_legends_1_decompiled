@@ -98,6 +98,16 @@ run_cache() {
   [[ $c == /* ]] || c="/proc/$1/cwd/$c"
   realpath -m -- "$c" 2>/dev/null
 }
+# A command-line snapshot can outlive the process. A zombie has an empty
+# environment; a live process whose /proc files are unreadable stays protected.
+run_live() {
+  local st
+  if read -r st 2>/dev/null <"/proc/$1/stat"; then
+    [[ ${st##*) } != [ZX]* ]]
+  else
+    [[ -d /proc/$1 ]]
+  fi
+}
 mark() { [[ -n ${OLDSET[$1]:-} && -z ${BUSY[$1]:-} ]] && BUSY[$1]=$2; return 0; }
 
 if [[ ${#OLD[@]} -gt 0 ]]; then
@@ -177,7 +187,13 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
       [[ ${d%/*} == "$CACHE" ]] && mark "${d##*/}" "$why"
       continue
     fi
-    if [[ -z $d ]] && c=$(run_cache "$pid") && [[ $c != "$CACHE" ]]; then continue; fi
+    if [[ -z $d ]]; then
+      if c=$(run_cache "$pid"); then
+        [[ $c == "$CACHE" ]] || continue
+      elif ! run_live "$pid"; then
+        continue
+      fi
+    fi
     for n in "${OLD[@]}"; do mark "$n" "$why"; done
   done
 
@@ -185,7 +201,11 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
   # own cache. An unreadable environment remains conservative, like ci_local.
   for pr in "${REVS[@]}"; do
     pid=${pr%% *} rev=${pr#* }
-    if c=$(run_cache "$pid") && [[ $c != "$CACHE" ]]; then continue; fi
+    if c=$(run_cache "$pid"); then
+      [[ $c == "$CACHE" ]] || continue
+    elif ! run_live "$pid"; then
+      continue
+    fi
     if [[ $rev =~ ^[0-9a-f]{40}$ ]]; then
       sha=$rev
     else
