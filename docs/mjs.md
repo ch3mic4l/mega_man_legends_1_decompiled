@@ -375,9 +375,12 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   is fixed: `/opt/venv/bin/python "$MJS_INPUTS/reportlint-<key>/entry.py" "$MJS_INPUTS/reportlint-<key>"`.
 - **Placement.** No `/opt/mml/entry.sh`, no disc, no `make extract`, no `--home-only`: the job uses the image's Python and git
   only. The helper pushes the integration branch and every worktree's branch (not backup or scratch branches; one push per ref, and a side branch the share's pre-push hook refuses, such as a lane tip that still tracks a `.team/` file, is left out with a `note:` line: reportlint reads other lanes' branches only as names), the replayed HEAD and the `--linter` revision to `/mjs/repos/mml.git` under the private
-  ref `refs/mjs/reportlint-<key>/...` (never a developer ref there); the entry rebuilds the main worktree and the lane worktree
-  at their own paths (lane branch checked out, main's HEAD naming its branch), puts the staged files back where they were, sets
-  `HOME` as on the submitting host, and runs reportlint with the same arguments and working folder (`-c 1 -m 2G -t 45m`).
+  ref `refs/mjs/reportlint-<key>/...` (never a developer ref there). The job runs as an unprivileged user with no namespaces
+  (probe 261202-191920-78cde5: uid 1000, `unshare` not permitted), so it cannot recreate the host's paths: the entry rebuilds
+  the main worktree and the lane worktree under `$TMPDIR/root/<host path>` (lane branch at the replayed HEAD, main's HEAD
+  naming its branch), puts the staged files back there, sets `HOME` to the host home under that root and runs reportlint with
+  `--path-root $TMPDIR/root` (`tools/pathroot.py`: a host-absolute or `~/` path a report names resolves under the root; only
+  path resolution changes) and the same arguments and working folder, mapping its output back to host paths (`-c 1 -m 2G -t 45m`).
 - **MJS input facts.** `--input` copies a file or folder by base name to `$MJS_INPUTS/<base name>` when the job STARTS (and
   again on a retry); the originals must stay until the job is terminal, or it fails `input missing`. The copies are writable;
   changes never reach the originals. An input does not make a job home-only.
@@ -385,6 +388,8 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   (between `reportlint-job: begin` and `reportlint-job: exit=N`) and exits N (2 when the job ended before reportlint ran).
   Without `--wait` it prints the job id and leaves a detached waiter that deletes the staging folder when the job ends; each
   run also deletes leftover folders whose job is over.
+- **Linter.** `--linter REV` (default: the helper's own HEAD) names the reportlint revision; it must know `--path-root`, so
+  a replay of an older run uses today's reportlint on the old lane state (`--head SHA`).
 - **Key.** `mml-reportlint-<sha256 of job.json and the staged bytes>`: the same submission returns the same job.
 - **Gaps.** reportlint's `[M1]` real namepreflight run reads Servbot (`servbot ls --all`), which the job does not have: on a
   report that pastes a namepreflight block it reports the run as not possible (no pass). `[V1]` logs named in a changed `docs/`
