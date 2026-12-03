@@ -357,72 +357,94 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites
  * Applies depth culling and optional fog, then links visible packets
  * through the scratchpad ordering table and writes their screen corners. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: projects queued square effects, with optional depth colour.
- * Equivalence test: src/pc/functest/Effect_draw_queued_squares.c. */
+/* FUNCTIONAL: projects queued square effects, with optional depth colour. The body is byte-identical on the PS1 (linked
+ * MATCH outside the guard, m7-fablepass7), but stays FUNCTIONAL: marked as a ps1-split body (the centre's two word stores over
+ * corners[0]'s halfword pairs, the other two pads unset) tools/fakematch.py refuses the scratchpad casts and addPrimLen in
+ * the same body (the question FP6-Q1 asks for Scene_draw_step). Equivalence test: src/pc/functest/Effect_draw_queued_squares.c. */
 extern MATRIX D_80097CD4[];
+typedef struct {
+    u32 tag;
+    u32 colour; /* the first corner's colour and the primitive code; the fog-blended colour when drawn with fog */
+    u32 xy;     /* in: the centre's x and y halfwords; out: the first corner's screen x and y */
+    u32 fC;     /* the fog factor is ORed in */
+    u32 z;      /* in: the centre's z halfword; out: the second corner's screen x and y */
+    u32 f14;
+    u32 radius; /* in: half the side; out: the third corner's screen x and y */
+    u32 f1C;
+    u32 flags;  /* in: bit 3 = no fog; out: the fourth corner's screen x and y */
+    u32 f24;
+} EffectSquare;
+PS1_LAYOUT(EffectSquare, 0x28);
+
+typedef struct {
+    s16 vx, vy;
+} EffectScreenXY;
+
 void Effect_draw_queued_squares(void) {
-    u32 count = (u32)D_800988FC, i;
+    VECTOR centre;
+    SVECTOR corners[3];
+    EffectScreenXY sxy0, sxy1;
+    u32 colour;
+    u32 count = D_800988FC;
+    u32 i;
+
+    PS1_RESIDUE(corners[1].pad);
+    PS1_RESIDUE(corners[2].pad);
+
     D_800988FC = 0;
     for (i = 0; i < count; i++) {
-        u8 *rec;
-        s32 center[3], depth;
-        u32 radius, sxy0, sxy1, fog;
+        EffectSquare *rec;
+        s32 depth, x, y;
+        u32 radius;
         u32 *slot;
-        SVECTOR corners[3] = {0};
+
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
-        rec = PS1_P(u8, D_800BE6D8[i]);
-        /* PS1-layout: centre XY +8, Z +10, radius +18, flags +20. */
-        gte_lwc2(0, rec + 8, 0);
-        gte_lwc2(1, rec + 0x10, 0);
+        PS1_SET_HALF_PAIR_WORD(corners[0].vx, corners[0].vy, PS1_P(EffectSquare, D_800BE6D8[i])->xy);
+        PS1_SET_HALF_PAIR_WORD(corners[0].vz, corners[0].pad, PS1_P(EffectSquare, D_800BE6D8[i])->z);
+        gte_ldv0(&corners[0]);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2_mac(center);
-        depth = center[2];
-        if (depth > *(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) * 4 || depth < 0xC0) continue;
+        gte_swc2_mac(&centre);
+        depth = centre.vz;
+        if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) * 4 < depth || depth < 0xC0) {
+            continue;
+        }
         gte_ctc2_rt(D_80097CD4);
         gte_ctc2_tr(D_80097CD4);
-        rec = PS1_P(u8, D_800BE6D8[i]);
-        radius = *(u32 *)(rec + 0x18);
-        /* VZ upper halves are ignored by the GTE; initialize their C storage. */
-        corners[0].vx = (u32)center[0] - radius;
-        corners[0].vy = (u32)center[1] - radius;
-        corners[0].vz = depth;
-        corners[1].vx = (u32)center[0] + radius;
-        corners[1].vy = (u32)center[1] + radius;
-        corners[1].vz = depth;
-        corners[2].vx = center[0];
-        corners[2].vy = center[1];
-        corners[2].vz = depth;
-        gte_lwc2(0, corners, 0);
-        gte_lwc2(1, corners, 4);
-        gte_lwc2(2, corners, 8);
-        gte_lwc2(3, corners, 12);
-        gte_lwc2(4, corners, 16);
-        gte_lwc2(5, corners, 20);
+        rec = PS1_P(EffectSquare, D_800BE6D8[i]);
+        x = centre.vx;
+        y = centre.vy;
+        radius = rec->radius;
+        corners[2].vx = x;
+        corners[2].vy = y;
+        corners[0].vz = corners[1].vz = corners[2].vz = depth;
+        corners[0].vx = x - radius;
+        corners[0].vy = y - radius;
+        corners[1].vx = x + radius;
+        corners[1].vy = y + radius;
+        gte_ldv3(corners);
         gte_ld_wait();
         gte_rtpt();
         slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (depth >> 3);
-        if (*(u32 *)(PS1_P(u8, D_800BE6D8[i]) + 0x20) & 8) {
+        if (PS1_P(EffectSquare, D_800BE6D8[i])->flags & 8) {
             addPrimLen(slot, rec, 9);
         } else {
-            fog = (u32)D_800C0DC0[(depth / 512) & 31] * 65536;
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = fog;
-            gte_lwc2(6, PS1_P(u8, D_800BE6D8[i]) + 4, 0);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = (u32)D_800C0DC0[(depth / 512) & 31] << 16;
+            gte_lwc2(6, &PS1_P(EffectSquare, D_800BE6D8[i])->colour, 0);
             gte_ld_wait();
             gte_dpcs();
             addPrimLen(slot, rec, 9);
-            /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
-            gte_swc2(22, rec + 4, 0);
-            *(u32 *)(rec + 0xC) |= *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            gte_swc2(22, &colour, 0);
+            rec->colour = colour;
+            rec->fC |= *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
         }
-        /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
-        gte_swc2(12, rec + 8, 0);
-        sxy0 = gte_mfc2(12);
-        gte_swc2(13, rec + 0x20, 0);
-        sxy1 = gte_mfc2(13);
-        *(u32 *)(rec + 0x10) = (sxy0 & 0xFFFF0000) | (sxy1 & 0xFFFF);
-        *(u32 *)(rec + 0x18) = (sxy1 & 0xFFFF0000) | (sxy0 & 0xFFFF);
+        gte_swc2(12, &rec->xy, 0);
+        gte_swc2(12, &sxy0, 0);
+        gte_swc2(13, &rec->flags, 0);
+        gte_swc2(13, &sxy1, 0);
+        rec->z = ((u32)(s32)sxy0.vy << 16) | (u16)sxy1.vx;
+        rec->radius = ((u32)(s32)sxy1.vy << 16) | (u16)sxy0.vx;
     }
 }
 #else
@@ -792,87 +814,67 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Model_block_draw);
 extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
 extern u32 Pool_child_effect_in_use[], D_800987E8[], D_80098B20[], D_800987CC[], Pool_classC0_in_use[], D_800989CC[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
 extern s32 Pool_class80_in_use[]; /* the 64-record pool's two in-use words */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_reset_actor_pools.c (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots:
- * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
- * are cleared too. */
-extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, Pool_classC0_pending, Pool_classE0_pending, D_8009883C;
+/* Native fixture: src/pc/functest/Pool_reset_actor_pools.c. */
+/* Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots: each slot's byte at +1 holds the
+ * pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits are cleared too. */
+extern u32 D_80098A60[], D_8009880C[], D_80098B64[], D_80098808[], D_800988CC[], Pool_classC0_pending[], Pool_classE0_pending[], D_8009883C[]; /* one word each; [] externs: read by lui/lw (this file has no $gp access) */
 extern s32 D_800988C8[];
 
-/* Each row is one complete pool slot; byte +1 is its kind/index. */
-typedef struct { u8 state, slot; u8 rest[0x10A]; } PoolSlot10C;
-PS1_LAYOUT(PoolSlot10C, 0x10C);
-typedef struct { u8 state, slot; u8 rest[0x3BE]; } PoolSlot3C0;
-PS1_LAYOUT(PoolSlot3C0, 0x3C0);
-typedef struct { u8 state, slot; u8 rest[0x5A2]; } PoolSlot5A4;
-PS1_LAYOUT(PoolSlot5A4, 0x5A4);
-typedef struct { u8 state, slot; u8 rest[0x46]; } PoolSlot48;
-PS1_LAYOUT(PoolSlot48, 0x48);
-typedef struct { u8 state, slot; u8 rest[0x22]; } PoolSlot24;
-PS1_LAYOUT(PoolSlot24, 0x24);
-typedef struct { u8 state, slot; u8 rest[0x4E]; } PoolSlot50;
-PS1_LAYOUT(PoolSlot50, 0x50);
-void Pool_reset_actor_pools(s32 with_players) {
-    u32 i;
-    if (with_players != 0) {
-        PL_WORK *players = (PL_WORK *)D_800B51B0;
-        Memory_range_zero(D_800B51B0, D_800B51B0 + 0xBE4 /* PS1-layout: inclusive last word of two complete player records */);
-        for (i = 0; i < 0x2; i++) {
-            /* Byte +1 is the player slot index, within PL_WORK.pad01. */
-            players[i].pad01[0] = i;
-        }
+/* Numbers a pool's slots: byte +1 of record i (records of `size` bytes) = kind | i. */
+#define POOL_NUMBER_SLOTS(pool, count, size)                       \
+    for (i = 0, off = 0; i < (count); i++, off += (size)) {        \
+        (pool)[off + 1] = kind | i; /* PS1-layout: the slot byte */ \
     }
+void Pool_reset_actor_pools(s32 with_players) {
+    u32 i, off; /* the slot index and the byte offset of its record */
+    s32 kind;   /* the pool's kind bits, set ahead of the clear as the original does */
+
+    if (with_players != 0) {
+        kind = 0;
+        Memory_range_zero(D_800B51B0, D_800B51B0 + 0xBE4 /* PS1-layout: inclusive last word of two complete player records */);
+        POOL_NUMBER_SLOTS(D_800B51B0, 2, 0x5F4);
+    }
+    kind = 0x10;
     Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
     Pool_child_effect_in_use[0] = 0;
-    D_80098A60 = 0;
-    for (i = 0; i < 0x10; i++) {
-        ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
-    }
+    D_80098A60[0] = 0;
+    POOL_NUMBER_SLOTS(D_800BFB20, 0x10, 0x10C);
+    kind = 0x20;
     Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
     D_800987E8[0] = 0;
-    D_8009880C = 0;
-    for (i = 0; i < 0x10; i++) {
-        ((PoolSlot3C0 *)D_8009F108)[i].slot = 0x20 | i;
-    }
+    D_8009880C[0] = 0;
+    POOL_NUMBER_SLOTS(D_8009F108, 0x10, 0x3C0);
+    kind = 0x40;
     Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
     D_80098B20[0] = 0;
-    D_80098B64 = 0;
-    for (i = 0; i < 0x4; i++) {
-        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
-    }
+    D_80098B64[0] = 0;
+    POOL_NUMBER_SLOTS(D_800C3580, 4, 0x5A4);
+    kind = 0x60;
     Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
     D_800987CC[0] = 0;
-    D_80098808 = 0;
-    for (i = 0; i < 0x20; i++) {
-        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
-    }
+    D_80098808[0] = 0;
+    POOL_NUMBER_SLOTS(D_8009CF88, 0x20, 0x10C);
+    kind = 0x80;
     Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
     Pool_class80_in_use[0] = 0;
-    D_8009883C = 0;
+    D_8009883C[0] = 0;
     D_800988C8[0] = 0;
-    D_800988CC = 0;
-    for (i = 0; i < 0x40; i++) {
-        ((PoolSlot48 *)Pool_class80_records)[i].slot = 0x80 | i;
-    }
+    D_800988CC[0] = 0;
+    POOL_NUMBER_SLOTS(Pool_class80_records, 0x40, 0x48);
+    kind = 0xC0;
     Memory_range_zero(Pool_classC0_records, Pool_classC0_records + 0x23C);
     Pool_classC0_in_use[0] = 0;
-    Pool_classC0_pending = 0;
-    for (i = 0; i < 0x10; i++) {
-        ((PoolSlot24 *)Pool_classC0_records)[i].slot = 0xC0 | i;
-    }
+    Pool_classC0_pending[0] = 0;
+    POOL_NUMBER_SLOTS(Pool_classC0_records, 0x10, 0x24);
+    kind = 0xE0;
     Memory_range_zero(Pool_classE0_records, Pool_classE0_records + 0x9FC);
     D_800989CC[0] = 0;
-    Pool_classE0_pending = 0;
-    for (i = 0; i < 0x20; i++) {
-        ((PoolSlot50 *)Pool_classE0_records)[i].slot = 0xE0 | i;
-    }
+    Pool_classE0_pending[0] = 0;
+    POOL_NUMBER_SLOTS(Pool_classE0_records, 0x20, 0x50);
     Memory_range_zero(D_800BBA90, D_800BBA90 + 0x264);
     Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
 }
-
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Pool_reset_actor_pools);
-#endif
+#undef POOL_NUMBER_SLOTS
 
 extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 #ifdef NON_MATCHING

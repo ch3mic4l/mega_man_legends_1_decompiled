@@ -11,6 +11,15 @@ exceptions:
     reason: >-
       the pools' in-use words: the -G0 unit (game_800485E4.c) matches only with the unsized-array form (absolute lui/lw addressing), the -G32
       units with scalar u32 ($gp-relative); docs/hard.md ("pool-free pair", func_8002FBF4) and docs/hard-ptrorder.md
+  - globals: [D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, Pool_classC0_pending, Pool_classE0_pending]
+    files:
+      - src/main/game_8002D004.c
+      - src/main/game_80031618.c
+      - src/main/pool_alloc.c
+    reason: >-
+      the pools' pending and counter words (the companions of the in-use words above): Pool_reset_actor_pools in game_8002D004.c clears each by
+      lui/sw and matches only with the unsized-array form (as scalars the eight clears go through $gp: 648 vs 680 B, m7-fablepass6); the other
+      -G32 units read and write them through $gp as scalar u32
   - globals: [D_800C356C]
     files:
       - src/ovl/st12/text.c
@@ -188,3 +197,15 @@ exceptions:
       scalar (lui/lw per access); with [] func_800341BC differs in 24 lines (332 vs 336 B), Nearobj_append_pair in 39 (516 vs 512 B),
       Nearobj_slot_take in 7, Nearobj_mask_clear in 11 (36 vs 40 B), Player_start_hit_effect in 5. The -G32 units need [] for absolute
       addressing: Nearobj_state_clear (actor_anim.c) with the scalar differs in 4 lines (64 vs 72 B). Measured with tools/diff.py, m7-namepass18fix1 r1.
+  - globals: [D_800A4D40]
+    files:
+      - src/main/game_800203A8.c
+      - src/main/game.c
+      - src/main/game_80013FB8.c
+      - src/main/game_800155A4.c
+    reason: >-
+      the big ordering tables (0x800A4D40, two buffers of 0x1000 words): Player_draw_prepare (game_800203A8.c) builds byte-identical only
+      with the two-dimensional `u32 D_800A4D40[][0x1000]` indexed [buffer][slot] (cc1 adds the two scaled offsets, then the base); with the
+      flat `u32 D_800A4D40[]` and the index (buffer << 12) + slot it differs in 29 lines (940 vs 932 B). The other three files do flat
+      pointer arithmetic on the table in MATCHING functions (`D_800A4D40 + (buffer << 12)`), which the two-dimensional type would change.
+      Measured with tools/diff.py, m7-fablepass7 r1.
