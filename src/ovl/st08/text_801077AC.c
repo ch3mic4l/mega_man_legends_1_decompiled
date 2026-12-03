@@ -126,7 +126,7 @@ extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
-extern u32 D_8011330C[];
+extern u32 St08_painter_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 extern u32 St08_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -211,7 +211,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 St08_near_walk_speeds[];
-extern u32 D_80113AAC[];
+extern u32 St08_paired_mover_states[];
 void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
@@ -223,11 +223,11 @@ typedef struct {
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
-extern u32 D_80113AB4[];
+extern u32 St08_react_or_slide_states[];
 void Stg_react_or_slide_run(StgRec *arg0);
-extern u32 D_80113AC4[];
+extern u32 St08_inward_slide_states[];
 void Stg_inward_slide_run(StgRec *arg0);
-extern u32 D_80113ACC[];
+extern u32 St08_scene_mover_run_handlers[];
 void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 St08_actor_slot_handlers[];
@@ -238,7 +238,7 @@ extern u32 St08_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
-extern u32 D_80113AF8[];
+extern u32 St08_introduction_actor_states[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
@@ -590,7 +590,7 @@ typedef struct {
 } St08AnimTail;
 PS1_LAYOUT(St08AnimTail, 0x14);
 
-/* State 0 of D_80113B3C (run by Stg_actor_run_state_queue_shadow): registers the record, clears its
+/* State 0 of St08_painter_handlers (run by Stg_actor_run_state_queue_shadow): registers the record, clears its
  * motion words, sets scale 0x200 and colour 0x4210, copies position and rotation
  * to their saved copies and the position to both fixed-point copies, starts
  * animation D_80113B1C[0], points f10 at D_80113B24 and advances to state 1. */
@@ -676,7 +676,7 @@ void Stg_step_painter_talk(StgRec *painter) {
     func_80051B68((u8 *)painter, 1, -1, 0U);
 }
 
-/* Slot 1 of the painter's sub-state table D_80113B30 (after Stg_step_painter_talk, which sets f09 1
+/* Slot 1 of the painter's sub-state table St08_painter_mode1_states (after Stg_step_painter_talk, which sets f09 1
  * for a plain talk): holds the camera on the kind-0x50 actor (St08_find_actor_kind_50) with player
  * control off (mask 0x02), posts player request 0x14 at its position (func_80063BC8) once the camera
  * is set, restores the camera and control when the request D_800987B0 is done, then restarts the
@@ -754,12 +754,12 @@ void St08_step_painter_move_and_anim(StgRec *r) {
     r->f0E = 0;
 }
 
-extern u32 D_80113B30[];
+extern u32 St08_painter_mode1_states[];
 
-/* Slot 1 of the animated-object table D_80113B3C (Stg_init_animated_object is slot 0, run by f08): runs the sub-state by f09 (three states, not yet named).
- * Runs the state handler of a stage record: calls the function that the table D_80113B30 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Slot 1 of the animated-object table St08_painter_handlers (Stg_init_animated_object is slot 0, run by f08): runs the sub-state by f09 (three states, not yet named).
+ * Runs the state handler of a stage record: calls the function that the table St08_painter_mode1_states holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_animated_object_mode1_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80113B30[obj->f09])(obj);
+    PS1_FN(StgFn, St08_painter_mode1_states[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -768,12 +768,12 @@ void St08_defer_record_3C0_free_857C(StgRec *rec) {
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_80113B3C[];
+extern u32 St08_painter_handlers[];
 
-/* Calls the handler D_80113B3C[f08] with the record; when mask 2 of f00 is set, calls func_8002C8CC(rec, 0x3C, 0x200, 0). */
+/* Calls the handler St08_painter_handlers[f08] with the record; when mask 2 of f00 is set, calls func_8002C8CC(rec, 0x3C, 0x200, 0). */
 void Stg_actor_run_state_queue_shadow(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_80113B3C[rec->f08])(rec);
+    PS1_FN(StgFn, St08_painter_handlers[rec->f08])(rec);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x3C, 0x200, 0);
     }
@@ -1963,22 +1963,22 @@ void St08_defer_record_10C_free_A8F0(StgRec *h, u32 unused) {
     func_800318D8(p);
 }
 
-extern u32 D_80113FF8[];
+extern u32 St08_route_and_facing_actor_subtypes[];
 
-/* Calls the handler D_80113FF8[f3] with the record. */
+/* Calls the handler St08_route_and_facing_actor_subtypes[f3] with the record. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80113FF8[fx->f3])(fx);
+    PS1_FN(StgFxFn, St08_route_and_facing_actor_subtypes[fx->f3])(fx);
 }
 
 extern u32 St08_route_actor_handlers[];
 
-/* Reached through D_80113FF8 by the effect dispatcher Stg_dispatch_subtype (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
+/* Reached through St08_route_and_facing_actor_subtypes by the effect dispatcher Stg_dispatch_subtype (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
  * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
 /* Per-frame step of an effect record (StgFx): saves the previous position, fixed-point position and rotation, runs the state
  * handler St08_route_actor_handlers[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the
  * position to +0xAC, and draws with func_80051B68 (f00 mask 1) and func_8002C8CC with 0x104, 0x200 and 1 (mask 2).
- * Kind 0 of the two-entry kind table D_80113FF8 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+ * Kind 0 of the two-entry kind table St08_route_and_facing_actor_subtypes (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
     VECTOR scale;
     MATRIX *mat;
