@@ -654,3 +654,10 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_80119814` -> `St0b_area_handler_rows` (role `area_handler_rows`; identifier-only).
 - `D_8011B634` -> `St0b_sprite_drop_states` (role `sprite_drop_states`; identifier-only).
 - `D_8011BC74` -> `St0b_colour_pulse_source_handlers` (role `colour_pulse_source_handlers`; identifier-only).
+
+## m7-opusform1 r1
+
+- `Stg_update_multi_part_actor` (promoted FAKEMATCH(parked-const)): naming pass. Name, comment and locals kept; the one new
+  local is `value` (the colour 0x4210 for the parts loop, then the mode byte `f09` for its toggle test; named for both roles,
+  the marker says why one local holds both). No global or field renamed: the typed arguments use existing fields (`state`,
+  `f0B`, `pos`, `fix`).
