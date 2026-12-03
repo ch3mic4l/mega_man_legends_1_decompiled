@@ -1151,7 +1151,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
 
 (old: `docs/lane-rules-functions.md` lines 339-342)
 
-- **Before each commit:** `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`. A function the
+- **Before each commit:** `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --base BASE --head HEAD`. A function the
   table calls, and a function that calls through a table (a dispatcher), also gets `tools/tablecheck.py --range BASE HEAD` (every function
   of the range; `--unit UNIT` for one unit): no `[call in F]` or handler line may name a function of your range (a handler typed unlike its
   table's call is UB on the PC side).
@@ -1161,7 +1161,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
 (old: `docs/lane-rules-functions.md` lines 343-346)
 
 - **Before the report:** `tools/formlint.py --range BASE`. Apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its figures.
-  Then run `extentlint`, `xdeclcheck`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range BASE HEAD` (scheduling devices: a finding is fixed, or the function goes
+  Then run `extentlint`, `tools/xdeclcheck.py --base BASE --head HEAD`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range BASE HEAD` (scheduling devices: a finding is fixed, or the function goes
   back to FUNCTIONAL / `INCLUDE_ASM`; a flagged site that a ruling allows needs its reason in the comment), `git diff --check BASE HEAD`, `make check`,
   `make pc-check` and `make hygiene`. Each result goes in the report.
 

@@ -709,7 +709,7 @@ void Stg_tile_script_event_run(StgRec *obj) {
 
 /* One tick of a tile script (byte pairs at St1b_tile_scripts[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of Flutter_tile_script_uv_rows
- * into row 0 of pair Flutter_tile_script_pair_indices[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_80113CBC; also steps 1 and 4 of Stg_tile_script_event_run. */
+ * into row 0 of pair Flutter_tile_script_pair_indices[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of St1b_tile_script_plain_states; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];

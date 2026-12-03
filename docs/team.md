@@ -584,8 +584,8 @@ tree) and fix what it says: a `PLAIN MATCHES` variant is applied, a `NEEDED` sit
 instead (the tool's own `differing lines` and `size A -> B B` figures); put the clean run in the report. `--range` also takes
 `HEAD` for a committed range in a worktree at HEAD.
 
-Range checks, for C changes (all `.venv/bin/python tools/NAME.py --range <base> <head>`, exit 0 clean, 1 findings, 2 error; `extentlint` and `xdeclcheck` read both
-commits from git, so any checkout that has them will do; `formlint` lints the tree it runs in): `formlint`, `extentlint`, `xdeclcheck`, and `git diff --check <base> <head>`. Put each result in
+Range checks, for C changes (`.venv/bin/python tools/NAME.py --range <base> <head>` for `formlint` and `extentlint`; `.venv/bin/python tools/xdeclcheck.py --base <base> --head <head>`, exit 0 clean, 1 new findings, 2 error; `extentlint` and `xdeclcheck` read both
+commits from git, so any checkout that has them will do; `formlint` lints the tree it runs in; xdeclcheck labels unchanged declaration shapes `inherited`, without failing): `formlint`, `extentlint`, `xdeclcheck`, and `git diff --check <base> <head>`. Put each result in
 the report.
 
 To wait for your own long job, start it with `run_in_background` and let its completion wake you. Never
@@ -791,8 +791,8 @@ included, e.g. `.team/foo-r1-review.md`) — your only write, anywhere — endin
 destructive commands. For the plain-form rules (narrow locals, masks, casts, rereads) you may cite
 `tools/formlint.py --range <base> <head>` (in a scratch worktree at `<head>`; `--root DIR` from any checkout) instead of hand
 probes: its `PLAIN MATCHES` and `NEEDED ... comment: NO` lines are the finding, with the measured figures. Likewise
-`tools/extentlint.py --range <base> <head>` and `tools/xdeclcheck.py --range <base> <head>` (from any checkout holding both commits; run with
-`.venv/bin/python`) and `git diff --check <base> <head>`: a `LINT` or `XDECL` line is a finding. As your last action, reply in this pane with the review path and one line.
+`tools/extentlint.py --range <base> <head>` and `tools/xdeclcheck.py --base <base> --head <head>` (from any checkout holding both commits; run with
+`.venv/bin/python`) and `git diff --check <base> <head>`: a new `LINT` or `XDECL` line is a finding; xdeclcheck's `inherited` lines do not fail ([C31]/[P20]). As your last action, reply in this pane with the review path and one line.
 
 **Verdict (user 2026-11-24, amended user 2026-11-26).** Except for docs-only findings, `VERDICT: CHANGES REQUESTED` only for a P1 finding or a P2 of class `code`, `rule`, `docs` or `process`. Findings that are all P3, or P2 of class `lint`, get `VERDICT: APPROVE`; the orchestrator carries them into the lane's next brief as "Also first" (no fix round). For docs-only findings, follow `docs/lane-rules.md`, "Reviewer rules" (user 2026-11-26): APPROVE, no fix round, carry into the first commit of the lane's next task and track in `.team/orch/carried-findings.md`; verdict-changing figures or statements (a tier, a test result, a claim), and `code` or `rule` findings, are excluded.
 

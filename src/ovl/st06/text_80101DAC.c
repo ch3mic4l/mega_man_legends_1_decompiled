@@ -169,15 +169,15 @@ void Stg_step_camera_and_scene_scripts_b(StgHdlRec *h) {
 typedef struct {
     u32 count; /* 0x00: how many 0x14-byte spawn records */
     u32 recs;  /* 0x04: the PS1 address of the records */
-} SpawnList8; /* PS1-layout: an 8-byte spawn list of D_80123194 */
+} SpawnList8; /* PS1-layout: an 8-byte spawn list of St06_slot_spawn_lists */
 PS1_LAYOUT(SpawnList8, 8);
-extern SpawnList8 D_80123194[];
+extern SpawnList8 St06_slot_spawn_lists[];
 extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
 
-/* Spawns every record of spawn list `which` of D_80123194 with Scene_spawn_record, copies each slot's actor address from Scene_slot_actors
+/* Spawns every record of spawn list `which` of St06_slot_spawn_lists with Scene_spawn_record, copies each slot's actor address from Scene_slot_actors
  * to D_8012BE88, clears bit 0x20 of the actor's byte +6 and flags the slot in the mask D_801228A4 (bit 31 - slot). */
 void St06_spawn_list_into_slots(s32 which) {
-    SpawnList8 *list = &D_80123194[(s8)which]; /* the caller passes a byte-sized list number */
+    SpawnList8 *list = &St06_slot_spawn_lists[(s8)which]; /* the caller passes a byte-sized list number */
     s16 i = 0; /* halfword counter: the original sign-extends it each turn (s32 changes 37 lines and shrinks the function from 236 to 220 bytes) */
     s32 slot;
     u32 addr;

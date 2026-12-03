@@ -90,10 +90,10 @@ void St12_step_model_axes(StgRec *actor) {
     }
 }
 
-/* Slot 2 of the model axes table D_80108B94 returns without updating the record. */
+/* Slot 2 of the model axes table St12_model_axes_handlers returns without updating the record. */
 void St12_idle_model_axes_2(StgRec *unused) {}
 
-extern u32 D_80108B94[];
+extern u32 St12_model_axes_handlers[];
 extern u32 D_80108BA0[];
 void func_8002F9C4(u8 *, u8 *);
 
@@ -167,7 +167,7 @@ void St12_step_actor_model_matrix(ObjHdr *header) {
     rotation.vy = angle_y;
     RotMatrixYXZ(&rotation, &rotation_matrix.matrix);
     MulMatrix(&model->m.matrix, &rotation_matrix.matrix);
-    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)header);
+    PS1_FN(StgFn, St12_model_axes_handlers[model->f09])((StgRec *)header);
 }
 
 extern u32 St12_near_actor_handlers[];
@@ -841,11 +841,11 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-extern u8 D_801092E4[];
-extern u8 D_80109304[];
-extern u8 D_801092D4[];
-extern u8 D_801092F4[];
-extern u8 D_80109314[];
+extern u8 St12_wander_kind_2A_action_choices[];
+extern u8 St12_wander_kind_2A_fast_walk_choices[];
+extern u8 St12_wander_action_choices[];
+extern u8 St12_wander_fast_walk_choices[];
+extern u8 St12_wander_delays[];
 /* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
  * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
  * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
@@ -862,13 +862,13 @@ void Stg_wander_pick(StgRec *enemy) {
     u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
-        row = D_801092E4;
-        away = D_80109304;
-        pause_row = D_80109314; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = St12_wander_kind_2A_action_choices;
+        away = St12_wander_kind_2A_fast_walk_choices;
+        pause_row = St12_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_801092D4;
-        away = D_801092F4;
-        pause_row = D_80109314;
+        row = St12_wander_action_choices;
+        away = St12_wander_fast_walk_choices;
+        pause_row = St12_wander_delays;
     }
     action = row[rand() & 0xF];
     switch (action) {

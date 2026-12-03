@@ -1,0 +1,19 @@
+# Astra far FUNCTIONAL retries, batch 3
+
+BASE `721db0f8abd2394ae8c69976c374a092535ac71f`. Codex Astra, lane8, 2026-12-02, 03:36–07:06 Pacific. Each experiment ran on the live-claim revision `0d05f637a7c18f453524b6c9f0523609831dadda` using `tools/diff.py FUNC --nonmatching`. The table gives differing lines in the linked comparison. The census column is the earlier best, and the next column starts at the committed body. Each count covers completed variant measurements across batches, including diagnostic forms. Baselines, labelled controls and compile failures are excluded. A repeated score can come from multiple source forms.
+
+| Row | Function | Census | Committed → best linked | Form minutes (estimated) | Measured variants and selected results (differing lines) | Result at time limit |
+|---|---|---:|---:|---:|---|---|
+| F248 | Support_draw_weapon_gauge | 187 | 196 → 150 | ~10 | 139 runs. Row edges 220, signed width division 197, explicit allocation 217, typed packet cursor with panel/width/slot changes 174, ordinary typed Y reads 153, folded bottom edge 150. | FUNCTIONAL. Best 848/892 B. Further changes to panel reads must preserve packet/panel overlap. |
+| F002 | Debug_draw_crash_screen | 196 | 196 → 99 | ~4 | 47 runs. Header array 171, bulk copies 137, explicit tail calls 152, page first 163, bulk/tail/page 103, then unsigned index with global header 99. | FUNCTIONAL. Best 1240/1228 B, score 3540. Next compare the register-display loop on this form. |
+| F081 | Stage_trigger_test | 204 | 199 → 199 | ~3 | 62 runs. Gate 205, narrow coordinates 210, inline coordinate check 201, ordered cases 278, shared scene request 355, half-yaw with wide parameter 199. | FUNCTIONAL. Best ties committed 2248/2256 B. Entry scanning and gate exits also tied. |
+| F050 | Model_draw_billboard | 209 | 216 → 209 | ~1 | 12 runs. Common view 212, typed vectors 216, packet cursor 216, shift reuse 217, MAC depth 209, chained identity with MAC depth 213. | FUNCTIONAL. Depth lifetime reached the census best at 1420/1344 B. |
+| F109 | Model_block_draw | 214 | 214 → 212 | ~1 | 18 runs. Vertex triples 220, texture-page halves 214, packet cursor 214, vertex prefetch 236, face indices 212, face indices plus XYZ indexing 213. | FUNCTIONAL. Face extraction reached 992/984 B. |
+| F054 | Mesh_draw_sequential_colours | 279 | 279 → 261 | ~1 | 18 runs. Vertex table 279, colour cursor 261, remaining count 298, index at copy 367, byte shade 305, slot base 262. | FUNCTIONAL. Colour cursor reached 1648/1744 B. |
+| F031 (stretch) | Tile_split_quad | 284 | 284 → 279 | ~1 | 12 runs. Midpoint loop 357, packet cursor 284, first quad 286, loop with first quad 366, screen offsets 279, face count 280. | FUNCTIONAL. Fixed screen offsets reached 1452/1344 B. |
+
+Yield was 0/6 assigned and 0/1 stretch. Approximately 21 minutes of active source-form design across seven rows, allocated from rounded per-batch notes. Shared batch time makes individual estimates approximate. The 3½-hour window included reading, job setup, linking and parked time. All seven missed the 25-minute active-work floor. The pool remains open. No candidate came within the approximately 20-line permuter threshold.
+
+MJS comparison jobs in measurement order:
+`261202-034455-d45843`, `261202-040516-4a686c`, `261202-055544-8a4800`, `261202-060222-8cf30b`, `261202-061615-ed4318`, `261202-062858-22dbf0`, `261202-063450-021391`, `261202-064411-6b8a28`, `261202-064529-bf4d67`, `261202-065546-e62133`, `261202-065726-a19cfb`, `261202-065838-eff1a0`, `261202-070618-180ea1`.
+The third and sixth jobs ended early on compile errors in generated gauge forms. The tenth job also logged individual generation/compile failures. The table uses only emitted linked results. The 153-line ordinary Y-read form reproduced the earlier volatile diagnostic.

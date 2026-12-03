@@ -230,8 +230,8 @@ run_script:
     }
 }
 
-extern u32 D_80103B8C[];
-/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103B8C[idx]. */
+extern u32 St16_first_script_cursor_scripts[];
+/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to St16_first_script_cursor_scripts[idx]. */
 /* Proposed Stg_select_vertex_A_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -240,11 +240,11 @@ void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_80103B8C[idx];
+    init->f04 = St16_first_script_cursor_scripts[idx];
 }
 
-extern u32 D_80103B9C[];
-/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103B9C[idx]. */
+extern u32 St16_second_script_cursor_scripts[];
+/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to St16_second_script_cursor_scripts[idx]. */
 /* Proposed Stg_select_vertex_A_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -253,7 +253,7 @@ void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_80103B9C[idx];
+    init->f08 = St16_second_script_cursor_scripts[idx];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
@@ -528,11 +528,11 @@ void Stg_step_flight_variant_animation(StgRec *actor) {
 /* Empty: the body does nothing. */
 void func_80101CE0(void) {}
 
-extern u32 D_80103C5C[];
+extern u32 St16_flight_variant_phase_handlers[];
 
-/* Calls the handler at the record f09 index of the local phase table D_80103C5C. */
+/* Calls the handler at the record f09 index of the local phase table St16_flight_variant_phase_handlers. */
 void Stg_dispatch_vertex_B_phase(StgRec *r) {
-    PS1_FN(StgFn, D_80103C5C[r->f09])(r);
+    PS1_FN(StgFn, St16_flight_variant_phase_handlers[r->f09])(r);
 }
 
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
@@ -596,8 +596,8 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
     }
 }
 
-extern u32 D_80103C3C[];
-/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C3C[idx]. */
+extern u32 St16_first_script_cursor_scripts_b[];
+/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to St16_first_script_cursor_scripts_b[idx]. */
 /* Proposed Stg_select_vertex_B_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -606,11 +606,11 @@ void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_80103C3C[idx];
+    init->f04 = St16_first_script_cursor_scripts_b[idx];
 }
 
-extern u32 D_80103C4C[];
-/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C4C[idx]. */
+extern u32 St16_second_script_cursor_scripts_b[];
+/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to St16_second_script_cursor_scripts_b[idx]. */
 /* Proposed Stg_select_vertex_B_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -619,11 +619,11 @@ void Stg_start_second_script_cursor_b(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_80103C4C[idx];
+    init->f08 = St16_second_script_cursor_scripts_b[idx];
 }
 
-extern u32 D_80103C44[];
-/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C44[idx]. */
+extern u32 St16_first_script_cursor_scripts_c[];
+/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to St16_first_script_cursor_scripts_c[idx]. */
 /* Proposed Stg_select_vertex_C_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -632,11 +632,11 @@ void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_80103C44[idx];
+    init->f04 = St16_first_script_cursor_scripts_c[idx];
 }
 
-extern u32 D_80103C54[];
-/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C54[idx]. */
+extern u32 St16_second_script_cursor_scripts_c[];
+/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to St16_second_script_cursor_scripts_c[idx]. */
 /* Proposed Stg_select_vertex_C_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -645,7 +645,7 @@ void Stg_start_second_script_cursor_c(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_80103C54[idx];
+    init->f08 = St16_second_script_cursor_scripts_c[idx];
 }
 
 /* Same body as Stg_step_model_row_script_pair_33_37_a: steps the two byte-script cursors (f04/fE/fC/fD and f08/f11/fF/f10),

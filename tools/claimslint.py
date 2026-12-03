@@ -41,6 +41,7 @@ from branches import integration_branch
 import argparse
 import functools
 import json
+import os
 import re
 import subprocess
 import sys
@@ -382,6 +383,158 @@ def read_or_empty(path):
         return None
 
 
+# --- claim coverage over a range (--range BASE..TIP --task ID; m7-retrotool16, retro 2026-12-02 #1) --------------------------
+LIVE_START = ("live",)
+TICKED = re.compile(r"`([^`\s]+)`")
+BARE = re.compile(r"(?<![`\w./*{}-])((?:[\w.*{},-]+/)+[\w.*{},-]*|[\w-]+\.(?:py|md|c|h|sh|yaml|yml|txt|json|mk|lua|toml|cfg|ld))(?![\w`])")
+SPAN = re.compile(r"`([^`\s]+)`\s+to\s+`([^`\s]+)`")
+
+
+def task_key(tid):
+    """`m7-NAME rN` for `mml-m7-NAME-rN`, `m7-NAME-rN` or `m7-NAME rN`; None when TID names no attempt."""
+    m = re.fullmatch(r"(?:mml-)?(m7-[A-Za-z0-9_-]+?)[ -]r(\d+)", tid.strip())
+    return f"{m.group(1)} r{m.group(2)}" if m else None
+
+
+def is_live(state):
+    """A row that still holds its files: `live`, or any open state claimslint knows (in progress, in review, parked, ...)."""
+    s = state.strip().lower()
+    return s.startswith(LIVE_START) or not is_closed(state)
+
+
+def braces(pat):
+    """PAT with its first `{a,b}` group expanded (recursively): `pad.{h,c}` -> [`pad.h`, `pad.c`]."""
+    m = re.search(r"\{([^{}]*)\}", pat)
+    if not m:
+        return [pat]
+    return [x for alt in m.group(1).split(",") for x in braces(pat[:m.start()] + alt + pat[m.end():])]
+
+
+def glob_re(pat):
+    """A regex for one claim pattern: `**` any depth, `*` and `?` within one path segment."""
+    out, i = "", 0
+    while i < len(pat):
+        if pat.startswith("**/", i):     # `dir/**/x` covers `dir/x` too
+            out += "(?:.*/)?"
+            i += 3
+        elif pat.startswith("**", i):
+            out += ".*"
+            i += 2
+        elif pat[i] == "*":
+            out += "[^/]*"
+            i += 1
+        elif pat[i] == "?":
+            out += "[^/]"
+            i += 1
+        else:
+            out += re.escape(pat[i])
+            i += 1
+    return re.compile(out + r"\Z")
+
+
+def claim_patterns(scope):
+    """(patterns, spans) a scope cell claims. Patterns: each backticked token and each bare path-looking word, braces expanded;
+    a path covers itself, a `dir/` (or bare `dir`) covers what is under it, a glob what it matches. Notes in parentheses are read
+    too (lenient: a path a note names counts). Spans: `a` to `b` rows (`src/ovl/st00/**` to `src/ovl/st07/**`) as
+    (pattern with the differing segment a `*`, segment index, that segment's common prefix and suffix, low and high middles of
+    equal length): `config/symbols.us.ovl.st08.txt` to `...st11.txt` covers st08..st11 only."""
+    toks = TICKED.findall(scope) + BARE.findall(TICKED.sub(" ", scope))
+    pats = [x for t in toks for x in braces(t.rstrip(",;:"))]
+    spans = []
+    for a, b in SPAN.findall(scope):
+        sa, sb = a.split("/"), b.split("/")
+        diff = [k for k in range(len(sa)) if len(sa) == len(sb) and sa[k] != sb[k]]
+        if len(diff) == 1:
+            k = diff[0]
+            x, y = sa[k], sb[k]
+            pre = os.path.commonprefix([x, y])
+            suf = os.path.commonprefix([x[len(pre):][::-1], y[len(pre):][::-1]])[::-1]
+            lo, hi = x[len(pre):len(x) - len(suf)], y[len(pre):len(y) - len(suf)]
+            if lo and hi and len(lo) == len(hi):
+                spans.append(("/".join(sa[:k] + ["*"] + sa[k + 1:]), k, pre, suf, min(lo, hi), max(lo, hi)))
+    return pats, spans
+
+
+def covers(pats, spans, path):
+    for p in pats:
+        if not p or p in ("*", "**"):
+            if p:
+                return True
+            continue
+        if path == p or (p.endswith("/") and path.startswith(p)) or path.startswith(p.rstrip("/") + "/"):
+            return True
+        if any(c in p for c in "*?") and glob_re(p).match(path):
+            return True
+    for pat, k, pre, suf, lo, hi in spans:
+        seg = path.split("/")
+        if len(seg) <= k or not glob_re(pat).match(path):
+            continue
+        x = seg[k]
+        mid = x[len(pre):len(x) - len(suf)] if len(x) >= len(pre) + len(suf) else None
+        if x.startswith(pre) and x.endswith(suf) and mid is not None and len(mid) == len(lo) and lo <= mid <= hi:
+            return True
+    return False
+
+
+def own_rows(text, key):
+    """[(cells, live)] for every row of the claims TEXT whose own task (own_task) is KEY."""
+    out = []
+    for _, line in table_rows(text):
+        cells = split_cells(line)
+        if cells and len(cells) == 3 and own_task(cells) == key:
+            out.append((cells, is_live(cells[2])))
+    return out
+
+
+def git(*args, cwd=None):
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True, cwd=cwd).stdout
+
+
+def range_findings(base, tip, tid, cwd=None, skip=None):
+    """(findings, counts) of the claim-coverage check: for each first-parent non-merge commit in BASE..TIP (merges, i.e. merges of
+    master, are skipped), every path it changes (both sides of a rename) must be covered by a LIVE row of TID's own task in
+    docs/claims.md as it stood at that commit's parent. docs/claims.md itself is always allowed (the claim, its extensions and the
+    release). A row released at the parent is a finding of its own kind: an edit after the release commit. CWD: the repository
+    (default the current directory). SKIP(sha, message) -> True leaves a commit out (counted in counts["skipped"]): reportlint's
+    [X1] passes one for commits of another task in a shared worktree (C20a); the command line skips nothing."""
+    key = task_key(tid)
+    if key is None:
+        raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
+    commits = git("rev-list", "--reverse", "--first-parent", f"{base}..{tip}", cwd=cwd).split()
+    findings, counts = [], {"commits": 0, "merges": 0, "paths": 0, "skipped": 0}
+    for c in commits:
+        parents = git("rev-list", "--parents", "-n", "1", c, cwd=cwd).split()[1:]
+        if len(parents) != 1:
+            counts["merges"] += 1
+            continue
+        if skip is not None and skip(c, git("log", "-1", "--format=%B", c, cwd=cwd)):
+            counts["skipped"] += 1
+            continue
+        counts["commits"] += 1
+        paths = [x for x in git("diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-only", parents[0], c,
+                                cwd=cwd).splitlines() if x]
+        shown = subprocess.run(["git", "show", f"{parents[0]}:{CLAIMS}"], capture_output=True, text=True, cwd=cwd)
+        rows = own_rows(shown.stdout if shown.returncode == 0 else "", key)
+        live = [r for r, ok in rows if ok]
+        pats, spans = [], []
+        for cells in live:
+            p, sp = claim_patterns(cells[1])
+            pats += p
+            spans += sp
+        subj = git("log", "-1", "--format=%h %s", c, cwd=cwd).strip()
+        for path in paths:
+            counts["paths"] += 1
+            if path == CLAIMS or covers(pats, spans, path):
+                continue
+            if not rows:
+                why = f"no row of {key} in {CLAIMS} at the parent (claim before the first edit)"
+            elif not live:
+                why = f"{key}'s row was already released at the parent (an edit after the release commit)"
+            else:
+                why = f"not in {key}'s LIVE row at the parent (extend the claim in a commit before the edit)"
+            findings.append(f"{subj[:70]}: {path}: {why}")
+    return findings, counts
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--staged", action="store_true")
@@ -393,8 +546,26 @@ def main():
     ap.add_argument("--servbot", action="store_true", help="with --archive: also rows whose task is finished in Servbot")
     ap.add_argument("--archive-file", metavar="PATH", help="the archive FILE is compared with (default: docs/claims-archive.md "
                     "when FILE is docs/claims.md or --staged, else none)")
+    ap.add_argument("--range", metavar="BASE..TIP", help="claim coverage: every path each own commit of the range changes must "
+                    "be in the task's LIVE row as it stood at that commit's parent (needs --task)")
+    ap.add_argument("--task", metavar="ID", help="with --range: the task (mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN')")
     ap.add_argument("file", nargs="?", default=CLAIMS)
     args = ap.parse_args()
+    if args.range or args.task:
+        if not (args.range and args.task) or ".." not in args.range:
+            print("claimslint: --range BASE..TIP and --task ID go together", file=sys.stderr)
+            return 2
+        base, tip = args.range.split("..", 1)
+        try:
+            findings, n = range_findings(base, tip or "HEAD", args.task)
+        except (ValueError, subprocess.CalledProcessError) as e:
+            print(f"claimslint: --range: {getattr(e, 'stderr', None) or e}".strip(), file=sys.stderr)
+            return 2
+        for f in findings:
+            print(f"claimslint: range: {f}")
+        print(f"claimslint: --range {args.range}: {n['commits']} own commit(s), {n['merges']} merge(s) skipped, "
+              f"{n['paths']} path edit(s), {len(findings)} finding(s)")
+        return 1 if findings else 0
     if args.archive:
         apath = args.archive_file or ARCHIVE
         try:

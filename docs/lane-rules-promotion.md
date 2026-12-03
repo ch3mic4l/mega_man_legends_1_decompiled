@@ -20,11 +20,11 @@ docs/lane-rules-history.md`**: a ruling may already have decided it (stays FUNCT
   start several jobs at once (seeds, start forms), each at most 1800 s; give a generous deadline.
 - [P11] Big functions: never print a whole asm file, function, `tools/decompile.py` or `tools/diff.py` output; `grep -n`, then at most
   120 lines at a time; keep block notes in `~/.cache/mml-tmp/<task>`.
-- [P18] Before each commit: `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`; a
+- [P18] Before each commit: `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --base BASE --head HEAD`; a
   table-called function or a dispatcher also `tools/tablecheck.py --range BASE HEAD` (`--unit UNIT` for one unit): no `[call in F]` or
   handler line may name a function of your range.
 - [P19] Before the report: `tools/formlint.py --range BASE` (apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its
-  figures), then `extentlint`, `xdeclcheck`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range
+  figures), then `extentlint`, `tools/xdeclcheck.py --base BASE --head HEAD`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range
   BASE HEAD` (fix a finding your edit introduced or, in a function the brief names, return it to FUNCTIONAL / `INCLUDE_ASM`; a
   `BASELINE` or other inherited finding is reported "inherited, not demoted", [C31]; an allowed flagged site has its reason in a comment),
   `git diff --check BASE HEAD`, `make check`, `make pc-check`, `make hygiene`; each result in the report.

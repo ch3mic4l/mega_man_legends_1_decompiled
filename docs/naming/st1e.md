@@ -246,3 +246,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1e 0x8010426C` | `St1e_entry_scratchpad50_words` (was `D_8010426C`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1e/text.c:69`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
+
+### m7-namepass24 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1e 0x80104A24` | `St1e_actor_movement_handlers` (was `D_80104A24`) | data | Dispatch: `Stg_actor_run_step_and_animate` (`src/ovl/st1e/text.c:1116`) calls a slot of it through `PS1_FN`. Slots: [0] Ending_step_actor_movement_mode_00_idle, [1] Ending_move_actor_forward_slow, [2] Stg_actor_move_forward_fast, [3] Ending_turn_and_move_actor, [4] Stg_scene_actor_slide_neg_z. |

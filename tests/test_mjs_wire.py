@@ -253,6 +253,17 @@ def pf(tmp_path, monkeypatch):
     return permute_farm
 
 
+def test_permuter_unavailable_reports_mjs_only(pf, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
+    monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: False)
+    monkeypatch.setattr(pf.subprocess, 'run', lambda *a, **kw: pytest.fail('must not launch work'))
+    assert pf.main(['Synthetic'], root=tmp_path) == 2
+    output = capsys.readouterr()
+    assert output.err == ('permute_farm: MJS unavailable; permuter runs are MJS jobs only '
+                          '(user 2026-12-01 22:11); report it\n')
+    assert not pf.MJS_RUNS.exists()
+
+
 def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypatch, capsys):
     run=pf.MJS_RUNS / ('pf-'+'a'*16)
     run.mkdir(parents=True)
@@ -585,11 +596,34 @@ def test_pc_build_collect_requires_complete_hash_bound_revision(pcb,tmp_path,mon
         assert not (tmp_path/'build/pc/pc_functest').exists()
 
 
-@pytest.mark.parametrize('why',['dirty','offline','inside','requested','windows'])
-def test_pc_builder_local_fallback_never_submits(pcb,tmp_path,monkeypatch,why):
+@pytest.mark.parametrize('why', ['dirty', 'offline'])
+@pytest.mark.parametrize('args', [[], ['--local-in-window']])
+def test_pc_builder_default_never_falls_back(pcb, tmp_path, monkeypatch, capsys, why, args):
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    def committed(root):
+        if why == 'dirty':
+            raise ValueError('refuse dirty tree; commit first')
+        return 'a' * 40
+    monkeypatch.setattr(suite, 'committed', committed)
+    monkeypatch.setattr(suite, 'reachable', lambda: why != 'offline')
+    calls = []
+    monkeypatch.setattr(pcb.subprocess, 'run', lambda args, **kw: calls.append(args) or subprocess.CompletedProcess(args, 0))
+    assert pcb.main(args, root=tmp_path) == 2
+    output = capsys.readouterr().out
+    if why == 'offline':
+        assert output == ('pc-farm-build: NO VERDICT: MJS unavailable; PC builds are MJS jobs only '
+                          '(user 2026-12-01 22:11); report it\n')
+    else:
+        assert output == 'pc-farm-build: NO VERDICT: MJS: refuse dirty tree; commit first\n'
+    assert calls == []
+    assert not pcb.MJS_RUNS.exists()
+
+
+@pytest.mark.parametrize('why',['inside','requested','windows'])
+def test_pc_builder_explicit_or_mjs_backend_never_submits(pcb,tmp_path,monkeypatch,why):
     monkeypatch.delenv('MJS_NODE',raising=False)
-    monkeypatch.setattr(suite,'committed',lambda *a: (_ for _ in ()).throw(ValueError('dirty')) if why=='dirty' else 'a'*40)
-    monkeypatch.setattr(suite,'reachable',lambda:why!='offline')
+    monkeypatch.setattr(suite,'committed',lambda *a:pytest.fail('backend must not inspect commit'))
+    monkeypatch.setattr(suite,'reachable',lambda:pytest.fail('backend must not probe MJS'))
     if why=='inside': monkeypatch.setenv('MJS_NODE','invented')
     calls=[]
     monkeypatch.setattr(pcb.subprocess,'run',lambda args,**kw: calls.append(args) or subprocess.CompletedProcess(args,0))
@@ -598,7 +632,19 @@ def test_pc_builder_local_fallback_never_submits(pcb,tmp_path,monkeypatch,why):
     assert calls==[['nice','make','PC_JOBS=8',*(['win-check'] if why=='windows' else ['pc','pc-san'])]]
 
 
-def test_pc_builder_custom_root_local_fallback_refused(pcb,tmp_path,monkeypatch):
+@pytest.mark.parametrize('exit_code', [0, 7])
+def test_pc_builder_explicit_backend_keeps_result(pcb, tmp_path, monkeypatch, exit_code):
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    # Explicit backend selection bypasses both scheduler preconditions; it is used in an MJS job.
+    monkeypatch.setattr(suite, 'committed', lambda root: pytest.fail('must not inspect commit for explicit backend'))
+    monkeypatch.setattr(suite, 'reachable', lambda: pytest.fail('must not probe MJS for explicit backend'))
+    calls = []
+    monkeypatch.setattr(pcb.subprocess, 'run', lambda args, **kw: calls.append(args) or subprocess.CompletedProcess(args, exit_code))
+    assert pcb.main(['--local'], root=tmp_path) == (0 if exit_code == 0 else 1)
+    assert calls == [['nice', 'make', 'PC_JOBS=8', 'pc', 'pc-san']]
+
+
+def test_pc_builder_custom_root_explicit_backend_refused(pcb,tmp_path,monkeypatch):
     monkeypatch.setattr(pcb.subprocess,'run',lambda *a,**kw:pytest.fail('must not build with wrong runtime root'))
     assert pcb.main(['--local','--repo-root','/invented/runtime'],root=tmp_path)==2
 
@@ -738,9 +784,8 @@ def load_run_helper():
     (['--when', 'farm-open'], '--when'),
     (['--when=farm-open'], '--when'),
 ])
-def test_run_helper_never_submits_a_portable_job(options, refused, monkeypatch, capsys):
-    """toolcarry3 item 5: every job run.py submits runs entry.sh (clone from /mjs/repos, /mjs/data links), so by the MJS portable
-    rules none is self-contained: the helper refuses --portable, --input and --when farm-open before publishing anything."""
+def test_run_helper_generic_route_refuses_portability(options, refused, monkeypatch, capsys):
+    """The generic entry reads shared game inputs; only an audited kind may request portability."""
     helper = load_run_helper()
     assert helper.non_portable(options) == refused
     if refused:
@@ -751,7 +796,7 @@ def test_run_helper_never_submits_a_portable_job(options, refused, monkeypatch, 
 
 def test_submit_helpers_build_non_portable_runs():
     """The adapters that reach run.py (map batches, tip tests, permuter, PC build) pass no portable option."""
-    for rel in ('tools/mjs/suite.py', 'tools/mjs/tip_test.py', 'tools/permute_farm.py', 'tools/pc/pc_farm_build.py',
+    for rel in ('tools/mjs/tip_test.py', 'tools/permute_farm.py', 'tools/pc/pc_farm_build.py',
                 'tools/pc/functest_farm.py', 'tools/permute_sweep.py', 'tools/orch/gate_pytest_farm.py'):
         text = (ROOT / rel).read_text()
         assert "'--portable'" not in text and '"--portable"' not in text and "'--input'" not in text, rel

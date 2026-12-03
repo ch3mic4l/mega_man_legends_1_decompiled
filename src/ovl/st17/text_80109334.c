@@ -44,25 +44,25 @@ extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
-extern u32 D_8011B5A4[];
+extern u32 St17_first_script_cursor_scripts[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B5B4[];
+extern u32 St17_second_script_cursor_scripts[];
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B5F8[];
+extern u32 St17_first_script_cursor_scripts_b[];
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B600[];
+extern u32 St17_second_script_cursor_scripts_b[];
 void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B774[];
+extern u32 St17_first_script_cursor_scripts_c[];
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B780[];
+extern u32 St17_second_script_cursor_scripts_c[];
 void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B7F4[];
+extern u32 St17_first_script_cursor_scripts_d[];
 void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B804[];
+extern u32 St17_second_script_cursor_scripts_d[];
 void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B954[];
+extern u32 St17_first_script_cursor_scripts_e[];
 void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B978[];
+extern u32 St17_second_script_cursor_scripts_e[];
 void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
@@ -197,26 +197,26 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
     func_80032488(obj);
 }
 
-extern u32 D_8011BA68[];
-/* Reset the first byte-script cursor and select its script from D_8011BA68.
+extern u32 St17_first_script_cursor_scripts_f[];
+/* Reset the first byte-script cursor and select its script from St17_first_script_cursor_scripts_f.
  * The owner argument is unused; the script contents are not identified. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_f(void *unused_0, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_8011BA68[script_index];
+    cursor->f04 = St17_first_script_cursor_scripts_f[script_index];
 }
 
-extern u32 D_8011BA90[];
-/* Reset the second byte-script cursor and select its script from D_8011BA90.
+extern u32 St17_second_script_cursor_scripts_f[];
+/* Reset the second byte-script cursor and select its script from St17_second_script_cursor_scripts_f.
  * The owner argument is unused; the script contents are not identified. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_f(void *unused_0, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_8011BA90[script_index];
+    cursor->f08 = St17_second_script_cursor_scripts_f[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
@@ -284,29 +284,29 @@ typedef struct {
 } St17TextCur;
 PS1_LAYOUT(St17TextCur, 0x10);
 
-extern s32 D_8011BACC[];
+extern s32 St17_text_pair_first_scripts_c[];
 
-/* Reset the first text cursor and delay, and select its script from D_8011BACC: the third copy of
+/* Reset the first text cursor and delay, and select its script from St17_text_pair_first_scripts_c: the third copy of
  * St17_text_pair_select_first (suffix rule), group 0B's; only the script table differs. The script
  * contents are not identified. */
 void St17_text_pair_select_first_c(u8 *record_bytes, s32 script_index) {
     St17TextCur *cur = (St17TextCur *)record_bytes;
 
     cur->f04 = 0;
-    cur->f08 = D_8011BACC[script_index];
+    cur->f08 = St17_text_pair_first_scripts_c[script_index];
     cur->f05 = 0;
 }
 
-extern s32 D_8011BAEC[];
+extern s32 St17_text_pair_second_scripts_c[];
 
-/* Reset the second text cursor and delay, and select its script from D_8011BAEC: the third copy of
+/* Reset the second text cursor and delay, and select its script from St17_text_pair_second_scripts_c: the third copy of
  * St17_text_pair_select_second (suffix rule), group 0B's; only the script table differs. The script
  * contents are not identified. */
 void St17_text_pair_select_second_c(u8 *record_bytes, s32 script_index) {
     St17TextCur *cur = (St17TextCur *)record_bytes;
 
     cur->f06 = 0;
-    cur->f0C = D_8011BAEC[script_index];
+    cur->f0C = St17_text_pair_second_scripts_c[script_index];
     cur->f07 = 0;
 }
 
@@ -404,9 +404,9 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
 }
 
 void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
-extern u32 D_8011BAF4[];
+extern u32 St17_group_0B_actor_handlers[];
 
-/* Per-frame update of the group 0x0B cue actor (state table D_8011BAF4, entry 0 St17_group_0B_init_scene_variant_actor); D_8011A7FC +0x10. */
+/* Per-frame update of the group 0x0B cue actor (state table St17_group_0B_actor_handlers, entry 0 St17_group_0B_init_scene_variant_actor); St17_pool_40_kind_0B_handlers +0x10. */
 /* Dispatch the object f09 handler, advance animation when f0D is zero,
  * then step the paired halfword scripts through Stg_step_model_row_halfword_script_pair_2A_40. The object kind is unknown. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
@@ -415,7 +415,7 @@ void St17_group_0B_actor_update(ObjHdr *h) {
     StgTabRec *tab = (StgTabRec *)((StgRec *)h)->f4E0; /* PS1-layout */
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(StgFn, D_8011BAF4[obj->f09])(obj);
+    PS1_FN(StgFn, St17_group_0B_actor_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80032488(obj);
     }
@@ -567,7 +567,7 @@ void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
     }
 }
 
-/* Group 0x0B phase 5, reached through D_8011BAF4. On entry, bind both cursors to
+/* Group 0x0B phase 5, reached through St17_group_0B_actor_handlers. On entry, bind both cursors to
  * script 0x0A and advance the entry state so later ticks leave the cursors alone. */
 void St17_group_0B_cue_script_pair_0A(StgRec *actor) {
     if (actor->state == 0) {
@@ -619,9 +619,9 @@ void St17_cue_timed_script_pairs_and_clips(StgRec *actor) {
     }
 }
 
-extern s32 D_8011BC88[];
+extern s32 St17_halfword_script_pair_scripts[];
 /* Restarts both halfword-script cursors on script pair script_index: f08 = f02 = -1, f04, f00, f0A, f06 = 0, and both scripts
- * f0C and f10 = D_8011BC88[script_index]; the owner argument is unused and the script contents are not identified. Called by the
+ * f0C and f10 = St17_halfword_script_pair_scripts[script_index]; the owner argument is unused and the script contents are not identified. Called by the
  * group 0x0B cue steps; st19's copy is the same function (relocation-masked match). */
 void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_index) {
     cursor->f08 = -1;
@@ -630,8 +630,8 @@ void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_i
     cursor->f00 = 0;
     cursor->f0A = 0;
     cursor->f06 = 0;
-    cursor->f0C = D_8011BC88[script_index];
-    cursor->f10 = D_8011BC88[script_index];
+    cursor->f0C = St17_halfword_script_pair_scripts[script_index];
+    cursor->f10 = St17_halfword_script_pair_scripts[script_index];
 }
 
 /* Advance two halfword-script cursors, using 0x3FFF to stop and 0x7FFF to wrap.

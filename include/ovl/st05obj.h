@@ -27,11 +27,11 @@ s32 St05_paired_actor_take_counted_hit(StgRec *obj);
 /* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask D_8012F454 once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
 /* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by Stg_eighth_scale_actor_frame_update): returns the object to its pool; StgFn, as the table's dispatch calls it. */
 void St05_defer_record_10C_free_2C34(StgRec *obj);
-/* Entry 3 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 3): the turn-and-shoot sub-state; StgFn, as the table's dispatch calls it. */
+/* Entry 3 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 3): the turn-and-shoot sub-state; StgFn, as the table's dispatch calls it. */
 void Stg_turn_shoot_substate(StgRec *obj);
-/* Entry 2 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 2): the throw; StgFn, as the table's dispatch calls it. */
+/* Entry 2 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 2): the throw; StgFn, as the table's dispatch calls it. */
 void Stg_step_companion_throw(StgRec *obj);
-/* Entry 6 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 6): the second turn-and-shoot part; StgFn, as the table's dispatch calls it. */
+/* Entry 6 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 6): the second turn-and-shoot part; StgFn, as the table's dispatch calls it. */
 void Stg_step_tracking_fire(StgRec *obj);
 /* Entry 0 of the shot table D_80132400 (src/ovl/st05/text_8011A194.c, run by Stg_dispatch_and_queue_contact by the byte f08): the set-up of a shot of the kind that the sub-states of the +0x328 objects spawn; StgFn. */
 void Stg_shot_init(StgRec *obj);
@@ -41,7 +41,7 @@ s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object St
 void Stg_route_choose_move_state(StgRec *obj); /* the object's next move by its state f09 (text_8011A194.c) */
 /* The state routine that Stg_landing_sequence_step calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
 void St05_spawn_kind3_fx_at_four_points(StgRec *obj);
-/* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state D_80131398[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
+/* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state St05_chase_substate_handlers[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
 void St05_step_chase_mode(StgRec *obj);
 /* Entry 5 of the same mode table (text_80111F80.c): the same step, which always goes back to sub-state 1; StgFn. */
 void St05_step_attack_mode_reset(StgRec *obj);
@@ -92,7 +92,7 @@ typedef struct {
     u32 f5C;        /* 0x5C */
 } St05Rec328;
 PS1_LAYOUT(St05Rec328, 0x60);
-/* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/text_80111F80.c, entry 0 of D_80131398, so StgFn): it calls St05_turn_to_point_ahead_of_linked_object. */
+/* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/text_80111F80.c, entry 0 of St05_chase_substate_handlers, so StgFn): it calls St05_turn_to_point_ahead_of_linked_object. */
 void St05_turn_to_point_ahead_of_linked_object_2264(StgRec *obj);
 /* What it calls (src/ovl/st05/text_80111F80.c): the approach of the object to the object linked at +0x35C. */
 void St05_turn_to_point_ahead_of_linked_object(StgRec *obj);
@@ -101,7 +101,7 @@ void Stg_update_actor_and_companion(ObjHdr *h);
 /* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */
 void Stg_eighth_scale_actor_frame_update(ObjHdr *h);
 
-/* One row of the st05 stage-entry table D_801379E4 (three rows, 0x34 bytes each, ending at D_80137A80; the index is the object's signed byte f0F).
+/* One row of the st05 stage-entry table St05_timed_trial_courses (three rows, 0x34 bytes each, ending at D_80137A80; the index is the object's signed byte f0F).
  * The list and pairs words are addresses read from the overlay's data (rule C1). */
 typedef struct {
     u32 list;     /* +0x00 address of the Ent6 list */
@@ -116,6 +116,6 @@ typedef struct {
     u16 pad32;
 } St05Row;
 PS1_LAYOUT(St05Row, 0x34);
-extern St05Row D_801379E4[];
+extern St05Row St05_timed_trial_courses[];
 
 #endif

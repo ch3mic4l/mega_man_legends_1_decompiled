@@ -46,7 +46,8 @@ needs, whole, once, before the first edit; their rules bind whether or not you r
 branch in the report. "Not counted" conflicts are fine. Put the last `branchclash:` line in the report.
 
 **Claims and naming preflight** [N1, N2]: renames follow the naming sheet (ruling 23: no **live** claim of another lane on the file
-or section). Add your own claim row before the first edit and release it in the last commit. `docs/claims.md` holds the live rows only:
+or section). Add your own claim row before the first edit and release it in the last commit; reportlint [X1] (`tools/claimslint.py
+--range BASE..TIP --task ID`) checks every own commit's paths against the row as it stood before that commit. `docs/claims.md` holds the live rows only:
 your released row stays there until the orchestrator's sweep (`tools/claimslint.py --archive`) moves it to the end of
 `docs/claims-archive.md` (append-only, the rows that are over; never edit it by hand).
 
@@ -150,7 +151,7 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   result where given: cite them and do not rerun them.
 - For a finding that needs evidence, run that one test (`build/pc/pc_functest --only NAME`) and nothing more.
 - In the review tree you may run `make expected` and `make pc` for one probe. No source mutants: say what one would show.
-- Lints: `.venv/bin/python tools/extentlint.py`, `tools/xdeclcheck.py`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py --range BASE HEAD`. A `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding.
+- Lints: `.venv/bin/python tools/extentlint.py --range BASE HEAD`, `tools/xdeclcheck.py --base BASE --head HEAD`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py --range BASE HEAD`. A new `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding; xdeclcheck lines labeled `inherited` retain their BASE declaration shapes through namepreflight's rename mapping and do not fail ([C31]/[P20]).
 - Route and report lints (2026-11-15): `.venv/bin/python tools/routelint.py --range BASE HEAD` and `tools/reportlint.py REPORT --brief BRIEF`
   in the coder's tree. Each line they print is a finding as it stands; do not spend reading on what they check (forge disclosure in press
   headers, a route's end check, presses past the frames, the tested revision, release evidence's recorded revision, checks without a

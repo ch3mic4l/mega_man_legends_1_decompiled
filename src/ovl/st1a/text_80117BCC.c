@@ -198,10 +198,10 @@ void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
     }
 }
 
-extern u32 D_80132BD4[];
+extern u32 St1a_kind_13_scene_mode_handlers[];
 typedef void StgFnRecRec(StgRec *, StgRec *);
 
-/* Handler of the table St1a_kind_13_variant_0_states (StgFnSub shape: record and sub-record): when D_80132BD4 has an entry for the stage
+/* Handler of the table St1a_kind_13_variant_0_states (StgFnSub shape: record and sub-record): when St1a_kind_13_scene_mode_handlers has an entry for the stage
  * D_800C4C51, saves the previous position, fixed-point position and rotation, runs that entry with the sub-record,
  * then MainGate_step_kind_13_script_pair, and calls func_8002C8CC with 0x64 and 0x200. */
 void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
@@ -209,11 +209,11 @@ void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
     StgMove *m = (StgMove *)record;
     u8 *stage_idx = &D_800C4C51;
 
-    if (D_80132BD4[*stage_idx] != 0) {
+    if (St1a_kind_13_scene_mode_handlers[*stage_idx] != 0) {
         m->pos2 = m->pos;
         m->fix2 = m->fix;
         m->rot2 = m->rot;
-        PS1_FN(StgFnRecRec, D_80132BD4[*stage_idx])(record, (StgRec *)owner);
+        PS1_FN(StgFnRecRec, St1a_kind_13_scene_mode_handlers[*stage_idx])(record, (StgRec *)owner);
         MainGate_step_kind_13_script_pair(record, PS1_A(owner));
         func_8002C8CC((u8 *)record, 0x64, 0x200, 0);
     }
@@ -293,7 +293,7 @@ PS1_LAYOUT(StgAnimCursorBlock, 0x14);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
  * St1a_scene_synced_actor_states[f08] with (rec, D_800C4C48, f4E0), then St1a_step_model_row_script_pair_rows_0D_0F(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
- * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). D_8012D600[1]: class-0x40 kind 0x13, sub 1. */
+ * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). St1a_pool_40_kind_13_handlers[1]: class-0x40 kind 0x13, sub 1. */
 void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     StgRec *obj = (StgRec *)header;
 
@@ -669,22 +669,22 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
  * St1a_scene_synced_actor_states word 2. */
 void Stg_step_scene_synced_actor_state_02_idle(StgRec *unused, void *unused1, void *unused2) {}
 
-/* Sets fE = 0, fC = 0, fD = -1 and f04 = D_80132D38[script_index] on the init record cursor. */
+/* Sets fE = 0, fC = 0, fD = -1 and f04 = St1a_first_script_cursor_scripts_f[script_index] on the init record cursor. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_f(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_80132D38[script_index];
+    cursor->f04 = St1a_first_script_cursor_scripts_f[script_index];
 }
 
-/* Sets f11 = 0, fF = 0, f10 = -1 and f08 = D_80132D64[script_index] on the init record cursor. */
+/* Sets f11 = 0, fF = 0, f10 = -1 and f08 = St1a_second_script_cursor_scripts_f[script_index] on the init record cursor. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_f(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_80132D64[script_index];
+    cursor->f08 = St1a_second_script_cursor_scripts_f[script_index];
 }
 
 /* Two scrolling-text cursors in one block (PS1-layout): the address of a byte string at +4 and +8, the byte last read at +0xC and +0xF,
@@ -756,7 +756,7 @@ typedef struct {
 PS1_LAYOUT(StgFoeFlags, 0x1C);
 
 
-/* Per-frame handler of class-0x40 kind 0x13 sub 2 (D_8012D600[2]): runs the state handler St1a_foe_states[f08], then, while the
+/* Per-frame handler of class-0x40 kind 0x13 sub 2 (St1a_pool_40_kind_13_handlers[2]): runs the state handler St1a_foe_states[f08], then, while the
  * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record if D_800B521E <= 0 (also arming +0x4BA/+0x4B8 and
  * sound 0x1E9 when mask 0x10200 of the packed word is clear: flag 0x200 and the low bit of the random halfword), else clears
  * it. Always clears sub word +0x18. */
@@ -2222,11 +2222,11 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", Stg_draw_radial_bands)
 #endif
 
 #ifdef NON_MATCHING
-extern u8 D_80132EBC[];
-extern u8 D_80132EC4[];
-extern u8 D_80132ECC[];
-extern u8 D_80132ED4[];
-extern u8 D_80132EDC[];
+extern u8 St1a_next_state_weights_a[];
+extern u8 St1a_next_state_weights_b_alt[];
+extern u8 St1a_next_state_weights_b[];
+extern u8 St1a_next_state_live_weights[];
+extern u8 St1a_next_state_codes[];
 
 /* Alternates weight banks by flag/life, chooses the next state, and tracks repeats.
  * The filtered weightSum bounds the roll, but selection deliberately uses the original weights. */
@@ -2242,21 +2242,21 @@ s32 St1a_choose_next_state(StgRec *rec) {
 
     if (!(choice->flags & 0x40)) {
         choice->flags |= 0x40;
-        weights = D_80132EBC;
+        weights = St1a_next_state_weights_a;
     } else {
-        weights = D_80132ECC;
+        weights = St1a_next_state_weights_b;
         if (rec->f6E >= ((s16)rec->fB0 >> 1)) {
-            weights = D_80132EC4;
+            weights = St1a_next_state_weights_b_alt;
         }
         choice->flags &= ~0x40;
     }
     weightSum = 0;
     for (weightIndex = 0; weightIndex < 5; weightIndex++) {
-        if (choice->previous == D_80132EDC[weightIndex] && choice->repeats >= 2) {
-            D_80132ED4[weightIndex] = 0;
+        if (choice->previous == St1a_next_state_codes[weightIndex] && choice->repeats >= 2) {
+            St1a_next_state_live_weights[weightIndex] = 0;
         } else {
             weightSum += weights[weightIndex];
-            D_80132ED4[weightIndex] = weights[weightIndex];
+            St1a_next_state_live_weights[weightIndex] = weights[weightIndex];
         }
     }
     prefixWeight = 0;
@@ -2266,7 +2266,7 @@ s32 St1a_choose_next_state(StgRec *rec) {
             break;
         }
     }
-    rec->f09 = D_80132EDC[weightIndex];
+    rec->f09 = St1a_next_state_codes[weightIndex];
     *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: clear both state bytes */
     if (rec->f09 == 5) {
         choice->movement = 1; /* PS1-layout: movement flag */

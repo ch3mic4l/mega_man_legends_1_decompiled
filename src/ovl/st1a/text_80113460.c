@@ -18,7 +18,7 @@
 #include "stgqueue.h"
 #include "bearing.h"
 #include "ovl/st1a_decls.h"
-/* Step 1 of script variant 0 (D_80132360, run by MainGate_dispatch_script_actor_variant after
+/* Step 1 of script variant 0 (St1a_script_actor_variant_0_cues, run by MainGate_dispatch_script_actor_variant after
  * MainGate_step_actor_intro_cues): snapshots pos, fix and rot, then steps f09 (0 to 16) on the scene's
  * f09/f10 cues, restarting the cursor scripts (Stg_start_first_script_cursor_b / Stg_start_second_script_cursor_b). Afterwards Stg_step_model_row_script_pair_7E,
  * the animation call (func_800322A8 when fAC changed, else func_80032488) and func_8002C8CC
@@ -328,7 +328,7 @@ void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cur
     func_800322A8((u8 *)record, (u8)record->anim_id /* NEEDED: lbu of the s8 fAC; without the cast 1 line differs */, cursor->f02);
 }
 
-/* Step 1 of script variant 1 (D_80132368, after MainGate_begin_actor_anim_1A_tracks): the same transform
+/* Step 1 of script variant 1 (St1a_script_actor_variant_1_cues, after MainGate_begin_actor_anim_1A_tracks): the same transform
  * snapshot and f09 steps (0 to 17) on the scene's cues as MainGate_step_actor_variant_0_scene_cues; cases
  * 14 to 16 also call func_8002FEA4(rec, 0x200, 0, 0) each tick. Then the same model and effect calls. */
 void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void *cursor_data) {
@@ -509,24 +509,24 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
     }
 }
 
-/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_8013258C[script_index].
+/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = St1a_first_script_cursor_scripts_b[script_index].
  * unused is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_b(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_8013258C[script_index];
+    cursor->f04 = St1a_first_script_cursor_scripts_b[script_index];
 }
 
-/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = D_801325DC[script_index].
+/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = St1a_second_script_cursor_scripts_b[script_index].
  * unused is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_b(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_801325DC[script_index];
+    cursor->f08 = St1a_second_script_cursor_scripts_b[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
@@ -751,24 +751,24 @@ void MainGate_init_timed_actor(StgRec *actor, void *cursor_data) {
     actor->f08++;
 }
 
-/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_801326B4[script_index].
+/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = St1a_first_script_cursor_scripts_c[script_index].
  * unused is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_c(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_801326B4[script_index];
+    cursor->f04 = St1a_first_script_cursor_scripts_c[script_index];
 }
 
-/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = D_801326C8[script_index].
+/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = St1a_second_script_cursor_scripts_c[script_index].
  * unused is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_c(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_801326C8[script_index];
+    cursor->f08 = St1a_second_script_cursor_scripts_c[script_index];
 }
 
 /* Steps the two script cursors of cur like Stg_step_model_row_script_pair_7E, but the stop byte is 0x3F instead of
@@ -1168,24 +1168,24 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
     }
 }
 
-/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_801327F8[script_index].
+/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = St1a_first_script_cursor_scripts_d[script_index].
  * unused is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_d(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_801327F8[script_index];
+    cursor->f04 = St1a_first_script_cursor_scripts_d[script_index];
 }
 
-/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = D_8013282C[script_index].
+/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = St1a_second_script_cursor_scripts_d[script_index].
  * unused is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_d(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_8013282C[script_index];
+    cursor->f08 = St1a_second_script_cursor_scripts_d[script_index];
 }
 
 /* Steps the two script cursors of cur as Stg_step_model_row_script_pair_7E does (stop byte 0x7E, 0x7F wraps to index
@@ -1597,24 +1597,24 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
     }
 }
 
-/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_80132A58[script_index].
+/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = St1a_first_script_cursor_scripts_e[script_index].
  * unused is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_e(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_80132A58[script_index];
+    cursor->f04 = St1a_first_script_cursor_scripts_e[script_index];
 }
 
-/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = D_80132A98[script_index].
+/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = St1a_second_script_cursor_scripts_e[script_index].
  * unused is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_e(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_80132A98[script_index];
+    cursor->f08 = St1a_second_script_cursor_scripts_e[script_index];
 }
 
 /* Steps the two script cursors of cur as Stg_step_model_row_script_pair_7E does (stop byte 0x7E, 0x7F wraps to index
@@ -2331,24 +2331,24 @@ typedef struct {
 PS1_LAYOUT(StgScriptPair, 0xC);
 
 /* Starts script track 0 of the owner's track pair (MainGate_step_kind_13_script_pair runs it): position and wait 0, script =
- * D_80132B2C[script]. Called by the owner's stage handlers. */
+ * St1a_script_track_0_scripts_b[script]. Called by the owner's stage handlers. */
 void St1a_start_script_track_0_b(StgRec *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos0 = 0;
-    tracks->tab0 = D_80132B2C[script];
+    tracks->tab0 = St1a_script_track_0_scripts_b[script];
     tracks->wait0 = 0;
 }
 
-extern u32 D_80132BAC[];
+extern u32 St1a_script_track_1_scripts_b[];
 
 /* Starts script track 1 of the owner's track pair, as St1a_start_script_track_0_b does track 0: position and wait 0,
- * script = D_80132BAC[script]. */
+ * script = St1a_script_track_1_scripts_b[script]. */
 void St1a_start_script_track_1_b(void *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos1 = 0;
-    tracks->tab1 = D_80132BAC[script];
+    tracks->tab1 = St1a_script_track_1_scripts_b[script];
     tracks->wait1 = 0;
 }
 

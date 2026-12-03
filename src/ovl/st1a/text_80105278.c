@@ -1010,7 +1010,7 @@ void MainGate_set_stage17_entry_request(s8 event_index) {
 /* Selects the first SeqPair byte sequence by table index and clears
  * its cursor and two output bytes. Called by the title and event handlers. */
 void Stg_sequence_pair_select_first(s32 sequence_index) {
-    u32 *entry = &D_801314EC[sequence_index];
+    u32 *entry = &St1a_sequence_pair_first_scripts[sequence_index];
 
     D_80139724.f0A = 0;
     D_80139724.f09 = 0;
@@ -1021,7 +1021,7 @@ void Stg_sequence_pair_select_first(s32 sequence_index) {
 /* Selects the second SeqPair byte sequence by table index and clears
  * its cursor and two output bytes. Called by the title and event handlers. */
 void Stg_sequence_pair_select_second(s32 sequence_index) {
-    u32 *entry = &D_8013154C[sequence_index];
+    u32 *entry = &St1a_sequence_pair_second_scripts[sequence_index];
 
     D_80139724.f0D = 0;
     D_80139724.f0C = 0;

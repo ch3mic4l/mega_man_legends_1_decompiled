@@ -1,4 +1,6 @@
 """Submit a native Windows batch step, stage its files, and collect its outputs."""
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -9,11 +11,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[3]
 WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
 SHARE = Path('/mjs/jobs')
+# MJS returns the old job for a repeated --key for 14 days (mega_job_scheduler
+# KEY_DAYS); a script folder idle for longer than that plus a day is pruned.
+SCRIPT_KEEP_S = 15 * 86400
 
 
 class SetupError(RuntimeError):
@@ -52,6 +58,41 @@ def remove_staged(job, names):
                 pass  # Another collector of this job may have finished first.
     finally:
         os.close(work_fd)
+
+
+def prune_scripts(scratch, keep, now=None):
+    """Remove the per-digest script folders under SCRATCH not touched for KEEP seconds.
+
+    Each submit rewrites its folder's win-step.cmd, which refreshes the folder's
+    mtime, so a folder still inside the MJS key window (or of a job just
+    queued) is kept. Only digest-named folders are touched."""
+    now = time.time() if now is None else now
+    removed = []
+    for entry in scratch.iterdir():
+        if not re.fullmatch(r'[0-9a-f]{64}', entry.name):
+            continue
+        try:
+            if entry.is_symlink() or not entry.is_dir() or now - entry.stat().st_mtime <= keep:
+                continue
+        except FileNotFoundError:
+            continue  # Removed by a pruner that did not take script_lock.
+        shutil.rmtree(entry, ignore_errors=True)
+        removed.append(entry.name)
+    return removed
+
+
+@contextlib.contextmanager
+def script_lock(scratch):
+    """Hold the lock that serializes the prune and the script publication of every step() under SCRATCH.
+
+    Without it one caller could delete a folder another is publishing into
+    (or about to submit from), or stat a folder another pruner just removed."""
+    with open(scratch / '.lock', 'a') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
 
 
 def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory='1G', limit='10m', rerun=False):
@@ -101,16 +142,21 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     key = f'mml-win-{label}-{digest}'
     # MJS compares absolute input paths on a repeated key. Publish a complete
     # script at a stable path, including when two callers submit concurrently.
+    # The lock is held from the prune until MJS has taken the script, so no
+    # pruner can remove the folder in between.
     script_dir = scratch / digest
-    script_dir.mkdir(exist_ok=True)
     script = script_dir / 'win-step.cmd'
-    with tempfile.NamedTemporaryFile(dir=script_dir, delete=False) as f:
-        f.write(content)
-    os.replace(f.name, script)
     submit += ['--key', key]
     submit += ['--input', str(script), '--', 'win-step.cmd']
-    print('$ ' + shlex.join(submit), flush=True)
-    submitted = subprocess.run(submit, capture_output=True, text=True)
+    with script_lock(scratch):
+        prune_scripts(scratch, SCRIPT_KEEP_S)
+        script_dir.mkdir(exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=script_dir, delete=False) as f:
+            f.write(content)
+        os.replace(f.name, script)
+        print('$ ' + shlex.join(submit), flush=True)
+        asked = time.time()
+        submitted = subprocess.run(submit, capture_output=True, text=True)
     job = submitted.stdout.strip()
     if submitted.returncode or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{3,63}', job):
         raise SetupError(f'MJS submit failed: {submitted.stderr.strip()} {job}')
@@ -119,6 +165,9 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     status = json.loads(subprocess.check_output(['mjs', 'status', job, '--json'], text=True))
     log = subprocess.check_output(['mjs', 'logs', job], text=True, errors='replace').splitlines()
     state = status['state']
+    if not rerun and status.get('submitted') is not None and status['submitted'] < asked:
+        # The same key within MJS's window returned a job submitted before this call.
+        print(f'reused MJS job {job} (pass --rerun for a fresh run)', file=sys.stderr, flush=True)
     if state not in ('done', 'failed', 'lost', 'cancelled', 'timeout'):
         raise SetupError(f"MJS {job}: {state}: {status['reason']} (exit {status['exit']})")
     work = SHARE / job / 'work'

@@ -113,8 +113,8 @@ which the test does not rely on): a flake under load, nothing changed.
 ## Submit
 
 ```sh
-.venv/bin/python tools/mjs/run.py REV -c 8 -m 12G --timeout 3600 -- make check
-.venv/bin/python tools/mjs/run.py REV -c 8 -m 12G --timeout 3600 -- bash -ec 'make check; make pc-test-quick'
+.venv/bin/python tools/mjs/run.py REV -d -c 8 -m 12G -t 1h --key mml-check-REV -- make check
+.venv/bin/python tools/mjs/run.py REV -d -c 8 -m 12G -t 4h --key mml-quick-REV -- bash -ec 'make check; make pc-test-quick'
 ```
 
 The PC build needs the matching build's main ELF, so build/check PS1 first in
@@ -137,6 +137,81 @@ follow the CPU limit. MJS removes scratch with the container on completion or
 timeout/cancellation; `--keep` retains it for debugging. All generated outputs
 stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
+
+## Source-only portable kinds
+
+User ruling TC3-Q1 (2026-12-02): "jobs can go in the farm as long as they don't
+need a copy of the game disc". The orchestrator's interpretation in
+`m7-portable1-r1-task.md` includes **all disc-derived inputs**: `disks/`,
+`extract/`, `asm/`, `assets/`, `expected/`, build outputs from them (including
+`build/us`, splat output and PS1 RAM images), game RAM dumps, save states,
+replay captures/endpoint hashes and permuter `target.s`/`target.o`. These stay
+nonportable. Tracked project source/tools/tests/config/docs and needed `bin/`
+compilers are permitted. Unknown closures stay nonportable.
+
+The allow-list currently has one kind:
+
+| Kind | Command / caller | Inputs and tools | Scope |
+|---|---|---|---|
+| `pc-gte-unit` | `sh tools/mjs/portable_gte.sh`; `.venv/bin/python tools/mjs/suite.py pc-gte-unit` submits clean committed HEAD with `--portable` | Fifteen explicit tracked source/header/script files in `portable.KINDS`, archived from REV; standard `/usr/bin` shell, tar, sha256sum, cc and libc headers/libraries. No bundled compiler. | The GTE's 830 hand-derived checks. A zero-initialized test buffer supplies `ps1ram`; the test writes its own eight invented bytes. No game loader, replay arguments, RAM snapshot or normal PC configuration. |
+
+```sh
+.venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable \
+    -d -c 1 -m 2G -t 10m -n mml-gte --key mml-gte-REV -- sh tools/mjs/portable_gte.sh
+.venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable --dry-run \
+    -c 1 -m 2G -t 10m --key mml-gte-plan-REV -- sh tools/mjs/portable_gte.sh
+.venv/bin/python tools/mjs/inventory.py REV
+```
+
+`run.py` selects a separate entry from the committed source bundle, never
+`/opt/mml/entry.sh`. `git archive` selects only the audited kind's files;
+`manifest.json` lists REV and every source SHA-256 (`compilers: []` for GTE),
+and `SHA256SUMS` covers the archive, manifest and entry. The manifest-list hash
+is passed in the scheduler command and checked before extraction. Staging is
+content-addressed under `${MML_TMPDIR:-~/.cache/mml-tmp}/mjs-portable`; retained
+bundles may be removed after submission has copied its input. All runtime
+source, compiler temporaries, HOME and outputs live in the job's own folder.
+The job resets PATH to `/usr/bin:/bin` and uses no image venv, `/opt` tools,
+shared mirrors/data/verdicts or network. House runs select the existing MML
+image's standard apt tools; farm runs use the native standard environment.
+The entry checks required tools and reports `MJS GAP: ... needs standard X`
+if absent. No image build or tool download is performed.
+
+The bundle builder rejects any member under `disks/`, `extract/`, `asm/`,
+`assets/`, `expected/` or `build/` (also nested/case variants), the suffixes
+`.bin/.cue/.chd/.iso/.img`, links, special files, duplicate/unlisted members
+and escaping paths. The complete staged bundle must fit 2 GiB. Raw `--input`
+is refused. `--portable` and `--when farm-open` require a known `--kind` and
+its exact fixed command; arbitrary commands, arguments, maps, environment,
+cwd, image overrides and post-commands are refused. Explicit `-c`, `-m`, `-t`
+and `--key` are required, with at most 16 CPUs and 6 GiB. A new kind needs an
+input/tool audit and boundary tests before it enters this allow-list.
+
+Use plain `--portable` unless `mjs hosts` says the farm window is open now.
+Only then may `--when farm-open` hold the job for farm placement. MJS chooses
+the host; portable jobs use house capacity first and may overflow to the farm.
+Retain the ID, actual placement, status/exit/reason and log. A successful
+house run proves the staged path there; it is not a measured farm run.
+
+The inventory helper performs read-only adapter-plan dry runs using the
+current caller commands and invented payloads; it never invokes a worker,
+legacy farm CLI, Windows process or replay. Its table covers these exclusions:
+
+| Kind | Why it remains nonportable |
+|---|---|
+| Generic `run.py`, `suite.submit_map`, tip tests and `pc-test[-quick/-san]-mjs` make targets | The normal entry links disc inputs and always runs `make extract`. Tip and full PC suites also use the PS1 main/overlay ELF and generated symbols. |
+| Function-test batches / sanitizer function batches | Standard PC function-test binaries depend on that generated build, and retain the normal entry. |
+| Gate pytest shards / general tool pytest | A `class-farm` label does not prove source-only inputs. The entry extracts the disc and workers publish to `/mjs/runs`. A separate source-only tool shard has an MJS GAP: it needs its pinned pytest/Python package closure without `/opt/venv`; no such bundle is proved here. |
+| Whole `make pc-check` / other PC unit programs | The current checker reads generated `build/pc/syms.ld` when present, the normal entry extracts the disc, and the normal PC build reads main/overlay ELF. Individual syntax or unit shards need their own closure audit. |
+| Permuter and sweep | `expected` objects and game-derived `target.s`/`target.o`, plus shared result paths. |
+| PC build adapter | PS1 main/overlay ELF and generated linker symbols, plus shared result paths. |
+| Linux and Windows release replay | Disc CHD, cards, game captures and endpoint hashes. Linux needs an outer MJS job; Windows uses the native Windows MJS adapter and cannot use Linux portable routing. |
+
+`suite.py pc-gte-unit` is the only caller opting into portability. Generic
+`submit_map`, all tip tests and existing build/batch/replay callers retain
+nonportable routing. The same fixed GTE command may be submitted without
+`--portable` for comparison; that comparison intentionally exercises the old
+entry and its disc extraction, while the GTE test itself still reads no disc.
 
 ## Phase 4 adapters
 
@@ -225,14 +300,14 @@ checks it against the request.
 
 MJS may send a `--portable` job to the farm. Such a job must use only its own
 folder: no `/mjs/data`, no `/mjs/repos`, no image tools and no private data.
-No MML job qualifies, because every one starts
-`/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
-`/mjs/data/mml/{bin,disks}`. This includes function-test batches, tip tests,
-permuter searches, PC builds and pytest shards. `tools/mjs/run.py` therefore refuses
-`--portable`, `--input` and `--when farm-open` (exit 2, before anything is
-published). Tip tests and every adapter stay non-portable. A future portable
-MML job would need its own submit path that runs without the image and the
-share, and the user's agreement on what it may carry to the farm.
+User TC3-Q1 permits jobs that need no disc or disc-derived data. The audited
+`pc-gte-unit` kind uses the separate staged entry described in
+[Source-only portable kinds](#source-only-portable-kinds). All generic jobs,
+function-test batches, tip tests, permuter searches, full PC builds and pytest
+shards retain `/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
+`/mjs/data/mml/{bin,disks}`. Their portable options (including MJS option
+abbreviations) are refused before publication; raw `--input` is refused on
+every route. New kinds require an input/tool audit and boundary tests.
 
 The remaining direct adapters retain their historical filenames:
 

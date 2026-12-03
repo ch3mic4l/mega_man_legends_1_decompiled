@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `St06_setup_scene_spawn_two_actors` of the st06 overlay (src/ovl/st06/text_80106618.c; the C symbol of the PC build is st06__St06_setup_scene_spawn_two_actors): a step handler on the record
- * s0 = arg0. The asm (176 bytes), in order: Camera_init_scene_motion(0, 0, 0); word D_800BC7F0 = &D_80124484; word +0xA4 = &D_801245B0; then twice, with s1 = &D_80124434 and then s1 + 0x14:
+ * s0 = arg0. The asm (176 bytes), in order: Camera_init_scene_motion(0, 0, 0); word D_800BC7F0 = &St06_two_actor_scene_camera_commands; word +0xA4 = &St06_two_actor_scene_cues; then twice, with s1 = &St06_two_actor_spawn_records and then s1 + 0x14:
  * v = Scene_spawn_record(s1); byte v[6] = v[6] & 0xDF; finally byte D_800B51B8 = 3, byte D_800B51B9 = 1, word D_800B51BC = 0.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only):
@@ -135,7 +135,7 @@ static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {
         s = s * 1664525u + 1013904223u;
         ps1ram[REC + k] = (u8)(s >> 16);
     }
-    for (k = 0; k < 0x60; k++) { /* D_80124434.. (the two argument records and their neighbours) */
+    for (k = 0; k < 0x60; k++) { /* St06_two_actor_spawn_records.. (the two argument records and their neighbours) */
         s = s * 1664525u + 1013904223u;
         ps1ram[A_4434 + k] = (u8)(s >> 16);
     }
