@@ -4,19 +4,19 @@
  *   - dot = dir . cur from three halfword multiplies, added in 32 bits, shifted left by 4; **signed** `slt dot, b`: with dot >= b the 8 bytes of dir are copied to out
  *     (the pad halfword too: two word loads lwl/lwr, then two word stores swl/swr, so an out that overlaps dir gets the original dir) and nothing else is touched;
  *   - else, in the asm's order: the matrix halfword D_80098580 = the cur.vx loaded at entry, then D_80098586 and D_8009858C = cur.vy and cur.vz **loaded now**; the 32-bit
- *     vectors D_8009860C and D_8009861C = dir and cur, each halfword **loaded just before its word store** (sw of the sign-extended halfword: the word store of vx
- *     overwrites the halfword vy of a dir that lies on it, and so on: dir and cur are read again after every store); P = D_8009863C = OuterProduct12(dir, cur),
- *     Q = D_8009864C = OuterProduct12(cur, P); P and Q are loaded (six words); the SVECTORs D_800985FC = (a, 0, hi) and D_80098604 = (-a, 0, hi) with hi = the high
+ *     vectors Math_steer_world_a and Math_steer_world_b = dir and cur, each halfword **loaded just before its word store** (sw of the sign-extended halfword: the word store of vx
+ *     overwrites the halfword vy of a dir that lies on it, and so on: dir and cur are read again after every store); P = Math_steer_cross_dc = OuterProduct12(dir, cur),
+ *     Q = Math_steer_cross_cdc = OuterProduct12(cur, P); P and Q are loaded (six words); the SVECTORs Math_steer_local_a = (a, 0, hi) and Math_steer_local_b = (-a, 0, hi) with hi = the high
  *     halfword of b (srl 16, stored as a halfword); the matrix columns 1 and 0 = the halfwords of P and Q (the low halves of the words; D_8009857E, 84, 8A and
- *     D_8009857C, 82, 88); ApplyMatrix(D_8009857C, D_800985FC, D_8009860C), dot1 = dir . D_8009860C (halfwords of dir **loaded again**, 32-bit products and sum),
- *     ApplyMatrix(D_8009857C, D_80098604, D_8009861C), dot2 = dir . D_8009861C (dir loaded again); **dot2 < dot1 (signed): D_8009860C else D_8009861C** goes to
- *     VectorNormalS(., D_800985FC), and out gets the 8 bytes of D_800985FC (two word loads, then two word stores; the pad halfword at +6 stays whatever it was).
+ *     Math_steer_matrix, 82, 88); ApplyMatrix(Math_steer_matrix, Math_steer_local_a, Math_steer_world_a), dot1 = dir . Math_steer_world_a (halfwords of dir **loaded again**, 32-bit products and sum),
+ *     ApplyMatrix(Math_steer_matrix, Math_steer_local_b, Math_steer_world_b), dot2 = dir . Math_steer_world_b (dir loaded again); **dot2 < dot1 (signed): Math_steer_world_a else Math_steer_world_b** goes to
+ *     VectorNormalS(., Math_steer_local_a), and out gets the 8 bytes of Math_steer_local_a (two word loads, then two word stores; the pad halfword at +6 stays whatever it was).
  * The libgte HLEs (OuterProduct12, ApplyMatrix, VectorNormalS) run for real, in both the C and the model (they are checked against Redux by `make pc-gtemat`); the
  * scratch globals live in `ps1ram` (window WLO..+WLEN, filled with a pattern, zero or random bytes). **dir, cur and out are placed either in host memory (three
- * separate buffers; out may be dir or cur) or anywhere in the window, on any halfword offset: on the matrix, on the SVECTORs, on D_8009860C, D_8009861C, P, Q, or on
+ * separate buffers; out may be dir or cur) or anywhere in the window, on any halfword offset: on the matrix, on the SVECTORs, on Math_steer_world_a, Math_steer_world_b, P, Q, or on
  * each other (partly)**. Two independent expectations: (1) the literal rows (hand-derived: the changes to the window image, the output vector; no model; exits,
- * steering cases built from axis vectors whose products, outer products and normalisations are exact, a dir lying on D_8009860C (the vector words overwrite its
- * halfwords before they are read), a cur lying on D_8009861C, the eight-byte copies with out half over dir and over D_800985FC); (2) `model()`, the asm's sequence
+ * steering cases built from axis vectors whose products, outer products and normalisations are exact, a dir lying on Math_steer_world_a (the vector words overwrite its
+ * halfwords before they are read), a cur lying on Math_steer_world_b, the eight-byte copies with out half over dir and over Math_steer_local_a); (2) `model()`, the asm's sequence
  * on a shadow copy of the window, access by access (individual loads and stores; the copies are two loads, then two stores, never an overlapping memcpy), with the
  * flaws FLAW_MAX flawed variants (one change each, among them dir or cur read once at entry, and a copy that stores its first word before loading the second)
  * that must each be rejected by the literal rows and by the seeded and directed sweeps. Compared after every call: the **complete** window image (it holds every
@@ -325,12 +325,12 @@ typedef struct {
 
 #define R_ZERO 1u  /* the window starts zeroed (else the pattern) */
 #define R_NOOUT 2u /* no expected out vector: the changes to the window say it all (out lies in the window, over another vector) */
-#define R_PADVA 4u /* the pad halfword of the expected out vector is the one the window has at D_800985FC + 6 at the start */
+#define R_PADVA 4u /* the pad halfword of the expected out vector is the one the window has at Math_steer_local_a + 6 at the start */
 
 typedef struct {
     const char *name;
     In in;
-    SVECTOR out; /* the expected output vector (R_PADVA: its pad is the halfword at D_800985FC + 6 of the start image) */
+    SVECTOR out; /* the expected output vector (R_PADVA: its pad is the halfword at Math_steer_local_a + 6 of the start image) */
     unsigned flags;
     const Chg *chg;
     unsigned nchg;
@@ -354,9 +354,9 @@ static u16 init16(u32 addr) {
     MAT_S1, PQ_S1, {V0W, 4, 0x1000}, {V0W + 4, 4, 0}, {V0W + 8, 4, 0}, {V1W, 4, 0xFFFFF000u}, {V1W + 4, 4, 0}, {V1W + 8, 4, 0}, \
     {VA, 2, 0x1000}, {VA + 2, 2, 0}, {VA + 4, 2, 0}, {VB, 2, 0xF000}, {VB + 2, 2, 0}, {VB + 4, 2, 0}
 static const Chg c_s1[] = {S1_BODY};
-/* the same, with out at D_800985FC + 2 (halfword offset 0x8E): the final copy loads (0x1000, 0, 0, pad) from D_800985FC, where the pad halfword D_800985FC + 6 is the
- * z halfword of out's initial value (0x5353, written there by the set-up), then stores it from +2: +2 = 0x1000, +4 = 0, +6 = 0, +8 (D_80098604, the x of the
- * second SVECTOR) = 0x5353; D_800985FC itself keeps 0x1000 */
+/* the same, with out at Math_steer_local_a + 2 (halfword offset 0x8E): the final copy loads (0x1000, 0, 0, pad) from Math_steer_local_a, where the pad halfword Math_steer_local_a + 6 is the
+ * z halfword of out's initial value (0x5353, written there by the set-up), then stores it from +2: +2 = 0x1000, +4 = 0, +6 = 0, +8 (Math_steer_local_b, the x of the
+ * second SVECTOR) = 0x5353; Math_steer_local_a itself keeps 0x1000 */
 static const Chg c_s1o[] = {S1_BODY, {VA + 2, 2, 0x1000}, {VA + 4, 2, 0}, {VA + 6, 2, 0}, {VA + 8, 2, 0x5353}};
 /* dir (-4096, 0, 0), cur (0, 4096, 0): P = (0, 0, -4096), Q = (-4096, 0, 0); the columns Q, P, cur; V0 = (-4096, 0, 0), V1 = (4096, 0, 0); dot1 = +2^24 > dot2 = -2^24: V0 */
 static const Chg c_s2[] = {
@@ -372,11 +372,11 @@ static const Chg c_s3[] = {
     {V0W, 4, 0}, {V0W + 4, 4, 0x1000}, {V0W + 8, 4, 0}, {V1W, 4, 0}, {V1W + 4, 4, 0x1000}, {V1W + 8, 4, 0},
     {VA, 2, 0}, {VA + 2, 2, 0x1000}, {VA + 4, 2, 0}, {VB, 2, 0}, {VB + 2, 2, 0}, {VB + 4, 2, 0x1000},
 };
-/* **dir on D_8009860C** (the window zeroed): dir = (4096, 1024, 2048, pad 0x1234) at D_8009860C, cur = (0, 4096, 0, 0), a = 4096, b = 0x10000000; dot = 1024 * 4096,
- * << 4 = 0x4000000 < b: steering. The matrix halfwords D_80098580.. = cur = (0, 4096, 0). `sw D_8009860C <- dir.vx`: the word (4096) overwrites the halfword dir.vy
- * (the high half of that word: 0), so `lh dir.vy` = 0 and `sw D_80098610 <- 0` overwrites dir.vz (0), so `lh dir.vz` = 0 and `sw D_80098614 <- 0`: D_8009860C =
- * (4096, 0, 0), D_8009861C = cur = (0, 4096, 0). P = (0, 0, 4096), Q = (4096, 0, 0): the s1 matrix; hi = 4096; the SVECTORs (4096, 0, 4096) and (-4096, 0, 4096) give
- * V0 = (4096, 4096, 0) and V1 = (-4096, 4096, 0) (the rows (4096 0 0), (0 0 4096), (0 4096 0)). dot1: dir is read again, from D_8009860C, which now holds (4096, 4096, 0):
+/* **dir on Math_steer_world_a** (the window zeroed): dir = (4096, 1024, 2048, pad 0x1234) at Math_steer_world_a, cur = (0, 4096, 0, 0), a = 4096, b = 0x10000000; dot = 1024 * 4096,
+ * << 4 = 0x4000000 < b: steering. The matrix halfwords D_80098580.. = cur = (0, 4096, 0). `sw Math_steer_world_a <- dir.vx`: the word (4096) overwrites the halfword dir.vy
+ * (the high half of that word: 0), so `lh dir.vy` = 0 and `sw D_80098610 <- 0` overwrites dir.vz (0), so `lh dir.vz` = 0 and `sw D_80098614 <- 0`: Math_steer_world_a =
+ * (4096, 0, 0), Math_steer_world_b = cur = (0, 4096, 0). P = (0, 0, 4096), Q = (4096, 0, 0): the s1 matrix; hi = 4096; the SVECTORs (4096, 0, 4096) and (-4096, 0, 4096) give
+ * V0 = (4096, 4096, 0) and V1 = (-4096, 4096, 0) (the rows (4096 0 0), (0 0 4096), (0 4096 0)). dot1: dir is read again, from Math_steer_world_a, which now holds (4096, 4096, 0):
  * as halfwords (4096, 0, 4096): dot1 = 4096 * 4096 + 0 * 4096 + 4096 * 0 = 2^24, dot2 (the same halfwords with V1) = -2^24: V0, normalised to length 4096:
  * (2896, 2896, 0) = out. A dir read once at entry would give V0 = (-2048, ...) instead. */
 static const Chg c_wd[] = {
@@ -384,9 +384,9 @@ static const Chg c_wd[] = {
     {V0W, 4, 0x1000}, {V0W + 4, 4, 0x1000}, {V0W + 8, 4, 0}, {V1W, 4, 0xFFFFF000u}, {V1W + 4, 4, 0x1000}, {V1W + 8, 4, 0},
     {VA, 2, 0xB50}, {VA + 2, 2, 0xB50}, {VA + 4, 2, 0}, {VB, 2, 0xF000}, {VB + 2, 2, 0}, {VB + 4, 2, 0x1000},
 };
-/* **cur on D_8009861C** (the window zeroed): dir = (4096, 0, 0) host, cur = (4096, 4096, 0) at D_8009861C, a = 4096, b = 0x20000000 (hi = 8192); dot << 4 = 2^28 < b. The
- * matrix halfwords D_80098580.. = cur.vx (loaded at entry) 4096, cur.vy 4096, cur.vz 0. `sw D_8009861C <- cur.vx` makes the halfword cur.vy (its high half) 0, so
- * `lh cur.vy` = 0 and `sw D_80098620 <- 0` makes cur.vz 0: D_8009861C = (4096, 0, 0) = dir, P = Q = 0; the matrix is zero except the third column (4096, 4096, 0);
+/* **cur on Math_steer_world_b** (the window zeroed): dir = (4096, 0, 0) host, cur = (4096, 4096, 0) at Math_steer_world_b, a = 4096, b = 0x20000000 (hi = 8192); dot << 4 = 2^28 < b. The
+ * matrix halfwords D_80098580.. = cur.vx (loaded at entry) 4096, cur.vy 4096, cur.vz 0. `sw Math_steer_world_b <- cur.vx` makes the halfword cur.vy (its high half) 0, so
+ * `lh cur.vy` = 0 and `sw D_80098620 <- 0` makes cur.vz 0: Math_steer_world_b = (4096, 0, 0) = dir, P = Q = 0; the matrix is zero except the third column (4096, 4096, 0);
  * the SVECTORs (4096, 0, 8192) and (-4096, 0, 8192) give V0 = V1 = (8192, 8192, 0); dot1 = dot2 = 2^25: not smaller, V1; normalised: (2896, 2896, 0) = out.
  * A cur read once at entry would have P = (0, 0, 4096). */
 static const Chg c_wc[] = {

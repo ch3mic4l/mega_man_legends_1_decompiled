@@ -1015,16 +1015,16 @@ void Nearobj_state_clear(void) {
 }
 
 #ifdef NON_MATCHING
-/* The original's scratch globals (main's bss): the matrix D_8009857C, the vectors D_800985FC and D_80098604 (halfwords), D_8009860C, D_8009861C, D_8009863C and
- * D_8009864C (words), laid out as the asm uses them. The matching form (single-member structs, one gp-relative symbol per member: the code is the original's except
+/* The original's scratch globals (main's bss): the matrix Math_steer_matrix, the vectors Math_steer_local_a and Math_steer_local_b (halfwords), Math_steer_world_a, Math_steer_world_b, Math_steer_cross_dc and
+ * Math_steer_cross_cdc (words), laid out as the asm uses them. The matching form (single-member structs, one gp-relative symbol per member: the code is the original's except
  * the registers, 40 lines of register numbering, permuter best 180) is in docs/hard-ptrorder.md. */
-extern MATRIX D_8009857C;
-extern SVECTOR D_800985FC;
-extern SVECTOR D_80098604;
-extern VECTOR D_8009860C;
-extern VECTOR D_8009861C;
-extern VECTOR D_8009863C;
-extern VECTOR D_8009864C;
+extern MATRIX Math_steer_matrix;
+extern SVECTOR Math_steer_local_a;
+extern SVECTOR Math_steer_local_b;
+extern VECTOR Math_steer_world_a;
+extern VECTOR Math_steer_world_b;
+extern VECTOR Math_steer_cross_dc;
+extern VECTOR Math_steer_cross_cdc;
 
 /* Steers the direction dir towards cur: with (dir . cur) << 4 at or above b the result is dir itself. Else the frame (cur x (dir x cur), dir x cur, cur) (the columns
  * of the matrix) turns the two vectors (a, 0, b >> 16) and (-a, 0, b >> 16) to world axes, and the one that lies nearer to dir (the larger dot product; the second one
@@ -1038,36 +1038,36 @@ SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s
         *out = *dir;
         return out;
     }
-    D_8009857C.m[0][2] = cur->vx;
-    D_8009857C.m[1][2] = cur->vy;
-    D_8009857C.m[2][2] = cur->vz;
-    D_8009860C.vx = dir->vx;
-    D_8009860C.vy = dir->vy;
-    D_8009860C.vz = dir->vz;
-    D_8009861C.vx = cur->vx;
-    D_8009861C.vy = cur->vy;
-    D_8009861C.vz = cur->vz;
-    OuterProduct12(&D_8009860C, &D_8009861C, &D_8009863C);
-    OuterProduct12(&D_8009861C, &D_8009863C, &D_8009864C);
+    Math_steer_matrix.m[0][2] = cur->vx;
+    Math_steer_matrix.m[1][2] = cur->vy;
+    Math_steer_matrix.m[2][2] = cur->vz;
+    Math_steer_world_a.vx = dir->vx;
+    Math_steer_world_a.vy = dir->vy;
+    Math_steer_world_a.vz = dir->vz;
+    Math_steer_world_b.vx = cur->vx;
+    Math_steer_world_b.vy = cur->vy;
+    Math_steer_world_b.vz = cur->vz;
+    OuterProduct12(&Math_steer_world_a, &Math_steer_world_b, &Math_steer_cross_dc);
+    OuterProduct12(&Math_steer_world_b, &Math_steer_cross_dc, &Math_steer_cross_cdc);
     hi = (u32)b >> 16;
-    D_800985FC.vx = a;
-    D_800985FC.vy = 0;
-    D_800985FC.vz = hi;
-    D_80098604.vx = -(u32)a;
-    D_80098604.vy = 0;
-    D_80098604.vz = hi;
-    D_8009857C.m[0][1] = D_8009863C.vx;
-    D_8009857C.m[1][1] = D_8009863C.vy;
-    D_8009857C.m[2][1] = D_8009863C.vz;
-    D_8009857C.m[0][0] = D_8009864C.vx;
-    D_8009857C.m[1][0] = D_8009864C.vy;
-    D_8009857C.m[2][0] = D_8009864C.vz;
-    ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
-    dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
-    ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
-    dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
-    VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
-    *out = D_800985FC;
+    Math_steer_local_a.vx = a;
+    Math_steer_local_a.vy = 0;
+    Math_steer_local_a.vz = hi;
+    Math_steer_local_b.vx = -(u32)a;
+    Math_steer_local_b.vy = 0;
+    Math_steer_local_b.vz = hi;
+    Math_steer_matrix.m[0][1] = Math_steer_cross_dc.vx;
+    Math_steer_matrix.m[1][1] = Math_steer_cross_dc.vy;
+    Math_steer_matrix.m[2][1] = Math_steer_cross_dc.vz;
+    Math_steer_matrix.m[0][0] = Math_steer_cross_cdc.vx;
+    Math_steer_matrix.m[1][0] = Math_steer_cross_cdc.vy;
+    Math_steer_matrix.m[2][0] = Math_steer_cross_cdc.vz;
+    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, &Math_steer_world_a);
+    dot1 = (u32)dir->vx * (u32)Math_steer_world_a.vx + (u32)dir->vy * (u32)Math_steer_world_a.vy + (u32)dir->vz * (u32)Math_steer_world_a.vz;
+    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, &Math_steer_world_b);
+    dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
+    VectorNormalS((s32)dot2 < (s32)dot1 ? &Math_steer_world_a : &Math_steer_world_b, &Math_steer_local_a);
+    *out = Math_steer_local_a;
     return out;
 }
 #else

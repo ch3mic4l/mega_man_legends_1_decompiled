@@ -5685,11 +5685,11 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/actor_anim.c
 +++ b/src/main/actor_anim.c
 @@ -1064,5 +1064,5 @@
-     ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
-     dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
--    VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
-+    VectorNormalS((s32)dot1 <= (s32)dot2 ? &D_8009861C : &D_8009860C, &D_800985FC);
-     *out = D_800985FC;
+     ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, &Math_steer_world_b);
+     dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
+-    VectorNormalS((s32)dot2 < (s32)dot1 ? &Math_steer_world_a : &Math_steer_world_b, &Math_steer_local_a);
++    VectorNormalS((s32)dot1 <= (s32)dot2 ? &Math_steer_world_b : &Math_steer_world_a, &Math_steer_local_a);
+     *out = Math_steer_local_a;
      return out;
 ```
 
@@ -5707,14 +5707,14 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      u32 dot1;
      u32 dot2;
 @@ -1060,6 +1061,6 @@
-     D_8009857C.m[1][0] = D_8009864C.vy;
-     D_8009857C.m[2][0] = D_8009864C.vz;
--    ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
--    dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
-+    first = ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
+     Math_steer_matrix.m[1][0] = Math_steer_cross_cdc.vy;
+     Math_steer_matrix.m[2][0] = Math_steer_cross_cdc.vz;
+-    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, &Math_steer_world_a);
+-    dot1 = (u32)dir->vx * (u32)Math_steer_world_a.vx + (u32)dir->vy * (u32)Math_steer_world_a.vy + (u32)dir->vz * (u32)Math_steer_world_a.vz;
++    first = ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, &Math_steer_world_a);
 +    dot1 = (u32)dir->vx * (u32)first->vx + (u32)dir->vy * (u32)first->vy + (u32)dir->vz * (u32)first->vz;
-     ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
-     dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
+     ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, &Math_steer_world_b);
+     dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
 ```
 
 ### vector-first-products
@@ -5725,15 +5725,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/actor_anim.c
 +++ b/src/main/actor_anim.c
 @@ -1061,7 +1061,7 @@
-     D_8009857C.m[2][0] = D_8009864C.vz;
-     ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
--    dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
-+    dot1 = (u32)D_8009860C.vx * (u32)dir->vx + (u32)D_8009860C.vy * (u32)dir->vy + (u32)D_8009860C.vz * (u32)dir->vz;
-     ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
--    dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
-+    dot2 = (u32)D_8009861C.vx * (u32)dir->vx + (u32)D_8009861C.vy * (u32)dir->vy + (u32)D_8009861C.vz * (u32)dir->vz;
-     VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
-     *out = D_800985FC;
+     Math_steer_matrix.m[2][0] = Math_steer_cross_cdc.vz;
+     ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, &Math_steer_world_a);
+-    dot1 = (u32)dir->vx * (u32)Math_steer_world_a.vx + (u32)dir->vy * (u32)Math_steer_world_a.vy + (u32)dir->vz * (u32)Math_steer_world_a.vz;
++    dot1 = (u32)Math_steer_world_a.vx * (u32)dir->vx + (u32)Math_steer_world_a.vy * (u32)dir->vy + (u32)Math_steer_world_a.vz * (u32)dir->vz;
+     ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, &Math_steer_world_b);
+-    dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
++    dot2 = (u32)Math_steer_world_b.vx * (u32)dir->vx + (u32)Math_steer_world_b.vy * (u32)dir->vy + (u32)Math_steer_world_b.vz * (u32)dir->vz;
+     VectorNormalS((s32)dot2 < (s32)dot1 ? &Math_steer_world_a : &Math_steer_world_b, &Math_steer_local_a);
+     *out = Math_steer_local_a;
 ```
 
 ## Stage_fade_step

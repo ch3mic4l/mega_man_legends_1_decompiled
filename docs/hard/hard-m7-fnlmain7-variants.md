@@ -8550,27 +8550,27 @@ Linked comparison: 92/3888, 780/696. Normal ELF: 22/195 words, 780/696 B, differ
 @@ -3,4 +3,7 @@
      u32 dot2;
      s16 hi;
-+    VECTOR *first = &D_8009860C;
-+    VECTOR *second = &D_8009861C;
++    VECTOR *first = &Math_steer_world_a;
++    VECTOR *second = &Math_steer_world_b;
 +    VECTOR *selected;
 
      if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
 @@ -32,9 +35,11 @@
-     D_8009857C.m[1][0] = D_8009864C.vy;
-     D_8009857C.m[2][0] = D_8009864C.vz;
--    ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
--    dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
--    ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
--    dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
--    VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
-+    ApplyMatrix(&D_8009857C, &D_800985FC, first);
+     Math_steer_matrix.m[1][0] = Math_steer_cross_cdc.vy;
+     Math_steer_matrix.m[2][0] = Math_steer_cross_cdc.vz;
+-    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, &Math_steer_world_a);
+-    dot1 = (u32)dir->vx * (u32)Math_steer_world_a.vx + (u32)dir->vy * (u32)Math_steer_world_a.vy + (u32)dir->vz * (u32)Math_steer_world_a.vz;
+-    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, &Math_steer_world_b);
+-    dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
+-    VectorNormalS((s32)dot2 < (s32)dot1 ? &Math_steer_world_a : &Math_steer_world_b, &Math_steer_local_a);
++    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, first);
 +    dot1 = (u32)dir->vx * (u32)first->vx + (u32)dir->vy * (u32)first->vy + (u32)dir->vz * (u32)first->vz;
-+    ApplyMatrix(&D_8009857C, &D_80098604, second);
++    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, second);
 +    dot2 = (u32)dir->vx * (u32)second->vx + (u32)dir->vy * (u32)second->vy + (u32)dir->vz * (u32)second->vz;
 +    selected = first;
 +    if ((s32)dot2 >= (s32)dot1) selected = second;
-+    VectorNormalS(selected, &D_800985FC);
-     *out = D_800985FC;
++    VectorNormalS(selected, &Math_steer_local_a);
+     *out = Math_steer_local_a;
      return out;
 ```
 
@@ -8586,8 +8586,8 @@ Linked comparison: 106/5604, 736/696. Normal ELF: 10/184 words, 736/696 B, diffe
 @@ -3,9 +3,10 @@
      u32 dot2;
      s16 hi;
-+    VECTOR *first = &D_8009860C;
-+    VECTOR *second = &D_8009861C;
++    VECTOR *first = &Math_steer_world_a;
++    VECTOR *second = &Math_steer_world_b;
 +    VECTOR *selected;
 
 -    if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
@@ -8596,25 +8596,25 @@ Linked comparison: 106/5604, 736/696. Normal ELF: 10/184 words, 736/696 B, diffe
 -    }
 +    SVECTOR *result = dir;
 +    if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) < b) {
-     D_8009857C.m[0][2] = cur->vx;
-     D_8009857C.m[1][2] = cur->vy;
+     Math_steer_matrix.m[0][2] = cur->vx;
+     Math_steer_matrix.m[1][2] = cur->vy;
 @@ -32,10 +33,14 @@
-     D_8009857C.m[1][0] = D_8009864C.vy;
-     D_8009857C.m[2][0] = D_8009864C.vz;
--    ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
--    dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
--    ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
--    dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
--    VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
--    *out = D_800985FC;
-+    ApplyMatrix(&D_8009857C, &D_800985FC, first);
+     Math_steer_matrix.m[1][0] = Math_steer_cross_cdc.vy;
+     Math_steer_matrix.m[2][0] = Math_steer_cross_cdc.vz;
+-    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, &Math_steer_world_a);
+-    dot1 = (u32)dir->vx * (u32)Math_steer_world_a.vx + (u32)dir->vy * (u32)Math_steer_world_a.vy + (u32)dir->vz * (u32)Math_steer_world_a.vz;
+-    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, &Math_steer_world_b);
+-    dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
+-    VectorNormalS((s32)dot2 < (s32)dot1 ? &Math_steer_world_a : &Math_steer_world_b, &Math_steer_local_a);
+-    *out = Math_steer_local_a;
++    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, first);
 +    dot1 = (u32)dir->vx * (u32)first->vx + (u32)dir->vy * (u32)first->vy + (u32)dir->vz * (u32)first->vz;
-+    ApplyMatrix(&D_8009857C, &D_80098604, second);
++    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, second);
 +    dot2 = (u32)dir->vx * (u32)second->vx + (u32)dir->vy * (u32)second->vy + (u32)dir->vz * (u32)second->vz;
 +    selected = first;
 +    if ((s32)dot2 >= (s32)dot1) selected = second;
-+    VectorNormalS(selected, &D_800985FC);
-+    result = &D_800985FC;
++    VectorNormalS(selected, &Math_steer_local_a);
++    result = &Math_steer_local_a;
 +    }
 +    *out = *result;
      return out;
@@ -8639,13 +8639,13 @@ Linked comparison: 118/5237, 736/696. Normal ELF: 6/184 words, 736/696 B, differ
 -    }
 +    SVECTOR *result = dir;
 +    if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) < b) {
-     D_8009857C.m[0][2] = cur->vx;
-     D_8009857C.m[1][2] = cur->vy;
+     Math_steer_matrix.m[0][2] = cur->vx;
+     Math_steer_matrix.m[1][2] = cur->vy;
 @@ -37,5 +35,7 @@
-     dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
-     VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
--    *out = D_800985FC;
-+    result = &D_800985FC;
+     dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
+     VectorNormalS((s32)dot2 < (s32)dot1 ? &Math_steer_world_a : &Math_steer_world_b, &Math_steer_local_a);
+-    *out = Math_steer_local_a;
++    result = &Math_steer_local_a;
 +    }
 +    *out = *result;
      return out;

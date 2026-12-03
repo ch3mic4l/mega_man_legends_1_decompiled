@@ -1739,7 +1739,7 @@ extern u32 D_80098844;
 /* each holds the stored address of one of three more tables of rows (game_80064060.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
 extern u32 D_8009884C[];
 extern u32 D_80098928[];
-extern u32 D_8009892C[];
+extern u32 Stage_class_E0_kind_table[];
 void Stage_pickup_spray(void *pos, u32 arg1);
 
 /* Selects a pickup drop list by animation class and entry byte.
@@ -1766,7 +1766,7 @@ void Stage_pickup_drop_first(void *record, void *position) {
         break;
     case 0xE0:
         entry_offset = record_bytes[2] * 4; /* PS1-layout */
-        table_address = D_8009892C[0];
+        table_address = Stage_class_E0_kind_table[0];
         break;
     default:
         return;
@@ -1800,7 +1800,7 @@ void Stage_pickup_drop_row(void *record, void *position, s32 row_index) {
         break;
     case 0xE0:
         entry_offset = record_bytes[2] * 4; /* PS1-layout */
-        address = D_8009892C[0];
+        address = Stage_class_E0_kind_table[0];
         break;
     default:
         return;

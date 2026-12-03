@@ -265,8 +265,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Fx_grid_draw);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u32 D_8009884C[1];
 extern u32 D_80098928[1];
-extern u32 D_8009892C[1];
-extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], D_8008F048[], D_8008F060[], D_8008F200[], D_8008F260[], D_8008F2E4[];
+extern u32 Stage_class_E0_kind_table[1];
+extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], Stage_class_E0_kinds_normal[], D_8008F060[], D_8008F200[], D_8008F260[], Stage_class_E0_kinds_mode2[];
 extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing */
 
 /* Selects the four tables of stage row lists, one per record class.
@@ -277,12 +277,12 @@ void Stage_select_kind_tables(void) {
         D_80098844 = PS1_A(D_8008F060);
         D_8009884C[0] = PS1_A(D_8008F200);
         D_80098928[0] = PS1_A(D_8008F260);
-        D_8009892C[0] = PS1_A(D_8008F2E4);
+        Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_mode2);
     } else {
         D_80098844 = PS1_A(D_8008EDC4);
         D_8009884C[0] = PS1_A(D_8008EF64);
         D_80098928[0] = PS1_A(D_8008EFC4);
-        D_8009892C[0] = PS1_A(D_8008F048);
+        Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_normal);
     }
 }
 
@@ -775,7 +775,7 @@ void Save_image_seal(void) {
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], D_800B5EDC[], D_800B5F30[], D_800B5F34[], D_800B5F38[], D_800B5F3C[], D_800B5F40[], D_800B5F90[], D_800B7AB0[];
 extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], D_800C1B2C[];
-extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], D_800C1B5C[];
+extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], Game_life_lost_total[];
 extern u8 D_800B5F70[], D_800C3560[]; /* eight bytes each, copied unaligned */
 extern u8 D_800C3570[];
 extern u16 D_800B5EE0[], D_800B5EE2[], D_800B5F78[], D_800B5F80[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
@@ -812,7 +812,7 @@ void Game_restore_saved_work(void) {
     D_800C1B56[0] = D_800B7ACE[0];
     D_800C1B58[0] = D_800B7AD0[0];
     D_800C1B5A[0] = D_800B7AD2[0];
-    D_800C1B5C[0] = D_800B5F40[0];
+    Game_life_lost_total[0] = D_800B5F40[0];
     Game_stage[0] = Stage_request_stage[0] = D_800B5F44[0];
     D_800C1B61[0] = Stage_request_entry[0] = D_800B5F45[0];
     D_800C1B62[0] = D_800B5F46[0];
