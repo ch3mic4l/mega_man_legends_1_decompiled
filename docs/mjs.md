@@ -113,12 +113,12 @@ which the test does not rely on): a flake under load, nothing changed.
 ## Submit
 
 ```sh
-.venv/bin/python tools/mjs/run.py REV -d -c 8 -m 12G -t 1h --key mml-check-REV -- make check
-.venv/bin/python tools/mjs/run.py REV -d -c 8 -m 12G -t 4h --key mml-quick-REV -- bash -ec 'make check; make pc-test-quick'
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 8 -m 12G -t 1h --key mml-check-REV -- make check
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 8 -m 12G -t 4h --key mml-quick-REV -- bash -ec 'make check; make pc-test-quick'
 ```
 
 The PC build needs the matching build's main ELF, so build/check PS1 first in
-the same job, as above. For host proofs add `--host HOST`; for asynchronous
+the same job, as above. MJS chooses the host. For asynchronous
 use add `-d`, retain the printed id and use `mjs wait ID --timeout 3600` once. Logs and exit files live
 under `/mjs/jobs/ID/`; `mjs ls --last 5 --json` supplies host and elapsed timestamps; use
 `--since DUR` to bound a longer history.
@@ -138,13 +138,73 @@ timeout/cancellation; `--keep` retains it for debugging. All generated outputs
 stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
 
+## Code-only jobs
+
+`run.py REV --code-only -d -c 2 -m 4G -t 30m --key KEY -- CMD ...` uses
+a verified snapshot of that exact committed revision. It publishes the same
+offline Git mirrors as a normal submission, then loads `tools/mjs/code_entry.py`
+from REV. No image rebuild is needed. The entry clones the pinned source and
+submodules, links only `.venv` and `bin`, verifies the submitted SHA256SUMS digest
+and every manifest hash before installing outputs, and configures the default
+matching US graph with `--code-only`. It creates neither `disks/` nor `extract/`
+and never runs extraction. A missing or damaged snapshot refuses the explicit
+route; there is no implicit extract fallback. Do not pass `--home-only` here.
+
+Produce a snapshot once at REV in an ordinary **home-only** job:
+
+```sh
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 8 -m 12G -t 30m \
+  --key mml-codesnap-REV -- .venv/bin/python tools/mjs/codesnap.py produce --rev REV
+```
+
+The producer runs the matching build and `expected`, then atomically publishes
+`/mjs/runs/mml-codesnap/REV/` (temporary sibling + rename, never replaces a
+completed snapshot). `manifest.json` records REV and every file's SHA-256;
+`SHA256SUMS` also covers the manifest. The path/type allow-list contains:
+
+* `asm/us/{main,logo,ovl/UNIT}/`: generated text assembly and split stamps;
+* `expected/split/UNIT/asm/` and its stamp: full code disassembly for target preparation;
+* `expected/us/**/*.o`: expected ELF32 MIPS objects;
+* `build/us/**/*.o`, `**/*.elf`, unit linker scripts and generated undefined-symbol lists:
+  compiled/linked MIPS code and its link metadata.
+
+The verifier rejects links, unlisted files, hash changes, non-MIPS objects,
+binary text files and assembly `.incbin` references. Individual files are capped
+at 64 MiB and the snapshot at 3 GiB. Raw EXEs/overlay BINs, rebuilt archives/discs,
+`disks/`, `extract/`, `assets/`, RAM dumps and captures are excluded. This follows
+the user's 2026-12-02 15:3 ruling: code, assembly, objects, compilers and verdicts
+may leave home; disc images, audio and graphics stay home.
+
+Plain `pc_functest` binary builds and missing-input permuter preparation prefer
+this route when a valid REV snapshot exists. Otherwise they announce the
+ordinary home-only build/preparation fallback. Corruption is an error. Sanitized
+binary builds and disc-reading tip checks, full `make check`, `pc-san-test`,
+release replays and Windows CHD work retain the home path.
+
+The code-only graph skips extraction, splat regeneration, archive rebuilding
+and disc edges. The ordinary graph is unchanged. `ninja`, `ninja expected` and
+`tools/diff.py FUNC` work on the snapshot's code, including a linked comparison.
+The code build/byte-compare portion of `make check` can use
+`ninja && sha1sum --check --ignore-missing config/check.us.sha1`: it compares the
+rebuilt code payloads present in this graph, **not** archive/disc files omitted
+from it. Full `make check` (especially disc verification) still requires the
+normal home route. A snapshot is pinned to REV; create one for each new revision.
+
+Code-only submissions mention the exact snapshot/run subfolder, mirrors, bin
+and accepted verdict inputs. They never reference a whole runs folder, parent
+traversal or the baked disc entry. MJS chooses placement; do not add host pins,
+`--when farm-open`, or `--home-only`. The existing source-only and binary-batch
+portable commands use only their staged own-folder inputs. Portable permuter
+compiler/tool wrappers use the worker's explicit `MML_PORTABLE_ROOT`, with no
+parent-directory traversal; completed digest-marked work is reusable on rerun.
+
 ## Source-only portable kinds
 
 User ruling TC3-Q1 (2026-12-02): "jobs can go in the farm as long as they don't
-need a copy of the game disc". The interpretation (orchestrator, 2026-12-02) includes **all disc-derived inputs**: `disks/`,
+need a copy of the game disc". The earlier interpretation (orchestrator, 2026-12-02), superseded by the user's 15:3x clarification below, included **all disc-derived inputs**: `disks/`,
 `extract/`, `asm/`, `assets/`, `expected/`, build outputs from them (including
 `build/us`, splat output and PS1 RAM images), game RAM dumps, save states,
-replay captures/endpoint hashes. These stay nonportable. The user's 14:0x ruling
+replay captures/endpoint hashes. The user's 14:0x ruling
 (2026-12-02) adds this exception for the `permuter` kind only: "YES - a permuter job may send ONE function's target asm (target.s/.o disassembled from
 the disc, plus the expected/ objects built from it) to the farm. Still no disc images or bulk game data."
 Tracked project source/tools/tests/config/docs and needed `bin/` compilers are

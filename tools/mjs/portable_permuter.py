@@ -55,7 +55,7 @@ def native_tool(name, executable, files):
         files[dest] = value
         if source.name.startswith('ld-linux'):
             loader = source.name
-    prefix = '#!/bin/sh\nset -eu\nroot=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)\n'
+    prefix = '#!/bin/sh\nset -eu\nroot=${MML_PORTABLE_ROOT:?portable worker root required}\n'
     program = '"$root/native/' + name + '"'
     if deps:
         if not loader:
@@ -108,7 +108,7 @@ def compiler_script(stages):
             words.extend(['-o', '"$OUTPUT"'])
         lines.append(' '.join(words))
     return ('#!/bin/bash\nset -euo pipefail\nINPUT=$(realpath "$1")\nOUTPUT=$(realpath "$3")\n'
-            'root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)\ncd "$root"\n' + ' |\n'.join(lines) + '\n').encode()
+            'root=${MML_PORTABLE_ROOT:?portable worker root required}\ncd "$root"\n' + ' |\n'.join(lines) + '\n').encode()
 
 
 def build(root, directory, stages, spec, target_source, prelude):

@@ -9,6 +9,8 @@ import uuid
 
 import portable
 import verdicts
+import codesnap
+import code_entry
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
@@ -108,6 +110,11 @@ def main(argv):
         options = options[:index] + options[index + 2:]
     dry_run = '--dry-run' in options
     options = [v for v in options if v != '--dry-run']
+    code_only = '--code-only' in options
+    options = [v for v in options if v != '--code-only']
+    if code_only and (kind is not None or mode != 'run' or any(
+            mjs_option(v.partition('=')[0]) == '--home-only' for v in options)):
+        raise ValueError('--code-only requires run, without --kind or --home-only')
     refused = non_portable(options)
     if refused and kind is None:
         print(f'mjs-submit: {refused} refused: the nonportable path runs /opt/mml/entry.sh, which clones '
@@ -128,6 +135,7 @@ def main(argv):
     if dry_run:
         print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
+                 else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
         return 0
     if wants_portable:
@@ -138,6 +146,13 @@ def main(argv):
         result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
         print(result.stdout or '', end='', flush=True)
         return portable.submitted(staged, result.returncode, result.stdout or '')
+    entry = ['/opt/mml/entry.sh', sha, *command]
+    if code_only:
+        folder = codesnap.snapshot(sha)
+        if not folder.exists():
+            raise ValueError(f'code-only snapshot missing for {sha}; produce it in a --home-only job first')
+        _, digest = codesnap.verify(folder, sha)
+        entry = code_entry.bootstrap(sha, folder, digest, command)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
     for name in ('requirements.txt',):
@@ -163,7 +178,7 @@ def main(argv):
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # Explicit entry is needed because MJS starts its own shell wrapper.
-    args = ['mjs', mode, '--image', image_tag(), *env, *options, '--', '/opt/mml/entry.sh', sha, *command]
+    args = ['mjs', mode, '--image', image_tag(), *env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
     return subprocess.run(args, cwd=ROOT).returncode
 

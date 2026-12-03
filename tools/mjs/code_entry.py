@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Revision-loaded MJS entry, with verified code outputs and no disc resources."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+
+def bootstrap(rev, folder, digest, command):
+    # Executed directly by the image's Python. The committed entry is not baked
+    # into the image, so changing it does not require a new image deployment.
+    loader = (
+        'import os,pathlib,subprocess,sys; '
+        'p=pathlib.Path(os.environ["TMPDIR"])/"code_entry.py"; '
+        'p.write_bytes(subprocess.check_output(["git","--git-dir=/mjs/repos/mml.git",'
+        '"show",sys.argv[1]+":tools/mjs/code_entry.py"])); '
+        'os.execv(sys.executable,[sys.executable,str(p),*sys.argv[1:]])'
+    )
+    return ['python3', '-c', loader, rev, str(folder), digest, *command]
+
+
+def run(args, cwd=None):
+    subprocess.run(list(map(str, args)), cwd=cwd, check=True)
+
+
+def submodules(root, prefix=''):
+    if not (root / '.gitmodules').exists():
+        return
+    lines = subprocess.check_output(['git', 'config', '-f', '.gitmodules', '--get-regexp',
+                                     r'^submodule\..*\.path$'], cwd=root, text=True).splitlines()
+    for line in lines:
+        key, path = line.split(None, 1)
+        full = prefix + path
+        mirror = '/mjs/repos/mml-submodules/' + full + '.git'
+        run(['git', 'config', '--global', '--add', 'safe.directory', mirror])
+        run(['git', 'config', key.removesuffix('.path') + '.url', 'file://' + mirror], root)
+        run(['git', '-c', 'protocol.file.allow=always', 'submodule', 'update', '--init', '--checkout', '--', path], root)
+        submodules(root / path, full + '/')
+
+
+def main(argv):
+    if len(argv) < 4 or not re.fullmatch('[0-9a-f]{40}', argv[0]):
+        raise ValueError('code-entry: SHA SNAPSHOT DIGEST CMD required')
+    rev, folder, digest, *command = argv
+    if folder != '/mjs/runs/mml-codesnap/' + rev or not re.fullmatch('[0-9a-f]{64}', digest):
+        raise ValueError('code-entry: invalid pinned snapshot')
+    if os.geteuid() == 0:
+        scratch = Path(os.environ.get('MJS_SCRATCH', ''))
+        if not str(scratch).startswith('/tmp/mjs-scratch.'):
+            raise ValueError('code-entry: missing scheduler scratch')
+        run(['chown', '-R', '1000:1000', scratch])
+        os.execvp('setpriv', ['setpriv', '--reuid=1000', '--regid=1000', '--clear-groups', '--',
+                             sys.executable, __file__, *argv])
+    cpus = min(16, int(os.environ['MJS_CPUS']))
+    if cpus < 1:
+        raise ValueError('code-entry: invalid MJS_CPUS')
+    scratch = Path(os.environ['TMPDIR'])
+    owned = Path(os.environ['MJS_SCRATCH'])
+    if not scratch.is_absolute() or not str(owned).startswith('/tmp/mjs-scratch.') or not scratch.is_relative_to(owned):
+        raise ValueError('code-entry: TMPDIR must be container-local')
+    root = scratch / 'repo'
+    temporary = scratch / 't'
+    temporary.mkdir(exist_ok=True)
+    os.environ.update(TMPDIR=str(temporary), MML_TMPDIR=str(temporary), XDG_CACHE_HOME=str(scratch / 'cache'),
+                      MAKEFLAGS=f'JOBS={cpus} PC_JOBS={cpus}', OMP_NUM_THREADS=str(cpus), PYTHON_CPU_COUNT=str(cpus),
+                      MML_SPLAT_JOBS=str(cpus), MML_ARC_JOBS=str(cpus), MML_CODE_ONLY=rev)
+    start = time.monotonic()
+    run(['git', 'config', '--global', 'user.name', 'MML MJS job'])
+    run(['git', 'config', '--global', 'user.email', 'mjs@localhost'])
+    run(['git', 'config', '--global', '--add', 'safe.directory', '/mjs/repos/mml.git'])
+    run(['git', 'clone', '--no-checkout', 'file:///mjs/repos/mml.git', root])
+    run(['git', 'fetch', 'origin', rev], root)
+    run(['git', 'checkout', '--detach', rev], root)
+    submodules(root)
+    (root / '.venv').symlink_to('/opt/venv')
+    (root / 'bin').symlink_to('/mjs/data/mml/bin')
+    # These two verified tool links are not source changes. There is no disks link.
+    with (root / '.git/info/exclude').open('a') as exclude:
+        exclude.write('\n/.venv\n/bin\n')
+    sys.path.insert(0, str(root / 'tools/mjs'))
+    import codesnap
+    codesnap.install(folder, root, rev, digest)
+    run(['bash', 'tools/maspsx-patch.sh', 'apply'], root)
+    run(['.venv/bin/python', 'configure.py', '--code-only'], root)
+    print(f'code-entry: rev={rev} cpus={cpus} node={os.environ.get("MJS_NODE")} '
+          f'disks={(root / "disks").exists()} extract={(root / "extract").exists()} '
+          f'bootstrap={time.monotonic()-start:.1f}s', flush=True)
+    start = time.monotonic()
+    result = subprocess.run(['nice', '-n', '19', *command], cwd=root)
+    print(f'code-entry: exit={result.returncode} wall={time.monotonic()-start:.1f}s rev={rev}', flush=True)
+    return result.returncode
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        raise SystemExit(str(error))

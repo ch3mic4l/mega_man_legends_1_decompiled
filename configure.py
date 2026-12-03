@@ -385,13 +385,15 @@ def splat_outputs(base, opts):
     return asm_dir, ld, extras
 
 
-def splat_paths(splat_yaml):
+def splat_paths(splat_yaml, code_only=False):
     """(stamp, ld script, undefined-symbol scripts, options) of a splat yaml; checks its inputs exist."""
     inputs, base, opts = splat_inputs(splat_yaml)
     asm_dir, ld, extras = splat_outputs(base, opts)
-    missing = [p for p in inputs if not p.exists()]
+    required = [asm_dir / ".splat-stamp", ld, *extras] if code_only else inputs
+    missing = [p for p in required if not p.exists()]
     if missing:
-        raise SystemExit(f"{missing[0].relative_to(ROOT)} is missing (run `make extract`)")
+        action = "verified code snapshot is incomplete" if code_only else "run `make extract`"
+        raise SystemExit(f"{missing[0].relative_to(ROOT)} is missing ({action})")
     return asm_dir / ".splat-stamp", ld, extras, opts
 
 
@@ -849,7 +851,7 @@ def link_script(n, name, ld_path, version, build_dir, shift_cfg=None, measured=(
     return out
 
 
-def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_args=None, tree=None, aliases=()):
+def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_args=None, tree=None, aliases=(), code_only=False):
     """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path. `shift_args` (a shifted tree: see
     `shift_cli`) links the unit with the shifted script of tools/shift.py ld and its trimmed bss object instead of the
     blob's, with its absolute-symbol lists rebased (tools/shift.py syms) into the tree, and patches its payload between
@@ -857,7 +859,7 @@ def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_
     `aliases` (the second-link-name files, for the EXE the overlays link against) become its own `ALIAS = TARGET;` script
     (tools/ovl_symbols.py aliases), so its C may use the alias as well (m7-funcretry1)."""
     build_dir = build_dir or default_build_dir(version)
-    stamp, splat_ld, extras, opts = splat_paths(unit["splat"])
+    stamp, splat_ld, extras, opts = splat_paths(unit["splat"], code_only=code_only)
     stamp, splat_ld = stamp.relative_to(ROOT), splat_ld.relative_to(ROOT)
     extras = [e.relative_to(ROOT) for e in extras]
     cfg = ShiftLink(name, splat_ld, opts, build_dir, version, shift_args) if shift_args else None
@@ -899,7 +901,7 @@ def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_
     return exe
 
 
-def build_overlay(n, name, unit, version, comp, build_dir=None, shifted=False, tree=None):
+def build_overlay(n, name, unit, version, comp, build_dir=None, shifted=False, tree=None, code_only=False):
     """An overlay payload: ld against main's symbols -> objcopy -> <build dir>/ovl/<id>.bin. `shifted` (the tree shifts
     main: `shift_cli`) links it against its filtered undefined-symbol list rebased (tools/shift.py syms) into
     <build dir>/ovl/<id>.undefined.shift.ld, and patches the payload (objcopy writes <id>.unfixed.bin; tools/shift.py
@@ -910,7 +912,7 @@ def build_overlay(n, name, unit, version, comp, build_dir=None, shifted=False, t
     defines comes from there, not from an absolute in the overlay's link.
     """
     build_dir = build_dir or default_build_dir(version)
-    stamp, splat_ld, extras, opts = splat_paths(unit["splat"])
+    stamp, splat_ld, extras, opts = splat_paths(unit["splat"], code_only=code_only)
     stamp, splat_ld = stamp.relative_to(ROOT), splat_ld.relative_to(ROOT)
     extras = [e.relative_to(ROOT).as_posix() for e in extras]
     obj_paths = build_objects(n, name, unit, opts, stamp, splat_ld, comp, version=version, build_dir=build_dir)
@@ -992,22 +994,23 @@ def unit_category(name, unit):
     return OVERLAY_CATEGORY[unit["kind"]] if unit.get("overlay") else name
 
 
-def build_expected(n, name, unit):
+def build_expected(n, name, unit, code_only=False):
     """The expected (target) objects of one unit, for objdiff (tools/expected.py).
 
     One full-disassembly splat run writes a `.s` per C segment; each is assembled with the unit's own
     `as` rule into `expected/...` at the path of the build's object. Returns the objdiff units, one per
     C object: {name, source, base, target, category}.
     """
-    stamp, ld_path, _, opts = splat_paths(unit["splat"])
+    stamp, ld_path, _, opts = splat_paths(unit["splat"], code_only=code_only)
     c_objs = [(obj, src) for obj, src in parse_ld_objects(ld_path.read_text(), opts["build_path"])
               if src.endswith(".c")]
     out = f"expected/split/{name}"
     inputs = [os.path.normpath(p.relative_to(ROOT)) for p in splat_inputs(unit["splat"])[0]]
     asms = [expected.asm_path(out, opts["src_path"], src).as_posix() for _, src in c_objs]
     split_stamp = f"{out}/{expected.STAMP}"
-    n.build([split_stamp, *asms], "splat_full", inputs[0], implicit=[*inputs[1:], EXPECTED],
-            variables={"yaml": inputs[0], "out_dir": out})
+    if not code_only:
+        n.build([split_stamp, *asms], "splat_full", inputs[0], implicit=[*inputs[1:], EXPECTED],
+                variables={"yaml": inputs[0], "out_dir": out})
     macros = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "include").glob("*.inc"))
     units = []
     for (obj, src), asm in zip(c_objs, asms):
@@ -1051,13 +1054,13 @@ def main_symbols_script(version, unit, build_dir=None):
     return f"{build_dir or default_build_dir(version)}/{unit}.symbols.ld"
 
 
-def regeneration_inputs(units, names, version, archives=(), disc_image=False):
+def regeneration_inputs(units, names, version, archives=(), disc_image=False, code_only=False):
     """Everything whose change must re-run configure.py (and so splat), deduplicated, in order."""
     found = ["configure.py", f"config/units.{version}.yaml", "config/compilers.yaml", EXPECTED, SPLAT]
     if disc_image:  # its `bin`, `cue` and `extract_dir` name the paths the image edge depends on
         found.append(f"config/disc.{version}.yaml")
     overlays = [n for n in names if units[n].get("overlay")]
-    if overlays:
+    if overlays and not code_only:
         # what extraction reads: the payloads are cut out of these archives by these scripts
         found += [f"config/overlays.{version}.yaml", "tools/extract_ovl.py", "tools/mmlarc.py"]
         found += [units[n]["archive"] for n in overlays]
@@ -1069,7 +1072,10 @@ def regeneration_inputs(units, names, version, archives=(), disc_image=False):
         found += [f"config/overlays.{version}.yaml", BUILD_ARC, "tools/mmlarc.py"]
         found += [(build_arc.archive_dir(version) / a).relative_to(ROOT).as_posix() for a in archives]
     for name in names:
-        found += [os.path.normpath(p.relative_to(ROOT)) for p in splat_inputs(units[name]["splat"])[0]]
+        inputs = splat_inputs(units[name]["splat"])[0]
+        if code_only:
+            inputs = [p for i, p in enumerate(inputs) if i != 1]  # raw payload is never an input here
+        found += [os.path.normpath(p.relative_to(ROOT)) for p in inputs]
     return list(dict.fromkeys(found))
 
 
@@ -1141,6 +1147,8 @@ def main(argv=None):
     ap.add_argument("--version", default="us")
     ap.add_argument("--unit", action="append", help="link unit(s) to configure (default: all)")
     ap.add_argument("--force-splat", action="store_true", help="re-run splat even if its output is current")
+    ap.add_argument("--code-only", action="store_true", default=bool(os.environ.get("MML_CODE_ONLY")),
+                    help="use a verified revision snapshot; omit extraction, splat and disc/archive edges")
     ap.add_argument("--build-dir", help="put every output under this directory (default build/<version>); "
                                         "writes <dir>/build.ninja instead of build.ninja")
     shift_group = ap.add_mutually_exclusive_group()
@@ -1161,6 +1169,12 @@ def main(argv=None):
     args = ap.parse_args(argv)
     build_dir = resolve_build_dir(args.build_dir, args.version)
     default_tree = build_dir == default_build_dir(args.version)
+    if args.code_only:
+        if args.version != "us" or not default_tree or args.force_splat or args.nonmatching or args.shift_seed is not None or args.shift_pads:
+            ap.error("--code-only requires the default matching US tree and forbids --force-splat")
+        sys.path.insert(0, str(ROOT / "tools/mjs"))
+        import codesnap
+        codesnap.require_checkout(ROOT)
     ninja_file = "build.ninja" if default_tree else f"{build_dir}/build.ninja"
 
     units = load_units(args.version)
@@ -1169,14 +1183,15 @@ def main(argv=None):
     shift_args, shift_argv = shift_cli(args.shift_seed, args.shift_pads, default_tree, names, args.shift_mode, args.nonmatching)
 
     overlays = [units[u] | {"id": u} for u in names if units[u].get("overlay")]
-    if overlays:
+    if overlays and not args.code_only:
         inventory = {u["id"]: u for u in extract_ovl.load_units(args.version)}
         written = extract_ovl.ensure_payloads([inventory[o["id"]] for o in overlays], args.version)
         if written:
             print(f"configure: extracted {len(written)} overlay payload(s)", file=sys.stderr)
-    ensure_splat([units[u]["splat"] for u in names], args.force_splat)
-    archives = archive_names(units, names, args.version, args.unit)
-    unpacked = build_arc.ensure_unpacked(args.version, archives)
+    if not args.code_only:
+        ensure_splat([units[u]["splat"] for u in names], args.force_splat)
+    archives = [] if args.code_only else archive_names(units, names, args.version, args.unit)
+    unpacked = [] if args.code_only else build_arc.ensure_unpacked(args.version, archives)
     if unpacked:
         print(f"configure: unpacked {len(unpacked)} archive(s) into extract/{args.version}/arc", file=sys.stderr)
 
@@ -1210,7 +1225,7 @@ def main(argv=None):
                             variables={"aliases": " ".join(f"--aliases {a}" for a in aliases)})
                     declared.add(syms)
                 outputs.append(build_overlay(n, name, unit, args.version, unit_compiler(compilers, unit["compiler"]),
-                                             build_dir, bool(shift_args), tree))
+                                             build_dir, bool(shift_args), tree, code_only=args.code_only))
             else:
                 comp = unit_compiler(compilers, unit["compiler"])
                 # the -G tripwire probes only the default tree (it checks the sources, which no tree changes)
@@ -1219,18 +1234,18 @@ def main(argv=None):
                 exes.append(build_unit(n, name, unit, args.version, comp,
                                        probes if comp.get("g_provisional") and default_tree else None, build_dir,
                                        shift_args if name == SHIFT_UNIT else None, tree,
-                                       link_aliases(args.version) if resident else ()))
+                                       link_aliases(args.version) if resident else (), code_only=args.code_only))
                 outputs.append(exes[-1])
         if tree:
             tree.census_edge(n)
         for archive in archives:
             arcs.append(build_archive(n, archive, units, args.version, build_dir))
             outputs.append(arcs[-1])
-        if not args.unit:  # the image needs every file; a partial build has none to offer
+        if not args.unit and not args.code_only:  # the image needs resources absent from a code-only tree
             build_disc_image(n, [*exes, *arcs], args.version, build_dir)
         if default_tree:  # the expected objects and objdiff.json belong to the one tree objdiff compares
             for name in names:
-                diff_units += build_expected(n, name, units[name])
+                diff_units += build_expected(n, name, units[name], code_only=args.code_only)
             n.build("expected", "phony", [u["target"] for u in diff_units])
             # the tripwire compares each of these objects with its -G64 twin (tools/gprobe.py); not part of `all`
             n.build("gprobe", "phony", [*probes, *(probe_path(o, args.version) for o in probes)])
@@ -1238,8 +1253,11 @@ def main(argv=None):
         n.build("all", "phony", outputs)
         n.default("all")
         n.newline()
-        regen_inputs = regeneration_inputs(units, names, args.version, archives, disc_image=not args.unit)
+        regen_inputs = regeneration_inputs(units, names, args.version, archives,
+                                          disc_image=not args.unit and not args.code_only, code_only=args.code_only)
         regen_argv = sys.argv[1:] if argv is None else list(argv)
+        if args.code_only and "--code-only" not in regen_argv:
+            regen_argv.append("--code-only")
         if not default_tree:
             regen_argv = regeneration_argv(regen_argv, build_dir, shift_argv)
         write_regeneration_edge(n, regen_inputs, regen_argv, ninja_file)

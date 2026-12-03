@@ -272,7 +272,21 @@ def main(argv=None):
             raise ValueError('expected own-folder bundle digest permuter')
         manifest, files = verify(Path(args[0]), args[1])
         root = Path('permuter-work').absolute()
-        root.mkdir()  # Fresh folder; never follow or reuse an existing result.
+        if root.is_symlink():
+            raise ValueError('linked portable work directory')
+        if root.exists():
+            marker = root / '.bundle'
+            if marker.is_symlink() or not marker.is_file() or marker.read_text() != args[1]:
+                raise ValueError('unowned portable work directory')
+            proof = root / 'result/result.json'
+            if proof.is_file() and not proof.is_symlink() and not proof.parent.is_symlink():
+                prior = json.loads(proof.read_text())
+                if all(prior.get(k) == v for k, v in manifest['request'].items()) and prior.get('rc') == 0:
+                    print('mjs-permute: reuse completed verified bundle', flush=True)
+                    return 0
+            shutil.rmtree(root)  # Only this worker's digest-marked partial output, never an input bundle.
+        root.mkdir()
+        (root / '.bundle').write_text(args[1])
         for name, (body, mode) in files.items():
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -286,6 +300,7 @@ def main(argv=None):
                 raise ValueError('MJS GAP: portable permuter needs standard ' + name)
         env = {k: v for k, v in os.environ.items() if k.startswith('MJS_')}
         env.update(PATH=str(root / 'bin') + ':/usr/bin:/bin', HOME=str(root / 'home'),
+                   MML_PORTABLE_ROOT=str(root),
                    TMPDIR=str(root / 'tmp'), PYTHONPATH=os.pathsep.join([str(root / 'python'), str(root / 'tools/decomp-permuter')]),
                    PYTHONDONTWRITEBYTECODE='1', PYTHONNOUSERSITE='1', LC_ALL='C')
         for name in ('home', 'tmp'):

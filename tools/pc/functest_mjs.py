@@ -21,6 +21,7 @@ import build_rev
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite
+import codesnap
 from run import image_tag
 
 BIN_RE = re.compile(r'^pc_functest-(plain|san)-([0-9a-f]{64})$')
@@ -273,11 +274,15 @@ def house_payloads(staged, items, *, rev):
 
 
 def build_binary(rev, *, san, timeout):
-    """Exactly one disc-reading MJS build. A failed build has no local fallback."""
+    """One pinned MJS build, preferring the verified snapshot for plain binaries."""
     run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
     key = f'mml-ft-build-{rev}-{run.name}'
     retain(run, key=key)
-    args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '--home-only', '-d', '-c', '8', '-m', '12G',
+    code_only = not san and codesnap.available(rev)
+    print('functest-build: code-only snapshot' if code_only else
+          'functest-build: home build (sanitizer or snapshot missing)', flush=True)
+    route = '--code-only' if code_only else '--home-only'
+    args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, route, '-d', '-c', '8', '-m', '12G',
             '-t', str(max(1, int(timeout))), '--key', key, '-n', 'mml-functest-build', '--',
             '.venv/bin/python', 'tools/pc/functest_mjs.py', '--build', str(run), '--rev', rev]
     if san:
@@ -317,6 +322,8 @@ def prepare_checkout(root=None):
     if not os.environ.get('MJS_NODE'):
         return
     root = Path(root) if root is not None else ROOT
+    if os.environ.get('MML_CODE_ONLY'):
+        codesnap.require_checkout(root)
     verified = []
     for name, target in {'.venv':'/opt/venv', 'bin':'/mjs/data/mml/bin',
                          'disks':'/mjs/data/mml/disks'}.items():

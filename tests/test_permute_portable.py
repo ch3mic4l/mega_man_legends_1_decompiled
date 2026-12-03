@@ -165,6 +165,7 @@ def test_native_tools_are_relocated_with_their_loader_and_libraries(tmp_path, mo
     assert b'--library-path "$root/native/lib"' in wrapper and b' -E ' in wrapper
     assert str(tmp_path).encode() not in wrapper and b'/opt/' not in wrapper
     assert files['native/lib/libc.so.6'][0] == lib.read_bytes()
+    assert b'/..' not in wrapper and b'MML_PORTABLE_ROOT' in wrapper
 
 
 @pytest.mark.parametrize('inside_mjs', [False, True])
@@ -258,6 +259,7 @@ def test_search_score_and_compiler_fingerprint_are_acceptance_gates(tmp_path, mo
 
 
 def test_missing_caller_tree_uses_house_preparation_and_nonportable_stays_explicit(tmp_path, monkeypatch):
+    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: False)
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
@@ -272,6 +274,38 @@ def test_missing_caller_tree_uses_house_preparation_and_nonportable_stays_explic
         assert 'tools/mjs/run.py' in submitted[-1][1]
         assert '--home-only' in submitted[-1]
     assert len(submitted) == 2
+
+
+def test_snapshot_preparation_uses_code_only_without_home_flag(tmp_path, monkeypatch):
+    monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
+    monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
+    monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
+    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: True)
+    calls = []
+    monkeypatch.setattr(pf.subprocess, 'run', lambda args, **kw: calls.append(args) or
+                        subprocess.CompletedProcess(args, 0, '261202-145000-abcdef\n'))
+    assert pf.main(['Invented', '--detach'], root=tmp_path) == 0
+    args, = calls
+    assert '--code-only' in args and '--home-only' not in args
+    assert not any('/disks' in a or '/..' in a or '/{bin,' in a for a in args)
+
+
+def test_compiler_wrapper_has_explicit_worker_root():
+    body = pp.compiler_script([['cpp', '-P'], ['bin/gcc-invented/cc1'],
+                               ['python3', 'tools/maspsx/maspsx.py'], ['as']])
+    assert b'MML_PORTABLE_ROOT' in body and b'/..' not in body
+
+
+def test_portable_worker_reuses_completed_digest_marked_work(tmp_path, monkeypatch, capsys):
+    digest = stage(tmp_path / 'input')
+    root = tmp_path / 'permuter-work'
+    (root / 'result').mkdir(parents=True)
+    (root / '.bundle').write_text(digest)
+    (root / 'result/result.json').write_text(json.dumps(dict(request(), rc=0)))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, 'search', lambda *a: pytest.fail('repeated a finished search'))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    assert 'reuse completed' in capsys.readouterr().out
 
 
 @pytest.mark.parametrize('seeded', [False, True])

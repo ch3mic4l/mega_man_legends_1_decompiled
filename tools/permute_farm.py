@@ -1122,6 +1122,7 @@ sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite as mjs_suite  # noqa: E402
 from tip_test import status as mjs_status  # noqa: E402
 import portable_permuter as portable_pm  # noqa: E402
+import codesnap  # noqa: E402
 MJS_RUNS = Path('/mjs/runs/mml-permute')
 MJS_JOBS = Path('/mjs/jobs')
 MJS_JOB_RE = re.compile(mjs_suite.JOB)
@@ -1176,7 +1177,11 @@ def worker_seed(run, spec):
 def caller_missing(root, spec):
     """Only absent build inputs select the house fallback; bad preflight stays an error."""
     root = Path(root)
-    for name in ('extract', 'build/' + spec['version'], 'build.ninja', 'objdiff.json'):
+    code_only = bool(os.environ.get('MML_CODE_ONLY'))
+    if code_only:
+        codesnap.require_checkout(root)
+    names = ('build/' + spec['version'], 'build.ninja', 'objdiff.json')
+    for name in names if code_only else ('extract', *names):
         if not (root / name).exists():
             return name + ' missing'
     units = pm.diff.load_units(root)
@@ -1490,7 +1495,11 @@ def main(argv=None, root=ROOT):
                     return portable_resume(run, request, dest, root, a.detach)
                 print('mjs-permute: house preparation fallback: ' + missing, flush=True)
             print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)
-            args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,'--home-only','-d','-c',str(a.cores),
+            code_only = codesnap.available(rev)
+            print('mjs-permute: code-only snapshot preparation' if code_only else
+                  'mjs-permute: home preparation (snapshot missing)', flush=True)
+            route = '--code-only' if code_only else '--home-only'
+            args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,route,'-d','-c',str(a.cores),
                     '-m',a.mem if attempt == 0 else '24G','-t',str(budget),
                     '-n','mml-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]
             reply = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)

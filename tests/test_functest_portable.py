@@ -35,6 +35,25 @@ def binary(tmp_path, fm):
     return p
 
 
+@pytest.mark.parametrize('snapshot,san,flag', [(True, False, '--code-only'),
+    (False, False, '--home-only'), (True, True, '--home-only')])
+def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch, snapshot, san, flag):
+    monkeypatch.setattr(fm.codesnap, 'available', lambda rev: snapshot)
+    calls = []
+    def fake_run(args, **kw):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, '261202-123456-abcdef\n')
+    monkeypatch.setattr(fm.subprocess, 'run', fake_run)
+    monkeypatch.setattr(fm.subprocess, 'check_output', lambda args, **kw:
+        json.dumps(dict(state='done', exit=0)) if 'status' in args else 'invented log')
+    monkeypatch.setattr(fm, 'binary_digest', lambda *a: 'b' * 64)
+    fm.build_binary(REV, san=san, timeout=30)
+    args = calls[0]
+    assert flag in args
+    assert ('--home-only' in args) != ('--code-only' in args)
+    assert not any('/..' in a or '/{bin,' in a for a in args)
+
+
 @pytest.mark.parametrize('fault', ['rev', 'dirty', 'hash', 'missing', 'symlink'])
 def test_reuse_requires_clean_exact_revision_and_hash(fm, binary, fault, tmp_path):
     side = fm.build_rev.sidecar(binary)

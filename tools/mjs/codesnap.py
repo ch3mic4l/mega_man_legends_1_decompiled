@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Publish and verify revision-pinned code outputs; never stage disc resources."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+SNAPSHOTS = Path('/mjs/runs/mml-codesnap')
+FORMAT = 1
+LIMIT = 3 * 1024 ** 3  # below MJS's 4 GiB input-folder limit
+MAX_FILE = 64 * 1024 ** 2
+REV = re.compile(r'[0-9a-f]{40}')
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def allowed(name):
+    """An explicit path AND content-type allow-list, not a suffix-only archive."""
+    if not isinstance(name, str):
+        return False
+    path = PurePosixPath(name)
+    if str(path) != name or path.is_absolute() or '\\' in name:
+        return False
+    if any(p in ('', '.', '..') for p in path.parts):
+        return False
+    return bool(re.fullmatch(
+        r'(?:asm/us/(?:main|logo|ovl/[^/]+)/(?:.+\.s|\.splat-stamp)'
+        r'|expected/split/[^/]+/(?:asm/.+\.s|\.splat-stamp)'
+        r'|expected/us/.+\.o'
+        r'|build/us/(?:.+\.(?:o|elf)|(?:ovl/)?[^/]+\.ld|(?:ovl/)?[^/]+\.undefined_(?:funcs|syms)_auto\.txt))', name))
+
+
+def validate(name, data):
+    if not allowed(name):
+        raise ValueError('codesnap: forbidden path: ' + str(name))
+    if len(data) > MAX_FILE:
+        raise ValueError('codesnap: oversized file: ' + name)
+    if name.endswith(('.o', '.elf')):
+        # Only little-endian ELF32 MIPS objects/linked code. No disguised BIN/CHD/host executable.
+        if (len(data) < 52 or data[:6] != b'\x7fELF\x01\x01'
+                or int.from_bytes(data[16:18], 'little') not in (1, 2)
+                or int.from_bytes(data[18:20], 'little') != 8):
+            raise ValueError('codesnap: not ELF32 MIPS code: ' + name)
+    else:
+        try:
+            content = data.decode('utf-8')
+        except UnicodeDecodeError as error:
+            raise ValueError('codesnap: non-text generated code: ' + name) from error
+        if '\0' in content or re.search(r'(?im)^\s*\.incbin\b', content):
+            raise ValueError('codesnap: binary payload reference: ' + name)
+
+
+def regular_files(folder):
+    """Do not follow links, even for directories or metadata files."""
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError('codesnap: missing snapshot or linked directory: ' + str(folder))
+    for parent, dirs, files in os.walk(folder, followlinks=False):
+        for name in [*dirs, *files]:
+            path = Path(parent) / name
+            mode = path.lstat().st_mode
+            if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
+                raise ValueError('codesnap: non-regular input: ' + str(path))
+        for name in files:
+            yield Path(parent) / name
+
+
+def verify(folder, rev, digest=None):
+    folder = Path(folder)
+    if not REV.fullmatch(rev):
+        raise ValueError('codesnap: expected a full revision')
+    paths = {p.relative_to(folder).as_posix(): p for p in regular_files(folder)}
+    if not {'manifest.json', 'SHA256SUMS'} <= paths.keys():
+        raise ValueError('codesnap: incomplete snapshot: ' + str(folder))
+    sums = paths['SHA256SUMS'].read_bytes()
+    if digest is not None and sha256(sums) != digest:
+        raise ValueError('codesnap: SHA256SUMS differs from submitted digest')
+    manifest = json.loads(paths['manifest.json'].read_text())
+    if manifest.get('format') != FORMAT or manifest.get('rev') != rev or not isinstance(manifest.get('files'), dict):
+        raise ValueError('codesnap: manifest revision/format mismatch')
+    files = manifest['files']
+    if not files or paths.keys() != files.keys() | {'manifest.json', 'SHA256SUMS'}:
+        raise ValueError('codesnap: unlisted or missing file')
+    expected_sums = ''.join(f'{value}  {name}\n' for name, value in sorted(
+        {**files, 'manifest.json': sha256(paths['manifest.json'].read_bytes())}.items()))
+    if sums != expected_sums.encode():
+        raise ValueError('codesnap: invalid SHA256SUMS')
+    total = 0
+    for name, value in files.items():
+        if not allowed(name) or not re.fullmatch(r'[0-9a-f]{64}', str(value)):
+            raise ValueError('codesnap: forbidden manifest entry: ' + name)
+        path = paths[name]
+        if path.stat().st_size > MAX_FILE:
+            raise ValueError('codesnap: oversized file: ' + name)
+        data = path.read_bytes()
+        total += len(data)
+        if total > LIMIT or sha256(data) != value:
+            raise ValueError('codesnap: size limit or hash mismatch: ' + name)
+        validate(name, data)
+    return manifest, sha256(sums)
+
+
+def snapshot(rev, base=None):
+    if not REV.fullmatch(rev):
+        raise ValueError('codesnap: expected a full revision')
+    return (SNAPSHOTS if base is None else Path(base)) / rev
+
+
+def available(rev):
+    path = snapshot(rev)
+    if not path.exists():
+        return False
+    verify(path, rev)  # A damaged snapshot is an error, never an extract fallback.
+    return True
+
+
+def publish(checkout, rev, base=None):
+    checkout = Path(checkout)
+    destination = snapshot(rev, base)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with (destination.parent / '.publish.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if destination.exists():
+            verify(destination, rev)
+            return destination
+        temporary = Path(tempfile.mkdtemp(prefix='.' + rev + '-', dir=destination.parent))
+        try:
+            files = {}
+            total = 0
+            for prefix in ('asm/us', 'expected/split', 'expected/us', 'build/us'):
+                source = checkout / prefix
+                for parent, dirs, names in os.walk(source, followlinks=False):
+                    if Path(parent).is_symlink() or any((Path(parent) / d).is_symlink() for d in dirs):
+                        raise ValueError('codesnap: linked generated directory')
+                    for name in sorted(names):
+                        path = Path(parent) / name
+                        relative = path.relative_to(checkout).as_posix()
+                        if not allowed(relative):
+                            continue  # raw EXEs, overlay BINs, rebuilt archives/discs are deliberately excluded
+                        if not stat.S_ISREG(path.lstat().st_mode) or path.stat().st_size > MAX_FILE:
+                            raise ValueError('codesnap: non-regular/oversized code: ' + relative)
+                        data = path.read_bytes()
+                        validate(relative, data)
+                        total += len(data)
+                        if total > LIMIT:
+                            raise ValueError('codesnap: snapshot exceeds input-folder limit')
+                        target = temporary / relative
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(data)
+                        files[relative] = sha256(data)
+            manifest = json.dumps({'format': FORMAT, 'rev': rev, 'files': files}, sort_keys=True, indent=2) + '\n'
+            (temporary / 'manifest.json').write_text(manifest)
+            sums = {**files, 'manifest.json': sha256(manifest.encode())}
+            (temporary / 'SHA256SUMS').write_text(''.join(f'{v}  {k}\n' for k, v in sorted(sums.items())))
+            verify(temporary, rev)
+            os.chmod(temporary, 0o755)
+            temporary.rename(destination)
+        finally:
+            if temporary.exists():
+                shutil.rmtree(temporary)
+    return destination
+
+
+def install(folder, checkout, rev, digest):
+    manifest, digest = verify(folder, rev, digest)
+    checkout = Path(checkout)
+    if any((checkout / name).exists() for name in ('disks', 'extract', 'assets')):
+        raise ValueError('codesnap: code-only checkout contains game resources')
+    for name in manifest['files']:
+        target = checkout / name
+        if target.is_symlink() or any(p.is_symlink() for p in target.parents if p != checkout.parent):
+            raise ValueError('codesnap: linked installation destination')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(Path(folder) / name, target)
+    marker = checkout / 'build/us/.codesnap.json'
+    marker.write_text(json.dumps({'rev': rev, 'digest': digest}) + '\n')
+    return manifest
+
+
+def require_checkout(checkout=ROOT):
+    checkout = Path(checkout)
+    marker = checkout / 'build/us/.codesnap.json'
+    if not marker.is_file() or marker.is_symlink():
+        raise ValueError('codesnap: code-only configure requires a verified snapshot installation')
+    rev = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=checkout, text=True).strip()
+    if json.loads(marker.read_text()).get('rev') != rev:
+        raise ValueError('codesnap: installed snapshot revision differs from checkout')
+    if any((checkout / n).exists() for n in ('disks', 'extract', 'assets')):
+        raise ValueError('codesnap: code-only checkout contains game resources')
+    return rev
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('action', choices=('produce', 'verify'))
+    ap.add_argument('--rev', required=True)
+    args = ap.parse_args()
+    if args.action == 'produce':
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        if head != args.rev or os.environ.get('MML_CODE_ONLY'):
+            raise ValueError('codesnap: producer requires the requested normal home checkout')
+        subprocess.run(['git', 'diff', '--exit-code', 'HEAD', '--'], cwd=ROOT, check=True)
+        untracked = subprocess.check_output(['git', 'ls-files', '--others', '--exclude-standard', '--',
+                                            'src', 'include', 'config', 'tools', 'configure.py'], cwd=ROOT)
+        if untracked:
+            raise ValueError('codesnap: untracked source inputs')
+        subprocess.run(['make', 'all', 'expected'], cwd=ROOT, check=True)
+        folder = publish(ROOT, args.rev)
+    else:
+        folder = snapshot(args.rev)
+    manifest, digest = verify(folder, args.rev)
+    print(f'codesnap: rev={args.rev} files={len(manifest["files"])} SHA256SUMS={digest} path={folder}')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        raise SystemExit(str(error))

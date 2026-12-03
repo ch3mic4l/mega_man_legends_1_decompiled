@@ -1293,3 +1293,49 @@ def test_the_overlays_symbol_export_reads_the_link_aliases(monkeypatch, tmp_path
     buf = io.StringIO()
     configure.write_shared_rules(ninja_syntax.Writer(buf, width=1000))
     assert "export --elf $in $aliases -o $out" in buf.getvalue()
+
+
+def test_code_only_splat_uses_generated_outputs_without_raw_payload(tmp_path, monkeypatch):
+    monkeypatch.setattr(configure, 'ROOT', tmp_path)
+    opts = {'asm_path': 'asm/us/main', 'ld_script_path': 'build/us/main.ld'}
+    raw = tmp_path / 'extract/us/disc/EXE'
+    yaml_path = tmp_path / 'config/test.yaml'
+    yaml_path.parent.mkdir()
+    yaml_path.write_text('invented config')
+    monkeypatch.setattr(configure, 'splat_inputs', lambda y: ([yaml_path, raw], tmp_path, opts))
+    for name in ('asm/us/main/.splat-stamp', 'build/us/main.ld'):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('invented generated code')
+    assert configure.splat_paths('config/test.yaml', code_only=True)[1] == tmp_path / 'build/us/main.ld'
+    with pytest.raises(SystemExit, match='make extract'):
+        configure.splat_paths('config/test.yaml')
+    (tmp_path / 'build/us/main.ld').unlink()
+    with pytest.raises(SystemExit, match='snapshot is incomplete'):
+        configure.splat_paths('config/test.yaml', code_only=True)
+
+
+def test_code_only_regeneration_omits_resources_and_preserves_normal_inputs():
+    normal = configure.regeneration_inputs(ALL_UNITS, list(ALL_UNITS), 'us')
+    code = configure.regeneration_inputs(ALL_UNITS, list(ALL_UNITS), 'us', code_only=True)
+    assert any(p.startswith('extract/') for p in normal)
+    assert not any(p.startswith(('extract/', 'disks/', 'assets/')) for p in code)
+    assert 'config/link_aliases.us.txt' in code
+    assert normal == configure.regeneration_inputs(ALL_UNITS, list(ALL_UNITS), 'us', code_only=False)
+
+
+def test_expected_graph_normal_default_is_unchanged_code_only_skips_split(tmp_path, monkeypatch):
+    monkeypatch.setattr(configure, 'ROOT', tmp_path)
+    ld = tmp_path / 'main.ld'
+    ld.write_text('build/us/main/src/main/invented.c.o(.text);\n')
+    opts = {'build_path': 'build/us/main', 'src_path': 'src/main'}
+    monkeypatch.setattr(configure, 'splat_paths', lambda y, code_only=False: (tmp_path / 'stamp', ld, [], opts))
+    monkeypatch.setattr(configure, 'splat_inputs', lambda y: ([tmp_path / 'config/test.yaml', tmp_path / 'extract/payload'], tmp_path, opts))
+    unit = {'splat': 'config/test.yaml', 'compiler': 'main'}
+    normal = _graph(lambda n: configure.build_expected(n, 'main', unit))
+    explicit = _graph(lambda n: configure.build_expected(n, 'main', unit, code_only=False))
+    code = _graph(lambda n: configure.build_expected(n, 'main', unit, code_only=True))
+    assert normal == explicit
+    assert ': splat_full ' in normal and 'extract/payload' in normal
+    assert ': splat_full ' not in code and 'extract/' not in code
+    assert 'expected/us/main/src/main/invented.c.o: as_main' in code
