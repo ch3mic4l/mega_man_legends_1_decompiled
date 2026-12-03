@@ -367,7 +367,7 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   their absolute paths, into one folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/` with `job.json` (paths, branch,
   shas, reportlint's arguments) and the in-job entry `tools/mjs/reportlint_entry.py`; that folder is the job's one `--input`.
 - **Text-only guard.** Every input must be a regular file under a `.team/` folder, reached through no symlink, suffix `.md`,
-  `.txt`, `.log` or `.out`, at most 2 MiB (64 MiB in all), no NUL byte, nothing under `disks/`, `extract/` or `assets/`.
+  `.txt`, `.log` or `.out`, at most 64 MiB (256 MiB in all; a real lane run stages about 1,200 files, 57 MB, one report 43 MB), no NUL byte, nothing under `disks/`, `extract/` or `assets/`.
   Anything else (a cited `build/.../release-check/<run>/results.json`, an `Evidence:` log outside `.team/`) is refused: exit 2,
   `reportlint-job: MJS GAP: ...`, nothing submitted. MJS does not check input contents; this guard is the only check, and the
   only route that gives an MML job `--input` (`tools/mjs/run.py` still refuses it).
