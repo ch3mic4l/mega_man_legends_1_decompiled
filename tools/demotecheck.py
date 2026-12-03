@@ -37,7 +37,7 @@ revision is TIP, open or closed, from `servbot tip ls --all --json`). A brief th
 
 Servbot is asked for the briefs only when a demotion is found. Exit: 0 no unnamed demotion, 1 at least one, 2 an error (a revision,
 its unit config, the preprocessor, servbot). Test:
-tests/test_demotecheck.py. Hooked into tools/orch/mergetip.sh (before the merge: a tip with an unnamed demotion is held, see there).
+tests/test_demotecheck.py. Hooked into tools/orch/mergetip.sh (the MJS worker checks the lane against the first parent before integration advances).
 """
 from branches import integration_branch
 import argparse
@@ -60,7 +60,7 @@ import configure  # noqa: E402
 
 YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 VERSION = "us"
-JOBS = 16                                                # CLAUDE.md: at most 16 jobs
+JOBS = min(16, int(os.environ.get("MJS_CPUS", 16)))                                                # CLAUDE.md: at most 16 jobs
 
 RANK = {"asm": 0, "functional": 1, "fakematch": 2, "matching": 3}
 LABEL = {"asm": "ASM", "functional": "FUNCTIONAL", "fakematch": "FAKEMATCH", "matching": "MATCHING", None: "MISSING"}
@@ -429,6 +429,7 @@ def main(argv=None):
     ap.add_argument("--task", action="append", default=[])
     ap.add_argument("--tip-id")
     ap.add_argument("--find-tip", action="store_true")
+    ap.add_argument("--list-named", action="store_true", help="only read brief names for the publisher, one per line")
     ap.add_argument("--allow", action="append", default=[], help="a demotion accepted without a brief line (NAME or unit:NAME)")
     ap.add_argument("--queue", default="mml")
     ap.add_argument("--json", action="store_true")
@@ -437,6 +438,11 @@ def main(argv=None):
     repo = Path(a.repo)
     try:
         tip = rev(a.tip, repo)
+        if a.list_named:
+            _, named = brief_names(a, tip)
+            for name in sorted(f"{u}:{n}" if u else n for u, n in named):
+                print(name)
+            return 0
         base = rev(a.base, repo) if a.base else git("merge-base", tip, rev(a.against, repo), cwd=repo).stdout.strip()
         unread = []
         pairs, nfiles = measure(tip, base, cwd=repo, notes=unread)

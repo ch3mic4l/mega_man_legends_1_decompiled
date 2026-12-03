@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic bytes only. PS1-layout record and IDX images.
  * m7-d16sweep4 r1: st09 St09_init_three_tile_offsets (MATCHING), the three-entry setup whose last record store is the
- * STG_SET_BYTE_QUAD clear of f08, f09, state and f0B. ASM: for i = 0..2: halfword +0xC + 2i := Map_cell_tile(&D_8011E3C8[i])
+ * STG_SET_BYTE_QUAD clear of f08, f09, state and f0B. ASM: for i = 0..2: halfword +0xC + 2i := Map_cell_tile(&St09_three_tile_positions[i])
  * (an 8-byte StgPos each), halfword +0x14 + 2i := 0x80, byte +5 + i := i << 6, and the IDX record of that tile (12 bytes
  * at 0x8015C000) gets halfword +2 := 0xFE80; then the word +8 := 0 and byte +4 += 1.
  * The test runs it with Map_cell_tile through its hook (ft_hook_Map_cell_tile: the case's tiles; the three position

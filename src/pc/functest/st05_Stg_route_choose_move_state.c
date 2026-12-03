@@ -174,9 +174,14 @@ static void apply_d6_fx(u8 *ram) {
     }
 }
 
+/* The PS1 passes the addresses E+0xC0 and PL; the C passes both through PS1_STGPOS_VECTOR_ARG, which on the PC hands the double
+ * copies of the eight bytes (R1, 2026-11-19). So the double checks what it is given against E+0xC0 and PL at the call, byte for byte,
+ * and logs those two offsets only when both agree. */
 static s32 h_bearing(SVECTOR *a, SVECTOR *b) {
-    pos_ok &= (u8 *)a == ps1ram + R + 0x500 && (u8 *)b == ps1ram + PL;
-    ev_add(&c_ev, ps1ram, 1, (long long)((u8 *)a - ps1ram), (long long)((u8 *)b - ps1ram));
+    int same = memcmp(a, ps1ram + R + 0x500, 8) == 0 && memcmp(b, ps1ram + PL, 8) == 0;
+
+    pos_ok &= same;
+    ev_add(&c_ev, ps1ram, 1, same ? (long long)(R + 0x500) : -1, same ? (long long)PL : -1);
     apply_bear_fx(ps1ram);
     return fx.bear_ret;
 }
