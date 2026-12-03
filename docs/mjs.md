@@ -277,6 +277,13 @@ the missing input. Invalid or stale inputs and failed linked checks remain error
 The house fallback uses the same unit preparation and gates, with no search in
 the preparation job. `--non-portable` keeps the combined house path.
 
+The caller job also needs a configured `mjs` client. The current MML image does
+not install that client: packfarm1 validation job `261202-230117-7788e7` stopped
+before submitting a child search or function batch with `MJS unavailable`.
+Provisioning scheduler access inside the outer job is a prerequisite for these
+nested submissions; the refusal supplies no search or batch verdict. Report
+this infrastructure gap instead of executing the work on the submitting host.
+
 `--seed FILE` replaces the imported `base.c` and compiles it to a fresh `base.o`
 before scoring and fingerprinting. The bundle includes those exact source/object
 bytes, seed SHA-256, base score and `.text` plus relocation fingerprint. The
@@ -394,6 +401,10 @@ receipts after the original process has exited. Live callers remain protected
 while preparing retries. Queued, running, unreadable or unknown results stay.
 For an unconfirmed submit, the submitting task must reconcile the recorded key
 with MJS before removing its input; a key alone never authorizes pruning.
+
+Nested batches require the configured `mjs` client described under
+"One-function permuter". The current MML image lacks that client, so its
+`MJS unavailable` refusal is an infrastructure gap with no batch verdict.
 
 The same adapter removes `/mjs/runs/mml-functest/binary-*` house/sanitizer/retry
 copies after their group is terminal. It removes `build-*` outputs only after
