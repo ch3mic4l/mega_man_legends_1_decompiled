@@ -24,12 +24,12 @@ extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
-extern u8 D_80107E38[];
-extern u8 D_80107FC4[];
-extern u8 D_80107FE0[];
-extern u8 D_80108034[];
-extern u8 D_8010804C[];
-extern u8 D_80108050[];
+extern u8 St12_pool_20_handler_rows[];
+extern u8 St12_pool_40_handler_rows[];
+extern u8 St12_pool_60_handlers[];
+extern u8 St12_stage_effect_kind_handlers[];
+extern u8 St12_pool_C0_handlers[];
+extern u8 St12_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern u32 D_800989FC;
 void Stg_clear_entry_word(void);
@@ -140,7 +140,7 @@ void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void St12_defer_record_3C0_free_5974(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
-extern u32 D_801093F4[];
+extern u32 St12_actor_subtype_handlers[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St12_defer_record_10C_free_6BFC(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
@@ -370,7 +370,7 @@ extern u32 St12_facing_actor_handlers[];
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The same function as st03's Stg_facing_actor_run (identical asm: tools/families.py).
- * Kind 1 of the two-entry kind table D_801093F4 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+ * Kind 1 of the two-entry kind table St12_actor_subtype_handlers (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *obj) {
     VECTOR scale;
     MATRIX *matrix;

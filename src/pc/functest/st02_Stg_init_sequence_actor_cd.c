@@ -2,7 +2,7 @@
  * st02 Stg_init_sequence_actor_cd (132 B): func_8002F9C4(rec, 0) first (the asm's a2 = 0 is ignored by
  * the callee; the PC build calls it through the stage_entry_register hook), then word
  * 0x42100200 at +0x15C, bytes 0xFF at +0x147 and +0x143, word 0x02000200 at +0x158, the
- * trigger cursors D_8010A620 = 0x80107868 and D_8010A624 = 0x801078D0 and f08 reloaded
+ * trigger cursors St02_sequence_c_trigger_cursor = 0x80107868 and St02_sequence_d_trigger_cursor = 0x801078D0 and f08 reloaded
  * after the call and stored + 1 as a byte. Every f08 value; whole record image and both
  * cursors (still junk) at the call, everything at the return. */
 #include "functest.h"

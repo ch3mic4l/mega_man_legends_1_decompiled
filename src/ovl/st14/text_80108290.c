@@ -30,7 +30,7 @@ void Pool_defer_classE0_free(u8 *arg0);
 extern u8 St14_pool_20_handler_rows[];
 extern u8 St14_pool_40_handler_rows[];
 extern u8 St14_pool_60_handlers[];
-extern u8 D_80114754[];
+extern u8 St14_stage_effect_kind_handlers[];
 extern u8 St14_pool_C0_handlers[];
 extern u8 St14_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
@@ -627,7 +627,7 @@ void Stg_actor_variant_init(u8 *obj) {
     Stg_actor_variant_step((u8 *)actor);
 }
 
-extern u32 D_80115B44[];
+extern u32 St14_actor_variant_state_handlers[];
 void Stg_actor_ground_follow(StgRec *arg0);
 
 /* Per-frame handler. Clears fCA mask 0x08 and sets it when func_8003648C(record_bytes + 0x368, record_bytes)
@@ -643,7 +643,7 @@ void Stg_actor_ground_follow(StgRec *arg0);
  * state = 0 for a nonzero Bearing_in_opposed_windows_vec result with f80 above 0x80000), and afterwards, when f09 == 0,
  * state == 6 and fAC != 1, sets fAC = 1 and calls func_800322A8(record_bytes, 1, 0); with the mask clear
  * and f09 == 0, state == 6 it resets f44 (0x50), state, f0F, bytes +0x384/+0x385 and fCA &= 0x7E. Then in every path:
- * calls D_80115B44[f09](record_bytes);
+ * calls St14_actor_variant_state_handlers[f09](record_bytes);
  * sound 0x159 when mask 0x04 of fA6 is set, else 0x15A when mask 0x08 is set; Stg_actor_ground_follow
  * unless f09 is 5, 6 or 7; func_800341BC for the sub-record at +0x348 (last argument 0x80 only
  * when f03 == 2 and f00 mask 0x02 is clear, else 0; when f03 == 2, mask 0x8000 of (s16)f15E is
@@ -811,7 +811,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
             }
         }
     }
-    PS1_FN(StgFn, D_80115B44[((StgRec *)record_bytes)->f09])((StgRec *)record_bytes);
+    PS1_FN(StgFn, St14_actor_variant_state_handlers[((StgRec *)record_bytes)->f09])((StgRec *)record_bytes);
     fl = *(u8 *)&((StgRec *)record_bytes)->fA6;
     if (fl & 4) {
         func_8001A050(0x159, &((StgRec *)record_bytes)->pos);

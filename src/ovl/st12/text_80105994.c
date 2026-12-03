@@ -29,12 +29,12 @@ extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
-extern u8 D_80107E38[];
-extern u8 D_80107FC4[];
-extern u8 D_80107FE0[];
-extern u8 D_80108034[];
-extern u8 D_8010804C[];
-extern u8 D_80108050[];
+extern u8 St12_pool_20_handler_rows[];
+extern u8 St12_pool_40_handler_rows[];
+extern u8 St12_pool_60_handlers[];
+extern u8 St12_stage_effect_kind_handlers[];
+extern u8 St12_pool_C0_handlers[];
+extern u8 St12_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern u32 D_800989FC;
 void Stg_clear_entry_word(void);
@@ -650,12 +650,12 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
     return 1;
 }
 
-extern u32 D_801093F4[];
+extern u32 St12_actor_subtype_handlers[];
 
-/* Calls the function D_801093F4[f3] with obj. */
+/* Calls the function St12_actor_subtype_handlers[f3] with obj. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *obj = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801093F4[obj->f3])(obj);
+    PS1_FN(StgFxFn, St12_actor_subtype_handlers[obj->f3])(obj);
 }
 
 extern u32 St12_route_actor_handlers[];
@@ -664,7 +664,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler St12_route_actor_handlers[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
  * The same function as st05's Stg_route_actor_run (identical asm: tools/families.py).
- * Kind 0 of the two-entry kind table D_801093F4 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+ * Kind 0 of the two-entry kind table St12_actor_subtype_handlers (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *h) {
     MATRIX *orient;
     s32 scale_xyz[3];

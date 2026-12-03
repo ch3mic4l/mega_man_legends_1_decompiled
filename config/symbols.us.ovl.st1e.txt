@@ -158,3 +158,5 @@ Ending_texture_pair6_durations = 0x80105C09;
 Ending_texture_pair7_durations = 0x80105C1D;
 St1e_texture_pair7_cells = 0x80105C1C;
 St1e_area_handler_rows = 0x8010440C;
+St1e_entry_scratchpad50_words = 0x8010426C;
+St1e_actor_movement_handlers = 0x80104A24;

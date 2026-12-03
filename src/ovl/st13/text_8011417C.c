@@ -28,12 +28,12 @@ void func_80031824(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-extern u8 D_8011607C[];
-extern u8 D_8011621C[];
-extern u8 D_80116264[];
-extern u8 D_801162B4[];
-extern u8 D_80116304[];
-extern u8 D_8011638C[];
+extern u8 St13_pool_20_handler_rows[];
+extern u8 St13_pool_40_handler_rows[];
+extern u8 St13_pool_60_handlers[];
+extern u8 St13_stage_effect_kind_handlers[];
+extern u8 St13_pool_C0_handlers[];
+extern u8 St13_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void St13_idle_area_0A_and_0D(TitleCtl *);
@@ -57,7 +57,7 @@ void Stg_step_actor_chaser_mode_03_idle(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
 void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
-extern u32 D_80117534[];
+extern u32 St13_actor_chaser_knockdown_handlers[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void St13_defer_class40_free_1D1C(StgRec *arg0);
@@ -89,19 +89,19 @@ extern u32 St13_wandering_spark_handlers[];
 void St13_dispatch_wandering_spark(StgFx *arg0);
 extern u32 St13_watch_handlers[];
 void St13_dispatch_watch(ObjHdr *arg0);
-extern u32 D_80117720[];
+extern u32 St13_object_subtype_handlers[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 St13_entry_object_handlers[];
 void St13_dispatch_entry_object(StgFx *arg0);
 void St13_defer_classE0_free_5EF4(StgRec *arg0);
 extern u32 St13_burst_object_handlers[];
 void St13_dispatch_burst_object(StgFx *arg0);
-extern u32 D_80117770[];
+extern u32 St13_burst_object_phase_handlers[];
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void St13_defer_classE0_free_69F4(StgRec *arg0);
 void St13_dispatch_burst_object_b(StgFx *arg0);
 void Stg_step_subtype_3_idle(StgFx *arg0);
-extern u32 D_80117784[];
+extern u32 St13_player_contact_state_handlers[];
 void Stg_player_contact_state_run(StgRec *arg0);
 void Stg_player_contact_idle_after_tip_over(StgRec *arg0);
 void Stg_player_contact_release(StgRec *arg0);
@@ -109,7 +109,7 @@ void Stg_step_subtype_5_idle(StgFx *arg0);
 void St13_defer_classE0_free_7318(StgRec *);
 void Stg_hit_switch_idle_unpressed(StgRec *);
 void Stg_obj_child_release(u8 *arg0);
-extern u32 D_80117838[];
+extern u32 St13_player_area_trigger_handlers[];
 void St13_dispatch_player_area_trigger_states(ObjHdr *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
 extern u32 St13_near_actor_handlers[];
@@ -208,7 +208,7 @@ void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
-extern u32 D_80118570[];
+extern u32 St13_ground_obj_mode5_handlers[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void St13_defer_record_3C0_free_09F0(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
@@ -296,7 +296,7 @@ extern u8 D_801189E8[][8];
 
 /* One tick of a tile script (byte pairs at St13_tile_scripts[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_801189E8
- * into row 0 of pair D_80118AE8[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_80118AA8; also steps 1 and 4 of Stg_tile_script_event_run. */
+ * into row 0 of pair D_80118AE8[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of St13_tile_script_plain_states; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -618,11 +618,11 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
     stage->f09 = 0;
 }
 
-extern u32 D_80118C60[];
+extern u32 St13_boss_trio_controller_phase_handlers[];
 
-/* Calls the handler whose address is D_80118C60[f09] with the record. */
+/* Calls the handler whose address is St13_boss_trio_controller_phase_handlers[f09] with the record. */
 void St13_dispatch_boss_trio_controller_phase(StgRec *rec) {
-    PS1_FN(StgFn, D_80118C60[rec->f09])(rec);
+    PS1_FN(StgFn, St13_boss_trio_controller_phase_handlers[rec->f09])(rec);
 }
 void Hud_life_gauge_blink_hold(void);
 

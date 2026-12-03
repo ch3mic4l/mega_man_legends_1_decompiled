@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 import mjs_win as win
@@ -93,6 +94,58 @@ def parity(wdir, mode, frames, dump, rerun=False):
     return 0
 
 
+ZIP_NAME = re.compile(r'mml-pc-[0-9A-Za-z._-]+-windows-x86_64\.zip')
+
+
+def zip_proof(wdir, archive, linux, frames, rerun=False):
+    """The Windows release proof (docs/release-audit-1.0.md "Release procedure" step 5b; m7-relproc1 F4): one native Windows MJS
+    step that unpacks the release zip with Expand-Archive as a player would, puts the disc beside pc_game.exe, runs the README's
+    headless command (`frames 2 reached`) and a FRAMES-pass --ramhash from the unpacked folder; the hash must equal the one the Linux
+    pc_game LINUX (the unpacked release archive's, or the developer build) writes for the same options."""
+    archive = Path(archive)
+    if not ZIP_NAME.fullmatch(archive.name) or not archive.is_file():
+        raise ValueError(f'{archive}: not a release zip (mml-pc-<version>-windows-x86_64.zip)')
+    top = archive.name[:-len('.zip')]
+    with zipfile.ZipFile(archive) as z:
+        if f'{top}/pc_game.exe' not in z.namelist():
+            raise ValueError(f'{archive}: no {top}/pc_game.exe')
+    linux = Path(linux).resolve()
+    # the root whose build/ the Linux program confines --ramhash to: the checkout for the developer pc_game, else its own folder
+    root = ROOT if linux == (ROOT / 'build/pc/pc_game').resolve() else linux.parent
+    opts = ['--play', '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)]
+    (root / 'build').mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root / 'build') as tmp:
+        tmp = Path(tmp)
+        linux_hash = tmp / 'linux.hash'
+        cmd = [str(linux), *opts, '--chd', str(DISC), '--ramhash', str(linux_hash)]
+        if subprocess.run(cmd, cwd=ROOT, env=dict(os.environ, SDL_VIDEO_DRIVER='dummy', SDL_AUDIO_DRIVER='dummy'),
+                          stdin=subprocess.DEVNULL, timeout=1800).returncode or not linux_hash.is_file():
+            print(f'run_remote: zip: the Linux reference {linux} failed')
+            return 1
+        unpacked = 'zipproof\\' + top
+        lines = [*DUMMY, 'set XDG_CONFIG_HOME=', 'set XDG_DATA_HOME=', f'set HOME={wdir}/home-zip',
+                 'if exist zipproof rmdir /s /q zipproof', 'if exist zipproof exit /b 2',
+                 'powershell -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '
+                 f"'zip\\{archive.name}' -DestinationPath 'zipproof'\"", 'if errorlevel 1 exit /b 1',
+                 fr'if not exist {unpacked}\pc_game.exe exit /b 1',
+                 fr'mkdir {unpacked}\disks\us', fr'mkdir {unpacked}\build',
+                 fr'copy /b /y disc\{DISC.name} {unpacked}\disks\us\{DISC.name} >nul || exit /b 2',
+                 fr'cd /d {unpacked}',
+                 r'.\pc_game.exe --play --headless --frames 2 --card1-scratch', 'if errorlevel 1 exit /b 1',
+                 r'.\pc_game.exe ' + ' '.join(opts) + ' --ramhash build/zip.hash', 'if errorlevel 1 exit /b 1',
+                 f'cd /d "{wdir}"']
+        outputs = {f'zipproof/{top}/build/zip.hash': tmp / 'windows.hash'}
+        rc, log = win.step('zip', wdir, lines, rerun=rerun, inputs={f'zip/{archive.name}': archive, f'disc/{DISC.name}': DISC},
+                           outputs=outputs, memory='2G', limit='30m')
+        if rc:
+            return 1
+        readme = 'pc_game: frames 2 reached' in log
+        print(f'run_remote: zip README headless command: {"frames 2 reached" if readme else "no frames 2 reached line"}')
+        same = linux_hash.read_bytes() == (tmp / 'windows.hash').read_bytes() and linux_hash.stat().st_size > 0
+        print(f'run_remote: zip hash vs Linux: {"IDENTICAL" if same else "DIFFER"} (--frames {frames})')
+        return 0 if readme and same else 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     build = ap.add_mutually_exclusive_group()
@@ -100,7 +153,11 @@ def main(argv=None):
     build.add_argument('--farm', action='store_true', help='retired build option')
     for mode in ('tests', 'game', 'paths', 'release'):
         ap.add_argument('--' + mode, action='store_true')
-    ap.add_argument('--frames', type=int, default=3000)
+    ap.add_argument('--frames', type=int, help='passes of the RAM-hash comparisons (default 3000; 300 with --zip)')
+    ap.add_argument('--zip', type=Path, help='the release proof of a Windows release zip (docs/release-audit-1.0.md step 5b): '
+                    'Expand-Archive, the README headless command and a RAM hash compared with --linux; builds nothing')
+    ap.add_argument('--linux', type=Path, help='with --zip: the Linux pc_game to compare with (the unpacked release archive\'s; '
+                    'default build/pc/pc_game)')
     ap.add_argument('--dump', type=int, default=300)
     ap.add_argument('--dir')
     ap.add_argument('--rerun', action='store_true', help='submit fresh Windows jobs')
@@ -109,12 +166,20 @@ def main(argv=None):
         ap.error('farm builds are retired; build with MinGW and use --no-build')
     try:
         wdir = target(args)
+        if args.zip:
+            if args.tests or args.game or args.paths or args.release:
+                ap.error('--zip runs alone')
+            failed = zip_proof(wdir, args.zip, args.linux or ROOT / 'build/pc/pc_game', args.frames or 300, args.rerun)
+            print('run_remote: ' + ('failed' if failed else 'all passed'))
+            return int(bool(failed))
+        if args.linux:
+            ap.error('--linux needs --zip')
         if not args.no_build:
             subprocess.run(['nice', 'ninja', '-f', str(BUILD / 'build.ninja'), '-j16'], cwd=ROOT, check=True)
         modes = [mode for mode in ('game', 'paths', 'release') if getattr(args, mode)]
         failed = run_tests(wdir, args.rerun) if args.tests or not modes else 0
         for mode in modes:
-            failed |= parity(wdir, mode, args.frames, args.dump, args.rerun)
+            failed |= parity(wdir, mode, args.frames or 3000, args.dump, args.rerun)
         print('run_remote: ' + ('failed' if failed else 'all passed'))
         return int(bool(failed))
     except (OSError, ValueError, win.SetupError, subprocess.SubprocessError) as exc:

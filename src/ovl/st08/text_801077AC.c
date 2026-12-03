@@ -34,12 +34,12 @@ extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8011206C[];
-extern u8 D_8011220C[];
-extern u8 D_80112210[];
-extern u8 D_801122D0[];
-extern u8 D_80112300[];
-extern u8 D_8011234C[];
+extern u8 St08_pool_20_handler_rows[];
+extern u8 St08_pool_40_handler_rows[];
+extern u8 St08_pool_60_handlers[];
+extern u8 St08_effect_kind_handlers[];
+extern u8 St08_pool_C0_handlers[];
+extern u8 St08_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
@@ -143,10 +143,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St08_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_80113960[][16];
-extern u8 D_80113920[];
+extern u8 St08_near_mode1_delays[][16];
+extern u8 St08_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80113980[];
+extern u8 St08_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -162,8 +162,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St08_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_801139BC[][16];
-extern u8 D_801139AC[];
+extern u8 St08_near_mode2_delays[][16];
+extern u8 St08_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -684,7 +684,7 @@ void Stg_step_painter_talk(StgRec *painter) {
 void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *target;
-    s32 cam[3];
+    s32 cam[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words (x, y, z and a pad word) */
     /* The asm holds ~2 in its own register (li a0,-3) for both masked stores of case 0;
      * `const` folds it back to andi (user ruling 2026-11-03, lock_clear mask local). */
     s32 lock_clear = ~2;
@@ -695,6 +695,7 @@ void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
         cam[0] = target->pos.x + 0x20;
         cam[1] = target->pos.y - 0x79;
         cam[2] = target->pos.z + 0x18;
+        PS1_RESIDUE(cam[3]); /* m7-winproof1: stack residue on the PS1; the host read past a three-word array; zero there */
         Camera_move_start_scene_hold(cam, 0x107, target->f56 - 0x800, 0x12);
         pl->f00 &= lock_clear;
         rec->f00 &= lock_clear;

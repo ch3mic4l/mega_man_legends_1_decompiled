@@ -136,7 +136,7 @@ extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
-void func_801037CC(u8 *);
+void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
@@ -163,7 +163,6 @@ extern StgCursor D_80137E00;
 extern u16 D_80137E02;
 extern s16 D_80137E04;
 extern u32 D_80137E0C;
-void func_801037CC(u8 *arg0);
 typedef struct {
     u8 flags;
     u8 pad1[3];
@@ -1054,7 +1053,7 @@ u32 Stg_distance_3s16(StgPos *arg0, StgPos *arg1);
  * player; otherwise sub = 0. Bumps f09. */
 void St05_step_paprika_camera_hold(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 look_at[4];
+    s32 look_at[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR *pos = (SVECTOR *)&obj->pos;
     s32 bearing;
     s32 away_ang;
@@ -1064,6 +1063,9 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
     look_at[0] = (obj->f180[0].vx + PS1_RAM_REF(s16, D_800B51C4[0])) >> 1;
     look_at[1] = ((obj->f180[0].vy + PS1_RAM_REF(s16, D_800B51C6[0])) >> 1) - 0x60;
     look_at[2] = (obj->f180[0].vz + PS1_RAM_REF(s16, D_800B51C8[0])) >> 1;
+    /* m7-winproof1: the camera helper copies four words; the fourth is stack residue on the PS1 and was an unset host stack word (Windows put a
+     * pointer's high half, 0x00007FF6, into Camera_work +0x94: route-attack's only Linux/Windows RAM difference, checkpoints 261-274); zero there */
+    PS1_RESIDUE(look_at[3]);
     bearing = Bearing_between_svec((SVECTOR *)&pl->pos, pos);
     away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;

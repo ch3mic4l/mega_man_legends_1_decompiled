@@ -20,9 +20,9 @@
  * is pending. */
 
 extern u32 D_80100C88[], D_80100CC8[], D_80100CCC[], D_80100CD0[], D_80100CD4[], D_80100D58[];
-extern u32 D_80100D5C[], D_80100D88[], D_80100DA4[], D_80100EF8[], D_80100F08[], D_80100F8C[], St01_title_picture_handlers[];
+extern u32 D_80100D5C[], D_80100D88[], D_80100DA4[], D_80100EF8[], St01_title_entry_handlers[], St01_title_sprite_handlers[], St01_title_picture_handlers[];
 extern u32 D_80100DA8[], D_80100E20[]; /* 40-byte and 8-byte records, passed on by address */
-extern u32 D_80100F1C[], D_80100F30[], D_80100F7C[];
+extern u32 St01_title_spawn_record[], D_80100F30[], St01_title_scene_cues[];
 extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
 extern TitleCtl D_800989F8;
 extern s16 Fade_timer;
@@ -99,9 +99,9 @@ void Stg_entry_setup(void) {
     Map_overlay_select_stage_row(0);
 }
 
-/* Dispatches the selected title entry through D_80100F08 on the shared title controller. */
+/* Dispatches the selected title entry through St01_title_entry_handlers on the shared title controller. */
 void Stg_title_run_entry(void) {
-    PS1_FN(TitleFn, D_80100F08[D_800C1B61[0]])(&D_800989F8);
+    PS1_FN(TitleFn, St01_title_entry_handlers[D_800C1B61[0]])(&D_800989F8);
 }
 
 /* Controller state 0 starts a sound and moves to 1; state 1 waits for the vsync counter to be zero, plays sound 0x47 and
@@ -125,21 +125,21 @@ void Stg_title_start_sound(TitleCtl *ctl) {
     }
 }
 
-/* Slot 1 of the title entry table D_80100F08 returns without updating the record. */
+/* Slot 1 of the title entry table St01_title_entry_handlers returns without updating the record. */
 void St01_idle_title_entry_1(TitleCtl *ctl) {}
 
-/* Slot 2 of the title entry table D_80100F08 returns without updating the record. */
+/* Slot 2 of the title entry table St01_title_entry_handlers returns without updating the record. */
 void St01_idle_title_entry_2(TitleCtl *ctl) {}
 
-/* Slot 3 of the title entry table D_80100F08 returns without updating the record. */
+/* Slot 3 of the title entry table St01_title_entry_handlers returns without updating the record. */
 void St01_idle_title_entry_3(TitleCtl *ctl) {}
 
-/* Slot 4 of the title entry table D_80100F08 returns without updating the record. */
+/* Slot 4 of the title entry table St01_title_entry_handlers returns without updating the record. */
 void St01_idle_title_entry_4(TitleCtl *ctl) {}
 
 void func_801002DC(void) {}
 
-/* Title controller callback at D_80100F7C[1]. Start the linked sprite and
+/* Title controller callback at St01_title_scene_cues[1]. Start the linked sprite and
  * shift the screen controls on the first frame. After frame 0x898, step
  * the screen value down to -11 at one step per three frames. */
 void Title_step_intro_sprite_cues(TitleCtl *ctl) {
@@ -173,13 +173,13 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
     }
 }
 
-/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
- * controller's callback field cb, then calls Scene_spawn_record with D_80100F1C. */
+/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record St01_title_scene_cues in the
+ * controller's callback field cb, then calls Scene_spawn_record with St01_title_spawn_record. */
 void St01_start_scene_script(TitleCtl *c) {
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
-    c->cb = PS1_A(D_80100F7C);
-    Scene_spawn_record((u8 *)D_80100F1C);
+    c->cb = PS1_A(St01_title_scene_cues);
+    Scene_spawn_record((u8 *)St01_title_spawn_record);
 }
 
 /* Call the callback record's per-frame code (entry 1) unless the controller's f08 says there is none. */
@@ -256,7 +256,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
     }
 }
 
-/* Slot 0 of the title sprite table D_80100F8C returns without updating the record. */
+/* Slot 0 of the title sprite table St01_title_sprite_handlers returns without updating the record. */
 void St01_idle_title_sprite_0(StgRec *rec) {}
 
 /* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
@@ -300,7 +300,7 @@ void Stg_title_sprite_slide(StgRec *sprite) {
 }
 
 /* The sprite object's per-frame update: on its first frame (f08 == 0) it initialises the object, then it runs the handler
- * f09 selects from the table at D_80100F8C. */
+ * f09 selects from the table at St01_title_sprite_handlers. */
 /* Main calls this through ObjCall. The st01 object table stores it at 0x80100C84. */
 void Stg_title_sprite_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
@@ -314,7 +314,7 @@ void Stg_title_sprite_update(ObjHdr *h) {
         ((StgRec *)h)->f00 |= 2;
         ((StgRec *)h)->f08++;
     }
-    PS1_FN(StgFn, D_80100F8C[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St01_title_sprite_handlers[((StgRec *)h)->f09])((StgRec *)h);
     func_800322A8((StgRec *)h, 0, 0);
 }
 

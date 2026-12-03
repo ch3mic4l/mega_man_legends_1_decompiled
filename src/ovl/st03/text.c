@@ -920,7 +920,7 @@ void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_80115370[obj->f04])(obj);
 }
 
-extern u8 D_80115FB4[], D_80115FC4[], D_8011600C[], D_80116034[];
+extern u8 St03_forest_arrival_cues_a[], D_80115FC4[], St03_forest_arrival_cues_b[], D_80116034[];
 extern u32 D_800BC7F0, D_80098A58, D_8011CB30[];
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
@@ -956,7 +956,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80115FC4);
-        controller->cb = PS1_A(D_80115FB4);
+        controller->cb = PS1_A(St03_forest_arrival_cues_a);
         controller->f06++;
     case 2: {
         player->kind = 3;
@@ -990,7 +990,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80116034);
-        controller->cb = PS1_A(D_8011600C);
+        controller->cb = PS1_A(St03_forest_arrival_cues_b);
     case 4:
         if (PS1_P(u8, controller->cb)[1] != 1) {
             break;
@@ -1096,7 +1096,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
     }
 }
 
-extern u8 D_8011614C[], D_80116164[], D_801164DC[];
+extern u8 St03_police_car_scene_cues[], D_80116164[], D_801164DC[];
 extern u32 D_8011CB3C[]; /* the asm names the fourth word of D_8011CB30 on its own; read as an array it is reloaded after each store (a plain scalar or its CSE'd loads change the code) */
 
 /* A title controller's intro scene handler (the same record as func_80103578; f06 is the state, f07 a frame counter, cb the callback record): states 0 and 1 wait
@@ -1154,7 +1154,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80116164);
-        controller->cb = PS1_A(D_8011614C);
+        controller->cb = PS1_A(St03_police_car_scene_cues);
         player->savedFix.x = 0xF6400000;
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0x13C90000;
@@ -1223,7 +1223,7 @@ void Stg_step_police_car_scene(StgRec *record) {
 }
 
 extern u32 D_8011CB34[], D_8011CB40[], D_8011CB44[]; /* arrays for the same reason as D_8011CB3C: each access loads the pointer again */
-extern u8 D_801161D0[], D_801161F8[];
+extern u8 St03_city_gate_unlock_scene_cues[], D_801161F8[];
 u32 func_8003A13C(void);
 void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
@@ -1278,7 +1278,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_801161F8);
-        controller->cb = PS1_A(D_801161D0);
+        controller->cb = PS1_A(St03_city_gate_unlock_scene_cues);
         func_80053A08(0, 0x2E);
         player->kind = 3;
         player->savedFix.x = 0xF4940000;
@@ -1466,7 +1466,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
 }
 
 s32 func_8001A050(s32, StgPos *);
-extern u8 D_8011642C[], D_8011644C[], D_801164E4[];
+extern u8 St03_citizens_card_scene_cues[], D_8011644C[], D_801164E4[];
 extern u32 D_8011CA80;
 extern s16 D_8011CA84;
 extern u32 D_8011CB38[];
@@ -1522,7 +1522,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011644C);
-        controller->cb = PS1_A(D_8011642C);
+        controller->cb = PS1_A(St03_citizens_card_scene_cues);
         player->kind = 3;
         player->f09 = 1;
         player->savedFix.x = 0x18BD0000;
@@ -1738,7 +1738,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
     }
 }
 
-extern u8 D_801162EC[], D_8011630C[], D_8011639C[];
+extern u8 St03_officer_scene_cues[], D_8011630C[], D_8011639C[];
 
 /* A title controller's state handler (the same record as func_80101D54: f06 is the state, f0C a counter, cb the callback record whose byte 0 is 0xFF
  * when it is finished and whose word at 4 is its per-frame code): a sequence of 8 states (0 to 7, most fall into the next) that sets the player record's
@@ -1766,7 +1766,7 @@ void Stg_step_officer_scene(StgRec *record) {
         } else {
             D_800BC7F0 = PS1_A(D_8011630C);
         }
-        controller->cb = PS1_A(D_801162EC);
+        controller->cb = PS1_A(St03_officer_scene_cues);
         controller->f06++;
         func_80053A08(0, 0x5E);
     case 1:
@@ -2350,7 +2350,7 @@ void Stg_dispatch_f04_c(StgRec *obj) {
     PS1_FN(StgFn, D_801166B4[obj->f04])(obj);
 }
 
-/* St03_step_skippable_scene_end_flag_45 installs D_80116768 through its scene initializer. Its four cue rows share this empty callback. */
+/* St03_step_skippable_scene_end_flag_45 installs St03_flag_45_scene_cues through its scene initializer. Its four cue rows share this empty callback. */
 void St03_idle_flag_45_scene_cue(StgHdlRec *scene) {}
 
 INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text", D_80100108);

@@ -50,28 +50,28 @@ void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void func_80031824(u8 *arg0);
 
-extern u8 D_8010F048[];
-extern u8 D_8010F1D4[];
-extern u8 D_8010F1F0[];
-extern u8 D_8010F2AC[];
-extern u8 D_8010F2EC[];
-extern u8 D_8010F2F0[];
-/* Stores the addresses of D_8010F048, D_8010F1D4, D_8010F1F0, D_8010F2AC, D_8010F2EC and
- * D_8010F2F0 into the six scratchpad words 0x58..0x6C. */
+extern u8 St10_pool_20_handler_rows[];
+extern u8 St10_pool_40_handler_rows[];
+extern u8 St10_pool_60_handlers[];
+extern u8 St10_effect_kind_handlers[];
+extern u8 St10_pool_C0_handlers[];
+extern u8 St10_pool_E0_handlers[];
+/* Stores the addresses of St10_pool_20_handler_rows, St10_pool_40_handler_rows, St10_pool_60_handlers, St10_effect_kind_handlers, St10_pool_C0_handlers and
+ * St10_pool_E0_handlers into the six scratchpad words 0x58..0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010F048);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010F1D4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010F1F0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010F2AC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010F2EC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010F2F0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St10_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St10_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St10_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St10_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St10_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St10_pool_E0_handlers);
 }
 
 extern u32 D_8010F394[];
-extern u32 D_8010F58C[];
+extern u32 St10_entry_spawn_lists[];
 extern u32 D_8010F754[];
-extern u8 D_8010F76C[];
-extern u8 D_8010F85C[];
+extern u8 St10_entry_environment_records[];
+extern u8 St10_environment_blocks[];
 extern u32 D_8010F8F4[];
 extern StgBlob24 D_8010F5D4;
 extern StgBlob24 D_8010F5EC;
@@ -127,9 +127,9 @@ void Stg_entry_setup(void) {
         pl->f44E = 0;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010F754[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_8010F58C[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, St10_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&D_8010F85C[D_8010F8F4[rec] * 8], &D_8010F76C[rec * 40]);
+    Scene_apply_environment(&St10_environment_blocks[D_8010F8F4[rec] * 8], &St10_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     Stg_reset_tracking_and_set_yass_entry_flags();
 }
@@ -1246,7 +1246,7 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-extern u32 D_80113EC8[];
+extern u32 St10_near_actor_draw_parameters[];
 extern u32 St10_near_actor_mode_handlers[];
 
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
@@ -1257,7 +1257,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St10_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80113EC8[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St10_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1268,7 +1268,7 @@ void Stg_near_actor_step(StgRec *actor) {
     /* u8 kept: widening `anim` to s32/u32 gives 2 differing lines (formlint) */
     u8 anim;
 
-    shape = D_80113EC8 + actor->f02 * 3;
+    shape = St10_near_actor_draw_parameters + actor->f02 * 3;
     if (Stg_player_in_front_box(actor, 0, actor->f368) != 0) {
             actor->prev_anim_id = *(u8 *)&actor->anim_id;
         ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
@@ -1391,20 +1391,20 @@ void Stg_near_mode1_begin(StgRec *obj) {
     obj->state++;
 }
 
-extern u8 D_80114510[][16];
-extern u8 D_801144D0[];
+extern u8 St10_near_mode1_delays[][16];
+extern u8 St10_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80114530[];
+extern u8 St10_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * Picks s = D_801144D0[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
- * Stg_near_move_speed(rec, 1). 1: fAC = Stg_near_stand_anim(f02) and takes row D_80114510[1]. Other: when sub
+ * Picks s = St10_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
+ * Stg_near_move_speed(rec, 1). 1: fAC = Stg_near_stand_anim(f02) and takes row St10_near_mode1_delays[1]. Other: when sub
  * f16 == f1E (as s16) s = 0xFF, else fAC = Stg_near_walk_anim(f02), f64 = fA (or (fA + 0x800) & 0xFFF
- * when f14 is 0), row D_80114530. Then sub f8 = a random byte of the row (D_80114510[0] by
+ * when f14 is 0), row St10_near_mode1_turn_delays. Then sub f8 = a random byte of the row (St10_near_mode1_delays[0] by
  * default); unless s == 0xFF, state += s + 1. */
 void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
-    u8 *row = D_80114510[0];
-    u8 *idx = D_801144D0 + ((u8)rec->f0D & 0x30);
+    u8 *row = St10_near_mode1_delays[0];
+    u8 *idx = St10_near_mode1_action_choices + ((u8)rec->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -1417,7 +1417,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        row = D_80114510[1];
+        row = St10_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -1427,7 +1427,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_80114530;
+        row = St10_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -1619,8 +1619,8 @@ void Stg_near_mode2_begin(StgRec *obj) {
     obj->state = state;
 }
 
-extern u8 D_8011456C[][16];
-extern u8 D_8011455C[];
+extern u8 St10_near_mode2_delays[][16];
+extern u8 St10_near_mode2_action_choices[];
 /* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
 typedef struct {
     u8 pad0[8];
@@ -1633,15 +1633,15 @@ typedef struct {
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
- * Chooses a state action from D_8011455C, updating the actor's animation and turn target.
+ * Chooses a state action from St10_near_mode2_action_choices, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
- * A second random draw from the selected D_8011456C row sets the countdown.
+ * A second random draw from the selected St10_near_mode2_delays row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void Stg_near_mode2_pick(StgRec *rec) {
     StgChoiceTail *tail;
-    u8 *countdowns = D_8011456C[0];
-    s32 action = D_8011455C[rand() & 0xF];
+    u8 *countdowns = St10_near_mode2_delays[0];
+    s32 action = St10_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
@@ -1658,16 +1658,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->vel_x = Stg_near_move_speed(rec, 1);
             rec->anim_id = Stg_near_walk_anim(rec->f02);
         }
-        countdowns = D_8011456C[0];
+        countdowns = St10_near_mode2_delays[0];
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        countdowns = D_8011456C[1];
+        countdowns = St10_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        countdowns = D_8011456C[2];
+        countdowns = St10_near_mode2_delays[2];
         tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
@@ -1836,11 +1836,11 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-extern u8 D_801145C8[];
-extern u8 D_801145E8[];
-extern u8 D_801145B8[];
-extern u8 D_801145D8[];
-extern u8 D_801145F8[];
+extern u8 St10_wander_kind_2A_action_choices[];
+extern u8 St10_wander_kind_2A_fast_walk_choices[];
+extern u8 St10_wander_action_choices[];
+extern u8 St10_wander_fast_walk_choices[];
+extern u8 St10_wander_delays[];
 /* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
  * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
  * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
@@ -1857,13 +1857,13 @@ void Stg_wander_pick(StgRec *obj) {
     u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (obj->f02 == 0x2A) {
-        row = D_801145C8;
-        away = D_801145E8;
-        wait = D_801145F8; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = St10_wander_kind_2A_action_choices;
+        away = St10_wander_kind_2A_fast_walk_choices;
+        wait = St10_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_801145B8;
-        away = D_801145D8;
-        wait = D_801145F8;
+        row = St10_wander_action_choices;
+        away = St10_wander_fast_walk_choices;
+        wait = St10_wander_delays;
     }
     s = row[rand() & 0xF];
     switch (s) {

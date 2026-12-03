@@ -401,12 +401,12 @@ extern u16 D_80132132[]; /* PS1-layout: the y and z columns of the 8-byte rows o
 extern u16 D_80132134[];
 extern u32 D_80132164[];
 extern u32 D_801321B8[];
-extern u32 D_801321D0[];
+extern u32 St1a_actor_track_cue_handlers[];
 extern u32 St1a_actor_track_states[];
 extern u32 St1a_scripted_text_actor_states[];
 extern u32 St1a_actor_cue_phases[];
 extern u32 D_8013231C[];
-extern u32 D_80132370[];
+extern u32 St1a_script_actor_variant_cue_tables[];
 extern u32 D_8013258C[];
 extern u32 D_801325DC[];
 extern u32 D_801326B4[];

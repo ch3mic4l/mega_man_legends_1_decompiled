@@ -3,6 +3,7 @@
 
 Usage:
   fetch.py                 install anything missing or out of date; fail on a sha256 mismatch
+  fetch.py --census        also install the optional signature reference for census tools
   fetch.py --update-lock   also record the sha256 of entries that have none yet (first pin)
 
 Uses only the standard library.
@@ -89,6 +90,7 @@ def install(tool, archive):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--update-lock", action="store_true", help="record sha256 for unpinned entries")
+    ap.add_argument("--census", action="store_true", help="include optional census tools")
     args = ap.parse_args()
 
     lock = json.loads(LOCK.read_text())
@@ -96,6 +98,10 @@ def main():
     lock_changed = False
 
     for tool in lock["tools"]:
+        optional = tool.get("optional")
+        selected = args.census and optional == "census"
+        if optional and not (selected or (args.update_lock and not tool.get("sha256"))):
+            continue
         name, url, pinned = tool["name"], tool["url"], tool.get("sha256", "")
         marker = BIN / f".{name}.sha256"
         if pinned and marker.exists() and marker.read_text().strip() == pinned:
@@ -116,6 +122,8 @@ def main():
             archive.unlink()
             sys.exit(f"fetch: sha256 mismatch for {name}: expected {pinned}, got {actual}")
 
+        if optional and not selected:
+            continue  # lock maintenance may pin optional tools without installing them
         install(tool, archive)
         marker.write_text(pinned + "\n")
         print(f"fetch: installed {name}")

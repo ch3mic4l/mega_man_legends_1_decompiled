@@ -24,7 +24,7 @@ ifneq ($(shell $(PYTHON) tools/farm_gate.py >/dev/null; echo $$?),0)
 $(error farm target refused (MML_FARM=1 is required))
 endif
 endif
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -243,6 +243,9 @@ tools:
 	nice -n 19 cmake --build bin/.build/mkpsxiso --parallel 8 > /dev/null
 	cp bin/.build/mkpsxiso/dumpsxiso bin/.build/mkpsxiso/mkpsxiso bin/
 
+tools-census: tools
+	python3 tools/fetch.py --census
+
 extract: $(BIN)
 	$(PYTHON) tools/disc/verify.py --version $(VERSION)
 	bin/dumpsxiso -q -l -x $(EXTRACT)/disc -s $(EXTRACT)/disc.xml $(CUE)
@@ -270,6 +273,7 @@ hygiene:
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/fakematch.py --check; else echo "make hygiene: no $(PYTHON), tools/fakematch.py --check skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/mml_temp.py run pytest $(PYTHON) -m pytest tests/test_ramhash_mask.py -q; else echo "make hygiene: no $(PYTHON), tests/test_ramhash_mask.py skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/pc/chain_table.py --check; else echo "make hygiene: no $(PYTHON), tools/pc/chain_table.py --check skipped"; fi
+	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/pc/untested_functional.py --check; else echo "make hygiene: no $(PYTHON), tools/pc/untested_functional.py --check skipped"; fi
 
 # the PC side must compile and keep the portability rules (tools/pc/pc_check.py), and every function declaration of the game
 # units must agree with the function's real signature on x86-64 (tools/xdeclcheck.py --all --no-pc; the known sites, each

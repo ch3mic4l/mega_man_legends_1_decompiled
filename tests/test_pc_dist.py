@@ -357,16 +357,29 @@ def test_readme_names_the_glibc_minimum():
     assert "glibc 2.43 or newer, e.g. Ubuntu 26.04 or newer" in text
 
 
-def test_windows_zip_keeps_the_warning_not_the_refusal(tmp_path, monkeypatch):
-    # m7-relpathmove1: the build-path refusal covers the Linux archive (relpath1); m7-winpack2's Windows zip still ships
-    # build/win/pc_game.exe, whose checkout path dist.py reports as a warning, so its check stays the allow-list gate alone
+@pytest.mark.parametrize("member, where, wide", [("pc_game.exe", "root", False), ("pc_game.exe", "home", True),
+                                                 ("README-FIRST.txt", "home", False), ("THIRD_PARTY_NOTICES.txt", "root", False)])
+def test_windows_zip_refuses_a_build_path(tmp_path, monkeypatch, member, where, wide):
+    # m7-winproof1: the Windows zip ships the release exe build/win/release/pc_game.exe and gets dist-linux's build-path refusal
+    # (relpath1); the exe is also searched for UTF-16LE wide strings
     home = tmp_path / "builder-home"
     monkeypatch.setenv("HOME", str(home))
     files = windows_files()
-    files["README-FIRST.txt"] += f"{home}/x".encode()
-    dist.check_archive(windows_zip(tmp_path, files))
+    path = (str(dist.ROOT) if where == "root" else str(home)) + "/disks/us"
+    files[member] += path.encode("utf-16-le") if wide else path.encode()
+    with pytest.raises(dist.Refusal, match="holds the build path"):
+        dist.check_archive(windows_zip(tmp_path, files))
+    dist.check_archive(windows_zip(tmp_path, files), forbidden=["/nowhere/else"])
+
+
+def test_windows_zip_ships_the_release_exe(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "builder-home"))
     assert dist.game_paths("linux")[0] == dist.ROOT / "build/pc/release/pc_game"
-    assert dist.game_paths("windows")[0] == dist.ROOT / "build/win/pc_game.exe"
+    assert dist.game_paths("windows")[0] == dist.ROOT / "build/win/release/pc_game.exe"
+    files = windows_files()
+    files["pc_game.exe"] += "C:\\MML1\\mml".encode("utf-16-le")     # a Windows-side path is no build path
+    rows = dist.check_archive(windows_zip(tmp_path, files))
+    assert {r[3].split("/", 1)[1] for r in rows} == set(files)
 
 
 def pe_blob(body=b""):

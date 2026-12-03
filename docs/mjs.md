@@ -47,9 +47,10 @@ directories, the two disc tools, SDL3 source and its checksum marker.
 including when combined with `--check`. Existing differing data fails closed;
 refreshing a dataset needs a separate deliberate operation while jobs are idle.
 The source disc is only read. The copies lose all write bits. Jobs must never
-write under `/mjs/data`. Mode bits prevent accidental writes only: uid 1000
-owns these files and could change their modes. MJS eeef124 mounts `/mjs/data`
-read-only in Linux containers; native Windows jobs do not enforce that mount.
+write under `/mjs/data`. The mode bits only block accidental writes: the
+Docker job uid (1000) owns `/mjs/data/mml` and could change them. What makes
+the data read-only is MJS (since eeef124), which mounts `/mjs/data` read-only
+(`:ro`) in every Linux job container. Native Windows jobs do not enforce it.
 Unrelated downloads (including BIOS, signature data, Windows tools and external
 symlinks) are excluded from bin. Private game inputs stay on the share and are
 never tracked or put in an image. `--check` does not create anything.
@@ -95,11 +96,25 @@ each test, which then sees a workstation's defaults. A whole-suite run builds
     bash -c 'make check && make pc-check && make hygiene && make expected && .venv/bin/python -m pytest tests -q -n 8'
 ```
 
+Memory cap of `make mergetests-range` in a job (m7-mjsgap1): a job has no systemd
+user scope, but its container's cgroup v2 has the job's `-m` as `memory.max`
+(job 261202-063117-1712cd: `0::/`, `memory.max` 4294967296 at `-m 4G`).
+`tools/orch/mergetests.py` relies on that limit when the scope is missing (the cap
+line says `this cgroup's memory.max`; the peak is read against it) and falls
+back to `prlimit --as` only with no cgroup limit, since an address-space cap
+stops AddressSanitizer from mapping its shadow memory (pubaudit1's
+`tests/test_entryalias.py` sanitizer test, job 261202-053409-3d8825). Size `-m`
+for the whole run: it is the cap. Known gap: `tests/test_orch_mergetests.py::
+test_mml_temp_same_group_does_not_forward_a_second_sigint` timed out once
+under a parallel mergetests run (job 261202-053842-3caaf1) but passed 5 of 5
+alone in a job (261202-063117-1712cd; the job shell is in process group 1,
+which the test does not rely on): a flake under load, nothing changed.
+
 ## Submit
 
 ```sh
-.venv/bin/python tools/mjs/run.py REV -c 8 -m 12G --timeout 3600 -- make check
-.venv/bin/python tools/mjs/run.py REV -c 8 -m 12G --timeout 3600 -- bash -ec 'make check; make pc-test-quick'
+.venv/bin/python tools/mjs/run.py REV -d -c 8 -m 12G -t 1h --key mml-check-REV -- make check
+.venv/bin/python tools/mjs/run.py REV -d -c 8 -m 12G -t 4h --key mml-quick-REV -- bash -ec 'make check; make pc-test-quick'
 ```
 
 The PC build needs the matching build's main ELF, so build/check PS1 first in
@@ -122,6 +137,81 @@ follow the CPU limit. MJS removes scratch with the container on completion or
 timeout/cancellation; `--keep` retains it for debugging. All generated outputs
 stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
+
+## Source-only portable kinds
+
+User ruling TC3-Q1 (2026-12-02): "jobs can go in the farm as long as they don't
+need a copy of the game disc". The orchestrator's interpretation in
+`m7-portable1-r1-task.md` includes **all disc-derived inputs**: `disks/`,
+`extract/`, `asm/`, `assets/`, `expected/`, build outputs from them (including
+`build/us`, splat output and PS1 RAM images), game RAM dumps, save states,
+replay captures/endpoint hashes and permuter `target.s`/`target.o`. These stay
+nonportable. Tracked project source/tools/tests/config/docs and needed `bin/`
+compilers are permitted. Unknown closures stay nonportable.
+
+The allow-list currently has one kind:
+
+| Kind | Command / caller | Inputs and tools | Scope |
+|---|---|---|---|
+| `pc-gte-unit` | `sh tools/mjs/portable_gte.sh`; `.venv/bin/python tools/mjs/suite.py pc-gte-unit` submits clean committed HEAD with `--portable` | Fifteen explicit tracked source/header/script files in `portable.KINDS`, archived from REV; standard `/usr/bin` shell, tar, sha256sum, cc and libc headers/libraries. No bundled compiler. | The GTE's 830 hand-derived checks. A zero-initialized test buffer supplies `ps1ram`; the test writes its own eight invented bytes. No game loader, replay arguments, RAM snapshot or normal PC configuration. |
+
+```sh
+.venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable \
+    -d -c 1 -m 2G -t 10m -n mml-gte --key mml-gte-REV -- sh tools/mjs/portable_gte.sh
+.venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable --dry-run \
+    -c 1 -m 2G -t 10m --key mml-gte-plan-REV -- sh tools/mjs/portable_gte.sh
+.venv/bin/python tools/mjs/inventory.py REV
+```
+
+`run.py` selects a separate entry from the committed source bundle, never
+`/opt/mml/entry.sh`. `git archive` selects only the audited kind's files;
+`manifest.json` lists REV and every source SHA-256 (`compilers: []` for GTE),
+and `SHA256SUMS` covers the archive, manifest and entry. The manifest-list hash
+is passed in the scheduler command and checked before extraction. Staging is
+content-addressed under `${MML_TMPDIR:-~/.cache/mml-tmp}/mjs-portable`; retained
+bundles may be removed after submission has copied its input. All runtime
+source, compiler temporaries, HOME and outputs live in the job's own folder.
+The job resets PATH to `/usr/bin:/bin` and uses no image venv, `/opt` tools,
+shared mirrors/data/verdicts or network. House runs select the existing MML
+image's standard apt tools; farm runs use the native standard environment.
+The entry checks required tools and reports `MJS GAP: ... needs standard X`
+if absent. No image build or tool download is performed.
+
+The bundle builder rejects any member under `disks/`, `extract/`, `asm/`,
+`assets/`, `expected/` or `build/` (also nested/case variants), the suffixes
+`.bin/.cue/.chd/.iso/.img`, links, special files, duplicate/unlisted members
+and escaping paths. The complete staged bundle must fit 2 GiB. Raw `--input`
+is refused. `--portable` and `--when farm-open` require a known `--kind` and
+its exact fixed command; arbitrary commands, arguments, maps, environment,
+cwd, image overrides and post-commands are refused. Explicit `-c`, `-m`, `-t`
+and `--key` are required, with at most 16 CPUs and 6 GiB. A new kind needs an
+input/tool audit and boundary tests before it enters this allow-list.
+
+Use plain `--portable` unless `mjs hosts` says the farm window is open now.
+Only then may `--when farm-open` hold the job for farm placement. MJS chooses
+the host; portable jobs use house capacity first and may overflow to the farm.
+Retain the ID, actual placement, status/exit/reason and log. A successful
+house run proves the staged path there; it is not a measured farm run.
+
+The inventory helper performs read-only adapter-plan dry runs using the
+current caller commands and invented payloads; it never invokes a worker,
+legacy farm CLI, Windows process or replay. Its table covers these exclusions:
+
+| Kind | Why it remains nonportable |
+|---|---|
+| Generic `run.py`, `suite.submit_map`, tip tests and `pc-test[-quick/-san]-mjs` make targets | The normal entry links disc inputs and always runs `make extract`. Tip and full PC suites also use the PS1 main/overlay ELF and generated symbols. |
+| Function-test batches / sanitizer function batches | Standard PC function-test binaries depend on that generated build, and retain the normal entry. |
+| Gate pytest shards / general tool pytest | A `class-farm` label does not prove source-only inputs. The entry extracts the disc and workers publish to `/mjs/runs`. A separate source-only tool shard has an MJS GAP: it needs its pinned pytest/Python package closure without `/opt/venv`; no such bundle is proved here. |
+| Whole `make pc-check` / other PC unit programs | The current checker reads generated `build/pc/syms.ld` when present, the normal entry extracts the disc, and the normal PC build reads main/overlay ELF. Individual syntax or unit shards need their own closure audit. |
+| Permuter and sweep | `expected` objects and game-derived `target.s`/`target.o`, plus shared result paths. |
+| PC build adapter | PS1 main/overlay ELF and generated linker symbols, plus shared result paths. |
+| Linux and Windows release replay | Disc CHD, cards, game captures and endpoint hashes. Linux needs an outer MJS job; Windows uses the native Windows MJS adapter and cannot use Linux portable routing. |
+
+`suite.py pc-gte-unit` is the only caller opting into portability. Generic
+`submit_map`, all tip tests and existing build/batch/replay callers retain
+nonportable routing. The same fixed GTE command may be submitted without
+`--portable` for comparison; that comparison intentionally exercises the old
+entry and its disc extraction, while the GTE test itself still reads no disc.
 
 ## Phase 4 adapters
 
@@ -173,6 +263,14 @@ limited to IDs submitted by that invocation; an interrupted batch wait cancels
 its own group. The tip waiter deliberately leaves its keyed job running so its
 checker can recover the result.
 
+A single permuter search in an MJS job (m7-mjsgap2): commit the base, then
+`tools/mjs/run.py REV -c 1 -m 2G -t 40m -n mml-<task>-perm-<F> --key mml-<task>-perm-<F>-REV -- tools/permute.sh FUNC --unit UNIT --time 30m -j 1`.
+The job's clone has only `make extract`, so `tools/permute.sh` builds what its linked comparison needs first
+(configure.py, the unit's expected object, its linked ELF; `-j` = the job's cpus) and says so on `permute: building ...`
+lines. Give `--unit` (from `tools/diff.py`): without it and without any expected object the build is all of
+`ninja expected`. Keep `--time` under `-t`, which also pays for that build (a few minutes at one cpu). The job stays
+non-portable; read the result with `mjs logs ID`.
+
 `permute_farm.py` and the default `permute_sweep.py` client use MJS. They build,
 prepare and search committed clean source in container-local scratch, then
 publish a limited package and result under
@@ -182,8 +280,34 @@ revision/function proof and a complete package before copying results locally.
 An interrupted client retains these identities for the sweep's reconciliation
 or repeat collection. No source promotion follows from a permuter score alone.
 Timeout/lost/137 gets one retry under the overall deadline (disable with
-`--retries 0`); the retry requests 24G. Unavailable MJS exits 2; use `tools/permute.sh` locally. Searches and sweeps keep
+`--retries 0`); the retry requests 24G. Unavailable MJS exits 2: report it
+(the brief's item, what MJS would need), never fall back to a local permuter run (heavy jobs run in MJS only;
+user 2026-12-01 22:11). Searches and sweeps keep
 explicit limits and the sweep defaults to at most four concurrent clients.
+
+`permute_farm.py FUNC --seed FILE` searches from a prepared start (a
+self-contained permuter `base.c`, such as a permsweep batch seed) instead of
+the imported one. The seed is private, so it is not an MJS `--input`, which
+MJS accepts only for portable or Windows jobs. Instead the client copies it to the
+job's own run folder (`pf-TOKEN/seed/base.c`, mode 644) and records its
+sha256 in `request.json`. The worker refuses a missing, changed or symlinked
+seed. It replaces the prepared directory's `base.c` with the seed before the
+start is scored. `compile.sh`, the settings and `target.o` stay the submitted
+revision's. `job.txt` and `result.json` name the seed hash, and `--collect`
+checks it against the request.
+
+## Portable jobs
+
+MJS may send a `--portable` job to the farm. Such a job must use only its own
+folder: no `/mjs/data`, no `/mjs/repos`, no image tools and no private data.
+User TC3-Q1 permits jobs that need no disc or disc-derived data. The audited
+`pc-gte-unit` kind uses the separate staged entry described in
+[Source-only portable kinds](#source-only-portable-kinds). All generic jobs,
+function-test batches, tip tests, permuter searches, full PC builds and pytest
+shards retain `/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
+`/mjs/data/mml/{bin,disks}`. Their portable options (including MJS option
+abbreviations) are refused before publication; raw `--input` is refused on
+every route. New kinds require an input/tool audit and boundary tests.
 
 The remaining direct adapters retain their historical filenames:
 

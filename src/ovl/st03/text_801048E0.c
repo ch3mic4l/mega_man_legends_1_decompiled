@@ -156,14 +156,14 @@ extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
 extern u8 D_801166C0[];
-extern u8 D_80116768[];
+extern u8 St03_flag_45_scene_cues[];
 
-/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_801166C0 and fA4 at D_80116768, then sets
+/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_801166C0 and fA4 at St03_flag_45_scene_cues, then sets
  * D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene) {
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_801166C0);
-    scene->fA4 = PS1_A(D_80116768);
+    scene->fA4 = PS1_A(St03_flag_45_scene_cues);
     D_800B51B8 = 3;
     D_800B51B9 = 0;
     D_800B51BC = 0;
@@ -239,7 +239,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
     }
 }
 
-/* St03_init_skip_52A_scene_scripts_and_actors installs D_80116810, whose cue rows share this empty callback. */
+/* St03_init_skip_52A_scene_scripts_and_actors installs St03_skip_52A_scene_cues, whose cue rows share this empty callback. */
 void St03_idle_flag_52A_scene_cue(StgHdlRec *scene) {}
 
 void func_8001F158(void);
@@ -300,12 +300,12 @@ void Stg_step_forest_dialog_player(StgRec *rec) {
     }
 }
 
-extern u32 D_80116860[];
+extern u32 St03_scene_player_handlers[];
 
-/* Calls the handler D_80116860[f0C](rec), then func_80030150 on the words at +0x428 and +0x438,
+/* Calls the handler St03_scene_player_handlers[f0C](rec), then func_80030150 on the words at +0x428 and +0x438,
  * and again on the word at +0x1C and pos. */
 void Stg_cue_player_run_b(StgRec *rec) {
-    PS1_FN(StgFn, D_80116860[rec->f0C])(rec);
+    PS1_FN(StgFn, St03_scene_player_handlers[rec->f0C])(rec);
     func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
@@ -313,9 +313,9 @@ void Stg_cue_player_run_b(StgRec *rec) {
 u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
-extern u8 D_80116810[];
+extern u8 St03_skip_52A_scene_cues[];
 
-/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at D_80116810, clears
+/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at St03_skip_52A_scene_cues, clears
  * mask 0x20 of byte 6 of the record returned by Scene_spawn_record(D_801167E8), calls
  * Scene_spawn_record(D_801167E8 + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
@@ -323,7 +323,7 @@ void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
 
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80116794);
-    scene->fA4 = PS1_A(D_80116810);
+    scene->fA4 = PS1_A(St03_skip_52A_scene_cues);
     rec = Scene_spawn_record(D_801167E8);
     rec[6] = rec[6] & 0xDF;
     Scene_spawn_record(D_801167E8 + 0x14);
@@ -1713,10 +1713,10 @@ void Stg_roamer_throw_companion(StgRec *rec) {
     }
 }
 
-extern u8 D_801168BC[8];
-extern u8 D_801168C4[6];
+extern u8 St03_drift_weights_odd[8];
+extern u8 St03_drift_weights[6];
 
-/* Sums bytes of D_801168BC (mask 0x01 of f03 set) or D_801168C4 until the sum exceeds the low
+/* Sums bytes of St03_drift_weights_odd (mask 0x01 of f03 set) or St03_drift_weights until the sum exceeds the low
  * nibble of the halfword at +0x34A or six entries are used; the index i then selects: 0, 1, 2
  * set f66 = 0, 6, -6; 3 and 4 set f09 = 4, f66 = 0x10 or -0x10, clear the halfword at +0x0A and
  * set sub.f4 = 0x40; anything else sets f09 = 0 and clears the halfword at +0x0A. Returns 1. */
@@ -1727,9 +1727,9 @@ s32 Stg_drift_pick_weighted(StgRec *rec) {
     StgSub *sub;
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
-    tab = D_801168C4;
+    tab = St03_drift_weights;
     if (rec->f03 & 1) {
-        tab = D_801168BC;
+        tab = St03_drift_weights_odd;
     }
     sum = 0;
     i = 0;

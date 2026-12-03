@@ -24,12 +24,12 @@ extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
-extern u8 D_80107E38[];
-extern u8 D_80107FC4[];
-extern u8 D_80107FE0[];
-extern u8 D_80108034[];
-extern u8 D_8010804C[];
-extern u8 D_80108050[];
+extern u8 St12_pool_20_handler_rows[];
+extern u8 St12_pool_40_handler_rows[];
+extern u8 St12_pool_60_handlers[];
+extern u8 St12_stage_effect_kind_handlers[];
+extern u8 St12_pool_C0_handlers[];
+extern u8 St12_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern u32 D_800989FC;
 void Stg_clear_entry_word(void);
@@ -90,10 +90,10 @@ void St12_step_model_axes(StgRec *actor) {
     }
 }
 
-/* Slot 2 of the model axes table D_80108B94 returns without updating the record. */
+/* Slot 2 of the model axes table St12_model_axes_handlers returns without updating the record. */
 void St12_idle_model_axes_2(StgRec *unused) {}
 
-extern u32 D_80108B94[];
+extern u32 St12_model_axes_handlers[];
 extern u32 D_80108BA0[];
 void func_8002F9C4(u8 *, u8 *);
 
@@ -167,7 +167,7 @@ void St12_step_actor_model_matrix(ObjHdr *header) {
     rotation.vy = angle_y;
     RotMatrixYXZ(&rotation, &rotation_matrix.matrix);
     MulMatrix(&model->m.matrix, &rotation_matrix.matrix);
-    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)header);
+    PS1_FN(StgFn, St12_model_axes_handlers[model->f09])((StgRec *)header);
 }
 
 extern u32 St12_near_actor_handlers[];

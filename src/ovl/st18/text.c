@@ -68,7 +68,7 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 St18_entry_backdrop_lists[], St18_entry_spawn_lists[], D_80101FC0[], St18_entry_environment_indices[];
+extern u32 St18_entry_backdrop_lists[], St18_entry_spawn_lists[], St18_entry_scratchpad50_words[], St18_entry_environment_indices[];
 extern u8 St18_entry_environment_records[], St18_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -104,7 +104,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_80101FC0[D_800C1B61[0]];
+    extra = &St18_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St18_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
@@ -144,11 +144,11 @@ void Stg_begin_transition_30(StgRec *r) {
 }
 
 /* The area table selects this empty callback.
- * D_801020D0 word 1. */
+ * St18_shared_area_scene_handlers word 1. */
 void St18_step_area_01_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_801020D0 word 2. */
+ * St18_shared_area_scene_handlers word 2. */
 void St18_step_area_02_idle(StgRec *unused) {}
 
 void St18_step_type_0E_frame_pairs(StgRec *);

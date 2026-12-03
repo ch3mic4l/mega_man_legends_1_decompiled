@@ -351,19 +351,19 @@ void Stg_finish_subgate_entry_scene(StgRec *controller) {
     controller->f00 = 0;
 }
 
-/* Stores the addresses of D_8010C0BC, D_8010C1FC, D_8010C200, D_8010C2BC, D_8010C2FC and
- * D_8010C300 into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
+/* Stores the addresses of St0c_pool_20_handler_rows, St0c_pool_40_handler_rows, St0c_pool_60_handlers, St0c_effect_kind_handlers, St0c_pool_C0_handlers and
+ * St0c_pool_E0_handlers into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C0BC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010C1FC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010C200);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010C2BC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010C2FC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010C300);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St0c_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St0c_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St0c_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St0c_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St0c_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St0c_pool_E0_handlers);
 }
 
-extern u32 D_8010C3A4[], D_8010C468[], D_8010C4D8[], D_8010C788[];
-extern u8 D_8010C4E8[], D_8010C588[];
+extern u32 D_8010C3A4[], St0c_entry_spawn_lists[], D_8010C4D8[], D_8010C788[];
+extern u8 St0c_entry_environment_records[], St0c_environment_blocks[];
 extern s8 D_8010C47E;
 extern s8 D_800B55FE[];
 
@@ -412,9 +412,9 @@ void Stg_entry_setup(void) {
         pl->f44E = 1;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010C4D8[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_8010C468[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, St0c_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&D_8010C588[D_8010C788[rec] * 8], &D_8010C4E8[rec * 40]);
+    Scene_apply_environment(&St0c_environment_blocks[D_8010C788[rec] * 8], &St0c_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     Stg_entry_finish_tracking_and_flags();
 }
@@ -1642,13 +1642,13 @@ void Stg_near_mode1_begin(StgRec *rec) {
 
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
  * Picks s = D_8010D4C0[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
- * Stg_near_move_speed(rec, 1). 1: fAC = Stg_near_stand_anim(f02) and the row D_8010D500[1]. Otherwise: if sub
+ * Stg_near_move_speed(rec, 1). 1: fAC = Stg_near_stand_anim(f02) and the row St0c_near_mode1_delays[1]. Otherwise: if sub
  * f16 equals (s16) sub f1E, s = 0xFF; else fAC = Stg_near_walk_anim(f02), f64 = sub fA (when sub f14 !=
- * 0) or (fA + 0x800) & 0xFFF, row D_8010D520. Always then sub f8 = row[rand() & 0xF] (row
- * D_8010D500[0] unless set above); unless s is 0xFF, state += s + 1. */
+ * 0) or (fA + 0x800) & 0xFFF, row St0c_near_mode1_turn_delays. Always then sub f8 = row[rand() & 0xF] (row
+ * St0c_near_mode1_delays[0] unless set above); unless s is 0xFF, state += s + 1. */
 void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
-    u8 *row = D_8010D500[0];
+    u8 *row = St0c_near_mode1_delays[0];
     u8 *idx = D_8010D4C0 + (rec->f0D & 0x30);
     /* matching form: u8 `s` (as u32 or s32: 14 differing lines, 356 -> 352 B) */
     u8 s;
@@ -1662,7 +1662,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        row = D_8010D500[1];
+        row = St0c_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -1672,7 +1672,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* matching form: `t->fA` read twice (cached in a local: 19 differing lines, 356 -> 340 B) */
         rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_8010D520;
+        row = St0c_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -1853,18 +1853,18 @@ void Stg_near_mode2_begin(StgRec *rec) {
 }
 
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
- * sel = D_8010D54C[rand() & 0xF], default row D_8010D55C[0]. 0: state += 1 when f35E is 0, else +=
+ * sel = St0c_near_mode2_action_choices[rand() & 0xF], default row St0c_near_mode2_delays[0]. 0: state += 1 when f35E is 0, else +=
  * 2; when mask 0x08 of f0D is set f44 = Stg_near_move_speed(rec, 2) and fAC = 2, else f44 =
  * Stg_near_move_speed(rec, 1) and fAC = Stg_near_walk_anim(f02). 1: fAC = Stg_near_stand_anim(f02), row
- * D_8010D55C[1], state += 3. 2: fAC = Stg_near_walk_anim(f02), row D_8010D55C[2], f364 = (f56 + 0x800)
+ * St0c_near_mode2_delays[1], state += 3. 2: fAC = Stg_near_walk_anim(f02), row St0c_near_mode2_delays[2], f364 = (f56 + 0x800)
  * & 0xFFF, state += 4. Other values of sel change nothing. Always then sub f8 (= f350) =
  * row[rand() & 0xF]. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void Stg_near_mode2_pick(StgRec *rec) {
     StgSubTail *t;
     /* device: row address held across rand() (D7), refused */
-    u8 *row = D_8010D55C[0];
-    s32 sel = D_8010D54C[rand() & 0xF];
+    u8 *row = St0c_near_mode2_delays[0];
+    s32 sel = St0c_near_mode2_action_choices[rand() & 0xF];
 
     t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */
     switch (sel) {
@@ -1881,16 +1881,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->vel_x = Stg_near_move_speed(rec, 1);
             rec->anim_id = Stg_near_walk_anim(rec->f02);
         }
-        row = D_8010D55C[0];
+        row = St0c_near_mode2_delays[0];
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        row = D_8010D55C[1];
+        row = St0c_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        row = D_8010D55C[2];
+        row = St0c_near_mode2_delays[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
@@ -2072,13 +2072,13 @@ void Stg_wander_pick(StgRec *rec) {
     u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (rec->f02 == 0x2A) {
-        row = D_8010D5B8;
-        away = D_8010D5D8;
-        wait = D_8010D5E8; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = St0c_wander_kind_2A_action_choices;
+        away = St0c_wander_kind_2A_fast_walk_choices;
+        wait = St0c_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_8010D5A8;
-        away = D_8010D5C8;
-        wait = D_8010D5E8;
+        row = St0c_wander_action_choices;
+        away = St0c_wander_fast_walk_choices;
+        wait = St0c_wander_delays;
     }
     s = row[rand() & 0xF];
     switch (s) {

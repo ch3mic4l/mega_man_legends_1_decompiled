@@ -34,8 +34,8 @@ extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_801171D0;
-extern StgEnt8 D_801171D8[];
+extern s32 St19_scene_lock_slot_ids;
+extern StgEnt8 St19_area_lock_flag_rows[];
 
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -78,7 +78,7 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_entry_finish_tracking_and_flags(void);
-extern u32 St19_entry_backdrop_lists[], St19_entry_spawn_lists[], D_80116A88[], St19_entry_environment_indices[];
+extern u32 St19_entry_backdrop_lists[], St19_entry_spawn_lists[], St19_entry_scratchpad50_words[], St19_entry_environment_indices[];
 extern u8 St19_entry_environment_records[], St19_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
@@ -123,7 +123,7 @@ void Stg_entry_setup(void) {
         pl->f44E = 0;
         break;
     }
-    extra = &D_80116A88[D_800C1B61[0]];
+    extra = &St19_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St19_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
@@ -132,11 +132,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_801171D0, &D_801171D8[D_800C1B62[0]]), then
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&St19_scene_lock_slot_ids, &St19_area_lock_flag_rows[D_800C1B62[0]]), then
  * D_800989FC = 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801171D0), (u8 *)&D_801171D8[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St19_scene_lock_slot_ids), (u8 *)&St19_area_lock_flag_rows[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -2592,7 +2592,7 @@ typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr 
 PS1_LAYOUT(P8, 8);
 extern u32 St19_kind_40_scene_actor_phases[];
 
-/* Slot 1 of the class table D_801161D4. Runs the phase handler St19_kind_40_scene_actor_phases[f09], then saves the pose:
+/* Slot 1 of the class table St19_pool_20_kind_40_handlers. Runs the phase handler St19_kind_40_scene_actor_phases[f09], then saves the pose:
  * the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to +0x34..0x40 and the 8 bytes at +0x54 to
  * +0x5C (pos, fix, rot into pos2, fix2, rot2). When (s8)f0D is 0 it ticks the animation
  * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
@@ -3729,7 +3729,7 @@ void St19_step_eight_point_actor_state_04_idle(StgRec *unused) {}
 
 extern u32 St19_kind_41_scene_actor_phases[];
 
-/* Slot 1 of the class table D_801161DC: Stg_actor_phase_update (above) with the phase table
+/* Slot 1 of the class table St19_pool_20_kind_41_handlers: Stg_actor_phase_update (above) with the phase table
  * St19_kind_41_scene_actor_phases. Runs St19_kind_41_scene_actor_phases[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
  * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw. */

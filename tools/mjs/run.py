@@ -7,6 +7,7 @@ import subprocess
 import sys
 import uuid
 
+import portable
 import verdicts
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,6 +50,43 @@ def submodules(source, rev, prefix, ref):
         submodules(checkout, sha, full, ref)
 
 
+# The long options of `mjs run` and `mjs map` (identical sets; mjs/cli.py, parser()). MJS's argparse accepts any unique prefix
+# of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
+MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
+                    '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
+                    '--input', '--desktop', '--when', '--help')
+
+
+def mjs_option(spelling):
+    """The MJS long option SPELLING (before any '=') names, as argparse resolves it: an exact name, else the one option it is
+    a prefix of. A prefix of several options gives 'ambiguous'; anything else (short options, values, unknown names) None."""
+    if not spelling.startswith('--') or spelling == '--':
+        return None
+    if spelling in MJS_LONG_OPTIONS:
+        return spelling
+    matches = [name for name in MJS_LONG_OPTIONS if name.startswith(spelling)]
+    if len(matches) > 1:
+        return 'ambiguous'
+    return matches[0] if matches else None
+
+
+def non_portable(options):
+    """The first MJS option that would make the job portable (farm-eligible, own folder only), or None.
+
+    Abbreviations count as MJS reads them ('--port' is --portable, '--w=farm-open' is --when farm-open); an ambiguous prefix
+    is refused too, since the guard cannot tell what it means."""
+    for i, opt in enumerate(options):
+        spelling, eq, value = opt.partition('=')
+        name = mjs_option(spelling)
+        if name == 'ambiguous':
+            return spelling + ' (ambiguous MJS option prefix)'
+        if name in ('--portable', '--input'):
+            return name
+        if name == '--when' and (value if eq else (options[i + 1] if i + 1 < len(options) else '')) != 'now':
+            return '--when'
+    return None
+
+
 def main(argv):
     mode = 'map' if argv[:1] == ['--map'] else 'run'
     if mode == 'map':
@@ -61,7 +99,43 @@ def main(argv):
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
+    kind = None
+    if '--kind' in options:
+        index = options.index('--kind')
+        if options.count('--kind') != 1 or index + 1 == len(options):
+            raise ValueError('--kind requires exactly one value')
+        kind = options[index + 1]
+        options = options[:index] + options[index + 2:]
+    dry_run = '--dry-run' in options
+    options = [v for v in options if v != '--dry-run']
+    refused = non_portable(options)
+    if refused and kind is None:
+        print(f'mjs-submit: {refused} refused: the nonportable path runs /opt/mml/entry.sh, which clones '
+              '/mjs/repos and reads /mjs/data (private game data); portability requires an audited --kind '
+              '(docs/mjs.md, "Source-only portable kinds")',
+              file=sys.stderr)
+        return 2
+    wants_portable = bool(refused)
+    if kind is not None:
+        expected = portable.command(kind)
+        if mode != 'run' or command != expected:
+            raise ValueError('portable kind requires its fixed command (no map, arguments or replay): ' + ' '.join(expected))
+        if wants_portable:
+            # Keep MJS's abbreviation guard on the generic route. Audited kinds
+            # use an even smaller exact-spelling option set, with no raw inputs.
+            options = portable.options(options)
     sha = git('rev-parse', '--verify', rev + '^{commit}')
+    if dry_run:
+        print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
+              + (' source-only git archive; standard cc; no shared inputs' if wants_portable
+                 else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
+        return 0
+    if wants_portable:
+        staged, digest = portable.bundle(ROOT, sha, kind)
+        args = ['mjs', 'run', '--image', image_tag(), *options, '--input', str(staged), '--',
+                'sh', staged.name + '/entry.sh', staged.name, digest, kind]
+        print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
+        return subprocess.run(args, cwd=ROOT).returncode
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
     for name in ('requirements.txt',):

@@ -68,7 +68,7 @@ void Ending_move_actor_forward_slow(StgRec *h);
 void Ending_turn_and_move_actor(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
 void func_80032488(void *);
-extern u32 D_80104A24[];
+extern u32 St1e_actor_movement_handlers[];
 void Stg_init_and_run_object(ObjHdr *h);
 void Ending_refresh_model_and_step_actor(StgRec *arg0);
 void Ending_init_entry_mode_actor(StgRec *arg0);

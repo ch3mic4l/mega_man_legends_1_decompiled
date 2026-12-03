@@ -1132,15 +1132,59 @@ def mjs_run_path(value):
     return p
 
 
+SEED_RE = re.compile(r'[0-9a-f]{64}')
+
+
+def seed_bytes(path):
+    """A prepared permuter seed (a self-contained base.c, e.g. from a permsweep batch): a regular text file under MAXBYTES."""
+    p = Path(path)
+    if p.is_symlink() or not p.is_file():
+        raise ValueError(f'seed {p}: not a regular file')
+    data = p.read_bytes()
+    if not data or len(data) > MAXBYTES or b'\0' in data:
+        raise ValueError(f'seed {p}: empty, binary or over {MAXBYTES} bytes')
+    return data
+
+
+def stage_seed(run, data):
+    """Put the seed in the job's own run folder (house share only; the job is never --portable: it builds from /mjs/data)."""
+    folder = run / 'seed'
+    folder.mkdir(mode=0o755)
+    (folder / 'base.c').write_bytes(data)
+    (folder / 'base.c').chmod(0o644)
+    folder.chmod(0o755)
+    return hashlib.sha256(data).hexdigest()
+
+
+def worker_seed(run, spec):
+    """The staged seed's bytes, checked against the request's sha256; None for a job without a seed."""
+    want = spec.get('seed_sha256')
+    if want is None:
+        return None
+    if not SEED_RE.fullmatch(str(want)):
+        raise ValueError('invalid seed hash in request')
+    if (run / 'seed').is_symlink() or (run / 'seed' / 'base.c').is_symlink():
+        raise ValueError('symlink seed')
+    data = seed_bytes(run / 'seed' / 'base.c')
+    if hashlib.sha256(data).hexdigest() != want:
+        raise ValueError('seed hash mismatch')
+    return data
+
+
 def mjs_permute_worker(value, root=ROOT):
     import shutil
     run = mjs_run_path(value)
     spec = json.loads((run / 'request.json').read_text())
+    seed = worker_seed(run, spec)
     actual = subprocess.check_output(['git','rev-parse','HEAD'], cwd=root, text=True).strip()
     if actual != spec['rev']:
         raise ValueError('worker revision mismatch')
     subprocess.run(['nice','make','all','expected'], cwd=root, check=True)
     unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'])
+    if seed is not None:
+        # The prepared seed replaces the imported start; compile.sh, settings and target.o stay this revision's.
+        (directory / 'base.c').write_bytes(seed)
+        print(f"permute: start is the prepared seed sha256 {spec['seed_sha256']}", flush=True)
     print('permute: ' + pm.check_start(root, unit, spec['func'], directory), flush=True)
     rc = pm.run_permuter(root, directory, ['-j', os.environ.get('MJS_CPUS','1'), '--stop-on-zero'], spec['seconds'])
     if rc not in (0, -signal.SIGINT):
@@ -1161,8 +1205,10 @@ def mjs_permute_worker(value, root=ROOT):
         dest = stage / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, dest)
-    (stage / 'job.txt').write_text(f"node={os.environ.get('MJS_NODE','?')} cpus={os.environ.get('MJS_CPUS','1')} rc={rc} rev={spec['rev']}\n")
-    (stage / 'result.json').write_text(json.dumps(dict(rev=spec['rev'],func=spec['func'],unit=unit['name'],rc=0)))
+    seed_note = f" seed={spec['seed_sha256']}" if seed is not None else ''
+    (stage / 'job.txt').write_text(f"node={os.environ.get('MJS_NODE','?')} cpus={os.environ.get('MJS_CPUS','1')} rc={rc} rev={spec['rev']}{seed_note}\n")
+    (stage / 'result.json').write_text(json.dumps(dict(rev=spec['rev'],func=spec['func'],unit=unit['name'],rc=0,
+                                                       seed_sha256=spec.get('seed_sha256'))))
     mjs_suite.readable_tree(stage)
     stage.rename(run / 'result')
     print('mjs-permute: result ' + str(run / 'result'), flush=True)
@@ -1197,7 +1243,8 @@ def mjs_collect(job, dest=None, root=ROOT):
     if result.is_symlink():
         raise ValueError('symlink result directory')
     proof = json.loads((result / 'result.json').read_text())
-    if proof.get('rev') != spec['rev'] or proof.get('func') != spec['func'] or proof.get('rc') != 0:
+    if (proof.get('rev') != spec['rev'] or proof.get('func') != spec['func'] or proof.get('rc') != 0
+            or proof.get('seed_sha256') != spec.get('seed_sha256')):
         raise ValueError('result provenance mismatch')
     got = {}
     for source in result.rglob('*'):
@@ -1237,6 +1284,7 @@ def mjs_parse(argv):
     ap.add_argument('--retries', type=int, choices=(0,1), default=1, help='one timeout/lost/137 retry within --deadline; 0 disables it')
     ap.add_argument('--out')
     ap.add_argument('--workdir')
+    ap.add_argument('--seed', help='a prepared permuter start (self-contained base.c) used instead of the imported one; staged in the run folder, sha256-checked')
     ap.add_argument('--collect', nargs='+')
     ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
     # Compatibility with the sweep's old argv; these never select a farm host.
@@ -1268,9 +1316,11 @@ def main(argv=None, root=ROOT):
             return mjs_permute_worker(a.mjs_worker, root)
         if a.collect:
             return max(mjs_collect(j, a.out, root) for j in a.collect)
+        seed = seed_bytes(a.seed) if a.seed else None
         rev = mjs_suite.committed(root)
         if not mjs_suite.reachable():
-            print('permute_farm: MJS unavailable; use tools/permute.sh locally', file=sys.stderr)
+            print('permute_farm: MJS unavailable; permuter runs are MJS jobs only '
+                  '(user 2026-12-01 22:11); report it', file=sys.stderr)
             return 2
         dest = a.out or (str(Path(a.workdir) / 'results') if a.workdir else None)
         if dest:
@@ -1285,7 +1335,10 @@ def main(argv=None, root=ROOT):
             token = secrets.token_hex(8)
             run = MJS_RUNS / ('pf-' + token)
             mjs_suite.shared_run(run)
-            (run / 'request.json').write_text(json.dumps(dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds)))
+            request = dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds)
+            if seed is not None:
+                request['seed_sha256'] = stage_seed(run, seed)
+            (run / 'request.json').write_text(json.dumps(request))
             (run / 'request.json').chmod(0o644)
             key = f'mml-pm-{rev}-{token}'
             print(f"permute: {a.func} ({a.unit or 'auto'}): permuter directory {dest or run}", flush=True)

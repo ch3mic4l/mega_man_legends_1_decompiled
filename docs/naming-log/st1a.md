@@ -1345,3 +1345,10 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_80131F54` -> `St1a_burst_heading_offsets` (role `burst_heading_offsets`; identifier-only).
 - `St1a_gunner_phases` -> `St1a_gunner_mode_handlers` (role `gunner_mode_handlers`; identifier-only).
 - `St1a_gunner_states` -> `St1a_gunner_handlers` (role `gunner_handlers`; identifier-only).
+
+## m7-namepass21 r1
+
+Identifier-only data names; types, access forms and codegen comments retained. Evidence: [name rows](../naming/st1a.md#m7-namepass21-r1).
+
+- `D_8012E4CC` -> `St1a_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
+- `D_8012CF28` -> `St1a_entry_map_rows`: Entry-indexed word passed to Map_overlay_select_stage_row.

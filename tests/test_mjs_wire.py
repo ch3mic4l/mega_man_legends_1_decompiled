@@ -253,6 +253,17 @@ def pf(tmp_path, monkeypatch):
     return permute_farm
 
 
+def test_permuter_unavailable_reports_mjs_only(pf, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
+    monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: False)
+    monkeypatch.setattr(pf.subprocess, 'run', lambda *a, **kw: pytest.fail('must not launch work'))
+    assert pf.main(['Synthetic'], root=tmp_path) == 2
+    output = capsys.readouterr()
+    assert output.err == ('permute_farm: MJS unavailable; permuter runs are MJS jobs only '
+                          '(user 2026-12-01 22:11); report it\n')
+    assert not pf.MJS_RUNS.exists()
+
+
 def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypatch, capsys):
     run=pf.MJS_RUNS / ('pf-'+'a'*16)
     run.mkdir(parents=True)
@@ -585,11 +596,34 @@ def test_pc_build_collect_requires_complete_hash_bound_revision(pcb,tmp_path,mon
         assert not (tmp_path/'build/pc/pc_functest').exists()
 
 
-@pytest.mark.parametrize('why',['dirty','offline','inside','requested','windows'])
-def test_pc_builder_local_fallback_never_submits(pcb,tmp_path,monkeypatch,why):
+@pytest.mark.parametrize('why', ['dirty', 'offline'])
+@pytest.mark.parametrize('args', [[], ['--local-in-window']])
+def test_pc_builder_default_never_falls_back(pcb, tmp_path, monkeypatch, capsys, why, args):
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    def committed(root):
+        if why == 'dirty':
+            raise ValueError('refuse dirty tree; commit first')
+        return 'a' * 40
+    monkeypatch.setattr(suite, 'committed', committed)
+    monkeypatch.setattr(suite, 'reachable', lambda: why != 'offline')
+    calls = []
+    monkeypatch.setattr(pcb.subprocess, 'run', lambda args, **kw: calls.append(args) or subprocess.CompletedProcess(args, 0))
+    assert pcb.main(args, root=tmp_path) == 2
+    output = capsys.readouterr().out
+    if why == 'offline':
+        assert output == ('pc-farm-build: NO VERDICT: MJS unavailable; PC builds are MJS jobs only '
+                          '(user 2026-12-01 22:11); report it\n')
+    else:
+        assert output == 'pc-farm-build: NO VERDICT: MJS: refuse dirty tree; commit first\n'
+    assert calls == []
+    assert not pcb.MJS_RUNS.exists()
+
+
+@pytest.mark.parametrize('why',['inside','requested','windows'])
+def test_pc_builder_explicit_or_mjs_backend_never_submits(pcb,tmp_path,monkeypatch,why):
     monkeypatch.delenv('MJS_NODE',raising=False)
-    monkeypatch.setattr(suite,'committed',lambda *a: (_ for _ in ()).throw(ValueError('dirty')) if why=='dirty' else 'a'*40)
-    monkeypatch.setattr(suite,'reachable',lambda:why!='offline')
+    monkeypatch.setattr(suite,'committed',lambda *a:pytest.fail('backend must not inspect commit'))
+    monkeypatch.setattr(suite,'reachable',lambda:pytest.fail('backend must not probe MJS'))
     if why=='inside': monkeypatch.setenv('MJS_NODE','invented')
     calls=[]
     monkeypatch.setattr(pcb.subprocess,'run',lambda args,**kw: calls.append(args) or subprocess.CompletedProcess(args,0))
@@ -598,7 +632,19 @@ def test_pc_builder_local_fallback_never_submits(pcb,tmp_path,monkeypatch,why):
     assert calls==[['nice','make','PC_JOBS=8',*(['win-check'] if why=='windows' else ['pc','pc-san'])]]
 
 
-def test_pc_builder_custom_root_local_fallback_refused(pcb,tmp_path,monkeypatch):
+@pytest.mark.parametrize('exit_code', [0, 7])
+def test_pc_builder_explicit_backend_keeps_result(pcb, tmp_path, monkeypatch, exit_code):
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    # Explicit backend selection bypasses both scheduler preconditions; it is used in an MJS job.
+    monkeypatch.setattr(suite, 'committed', lambda root: pytest.fail('must not inspect commit for explicit backend'))
+    monkeypatch.setattr(suite, 'reachable', lambda: pytest.fail('must not probe MJS for explicit backend'))
+    calls = []
+    monkeypatch.setattr(pcb.subprocess, 'run', lambda args, **kw: calls.append(args) or subprocess.CompletedProcess(args, exit_code))
+    assert pcb.main(['--local'], root=tmp_path) == (0 if exit_code == 0 else 1)
+    assert calls == [['nice', 'make', 'PC_JOBS=8', 'pc', 'pc-san']]
+
+
+def test_pc_builder_custom_root_explicit_backend_refused(pcb,tmp_path,monkeypatch):
     monkeypatch.setattr(pcb.subprocess,'run',lambda *a,**kw:pytest.fail('must not build with wrong runtime root'))
     assert pcb.main(['--local','--repo-root','/invented/runtime'],root=tmp_path)==2
 
@@ -647,3 +693,167 @@ def test_servbot_attempt_template():
     for command in ('launch', 'check'):
         argv = config['jobs']['mjstest'][command]
         assert argv[argv.index('--attempt') + 1] == '{attempt|0}'
+
+
+def test_permuter_prepared_seed_is_staged_checked_and_used(pf, tmp_path, monkeypatch, capsys):
+    """toolcarry3 item 4: --seed stages a private base.c in the job's own run folder (never --portable), the worker checks its
+    sha256 and starts the search from it, and the collected proof names the same seed."""
+    monkeypatch.setattr(suite,'committed',lambda *a:'b'*40)
+    monkeypatch.setattr(suite,'reachable',lambda:True)
+    seed=tmp_path/'seed-base.c'
+    seed.write_text('int synthetic_seed(void) { return 1; }\n')
+    submissions=[]
+    def run(args,**kw):
+        if 'tools/mjs/run.py' in str(args[1]):
+            submissions.append(args)
+            return subprocess.CompletedProcess(args,0,'261201-123456-abcdef\n')
+        return subprocess.CompletedProcess(args,0)
+    monkeypatch.setattr(pf.subprocess,'run',run)
+    monkeypatch.setattr(pf.subprocess,'check_output',lambda *a,**kw:'synthetic log')
+    monkeypatch.setattr(pf,'mjs_status',lambda j: dict(state='done',exit=0))
+    monkeypatch.setattr(pf,'mjs_collect',lambda j,*a: 0)
+    assert pf.main(['Synthetic','--time','2s','--seed',str(seed)],root=tmp_path)==0
+    args=submissions[0]
+    assert '--portable' not in args and '--input' not in args and '--when' not in args
+    run_dir=Path(args[-1])
+    spec=json.loads((run_dir/'request.json').read_text())
+    assert spec['seed_sha256']==pf.hashlib.sha256(seed.read_bytes()).hexdigest()
+    assert (run_dir/'seed/base.c').read_bytes()==seed.read_bytes()
+    assert oct((run_dir/'seed/base.c').stat().st_mode & 0o777)=='0o644'
+    # The worker: prepare's imported base.c is replaced by the seed before the start is scored.
+    pkg=tmp_path/'pkg'
+    pkg.mkdir()
+    for name in pf.FILES: (pkg/name).write_bytes(b'imported start')
+    started=[]
+    monkeypatch.setattr(pf.subprocess,'check_output',lambda *a,**kw: spec['rev'])
+    monkeypatch.setattr(pf.pm,'prepare',lambda *a,**k: (dict(name='main/synthetic'),pkg))
+    monkeypatch.setattr(pf.pm,'check_start',lambda root,unit,func,d: started.append((d/'base.c').read_bytes()) or 'synthetic preflight')
+    monkeypatch.setattr(pf.pm,'run_permuter',lambda *a: 0)
+    assert pf.mjs_permute_worker(str(run_dir),tmp_path)==0
+    assert started==[seed.read_bytes()]
+    proof=json.loads((run_dir/'result/result.json').read_text())
+    assert proof['seed_sha256']==spec['seed_sha256']
+    assert 'seed='+spec['seed_sha256'] in (run_dir/'result/job.txt').read_text()
+    monkeypatch.undo()
+    monkeypatch.setattr(pf,'MJS_RUNS',tmp_path/'runs')
+    job='261201-123456-abcdef'
+    record=dict(id=job,key='mml-pm-'+spec['rev']+'-'+run_dir.name[3:],argv=['--mjs-worker',str(run_dir)],state='done',exit=0)
+    monkeypatch.setattr(pf,'mjs_status',lambda _: record)
+    assert pf.mjs_collect(job,tmp_path/'out',tmp_path)==0
+    # A result whose proof names another (or no) seed is not collected.
+    proof['seed_sha256']=None
+    (run_dir/'result/result.json').write_text(json.dumps(proof))
+    with pytest.raises(ValueError,match='provenance'):
+        pf.mjs_collect(job,tmp_path/'out2',tmp_path)
+
+
+def test_permuter_seed_tampered_or_unsafe_is_refused(pf, tmp_path):
+    run=pf.MJS_RUNS/('pf-'+'c'*16)
+    run.mkdir(parents=True)
+    sha=pf.stage_seed(run,b'int a;\n')
+    spec=dict(seed_sha256=sha)
+    assert pf.worker_seed(run,spec)==b'int a;\n'
+    assert pf.worker_seed(run,{}) is None
+    (run/'seed/base.c').chmod(0o644)
+    (run/'seed/base.c').write_bytes(b'int b;\n')
+    with pytest.raises(ValueError,match='hash mismatch'): pf.worker_seed(run,spec)
+    with pytest.raises(ValueError,match='invalid seed hash'): pf.worker_seed(run,dict(seed_sha256='x'))
+    (run/'seed/base.c').unlink()
+    (run/'seed/base.c').symlink_to(tmp_path/'elsewhere.c')
+    with pytest.raises(ValueError,match='symlink'): pf.worker_seed(run,spec)
+    binary=tmp_path/'bin.c'
+    binary.write_bytes(b'\0\1')
+    with pytest.raises(ValueError,match='binary'): pf.seed_bytes(binary)
+    with pytest.raises(ValueError,match='regular'): pf.seed_bytes(tmp_path/'missing.c')
+
+
+def load_run_helper():
+    spec = importlib.util.spec_from_file_location('mjs_run_helper', ROOT / 'tools/mjs/run.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize('options,refused', [
+    (['-d', '-c', '8', '-m', '12G', '--key', 'k'], None),
+    (['-d', '--when', 'now'], None),
+    (['--when=now'], None),
+    (['-d', '--portable'], '--portable'),
+    (['--input', 'seed'], '--input'),
+    (['--input=seed'], '--input'),
+    (['--when', 'farm-open'], '--when'),
+    (['--when=farm-open'], '--when'),
+])
+def test_run_helper_generic_route_refuses_portability(options, refused, monkeypatch, capsys):
+    """The generic entry reads shared game inputs; only an audited kind may request portability."""
+    helper = load_run_helper()
+    assert helper.non_portable(options) == refused
+    if refused:
+        monkeypatch.setattr(helper, 'git', lambda *a, **k: pytest.fail('published before refusing'))
+        assert helper.main(['b' * 40, *options, '--', 'true']) == 2
+        assert refused + ' refused' in capsys.readouterr().err
+
+
+def test_submit_helpers_build_non_portable_runs():
+    """The adapters that reach run.py (map batches, tip tests, permuter, PC build) pass no portable option."""
+    for rel in ('tools/mjs/tip_test.py', 'tools/permute_farm.py', 'tools/pc/pc_farm_build.py',
+                'tools/pc/functest_farm.py', 'tools/permute_sweep.py', 'tools/orch/gate_pytest_farm.py'):
+        text = (ROOT / rel).read_text()
+        assert "'--portable'" not in text and '"--portable"' not in text and "'--input'" not in text, rel
+
+
+@pytest.mark.parametrize('mode', [[], ['--map']])
+@pytest.mark.parametrize('options,refused', [
+    (['--portable'], '--portable'),
+    (['--port'], '--portable'),
+    (['--por'], '--portable'),
+    (['--p'], '--p (ambiguous MJS option prefix)'),
+    (['--inp=seed'], '--input'),
+    (['--when', 'farm-open'], '--when'),
+    (['--w', 'farm-open'], '--when'),
+    (['--w=farm-open'], '--when'),
+    (['--wh', 'farm-open'], '--when'),
+    (['--n', 'x'], '--n (ambiguous MJS option prefix)'),
+    (['--w', 'now', '--key', 'k', '--det'], None),
+    (['--w=now', '--host', 'h', '--notify', 'u'], None),
+])
+def test_run_helper_refuses_portable_abbreviations(mode, options, refused, monkeypatch, capsys):
+    """toolcarry3fix1 (review P2): MJS's run and map parsers accept unique prefixes of long options (argparse allow_abbrev), so
+    '--port' is --portable and '--w farm-open' / '--w=farm-open' is --when farm-open: the guard resolves spellings the same way
+    and refuses them in both modes before publishing; an ambiguous prefix is refused too."""
+    helper = load_run_helper()
+    assert helper.non_portable(options) == refused
+    if refused:
+        monkeypatch.setattr(helper, 'git', lambda *a, **k: pytest.fail('published before refusing'))
+        assert helper.main([*mode, 'b' * 40, *options, '--', 'true']) == 2
+        assert refused + ' refused' in capsys.readouterr().err
+
+
+def test_run_helper_option_list_matches_mjs_parser():
+    """When the MJS source is installed here, its run and map parsers have exactly the helper's long options, and every
+    spelling MJS reads as portable or farm-open is one the helper refuses (read-only parser probe; no job is submitted)."""
+    source = Path('/home/chris/mega_job_scheduler')
+    if not (source / 'mjs/cli.py').is_file():
+        pytest.skip('MJS source not installed')
+    sys.path.insert(0, str(source))
+    try:
+        cli = pytest.importorskip('mjs.cli')
+        root = cli.parser()
+    finally:
+        sys.path.remove(str(source))
+    helper = load_run_helper()
+    subs = next(a for a in root._actions if a.__class__.__name__ == '_SubParsersAction').choices
+    for mode in ('run', 'map'):
+        sub = subs[mode]
+        names = {s for a in sub._actions for s in a.option_strings if s.startswith('--')}
+        assert names == set(helper.MJS_LONG_OPTIONS), mode
+        for option in sorted(names):
+            for cut in range(3, len(option) + 1):
+                spelling = option[:cut]
+                for args in ([spelling], [spelling, 'farm-open'], [spelling + '=farm-open']):
+                    try:
+                        parsed = sub.parse_args([*args, '--', 'true'])
+                    except SystemExit:
+                        continue
+                    if parsed.portable or parsed.input or parsed.when != 'now':
+                        assert helper.non_portable(args), (mode, args)

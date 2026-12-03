@@ -1646,30 +1646,30 @@ void Stg_animated_actor_frame_update(ObjHdr *obj) {
 
 void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
 s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
-extern u32 D_801075F0[];
-extern volatile u32 D_8010A5F8; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
-extern u16 D_8010A5FC;
+extern u32 St02_sequence_a_scripts[];
+extern volatile u32 St02_sequence_a_cursor; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
+extern u16 St02_sequence_a_tick_count;
 
-/* Sets D_8010A5F8 = D_801075F0[sequence_index] and D_8010A5FC = 0, then Model_rows_copy_with_delta(f88, 0x110010,
- * Math_pack_divmod_scaled(the byte at the address in D_8010A5F8, 0x2A, 0x33, 6)). */
+/* Sets St02_sequence_a_cursor = St02_sequence_a_scripts[sequence_index] and St02_sequence_a_tick_count = 0, then Model_rows_copy_with_delta(f88, 0x110010,
+ * Math_pack_divmod_scaled(the byte at the address in St02_sequence_a_cursor, 0x2A, 0x33, 6)). */
 /* Proposed globals: Stg_sequence_a_cursor, Stg_sequence_a_tick. */
 void Stg_start_sequence_a(StgRec *rec, s32 sequence_index) {
-    D_8010A5F8 = D_801075F0[sequence_index];
-    D_8010A5FC = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_8010A5F8), 0x2A, 0x33, 6));
+    St02_sequence_a_cursor = St02_sequence_a_scripts[sequence_index];
+    St02_sequence_a_tick_count = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, St02_sequence_a_cursor), 0x2A, 0x33, 6));
 }
 
-extern u32 D_80107614[];
-extern volatile u32 D_8010A600; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
-extern u16 D_8010A604;
+extern u32 St02_sequence_b_scripts[];
+extern volatile u32 St02_sequence_b_cursor; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
+extern u16 St02_sequence_b_tick_count;
 
-/* Sets D_8010A600 = D_80107614[sequence_index] and D_8010A604 = 0, then Model_rows_copy_with_delta(f88, 0x130012,
- * Math_pack_divmod_scaled(the byte at the address in D_8010A600, 0x2A, 0x33, 6)). */
+/* Sets St02_sequence_b_cursor = St02_sequence_b_scripts[sequence_index] and St02_sequence_b_tick_count = 0, then Model_rows_copy_with_delta(f88, 0x130012,
+ * Math_pack_divmod_scaled(the byte at the address in St02_sequence_b_cursor, 0x2A, 0x33, 6)). */
 /* Proposed globals: Stg_sequence_b_cursor, Stg_sequence_b_tick. */
 void Stg_start_sequence_b(StgRec *rec, s32 sequence_index) {
-    D_8010A600 = D_80107614[sequence_index];
-    D_8010A604 = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_8010A600), 0x2A, 0x33, 6));
+    St02_sequence_b_cursor = St02_sequence_b_scripts[sequence_index];
+    St02_sequence_b_tick_count = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St02_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
 /* Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and
@@ -1687,32 +1687,32 @@ void Stg_step_sequences_ab(StgRec *rec) {
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
     s16 duration;
     u16 elapsed_ticks;
-    duration = PS1_P_LOW(StgSeqEnt, D_8010A5F8)->ticks;
+    duration = PS1_P_LOW(StgSeqEnt, St02_sequence_a_cursor)->ticks;
     if (duration <= 0) {
-        D_8010A5FC = 0;
-        D_8010A5F8 += duration * 4;
+        St02_sequence_a_tick_count = 0;
+        St02_sequence_a_cursor += duration * 4;
     }
-    elapsed_ticks = D_8010A5FC + 1;
-    D_8010A5FC = elapsed_ticks;
-    cursor = D_8010A5F8;
+    elapsed_ticks = St02_sequence_a_tick_count + 1;
+    St02_sequence_a_tick_count = elapsed_ticks;
+    cursor = St02_sequence_a_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)elapsed_ticks == entry->ticks) {
-        D_8010A5F8 = cursor + 4;
-        D_8010A5FC = 0;
+        St02_sequence_a_cursor = cursor + 4;
+        St02_sequence_a_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
-    duration = PS1_P_LOW(StgSeqEnt, D_8010A600)->ticks;
+    duration = PS1_P_LOW(StgSeqEnt, St02_sequence_b_cursor)->ticks;
     if (duration <= 0) {
-        D_8010A604 = 0;
-        D_8010A600 += duration * 4;
+        St02_sequence_b_tick_count = 0;
+        St02_sequence_b_cursor += duration * 4;
     }
-    elapsed_ticks = D_8010A604 + 1;
-    D_8010A604 = elapsed_ticks;
-    cursor = D_8010A600;
+    elapsed_ticks = St02_sequence_b_tick_count + 1;
+    St02_sequence_b_tick_count = elapsed_ticks;
+    cursor = St02_sequence_b_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)elapsed_ticks == entry->ticks) {
-        D_8010A600 = cursor + 4;
-        D_8010A604 = 0;
+        St02_sequence_b_cursor = cursor + 4;
+        St02_sequence_b_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
 }
@@ -1723,38 +1723,38 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_step_sequences_ab);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
-extern u32 D_8010A608;
+extern u32 St02_sequence_a_trigger_cursor;
 extern s32 Scene_script_second_selector_frames;
 void Stg_start_sequence_a(StgRec *, s32);
-extern u32 D_8010A60C;
+extern u32 St02_sequence_b_trigger_cursor;
 void Stg_start_sequence_b(StgRec *arg0, s32 arg1);
 void Stg_step_sequences_ab(StgRec *);
-/* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors D_8010A608 and
- * D_8010A60C: when the entry's first byte is not 0xFF and its f0 equals the halfword at
+/* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors St02_sequence_a_trigger_cursor and
+ * St02_sequence_b_trigger_cursor: when the entry's first byte is not 0xFF and its f0 equals the halfword at
  * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls Stg_start_sequence_a(rec, f4) for
  * the first table or Stg_start_sequence_b(rec, f4) for the second and advances that cursor by 6. Always
  * ends with Stg_step_sequences_ab(rec). */
 /* Proposed globals: Stg_sequence_a_trigger, Stg_sequence_b_trigger. */
 void Stg_step_sequence_triggers_ab(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
-    StgTrig *trigger = PS1_P(StgTrig, D_8010A608);
+    StgTrig *trigger = PS1_P(StgTrig, St02_sequence_a_trigger_cursor);
     if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
         Stg_start_sequence_a(rec, trigger->f4);
-        D_8010A608 += 6;
+        St02_sequence_a_trigger_cursor += 6;
     }
-    trigger = PS1_P(StgTrig, D_8010A60C);
+    trigger = PS1_P(StgTrig, St02_sequence_b_trigger_cursor);
     if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(scene_work + 8) && trigger->f2 == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
         Stg_start_sequence_b(rec, trigger->f4);
-        D_8010A60C += 6;
+        St02_sequence_b_trigger_cursor += 6;
     }
     Stg_step_sequences_ab(rec);
 }
 
-extern u8 D_80107644[];
-extern u8 D_80107688[];
+extern u8 St02_sequence_a_triggers[];
+extern u8 St02_sequence_b_triggers[];
 
 /* Init handler of a st02 scene object: calls func_8002F9C4 and func_800322A8(rec, 0x10, 0), sets scale 0x200 on each axis and
- * colour 0x4210, points the cursors D_8010A608 / D_8010A60C at the tables D_80107644 / D_80107688, sets the y angle f56 = 0x800 and
+ * colour 0x4210, points the cursors St02_sequence_a_trigger_cursor / St02_sequence_b_trigger_cursor at the tables St02_sequence_a_triggers / St02_sequence_b_triggers, sets the y angle f56 = 0x800 and
  * advances f08. Object kind unknown. */
 void St02_init_object_anim_10_and_trigger_cursors(StgRec *rec) {
     StgScale *scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
@@ -1763,8 +1763,8 @@ void St02_init_object_anim_10_and_trigger_cursors(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
-    D_8010A608 = PS1_A(D_80107644);
-    D_8010A60C = PS1_A(D_80107688);
+    St02_sequence_a_trigger_cursor = PS1_A(St02_sequence_a_triggers);
+    St02_sequence_b_trigger_cursor = PS1_A(St02_sequence_b_triggers);
     rec->f56 = 0x800;
     rec->f08++;
 }
@@ -1966,67 +1966,67 @@ void St02_step_sequence_actor_ab(ObjHdr *obj) {
     }
 }
 
-extern u32 D_8010781C[];
-extern volatile u32 D_8010A610; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
-extern u16 D_8010A614;
+extern u32 St02_sequence_c_scripts[];
+extern volatile u32 St02_sequence_c_cursor; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
+extern u16 St02_sequence_c_tick_count;
 
-/* Sets D_8010A610 = D_8010781C[sequence_index] and D_8010A614 = 0, then Model_rows_copy_with_delta(f88, 0x110010,
- * Math_pack_divmod_scaled(the byte at the address in D_8010A610, 0x33, 0x37, 5)). */
+/* Sets St02_sequence_c_cursor = St02_sequence_c_scripts[sequence_index] and St02_sequence_c_tick_count = 0, then Model_rows_copy_with_delta(f88, 0x110010,
+ * Math_pack_divmod_scaled(the byte at the address in St02_sequence_c_cursor, 0x33, 0x37, 5)). */
 void Stg_start_sequence_c(StgRec *rec, s32 sequence_index) {
-    D_8010A610 = D_8010781C[sequence_index];
-    D_8010A614 = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_8010A610), 0x33, 0x37, 5));
+    St02_sequence_c_cursor = St02_sequence_c_scripts[sequence_index];
+    St02_sequence_c_tick_count = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, St02_sequence_c_cursor), 0x33, 0x37, 5));
 }
 
-extern u32 D_80107844[];
-extern volatile u32 D_8010A618; /* a stored address (u32 slot); matching: volatile keeps the original reload, as for D_8010A610 above */
-extern u16 D_8010A61C;
+extern u32 St02_sequence_d_scripts[];
+extern volatile u32 St02_sequence_d_cursor; /* a stored address (u32 slot); matching: volatile keeps the original reload, as for St02_sequence_c_cursor above */
+extern u16 St02_sequence_d_tick_count;
 
-/* Sets D_8010A618 = D_80107844[sequence_index] and D_8010A61C = 0, then Model_rows_copy_with_delta(f88, 0x130012,
- * Math_pack_divmod_scaled(the byte at the address in D_8010A618, 0x33, 0x37, 5)). */
+/* Sets St02_sequence_d_cursor = St02_sequence_d_scripts[sequence_index] and St02_sequence_d_tick_count = 0, then Model_rows_copy_with_delta(f88, 0x130012,
+ * Math_pack_divmod_scaled(the byte at the address in St02_sequence_d_cursor, 0x33, 0x37, 5)). */
 void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
-    D_8010A618 = D_80107844[sequence_index];
-    D_8010A61C = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_8010A618), 0x33, 0x37, 5));
+    St02_sequence_d_cursor = St02_sequence_d_scripts[sequence_index];
+    St02_sequence_d_tick_count = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St02_sequence_d_cursor), 0x33, 0x37, 5));
 }
 
 /* Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
  * next effect.
  */
 #ifdef NON_MATCHING
-/* The twin of Stg_step_sequences_ab over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
+/* The twin of Stg_step_sequences_ab over cursors St02_sequence_c_cursor and St02_sequence_d_cursor (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
  * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard/hard-m7-stagesingle1.md. */
 void Stg_step_sequences_cd(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor;
     s16 duration;
     u16 elapsed_ticks;
-    duration = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
+    duration = PS1_P_LOW(StgSeqEnt, St02_sequence_c_cursor)->ticks;
     if (duration <= 0) {
-        D_8010A614 = 0;
-        D_8010A610 += duration * 4;
+        St02_sequence_c_tick_count = 0;
+        St02_sequence_c_cursor += duration * 4;
     }
-    elapsed_ticks = D_8010A614 + 1;
-    D_8010A614 = elapsed_ticks;
-    cursor = D_8010A610;
+    elapsed_ticks = St02_sequence_c_tick_count + 1;
+    St02_sequence_c_tick_count = elapsed_ticks;
+    cursor = St02_sequence_c_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)elapsed_ticks == entry->ticks) {
-        D_8010A610 = cursor + 4;
-        D_8010A614 = 0;
+        St02_sequence_c_cursor = cursor + 4;
+        St02_sequence_c_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
     }
-    duration = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
+    duration = PS1_P_LOW(StgSeqEnt, St02_sequence_d_cursor)->ticks;
     if (duration <= 0) {
-        D_8010A61C = 0;
-        D_8010A618 += duration * 4;
+        St02_sequence_d_tick_count = 0;
+        St02_sequence_d_cursor += duration * 4;
     }
-    elapsed_ticks = D_8010A61C + 1;
-    D_8010A61C = elapsed_ticks;
-    cursor = D_8010A618;
+    elapsed_ticks = St02_sequence_d_tick_count + 1;
+    St02_sequence_d_tick_count = elapsed_ticks;
+    cursor = St02_sequence_d_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)elapsed_ticks == entry->ticks) {
-        D_8010A618 = cursor + 4;
-        D_8010A61C = 0;
+        St02_sequence_d_cursor = cursor + 4;
+        St02_sequence_d_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
     }
 }
@@ -2034,33 +2034,33 @@ void Stg_step_sequences_cd(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_step_sequences_cd);
 #endif
 
-extern u32 D_8010A620;
+extern u32 St02_sequence_c_trigger_cursor;
 void Stg_start_sequence_c(StgRec *, s32);
-extern u32 D_8010A624;
+extern u32 St02_sequence_d_trigger_cursor;
 void Stg_start_sequence_d(StgRec *arg0, s32 arg1);
 void Stg_step_sequences_cd(StgRec *);
-/* Same two-table trigger as Stg_step_sequence_triggers_ab with cursors D_8010A620 (calls Stg_start_sequence_c(rec, f4))
- * and D_8010A624 (calls Stg_start_sequence_d(rec, f4)); each advances by 6 when its entry matches (first
+/* Same two-table trigger as Stg_step_sequence_triggers_ab with cursors St02_sequence_c_trigger_cursor (calls Stg_start_sequence_c(rec, f4))
+ * and St02_sequence_d_trigger_cursor (calls Stg_start_sequence_d(rec, f4)); each advances by 6 when its entry matches (first
  * byte not 0xFF, f0 equals the halfword at Scene_work +8, f2 equals the word at Scene_work
  * +0x1C). Always ends with Stg_step_sequences_cd(rec). */
 /* Proposed globals: Stg_sequence_c_trigger, Stg_sequence_d_trigger. */
 void Stg_step_sequence_triggers_cd(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
-    StgTrig *trigger = PS1_P(StgTrig, D_8010A620);
+    StgTrig *trigger = PS1_P(StgTrig, St02_sequence_c_trigger_cursor);
     if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
         Stg_start_sequence_c(rec, trigger->f4);
-        D_8010A620 += 6;
+        St02_sequence_c_trigger_cursor += 6;
     }
-    trigger = PS1_P(StgTrig, D_8010A624);
+    trigger = PS1_P(StgTrig, St02_sequence_d_trigger_cursor);
     if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(scene_work + 8) && trigger->f2 == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
         Stg_start_sequence_d(rec, trigger->f4);
-        D_8010A624 += 6;
+        St02_sequence_d_trigger_cursor += 6;
     }
     Stg_step_sequences_cd(rec);
 }
 
-extern StgTrig D_80107868[]; /* the two scene-trigger tables Stg_step_sequence_triggers_cd walks (6-byte entries, 0xFF-terminated) */
-extern StgTrig D_801078D0[];
+extern StgTrig St02_sequence_c_triggers[]; /* the two scene-trigger tables Stg_step_sequence_triggers_cd walks (6-byte entries, 0xFF-terminated) */
+extern StgTrig St02_sequence_d_triggers[];
 typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as Stg_init_sequence_actor_cd calls it, with a third argument */
 /* Two bytes inside StgRec's pad115 that Stg_init_sequence_actor_cd sets to -1 at init (PS1-layout: the view starts at record +0x140). */
 typedef struct {
@@ -2092,8 +2092,8 @@ void Stg_init_sequence_actor_cd(StgRec *h) {
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
     bytes->f147 = -1;
     bytes->f143 = -1;
-    D_8010A620 = PS1_A(D_80107868);
-    D_8010A624 = PS1_A(D_801078D0);
+    St02_sequence_c_trigger_cursor = PS1_A(St02_sequence_c_triggers);
+    St02_sequence_d_trigger_cursor = PS1_A(St02_sequence_d_triggers);
     h->f08 += 1;
 }
 #else

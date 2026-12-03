@@ -26,12 +26,35 @@ def prepare(a):
     rc, lines = remote.win.step('replay-setup', folder, [
         r'if not exist build\pc\cards mkdir build\pc\cards',
         fr'certutil -hashfile {disc.replace("/", chr(92))} SHA256',
-    ], rerun=a.rerun, inputs={disc: remote.DISC, 'bin/pc_game.exe': remote.BUILD / 'pc_game.exe'})
+    ], rerun=a.rerun, inputs={disc: remote.DISC, 'bin/pc_game.exe': a.exe})
     with remote.DISC.open('rb') as src:
         digest = hashlib.file_digest(src, 'sha256').hexdigest()
     if rc or digest not in [line.strip().lower() for line in lines]:
         raise ValueError('staged Windows disc SHA-256 differs from the Linux input')
     return folder
+
+
+def from_zip(path, scratch=None):
+    """The release zip's pc_game.exe (m7-winproof1): the archive must pass dist.py's gate (allow-list and build-path refusal); the
+    member is written once to a scratch folder named by its SHA-256 (a rerun reuses the file, so MJS sees the same input)."""
+    import zipfile
+    import dist
+    dist.check_archive(path)
+    with zipfile.ZipFile(path) as z:
+        names = [n for n in z.namelist() if n.endswith('/pc_game.exe')]
+        if len(names) != 1:
+            raise ValueError(f'{path.name}: no single pc_game.exe member')
+        data = z.read(names[0])
+    digest = hashlib.sha256(data).hexdigest()
+    scratch = Path(scratch or os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'winreplay-exe' / digest[:16]
+    exe = scratch / 'pc_game.exe'
+    if not exe.is_file() or hashlib.sha256(exe.read_bytes()).hexdigest() != digest:
+        scratch.mkdir(parents=True, exist_ok=True)
+        exe.write_bytes(data)
+    if hashlib.sha256(exe.read_bytes()).hexdigest() != digest:
+        raise ValueError(f'{exe}: SHA-256 differs from the zip member')
+    print(f'release-replay: exe {names[0]} from {path.name} sha256 {digest}', flush=True)
+    return exe
 
 
 def play(args):
@@ -148,9 +171,14 @@ def main():
         select = sub.add_mutually_exclusive_group()
         select.add_argument('--only', help='comma-separated milestone IDs (also replay their card producers)')
         select.add_argument('--limit', type=int, help='first N manifest entries, including their producers')
+        # m7-winproof1: as release_check.py (m7-cdcharge5), the stage set-up charge and its charged manifest are the default
+        sub.add_argument('--no-stage-setup-charge', dest='stage_setup_charge', action='store_false',
+                         help='the pre-2026-12-01 timing and the uncharged manifest, for comparisons with older runs')
         if side == 'windows':
             sub.add_argument('--rerun', action='store_true', help='submit fresh Windows jobs')
             sub.add_argument('--dir', required=True)
+            sub.add_argument('--zip', type=Path, help="the release zip whose pc_game.exe to replay (m7-winproof1; "
+                             "default the developer build/win/pc_game.exe)")
     sub = mode.add_parser('compare')
     sub.add_argument('linux', type=Path)
     sub.add_argument('windows', type=Path)
@@ -160,7 +188,7 @@ def main():
     import release_check as release
     if release.dirty():
         raise ValueError('commit tracked changes before replay')
-    doc, _ = release.load()
+    doc, _ = release.load(charged=a.stage_setup_charge)
     if a.limit is not None:
         if not 1 <= a.limit <= len(doc['milestones']):
             raise ValueError('limit outside manifest')
@@ -169,6 +197,7 @@ def main():
         doc['milestones'] = selected(doc['milestones'], a.only)
     if a.side == 'windows':
         os.environ['MML_REPLAY_RERUN'] = '1' if a.rerun else '0'
+        a.exe = from_zip(a.zip) if a.zip else remote.BUILD / 'pc_game.exe'
         os.environ[FOLDER] = prepare(a)
         # The Windows Jev link is a stub. Linux checks the manifest facts. Windows still
         # checks presses, windows, bounds, card seals and independently builds its card chain.

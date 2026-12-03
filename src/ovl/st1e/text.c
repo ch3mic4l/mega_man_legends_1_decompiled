@@ -53,7 +53,7 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 Ending_entry_backdrop_layers[], Ending_entry_spawn_lists[], D_8010426C[], Ending_entry_environment_block_indices[];
+extern u32 Ending_entry_backdrop_layers[], Ending_entry_spawn_lists[], St1e_entry_scratchpad50_words[], Ending_entry_environment_block_indices[];
 extern u8 Ending_entry_environment_records[], D_801043A0[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D;
@@ -89,7 +89,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_8010426C[D_800C1B61[0]];
+    extra = &St1e_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, Ending_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
@@ -1076,7 +1076,7 @@ void Ending_init_forward_actor(StgRec *actor) {
 }
 
 /* The actor movement mode table selects this empty callback.
- * D_80104A24 word 0. */
+ * St1e_actor_movement_handlers word 0. */
 void Ending_step_actor_movement_mode_00_idle(StgRec *unused) {}
 
 
@@ -1101,19 +1101,19 @@ void Ending_turn_and_move_actor(StgRec *actor) {
     func_8002FEA4((u8 *)actor, 0x80, 0, 0);
 }
 
-/* Phase handler D_80104A24[4]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
+/* Phase handler St1e_actor_movement_handlers[4]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
  * which the dispatcher copies to pos (when f0D is 0), so the actor slides about 12.6 units toward -Z per call (no end
  * test). Same family as st02 Stg_scene_actor_slide_neg_z. */
 void Stg_scene_actor_slide_neg_z(StgRec *r) {
     r->f24 += 0xFFF36886;
 }
 
-extern u32 D_80104A24[];
+extern u32 St1e_actor_movement_handlers[];
 
-/* Calls the handler at D_80104A24[f09] with the record. Afterwards, when f0D is 0, runs
+/* Calls the handler at St1e_actor_movement_handlers[f09] with the record. Afterwards, when f0D is 0, runs
  * func_80030150 on the three words from 0x1C and pos, then func_80032488. */
 void Stg_actor_run_step_and_animate(StgRec *rec) {
-    PS1_FN(StgFn, D_80104A24[rec->f09])(rec);
+    PS1_FN(StgFn, St1e_actor_movement_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)rec);

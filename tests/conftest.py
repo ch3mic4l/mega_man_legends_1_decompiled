@@ -21,10 +21,18 @@ def fake_farm_opt_in(request, monkeypatch):
 ALLOCATION = ("MJS_CPUS", "MJS_NODE", "MJS_JOB_ID", "JOBS", "PC_JOBS", "MML_SPLAT_JOBS", "MML_ARC_JOBS")
 
 
+# Every MJS_* and FARM_* variable too (m7-retrotool16, retro 2026-12-02 #2): the scheduler's and the farm's whole environment is the
+# job's, and the synthetic jobs the tests start inherit os.environ (mjswire1fix1: an inherited MJS_CPUS overrode the count a
+# fake permuter job asked for, 56 tip-only failures). A test that wants one sets it itself, after this fixture.
+SCHEDULER_PREFIXES = ("MJS_", "FARM_")
+
+
 @pytest.fixture(autouse=True)
 def no_job_allocation(monkeypatch):
     import os
     for name in ALLOCATION:
+        monkeypatch.delenv(name, raising=False)
+    for name in [n for n in os.environ if n.startswith(SCHEDULER_PREFIXES)]:
         monkeypatch.delenv(name, raising=False)
     flags = os.environ.get("MAKEFLAGS")
     if flags is not None:
