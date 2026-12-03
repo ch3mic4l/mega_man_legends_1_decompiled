@@ -429,8 +429,11 @@ def test_failed_first_submit_reads_the_key_back(lane, monkeypatch, tmp_path):
     assert not (tmp_path / "stage" / key).exists()
 
 
-def test_submit_is_portable(monkeypatch, tmp_path):
+def test_submit_is_a_plain_image_job(monkeypatch, tmp_path):
     seen = []
     monkeypatch.setattr(rj.subprocess, "run", lambda args, **k: seen.append(args) or subprocess.CompletedProcess(args, 0, stdout="J9\n"))
     assert rj.submit(tmp_path / "reportlint-k", "k", "img", "n") == "J9"
-    assert "--portable" in seen[0] and "--home-only" not in seen[0]
+    argv = seen[0]
+    assert "--portable" not in argv and "--home-only" not in argv
+    assert argv[argv.index("--image") + 1] == "img"
+    assert argv[argv.index("--input") + 1] == str(tmp_path / "reportlint-k")

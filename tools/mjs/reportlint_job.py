@@ -16,7 +16,8 @@
    exit code (2 when the job ended before reportlint ran). The folder is deleted only when MJS confirms the job done, failed or
    cancelled; an unknown state (a failed waiter or status read, `lost`) keeps it and prints where it is. A failed submit that
    reused an earlier submission's folder, or that may have reached MJS, reads the key's jobs back first (same key, same job).
-   The job is `--portable` (its own folder, the staged input, /mjs/repos and the image only).
+   The job is a plain image job: `--image TAG` plus the staged `--input`, neither `--portable` nor `--home-only` (MJS ruling
+   2026-12-02 22:2x: it needs the mml-job image's Python and /mjs/repos, so MJS places it where that image runs).
 
 --linter REV runs reportlint as committed at REV of the helper's own repository (it must know `--path-root`); the default is
 the helper's own HEAD, so master's helper (Servbot's pre-review gate) runs master's reportlint, a lane's helper the lane's. --head SHA rebuilds the lane with its branch at SHA (to replay a run recorded at an earlier
@@ -181,8 +182,9 @@ def publish(job):
 
 def submit(folder, key, image, name):
     command = f'exec /opt/venv/bin/python "$MJS_INPUTS/{folder.name}/entry.py" "$MJS_INPUTS/{folder.name}"'
-    # --portable (user 2026-12-02 11:1x): the job reads only its own folder, the staged --input, /mjs/repos and the image.
-    args = ["mjs", "run", "-d", "--portable", "-c", "1", "-m", "2G", "-t", "45m", "--image", image, "-n", name,
+    # A plain image job (MJS ruling 2026-12-02 22:2x): it needs the mml-job image's Python and /mjs/repos, so neither --portable
+    # (jobs that need no particular image) nor --home-only (no disc here); --image and the staged --input decide its placement.
+    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--image", image, "-n", name,
             "--key", "mml-reportlint-" + key, "--input", str(folder), "--", "bash", "-c", command]
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode != 0:
