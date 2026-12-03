@@ -468,7 +468,11 @@ def test_servbot_snapshot_avoids_live_reads(tmp_path, capsys, monkeypatch, mode)
     monkeypatch.setattr(namepreflight, "servbot_tips", forbidden)
     code, out, _ = check(repo, base, capsys, mode, "--servbot-state", str(snapshot))
     assert code in (0, 1), out
-    assert "running" in out and "unknown = LIVE" not in out, out
+    if mode == "--evidence":
+        assert "running" in out and "unknown = LIVE" not in out, out
+    else:
+        # The manifest displays the ruling, rather than the raw task state.
+        assert "farmhits / mml-m7-stgsingle1-r1 | LIVE |" in out, out
 
 
 @pytest.mark.parametrize("payload", ["{}", "null", "[{}]", "not json"])
