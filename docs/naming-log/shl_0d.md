@@ -14,3 +14,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 Nine SHL overlays install a 12-byte object at record +0x78. The map wall probe reads this field as the actor's six collision bounds. Each overlay has its own `ShlNN_collision_bounds` symbol. The SHL08 declaration spans the following speed scales, but the initializer only takes its address. The bounds end at +0x0C in the linked overlay.
 
 SHL0C selects one of eight `Shl0c_contact_radii` for both registrations made by `Shl_update_player_effect_contact`. Their common callee scales that radius down by four for the near-object record.
+
+The four SHL0D arrays share a weapon-variant index. Their downstream uses distinguish the step between segments, longitudinal render scale, the radii supplied to the contact routine, and transverse render scale. The same draw-path trace identifies SHL0A's packed texture words. SHL08 and SHL09 also have three interior assembly labels for elements that C already accesses through the parent arrays.
+
+LOGO names cover the initialization clear rectangle, the second launch draw-mode packet and a flag that exits movie playback. Seven LOGO objects have only reset, constant-write or initialization evidence. Their address labels remain until a reader establishes their purpose.

@@ -29,3 +29,4 @@ Shl09_calculate_forward_step = 0x800D9608; // type:func
 Shl09_mode_handlers = 0x800D9730;
 Shl09_update_attachment_matrix = 0x800D8F50; // type:func
 Shl09_collision_bounds = 0x800D96F8;
+Shl09_first_attachment_xz_scale = 0x800D979C;

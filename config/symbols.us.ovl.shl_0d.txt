@@ -9,3 +9,7 @@ Shl_update_beam_transform = 0x800D8AB8; // type:func
 Shl_update_segmented_beam = 0x800D8988; // type:func
 Shl_append_beam_segments = 0x800D8D08; // type:func
 Shl0d_beam_probe_vector = 0x800D92A8;
+Shl0d_beam_step_factors = 0x800D9258;
+Shl0d_beam_length_scales = 0x800D9260;
+Shl0d_beam_contact_radii = 0x800D9268;
+Shl0d_beam_width_scales = 0x800D9288;

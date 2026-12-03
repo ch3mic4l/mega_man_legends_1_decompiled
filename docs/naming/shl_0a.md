@@ -34,3 +34,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `shl_0a D_800D8F04` | `Shl0a_collision_bounds` | data | `Shl_initialize_ballistic_shell` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
+| `shl_0a D_800D8F20` | `Shl0a_shell_texture_words` | data | Eight 32-bit words. `Shl_initialize_ballistic_shell` selects one by player +0x544 and stores it at shell +0x88. `Actor_draw_pools_10C` passes that field to draw handler 2, `Model_draw_billboard`, which uses the high half for the CLUT and the low half for the texture page. |

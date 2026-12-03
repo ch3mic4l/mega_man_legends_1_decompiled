@@ -47,3 +47,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `shl_09 D_800D96F8` | `Shl09_collision_bounds` | data | `Shl09_initialize_attached_effect` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. `Shl09_initialize_flying_effect` installs the same bounds. |
+| `shl_09 D_800D979C` | `Shl09_first_attachment_xz_scale` | data | Four-byte X/Z scale in row 0 of `Shl09_attachment_scales[8]`. `Shl09_update_attachment_matrix` reads row +4 with an eight-byte stride and adds 0x1000 for both X and Z. The linked fragment from this member through row 7 is 60 bytes. |

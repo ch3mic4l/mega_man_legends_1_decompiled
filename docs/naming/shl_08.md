@@ -22,3 +22,5 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `shl_08 D_800D90CC` | `Shl08_collision_bounds` | data | `Shl08_initialize_homing_shot` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. The next linked object starts at +0x0C. The overlay takes only the address of its wider declaration. |
+| `shl_08 D_800D90FC` | `Shl08_trail_colour1` | data | Four-byte word at index 1 of `Shl08_trail_colours[5]`. `Shl08_draw_trail` uses it for the first line and indexes from it for later endpoints. |
+| `shl_08 D_800D9100` | `Shl08_trail_colour2` | data | Word at index 2 of the same array. `Shl08_draw_trail` indexes from this word for the rgb0 endpoint of the three later lines. The linked fragment extends 1,792 bytes to the next label. |
