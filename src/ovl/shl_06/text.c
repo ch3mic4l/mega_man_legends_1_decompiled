@@ -217,7 +217,7 @@ void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst) {
     dst->f64 = src->f64;
 }
 
-extern s32 D_800D9090[3]; /* Throws the record off: its heading is pitch minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled
+extern s32 Shl06_collision_bounds[3]; /* Throws the record off: its heading is pitch minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled
  * by the player's value (Weapon_get_slot_range, slot 6) plus a random 0..0x1F into the speeds f44/f46/f48 (>> 4) and copied to 0xA4. The position and the display
  * position at 0x90 are refreshed from the high halves of the fixed-point position at 0x1C; the fixed-point words and the position copy are then copied
  * whole (fix2 = fix keeps the fractional halves, pos2 = pos); the size bytes at 0x96/0x97 come from the first pair of Shl06_display_size_pairs (u, v), 0x18 is
@@ -241,7 +241,7 @@ void Shl06_launch_shot(StgRec *shot, s32 pitch, s32 yaw) {
     s32 y;
     s32 z;
 
-    shot->f78 = PS1_A(D_800D9090);
+    shot->f78 = PS1_A(Shl06_collision_bounds);
     shot->fC4 = 0;
     *(s32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
     shot->f00 |= 2;

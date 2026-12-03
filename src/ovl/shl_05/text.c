@@ -49,7 +49,7 @@ void Shl05_dispatch_and_register_shot(StgRec *rec) {
     Hit_queue_target((u8 *)rec);
 }
 
-extern u32 D_800D95B0[];
+extern u32 Shl05_collision_bounds[];
 extern s32 Shl05_display_size_pairs[12]; /* six (w, h) pairs of size bytes, picked by f09 */
 extern s32 Shl05_display_heights[11]; /* the same table from its second word (PS1-layout: Shl05_display_size_pairs + 4; Shl05_update_landed_shot reads the h column through it) */
 void Shl05_update_distance_value(StgRec *rec);
@@ -120,7 +120,7 @@ void Shl05_initialize_shot(StgRec *shot) {
     ((Shl05Motion *)shot)->previous_fix.point.y = ((Shl05Motion *)shot)->fix.point.y;
     ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->vel_z << 10));
     func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
-    shot->f78 = (s32)PS1_A(D_800D95B0);
+    shot->f78 = (s32)PS1_A(Shl05_collision_bounds);
     ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
     ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
     ((StgDisp *)shot)->f98 = 0x18;

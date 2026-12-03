@@ -98,7 +98,7 @@ typedef union {
 
 extern LogoPadBuf Logo_pad0;
 extern LogoPadBuf Logo_pad1;
-extern RECT D_80059B1C;
+extern RECT Logo_init_clear_rect;
 extern s32 D_80059BBC;
 
 void Logo_cd_init(void);
@@ -158,7 +158,7 @@ void Logo_system_init(void) {
     Logo_pad1.pad.config.word = 0x4001;
     StartPAD();
     ChangeClearPAD(0);
-    ClearImage(&D_80059B1C, 0, 0, 0);
+    ClearImage(&Logo_init_clear_rect, 0, 0, 0);
     Logo_display_setup(1);
     Logo_cur_buf = Logo_bufs;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
@@ -352,7 +352,7 @@ extern volatile s32 Logo_decode_busy;
 extern RECT Logo_slice_rects[];
 extern s32 Logo_frame_parity;
 extern s32 Logo_last_frame;
-extern s32 D_80059BA4;
+extern s32 Logo_movie_stop_flag;
 void Logo_slice_done_cb(void);
 void Logo_cd_stop(void);
 void Logo_cd_set_volume(u8 vol);
@@ -365,7 +365,7 @@ void Logo_strip_release(void);
  * 0 stops any CD audio (Logo_cd_stop if the drive is not idle), clears the screen and fills the slice rectangle tables Logo_slice_rects (two sets of 20
  * 16x240 slices, the second 0x100 lines down); 1 waits for the drive and sets the CD mode 0xC8 (Logo_cd_set_mode); 2 waits out the mode-change delay Logo_cd_wait_frames, then starts the read of the
  * movie (Logo_movie_read_start), the CD volume up (Logo_cd_set_volume) and hands the first strip to the MDEC (DecDCTvlc); 3 per frame: takes the next strip
- * (Logo_strip_get), moves to state 4 when the frame number reaches `last_frame` or a button of `skip_mask` was pressed or an error flag (Logo_cd_errors) or D_80059BA4 is set,
+ * (Logo_strip_get), moves to state 4 when the frame number reaches `last_frame` or a button of `skip_mask` was pressed or an error flag (Logo_cd_errors) or Logo_movie_stop_flag is set,
  * and decodes it twenty slices at a time (Logo_slice_done_cb is the MDEC output callback, Logo_frame_parity the buffer parity); 4 turns the callback off and
  * stops the drive; 5 ends the command (Logo_cmd_pop) and puts the frames-per-update back to 2. A strip that never arrives within 0x3FFFFF tries sets
  * the error bit 0x10, resets the CD and stores 0xFF (`invalid_mode`) in the CD mode byte so that the next mode request is sent. */
@@ -463,7 +463,7 @@ fail:
             return;
 found2:
             if ((((LogoCmd *)Logo_cmd_head)->skip_mask & Logo_pad0.pad.edge.half[1]) ||
-                header[2] == Logo_last_frame || (Logo_cd_errors | D_80059BA4) != 0) {
+                header[2] == Logo_last_frame || (Logo_cd_errors | Logo_movie_stop_flag) != 0) {
                 Logo_movie_state += 1;
             }
             Logo_decode_busy = 1;

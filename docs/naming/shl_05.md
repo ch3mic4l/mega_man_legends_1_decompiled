@@ -29,3 +29,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_05 D_800D9600` | `Shl05_player_distance` | data | Behaviour (m7-solsw92 r1): The distance helper stores the player-to-shot distance divided by 64 below 0x1C00, or 0x80 at and above that threshold. |
 | `shl_05 D_800D95BC` | `Shl05_display_size_pairs` | data | Behaviour (m7-solsw92 r1): Six word pairs in this table supply display bytes +0x96 and +0x97, with f09 selecting the pair. |
 | `shl_05 D_800D95C0` | `Shl05_display_heights` | data | Behaviour (m7-solsw92 r1): This interior symbol starts four bytes into Shl05_display_size_pairs, and stride-two reads supply display byte +0x97. |
+
+### m7-shllogoname1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_05 D_800D95B0` | `Shl05_collision_bounds` | data | `Shl05_initialize_shot` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
