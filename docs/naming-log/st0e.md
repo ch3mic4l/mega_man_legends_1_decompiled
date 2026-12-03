@@ -401,3 +401,5 @@ Cardon entries 0, 1 and 2 have 15, 8 and 25 initial spawns and 4, 6 and 3 trigge
 The class-0x20 and class-0x40 actor loops select a handler row by kind and index that row by subtype. The six Cardon rows include the title controller at kind 0x05, subtype 6 of class 0x40. Cardon entries 0, 1 and 2 also select separate tile maps of 352, 456 and 408 linked bytes. `Map_view_draw_cells` reads one tile byte per cell.
 
 The flag-tally controller selects an entry-specific spawn list for Cardon or Lake. The first four Lake entries each point to a separate list containing only the terminal record. The tile spawn pass uses a different set of five lists. Each serves every listed entry of one stage and selects spawn rows by tile-node key.
+
+The nine model-row sequence numbers follow the slots of `St0e_first_model_row_sequences`. The second cursor shares eight of the sequences and has its own slot order. The watch lists for entries 0, 1 and 2 each contain one watch record and its terminator. Their target arrays contain one, six and thirteen 24-byte records, respectively.
