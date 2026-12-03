@@ -10,7 +10,7 @@
   rule: "LINT"
   file: "src/main/game_80017618.c"
   function: "Cd_state_read_chunks"
-  text: "Cd_state_read_chunks: `extern RECT Cd_image_rect;` is one scalar but its address is used: declare the real storage as an array (`extern u8 Cd_image_rect[];`, or the record type's array) and pass the array"
+  text: "Cd_state_read_chunks: `extern RECT D_8009BE48;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_8009BE48[];`, or the record type's array) and pass the array"
   body_sha256: "eb4650bd54ba316708d82249fc0c85b7b124d98e7e0c51a3f09847fd950c4af7"
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"

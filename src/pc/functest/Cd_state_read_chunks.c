@@ -45,7 +45,7 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 #define CUR 0x098A84u    /* Cd_cur_request */
 #define SEQS 0x098AD0u   /* the four 8-byte sequence slots */
 #define FLAGS 0x098B38u  /* Cd_ring_flags */
-#define RECT_ 0x09BE48u  /* Cd_image_rect */
+#define RECT_ 0x09BE48u  /* D_8009BE48 */
 #define IMG 0x0AD168u    /* D_800AD168 */
 #define RING 0x0B5DB0u   /* Cd_sector_ring */
 #define SND 0x0C1CC8u    /* the five 8-byte bank slots */

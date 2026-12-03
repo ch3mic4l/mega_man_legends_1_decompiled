@@ -1574,7 +1574,6 @@ Cd_callback_status = 0x800988C0;
 Cd_ring_read_slot = 0x800987A8;
 Cd_chunk_type = 0x80098A54;
 Cd_chunk_substate = 0x800989C8;
-Cd_image_rect = 0x8009BE48;
 Cd_image_marked_pages = 0x80098868;
 Light0_colour_r = 0x80098858;
 Light0_colour_g = 0x80098859;
