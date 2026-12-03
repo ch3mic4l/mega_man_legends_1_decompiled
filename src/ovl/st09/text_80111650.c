@@ -105,7 +105,7 @@ void Stg_ground_obj_mode2_run(StgRec *arg0);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
 extern u32 St09_ground_object_mode3_phases[];
 void Stg_ground_obj_mode3_run(StgRec *arg0);
-extern u32 D_8011E134[];
+extern u32 St09_ground_object_mode5_phases[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);

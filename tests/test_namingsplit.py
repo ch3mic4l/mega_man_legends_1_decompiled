@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import install
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import namingsplit as ns  # noqa: E402
@@ -323,6 +325,7 @@ def test_merge_does_nothing_for_a_split_branch(old_repo):
 def tip_repo(old_repo, tmp_path):
     r = old_repo
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
     shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")

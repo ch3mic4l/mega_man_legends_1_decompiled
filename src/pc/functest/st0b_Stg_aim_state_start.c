@@ -3,7 +3,7 @@
  * arg0 is the stage record, arg1 the aim record. The expectation comes from the original asm, read instruction by instruction (Stg_aim_state_start.s of the matching build's split, 0x174 bytes):
  *   - byte 0 |= 6 is stored in the delay slot of func_8002F9C4(rec, 0): that store is visible to the callee, the ones below are not;
  *   - then the halfword +0x44 = 0x100, the word +0xB4 = 0x808080, the word +0x10 = 0, the halfwords +0x46 and +0x48 = 0;
- *   - arg1 +0x10 = (s16)[+0x44] << 16, +0x14 = (s16)[+0x48] << 16, +0x20 = (s16)[+0x56] << 16; arg1 +0x2C = D_8011B788 (0x8011B788) when byte 3 == 1, else D_8011B9EC (0x8011B9EC);
+ *   - arg1 +0x10 = (s16)[+0x44] << 16, +0x14 = (s16)[+0x48] << 16, +0x20 = (s16)[+0x56] << 16; arg1 +0x2C = St0b_aim_path_variant1 (0x8011B788) when byte 3 == 1, else St0b_aim_path_default (0x8011B9EC);
  *   - Stg_aim_load_path_step(rec, arg1) (the real C; the model reimplements it: it copies five halfwords of the table entry and divides three 16.16 numbers by the halfword +8 of the entry);
  *   - the words +0xBC, +0xC0, +0xC4, +0xC8 = 0;
  *   - func_80031618() twice. A non-NULL first record gets bytes [0] = 1, [2] = 0x15, [3] = 0, [0xD] = 0, [0xC] = rec byte 1, [6] |= 0x20; a non-NULL second one [2] = 0x15, [0] = 1, [3] = 1, [0xC] = rec byte 1,
@@ -42,8 +42,8 @@ u8 *__real_st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
 #define SLOT 0x3C0u
 #define FXUSE_OFF 0x00098838u /* Pool_class80_in_use[0..1] */
 #define FXPOOL_OFF 0x000A3B40u /* Pool_class80_records: 2 x 32 records of 0x48 bytes */
-#define TAB1_OFF 0x0011B788u  /* D_8011B788 */
-#define TAB2_OFF 0x0011B9ECu  /* D_8011B9EC */
+#define TAB1_OFF 0x0011B788u  /* St0b_aim_path_variant1 */
+#define TAB2_OFF 0x0011B9ECu  /* St0b_aim_path_default */
 #define OWNER_OFF 0x000B0000u /* the stage record (outside the pools) */
 #define ARG1_OFF 0x000B4000u  /* the aim record */
 #define SNAP 0x160u           /* the part of the record the callee is shown */
