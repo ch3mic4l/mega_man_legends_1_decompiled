@@ -358,3 +358,7 @@ St0a_turning_actor_handlers = 0x80116194;
 St0a_turning_actor_mode_handlers = 0x801161A0;
 St0a_shooter_handlers = 0x801161BC;
 St0a_shooter_mode_handlers = 0x801161C8;
+St0a_servbot_run_states = 0x8011597C;
+St0a_woods_homing_object_states = 0x801164EC;
+St0a_particle_handlers = 0x80116574;
+St0a_woods_boss_exit_kinds = 0x80116594;

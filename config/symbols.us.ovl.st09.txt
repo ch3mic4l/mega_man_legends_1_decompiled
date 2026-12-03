@@ -403,3 +403,5 @@ St09_ground_offset_actor_mode_handlers = 0x8011DEBC;
 St09_husband_scene_mode_handlers = 0x8011DF40;
 St09_pacing_object_handlers = 0x8011E304;
 St09_pacing_object_mode_handlers = 0x8011E310;
+St09_leaper_mode_handlers = 0x8011E32C;
+St09_door_squash_object_states = 0x8011E5CC;

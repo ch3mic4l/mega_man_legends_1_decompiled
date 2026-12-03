@@ -979,15 +979,15 @@ s32 Stg_shootable_object_take_hit(StgRec *r) {
 }
 
 void Stg_spawn_pass_class21(void);
-extern u32 D_8011E5CC[];
+extern u32 St09_door_squash_object_states[];
 
 /*
- * Per-frame step of a stage object (st09; the shape of st13 Stg_obj_squash_run and st14 Stg_obj_squash_run, with another edge point and angle) with a state table D_8011E5CC (indexed by the byte at +0x08).
+ * Per-frame step of a stage object (st09; the shape of st13 Stg_obj_squash_run and st14 Stg_obj_squash_run, with another edge point and angle) with a state table St09_door_squash_object_states (indexed by the byte at +0x08).
  * When the byte at +0x03 is 0xFF it calls Stg_spawn_pass_class21 and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag 0x7B0 is set, sets
  * the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (0x100, 0, 0)
  * turned by the angles at +0x0C and +0x03 and moved by the position at +0x38, and that position itself), tests where the player's projection lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says
  * "behind", else 0x808080. Class 0x21's handler (St09_pool_E0_handlers[0x21]): the squash/regrow tile object of Stg_obj_squash_run, whose handlers its
- * state table shares (D_8011E5CC[3] Stg_obj_regrow_start_on_flags_E5CC, [4] Stg_obj_regrow_x_E5CC).
+ * state table shares (St09_door_squash_object_states[3] Stg_obj_regrow_start_on_flags_E5CC, [4] Stg_obj_regrow_x_E5CC).
  */
 void St09_obj_squash_run_E5CC(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1008,7 +1008,7 @@ void St09_obj_squash_run_E5CC(ObjHdr *h) {
         Pool_defer_classE0_free((u8 *)obj);
         return;
     }
-    PS1_FN(StgFn, D_8011E5CC[obj->f08])(obj);
+    PS1_FN(StgFn, St09_door_squash_object_states[obj->f08])(obj);
     if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = 0x100;
         edge.vy = 0;
@@ -1081,7 +1081,7 @@ void St09_obj_squash_run_E5CC(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* Slot 0 of the squash object's state table D_8011E5CC: f00 |= 2; f08 += 1. */
+/* Slot 0 of the squash object's state table St09_door_squash_object_states: f00 |= 2; f08 += 1. */
 void Stg_obj_squash_init_E5CC(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
