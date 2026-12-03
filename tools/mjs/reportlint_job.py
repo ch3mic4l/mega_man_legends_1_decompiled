@@ -80,6 +80,24 @@ def guard(paths):
             raise Refused(f"{p}: holds a NUL byte (not text)")
 
 
+def published_heads(tree):
+    """{branch: sha} the job gets: the integration branch and every worktree's branch (the lane refs checksummary records).
+    Other local branches (backups, scratch) are left out: the share's pre-push hook refuses old layouts, and reportlint
+    reads them only as names for lane-ref matching, where its fixed lane list stands in."""
+    names = {reportlint.integration_branch()}
+    for block in git(tree, "worktree", "list", "--porcelain").split("\n\n"):
+        for line in block.splitlines():
+            if line.startswith("branch refs/heads/"):
+                names.add(line[len("branch refs/heads/"):])
+    out = {}
+    for name in sorted(names):
+        sha = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"refs/heads/{name}"], cwd=tree, text=True,
+                             capture_output=True).stdout.strip()
+        if sha:
+            out[name] = sha
+    return out
+
+
 def plan(a):
     """(job dict, [absolute input Path], key)."""
     report = Path(os.path.abspath(a.report))
@@ -94,8 +112,7 @@ def plan(a):
     branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
     main_branch = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], cwd=main_tree, text=True,
                                  capture_output=True).stdout.strip()
-    heads = dict(line.split(" ", 1)[::-1] for line in
-                 git(tree, "for-each-ref", "--format=%(objectname) %(refname:short)", "refs/heads").splitlines())
+    heads = published_heads(tree)
     argv = [str(report)] + (["--brief", str(brief)] if brief else []) + ["--tree", str(tree)]
     argv += ["--pre-review"] if a.pre_review else []
     argv += ["--rev", git(tree, "rev-parse", "--verify", a.rev + "^{commit}")] if a.rev else []
