@@ -6612,6 +6612,7 @@ void Scene_add_fade_step(s32);
  * hit-status word (spin up, a sound from D_801323A0/D_801323A8, the life count f0C) and the player's touch (|dy| < 0x10, the cooldown
  * f0E); moves it, rebuilds its matrix with the spin added to its heading, draws it and links its collision effect (func_800341BC),
  * then clears the hit-status word. The actor's identity in the game and the sound tables' entries are not known. */
+#ifdef NON_MATCHING
 extern u32 St05_hit_spin_mode_handlers[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
@@ -6729,13 +6730,17 @@ void Stg_hit_spin_step(StgRec *obj) {
     heading = obj->f56;
     effectPos = obj->pos;
     effectPos.y -= 0x50;
-    /* Both library calls occur in the original path; their results are unused. */
-    effectPos.x += (rsin((s16)heading) * 0) >> 12;
-    effectPos.z += (rcos((s16)heading) * 0) >> 12;
+    /* Both library calls occur in the original path; their results are unused. The original also reloads and stores
+     * effectPos.x and .z around them; no device-free C form reproduces that, so this body stays FUNCTIONAL. */
+    rsin((s16)heading);
+    rcos((s16)heading);
     func_800341BC((u8 *)&effectPos, 0x80, 0, 0x8000, obj->f01,
                  (u8 *)&((St05SpinRec *)obj)->hit, 0x08880000, 0, 0x80);
     ((St05SpinRec *)obj)->hit.status = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
+#endif
 
 /* Calls Contact_clear_carry_links with the record's address, then frees the record with func_800318D8. */
 void St05_clear_carry_links_and_free(StgRec *obj) {
