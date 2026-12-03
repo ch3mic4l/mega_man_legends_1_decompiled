@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_draw_slot_pair_spiral` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__Stg_draw_slot_pair_spiral): two
+/* Equivalence test of `Stg_draw_slot_pair_spiral` of the st0b overlay (src/ovl/st0b/text_8010A110.c, FAKEMATCH(ps1-split, parked-const) since m7-fablepass6, the test kept; the C symbol of the PC build is st0b__Stg_draw_slot_pair_spiral): two
  * 9-word packets taken from the primitive allocator Effect_take_sprite_primitive and filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20, signed byte f0D at +0x0D), an angle and a
  * signed step. The expectation comes from the original asm, read instruction by instruction (Stg_draw_slot_pair_spiral.s of the matching build's split, 620 bytes). With step the signed
  * byte of the third argument, k = 16 * step - step, a = (angle + 16 * step + 0x400) & 0xFFF, the stack vector (halfwords x at sp+0x10, y at +0x12, z at +0x14; sp+0x16 is
