@@ -14,6 +14,12 @@ from pathlib import Path
 
 import pytest
 
+# ci_prune scans the process table shared by every worker. Cache scoping and
+# exited-launcher checks fix the reproduced races, but a conservative busy
+# result still occurred after the 40-minute diagnostic limit (m7-toolcarry6).
+# Keep these process fixtures together with --dist loadgroup, as the brief allows.
+pytestmark = pytest.mark.xdist_group("ci_prune")
+
 ROOT = Path(__file__).resolve().parent.parent
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
 OLD = "20200101-000000"
