@@ -163,7 +163,7 @@ void Stg_route_actor_init(StgRec *obj) {
 
 /* If f0C == 0: Stg_route_actor_check_links(rec); St1b_route_actor_mode_handlers[f09](rec).
  If the byte at +0xF0 == 0, the player halfword at +0x6E < (s16)player fB0 / 2 and D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x15), byte +0xF0 = 1.
- With sub = the record at +0xCC: if sub.f25 != 0 and player f71 >= 0: sub.f25 = 0. If player f71 < 0, sub.f25 == 0 and the mask is clear: func_80053A08(0, D_8010EB08[sub.f26]), sub.f25 = 1, and if sub.f26 != 2: sub.f26++.
+ With sub = the record at +0xCC: if sub.f25 != 0 and player f71 >= 0: sub.f25 = 0. If player f71 < 0, sub.f25 == 0 and the mask is clear: func_80053A08(0, St1b_route_actor_message_ids[sub.f26]), sub.f25 = 1, and if sub.f26 != 2: sub.f26++.
  If player f184 == rec: player f184 = 0; if the mask is clear: player fBD |= 0x40, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table St1b_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *obj) {
@@ -189,7 +189,7 @@ void Stg_route_actor_step(StgRec *obj) {
         }
         if (pl->f71 < 0) {
             if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
-                func_80053A08(0, D_8010EB08[sub->f26]);
+                func_80053A08(0, St1b_route_actor_message_ids[sub->f26]);
                 sub->f25 = 1;
                 if (sub->f26 != 2) {
                     sub->f26 = sub->f26 + 1;

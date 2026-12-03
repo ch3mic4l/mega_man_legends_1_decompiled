@@ -570,17 +570,17 @@ void Stg_step_slot5_vertex_scripts(void *header) {
     }
 }
 
-/* Two 6-byte entry lists, read through the addresses in D_80113EA4 and Flutter_slot5_pair_12_cue_cursor; scene = D_800C4C48. For the entry e at D_80113EA4: if its first byte != 0xFF, its halfword f0 == the scene halfword at +8 and its f2 == Scene_script_second_selector_frames: Flutter_slot5_pair_10_script_cursor = Flutter_slot5_pair_10_scripts[e f4], Stg_apply_slot5_vertex_pair_10(rec), D_80113EA4 += 6. For the entry at Flutter_slot5_pair_12_cue_cursor: the same test against the scene halfword at +8 and the scene word at +0x1C: Flutter_slot5_pair_12_script_cursor = Flutter_slot5_pair_12_scripts[e f4], Stg_apply_slot5_vertex_pair_12(rec), Flutter_slot5_pair_12_cue_cursor += 6. Then Stg_step_slot5_vertex_scripts(obj_bytes). */
+/* Two 6-byte entry lists, read through the addresses in Flutter_slot5_pair_10_cue_cursor and Flutter_slot5_pair_12_cue_cursor; scene = D_800C4C48. For the entry e at Flutter_slot5_pair_10_cue_cursor: if its first byte != 0xFF, its halfword f0 == the scene halfword at +8 and its f2 == Scene_script_second_selector_frames: Flutter_slot5_pair_10_script_cursor = Flutter_slot5_pair_10_scripts[e f4], Stg_apply_slot5_vertex_pair_10(rec), Flutter_slot5_pair_10_cue_cursor += 6. For the entry at Flutter_slot5_pair_12_cue_cursor: the same test against the scene halfword at +8 and the scene word at +0x1C: Flutter_slot5_pair_12_script_cursor = Flutter_slot5_pair_12_scripts[e f4], Stg_apply_slot5_vertex_pair_12(rec), Flutter_slot5_pair_12_cue_cursor += 6. Then Stg_step_slot5_vertex_scripts(obj_bytes). */
 void Stg_trigger_slot5_vertex_scripts(void *obj_bytes) {
     SceneEnt *e;
     u8 *scene;
 
     scene = D_800C4C48;
-    e = PS1_P(SceneEnt, D_80113EA4);
+    e = PS1_P(SceneEnt, Flutter_slot5_pair_10_cue_cursor);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == Scene_script_second_selector_frames)) { /* PS1-layout */
         Flutter_slot5_pair_10_script_cursor = Flutter_slot5_pair_10_scripts[e->f4];
         Stg_apply_slot5_vertex_pair_10((StgRec *)obj_bytes);
-        D_80113EA4 += 6;
+        Flutter_slot5_pair_10_cue_cursor += 6;
     }
     e = PS1_P(SceneEnt, Flutter_slot5_pair_12_cue_cursor);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
@@ -603,10 +603,10 @@ void Flutter_init_actor_vertex_cues(StgRec *actor) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, NULL);
     if (Scene_mode == 0x48) {
-        D_80113EA4 = PS1_A(Flutter_slot5_pair_10_scene_48_cues);
+        Flutter_slot5_pair_10_cue_cursor = PS1_A(Flutter_slot5_pair_10_scene_48_cues);
         Flutter_slot5_pair_12_cue_cursor = PS1_A(Flutter_slot5_pair_12_scene_48_cues);
     } else {
-        D_80113EA4 = PS1_A(Flutter_slot5_pair_10_default_cues);
+        Flutter_slot5_pair_10_cue_cursor = PS1_A(Flutter_slot5_pair_10_default_cues);
         Flutter_slot5_pair_12_cue_cursor = PS1_A(Flutter_slot5_pair_12_default_cues);
     }
     actor->scale_xy = 0x02000200;

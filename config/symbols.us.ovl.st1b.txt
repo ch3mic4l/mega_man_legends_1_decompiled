@@ -453,3 +453,5 @@ St1b_tile_script_plain_states = 0x80113CBC;
 St1b_tile_script_flag_60D_states = 0x80113CC4;
 Flutter_slot6_pair_10_elapsed_ticks = 0x80113EB0;
 Flutter_slot6_pair_12_script_cursor = 0x80113EB4;
+Flutter_slot5_pair_10_cue_cursor = 0x80113EA4;
+St1b_route_actor_message_ids = 0x8010EB08;

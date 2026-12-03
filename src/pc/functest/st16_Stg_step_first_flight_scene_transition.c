@@ -7,7 +7,7 @@
  *   2: if Cd_is_reading() == 0 return (bit 0x20 of the byte D_80098AB8); word +0xC = 2; +4 += 1;
  *   3: word +0xC -= 1; if it is not 0 return; +4 += 1;
  *   4: Fade_start_task(2); +4 += 1, then the code of state 5;
- *   5: St16_start_camera_script_and_spawn_3_records(h) (Camera_init_scene_motion(0,0,0); D_800BC7F0 = the address of D_80103738; word +0xA4 = the address of D_801038C8; Scene_spawn_record on the three 0x14-byte records from D_801036FC);
+ *   5: St16_start_camera_script_and_spawn_3_records(h) (Camera_init_scene_motion(0,0,0); D_800BC7F0 = the address of St16_first_flight_camera_commands; word +0xA4 = the address of St16_first_flight_scene_cues; Scene_spawn_record on the three 0x14-byte records from St16_first_flight_spawn_records);
  *      +4 += 1, then the code of state 6;
  *   6: if Fade_timer[0] == 0 and (the byte at the address in +0xA4 is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA); +4 = 0xA; func_8001DA8C(0x25); then the code of state 10;
  *  10: if byte +8 != 0xFF the handler at word 1 of the table at the address in +0xA4 is called with h; Camera_step_scene_script(); Scene_step_script_record(); if +4 == 0xA and Fade_timer[0] == 0:
@@ -36,9 +36,9 @@ void st16__Stg_step_first_flight_scene_transition(StgStepHdl *h);
 
 #define REC 0x001F0000u
 #define O_TBLA 0x001F2000u /* a handler table the record's own +0xA4 points to */
-#define O_TBL5 0x001038C8u /* D_801038C8, the table state 5 installs */
-#define O_TAB5B 0x00103738u /* D_80103738 */
-#define O_RECS 0x001036FCu /* D_801036FC */
+#define O_TBL5 0x001038C8u /* St16_first_flight_scene_cues, the table state 5 installs */
+#define O_TAB5B 0x00103738u /* St16_first_flight_camera_commands */
+#define O_RECS 0x001036FCu /* St16_first_flight_spawn_records */
 #define O_BC7F0 0x000BC7F0u
 #define O_PLAYER 0x000B51B0u
 #define O_C4C48 0x000C4C48u
@@ -391,7 +391,7 @@ static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
     return ok;
 }
 
-/* the literal row: state 5, Fade_timer = 0, the first byte of D_801038C8 = 0xFF, byte +8 = 0xFF; the stores and the calls written out by hand */
+/* the literal row: state 5, Fade_timer = 0, the first byte of St16_first_flight_scene_cues = 0xFF, byte +8 = 0xFF; the stores and the calls written out by hand */
 static int lit_row(void) {
     static u8 want[PS1_RAM_SIZE];
     static const Ev ev[] = {
