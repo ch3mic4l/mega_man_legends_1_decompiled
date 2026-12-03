@@ -148,7 +148,8 @@ submodules, links only `.venv` and `bin`, verifies the submitted SHA256SUMS dige
 and every manifest hash before installing outputs, and configures the default
 matching US graph with `--code-only`. It creates neither `disks/` nor `extract/`
 and never runs extraction. A missing or damaged snapshot refuses the explicit
-route; there is no implicit extract fallback. Do not pass `--home-only` here.
+route; there is no implicit extract fallback. This is a plain container job
+with the MML image, without `--portable` or `--home-only`.
 
 Produce a snapshot once at REV in an ordinary **home-only** job:
 
@@ -232,8 +233,10 @@ one-function permuter exception below:
 .venv/bin/python tools/mjs/inventory.py REV
 ```
 
-`run.py` selects a separate entry from the committed source bundle, never
-`/opt/mml/entry.sh`. `git archive` selects only the audited kind's files;
+`run.py` selects a separate entry from the committed source bundle, without
+the MML image or `/opt/mml/entry.sh`, and leaves placement to MJS. Jobs that
+need the MML image or repository mirrors use the plain container route.
+`git archive` selects only the audited kind's files;
 `manifest.json` lists REV and every source SHA-256 (`compilers: []` for GTE),
 and `SHA256SUMS` covers the archive, manifest and entry. The manifest-list hash
 is passed in the scheduler command and checked before extraction. Staging is

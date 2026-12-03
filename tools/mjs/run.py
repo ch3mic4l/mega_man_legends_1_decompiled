@@ -140,7 +140,7 @@ def main(argv):
         return 0
     if wants_portable:
         staged, digest = portable.bundle(ROOT, sha, kind)
-        args = ['mjs', 'run', '--image', image_tag(), *options, '--input', str(staged), '--',
+        args = ['mjs', 'run', *options, '--input', str(staged), '--',
                 'sh', staged.name + '/entry.sh', staged.name, digest, kind]
         print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
         result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
