@@ -6971,14 +6971,14 @@ extern u8 D_800986E4;   /* its step (+2 or -2) */
  * before the parse position, cycled through D_8008D0AC by the pad while the current one blinks (D_800986E0). Returns 0 while editing,
  * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
  * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. m7-mainfm2: 41 differing lines, 1,308/1,316 B, score 833 (was 47, 1,473): register choice
- * all through (docs/hard/hard-m7-mainfm2.md). */
+ * all through (docs/hard/hard-m7-mainfm2.md). m7-mojicmd1: 21 differing lines, 1,312/1,316 B, score 713: ret a u16 and cleared again
+ * at the end of the set-up, the opuspass4 seed's devices and blink local, the glyph search compares written glyph-first (docs/hard/hard-m7-mojicmd1.md). */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
     u16 i;
-    s32 ret;
+    u16 ret;
     u8 cur;
 
-#define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
     ret = 0;
     if (!(slot->flags & 0x1000000)) {
         u8 len;
@@ -6986,17 +6986,18 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         slot->flags |= 0x1000000;
         slot->hBC = 0;
         slot->h86 = 0;
-        len = PS1_P(u8, slot->w6C)[1];
+        len = MOJI_SCRIPT_CMD(slot)->arg[0];
         slot->b73 = 0;
         slot->b71 = 0;
         slot->b72 = len;
         D_800986E0 = 0x60;
         D_800986E4 = 2;
         for (i = 0; i < (s8)slot->b72; i++)
-            NAME_CELL(i)[2] = D_8008D0AC[0];
+            MOJI_ENTRY_CELL(slot, i)->glyph = D_8008D0AC[0];
+        ret = 0; /* again: the clear cc1 schedules here */
     }
-    cur = slot->b71;
-    buttons = slot->pad.w; /* the pad word (MojiSlot +0xB8/+0xBA union, user ruling 2026-11-18 (d)) */
+    do { cur = slot->b71; } while (0); /* scheduling device (opuspass4 F088 seed): the two loads stay in this order */
+    do { buttons = slot->pad.w; } while (0); /* scheduling device, as above; the pad word (MojiSlot +0xB8/+0xBA union, user ruling 2026-11-18 (d)) */
     slot->flags |= 0x10000000;
     if (buttons & 0x40200000) {
         slot->b71 = cur + 1;
@@ -7006,11 +7007,11 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
             slot->flags &= 0xFEFFFFFF;
             rec = PS1_A(D_800C1B94) + D_800989D4 * 16 + 4;
             for (i = 0; i < (s8)slot->b72; i++)
-                *PS1_P(u16, rec + i * 2) = NAME_CELL(i)[2]; /* PS1-layout: a name of 7+ runs on into the next records */
+                *PS1_P(u16, rec + i * 2) = MOJI_ENTRY_CELL(slot, i)->glyph; /* PS1-layout: a name of 7+ runs on into the next records */
             ret = 1;
         } else {
-            cur = NAME_CELL((s8)slot->b71)[2];
-            for (i = 0; i < 0x25 && D_8008D0AC[i] != cur; i++)
+            cur = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph;
+            for (i = 0; i < 0x25 && cur != D_8008D0AC[i]; i++)
                 ;
             slot->h86 = i;
         }
@@ -7019,8 +7020,8 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         if (cur != 0)
             slot->b71 = cur - 1;
         Sound_queue_command(0x83, 1, 0);
-        cur = NAME_CELL((s8)slot->b71)[2];
-        for (i = 0; i < 0x25 && D_8008D0AC[i] != cur; i++)
+        cur = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph;
+        for (i = 0; i < 0x25 && cur != D_8008D0AC[i]; i++)
             ;
         slot->h86 = i;
     } else if (slot->pad.h.hBA & 0x10) {
@@ -7053,22 +7054,22 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     if (slot->h86 < 0)
         slot->h86 = 0x24;
     if ((u16)ret == 0) {
-        u8 step;
+        u8 step, blink;
 
         for (i = 0; i < (s8)slot->b72; i++)
-            NAME_CELL(i)[1] = 0x50;
-        NAME_CELL((s8)slot->b71)[2] = D_8008D0AC[slot->h86];
-        NAME_CELL((s8)slot->b71)[1] = D_800986E0;
+            MOJI_ENTRY_CELL(slot, i)->colour = 0x50;
+        MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph = D_8008D0AC[slot->h86];
+        MOJI_ENTRY_CELL(slot, (s8)slot->b71)->colour = D_800986E0;
+        blink = D_800986E0;
         step = D_800986E4;
-        D_800986E0 += step;
+        D_800986E0 = blink + step;
         if (D_800986E0 == 0x90 || D_800986E0 == 0x60)
             D_800986E4 = -step;
     } else {
         for (i = 0; i < (s8)slot->b72; i++)
-            NAME_CELL(i)[1] = 0x80;
+            MOJI_ENTRY_CELL(slot, i)->colour = 0x80;
         slot->w6C += 2;
     }
-#undef NAME_CELL
     slot->flags |= 0x800000;
     return ret;
 }
