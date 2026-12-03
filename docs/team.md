@@ -51,6 +51,13 @@ for the Sol lanes, mml-reviewer3..6 Codex `gpt-6.1-sol` medium; each `per_pane` 
 2026-11-01: all six coders Claude Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium), **classic** (coders Claude Sonnet 5.5
 high, coder5/6 Claude Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium) and **cross** (every coder Codex `gpt-6.1-sol` high,
 reviewers Claude Opus 5.5 high; Servbot's `cross_provider_reviews` keeps every review on the other provider).
+**`tools/team.sh` heals, it does not rebuild (m7-teamheal1, after 2026-12-02 15:46, when one nameless pane made it close every
+worker and kill four tasks).** Each run (the `SessionStart` hook too) keeps every role whose agent holds its name, wherever its pane
+is, and renames back an agent that runs in its recorded pane but lost its Herdr name (as `session_cycle.py` restores the
+orchestrator's); only missing roles are built, each split off its live partner (the layout may come out uneven; it is not
+equalised), started and briefed. A live pane is closed only under `MML_TEAM_REBUILD=1`. A Codex start blocked by its update dialog
+gets Esc (skip this time; "Update now" is the user's `npm install -g`) and one readiness wait; another blocker stays a WARN. The log
+(`~/.cache/mml-team.log`) names each healed role and why.
 **How `tools/team.sh` picks per pane (m7-teammix1).** It reads `$CWD/config/team-profiles.yaml` with the overlay it names
 (`~/MML1/config/local/team-profiles.local.yaml`, today's `active` and per-pane picks; `MML_TEAM_PROFILES` names another file) through `tools/team_profile.py` (`.venv/bin/python`; `--show` prints what it
 resolves) and starts every coder and reviewer with its own pane's agent, model, effort and flags under the **active** profile: a

@@ -12,6 +12,8 @@ import re
 import subprocess
 import sys
 
+import submit as mjs_submit
+
 ROOT = Path(__file__).resolve().parents[2]
 JOB = r'\d{6}-\d{6}-[0-9a-f]{6}'
 ALLOWED = {'check', 'pc-check', 'pc-test', 'pc-test-quick', 'pc-san-test', 'hygiene'}
@@ -73,7 +75,8 @@ def launch(rev, targets, wait=15000, attempt=0):
             '-d', '-c', '8', '-m', '12G', '-t', '14400',
             '-n', 'mml-tip', '--key', key(rev, targets, attempt),
             '--', 'bash', '-ec', command]
-    p = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+    # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
+    p = mjs_submit.submit(args, key(rev, targets, attempt), cwd=ROOT)
     print(p.stdout, end='', flush=True)
     ids = re.findall(r'^(' + JOB + r')$', p.stdout, re.M)
     if p.returncode or len(ids) != 1:
