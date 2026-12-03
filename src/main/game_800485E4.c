@@ -4806,7 +4806,8 @@ typedef struct {
 PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not the size of the display buffer */
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/Moji_run_windows.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
- * docs/hard/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard/hard-m7-bigcodegen2.md). The message windows, once a frame: for each active record, run the text script (a byte below
+ * docs/hard/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard/hard-m7-bigcodegen2.md; m7-mojicmd1: cy before color and the second clip rectangle's
+ * next-primitive store after rect.x, 43 -> 28 differing lines, docs/hard/hard-m7-mojicmd1.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
@@ -4899,8 +4900,8 @@ void Moji_run_windows(void) {
             r->cx = r->x;
             r->b73 = 0;
             r->hBE = 0;
-            r->color = r->colorSet;
             r->cy = r->y + r->lineh;
+            r->color = r->colorSet;
             while (r->draw != r->w6C) {
                 cmd = *PS1_P(u8, r->draw);
                 if (cmd < 0x84) {
@@ -4933,10 +4934,10 @@ void Moji_run_windows(void) {
             next = &MOJI_NEXT;
             area = PS1_P(DR_AREA, *next);
             rect.x = r->x;
+            *next = PS1_A(area + 1);
             rect.y = r->y + (MOJI_BUF << 8);
             rect.w = r->wcells * 12;
             rect.h = r->hcells * 12;
-            *next = PS1_A(area + 1);
             SetDrawArea(area, &rect);
             MOJI_LINK_OWN(r->layer, area)
             if (r->flags & 0x4000000) {
