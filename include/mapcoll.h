@@ -54,6 +54,18 @@ typedef struct {
 } MapPart;
 PS1_LAYOUT(MapPart, 8);
 
+/* The scratchpad view the corner-cutting box tests (D_8008AA24 entries Map_clip_diamond, type nibble 6, and
+ * Map_clip_octagon, nibble 7) share, 0xC0..0x12B: the probe point (px, py: halfwords 0xC0, 0xC4), the cut box they
+ * write (xl 0xF0, yt 0xF4, xr 0xF8, yb 0xFC) and the probe vector's x/z extents (0x124..0x12A) they move the box by.
+ * The reserved gaps are other fields of the collision workspace these two tests neither read nor write. */
+typedef struct {
+    s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
+    s16 xl; u16 reserved32; s16 yt; u16 reserved36;
+    s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
+    u16 x1, x0, y1, y0;
+} MapClipWork;
+PS1_LAYOUT(MapClipWork, 0x6C);
+
 /* Scratchpad offsets of the collision workspace (SCRATCHPAD(off) in memmap.h). */
 #define MAPCOLL_SP_CELLS     0x4C  /* u32: PS1 address of the MapCell table */
 #define MAPCOLL_SP_POINT     0xC0  /* s16 x, y, z, pad: the probe point */

@@ -2519,14 +2519,7 @@ s32 Map_clip_wall_left_bottom(s16 *box, s32 type) {
  * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
 /* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard/hard-m7-mainretry4.md. */
 s32 Map_clip_diamond(s16 *box) {
-    typedef struct {
-        s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
-        s16 xl; u16 reserved32; s16 yt; u16 reserved36;
-        s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
-        u16 x1, x0, y1, y0;
-    } DiamondWork;
-    PS1_LAYOUT(DiamondWork, 0x6C);
-    DiamondWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    MapClipWork *work = MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT));
     typedef struct {s16 x0, x1, y0, y1;} Bounds;
     PS1_LAYOUT(Bounds, 8);
     Bounds *bounds = (Bounds *)box;
@@ -2584,18 +2577,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_diamond);
  * the box, cuts the corners by the distance of the point from the middle of the sides scaled by 0x16A1 / 0x1000 (1.4143, the diagonal), then clamps the
  * cut box to the moved box with a 53 / 256 (0.207) inset and stores it in 0xF0, 0xF8, 0xF4, 0xFC (x low: replaced by x0 when below x0; x high and y high: replaced by the
  * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0. */
-/* Scratchpad octagon work block, 0xC0..0x12B. */
-typedef struct {
-    s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
-    s16 xl; u16 reserved32; s16 yt; u16 reserved36;
-    s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
-    u16 x1, x0, y1, y0;
-} OctagonWork;
-PS1_LAYOUT(OctagonWork, 0x6C);
 typedef struct { u16 x0, x1, y0, y1; } OctagonBox;
 PS1_LAYOUT(OctagonBox, 8);
 s32 Map_clip_octagon(s16 *box) {
-    OctagonWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    MapClipWork *work = MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT));
     const OctagonBox *bounds = (const OctagonBox *)box;
     s32 x0, x1, y0, y1;
     s16 px, py, f;
