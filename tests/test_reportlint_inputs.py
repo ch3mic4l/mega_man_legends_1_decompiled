@@ -243,3 +243,14 @@ def test_job_json_names_no_staged_text(lane, monkeypatch, tmp_path):
     folder = rj.stage(job, inputs, key)
     meta = json.loads((folder / "job.json").read_text())
     assert "fakematch: 0 findings" not in json.dumps(meta)
+
+
+def test_failed_publish_leaves_no_staging(lane, monkeypatch, tmp_path):
+    monkeypatch.chdir(lane["tree"])
+    monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
+
+    def refuse(_job):
+        raise subprocess.CalledProcessError(1, ["git", "push"])
+    monkeypatch.setattr(rj, "publish", refuse)
+    assert rj.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])]) == 2
+    assert not any((tmp_path / "stage").iterdir())

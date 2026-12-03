@@ -240,9 +240,13 @@ def main(argv=None):
         STAGE_ROOT.mkdir(parents=True, exist_ok=True)
         sweep()
         folder = stage(job, inputs, key)
-        image = publish(job)
-        name = a.name or "mml-reportlint-" + Path(a.report).name.removesuffix("-report.md")[:40]
-        job_id = submit(folder, key, image, name)
+        try:
+            image = publish(job)
+            name = a.name or "mml-reportlint-" + Path(a.report).name.removesuffix("-report.md")[:40]
+            job_id = submit(folder, key, image, name)
+        except BaseException:
+            shutil.rmtree(folder.parent, ignore_errors=True)     # nothing submitted: nothing will read the staged copies
+            raise
     except Refused as error:
         print(f"reportlint-job: MJS GAP: {error}; not submitted", file=sys.stderr)
         return 2
