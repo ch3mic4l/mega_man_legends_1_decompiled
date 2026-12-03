@@ -663,7 +663,7 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
 /* m7-fablepass8: 14 differing lines, score 525 (22 before it), with the tile's low halfword in a local of its own from the sign test on (`t`: the
  * original's t0; the height and the table index keep the parameter, its a2). What is left needs rulings (docs/hard/hard-m7-fablepass8.md, FP8-Q2). */
 /* m7-fp8form1 (FP8-Q2 (a)-(c), user 2026-12-02): byte-identical under NON_MATCHING (tools/diff.py --nonmatching: MATCH, 424 / 424 B); kept FUNCTIONAL
- * for the rulings a promotion needs (docs/hard/hard-m7-fp8form1.md, FP8-Q3 and FP8-Q4). (b) the queue count as a scalar addressed absolutely: its
+ * for the rulings a promotion needs (docs/hard/hard-m7-fp8form1.md, FP8F-Q1 and FP8F-Q2). (b) the queue count as a scalar addressed absolutely: its
  * load and its store each form their own address (16 lines, score 180, 428 B with (b) alone); (a) the vector's pad left unwritten, as the original
  * leaves it (PS1_RESIDUE, a ps1-split macro; zero on the host); (c) the node table as the HD2 chunk's 8-byte records, read at the chunk's fixed
  * address: the assembler step gives the original's `addu $at, index, $at` only for a numeric address and `addu $at, $at, index` for a symbol
