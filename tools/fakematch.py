@@ -3144,7 +3144,7 @@ def marker_body_edits(before, after):
             yield name
 
 
-def marker_body_history(base, head):
+def marker_body_events(base, head):
     """Only commits in this range; inherited marker/body edits do not become new findings.
 
     Follow the lane's first-parent history. A merge contributes only edits of
@@ -3173,7 +3173,17 @@ def marker_body_history(base, head):
                 if not names:
                     break
             for name in sorted(names):
-                yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
+                yield path, name, commit
+
+
+def marker_body_text(name, commit):
+    return f"{name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
+
+
+def marker_body_history(base, head):
+    """The rendered event findings, retaining the history helper's public interface."""
+    for path, name, commit in marker_body_events(base, head):
+        yield f"{path}: {marker_body_text(name, commit)}"
 
 
 def main(argv=None):
@@ -3249,9 +3259,16 @@ def main(argv=None):
         print(msg)
         total += 1
     if args.range:
-        for msg in marker_body_history(base, head):
-            print(msg)
-            total += 1
+        for path, func, commit in marker_body_events(base, head):
+            msg = marker_body_text(func, commit)
+            try:
+                hit = accepted.marker_body(path, func, msg, commit)
+            except lint_accepted.LoadError as e:
+                print(f"fakematch: {e}", file=sys.stderr)
+                return 2
+            print(f"ACCEPTED ({hit}): {path}: {msg}" if hit else f"{path}: {msg}")
+            if not hit:
+                total += 1
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
