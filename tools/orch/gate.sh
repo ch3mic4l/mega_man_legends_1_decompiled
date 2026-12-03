@@ -76,8 +76,8 @@ same_head() {
   head=$(git rev-parse --verify -q HEAD) || { echo "GATE: cannot verify HEAD after the gate: not green"; return 1; }
   [ "$head" = "$REV" ] || { echo "GATE: HEAD moved during the gate ($REV -> $head): not green"; return 1; }
 }
-# Farm retired (user 2026-12-01): full suites run locally until MJS.
-# Finish local Python shards before PC suites to keep their combined job count within 16.
+# MJS GAP: this legacy gate still runs full suites in its caller; report it.
+# Routing needs a separate orchestrator repair. The sequencing below limits overlap to 16 jobs.
 # generated trees (m7-retrolint3, gate128: expected/ predated a merged rename, progress.py read the old symbol): asm/ is re-split
 # (--force-splat) when the symbol files or splat yamls differ from the last gate's (.team/orch/splat-inputs.sha), and `ninja expected`
 # rebuilds expected/ (its splat edge depends on those files) before the tests read it

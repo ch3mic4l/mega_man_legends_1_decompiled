@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Run function-test batches on MJS, falling back locally when unavailable or dirty.
+"""Run function-test batches on MJS; report gaps instead of falling back locally.
 
 The historical filename is retained for callers. One disc-reading build (or a
 verified caller binary) feeds portable plain batches; only the binary is staged.
 No farm/SSH/node-copy code is used by this entry point. Legacy protocol helpers
 remain below for synthetic regression controls and are not called by the CLI.
+The local backend requires --local or execution already inside an MJS job.
+Dirty work, unavailable MJS and custom binaries otherwise stop with exit 2.
 """
 import argparse
 import hashlib
@@ -53,20 +55,20 @@ RERUN_CAP_FACTOR = 2               # a clean timeout's rerun: this times the fun
 RERUN_MARGIN = 300                  # a rerun job's -t = its raised cap + this (timeout -k 10, the job's start and the result write; bounded: no estimate term,
                                     # since a timed-out function's estimate is unknown and its own cap already bounds it)
 DEADLINE = 28800.0                  # 8 h (m7-fttimeout4, user 2026-11-19; was 4 h): a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
-LOCAL_TIMEOUT = fp.TIMEOUT          # --local-in-window's fallback on this machine keeps the pre-m7-fttimeout4 policy (review r1): a function 1800 s,
-LOCAL_DEADLINE = 14400.0            # its adaptive caps at most the old 4 h --deadline; make pc-san-test-farm passes its own old values (san_test.py)
+LOCAL_TIMEOUT = fp.TIMEOUT          # legacy synthetic protocol controls only: pre-m7-fttimeout4 per-function cap (1800 s)
+LOCAL_DEADLINE = 14400.0            # legacy synthetic protocol controls only: old 4 h adaptive cap ceiling
 MIXED_CPU_SLOWDOWN = 3              # Allow up to 3x estimated work time when the farm can use older CPUs.
 WAIT_SECS = 300
 NODE_START_ERROR = re.compile(r"OCI runtime error|\bcrun:|(?:keyring.*quota|quota.*keyring)", re.I)
 BATCH_ID = r"b[0-9]{3,}"
 CHECK_FAILED_RE = re.compile(r"^\S+:\d+: FAILED: .*$", re.M)       # one failed check, as src/pc/functest/main.c functest_check() prints it (stderr)
-FARM_WAIT = 1800.0                  # --local-in-window: queued wait fallback after 30 min (2026-12-01)
+FARM_WAIT = 1800.0                  # legacy synthetic protocol only: queued-wait control (30 min)
 QUEUED_POLL = 15.0                  # seconds between two looks at the queued jobs
-REACH_PAUSES = (20.0, 60.0, 120.0)  # --local-in-window: seconds before the 2nd, 3rd and 4th `true` probe (an outage = 4 probes over about 4-7 min fail as one)
+REACH_PAUSES = (20.0, 60.0, 120.0)  # legacy synthetic protocol only: seconds before subsequent reachability probes
 REACH_TIMEOUT = 60.0                # one probe's limit (ssh's own ConnectTimeout is 20 s)
 SSH_OUTAGE_RE = re.compile(r"connection (?:refused|timed out|reset|closed)|timed out|no route to host|network is (?:unreachable|down)|host is down|broken pipe",
                            re.I)    # ssh exit 255 with one of these: the network or the container is down; any other failure is ssh's setup (config, key, host key)
-LOCAL_JOBS = 8                      # the local fallback's processes at once (at nice 19)
+LOCAL_JOBS = 8                      # legacy synthetic protocol only: local-backend process cap (at nice 19)
 STALE_RUN_SECS = 12 * 3600
 NODE_HOST = os.environ.get("FARM_NODE_HOST", "chris@192.168.0.108")      # chris-compiler, reachable from this machine only (the farm's jobs cannot reach the LAN)
 NODE_NAME = "chris-box"
@@ -1321,10 +1323,8 @@ def parse(argv):
     ap.add_argument("--times", default=None, help="the local run's seconds per function, the first run's estimates (default beside the binary: functest-times.json)")
     ap.add_argument("--farm-times", default=None, help="the farm run's seconds per function, kept after a complete run, inside build/ (default beside the binary: functest-farm-times.json)")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per function, the least cap with --cap-times (default %(default)s)")
-    ap.add_argument("--local-timeout", type=float, default=LOCAL_TIMEOUT, help="with --local-in-window: the local fallback's --timeout, the least cap with --cap-times "
-                    "(default %(default)s, functest_par's own; the farm's --timeout is not used here)")
-    ap.add_argument("--local-deadline", type=float, default=LOCAL_DEADLINE, help="with --local-in-window and --cap-times: the local fallback's largest cap "
-                    "(default %(default)s, the pre-m7-fttimeout4 --deadline)")
+    ap.add_argument("--local-timeout", type=float, default=LOCAL_TIMEOUT, help="legacy synthetic protocol control: local-backend per-function cap (default %(default)s)")
+    ap.add_argument("--local-deadline", type=float, default=LOCAL_DEADLINE, help="legacy synthetic protocol control: local-backend adaptive cap ceiling (default %(default)s)")
     ap.add_argument("--list-timeout", type=float, default=fp.LIST_TIMEOUT, help="wall-clock seconds for `--list` (default %(default)s)")
     ap.add_argument("--cap-times", default=None, metavar="FILE", help="a times file of the plain build (build/pc/functest-farm-times.json): each function's "
                     "timeout becomes --cap-factor times its seconds there, at least --timeout (make pc-san-test-farm passes it; default: --timeout for every function)")
@@ -1355,11 +1355,8 @@ def parse(argv):
                     "sources changed since --since plus every function under --slow-over seconds in the local times file; the line says FARM QUICK and the skipped count")
     ap.add_argument("--since", default=None, metavar="REF", help="with --quick: the git ref to compare with (default: the merge base with master)")
     ap.add_argument("--slow-over", type=float, default=fp.SLOW_OVER, metavar="S", help="with --quick: skip unchanged functions slower than S seconds (default %(default)s)")
-    ap.add_argument("--local-in-window", action="store_true", help="at any hour (user 2026-12-01; tools/local_window.py), when the farm is unreachable or all "
-                    "of the run's jobs are still queued after --farm-wait: cancel this run's jobs and run the same functions here with functest_par (nice 19, at most "
-                    f"{LOCAL_JOBS} jobs); the line then says LOCAL and the reason. Farm first; the window is always open. Unreachable = 4 failed probes "
-                    "(timeouts or network errors; an ssh setup error is exit 2). $LOCAL_WINDOW_NOW sets the window's clock")
-    ap.add_argument("--farm-wait", type=float, default=FARM_WAIT, metavar="S", help="with --local-in-window: seconds all jobs may stay queued, at least the default (%(default)g)")
+    ap.add_argument("--local-in-window", action="store_true", help="legacy synthetic protocol control; inert in the MJS CLI and does not opt into local execution")
+    ap.add_argument("--farm-wait", type=float, default=FARM_WAIT, metavar="S", help="legacy synthetic protocol control: queued-wait limit, at least the default (%(default)g)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print every function's output, not only a failure's")
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
@@ -1598,7 +1595,7 @@ def mjs_parse(argv):
     ap.add_argument('--max-jobs', type=int, default=4)
     ap.add_argument('-j', '--jobs', type=int, default=8)
     ap.add_argument('-v', '--verbose', action='store_true')
-    ap.add_argument('--local', action='store_true', help='force the local backend')
+    ap.add_argument('--local', action='store_true', help='explicitly select the local backend (run heavy batches inside an MJS job)')
     ap.add_argument('--local-in-window', action='store_true', help=argparse.SUPPRESS)
     ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
     ap.add_argument('--only', action='append', default=[], help='select an exact registered function (repeatable)')
@@ -1625,15 +1622,6 @@ def main(argv=None):
         if a.mjs_worker:
             return mjs_worker(a.mjs_worker)
         binary = Path(a.binary or ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest')
-        times = fp.confine_times(a.times or binary.parent / 'functest-times.json')
-        if times is None:
-            raise ValueError('times must be inside build/')
-        fail_on, env = None, {}
-        if a.san:
-            import san_test
-            env, fail_on = san_test.environment(), san_test.SANITIZER_REPORT
-        os.environ.update(env)
-        mem = 0 if a.san else int(a.mem_gb * (1 << 30))
         local_reason = 'requested' if a.local else 'inside MJS' if os.environ.get('MJS_NODE') else None
         standard_binary = ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest'
         if not local_reason and binary.resolve() != standard_binary.resolve():
@@ -1645,6 +1633,18 @@ def main(argv=None):
                 local_reason = 'uncommitted work'
             if not local_reason and not mjs_suite.reachable():
                 local_reason = 'MJS unavailable'
+        if local_reason and not (a.local or os.environ.get('MJS_NODE')):
+            raise ValueError(f'MJS GAP: {local_reason}; function-test batches are MJS jobs only '
+                             '(user 2026-12-01 22:11); report it')
+        times = fp.confine_times(a.times or binary.parent / 'functest-times.json')
+        if times is None:
+            raise ValueError('times must be inside build/')
+        fail_on, env = None, {}
+        if a.san:
+            import san_test
+            env, fail_on = san_test.environment(), san_test.SANITIZER_REPORT
+        os.environ.update(env)
+        mem = 0 if a.san else int(a.mem_gb * (1 << 30))
         if not local_reason:
             # Build before discovery: a missing/stale binary must not become a
             # local test run, nor be rebuilt once per submitted batch.

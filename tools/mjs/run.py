@@ -54,7 +54,7 @@ def submodules(source, rev, prefix, ref):
 # of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
 MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
                     '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
-                    '--input', '--desktop', '--when', '--help')
+                    '--input', '--desktop', '--when', '--home-only', '--help')
 
 
 def mjs_option(spelling):

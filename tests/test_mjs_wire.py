@@ -188,23 +188,60 @@ def ff(monkeypatch, tmp_path):
     return functest_farm
 
 
-def test_mjs_unreachable_and_dirty_use_local(ff, monkeypatch):
-    ran = []
-    monkeypatch.setattr(ff.fp, 'run', lambda *a, **k: (ran.append(a[1]) or 0, 'synthetic local PASS'))
-    monkeypatch.setattr(suite, 'reachable', lambda: False)
-    assert ff.main([]) == 0 and ran == [['Alpha','Beta']]
-    monkeypatch.setattr(suite, 'committed', lambda *a: (_ for _ in ()).throw(ValueError('dirty')))
-    assert ff.main([]) == 0 and len(ran) == 2
+@pytest.mark.parametrize('reason', ['uncommitted work', 'MJS unavailable', 'custom binary'])
+@pytest.mark.parametrize('compat', [False, True])
+@pytest.mark.parametrize('san', [False, True])
+def test_functest_default_reports_mjs_gap_before_any_execution(ff, monkeypatch, tmp_path, capsys,
+                                                             reason, compat, san):
+    args = (['--local-in-window'] if compat else []) + (['--san'] if san else [])
+    if reason == 'uncommitted work':
+        monkeypatch.setattr(suite, 'committed', lambda *a: (_ for _ in ()).throw(ValueError('dirty')))
+    elif reason == 'MJS unavailable':
+        monkeypatch.setattr(suite, 'reachable', lambda: False)
+    else:
+        args += ['--binary', str(tmp_path / 'custom_functest')]
+    def forbidden(*a, **kw):
+        pytest.fail('automatic fallback discovered, built, staged, submitted or ran a binary')
+    monkeypatch.setattr(ff.fp, 'discover', forbidden)
+    monkeypatch.setattr(ff.fp, 'run', forbidden)
+    monkeypatch.setattr(ff.mjs_binary, 'ensure_binary', forbidden)
+    monkeypatch.setattr(ff.mjs_binary, 'stage_binary', forbidden)
+    monkeypatch.setattr(suite, 'submit_map', forbidden)
+    assert ff.main(args) == 2
+    output = capsys.readouterr()
+    assert output.out == ''
+    assert output.err == (f'functest_mjs: NO VERDICT: MJS GAP: {reason}; function-test batches are MJS jobs only '
+                          '(user 2026-12-01 22:11); report it\n')
 
 
-def test_custom_functest_binary_stays_local(ff, monkeypatch, tmp_path, capsys):
-    binary = tmp_path / 'custom_functest'
+@pytest.mark.parametrize('backend', ['explicit', 'inside MJS'])
+@pytest.mark.parametrize('custom', [False, True])
+@pytest.mark.parametrize('exit_code', [0, 1, 130])
+def test_functest_explicit_or_scheduled_backend_keeps_fake_local_path(ff, monkeypatch, tmp_path, capsys,
+                                                                   backend, custom, exit_code):
+    args = ['--local'] if backend == 'explicit' else []
+    if backend == 'inside MJS':
+        monkeypatch.setenv('MJS_NODE', 'synthetic-worker')
+    binary = ff.ROOT / 'build/pc/pc_functest'
+    if custom:
+        binary = tmp_path / 'custom_functest'
+        args += ['--binary', str(binary)]
+    def forbidden(*a, **kw):
+        pytest.fail('explicit or scheduled backend probed MJS, built, staged or submitted')
+    monkeypatch.setattr(suite, 'committed', forbidden)
+    monkeypatch.setattr(suite, 'reachable', forbidden)
+    monkeypatch.setattr(suite, 'submit_map', forbidden)
+    monkeypatch.setattr(ff.mjs_binary, 'ensure_binary', forbidden)
+    monkeypatch.setattr(ff.mjs_binary, 'stage_binary', forbidden)
     ran = []
-    monkeypatch.setattr(ff.fp, 'run', lambda *a, **kw: (ran.append(a[2]) or 0, 'synthetic local PASS'))
-    monkeypatch.setattr(suite, 'submit_map', lambda *a, **kw: pytest.fail('submitted a different program'))
-    assert ff.main(['--binary', str(binary)]) == 0
-    assert ran == [binary]
-    assert 'local backend: custom binary' in capsys.readouterr().out
+    monkeypatch.setattr(ff.fp, 'run', lambda *a, **kw: (ran.append((a[1], a[2])) or exit_code,
+                                                     'synthetic local result'))
+    assert ff.main(args) == exit_code
+    assert ran == [(['Alpha', 'Beta'], binary)]
+    output = capsys.readouterr()
+    reason = 'requested' if backend == 'explicit' else 'inside MJS'
+    assert output.out == f'functest_mjs: local backend: {reason}\nsynthetic local result\n'
+    assert output.err == ''
 
 
 @pytest.mark.parametrize('fault', ['none','missing','duplicate','failed','wrong_names'])
@@ -239,7 +276,8 @@ def test_batch_retry_once_then_exact_coverage(ff, monkeypatch):
         names=json.loads(base64.urlsafe_b64decode(submissions[-1][0]))['names']
         return 'mjs-ft-batch: '+json.dumps(dict(names=names,code=0,summary='pc-functest: PASS (3 checks, 2 function(s))'))
     monkeypatch.setattr(ff.subprocess,'check_output',log)
-    assert ff.main(['--max-jobs','1']) == 0
+    # One worker keeps this portable retry control to one batch.
+    assert ff.main(['--max-jobs','1','-j','1']) == 0
     assert len(submissions)==2 and submissions[0]==submissions[1]
 
 
@@ -416,6 +454,20 @@ def gate(tmp_path, monkeypatch):
     return g
 
 
+def test_gate_mjs_unavailable_reports_gap_without_starting_work(gate, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(suite, 'reachable', lambda: False)
+    def forbidden(*a, **kw):
+        pytest.fail('unavailable gate built, submitted or ran work')
+    monkeypatch.setattr(gate.subprocess, 'run', forbidden)
+    monkeypatch.setattr(suite, 'submit_map', forbidden)
+    out = tmp_path / 'out'
+    assert gate.main(['--out', str(out), 'tests/test_invented.py'], root=tmp_path) == 2
+    assert capsys.readouterr().out == ('gate-pytest-farm: no verdict (MJS): MJS unavailable; '
+                                     'pytest shards are MJS jobs only (user 2026-12-01 22:11); '
+                                     'report the MJS gap\n')
+    assert not out.exists() and not gate.MJS_RUNS.exists()
+
+
 @pytest.mark.parametrize('code', [0,1,2])
 def test_gate_mjs_worker_publishes_test_verdict_only(gate,tmp_path,monkeypatch,code):
     import base64
@@ -514,7 +566,8 @@ def test_remote_real_test_failure_is_fail_not_infrastructure(ff,monkeypatch):
         return 'mjs-ft-batch: '+json.dumps(dict(names=names,code=1,summary='pc-functest: FAIL (1 of 3 checks, 2 function(s)); failed: Alpha'))
     # The historical failure summary has a failed-name suffix.
     monkeypatch.setattr(ff.subprocess,'check_output',log)
-    assert ff.main(['--max-jobs','1'])==1
+    # One worker keeps the synthetic failure verdict to one portable batch.
+    assert ff.main(['--max-jobs','1','-j','1'])==1
 
 
 @pytest.mark.parametrize('args',[['--since','HEAD'],['--quick','--slow-over','nan'],['--quick','--slow-over','-1']])
