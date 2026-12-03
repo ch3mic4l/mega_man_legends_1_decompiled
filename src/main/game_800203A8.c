@@ -1867,7 +1867,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_entry_mode0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the indexed primitive loops still differ in code generation.
+/* FUNCTIONAL: 13 differing lines, 1344 B as the original (15 lines and 1340 B before m7-fablepass8fix1). Left: two texture bytes of the
+ * midpoint block, u1 and v1, are in each other's register (the original has them in t0 and a3); nothing else differs.
  * Equivalence test: src/pc/functest/Model_split_quad.c. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
@@ -1997,9 +1998,10 @@ u32 Model_split_quad(void) {
         gte_nclip();
         gte_swc2(24, &mac0, 0);
         if (mac0 > 0) {
-            prim = *(u32 *)SPAD(0x70);
-            last = prim;
-            *(u32 *)SPAD(0x70) = last + 0x20;
+            /* The cursor is advanced first and the triangle is the 0x20 bytes below it: of the spellings measured, the only one that gives
+             * the original's copy of the old address ahead of the add ("take, then advance" is one instruction short). */
+            *(u32 *)SPAD(0x70) += 0x20;
+            last = *(u32 *)SPAD(0x70) - 0x20;
             p = PS1_P(u32, last);
             catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
             p[2] = w->sxy[i0];
@@ -2789,7 +2791,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_entry_mode2);
  * The same asm as Model_split_quad, but no caller is known (every entry draw calls Model_split_quad), so it keeps func_. */
 #ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* FUNCTIONAL: asm-identical to Model_split_quad; equivalence test in src/pc/functest/Model_split_quad_copy.c.
+/* FUNCTIONAL: asm-identical to Model_split_quad, and the same statements under other local names: 13 differing lines, 1344 B as the original (17 lines before
+ * m7-fablepass8fix1), the same register pair left (u1 and v1 of the midpoint block). Equivalence test in src/pc/functest/Model_split_quad_copy.c.
  * An unreferenced copy: no jal and no table word in main or an overlay names it, so the name says only that. */
 u32 Model_split_quad_copy(void) {
     SplitWork *work = SPAD(0x100);
@@ -2899,7 +2902,8 @@ u32 Model_split_quad_copy(void) {
         prim[9] = work->uv[index2];
     }
     last_prim = last_quad;
-    for (list_offset = 16; list_offset < 28;) {
+    list_offset = 16;
+    do {
         index0 = indices[list_offset];
         index1 = indices[list_offset + 1];
         index2 = indices[list_offset + 2];
@@ -2909,9 +2913,9 @@ u32 Model_split_quad_copy(void) {
         gte_nclip();
         gte_swc2(24, &clip_area, 0);
         if (clip_area > 0) {
-            prim_address = *(u32 *)SPAD(0x70);
-            last_prim = prim_address;
-            *(u32 *)SPAD(0x70) = last_prim + 0x20;
+            /* The cursor step in the form of Model_split_quad's triangle loop (see the comment there). */
+            *(u32 *)SPAD(0x70) += 0x20;
+            last_prim = *(u32 *)SPAD(0x70) - 0x20;
             prim = PS1_P(u32, last_prim);
             catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
             prim[2] = work->sxy[index0];
@@ -2922,7 +2926,7 @@ u32 Model_split_quad_copy(void) {
             prim[5] = work->uv[index1] | work->tpage;
             prim[7] = work->uv[index2];
         }
-    }
+    } while (list_offset < 28);
     /* PS1-layout: first of the four 0x28-byte quads. */
     addPrims(PS1_P(u32, work->slot), PS1_P(u32, last_quad - 0x78), PS1_P(u32, last_prim));
     return last_quad;
