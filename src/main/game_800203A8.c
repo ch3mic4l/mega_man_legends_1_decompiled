@@ -2026,7 +2026,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad);
 extern u32 Model_draw_mode_handlers[];
 typedef void ModelFn(u8 *data, s32 depth);
 /* The original has two byte-for-byte copies of the model walk, this one and Map_walk_models_mode23.
- * FUNCTIONAL: 22 differing lines, 416 / 416 B; group/mask registers and packed-word register differ.
+ * FUNCTIONAL: 12 differing lines, score 430, 416 / 416 B (22 lines before m7-fablepass8fix1). Left: the order of the prologue's constant
+ * loads (see Map_walk_models_mode23, the same body).
  * Equivalence fixture: src/pc/functest/Map_walk_models_mode01.c. */
 void Map_walk_models_mode01(void *block, s32 mode) {
     typedef struct {u32 v1, model;} Tail;
@@ -2035,11 +2036,16 @@ void Map_walk_models_mode01(void *block, s32 mode) {
     PS1_LAYOUT(Record, 12);
     u32 *spad = MEMMAP_PTR(SCRATCHPAD(0x100)); /* the vector at 0x140 (words 0x10, 0x11), its pad halfword 0x146 */
     u32 *bits = block;
+    /* The 24 address bits of a packed word, in a register for the whole walk as in the original. Not const: a const local is compiled as
+     * the literal, and every measured form with the literal is 18 lines off or more. */
+    u32 address_mask = PSX_TAG_ADDR_MASK;
     Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
-    Record *end = rec + 2048;
-    u32 *fns = &Model_draw_mode_handlers[mode * 4];
+    u32 *fns;
+    Record *end;
 
     bits[0] &= 0x7FFFFFFF;
+    fns = &Model_draw_mode_handlers[mode * 4];
+    end = rec + 2048;
     do {
         s32 word = bits[0];
 
@@ -2050,10 +2056,9 @@ void Map_walk_models_mode01(void *block, s32 mode) {
             do {
                 if (word < 0) {
                     Tail *tail = &rec->tail;
-                    u8 *model = PS1_KUSEG_P(u8, tail->model & PSX_TAG_ADDR_MASK);
+                    u32 model = tail->model & address_mask;
                     s32 out[3];
-                    u32 *p;
-                    u32 packed;
+                    u32 entry; /* the address of the packed word chosen below, then that word: one variable, as the original has both in v1 */
 
                     spad[0x10] = rec->v0;
                     spad[0x11] = tail->v1;
@@ -2063,17 +2068,17 @@ void Map_walk_models_mode01(void *block, s32 mode) {
                     gte_swc2_mac(out);
                     out[2] >>= PS1_SHIFT_COUNT(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
                     if (out[2] >= 0x1C21) {
-                        p = (u32 *)(model + 0x20); /* PS1-layout */
+                        entry = model + 0x20; /* PS1-layout */
                     } else if (out[2] >= 0xAF1) {
-                        p = (u32 *)(model + 0x1C); /* PS1-layout */
+                        entry = model + 0x1C; /* PS1-layout */
                     } else {
-                        p = (u32 *)(model + 0x18); /* PS1-layout */
+                        entry = model + 0x18; /* PS1-layout */
                     }
                     if (((u16 *)spad)[0x23] == 0) {
-                        p += 3;
+                        entry += 0xC; /* PS1-layout: the second bank, three words on */
                     }
-                    packed = *p;
-                    PS1_FN(ModelFn, fns[packed >> 31])(PS1_KUSEG_P(u8, packed & PSX_TAG_ADDR_MASK), out[2]);
+                    entry = *PS1_KUSEG_P(u32, entry);
+                    PS1_FN(ModelFn, fns[entry >> 31])(PS1_KUSEG_P(u8, entry & address_mask), out[2]);
                 }
                 word = (u32)word << 1;
                 rec++;
@@ -2938,10 +2943,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad_copy);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * 22 differing lines, score 823, 416 B as the original (95 lines, 5,751, 464 B before m7-lane6big14: the scratchpad through one pointer at
- * 0x100, the vector loaded by gte_ldv0 and stored by gte_swc2_mac, the depth scaled in place in the stack word the call reads back, the
- * packed word through a pointer into the record, the mode's callbacks through a pointer). Left: two saved registers in each other's place
- * (the record walk's group end and the 24-bit mask) and the packed word in a0 where the original has v1. */
+ * 12 differing lines, score 430, 416 B as the original (22 lines, 823 before m7-fablepass8fix1: the 24-bit mask in a local set ahead of the
+ * record pointer, the chosen word's address and the word itself in one variable, the bitmap's first word cleared between the record pointer
+ * and the callback row; 95 lines, 5,751, 464 B before m7-lane6big14: the scratchpad through one pointer at 0x100, the vector loaded by
+ * gte_ldv0 and stored by gte_swc2_mac, the depth scaled in place in the stack word the call reads back, the mode's callbacks through a
+ * pointer). Left: the order of the prologue's constant loads only (the original loads 0x7FFFFFFF ahead of the mask, and the callback
+ * table's address ahead of the record pointer); the registers and everything after the prologue are the original's. */
 /* The callback table: four code addresses per mode (the second pair is not reached by this function), chosen by bit 31 of the packed word. */
 
 /* Walks the 64 groups of 32 twelve-byte records at the pointer in scratchpad word 0x4C; block is the 64-word occupancy bitmap, one bit per record
@@ -2956,11 +2963,16 @@ void Map_walk_models_mode23(void *block, s32 mode) {
     PS1_LAYOUT(Record, 12);
     u32 *spad = MEMMAP_PTR(SCRATCHPAD(0x100)); /* the vector at 0x140 (words 0x10, 0x11), its pad halfword 0x146 */
     u32 *bits = block;
+    /* The 24 address bits of a packed word, in a register for the whole walk as in the original. Not const: a const local is compiled as
+     * the literal, and every measured form with the literal is 18 lines off or more. */
+    u32 address_mask = PSX_TAG_ADDR_MASK;
     Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
-    Record *end = rec + 2048;
-    u32 *fns = &Model_draw_mode_handlers[mode * 4];
+    u32 *fns;
+    Record *end;
 
     bits[0] &= 0x7FFFFFFF;
+    fns = &Model_draw_mode_handlers[mode * 4];
+    end = rec + 2048;
     do {
         s32 word = bits[0];
 
@@ -2971,10 +2983,9 @@ void Map_walk_models_mode23(void *block, s32 mode) {
             do {
                 if (word < 0) {
                     Tail *tail = &rec->tail;
-                    u8 *model = PS1_KUSEG_P(u8, tail->model & PSX_TAG_ADDR_MASK);
+                    u32 model = tail->model & address_mask;
                     s32 out[3];
-                    u32 *p;
-                    u32 packed;
+                    u32 entry; /* the address of the packed word chosen below, then that word: one variable, as the original has both in v1 */
 
                     spad[0x10] = rec->v0;
                     spad[0x11] = tail->v1;
@@ -2984,17 +2995,17 @@ void Map_walk_models_mode23(void *block, s32 mode) {
                     gte_swc2_mac(out);
                     out[2] >>= PS1_SHIFT_COUNT(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
                     if (out[2] >= 0x1C21) {
-                        p = (u32 *)(model + 0x20); /* PS1-layout */
+                        entry = model + 0x20; /* PS1-layout */
                     } else if (out[2] >= 0xAF1) {
-                        p = (u32 *)(model + 0x1C); /* PS1-layout */
+                        entry = model + 0x1C; /* PS1-layout */
                     } else {
-                        p = (u32 *)(model + 0x18); /* PS1-layout */
+                        entry = model + 0x18; /* PS1-layout */
                     }
                     if (((u16 *)spad)[0x23] == 0) {
-                        p += 3;
+                        entry += 0xC; /* PS1-layout: the second bank, three words on */
                     }
-                    packed = *p;
-                    PS1_FN(ModelFn, fns[packed >> 31])(PS1_KUSEG_P(u8, packed & PSX_TAG_ADDR_MASK), out[2]);
+                    entry = *PS1_KUSEG_P(u32, entry);
+                    PS1_FN(ModelFn, fns[entry >> 31])(PS1_KUSEG_P(u8, entry & address_mask), out[2]);
                 }
                 word = (u32)word << 1;
                 rec++;
