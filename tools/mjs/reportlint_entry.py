@@ -26,7 +26,11 @@ def run(*args, **kw):
 def main(stage):
     stage = Path(stage)
     job = json.loads((stage / "job.json").read_text())
-    tree, main_tree, home = Path(job["tree"]), Path(job["main"]), Path(job["home"])
+    # The job cannot write the host's own paths (no root, no namespaces): the host's / is ROOT here, and reportlint gets
+    # --path-root ROOT so the paths a report names resolve under it; its output names host paths again.
+    root = Path(os.path.realpath(os.environ.get("TMPDIR") or "/tmp")) / "root"
+    jp = lambda p: root / Path(p).relative_to("/")  # noqa: E731
+    tree, main_tree, home = jp(job["tree"]), jp(job["main"]), jp(job["home"])
     for path in (tree, main_tree):
         if path.exists():
             raise SystemExit(f"reportlint-job: {path} exists already in the job; refusing to reuse it")
@@ -35,6 +39,7 @@ def main(stage):
     for name in ("MML_FARM", "MML_INTEGRATION_BRANCH", "XDG_DATA_HOME", "XDG_CONFIG_HOME"):
         env.pop(name, None)
     run("git", "config", "--global", "--add", "safe.directory", MIRROR.removeprefix("file://"), env=env)
+    main_tree.parent.mkdir(parents=True, exist_ok=True)
     run("git", "init", "-q", main_tree, env=env)
     ref = job["ref"]
     run("git", "-C", main_tree, "fetch", "-q", "--no-tags", "--update-head-ok", MIRROR,
@@ -48,24 +53,31 @@ def main(stage):
         target = ["-B", job["branch"], job["head"]] if job.get("branch") else ["--detach", job["head"]]
         run("git", "-C", main_tree, "checkout", "-q", *target, env=env)
     elif job.get("branch"):
+        tree.parent.mkdir(parents=True, exist_ok=True)
         run("git", "-C", main_tree, "worktree", "add", "-q", "-B", job["branch"], tree, job["head"], env=env)
     else:
+        tree.parent.mkdir(parents=True, exist_ok=True)
         run("git", "-C", main_tree, "worktree", "add", "-q", "--detach", tree, job["head"], env=env)
     files = stage / "files"
     for rel in job["files"]:
-        dest = Path("/") / rel
+        dest = root / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(files / rel, dest)
     linter = tree
     if job["linter"] != job["head"]:
-        linter = Path(os.environ.get("TMPDIR") or "/tmp") / "reportlint-linter"
+        linter = root.parent / "reportlint-linter"
         run("git", "-C", main_tree, "worktree", "add", "-q", "--detach", linter, job["linter"], env=env)
-    cwd = Path(job["cwd"]) if Path(job["cwd"]).is_dir() else tree
+    cwd = jp(job["cwd"]) if jp(job["cwd"]).is_dir() else tree
+    argv = [str(jp(x)) if x.startswith("/") else x for x in job["argv"]] + ["--path-root", str(root)]
+    r = subprocess.run([sys.executable, str(linter_script(linter)), *argv], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True)
+    host = lambda text: text.replace(str(root) + "/", "/")  # noqa: E731
     print("reportlint-job: begin", flush=True)
-    rc = subprocess.run([sys.executable, str(linter_script(linter)), *job["argv"]], cwd=cwd, env=env,
-                        stdin=subprocess.DEVNULL).returncode
-    print(f"reportlint-job: exit={rc}", flush=True)
-    return rc
+    sys.stdout.write(host(r.stdout))
+    sys.stderr.write(host(r.stderr))
+    sys.stderr.flush()
+    print(f"reportlint-job: exit={r.returncode}", flush=True)
+    return r.returncode
 
 
 if __name__ == "__main__":

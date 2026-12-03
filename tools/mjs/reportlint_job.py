@@ -15,8 +15,8 @@
    mjswake.py (no polling loop), prints reportlint's output from the job log, deletes the staging folder, exits with reportlint's
    exit code (2 when the job ended before reportlint ran).
 
---linter REV runs reportlint as committed at REV (e.g. `master`, as Servbot's pre-review gate does with master's tree); the
-default is the tree's HEAD. --head SHA rebuilds the lane with its branch at SHA (to replay a run recorded at an earlier
+--linter REV runs reportlint as committed at REV of the helper's own repository (it must know `--path-root`); the default is
+the helper's own HEAD, so master's helper (Servbot's pre-review gate) runs master's reportlint, a lane's helper the lane's. --head SHA rebuilds the lane with its branch at SHA (to replay a run recorded at an earlier
 HEAD; the other branches stay as they are now). The key hashes the staged files, the arguments and every published sha: the same submission returns
 the same job (MJS --key), never a second copy.
 """
@@ -119,7 +119,7 @@ def plan(a):
     head = git(tree, "rev-parse", "--verify", (a.head or "HEAD") + "^{commit}")
     job = {"tree": str(tree), "main": str(main_tree), "branch": None if branch == "HEAD" else branch,
            "main_branch": main_branch or None, "head": head,
-           "linter": git(tree, "rev-parse", "--verify", (a.linter or "HEAD") + "^{commit}"),
+           "linter": git(ROOT, "rev-parse", "--verify", (a.linter or "HEAD") + "^{commit}"),
            "home": str(Path.home()), "cwd": os.getcwd(), "argv": argv, "heads": heads,
            "files": [str(p)[1:] for p in inputs]}
     digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
@@ -161,7 +161,8 @@ def publish(job):
         # layout rules now refuse) is left out with a note: reportlint reads it only as a lane name.
         must = {specs[-2], specs[-1]} | {s for s in specs if job["branch"] and s.startswith(f"refs/heads/{job['branch']}:")}
         for spec in specs:
-            r = subprocess.run(["git", "-C", job["tree"], "push", "-q", "--force", str(target), spec], stdout=subprocess.DEVNULL,
+            source = ROOT if spec == specs[-1] else job["tree"]           # the linter is the helper's own revision
+            r = subprocess.run(["git", "-C", str(source), "push", "-q", "--force", str(target), spec], stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL)
             if r.returncode and spec in must:
                 raise Refused(f"the share refused {spec.split(':')[0]} (pre-push hook); nothing submitted")
@@ -228,7 +229,8 @@ def main(argv=None):
     ap.add_argument("--pre-review", action="store_true")
     ap.add_argument("--rev")
     ap.add_argument("--head", help="rebuild the lane with its branch at this commit (a replay of an earlier run; default HEAD)")
-    ap.add_argument("--linter", help="run reportlint as committed at this revision (default: the tree's HEAD)")
+    ap.add_argument("--linter", help="run reportlint as committed at this revision of the helper's repository (default: "
+                    "the helper's own HEAD; it must know --path-root)")
     ap.add_argument("--wait", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="list and guard the inputs, print the plan; stage and submit nothing")
     ap.add_argument("-n", "--name", help="MJS job label (default: mml-reportlint-<report stem>)")

@@ -43,6 +43,7 @@ import time
 from pathlib import Path
 
 import farm_gate
+import pathroot
 
 HEADER = "# checksummary: record v1"
 HEADER_END = "# ---"
@@ -416,7 +417,7 @@ def retained_files(tree, task, report_text=None):
                 out.append(p)
     for m in re.finditer(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|log|out))", report_text or ""):
         p = m.group(1).rstrip(".")
-        q = Path(p).expanduser() if p.startswith(("/", "~")) else Path(tree) / p
+        q = pathroot.expand(p) if p.startswith(("/", "~")) else Path(tree) / p
         if q.is_file() and q.resolve() not in {x.resolve() for x in out}:
             out.append(q)
     return out

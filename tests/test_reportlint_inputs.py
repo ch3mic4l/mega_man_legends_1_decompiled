@@ -199,6 +199,7 @@ def test_staged_job_gives_the_local_result(lane, monkeypatch, tmp_path, capfd):
     monkeypatch.setattr(mjsrun, "image_tag", lambda: "localhost/mml-job:test")
     monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(rj, "ROOT", lane["tree"])                  # the linter revision: the fixture's own HEAD
     job, inputs, key = rj.plan(Args(lane))
     folder = rj.stage(job, inputs, key)
     rj.publish(job)
@@ -209,12 +210,16 @@ def test_staged_job_gives_the_local_result(lane, monkeypatch, tmp_path, capfd):
         shutil.move(d, tmp_path / ("moved-" + d.name))
     monkeypatch.setattr(entry, "MIRROR", "file://" + str(share / "mml.git"))
     monkeypatch.setattr(entry, "linter_script", lambda _linter: ROOT / "tools/reportlint.py")
+    (tmp_path / "jobtmp").mkdir()
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "jobtmp"))
     rc = entry.main(folder)
     out = capfd.readouterr().out
     body = out.split("reportlint-job: begin\n", 1)[1].rsplit("reportlint-job: exit=", 1)[0]
     assert rc == rc0 and body == local
-    assert git(lane["tree"], "rev-parse", "--abbrev-ref", "HEAD") == "lane9"
-    assert git(lane["main"], "symbolic-ref", "--short", "HEAD") == "master"
+    rebuilt = tmp_path / "jobtmp" / "root" / lane["tree"].relative_to("/")
+    assert git(rebuilt, "rev-parse", "--abbrev-ref", "HEAD") == "lane9"
+    assert git(tmp_path / "jobtmp" / "root" / lane["main"].relative_to("/"), "symbolic-ref", "--short", "HEAD") == "master"
+    assert not lane["tree"].exists()                                 # the job read only its own rebuilt copy
 
 
 def test_result_reads_the_markers(monkeypatch):
@@ -254,3 +259,19 @@ def test_failed_publish_leaves_no_staging(lane, monkeypatch, tmp_path):
     monkeypatch.setattr(rj, "publish", refuse)
     assert rj.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])]) == 2
     assert not any((tmp_path / "stage").iterdir())
+
+
+def test_pathroot_maps_host_paths_only_when_set(tmp_path, monkeypatch):
+    import pathroot
+    assert pathroot.job("/home/u/x") == Path("/home/u/x")
+    pathroot.set_root(tmp_path)
+    try:
+        root = Path(os.path.realpath(tmp_path))
+        assert pathroot.job("/home/u/x") == root / "home/u/x"
+        assert pathroot.job(root / "a") == root / "a"                   # already under the root
+        assert pathroot.job("rel/x") == Path("rel/x")
+        assert pathroot.host(root / "home/u/x") == Path("/home/u/x")
+        monkeypatch.setenv("HOME", str(root / "home/u"))
+        assert pathroot.expand("~/MML1/.team/a.txt") == root / "home/u/MML1/.team/a.txt"
+    finally:
+        pathroot.set_root(None)

@@ -168,6 +168,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
+import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
 import namepreflight  # noqa: E402
@@ -744,7 +745,7 @@ def attachments(text, tree, paths=None):
     out = {}
     for m in ATTACH_RE.finditer(text):
         p = m.group(1).rstrip(".")
-        cands = [Path(p).expanduser()] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
+        cands = [pathroot.expand(p)] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
         cands.append(Path.cwd() / p)
         for c in cands:
             try:
@@ -1322,7 +1323,7 @@ class Runs:
                 if o["kind"]:
                     self.outs.append(o)
         for p, body in named.items():
-            q = Path(p).expanduser() if p.startswith(("/", "~")) else Path(tree) / p if tree else Path(p)
+            q = pathroot.expand(p) if p.startswith(("/", "~")) else Path(tree) / p if tree else Path(p)
             key = str(q.resolve()) if q.exists() else p
             if p.endswith(".md") or key in seen:
                 continue
@@ -1642,7 +1643,7 @@ def _k3_resolves_exit(phys, cited, words, tree):
             atts = [(m.start(), m.group(1).rstrip(".")) for m in ATTACH_RE.finditer(pseg)]
             resolved = []
             for pos, p in atts:
-                cands = [Path(p).expanduser()] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
+                cands = [pathroot.expand(p)] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
                 cands.append(Path.cwd() / p)
                 if any(c.is_file() and c.resolve() in cited_paths for c in cands):
                     resolved.append((pos, p))
@@ -1871,8 +1872,8 @@ def _brief_names_lane(brief, tree, branch):
         text = brief.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return False
-    t = Path(tree).resolve()
-    names = {str(t)} | ({"~/" + t.name} if t.parent == Path.home() else set())
+    t = pathroot.host(Path(tree).resolve())
+    names = {str(t)} | ({"~/" + t.name} if t.parent == pathroot.host(Path.home().resolve()) else set())
     return any(n in text for n in names) or bool(branch and re.search(r"\bbranch\W{0,2}" + re.escape(branch) + r"\b", text))
 
 
@@ -1913,7 +1914,7 @@ def lane_reports(tree, report_path, own_task, out_dirs=None, out_paths=None):
             w = WORKTREE_LINE_RE.match(first)
             sibling = f.with_name(f.name[:-len("-report.md")] + "-task.md")
             if w:
-                ours = Path(w.group(1)).expanduser().resolve() == t or w.group(2) == branch
+                ours = pathroot.expand(w.group(1)).resolve() == t or w.group(2) == branch
             else:
                 ours = (d == lane_team and t != main) or _brief_names_lane(sibling, tree, branch)
             if not ours:
@@ -2771,10 +2772,10 @@ def o_farm_rows(lines, brief, rows, runs, tip):
                                                O_FARM_ROW_RE.search(row.cells[0])):
             continue
         ev = row.evidence
-        paths = {Path(os.path.abspath(Path(runs.tree or ".") / Path(path).expanduser()))
+        paths = {Path(os.path.abspath(Path(runs.tree or ".") / pathroot.expand(path)))
                  for path in ATTACH_RE.findall(ev)}
         cited = [o for o in runs.of(kind)
-                 if Path(os.path.abspath(Path(runs.tree or ".") / Path(o["path"]).expanduser())) in paths
+                 if Path(os.path.abspath(Path(runs.tree or ".") / pathroot.expand(o["path"]))) in paths
                  or any(has_ref(ev, group) for group in o["groups"])]
         if kind == "farm" and any(o.get("ci_farm") and farm_revision_matches(runs.tree, o["rev"], tip, lines) for o in cited):
             continue
@@ -3237,7 +3238,7 @@ def list_inputs(report_path, brief_path=None, tree=None):
     for m in RESULTS_RE.finditer(text):
         run = m.group(1).rstrip("/.")
         if tree:
-            found.append((Path(run).expanduser() if run.startswith(("/", "~")) else Path(tree) / run) / "results.json")
+            found.append((pathroot.expand(run) if run.startswith(("/", "~")) else Path(tree) / run) / "results.json")
     for x in text.splitlines():
         prefix = evidence.PREFIX_RE.match(x)
         log = evidence.LOG_RE.match(x, prefix.end()) if prefix and tree else None
@@ -3251,7 +3252,7 @@ def list_inputs(report_path, brief_path=None, tree=None):
                     found += [data / "servbot" / "jobs" / job / "exit", data / "servbot" / "jobs" / job / "out.log"]
     out, seen = [], set()
     for p in found:
-        q = Path(os.path.abspath(Path(p).expanduser()))
+        q = Path(os.path.abspath(pathroot.expand(p)))
         if q not in seen and q.is_file():
             seen.add(q)
             out.append(q)
@@ -3333,7 +3334,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     for run, line in cited.items():
         if not tree:
             break
-        path = (Path(run).expanduser() if run.startswith(("/", "~")) else Path(tree) / run) / "results.json"
+        path = (pathroot.expand(run) if run.startswith(("/", "~")) else Path(tree) / run) / "results.json"
         try:
             res = json.loads(path.read_bytes().decode("utf-8"))
         except (OSError, ValueError):
@@ -3670,9 +3671,12 @@ def main(argv=None):
     ap.add_argument("--pre-review", action="store_true",
                     help="with REPORT: only findings the report does not acknowledge one by one (`reportlint ack [RULE] `<subject>`: <why>`) count; "
                          "short output, exit 0/1 (Servbot's pre_review check)")
+    ap.add_argument("--path-root", help="the host's / is at this folder (an MJS job: tools/mjs/reportlint_job.py); paths the "
+                    "report names resolve under it, nothing else changes")
     ap.add_argument("--list-inputs", action="store_true",
                     help="with REPORT: print the files outside git the lint would read (one absolute path a line), lint nothing")
     a = ap.parse_args(argv)
+    pathroot.set_root(a.path_root)
     if a.list_inputs:
         if not a.report or a.review_packet or a.pre_review or a.rev:
             ap.error("--list-inputs takes REPORT [--brief BRIEF] [--tree DIR] only")
