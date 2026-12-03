@@ -659,6 +659,8 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
  * unshared (a 16-bit tile parameter gives t0 but turns the caller's andi into sll/sra). */
 /* m7-mainfix1: 24 differing lines, 420/424 B; independent assembly model
  * and mutant checks in src/pc/functest/Tile_draw_by_depth.c. */
+/* m7-fablepass8: 14 differing lines, score 525 (22 before it), with the tile's low halfword in a local of its own from the sign test on (`t`: the
+ * original's t0; the height and the table index keep the parameter, its a2). What is left needs rulings (docs/hard/hard-m7-fablepass8.md, FP8-Q2). */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into Map_tile_queue, up to 0x80 of them, for Map_draw_queued_tiles), or drawn now with Tile_draw on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
@@ -671,6 +673,7 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     u32 p;
     s32 depth;
     u32 *fog;
+    u16 t = tile; /* the tile's low halfword */
 
     v.vx = (x * 0x200) - 0x7F00;
     v.vz = (y * 0x200) - 0x7F00;
@@ -680,7 +683,7 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     gte_lwc2(1, &v, 4);
     fog = MEMMAP_PTR(SCRATCHPAD(0x130)); /* the original's two instructions of load delay (no gte_ld_wait) */
     gte_mvmva(1, 0, 0, 0, 0);
-    if ((s8)tile < 0) {
+    if ((s8)t < 0) {
         tab = PS1_P(u8, D_80139F04[(((u32)tile << 1) & 0xF8) >> 2]);
     } else {
         tab = MEMMAP_PTR(STAGE_STG);
@@ -691,15 +694,15 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     depth = mac[2];
     if (depth >= 0x1C21) {
         p = *(u32 *)(tab + 0x20);
-        tile &= 0x7FFF;
+        t &= 0x7FFF;
     } else if (depth >= 0xAF1) {
         p = *(u32 *)(tab + 0x1C);
-        tile &= 0x7FFF;
+        t &= 0x7FFF;
     } else if (depth < 0x401) {
         u32 n = Map_tile_queue_count[0];
 
         if (n < 0x80) {
-            Map_tile_queue[n] = ((u32)x << 24) | ((u32)y << 16) | (tile & 0xFFFF);
+            Map_tile_queue[n] = ((u32)x << 24) | ((u32)y << 16) | t;
             Map_tile_queue_count[0] = n + 1;
         }
         return;
@@ -708,7 +711,7 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     }
     fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
-    Tile_draw(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
+    Tile_draw(PS1_P(u8, p) + 8, &v, t);
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
 }
 #else
