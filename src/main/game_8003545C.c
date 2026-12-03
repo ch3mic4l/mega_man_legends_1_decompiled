@@ -117,6 +117,8 @@ MATRIX *Player_build_view_matrix(MATRIX *out, s32 player_slot, s32 pitch) {
  * Stores the side, owner byte, position in halfwords and 16.16 words, and the player halfword at +0x56 (PS1-layout).
  * The counter step is written in each arm, as the original has it: both arms stay whole in its code, and its frame holds the 16 unused bytes that two halfword
  * decrements in memory leave with this compiler (8 each). One shared copy after the arms gives 432 B against 452 and 15 differing lines.
+ * NEEDED: the row offset is a local of each arm's own block. Written inside the two dereferences, the address is built with the product first
+ * (2 differing lines); as one local of the function set in both arms, 11 lines differ and the size is 436 B (m7-fablepass8).
  * Test `src/pc/functest/Player_start_hit_effect.c`. */
 extern u32 D_800A2F50[]; /* 12-byte rows: the first word's low 23 bits are an address argument of Nearobj_slot_take */
 extern u8 D_80089A8B[]; /* the 12-byte rows of D_80089A84, byte +7 */
@@ -124,8 +126,7 @@ extern u8 D_80089A8B[]; /* the 12-byte rows of D_80089A84, byte +7 */
 void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     u8 *fx = Pool_take_child_effect_slot();
     s32 hit_slot;
-    s8 nearobj_slot;
-    s16 *hit_count;
+    s8 nearobj_slot; /* NEEDED: the byte it is stored as; as s32, 8 lines differ and the size is 448 B against 452 (formlint) */
 
     if (fx != NULL) {
         fx[3] = 0;
@@ -143,9 +144,12 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
             *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
             *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
             *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
-            hit_count = (s16 *)(rec + hit_slot * 8 + 0x4FA); /* PS1-layout: the slot's hit counter */
-            if (*hit_count != 0x7FFF && hit_slot != 4 && hit_slot != 7 && (u32)(hit_slot - 0xC) >= 2) {
-                (*hit_count)--;
+            {
+                s32 row = hit_slot * 8; /* the slot's 8-byte row from +0x4F4, its hit counter the halfword at +6; NEEDED as a local of this block (above) */
+
+                if (*(s16 *)(rec + row + 0x4FA) != 0x7FFF && hit_slot != 4 && hit_slot != 7 && (u32)(hit_slot - 0xC) >= 2) { /* PS1-layout */
+                    (*(s16 *)(rec + row + 0x4FA))--; /* PS1-layout */
+                }
             }
         } else {
             hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
@@ -153,9 +157,12 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
             *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
             *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3E2);
             *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
-            hit_count = (s16 *)(rec + hit_slot * 8 + 0x4FA); /* PS1-layout: the slot's hit counter */
-            if (*hit_count != 0x7FFF && hit_slot != 4 && hit_slot != 7 && (u32)(hit_slot - 0xC) >= 2) {
-                (*hit_count)--;
+            {
+                s32 row = hit_slot * 8; /* the slot's 8-byte row from +0x4F4, its hit counter the halfword at +6; NEEDED as a local of this block (above) */
+
+                if (*(s16 *)(rec + row + 0x4FA) != 0x7FFF && hit_slot != 4 && hit_slot != 7 && (u32)(hit_slot - 0xC) >= 2) { /* PS1-layout */
+                    (*(s16 *)(rec + row + 0x4FA))--; /* PS1-layout */
+                }
             }
         }
         *(s16 *)(fx + 0x1A) = side;
