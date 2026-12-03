@@ -35,6 +35,9 @@
  *   gte_ldv0(ptr)               LWC2 of V0 (data registers 0, 1) from the words at ptr, + 4 in one statement with no memory clobber, as
  *                               the original's: cc1 keeps a value loaded before it (an object address read from a table) for after it,
  *                               where gte_lwc2 makes it read the value again. A store to *ptr just before it must not be pending in C
+ *   gte_ldv3(ptr)               LWC2 of V0..V2 (data registers 0..5) from the six words at ptr (three SVECTORs in a row) in one
+ *                               statement: one address register for the six loads, where six gte_lwc2 on a stack array make cc1
+ *                               take the address again
  *   gte_mtc2_sxy3(x0, x1, x2)   MTC2 of SXY0..SXY2 (data registers 12..14) from three values in one statement, written in the original's
  *                               order 12, 14, 13: the three values are in registers before the first move (cc1 loads them together)
  *   gte_mtc2_sz3(z1, z2, z3)    the same for SZ1..SZ3 (data registers 17..19), in order
@@ -105,6 +108,8 @@
 #define gte_swc2_mac(ptr) \
     __asm__ volatile("swc2 $25, 0(%0)\n\tswc2 $26, 4(%0)\n\tswc2 $27, 8(%0)" : : "r"(ptr) : "memory")
 #define gte_ldv0(ptr) __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(ptr))
+#define gte_ldv3(ptr) \
+    __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)\n\tlwc2 $2, 8(%0)\n\tlwc2 $3, 12(%0)\n\tlwc2 $4, 16(%0)\n\tlwc2 $5, 20(%0)" : : "r"(ptr))
 #define gte_swc2_sxy3(p0, p1, p2) \
     __asm__ volatile("swc2 $12, 0(%0)\n\tswc2 $13, 0(%1)\n\tswc2 $14, 0(%2)" : : "r"(p0), "r"(p1), "r"(p2) : "memory")
 #define gte_swc2_sz4(p0, p1, p2, p3) \
@@ -182,6 +187,8 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
 #define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)pc_gte_mfc2(19) >> 2)
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
+#define gte_ldv3(ptr) \
+    (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4), gte_lwc2(2, ptr, 8), gte_lwc2(3, ptr, 12), gte_lwc2(4, ptr, 16), gte_lwc2(5, ptr, 20))
 #define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
 #define gte_swc2_sz4(p0, p1, p2, p3) (gte_swc2(16, p0, 0), gte_swc2(17, p1, 0), gte_swc2(18, p2, 0), gte_swc2(19, p3, 0))
 
@@ -239,6 +246,8 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
 #define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)gte_mfc2_(19) >> 2)
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
+#define gte_ldv3(ptr) \
+    (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4), gte_lwc2(2, ptr, 8), gte_lwc2(3, ptr, 12), gte_lwc2(4, ptr, 16), gte_lwc2(5, ptr, 20))
 #define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
 #define gte_swc2_sz4(p0, p1, p2, p3) (gte_swc2(16, p0, 0), gte_swc2(17, p1, 0), gte_swc2(18, p2, 0), gte_swc2(19, p3, 0))
 

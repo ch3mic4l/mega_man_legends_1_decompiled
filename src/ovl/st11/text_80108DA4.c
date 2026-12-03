@@ -15,8 +15,8 @@
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_80109BB4;
-extern StgEnt8 D_80109BBC[];
+extern s32 St11_scene_lock_slot_ids;
+extern StgEnt8 St11_area_lock_flag_rows[];
 extern u8 D_80109BAC[];
 extern u8 D_80109BA4[];
 extern u8 D_80109B9C[];
@@ -145,8 +145,8 @@ extern u32 St11_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
-extern u32 D_8010E1E0[];
-extern u32 D_8010E220[];
+extern u32 St11_hold_marker_set_flags[];
+extern u32 St11_hold_marker_message_ids[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Pool_defer_classE0_free(u8 *);
@@ -189,7 +189,7 @@ void Stg_hold_marker_hold_player(StgRec *evt) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            Moji_start_row_message(2, 0, D_8010E220[evt->f03], 0);
+            Moji_start_row_message(2, 0, St11_hold_marker_message_ids[evt->f03], 0);
             if (evt->f03 == 0) {
                 evt->f00 |= 2;
                 evt->f38.x = pl->pos.x;
@@ -236,7 +236,7 @@ void Stg_hold_marker_hold_player(StgRec *evt) {
         }
         break;
     case 10:
-        func_8001DA8C(D_8010E1E0[evt->f03]);
+        func_8001DA8C(St11_hold_marker_set_flags[evt->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;

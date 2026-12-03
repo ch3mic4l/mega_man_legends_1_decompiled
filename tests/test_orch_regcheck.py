@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import conflict, install
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/orch"))
 import regcheck  # noqa: E402
@@ -99,6 +101,7 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Regcheck test")
     git(r, "config", "user.email", "regcheck@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
     shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
@@ -144,7 +147,7 @@ def test_mergetip_refuses_the_review_case(repo):
     assert ("MERGE CONFLICT in lane: src/pc/functest/functest.h (the merged registry is not both sides' tests: "
             "tools/orch/regcheck.py; see ") in res.stdout
     assert "missing from the merged registry: beta" in (r / ".team/orch/mergetip.log").read_text()
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
+    assert git(conflict(r), "log", "-1", "--format=%s") == "master"
 
 
 def test_mergetip_merges_a_plain_two_sided_append(repo):
@@ -175,4 +178,4 @@ def test_mergetip_refuses_a_resolve_equal_to_head(repo):
     assert res.returncode == 1, res.stdout + res.stderr
     assert "the merged registry is not both sides' tests: tools/orch/regcheck.py" in res.stdout
     assert "missing from the merged registry: beta" in (r / ".team/orch/mergetip.log").read_text()
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
+    assert git(conflict(r), "log", "-1", "--format=%s") == "master"

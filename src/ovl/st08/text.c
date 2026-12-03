@@ -60,7 +60,7 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St08_pool_E0_handlers);
 }
 
-extern u32 D_80112434[], St08_entry_spawn_lists[], D_801127DC[], D_8011295C[];
+extern u32 St08_entry_backdrop_lists[], St08_entry_spawn_lists[], St08_entry_scratchpad50_words[], St08_entry_environment_indices[];
 extern u8 St08_entry_environment_records[], St08_environment_blocks[];
 extern s16 D_80112974[];
 extern s8 D_800C1B62[];
@@ -69,7 +69,7 @@ extern s8 D_800B55FE[];
 extern u8 D_800B5320[], D_800B5321[];
 void St08_setup_area_locks(void);
 
-/* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from D_80112434, the entry's rectangle
+/* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from St08_entry_backdrop_lists, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. Entry 0 sets scene flag 0x31B, clears D_800B55FE and,
  * from scene D_800C1B62 = 5 on, hands Stage_idx_swap_node the slot Map_cell_tile makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
  * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St08_setup_area_locks. */
@@ -79,7 +79,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, D_80112434[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St08_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -113,10 +113,10 @@ void Stg_entry_setup(void) {
         pl->f44E = 0;
         break;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_801127DC[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St08_entry_scratchpad50_words[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, St08_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&St08_environment_blocks[D_8011295C[rec] * 8], &St08_entry_environment_records[rec * 40]);
+    Scene_apply_environment(&St08_environment_blocks[St08_entry_environment_indices[rec] * 8], &St08_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     St08_setup_area_locks();
 }
@@ -145,19 +145,19 @@ void St08_setup_area_locks(void) {
 }
 
 extern u8 D_800989F8[];
-extern u32 D_801130D0[];
+extern u32 St08_area_handler_rows[];
 extern u32 D_80113110[];
 
 /* The handlers of D_80113110 return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
 typedef s32 StgFnR(StgRec *);
 
-/* Tests scene flag 0x1FF twice, in two separate ifs (so both handlers can run if the first one sets it). Scene flag 0x1FF clear: calls the handler D_80113110[D_800C1B61[0]] with D_800989F8. Scene flag 0x1FF set: calls D_801130D0[D_800C1B62[0]][D_800C1B61[0]] with D_800989F8. */
+/* Tests scene flag 0x1FF twice, in two separate ifs (so both handlers can run if the first one sets it). Scene flag 0x1FF clear: calls the handler D_80113110[D_800C1B61[0]] with D_800989F8. Scene flag 0x1FF set: calls St08_area_handler_rows[D_800C1B62[0]][D_800C1B61[0]] with D_800989F8. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(StgFnR, D_80113110[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_801130D0[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, St08_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
@@ -849,8 +849,8 @@ extern u8 D_80113224;
 
 /* Sets the number the next score-scene message prints (Moji_set_price -> D_80098AF4), like st05's St05_set_message_value_by_count:
  * by the round counter D_800C1C30, from the table D_80113208, or once it reaches 3 D_80113220 plus twice the square of the
- * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7. */
-void St08_set_message_value_by_count(void) {
+ * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7, which passes its record (not read here). */
+void St08_set_message_value_by_count(StgRec *controller) {
     s32 excess;
     s32 value;
 
@@ -872,7 +872,12 @@ s32 func_80042238(u8 *);
 extern s16 Fade_timer;
 extern u8 D_800A395C;
 #ifdef NON_MATCHING
-extern u8 D_800BC730[], D_800C1C24[], D_8011320C[];
+extern u8 D_800BC730[], D_8011320C[];
+/* The score ranking in Game_work (+0x114): three 0x10-byte rows (St08_insert_score_rank moves the score and the four halfwords);
+ * the first row's last word is the round counter, the word the file's other functions reach as D_800C1C30. */
+typedef struct { u32 score; u16 f4[4]; s32 round; } St08RankRow;
+PS1_LAYOUT(St08RankRow, 0x10);
+extern St08RankRow D_800C1C24[];
 extern u8 D_80098788, D_80118510;
 extern s8 D_800C1B93, D_800B55FB;
 extern s16 D_800AD146;
@@ -886,19 +891,22 @@ typedef struct {
     u32 f40, f44, f48;
 } St08SceneMotion;
 PS1_LAYOUT(St08SceneMotion, 0x4C);
+/* FUNCTIONAL, byte-identical since m7-fablepass7 (linked comparison MATCH outside the guard; 140 lines before): the player record named at each
+ * use, state 7 testing the flag first with the two plain-message cases as labels, the phase byte and the round counter through pointers, and
+ * the rank table's address taken from the round counter's register. That last needs the St08RankRow view of the word the file's other
+ * functions reach as D_800C1C30 (St08_set_message_value_by_count matches only with the scalar): two views of one word are refused as a
+ * device until question FP7-Q1 is answered, docs/hard/hard-m7-fablepass7.md. Functest src/pc/functest/st08_Stg_update_score_scene.c. */
 /* Run the score scene through motion, messages, ranking and reward states.
  * Read the player and scene gates, update motion and stage state, and call
  * the score display helpers every frame, including while waiting. */
 void Stg_update_score_scene(void *record) {
     StgRec *controller = (StgRec *)record;
     St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    int message, flag;
     switch (controller->f04) {
     case 0:
         if (func_80042238(D_800B51B0)) {
             Sound_request_mix_fade(0x10); Stg_spawn_score_scene_objects();
-            D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)player, 0);
+            D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)D_800B51B0, 0);
             D_800B55FB = 1; Camera_init_scene_motion(0, 0, 0);
             motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;
             motion->f40 = 0x08000000; motion->f44 = 0x00700000;
@@ -927,56 +935,67 @@ void Stg_update_score_scene(void *record) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            Sound_request_mix_fade(0x10); func_80053A08(0, (u32)D_800C1C30 + 9);
+            Sound_request_mix_fade(0x10); func_80053A08(0, (u32)D_800C1C24[0].round + 9);
             controller->f04 = 4;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
-            func_8001A050(0x163, &player->pos); D_800AD146 = 0x1E;
+            func_8001A050(0x163, &((PL_WORK *)D_800B51B0)->pos); D_800AD146 = 0x1E;
             Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
             D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314(D_800B51B0);
             func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
-            func_80053A08(3, (u32)D_800C1C30 + 0x2D); controller->f04 = 5;
+            func_80053A08(3, (u32)D_800C1C24[0].round + 0x2D); controller->f04 = 5;
         }
         break;
     case 5: Stg_step_score_round(controller); break;
     case 6:
         if (func_80042238(D_800B51B0)) {
-            func_8001A050(0x163, &player->pos); Sound_request_mix_fade(0x40);
+            func_8001A050(0x163, &((PL_WORK *)D_800B51B0)->pos); Sound_request_mix_fade(0x40);
             Moji_stop_slot(2); Moji_stop_slot(3); Moji_stop_slot(1);
             func_80053A08(0, 0x1F); controller->f04 = 7;
         }
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
-            if (D_800C4C52[0] < D_8011320C[D_800C1C30 * 8]) {
+            s32 *round = &D_800C1C24[0].round;
+            if (D_800C4C52[0] < D_8011320C[*round * 8]) {
                 Sound_queue_command(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
             } else {
-                D_80118510 = St08_insert_score_rank(D_800C1C24, D_800C4C52[0]);
+                D_80118510 = St08_insert_score_rank((u8 *)D_800C1C24, D_800C4C52[0]);
                 Scene_add_fade_step(7);
-                flag = Sce_flag_test(0x314);
-                if (D_80118510 == 0) {
-                    if (!flag && D_800C1C30 == 3) {
+                if (Sce_flag_test(0x314) == 0) {
+                    if (D_80118510 == 0) {
+                        if (*round != 3) goto first_plain;
                         Moji_set_call_index(100); func_80053A08(0, 7); func_8001DA8C(0x314);
-                    } else { St08_set_message_value_by_count(); func_80053A08(0, 6); }
-                    Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
-                } else {
-                    if (!flag && D_800C1C30 == 3) {
+                        Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &((PL_WORK *)D_800B51B0)->pos);
+                    } else {
+                        if (*round != 3) goto other_plain;
                         Moji_set_call_index(100); func_8001DA8C(0x314); func_80053A08(0, 5);
-                    } else { St08_set_message_value_by_count(); func_80053A08(0, 4); }
+                        Sound_queue_command(0x1B, 1, 0);
+                    }
+                } else if (D_80118510 == 0) {
+                first_plain:
+                    St08_set_message_value_by_count(controller); func_80053A08(0, 6);
+                    Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &((PL_WORK *)D_800B51B0)->pos);
+                } else {
+                other_plain:
+                    St08_set_message_value_by_count(controller); func_80053A08(0, 4);
                     Sound_queue_command(0x1B, 1, 0);
                 }
-                if ((u32)D_800C1C30 < 3) ++D_800C1C30;
+                if ((u32)D_800C1C24[0].round < 3) ++D_800C1C24[0].round;
             }
             controller->f04 = 8;
         }
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
-            message = 0x1D;
-            if (D_80118510 < 3) { Moji_set_text_param(D_80118510 + 9); message = 0x1C; }
-            func_80053A08(0, message); controller->f04 = 9;
+            if (D_80118510 < 3) {
+                Moji_set_text_param(D_80118510 + 9); func_80053A08(0, 0x1C);
+            } else {
+                func_80053A08(0, 0x1D);
+            }
+            controller->f04 = 9;
         }
         break;
     case 9:
@@ -994,11 +1013,14 @@ void Stg_update_score_scene(void *record) {
         }
         break;
     case 14:
-        if (D_800C356C == 2) {
-            Sound_request_mix_fade(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
+        {
+        s8 *phase = &D_800C356C;
+        if (*phase == 2) {
+            Sound_request_mix_fade(0xA0); D_800C1B93 = 0; *phase = (u8)*phase + 1;
             func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
-            Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, D_800C1B64[0]);
+            Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
             controller->f00 = 0;
+        }
         }
         break;
     }
