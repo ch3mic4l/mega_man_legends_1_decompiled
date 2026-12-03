@@ -249,7 +249,7 @@ extern u32 Subcity_damage_phase_handlers[];
 void St1d_step_damage_dispatch(StgRec *rec) {
     St1dFx3E0 *fx = &rec->st1dFx;
     s32 damage;
-    u16 health;
+    u16 health; /* NEEDED (formlint): local health: u16 -> u32: 1 differing line; u16 -> s32: 1 differing line. */
     s32 accumulated;
     StgPos *sound_pos;
     s32 sound_id;
@@ -258,7 +258,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
     if (!(rec->f0C & 2)) {
         damage = (s32)fx->eff20.word;
         if ((s16)damage != 0) {
-            rec->fB2 = rec->f6E;
+            rec->fB2 = rec->f6E; /* NEEDED (formlint): reread rec->f6E x2 cached in a new local of the field's own type: 3 differing lines. */
             health = (u32)rec->f6E - (u32)damage;
             rec->f6E = health;
             if ((s16)health < 0) {
