@@ -3,13 +3,13 @@
 BASE `d21d7827e1` (the Step 0 merge of master). Coder: Claude Opus 5.5, 2026-12-02 23:15 to 2026-12-03 01:30 (about 2 h 15 min of trials).
 All trials on the st13 copy (`src/ovl/st13/text_80104F90.c`, F199), measured with
 `tools/diff.py Stg_watch_update --unit st13/text_80104F90 --nonmatching --by-name` in MJS jobs at `5cf7a8c2d9` (one job per batch of
-trial bodies, each spliced into the file's `NON_MATCHING` block in the job's clone; 14 batches, 116 forms). "Lines" is that diff's
+trial bodies, each spliced into the file's `NON_MATCHING` block in the job's clone; 14 batches, 116 forms; the fix round m7-watchfam1fix1 added 4 batches, 23 forms of the typed-view lever, at `cbf98f254b`). "Lines" is that diff's
 "differing lines" count. Nothing is promoted and no body is changed: the seven FUNCTIONAL copies and their functest
 (`src/pc/functest/st00_Stg_watch_update.c`) are as they were at BASE.
 
 | Row | Function | Lines off before -> best | Minutes | What was tried | Result, and why it stops |
 |---|---|---|---|---|---|
-| F199 (st13), and through it F129, F172, F191, F206, F231, F240 | `Stg_watch_update` | 103 (the committed body, measured) -> 65 (experiment only, 1216 B, the target size) | about 135 | 116 forms in 14 batches, by lever below. Compiler dumps of two forms (`cc1 -dc -dL -dS -dl -dg -dR`). | **Stopped.** The last 65 lines are register choice in two places (below); no form moved either. |
+| F199 (st13), and through it F129, F172, F191, F206, F231, F240 | `Stg_watch_update` | 103 (the committed body, measured) -> 65 (experiment only, 1216 B, the target size) | about 135 + 27 | 116 + 23 forms in 14 + 4 batches, by lever below. Compiler dumps of two forms (`cc1 -dc -dL -dS -dl -dg -dR`). | **Stopped.** The last 65 lines are register choice in two places (below); no form moved either. |
 
 ## Seed (brief item 1)
 
@@ -20,6 +20,10 @@ best is above fablepass6's reported 46; the difference cannot be checked. **Less
 text, or its exact difference from the committed body, in the hard log** (this log does, below).
 
 ## The best form (65 lines, 1216 B)
+
+The fix round m7-watchfam1fix1 rebuilt it from the four points below alone and measured 65 lines at 1216 B (MJS
+`261203-025512-50515d`; `u32 k` at the top of the inner or of the outer loop body: the same code), so the description is enough to
+rebuild it.
 
 Four changes to the FUNCTIONAL body at BASE, each measured on its own first:
 
@@ -47,7 +51,7 @@ Four changes to the FUNCTIONAL body at BASE, each measured on its own first:
 | Lever | Forms | Best | Note |
 |---|---|---|---|
 | Entry pointer (u32 address + pointer, one pointer, `for` loop) | 3 | 80 (one pointer) | The `for` form adds 16 B. |
-| Typed view of the watch fields (C7): `typedef struct { u32 entry; u32 current; s8 key; } StgWatchView` at `rec + 0x14` | 2 | 80 / 78 at 1220 B | Codegen equal to the `u32 *` view (80); set after the end test, 4 B more. A typed view costs nothing here and fixes nothing. |
+| Typed view of the watch fields (C7), r1 and fix round (m7-watchfam1fix1, 2026-12-03 02:50 to 03:17, about 27 min, MJS `261203-025512-50515d`, `-025858-52a288`, `-030548-b6c071`, `-031346-827836` at `cbf98f254b`, each on the best form below; its `u32 *` view re-measured at 65) | 2 + 23 | 65 (no change) | r1: `typedef struct { u32 entry; u32 current; s8 key; } StgWatchView` at `rec + 0x14` on the one-pointer form, 80 / 78 at 1220 B. Fix round, same output as the `u32 *` view (65, 1216 B, byte for byte the same diff) in 13 forms: that struct; `StgWatch *entry, *current` fields (PS1-only experiment); `u8 key` cast to s8 at each use; the view from `&rec->pos`; `u32 w[2]` plus the key; `StgWatch *list[2]`; a union of `StgPos` and the view; `ent` assigned after the declarations; a whole-record view used for the entry only; the key in a local before the loop or at the top of each iteration; `register` and `const` view pointers. Worse in 10: `(s8)rec->f1C` for the key 73; the whole-record view (`u8 pad0[8]; u8 f08; ...; u32 entry, current; s8 key`) with `f08` through it 97 at 1208 B, with `f08` through `rec` 68, with the current written as `*(u32 *)(rec + 0x18)` 73; `f08` stored before `current` 67; `f08` through the view (`((u8 *)view)[-0xC]`) 87 at 1204 B and through `(StgRec *)((u8 *)view - 0x14)` 87 at 1204 B; the view written out at each use (no local) 97 at 1208 B; the view declared in the loop body 74 at 1220 B; a `volatile s8 key` 79 at 1228 B. **Stopped:** the target keeps two bases, `rec` in `$s8` and `rec + 0x14` in `$s7` (key `lbu 8($s7)`, current `sw 4($s7)`, `f08` `sb 8($s8)`); every form with that split gives the same code, whatever the view's type, and every form that addresses all three from one base loses `$s7` (1204-1208 B). The typed view is a free choice of style and moves none of the 65 lines. |
 | Pressed-edge expression in place (operand orders, `% 32`, casts of the code byte, mask first) | 22 | 80 | Every reorder of the same operations is 80 or worse (92-103). |
 | Pressed-edge test as an inline helper (parameter types u8/s32/u32/int, parameter orders, body forms, statement expression) | 32 | 69 (mask local, above) | Parameter types make no difference. The mask as a function-scope local or a helper parameter: 82-85. |
 | Looked-up object (function local, per-arm block local, `register`, `u8 *`, an inline lookup wrapper, `if (!edge) { ... } goto notify;`, handler pointer in a temporary) | 16 | 65 (with the code-byte local) | The handler-pointer temporary adds 12 B. |
