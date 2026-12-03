@@ -849,8 +849,8 @@ extern u8 D_80113224;
 
 /* Sets the number the next score-scene message prints (Moji_set_price -> D_80098AF4), like st05's St05_set_message_value_by_count:
  * by the round counter D_800C1C30, from the table D_80113208, or once it reaches 3 D_80113220 plus twice the square of the
- * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7. */
-void St08_set_message_value_by_count(void) {
+ * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7, which passes its record (not read here). */
+void St08_set_message_value_by_count(StgRec *controller) {
     s32 excess;
     s32 value;
 
@@ -872,7 +872,12 @@ s32 func_80042238(u8 *);
 extern s16 Fade_timer;
 extern u8 D_800A395C;
 #ifdef NON_MATCHING
-extern u8 D_800BC730[], D_800C1C24[], D_8011320C[];
+extern u8 D_800BC730[], D_8011320C[];
+/* The score ranking in Game_work (+0x114): three 0x10-byte rows (St08_insert_score_rank moves the score and the four halfwords);
+ * the first row's last word is the round counter, the word the file's other functions reach as D_800C1C30. */
+typedef struct { u32 score; u16 f4[4]; s32 round; } St08RankRow;
+PS1_LAYOUT(St08RankRow, 0x10);
+extern St08RankRow D_800C1C24[];
 extern u8 D_80098788, D_80118510;
 extern s8 D_800C1B93, D_800B55FB;
 extern s16 D_800AD146;
@@ -886,19 +891,22 @@ typedef struct {
     u32 f40, f44, f48;
 } St08SceneMotion;
 PS1_LAYOUT(St08SceneMotion, 0x4C);
+/* FUNCTIONAL, byte-identical since m7-fablepass7 (linked comparison MATCH outside the guard; 140 lines before): the player record named at each
+ * use, state 7 testing the flag first with the two plain-message cases as labels, the phase byte and the round counter through pointers, and
+ * the rank table's address taken from the round counter's register. That last needs the St08RankRow view of the word the file's other
+ * functions reach as D_800C1C30 (St08_set_message_value_by_count matches only with the scalar): two views of one word are refused as a
+ * device until question FP7-Q1 is answered, docs/hard/hard-m7-fablepass7.md. Functest src/pc/functest/st08_Stg_update_score_scene.c. */
 /* Run the score scene through motion, messages, ranking and reward states.
  * Read the player and scene gates, update motion and stage state, and call
  * the score display helpers every frame, including while waiting. */
 void Stg_update_score_scene(void *record) {
     StgRec *controller = (StgRec *)record;
     St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    int message, flag;
     switch (controller->f04) {
     case 0:
         if (func_80042238(D_800B51B0)) {
             Sound_request_mix_fade(0x10); Stg_spawn_score_scene_objects();
-            D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)player, 0);
+            D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)D_800B51B0, 0);
             D_800B55FB = 1; Camera_init_scene_motion(0, 0, 0);
             motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;
             motion->f40 = 0x08000000; motion->f44 = 0x00700000;
@@ -927,56 +935,67 @@ void Stg_update_score_scene(void *record) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            Sound_request_mix_fade(0x10); func_80053A08(0, (u32)D_800C1C30 + 9);
+            Sound_request_mix_fade(0x10); func_80053A08(0, (u32)D_800C1C24[0].round + 9);
             controller->f04 = 4;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
-            func_8001A050(0x163, &player->pos); D_800AD146 = 0x1E;
+            func_8001A050(0x163, &((PL_WORK *)D_800B51B0)->pos); D_800AD146 = 0x1E;
             Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
             D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314(D_800B51B0);
             func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
-            func_80053A08(3, (u32)D_800C1C30 + 0x2D); controller->f04 = 5;
+            func_80053A08(3, (u32)D_800C1C24[0].round + 0x2D); controller->f04 = 5;
         }
         break;
     case 5: Stg_step_score_round(controller); break;
     case 6:
         if (func_80042238(D_800B51B0)) {
-            func_8001A050(0x163, &player->pos); Sound_request_mix_fade(0x40);
+            func_8001A050(0x163, &((PL_WORK *)D_800B51B0)->pos); Sound_request_mix_fade(0x40);
             Moji_stop_slot(2); Moji_stop_slot(3); Moji_stop_slot(1);
             func_80053A08(0, 0x1F); controller->f04 = 7;
         }
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
-            if (D_800C4C52[0] < D_8011320C[D_800C1C30 * 8]) {
+            s32 *round = &D_800C1C24[0].round;
+            if (D_800C4C52[0] < D_8011320C[*round * 8]) {
                 Sound_queue_command(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
             } else {
-                D_80118510 = St08_insert_score_rank(D_800C1C24, D_800C4C52[0]);
+                D_80118510 = St08_insert_score_rank((u8 *)D_800C1C24, D_800C4C52[0]);
                 Scene_add_fade_step(7);
-                flag = Sce_flag_test(0x314);
-                if (D_80118510 == 0) {
-                    if (!flag && D_800C1C30 == 3) {
+                if (Sce_flag_test(0x314) == 0) {
+                    if (D_80118510 == 0) {
+                        if (*round != 3) goto first_plain;
                         Moji_set_call_index(100); func_80053A08(0, 7); func_8001DA8C(0x314);
-                    } else { St08_set_message_value_by_count(); func_80053A08(0, 6); }
-                    Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
-                } else {
-                    if (!flag && D_800C1C30 == 3) {
+                        Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &((PL_WORK *)D_800B51B0)->pos);
+                    } else {
+                        if (*round != 3) goto other_plain;
                         Moji_set_call_index(100); func_8001DA8C(0x314); func_80053A08(0, 5);
-                    } else { St08_set_message_value_by_count(); func_80053A08(0, 4); }
+                        Sound_queue_command(0x1B, 1, 0);
+                    }
+                } else if (D_80118510 == 0) {
+                first_plain:
+                    St08_set_message_value_by_count(controller); func_80053A08(0, 6);
+                    Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &((PL_WORK *)D_800B51B0)->pos);
+                } else {
+                other_plain:
+                    St08_set_message_value_by_count(controller); func_80053A08(0, 4);
                     Sound_queue_command(0x1B, 1, 0);
                 }
-                if ((u32)D_800C1C30 < 3) ++D_800C1C30;
+                if ((u32)D_800C1C24[0].round < 3) ++D_800C1C24[0].round;
             }
             controller->f04 = 8;
         }
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
-            message = 0x1D;
-            if (D_80118510 < 3) { Moji_set_text_param(D_80118510 + 9); message = 0x1C; }
-            func_80053A08(0, message); controller->f04 = 9;
+            if (D_80118510 < 3) {
+                Moji_set_text_param(D_80118510 + 9); func_80053A08(0, 0x1C);
+            } else {
+                func_80053A08(0, 0x1D);
+            }
+            controller->f04 = 9;
         }
         break;
     case 9:
@@ -994,11 +1013,14 @@ void Stg_update_score_scene(void *record) {
         }
         break;
     case 14:
-        if (D_800C356C == 2) {
-            Sound_request_mix_fade(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
+        {
+        s8 *phase = &D_800C356C;
+        if (*phase == 2) {
+            Sound_request_mix_fade(0xA0); D_800C1B93 = 0; *phase = (u8)*phase + 1;
             func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
-            Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, D_800C1B64[0]);
+            Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
             controller->f00 = 0;
+        }
         }
         break;
     }

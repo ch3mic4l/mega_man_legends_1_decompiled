@@ -8723,9 +8723,6 @@ void Hud_reset_work(void) {
 
 extern u32 D_80098B18;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Has a
- * jump table (the switch on D_8009800C). */
 extern s32 D_80098010, D_80098014, D_80098018;
 extern s8 D_800B5321[];
 
@@ -8738,11 +8735,11 @@ extern s8 D_800B5321[];
 /* Sets the six records' x positions during a slide: record 1 at 0x118 + a, 2..4 at 0x120 + a, record 0 at 8 - a, record 5 at -a (a = the
  * step), D_80098014 follows record 0. */
 #define HUD_SLIDE(off)            \
+    H_X(0) = 8 - (off);           \
     H_X(1) = (off) + 0x118;       \
     H_X(2) = (off) + 0x120;       \
     H_X(3) = (off) + 0x120;       \
     H_X(4) = (off) + 0x120;       \
-    H_X(0) = 8 - (off);           \
     H_X(5) = -(off);              \
     D_80098014 = 8 - (off)
 
@@ -8753,11 +8750,13 @@ extern s8 D_800B5321[];
  * restarts it: at 3 (slide in) when the old value D_80098008 was nonzero, else at 0 (slide out). Counts the two first-record countdowns down,
  * clears D_80098B18, then (not in state 2) runs the update / draw routines of the records that ask for them (record 1's draw only while
  * D_800B5321 is nonzero). */
+/* Native fixture: src/pc/functest/Hud_step.c. */
+/* FAKEMATCH(parked-const, edited body): case 3 holds record 0's off-screen x (-0x48) in the local `x0` for its two stores, as the original keeps it in one register (devicelint D4; parked constants refused 2026-11-01). */
 void Hud_step(void) {
-    s32 offset;
+    s32 offset, x0;
     u32 i;
 
-    Hud_weapon_charge_dispatch(D_800BBD9C);
+    Hud_weapon_charge_dispatch((u8 *)HREC(1));
     if (Hud_work[0].rec[0].count0 > 0) {
         Hud_work[0].rec[0].count0 -= 1;
     }
@@ -8765,7 +8764,7 @@ void Hud_step(void) {
         Hud_work[0].rec[0].count1 -= 1;
     }
     D_80098B18 = 0;
-    if (D_80098008 != Scene_work.f00) {
+    if (D_80098008 != Scene_work.f00) { /* NEEDED: `Scene_work.f00` is read again below, as the original does: a local for it changes 53 differing lines, size 1128 -> 1120 B */
         if (D_80098008 != 0) {
             D_8009800C = 3;
         } else {
@@ -8777,6 +8776,7 @@ void Hud_step(void) {
     case 0:
     default:
         D_80098010 = 10;
+        D_8009800C = 1;
         H_VIS(0) = 1;
         H_VIS(1) = 1;
         H_VIS(2) = 1;
@@ -8787,16 +8787,15 @@ void Hud_step(void) {
         H_Y(0) = 0x88;
         H_X(1) = 0x118;
         H_Y(1) = 0xBE;
+        H_X(2) = 0x120;
         H_Y(2) = 0x10;
+        H_X(3) = 0x120;
         H_Y(3) = 0x10;
+        H_X(4) = 0x120;
         H_Y(4) = 0x10;
+        H_X(5) = 0;
         H_Y(5) = 0x18;
         D_80098014 = 8;
-        D_8009800C = 1;
-        H_X(2) = 0x120;
-        H_X(3) = 0x120;
-        H_X(4) = 0x120;
-        H_X(5) = 0;
         D_80098018 = 0x60;
         D_8009801C = 1;
         break;
@@ -8819,19 +8818,20 @@ void Hud_step(void) {
         H_VIS(3) = 1;
         H_VIS(4) = 1;
         H_VIS(5) = 1;
+        x0 = -0x48; /* record 0's off-screen x (8 - 0x50), also kept in D_80098014 below */
+        H_X(0) = x0;
         H_Y(0) = 0x88;
         H_X(1) = 0x168;
         H_Y(1) = 0xBE;
+        H_X(2) = 0x170;
         H_Y(2) = 0x10;
+        H_X(3) = 0x170;
         H_Y(3) = 0x10;
+        H_X(4) = 0x170;
         H_Y(4) = 0x10;
         H_X(5) = -0x50;
-        H_X(0) = -0x48;
-        H_X(2) = 0x170;
-        H_X(3) = 0x170;
-        H_X(4) = 0x170;
         H_Y(5) = 0x18;
-        D_80098014 = -0x48;
+        D_80098014 = x0;
         break;
     case 4:
         if (D_80098010-- != 0) {
@@ -8878,9 +8878,6 @@ void Hud_step(void) {
 #undef H_X
 #undef H_Y
 #undef HUD_SLIDE
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_step);
-#endif
 
 extern u32 Hud_life_gauge_handlers[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 typedef void RecFn(u8 *);
