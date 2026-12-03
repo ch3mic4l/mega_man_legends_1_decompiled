@@ -23,7 +23,7 @@ typedef struct {
 PS1_LAYOUT(St0eTitleEntry, 8);
 
 /* Class-40 kind 5, subtype 6: St0e_pool_40_handler_rows[5] -> D_8010F4E8[6] ->
- * Stg_title_controller_run -> D_80110150. Actor_step_pool_40 provides a
+ * Stg_title_controller_run -> St0e_title_controller_phases. Actor_step_pool_40 provides a
  * 0x5A4-byte slot. The cursor initializer writes all eight script members.
  * The common fields retain their generic layout; this kind has 24 brightness entries at +0x180 and a script at +0x500. */
 typedef struct {
@@ -60,7 +60,7 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St0e_pool_E0_handlers);
 }
 
-extern u32 D_8010F294[], St0e_entry_spawn_lists[], D_8010FE18[], St0e_entry_environment_indices[];
+extern u32 St0e_entry_map_rows[], St0e_entry_spawn_lists[], St0e_entry_scratchpad50_words[], St0e_entry_environment_indices[];
 extern u8 St0e_entry_environment_records[], St0e_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B88, D_800C356D;
@@ -98,12 +98,12 @@ void Stg_entry_setup(void) {
             D_800C1B8A[0] = 0;
         }
     }
-    extra = &D_8010FE18[D_800C1B61[0]];
+    extra = &St0e_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St0e_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St0e_environment_blocks[St0e_entry_environment_indices[entry] * 8], &St0e_entry_environment_records[entry * 40]);
-    Map_overlay_select_stage_row(D_8010F294[D_800C1B61[0]]);
+    Map_overlay_select_stage_row(St0e_entry_map_rows[D_800C1B61[0]]);
     Stg_clear_entry_word();
 }
 
@@ -429,12 +429,12 @@ void Stg_cue_cardon_actor_phase_5(StgRec *controller) {
     }
 }
 
-/* Calls D_80110150[f09](h); when f0D is 0: func_80032488(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
+/* Calls St0e_title_controller_phases[f09](h); when f0D is 0: func_80032488(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
 /* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488; D7 R1 covers only a typed sub-area (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
 
-    PS1_FN(StgFn, D_80110150[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St0e_title_controller_phases[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }

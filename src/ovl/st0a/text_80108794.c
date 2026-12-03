@@ -400,24 +400,24 @@ void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type
     tbl[3]++;
 }
 
-extern u32 D_80116154[];
-extern u32 D_80116168[];
+extern u32 St0a_spark_motion_handlers[];
+extern u32 St0a_spark_packet_writers[];
 
 typedef void StgSlotFn(StgRec *, StgSpark *);
 typedef void StgSlotArgFn(StgSpark *, s32);
 
 /* slot = the spark entry at table_state + (group_index & 0xFF) * 0x80 + 0x14 + (slot_index & 0xFF) * 0x10. Calls
- * D_80116154[(s8)byte 0](table_state, slot); then, when (byte 1 >> (group_index & 0xFF)) & 1 is nonzero,
- * calls D_80116168[(s8)byte 0xB](slot, the word at +0x10). */
+ * St0a_spark_motion_handlers[(s8)byte 0](table_state, slot); then, when (byte 1 >> (group_index & 0xFF)) & 1 is nonzero,
+ * calls St0a_spark_packet_writers[(s8)byte 0xB](slot, the word at +0x10). */
 void Stg_spark_entry_step_and_draw(void *table_state, s32 group_index, s32 slot_index) {
     u8 *r = (u8 *)table_state;
     s32 bit = group_index & 0xFF; /* mask kept: without it the andi is dropped (1 differing line) */
     StgSpark *slot = (StgSpark *)(r + (((u32)bit << 7) + 0x14) + ((slot_index & 0xFF) << 4)); /* PS1-layout */
 
     /* PS1-layout: record bytes 0, 1, 0xB and the word at 0x10 */
-    PS1_FN(StgSlotFn, D_80116154[(s8)r[0]])((StgRec *)r, slot);
+    PS1_FN(StgSlotFn, St0a_spark_motion_handlers[(s8)r[0]])((StgRec *)r, slot);
     if ((r[1] >> bit) & 1) {
-        PS1_FN(StgSlotArgFn, D_80116168[(s8)r[0xB] /* PS1-layout */])(slot, *(s32 *)(r + 0x10) /* PS1-layout */);
+        PS1_FN(StgSlotArgFn, St0a_spark_packet_writers[(s8)r[0xB] /* PS1-layout */])(slot, *(s32 *)(r + 0x10) /* PS1-layout */);
     }
 }
 
@@ -638,9 +638,9 @@ void Stg_spark_write_aged_sprite_packet_early(StgSpark *spark, s32 color) {
     }
 }
 
-extern u32 D_80116194[];
+extern u32 St0a_turning_actor_handlers[];
 
-/* Per-frame entry of a record: copies pos, fix and rot into pos2, fix2 and rot2, sets f15E to 0x4210, calls the handler D_80116194[f08] with the record
+/* Per-frame entry of a record: copies pos, fix and rot into pos2, fix2 and rot2, sets f15E to 0x4210, calls the handler St0a_turning_actor_handlers[f08] with the record
  * and clears the word at 0x2F0. */
 void Stg_turning_actor_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -649,7 +649,7 @@ void Stg_turning_actor_run(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    PS1_FN(StgU8Fn, D_80116194[rec->f08])((u8 *)rec);
+    PS1_FN(StgU8Fn, St0a_turning_actor_handlers[rec->f08])((u8 *)rec);
     *(u32 *)((u8 *)rec + 0x2F0) = 0; /* PS1-layout */
 }
 
@@ -745,7 +745,7 @@ s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern u8 D_800C4C48[]; /* main's scene record */
-extern u32 D_801161A0[];
+extern u32 St0a_turning_actor_mode_handlers[];
 
 /* The sub-record at 0x2E8 of the record (PS1-layout, 0x4D bytes seen, padded to 0x50): the position copied for the near-object entry, the countdown and the state flags. */
 typedef struct {
@@ -771,10 +771,10 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
 STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
 
 /* Per-frame step of a record with the sub-record at +0x2E8: takes the low 24 bits of the sub-record word f8 off f6E
- * (sounds 0xA0/0xA2; func_80031F84 sets state and fAC), runs the D_801161A0[f09] handler while scene byte 0 is 0,
+ * (sounds 0xA0/0xA2; func_80031F84 sets state and fAC), runs the St0a_turning_actor_mode_handlers[f09] handler while scene byte 0 is 0,
  * then animates with Actor_anim_step_pose and Actor_pose_build_yaw; mask 0x08 of the sub-record f4A also calls func_80051B68 and
  * func_800341BC. */
-void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
+void Stg_turning_actor_update(u8 *h) { /* the type St0a_turning_actor_handlers is called as */
     StgRec *rec = (StgRec *)h;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -845,7 +845,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
         }
     }
     if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
-        PS1_FN(StgFn, D_801161A0[rec->f09])(rec);
+        PS1_FN(StgFn, St0a_turning_actor_mode_handlers[rec->f09])(rec);
     }
     Actor_anim_step_pose(rec);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = s->f44;
@@ -871,7 +871,7 @@ void St0a_defer_record_3C0_free_9958(u8 *rec) {
 
 /* State handler: if the high nibble of f03 is clear, f09 becomes 1 when mask 0x10 of the byte at 0x332 is set; otherwise, with the same mask set, f09
  * becomes 2 and f32E is set to f0D * 0x3C.
- * Slot 0 of the turning actor's f09 table D_801161A0: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
+ * Slot 0 of the turning actor's f09 table St0a_turning_actor_mode_handlers: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
 void Stg_turning_actor_wait(StgRec *r) {
     if (!(r->f03 & 0xF0)) {
         if (*((u8 *)r + 0x332) & 0x10) { /* PS1-layout */
@@ -888,7 +888,7 @@ void Stg_turning_actor_check_attack(StgRec *);
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
  * call the per-frame step Stg_turning_actor_check_attack. Runs once Stg_turning_actor_approach's byte 0x332 mask 0x10 is set; the actor is unknown.
- * Slot 1 of the turning actor's two-entry handler table D_801161A0. */
+ * Slot 1 of the turning actor's two-entry handler table St0a_turning_actor_mode_handlers. */
 void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     s32 mode = actor->f03 & 0xF;
@@ -1032,7 +1032,7 @@ void Stg_turning_actor_step(StgRec *actor) {
 void Stg_turning_actor_step(StgRec *);
 void Stg_turning_actor_wait(StgRec *arg0);
 /* The same function as st0c's Stg_turning_actor_approach (identical asm: tools/families.py).
- * Slot 2 of the turning actor's f09 table D_801161A0: turns toward the player and walks at 0xA0 while f32E counts down. */
+ * Slot 2 of the turning actor's f09 table St0a_turning_actor_mode_handlers: turns toward the player and walks at 0xA0 while f32E counts down. */
 void Stg_turning_actor_approach(StgRec *r) {
     SVECTOR *pos;
     s32 turn;
@@ -1081,7 +1081,7 @@ PS1_LAYOUT(StgBurstTail, 0x54);
  * fires: a pool object (kind 3) from the part at f180[1] with sound 0xDD, sent along heading f56 + turn, the player work's fC4 set
  * 0x2000 further on, and an effect (kind 3) on the shot. Otherwise, while the cooldown runs or once fA7 is -1, losing bit 2 of
  * Actor_probe_player_direction restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0).
- * Slot 3 of the turning actor's f09 table D_801161A0: fires a shot burst from its part along f56, then restores its saved state. */
+ * Slot 3 of the turning actor's f09 table St0a_turning_actor_mode_handlers: fires a shot burst from its part along f56, then restores its saved state. */
 void Stg_turning_actor_fire_burst(StgRec *actor) {
     StgBurstTail *sub = (StgBurstTail *)((u8 *)actor + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1191,7 +1191,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * else when fA7 == -1: f09 = 1, f336 byte = 0, byte +0x33B = 0, fAC = 0, byte +0x332 &= 0xFB,
  * Actor_anim_select_no_yaw_pose(rec, 0, 0), fAD = fAC. After the switch, when func_8004B414(rec) & 0x3000 is zero,
  * pos.y = func_80048E6C(rec) and f20 = pos.y << 16.
- * Slot 5 of the turning actor's f09 table D_801161A0: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
+ * Slot 5 of the turning actor's f09 table St0a_turning_actor_mode_handlers: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
 void Stg_turning_actor_recoil(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     s32 yy;
@@ -1392,10 +1392,10 @@ void Stg_turning_actor_throw_fragments(StgRec *r) {
 }
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
-extern u32 D_801161BC[];
+extern u32 St0a_shooter_handlers[];
 
 /* Per-frame entry of a record: copies pos and fix to pos2 and fix2, the point at 0x320 to rot2, sets f15E to 0x4210 and calls the handler
- * D_801161BC[f08]. It then calls Memory_copy_words on the words at 0x310 with a scratchpad area (0x120, 8), Actor_pose_build_yaw, and func_8002C8CC(rec, 0x50,
+ * St0a_shooter_handlers[f08]. It then calls Memory_copy_words on the words at 0x310 with a scratchpad area (0x120, 8), Actor_pose_build_yaw, and func_8002C8CC(rec, 0x50,
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
  * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
 void Stg_shooter_run(StgRec *r) {
@@ -1405,7 +1405,7 @@ void Stg_shooter_run(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = *(StgPos *)((u8 *)r + 0x320); /* PS1-layout */
     r->f15E = 0x4210;
-    PS1_FN(StgFn, D_801161BC[r->f08])(r);
+    PS1_FN(StgFn, St0a_shooter_handlers[r->f08])(r);
     Memory_copy_words((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)r);
     if (r->f00 & 2) {
@@ -1473,10 +1473,10 @@ void Stg_shooter_init(StgRec *r) {
     r->fB2 = height;
 }
 
-extern u32 D_801161C8[];
+extern u32 St0a_shooter_mode_handlers[];
 
 /* Hit check of a record: Chase_step_toward_player_with_yaw on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
- * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last. */
+ * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler St0a_shooter_mode_handlers[f09] runs last. */
 void Stg_shooter_step(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     u32 dmg;
@@ -1500,7 +1500,7 @@ void Stg_shooter_step(StgRec *r) {
             func_8001A050(0xA0, &r->pos);
         }
     }
-    PS1_FN(StgFn, D_801161C8[r->f09])(r);
+    PS1_FN(StgFn, St0a_shooter_mode_handlers[r->f09])(r);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1510,7 +1510,7 @@ void St0a_defer_record_3C0_free_AEE4(StgRec *rec) {
 
 void Stg_track_player_pitch(StgRec *);
 
-/* Action 0 of the shooter (D_801161C8[0]; the st0c/st10/st11 copies share the body): counts the cooldown f36C down, probes the line to the
+/* Action 0 of the shooter (St0a_shooter_mode_handlers[0]; the st0c/st10/st11 copies share the body): counts the cooldown f36C down, probes the line to the
  * player in range and, on a hit with the cooldown at 0, sets f09 = 1 (Stg_shooter_fire) with burst 3; with mask 0x14 of f36A it turns the turret toward the player. */
 void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
