@@ -121,6 +121,10 @@ D_8009A55C[i] = 0;` (committed), the descending loop, the old address form writt
 compiler turns each into the original's countdown from the last word, so no form is needed for it. The tier stays
 FAKEMATCH(ps1-split) for the two registered byte-quad stores (R1) alone; the functest is kept. What the table holds is still not
 known (no other reference to it in main or the overlays), so the symbol keeps its default name.
+The body of a promoted FAKEMATCH function is final for `tools/fakematch.py --check --range` (it reported the new table clear as a
+change after the promotion of `8cb4a070a4`), so the function was promoted a second time: back behind its guard with the new body
+(`41d1f4db64`), then FAKEMATCH(ps1-split, edited body) again with that body unchanged (`c831d512a9`). The other way to the same
+tree is an entry in `config/lint_accepted.yaml`, which takes a ruling.
 
 **The second copies.** Both pairs are one shape each, so the forms that helped went on both copies (one commit per pair); the
 first copies were measured in the third batch. Nothing reaches a byte match: all four functions stay FUNCTIONAL, with nearer
