@@ -1179,7 +1179,7 @@ void Stg_turning_actor_throw_fragments(StgRec *rec) {
     }
 }
 
-/* pos2 = pos, fix2 = fix, rot2 = the position at 0x320; f15E = 0x4210; calls D_8010D69C[f08](rec); Memory_copy_words(the record at 0x310, scratchpad offset 0x120, 8); Actor_pose_build_yaw(rec);
+/* pos2 = pos, fix2 = fix, rot2 = the position at 0x320; f15E = 0x4210; calls St0c_shooter_handlers[f08](rec); Memory_copy_words(the record at 0x310, scratchpad offset 0x120, 8); Actor_pose_build_yaw(rec);
  * func_8002C8CC(rec, 0x50, 0x200, 0) when mask 2 of f00 is set. When mask 8 of the byte f36A is set: if the word at 0x5C differs from the word at f320, the byte f370 is 0 -> func_8001A050(0x147, &pos) and f370 = 0xA,
  * else f370--; if the words are equal, f370 = 0. Then the position at 0x308 = the position at 0x190 and func_800341BC(the record at 0x308, 0xA0, 0, 0x8000, f01, the record at 0x330, (the halfword at 0x364) | 0x4080000, 0, 0).
  * The word at 0x330 = 0 at the end.
@@ -1192,7 +1192,7 @@ void Stg_shooter_run(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = *(StgPos *)((u8 *)rec + 0x320); /* PS1-layout */
     rec->f15E = 0x4210;
-    PS1_FN(StgFn, D_8010D69C[rec->f08])(rec);
+    PS1_FN(StgFn, St0c_shooter_handlers[rec->f08])(rec);
     Memory_copy_words((s32 *)((u8 *)rec + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)rec);
     if (rec->f00 & 2) {
@@ -1219,7 +1219,7 @@ void Stg_shooter_run(ObjHdr *h) {
 /* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
  * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
  * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known.
- * Slot 0 of the shooter's three-entry state table D_8010D69C (slot 1 Stg_shooter_step, run by Stg_shooter_run). */
+ * Slot 0 of the shooter's three-entry state table St0c_shooter_handlers (slot 1 Stg_shooter_step, run by Stg_shooter_run). */
 void Stg_shooter_init(StgRec *r) {
     s32 height;
     r->rot_x = 0;
@@ -1262,8 +1262,8 @@ void Stg_shooter_init(StgRec *r) {
 }
 
 /* Chase_step_toward_player_with_yaw(the record at 0x338, rec, f56 + f320.vy): result 0 clears mask 0x10 of the byte f36A; otherwise it sets mask 0x10 and clears mask 4. dmg = the low 24 bits of the word at 0x330; when non-zero:
- * f15E = 0x7FFF, fB2 = f6E, f6E -= dmg, mask 4 of f36A set; when f6E is then 0 or below, f09 = 3, state = 0, mask 8 of f36A cleared; else func_8001A050(0xA0, &pos). Then D_8010D6A8[f09](rec).
- * Slot 1 of the shooter's three-entry state table D_8010D69C (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
+ * f15E = 0x7FFF, fB2 = f6E, f6E -= dmg, mask 4 of f36A set; when f6E is then 0 or below, f09 = 3, state = 0, mask 8 of f36A cleared; else func_8001A050(0xA0, &pos). Then St0c_shooter_mode_handlers[f09](rec).
+ * Slot 1 of the shooter's three-entry state table St0c_shooter_handlers (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
 void Stg_shooter_step(StgRec *rec) {
     u8 *g = (u8 *)rec + 0x308; /* PS1-layout */
     u32 dmg;
@@ -1286,7 +1286,7 @@ void Stg_shooter_step(StgRec *rec) {
             func_8001A050(0xA0, &rec->pos);
         }
     }
-    PS1_FN(StgFn, D_8010D6A8[rec->f09])(rec);
+    PS1_FN(StgFn, St0c_shooter_mode_handlers[rec->f09])(rec);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1301,7 +1301,7 @@ void Stg_track_player_pitch(StgRec *);
  * position (pl->pos) to pl->fC4 and the actor's own position at +0x190 to +0xC4, then probes with Actor_probe_player_direction: a hit (bit 1 of the result) with the timer at zero
  * puts the actor in state f09 = 1 with +0x36D = 3 and +0x36E = 0. If bits 0x14 of the block byte +0x62 are set it turns the halfword at block +0x1A toward the player by up
  * to 0x10 and calls Stg_track_player_pitch.
- * Action 0 of the shooter's four-entry action table D_8010D6A8 (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
+ * Action 0 of the shooter's four-entry action table St0c_shooter_mode_handlers (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
 void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1341,7 +1341,7 @@ void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Handles the firing step while shots remain in the burst. Turns the actor toward
  * the player and uses the muzzle position to set up a shot and effect if slots
  * are available. Decrements the burst count and starts the firing delay.
- * Action 1 of the shooter's four-entry action table D_8010D6A8: fires one shot of the burst from its fourth point (sound 0x148), then action 2 (Stg_shooter_wait_next_shot) with 0x46 frames to the next shot. */
+ * Action 1 of the shooter's four-entry action table St0c_shooter_mode_handlers: fires one shot of the burst from its fourth point (sound 0x148), then action 2 (Stg_shooter_wait_next_shot) with 0x46 frames to the next shot. */
 void Stg_shooter_fire(StgRec *actor) {
     StgShooter308 *shooter = &((StgShooterRec *)actor)->shooter;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -1402,7 +1402,7 @@ void Stg_shooter_fire(StgRec *actor) {
 
 /* When f36A has mask 0x14 and f36E is below 0x3C: f320.vy = (f320.vy + func_80031BEC(&pos, player pos, (f56 + f320.vy) & 0xFFF, 0x10)) & 0xFFF, then Stg_track_player_pitch(rec).
  * Then, when f36E is 0: if the (signed) byte at 0x36D is non-zero, f09 = 1; else the byte at 0x36D = 3, the byte at 0x36C = 0x3C, f09 = 0. Otherwise f36E--.
- * Action 2 of the shooter's four-entry action table D_8010D6A8: counts the shot countdown down (turning toward the player), then fires again (action 1) or, with the burst spent, reloads 3 shots with a 0x3C cooldown and watches (action 0). */
+ * Action 2 of the shooter's four-entry action table St0c_shooter_mode_handlers: counts the shot countdown down (turning toward the player), then fires again (action 1) or, with the burst spent, reloads 3 shots with a 0x3C cooldown and watches (action 0). */
 void Stg_shooter_wait_next_shot(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

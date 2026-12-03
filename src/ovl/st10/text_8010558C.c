@@ -568,7 +568,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
 }
 
-/* The handler type of D_801146CC: its one converted handler, St10_defer_record_3C0_free_7B88, is defined on a bare u8 pointer. */
+/* The handler type of St10_shooter_handlers: its one converted handler, St10_defer_record_3C0_free_7B88, is defined on a bare u8 pointer. */
 typedef void StgBytesFn(u8 *);
 extern u32 St10_turning_actor_handlers[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2; f15E = 0x4210; calls St10_turning_actor_handlers[f08](obj); the word at 0x2F0 = 0. */
@@ -1333,9 +1333,9 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
 }
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
-extern u32 D_801146CC[];
+extern u32 St10_shooter_handlers[];
 
-/* Copies pos, fix into pos2, fix2 and the three halfwords at 0x320 into rot2; f15E = 0x4210; calls D_801146CC[f08](obj); Memory_copy_words(obj + 0x310, scratchpad 0x120, 8); Actor_pose_build_yaw(obj). When f00 has mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
+/* Copies pos, fix into pos2, fix2 and the three halfwords at 0x320 into rot2; f15E = 0x4210; calls St10_shooter_handlers[f08](obj); Memory_copy_words(obj + 0x310, scratchpad 0x120, 8); Actor_pose_build_yaw(obj). When f00 has mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
  * When the byte f36A has mask 8: if the word at 0x5C differs from the word at f320, then f370 == 0 gives func_8001A050(0x147, &pos) and f370 = 0xA, any other f370 is decremented; if they are equal, f370 = 0. Then the position at 0x190 is copied to 0x308 and func_800341BC(obj + 0x308, 0xA0, 0, 0x8000, f01, obj + 0x330, (halfword at 0x364) | 0x4080000, 0, 0) is called.
  * Finally the word at 0x330 = 0.
  * The shooter's per-frame wrapper (the one entry of its kind table D_8010F034): runs its three-entry state table (slot 0 Stg_shooter_init, slot 1 Stg_shooter_step). */
@@ -1347,7 +1347,7 @@ void Stg_shooter_run(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = *(StgPos *)((u8 *)obj + 0x320); /* PS1-layout */
     obj->f15E = 0x4210;
-    PS1_FN(StgBytesFn, D_801146CC[obj->f08])((u8 *)obj);
+    PS1_FN(StgBytesFn, St10_shooter_handlers[obj->f08])((u8 *)obj);
     Memory_copy_words((s32 *)((u8 *)obj + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
@@ -1374,7 +1374,7 @@ void Stg_shooter_run(ObjHdr *h) {
 /* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
  * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
  * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known.
- * Slot 0 of the shooter's three-entry state table D_801146CC (slot 1 Stg_shooter_step, run by Stg_shooter_run). */
+ * Slot 0 of the shooter's three-entry state table St10_shooter_handlers (slot 1 Stg_shooter_step, run by Stg_shooter_run). */
 void Stg_shooter_init(u8 *record) {
     StgRec *r = (StgRec *)record; /* the actor's whole record (the table passes it as u8 *) */
     s32 height;
@@ -1418,9 +1418,9 @@ void Stg_shooter_init(u8 *record) {
 }
 
 s32 Chase_step_toward_player_with_yaw(u8 *blk, u8 *obj, s32 arg2);
-extern u32 D_801146D8[];
-/* When Chase_step_toward_player_with_yaw(obj + 0x338, obj, f56 + f320.vy) is 0: f36A &= 0xEF; otherwise f36A = (f36A | 0x10) & 0xFB. dmg = word at 0x330 & 0xFFFFFF. When dmg is nonzero: f15E = 0x7FFF; fB2 = f6E; f6E -= dmg; f36A |= 4; if f6E is then 0 or less: f09 = 3, state = 0, f36A &= 0xF7; otherwise func_8001A050(0xA0, position at 0x14). Then calls D_801146D8[f09](obj).
- * Slot 1 of the shooter's three-entry state table D_801146CC (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
+extern u32 St10_shooter_mode_handlers[];
+/* When Chase_step_toward_player_with_yaw(obj + 0x338, obj, f56 + f320.vy) is 0: f36A &= 0xEF; otherwise f36A = (f36A | 0x10) & 0xFB. dmg = word at 0x330 & 0xFFFFFF. When dmg is nonzero: f15E = 0x7FFF; fB2 = f6E; f6E -= dmg; f36A |= 4; if f6E is then 0 or less: f09 = 3, state = 0, f36A &= 0xF7; otherwise func_8001A050(0xA0, position at 0x14). Then calls St10_shooter_mode_handlers[f09](obj).
+ * Slot 1 of the shooter's three-entry state table St10_shooter_handlers (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
 void Stg_shooter_step(u8 *h) {
     StgRec *obj = (StgRec *)h;
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
@@ -1445,7 +1445,7 @@ void Stg_shooter_step(u8 *h) {
             func_8001A050(0xA0, (StgPos *)((u8 *)obj + 0x14)); /* PS1-layout */
         }
     }
-    PS1_FN(StgFn, D_801146D8[obj->f09])(obj);
+    PS1_FN(StgFn, St10_shooter_mode_handlers[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1456,7 +1456,7 @@ void St10_defer_record_3C0_free_7B88(u8 *rec) {
 void Stg_track_player_pitch(StgRec *);
 
 /* The same body as st0c Stg_shooter_watch (a per-frame step of an actor with a timer, a flag byte and a probe; see there).
- * Action 0 of the shooter's four-entry action table D_801146D8 (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
+ * Action 0 of the shooter's four-entry action table St10_shooter_mode_handlers (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
 void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1496,7 +1496,7 @@ void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Handles the firing step while shots remain in the burst. Turns the actor toward
  * the player and uses the muzzle position to set up a shot and effect if slots
  * are available. Decrements the burst count and starts the firing delay.
- * Action 1 of the shooter's four-entry action table D_801146D8: fires one shot of the burst from its fourth point (sound 0x148), then action 2 (Stg_shooter_wait_next_shot) with 0x46 frames to the next shot. */
+ * Action 1 of the shooter's four-entry action table St10_shooter_mode_handlers: fires one shot of the burst from its fourth point (sound 0x148), then action 2 (Stg_shooter_wait_next_shot) with 0x46 frames to the next shot. */
 void Stg_shooter_fire(StgRec *actor) {
     StgShooter308 *shooter = &((StgShooterRec *)actor)->shooter;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -1557,7 +1557,7 @@ void Stg_shooter_fire(StgRec *actor) {
 
 /* pl is Player_work. When f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; Stg_track_player_pitch(obj).
  * Then on f36E: when it is 0 and the signed byte at 0x36D is nonzero, f09 = 1; when it is 0 and that byte is 0, byte 0x36D = 3, byte 0x36C = 0x3C, f09 = 0. Otherwise f36E is decremented.
- * Action 2 of the shooter's four-entry action table D_801146D8: counts the shot countdown down (turning toward the player), then fires again (action 1) or, with the burst spent, reloads 3 shots with a 0x3C cooldown and watches (action 0). */
+ * Action 2 of the shooter's four-entry action table St10_shooter_mode_handlers: counts the shot countdown down (turning toward the player), then fires again (action 1) or, with the burst spent, reloads 3 shots with a 0x3C cooldown and watches (action 0). */
 void Stg_shooter_wait_next_shot(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

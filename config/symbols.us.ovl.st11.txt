@@ -216,3 +216,5 @@ St11_hopper_handlers = 0x80109C1C;
 St11_entry_backdrop_lists = 0x80109768;
 St11_turning_actor_handlers = 0x8010A41C;
 St11_turning_actor_mode_handlers = 0x8010A428;
+St11_shooter_handlers = 0x8010A444;
+St11_shooter_mode_handlers = 0x8010A450;

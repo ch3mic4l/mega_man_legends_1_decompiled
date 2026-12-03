@@ -277,3 +277,5 @@ St0c_entry_backdrop_lists = 0x8010C3A4;
 St0c_entry_environment_indices = 0x8010C788;
 St0c_turning_actor_handlers = 0x8010D674;
 St0c_turning_actor_mode_handlers = 0x8010D680;
+St0c_shooter_handlers = 0x8010D69C;
+St0c_shooter_mode_handlers = 0x8010D6A8;

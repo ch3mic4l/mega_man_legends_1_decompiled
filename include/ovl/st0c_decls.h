@@ -148,8 +148,8 @@ extern u32 St0c_near_mode8_step_handlers[];
 extern u32 St0c_actor_slot_handlers[];
 extern u32 St0c_npc_rise_away_handlers[];
 extern u32 St0c_turning_actor_handlers[];
-extern u32 D_8010D69C[];
-extern u32 D_8010D6A8[];
+extern u32 St0c_shooter_handlers[];
+extern u32 St0c_shooter_mode_handlers[];
 extern u32 St0c_leash_obj_handlers[];
 extern u8 D_8010D6D8[12];
 extern u8 D_8010D6D9[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010D6D8 */

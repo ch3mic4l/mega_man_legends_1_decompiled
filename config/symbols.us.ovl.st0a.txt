@@ -356,3 +356,5 @@ St0a_environment_blocks = 0x80114A40;
 St0a_entry_environment_records = 0x80114A18;
 St0a_turning_actor_handlers = 0x80116194;
 St0a_turning_actor_mode_handlers = 0x801161A0;
+St0a_shooter_handlers = 0x801161BC;
+St0a_shooter_mode_handlers = 0x801161C8;

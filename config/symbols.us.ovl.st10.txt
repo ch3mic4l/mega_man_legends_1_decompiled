@@ -329,3 +329,5 @@ St10_entry_backdrop_lists = 0x8010F394;
 St10_entry_environment_indices = 0x8010F8F4;
 St10_turning_actor_handlers = 0x801146A4;
 St10_turning_actor_mode_handlers = 0x801146B0;
+St10_shooter_handlers = 0x801146CC;
+St10_shooter_mode_handlers = 0x801146D8;

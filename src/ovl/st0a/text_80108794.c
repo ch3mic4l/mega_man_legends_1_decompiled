@@ -1392,10 +1392,10 @@ void Stg_turning_actor_throw_fragments(StgRec *r) {
 }
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
-extern u32 D_801161BC[];
+extern u32 St0a_shooter_handlers[];
 
 /* Per-frame entry of a record: copies pos and fix to pos2 and fix2, the point at 0x320 to rot2, sets f15E to 0x4210 and calls the handler
- * D_801161BC[f08]. It then calls Memory_copy_words on the words at 0x310 with a scratchpad area (0x120, 8), Actor_pose_build_yaw, and func_8002C8CC(rec, 0x50,
+ * St0a_shooter_handlers[f08]. It then calls Memory_copy_words on the words at 0x310 with a scratchpad area (0x120, 8), Actor_pose_build_yaw, and func_8002C8CC(rec, 0x50,
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
  * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
 void Stg_shooter_run(StgRec *r) {
@@ -1405,7 +1405,7 @@ void Stg_shooter_run(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = *(StgPos *)((u8 *)r + 0x320); /* PS1-layout */
     r->f15E = 0x4210;
-    PS1_FN(StgFn, D_801161BC[r->f08])(r);
+    PS1_FN(StgFn, St0a_shooter_handlers[r->f08])(r);
     Memory_copy_words((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)r);
     if (r->f00 & 2) {
@@ -1473,10 +1473,10 @@ void Stg_shooter_init(StgRec *r) {
     r->fB2 = height;
 }
 
-extern u32 D_801161C8[];
+extern u32 St0a_shooter_mode_handlers[];
 
 /* Hit check of a record: Chase_step_toward_player_with_yaw on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
- * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last. */
+ * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler St0a_shooter_mode_handlers[f09] runs last. */
 void Stg_shooter_step(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     u32 dmg;
@@ -1500,7 +1500,7 @@ void Stg_shooter_step(StgRec *r) {
             func_8001A050(0xA0, &r->pos);
         }
     }
-    PS1_FN(StgFn, D_801161C8[r->f09])(r);
+    PS1_FN(StgFn, St0a_shooter_mode_handlers[r->f09])(r);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1510,7 +1510,7 @@ void St0a_defer_record_3C0_free_AEE4(StgRec *rec) {
 
 void Stg_track_player_pitch(StgRec *);
 
-/* Action 0 of the shooter (D_801161C8[0]; the st0c/st10/st11 copies share the body): counts the cooldown f36C down, probes the line to the
+/* Action 0 of the shooter (St0a_shooter_mode_handlers[0]; the st0c/st10/st11 copies share the body): counts the cooldown f36C down, probes the line to the
  * player in range and, on a hit with the cooldown at 0, sets f09 = 1 (Stg_shooter_fire) with burst 3; with mask 0x14 of f36A it turns the turret toward the player. */
 void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
