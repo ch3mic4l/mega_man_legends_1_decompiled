@@ -18,8 +18,10 @@ ROWS = [
      'disks/extract/asm; PS1 linked build and full PC build'),
     ('suite + mjswire make targets', 'Makefile', 'pc-test-mjs pc-test-quick-mjs pc-san-test-mjs:', ['bash', '-ec', 'nice make check; nice make pc-check; nice make pc-san-test'], False,
      'same tip adapter; build/us/main.elf and generated PC symbols'),
-    ('function-test batches', 'tools/pc/functest_farm.py', 'group = mjs_suite.submit_map(', ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}', ':::', 'synthetic'], True,
-     'entry extracts disc; standard build/pc[-san]/pc_functest uses main ELF/overlay symbols'),
+    ('function-test batches', 'tools/pc/functest_mjs.py', "args = ['mjs', 'map'", [], True,
+     'binary-only input: clean REV/hash sidecar, pc_functest-plain-SHA256; embedded stdlib Python runner; <=16 CPUs/6G; no build or disc reads'),
+    ('function binary build / sanitizer / retry', 'tools/pc/functest_farm.py', 'group = mjs_suite.submit_map(', ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}', ':::', 'synthetic'], True,
+     'one disc-reading build; san runtime ABI unproved on farm; timeout/lost/137 retry at 24G on house'),
     ('gate pytest shards', 'tools/orch/gate_pytest_farm.py', 'group = mjs_suite.submit_map(', ['.venv/bin/python', 'tools/orch/gate_pytest_farm.py', '--mjs-worker', '{}', ':::', 'synthetic'], True,
      'entry extracts disc; class-farm does not prove source-only; /mjs/runs output; MJS GAP for a source-only variant: pinned pytest/dependency closure'),
     ('permuter + sweep', 'tools/permute_farm.py', "str(root / 'tools/mjs/run.py')", ['.venv/bin/python', 'tools/permute_farm.py', '--mjs-worker', 'invented-run'], False,
@@ -51,7 +53,7 @@ def main(argv=None):
     print('|---|---|---|---|')
     entry = location('tools/mjs/entry.sh', 'nice -n 19 make extract')
     for kind, path, needle, command, mapped, reason in ROWS:
-        allowed = kind == 'pc-gte-unit'
+        allowed = kind in {'pc-gte-unit', 'function-test batches'}
         print(f'| {kind} | {location(path, needle)}' + ('' if allowed else '; ' + entry)
               + f' | {"portable" if allowed else "not portable"} | {reason} |')
     native = location('tools/pc/win/mjs_win.py', "submit = ['mjs', 'run'")
@@ -60,6 +62,10 @@ def main(argv=None):
     print('\nAdapter-plan dry runs (no workers or legacy CLI executed):')
     for kind, path, needle, command, mapped, reason in ROWS:
         print('DRY RUN: ' + kind, flush=True)
+        if kind == 'function-test batches':
+            print('mjs map --portable -d -c 1 -m 6G -t 10m --key inventory-only '
+                  '--input pc_functest-plain-SHA256 -- python3 -c EMBEDDED_RUNNER {} BINARY ::: SYNTHETIC; no submit')
+            continue
         options = ['--dry-run', '-d', '-c', '1', '-m', '2G', '-t', '10m', '--key', 'inventory-only']
         if kind == 'pc-gte-unit':
             options += ['--kind', kind, '--portable']
