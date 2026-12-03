@@ -182,6 +182,7 @@ def ff(monkeypatch, tmp_path):
     # exercise the real binary/hash/input-list implementation.
     fm = functest_farm.mjs_binary
     monkeypatch.setattr(fm, 'ensure_binary', lambda p, *a, **kw: p)
+    monkeypatch.setattr(fm, 'prepared_names', lambda *a, **kw: ['Alpha', 'Beta'])
     monkeypatch.setattr(fm, 'stage_binary', lambda *a, **kw: tmp_path / 'stage' / ('pc_functest-plain-'+'b'*64))
     monkeypatch.setattr(fm, 'house_payloads', lambda p, values, **kw: values)
     monkeypatch.setattr(fm, 'submit_portable', lambda rev, staged, values, **kw: suite.submit_map(rev, [], values, **kw))
@@ -214,14 +215,23 @@ def test_functest_default_reports_mjs_gap_before_any_execution(ff, monkeypatch, 
                           '(user 2026-12-01 22:11); report it\n')
 
 
-@pytest.mark.parametrize('backend', ['explicit', 'inside MJS'])
+def test_functest_local_backend_refuses_on_submitting_host(ff, monkeypatch, capsys):
+    def forbidden(*a, **kw):
+        pytest.fail('host --local discovered, built, submitted or executed a binary')
+    monkeypatch.setattr(ff.fp, 'discover', forbidden)
+    monkeypatch.setattr(ff.fp, 'run', forbidden)
+    monkeypatch.setattr(ff.mjs_binary, 'ensure_binary', forbidden)
+    monkeypatch.setattr(suite, 'submit_map', forbidden)
+    assert ff.main(['--local']) == 2
+    assert 'run it inside an MJS job' in capsys.readouterr().err
+
+
 @pytest.mark.parametrize('custom', [False, True])
 @pytest.mark.parametrize('exit_code', [0, 1, 130])
-def test_functest_explicit_or_scheduled_backend_keeps_fake_local_path(ff, monkeypatch, tmp_path, capsys,
-                                                                   backend, custom, exit_code):
-    args = ['--local'] if backend == 'explicit' else ['--non-portable']
-    if backend == 'inside MJS':
-        monkeypatch.setenv('MJS_NODE', 'synthetic-worker')
+def test_functest_explicit_in_job_backend_keeps_fake_local_path(ff, monkeypatch, tmp_path, capsys,
+                                                              custom, exit_code):
+    args = ['--local']
+    monkeypatch.setenv('MJS_NODE', 'synthetic-worker')
     binary = ff.ROOT / 'build/pc/pc_functest'
     if custom:
         binary = tmp_path / 'custom_functest'
@@ -239,8 +249,7 @@ def test_functest_explicit_or_scheduled_backend_keeps_fake_local_path(ff, monkey
     assert ff.main(args) == exit_code
     assert ran == [(['Alpha', 'Beta'], binary)]
     output = capsys.readouterr()
-    reason = 'requested' if backend == 'explicit' else 'inside MJS'
-    assert output.out == f'functest_mjs: local backend: {reason}\nsynthetic local result\n'
+    assert output.out == 'functest_mjs: local backend: requested\nsynthetic local result\n'
     assert output.err == ''
 
 
@@ -390,9 +399,14 @@ def test_checksummary_keeps_mjs_revision_and_group():
     assert any(kind == 'make pc-test' and pattern.search(line) for kind, pattern, _ in cs.SUMMARY_PATTERNS)
 
 
-def test_sanitizer_mjs_mode_preserves_remote_and_local_verdicts(monkeypatch):
+@pytest.mark.parametrize('job_marker', [None, 'MJS_NODE', 'MJS_JOB_ID'])
+def test_sanitizer_mjs_mode_preserves_remote_and_local_verdicts(monkeypatch, job_marker):
     sys.path.insert(0, str(ROOT / 'tools/pc'))
     import san_test as san
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    monkeypatch.delenv('MJS_JOB_ID', raising=False)
+    if job_marker:
+        monkeypatch.setenv(job_marker, 'invented-job')
     calls = []
     for line, code, passes in [('pc-functest MJS: PASS (3 checks, 2 function(s))', 0, True),
                                ('pc-functest: PASS (3 checks, 2 function(s))', 0, True),
@@ -403,6 +417,7 @@ def test_sanitizer_mjs_mode_preserves_remote_and_local_verdicts(monkeypatch):
         san.run_functest(report, san.ROOT/'build/pc-san', {}, 30, 2, mjs=True)
         assert (not report.failed) == passes
     assert all('functest_farm.py' in cmd[1] and '--san' in cmd and '--local-timeout' not in cmd for cmd in calls)
+    assert all(('--local' in cmd) == bool(job_marker) for cmd in calls)
 
 
 def test_sync_data_caches_are_optional_and_check_never_publishes(tmp_path):

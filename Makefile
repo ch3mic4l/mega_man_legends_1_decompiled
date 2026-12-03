@@ -411,18 +411,18 @@ define PC_RUNTIME_TESTS
 	$(PYTHON) tools/mml_temp.py run --timeout 30 pc build/pc/pc_launcher_demo --test
 endef
 
-# Inside an MJS tip/CI job the clean, hash-bound plain binary is reused by
-# portable batches. Runtime programs and sanitizer batches keep their MJS backend.
+# An existing MJS tip/CI job uses the explicit in-job backend. Scheduler
+# clients run on the submitting host; jobs never submit or wait for children.
 pc-test: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py -j $(PC_JOBS)
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) -j $(PC_JOBS)
 	build/pc/pc_cardtest
 
 # the quick tier (docs/commands.md, "make pc-test-quick"): the same runtime programs, then only part of pc_functest's functions (the changed ones and the
 # fast ones; the last line says how many were skipped). Not a substitute for pc-test before a merge or a commit that touches PC code or tests.
 pc-test-quick: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py -j $(PC_JOBS) --quick
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) -j $(PC_JOBS) --quick
 	build/pc/pc_cardtest
 
 # the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in
@@ -430,13 +430,13 @@ pc-test-quick: pc
 # and only when the farm is unreachable or its wait is over 30 min (user 2026-12-01); the line says LOCAL and why
 pc-test-farm: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --local-in-window
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) --local-in-window
 	build/pc/pc_cardtest
 
 # the quick tier on the farm (docs/commands.md, "make pc-test-quick-farm"): pc-test-quick's selection (functest_select.py), its functions in farm jobs
 pc-test-quick-farm: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --quick --local-in-window
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) --quick --local-in-window
 	build/pc/pc_cardtest
 
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,

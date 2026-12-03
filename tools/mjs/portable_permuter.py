@@ -18,6 +18,7 @@ import tempfile
 
 import portable
 import portable_permuter_entry as entry
+import host as mjs_host
 
 COMMAND = ['python3', 'tools/mjs/portable_permuter_entry.py']
 BOOTSTRAP = b'#!/bin/sh\nset -eu\ncommand -v python3 >/dev/null || { echo "MJS GAP: portable permuter needs standard python3" >&2; exit 2; }\nexec python3 "$1/entry.py" "$@"\n'
@@ -172,12 +173,10 @@ def build(root, directory, stages, spec, target_source, prelude):
 
 def submit(root, prepared, spec):
     """Private retained input, fixed command, bounded resources, deterministic key."""
+    mjs_host.require_caller('tools/permute.sh --collect PREPARATION_ID')
     digest = entry.sha(regular(prepared / 'SHA256SUMS'))
     entry.verify(prepared, digest)
-    # A submitting MJS container's TMPDIR disappears at exit. Keep detached
-    # inputs beside its persistent prepared bundle until MJS has copied them.
-    cache = (prepared.parent / 'inputs' if os.environ.get('MJS_NODE') else
-             Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'mjs-portable')
+    cache = Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'mjs-portable'
     cache.mkdir(parents=True, exist_ok=True)
     portable.prune(cache)
     staged = Path(tempfile.mkdtemp(prefix='permuter-' + digest + '-', dir=cache))

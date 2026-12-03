@@ -22,6 +22,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite
 import codesnap
+import host as mjs_host
+import submit as mjs_submit
+import functest_par as fp
 
 BIN_RE = re.compile(r'^pc_functest-(plain|san)-([0-9a-f]{64})$')
 RUNS = Path('/mjs/runs/mml-functest')
@@ -34,10 +37,7 @@ MODULES = [('mml_temp', 'tools/mml_temp.py'), ('jobs', 'tools/pc/jobs.py'),
 
 
 def staging_root():
-    if os.environ.get('MJS_NODE'):
-        # The outer job's private TMPDIR is removed at exit, even when a child
-        # submission is still queued or its acceptance is uncertain.
-        return RUNS / 'functest-portable'
+    mjs_host.require_caller('tools/pc/functest_farm.py')
     return Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'functest-portable'
 
 
@@ -143,7 +143,28 @@ def binary_digest(binary, rev):
     return None
 
 
+def inventory_path(binary):
+    return Path(binary).with_name(Path(binary).name + '.names.json')
+
+
+def prepared_names(binary, rev, *, san=False):
+    """Read the MJS preparation's inventory without executing a host binary."""
+    path = inventory_path(binary)
+    digest = binary_digest(binary, rev)
+    if digest is None or path.is_symlink() or not path.is_file() or path.stat().st_size > 4 * 1024**2:
+        raise ValueError('binary lacks prepared function inventory')
+    record = json.loads(path.read_text())
+    names = record.get('names') if isinstance(record, dict) else None
+    if (not isinstance(record, dict) or record.get('version') != 1 or record.get('rev') != rev or record.get('sha256') != digest
+            or record.get('san') is not san or not isinstance(names, list) or not names
+            or len(names) > 20000 or any(not isinstance(n, str) or not re.fullmatch(r'[A-Za-z0-9_]{1,80}', n) for n in names)
+            or len(names) != len(set(names))):
+        raise ValueError('prepared function inventory differs from binary/revision/mode')
+    return names
+
+
 def stage_binary(binary, rev, *, san, directory=None):
+    mjs_host.require_caller('tools/pc/functest_farm.py')
     digest = binary_digest(binary, rev)
     if digest is None:
         raise ValueError('binary lacks clean revision/hash provenance')
@@ -237,6 +258,7 @@ for name,path,source in json.loads(zlib.decompress(base64.b64decode(PACKED))):
 
 
 def submit_portable(rev, staged, items, *, cpus, timeout, key):
+    mjs_host.require_caller('tools/pc/functest_farm.py')
     if not 1 <= cpus <= 16 or not items or not key or timeout < 1:
         raise ValueError('invalid portable batch resources/key')
     args = ['mjs', 'map', '--portable', '-d', '-c', str(cpus), '-m', '6G',
@@ -274,6 +296,7 @@ def house_payloads(staged, items, *, rev):
 
 def build_binary(rev, *, san, timeout):
     """One pinned MJS build, preferring the verified snapshot for plain binaries."""
+    mjs_host.require_caller('tools/pc/functest_farm.py')
     run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
     key = f'mml-ft-build-{rev}-{run.name}'
     retain(run, key=key)
@@ -286,7 +309,7 @@ def build_binary(rev, *, san, timeout):
             '.venv/bin/python', 'tools/pc/functest_mjs.py', '--build', str(run), '--rev', rev]
     if san:
         args.append('--san')
-    p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+    p = mjs_submit.submit(args, key)
     print(p.stdout, end='', flush=True)
     ids = re.findall(r'^(' + suite.JOB + r')$', p.stdout, re.M)
     if p.returncode or len(ids) != 1:
@@ -299,17 +322,22 @@ def build_binary(rev, *, san, timeout):
     binary = run / 'pc_functest'
     if status.get('state') != 'done' or status.get('exit') != 0 or binary_digest(binary, rev) is None:
         raise ValueError('binary build failed or lacks strict provenance: ' + job)
+    prepared_names(binary, rev, san=san)
     print(f'functest-build: PASS (MJS {job}; rev {rev}; binary {binary})', flush=True)
     return binary
 
 
 def ensure_binary(binary, rev, *, san, timeout):
+    mjs_host.require_caller('tools/pc/functest_farm.py')
     prune(staging_root())
     prune(RUNS)
-    if binary_digest(binary, rev) is not None:
-        print(f'functest-build: reuse clean caller binary at {rev}', flush=True)
+    try:
+        prepared_names(binary, rev, san=san)
+    except (OSError, ValueError):
+        return build_binary(rev, san=san, timeout=timeout)
+    else:
+        print(f'functest-build: reuse prepared binary and inventory at {rev}', flush=True)
         return binary
-    return build_binary(rev, san=san, timeout=timeout)
 
 
 def prepare_checkout(root=None):
@@ -360,9 +388,20 @@ def build_worker(run, rev, san):
     if binary_digest(binary, rev) is None:
         raise ValueError('built binary lacks clean revision/hash provenance')
     subprocess.run(['ldd', str(binary)], check=True)
+    # Discovery is computation too: bind the preparation job's inventory to
+    # the exact exported executable and revision, without a host --list run.
+    with fp.Supervisor() as sup:
+        names, why = fp.discover(sup, binary, 60, 0 if san else 4 * (1 << 30))
+    if not names or len(names) != len(set(names)) or any(not re.fullmatch(r'[A-Za-z0-9_]{1,80}', n) for n in names):
+        raise ValueError('binary function discovery failed: ' + str(why))
     for source in (binary, build_rev.sidecar(binary)):
         shutil.copyfile(source, run / source.name)
         (run / source.name).chmod(0o755 if source == binary else 0o644)
+    inventory = inventory_path(run / binary.name)
+    inventory.write_text(json.dumps(dict(version=1, rev=rev, san=san,
+        sha256=build_rev.sha256_file(binary), names=names)) + '\n')
+    inventory.chmod(0o644)
+    print(f'functest-build: prepared {len(names)} registered functions', flush=True)
     return 0
 
 

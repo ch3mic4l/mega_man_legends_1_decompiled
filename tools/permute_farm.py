@@ -1124,6 +1124,7 @@ import submit as mjs_submit  # noqa: E402
 from tip_test import status as mjs_status  # noqa: E402
 import portable_permuter as portable_pm  # noqa: E402
 import codesnap  # noqa: E402
+import host as mjs_host  # noqa: E402
 MJS_RUNS = Path('/mjs/runs/mml-permute')
 MJS_JOBS = Path('/mjs/jobs')
 MJS_JOB_RE = re.compile(mjs_suite.JOB)
@@ -1311,6 +1312,7 @@ def portable_resume(run, spec, dest, root, detach=False):
     submit marker prevents parallel collectors or an uncertain reply from
     launching a second search. The input receipt is retained through completion.
     """
+    mjs_host.require_caller('tools/permute.sh')
     receipt = run / 'portable.json'
     if receipt.exists():
         if receipt.is_symlink():
@@ -1455,12 +1457,12 @@ def main(argv=None, root=ROOT):
     try:
         if a.mjs_worker:
             return mjs_permute_worker(a.mjs_worker, root)
+        mjs_host.require_caller('tools/permute.sh')
         if a.collect:
             if a.detach:
                 return max(mjs_collect(j, a.out, root, detach=True) for j in a.collect)
             return max(mjs_collect(j, a.out, root) for j in a.collect)
         seed = seed_bytes(a.seed) if a.seed else None
-        ff.mjs_binary.prepare_checkout(root)
         rev = mjs_suite.committed(root)
         if not mjs_suite.reachable():
             print('permute_farm: MJS unavailable; permuter runs are MJS jobs only '
@@ -1487,14 +1489,9 @@ def main(argv=None, root=ROOT):
             (run / 'request.json').chmod(0o644)
             key = f'mml-pm-{rev}-{token}'
             print(f"permute: {a.func} ({a.unit or 'auto'}): permuter directory {dest or run}", flush=True)
-            if request['portable']:
-                missing = caller_missing(root, request)
-                if missing is None:
-                    print('mjs-permute: preparing one-function bundle in caller tree', flush=True)
-                    prepared = prepare_start(run, request, root)
-                    prepare_portable(run, request, root, *prepared)
-                    return portable_resume(run, request, dest, root, a.detach)
-                print('mjs-permute: house preparation fallback: ' + missing, flush=True)
+            # A fully built host tree is still only a submitting host. Unit
+            # compilation, linked preflight, fingerprints and bundling run in
+            # the pinned preparation job, which never invokes the scheduler.
             print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)
             code_only = codesnap.available(rev)
             print('mjs-permute: code-only snapshot preparation' if code_only else

@@ -70,8 +70,8 @@ def check(rev, targets, out_file, attempt=0):
 
 
 def launch(rev, targets, wait=15000, attempt=0):
-    # The outer build/runtime job reads the disc; plain pc-test function batches
-    # submit their verified caller binary through the portable adapter.
+    # The build/runtime job reads the disc. Make's function tests select the
+    # explicit in-job backend; this job never submits scheduler children.
     command = '; '.join('nice make ' + t for t in targets)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
             '--home-only', '-d', '-c', '8', '-m', '12G', '-t', '14400',

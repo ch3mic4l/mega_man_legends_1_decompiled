@@ -180,6 +180,12 @@ def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatc
     calls = []
     monkeypatch.setattr(pp.subprocess, 'run', lambda args, **kw: calls.append(args) or
                         subprocess.CompletedProcess(args, 0, '261202-145000-abcdef\n'))
+    if inside_mjs:
+        with pytest.raises(ValueError, match='submitting host'):
+            pp.submit(tmp_path, staged, request())
+        assert calls == []
+        assert not (tmp_path / 'scratch').exists()
+        return
     job, name = pp.submit(tmp_path, staged, request())
     args, = calls
     assert job == '261202-145000-abcdef' and '--portable' in args and '--when' not in args
@@ -187,7 +193,7 @@ def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatc
     assert [args[args.index(flag) + 1] for flag in ('-c', '-m', '-t')] == ['2', '1G', '121']
     inputs = Path(args[args.index('--input') + 1])
     assert inputs.name == name and inputs.is_dir()
-    assert inputs.parent == (staged.parent / 'inputs' if inside_mjs else tmp_path / 'scratch/mjs-portable')
+    assert inputs.parent == tmp_path / 'scratch/mjs-portable'
     assert inputs.with_name(name + '.job.json').is_file()
     assert args[-5:] == ['sh', name + '/entry.sh', name, worker.sha((inputs / 'SHA256SUMS').read_bytes()), 'permuter']
 
@@ -255,7 +261,7 @@ def test_search_score_and_compiler_fingerprint_are_acceptance_gates(tmp_path, mo
         worker.search(tmp_path, spec, {})
 
 
-def test_missing_caller_tree_uses_house_preparation_and_nonportable_stays_explicit(tmp_path, monkeypatch):
+def test_caller_always_uses_mjs_preparation_and_nonportable_stays_explicit(tmp_path, monkeypatch):
     monkeypatch.setattr(pf.codesnap, 'available', lambda rev: False)
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
@@ -306,42 +312,46 @@ def test_portable_worker_reuses_completed_digest_marked_work(tmp_path, monkeypat
 
 
 @pytest.mark.parametrize('seeded', [False, True])
-def test_ready_caller_submits_only_portable_search(tmp_path, monkeypatch, seeded):
+def test_ready_caller_submits_preparation_without_reading_or_building_game_inputs(tmp_path, monkeypatch, seeded):
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
-    monkeypatch.setattr(pf, 'caller_missing', lambda *a: None)
-    prepared = []
-    def start(run, spec, root):
-        assert spec['portable'] is True
-        assert pf.worker_seed(run, spec) == (b'int Invented(void) { return 7; }\n' if seeded else None)
-        prepared.append(spec)
-        return {'name':'main/invented'}, tmp_path, 'imported start score 7'
-    monkeypatch.setattr(pf, 'prepare_start', start)
-    monkeypatch.setattr(pf, 'prepare_portable', lambda *a: None)
-    searches = []
-    monkeypatch.setattr(pf, 'portable_resume', lambda *a: searches.append(a) or 0)
-    monkeypatch.setattr(pf.subprocess, 'run', lambda *a, **kw: pytest.fail('house job submitted for a ready caller'))
+    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: False)
+    def forbidden(*a, **kw):
+        pytest.fail('host inspected or prepared game inputs')
+    for name in ('caller_missing', 'prepare_start', 'prepare_portable'):
+        monkeypatch.setattr(pf, name, forbidden)
+    submissions = []
+    monkeypatch.setattr(pf.subprocess, 'run', lambda args, **kw: submissions.append(args) or
+                        subprocess.CompletedProcess(args, 0, '261202-145000-abcdef\n'))
     args = ['Invented', '--time', '2m', '--cores', '2', '--detach']
     if seeded:
         seed = tmp_path / 'seed.c'
         seed.write_bytes(b'int Invented(void) { return 7; }\n')
         args += ['--seed', str(seed)]
     assert pf.main(args, root=tmp_path) == 0
-    assert len(prepared) == len(searches) == 1
-    assert searches[0][-1] is True
+    args, = submissions
+    assert '--mjs-worker' in args and '--home-only' in args
+    run = Path(args[-1])
+    spec = json.loads((run / 'request.json').read_text())
+    assert spec['portable'] is True
+    assert pf.worker_seed(run, spec) == (b'int Invented(void) { return 7; }\n' if seeded else None)
 
 
-def test_ready_caller_preflight_failure_does_not_fall_back(tmp_path, monkeypatch):
+@pytest.mark.parametrize('variable', ['MJS_NODE', 'MJS_JOB_ID'])
+def test_nested_permuter_client_refuses_before_preparation_or_submission(tmp_path, monkeypatch, capsys, variable):
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
-    monkeypatch.setattr(pf, 'caller_missing', lambda *a: None)
-    def stale(*args):
-        raise pf.pm.PermuteError('stale linked input')
-    monkeypatch.setattr(pf, 'prepare_start', stale)
-    monkeypatch.setattr(pf.subprocess, 'run', lambda *a, **kw: pytest.fail('failed preflight submitted a house job'))
+    monkeypatch.setenv(variable, 'invented-job')
+    def forbidden(*a, **kw):
+        pytest.fail('nested client did work')
+    monkeypatch.setattr(pf, 'prepare_start', forbidden)
+    monkeypatch.setattr(pf.mjs_suite, 'committed', forbidden)
+    monkeypatch.setattr(pf.subprocess, 'run', forbidden)
     assert pf.main(['Invented', '--detach'], root=tmp_path) == 2
+    assert 'submitting host' in capsys.readouterr().err
+    assert not pf.MJS_RUNS.exists()
 
 
 def test_caller_readiness_requires_unit_inputs_not_a_global_build(tmp_path, monkeypatch):
