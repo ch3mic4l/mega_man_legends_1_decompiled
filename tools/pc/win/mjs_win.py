@@ -9,11 +9,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[3]
 WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
 SHARE = Path('/mjs/jobs')
+# MJS returns the old job for a repeated --key for 14 days (mega_job_scheduler
+# KEY_DAYS); a script folder idle for longer than that plus a day is pruned.
+SCRIPT_KEEP_S = 15 * 86400
 
 
 class SetupError(RuntimeError):
@@ -54,12 +58,30 @@ def remove_staged(job, names):
         os.close(work_fd)
 
 
+def prune_scripts(scratch, keep, now=None):
+    """Remove the per-digest script folders under SCRATCH not touched for KEEP seconds.
+
+    Each submit rewrites its folder's win-step.cmd, which refreshes the folder's
+    mtime, so a folder still inside the MJS key window (or of a job just
+    queued) is kept. Only digest-named folders are touched."""
+    now = time.time() if now is None else now
+    removed = []
+    for entry in scratch.iterdir():
+        if (not re.fullmatch(r'[0-9a-f]{64}', entry.name) or entry.is_symlink()
+                or not entry.is_dir() or now - entry.stat().st_mtime <= keep):
+            continue
+        shutil.rmtree(entry, ignore_errors=True)
+        removed.append(entry.name)
+    return removed
+
+
 def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory='1G', limit='10m', rerun=False):
     """Run one game (or sequential tests). INPUTS/OUTPUTS map task-relative names to local paths."""
     folder(wdir)
     inputs, outputs = inputs or {}, outputs or {}
     scratch = Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'winmjs1'
     scratch.mkdir(parents=True, exist_ok=True)
+    prune_scripts(scratch, SCRIPT_KEEP_S)
     submit = ['mjs', 'run', '-d', '--os', 'windows', '-c', '1', '-m', memory, '-t', limit,
               '-n', 'mml-win-' + label]
     metadata = []
@@ -110,6 +132,7 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     submit += ['--key', key]
     submit += ['--input', str(script), '--', 'win-step.cmd']
     print('$ ' + shlex.join(submit), flush=True)
+    asked = time.time()
     submitted = subprocess.run(submit, capture_output=True, text=True)
     job = submitted.stdout.strip()
     if submitted.returncode or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{3,63}', job):
@@ -119,6 +142,9 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     status = json.loads(subprocess.check_output(['mjs', 'status', job, '--json'], text=True))
     log = subprocess.check_output(['mjs', 'logs', job], text=True, errors='replace').splitlines()
     state = status['state']
+    if not rerun and status.get('submitted') is not None and status['submitted'] < asked:
+        # The same key within MJS's window returned a job submitted before this call.
+        print(f'reused MJS job {job} (pass --rerun for a fresh run)', file=sys.stderr, flush=True)
     if state not in ('done', 'failed', 'lost', 'cancelled', 'timeout'):
         raise SetupError(f"MJS {job}: {state}: {status['reason']} (exit {status['exit']})")
     work = SHARE / job / 'work'

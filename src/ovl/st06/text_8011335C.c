@@ -61,7 +61,7 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
     func_80051B68((u8 *)actor, 1, -1, 0U);
 }
 
-extern s32 D_8012BA40[4];
+extern s32 St06_npc_14_talk_camera_target[4];
 
 /* State 0 of St06_step_talk_npc_message_13 (also run by St06_talk_npc_13_init_mode); St06_talk_npc_14_setup is the same function. */
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
@@ -86,12 +86,12 @@ void St06_talk_npc_13_setup(StgRec *r) {
     r->prev_anim_id = 0xFF;
 }
 
-extern s32 D_8012BA78[4];
+extern s32 St06_npc_13_talk_camera_target[4];
 
 /* State 1 of St06_step_talk_npc_message_13: Stg_talk_npc_wait_select with fBD bit 0x80 (not 0x40); St06_talk_npc_14_wait_select is the same function. */
 /* Returns 1 when D_800B5334 equals this record's address, else 0. On a hit: f64 = |func_80031BEC(pos, Player_work pos, f56, 0x800)| >> 3,
- * Player_work f184 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, D_8012BA78 = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz),
- * Camera_move_start_scene_hold(D_8012BA78, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
+ * Player_work f184 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, St06_npc_13_talk_camera_target = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz),
+ * Camera_move_start_scene_hold(St06_npc_13_talk_camera_target, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 St06_talk_npc_13_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -110,10 +110,10 @@ s32 St06_talk_npc_13_wait_select(StgRec *r) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x80;
-        D_8012BA78[0] = r->f180[0].vx;
-        D_8012BA78[1] = r->f180[0].vy - 0x20;
-        D_8012BA78[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA78, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        St06_npc_13_talk_camera_target[0] = r->f180[0].vx;
+        St06_npc_13_talk_camera_target[1] = r->f180[0].vy - 0x20;
+        St06_npc_13_talk_camera_target[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(St06_npc_13_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

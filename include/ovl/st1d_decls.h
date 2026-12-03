@@ -181,13 +181,13 @@ extern s32 Subcity_pool_C0_handlers;
 extern s32 St1d_pool_E0_handlers;
 extern u32 St1d_area_handler_rows[];
 extern u32 St1d_actor_and_child_handlers[];
-extern u32 D_80114A80[];
+extern u32 St1d_path_anim_handlers[];
 extern u32 Subcity_path_motion_handlers[];
 extern u8 Subcity_path_row_x[];
 extern u8 Subcity_path_row_z[];
 extern u8 D_80114AB4[];
 extern u8 D_80114AB6[];
-extern u32 D_80114BA0[];
+extern u32 St1d_obj_links_handlers[];
 extern u32 St1d_linked_actor_modes[];
 extern u8 D_80114BEC[]; /* the overlay table whose address f78 holds */
 extern s16 Subcity_child_side_offsets[];

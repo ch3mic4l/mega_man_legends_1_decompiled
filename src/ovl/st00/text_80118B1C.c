@@ -46,13 +46,13 @@ typedef struct {
     u8 val;
     u8 pad3;
 } Ent4;
-extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
+extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
-extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
+extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
@@ -69,7 +69,7 @@ PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
 void Stg_step_sequences_ab(StgRec *);
-extern s32 D_8011CD74[]; /* a table of s32 steps */
+extern s32 St00_pulse_effect_steps[]; /* a table of s32 steps */
 extern u8 D_80122424;
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
@@ -111,7 +111,7 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 extern u32 D_800BC7F0;
-extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
+extern u32 St00_title_camera_commands[], St00_title_spawn_records[], St00_title_scene_cues[];
 extern u8 D_8011B377[];
 void Camera_init_scene_motion(s32, s32, s32);
 extern s16 Fade_timer;
@@ -152,9 +152,9 @@ void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void Title_cue_reset_actor_state_b(TitleCtl *c);
 void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
-/* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
+/* Title controller state 5: sets up the 16 records of St00_title_spawn_records (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
- * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
+ * controller keeps at 0x64 and points the callback record at St00_title_scene_cues. */
 void St00_init_title_scene_records(TitleCtl *c);
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void St00_step_scene_01(TitleCtl *c);
@@ -523,7 +523,7 @@ void St00_reset_display_matrix(StgRec *rec);
 void St00_idle_texture_scroll_phase(StgRec *rec);
 void St00_step_reset_counters(StgRec *rec);
 /* Every third call (fD counts to 3) it takes two 8-byte entries (Model_table_entry with the word at 0x14, x and y) and fills their four (u, v) pairs
- * from the pair D_8011CA94[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
+ * from the pair St00_texture_frame_u[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
  * read as signed (the record's f0E is u8: lb here, and the `<< 1` index keeps gcc from spilling the repeated address). */
 void St00_step_model_texture_frames(StgRec *rec);
 void St00_spawn_effect_beside_source(StgRec *rec);
@@ -546,7 +546,7 @@ extern u32 St00_entry_op_object_handlers[];
 void St00_dispatch_entry_op_state(ObjHdr *hdr);
 typedef struct { s8 tag; u8 pad1[7]; u32 f8; u8 padC[4]; } StgRow;
 PS1_LAYOUT(StgRow, 0x10);
-extern u32 D_8011CC9C[];
+extern u32 St00_entry_op_lists[];
 void St00_init_entry_op_lists(StgRec *rec);
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of St00_run_entry_op_list steps by 0x10 and passes it): the opcode and a byte, the offsets from
  * the record's position, then the extents, the state byte the handlers keep at +8 (St00_step_scene_flag_610_stream_cue and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
@@ -559,7 +559,7 @@ typedef struct {
     u8 pad9[7];
 } StgBoxEnt;
 PS1_LAYOUT(StgBoxEnt, 0x10);
-extern u32 D_8011CC9C[], St00_entry_op_handlers[];
+extern u32 St00_entry_op_lists[], St00_entry_op_handlers[];
 typedef void StgOpFn(StgRec *, u8 *);
 void St00_run_entry_op_list(StgRec *rec);
 void St00_defer_classE0_free_45D4(StgRec *h);
@@ -602,7 +602,7 @@ void Stg_particle_emitter_run(ObjHdr *h);
 void StgFx_dispatch_source_or_child_a(ObjHdr *h);
 void St00_emit_jittered_fx_every_fourth_call(StgFx *a);
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
- * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
+ * the table step St00_pulse_effect_steps[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void St00_emit_fx_every_eighth_call_then_free(StgFx *a);
 void St00_step_pulse_effect_piece(StgFx *a);
 void St00_defer_record_48_free_72DC(StgFx *a);
@@ -808,7 +808,7 @@ void St00_dispatch_palette_animation(ObjHdr *h) {
 
 extern u32 D_8011CE7C[];
 /* The baseline palette words of the three animation image sets: per set, two 8-word images (sub18's, then sub1C's). */
-extern u32 D_80122640[3][16];
+extern u32 St00_palette_anim_baseline[3][16];
 
 /* A record whose two words at +0x18 and +0x1C address records of the next level (PS1-layout, the animation set loaded for the object). */
 typedef struct {
@@ -824,7 +824,7 @@ typedef struct {
 } StgAnimSrc;
 
 /* Loads the three palette animation image sets, deleting the slot if any are absent.
- * Copies the two baseline entries per set to D_80122640 for the animation step.
+ * Copies the two baseline entries per set to St00_palette_anim_baseline for the animation step.
  * The image set and data addresses are KUSEG on PS1. PS1_KUSEG_P on PC also
  * covers the area 4 path of the first ruin (m7-pcplay3). */
 void St00_init_palette_anim(StgRec *rec) {
@@ -842,12 +842,12 @@ void St00_init_palette_anim(StgRec *rec) {
     *(u32 *)((u8 *)anim + 0xC) = 0; /* PS1-layout */
     anim->prev_image = 0;
     *((u8 *)anim + 0xB) = 0; /* PS1-layout */
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[0], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[0][8], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[1], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[1][8], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[2], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[2][8], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[0], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), &St00_palette_anim_baseline[0][8], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[1], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), &St00_palette_anim_baseline[1][8], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[2], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), &St00_palette_anim_baseline[2][8], 1);
 }
 
 /* The animation slot as St00_palette_anim_step uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
@@ -865,7 +865,7 @@ STATIC_ASSERT(STG_OFF(StgPalAnim, phase) == 0xC, offset_StgPalAnim_phase);
 STATIC_ASSERT(STG_OFF(StgPalAnim, sets) == 0x18, offset_StgPalAnim_sets);
 #endif
 
-/* One image-list entry of D_8011CE88 (0x10 bytes). */
+/* One image-list entry of St00_palette_anim_image_lists (0x10 bytes). */
 typedef struct {
     s32 key; /* 0x00 */
     s32 sub; /* 0x04 */
@@ -874,13 +874,13 @@ typedef struct {
 } StgImgList;
 PS1_LAYOUT(StgImgList, 0x10);
 
-extern StgImgList D_8011CE88[4];
+extern StgImgList St00_palette_anim_image_lists[4];
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
- * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
+ * image sources from St00_palette_anim_baseline, and updates every entry of the four lists in St00_palette_anim_image_lists through
  * Table_copy_row8 / Table_set_row8, compensating when the phase wraps. */
 #ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
@@ -911,13 +911,13 @@ void St00_palette_anim_step(StgRec *rec) {
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
         for (j = 0; j < 8; j += 2) {
-            dst[j] = D_80122640[k][j] + add;
-            dst[j + 1] = D_80122640[k][j + 1] + add;
+            dst[j] = St00_palette_anim_baseline[k][j] + add;
+            dst[j + 1] = St00_palette_anim_baseline[k][j + 1] + add;
         }
     }
     for (n = 0; n < 4; n++) {
-        Stage_node_pair_read(list, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
-        for (i = 0; i < D_8011CE88[n].count; i++) {
+        Stage_node_pair_read(list, func_8003AC24(St00_palette_anim_image_lists[n].key), St00_palette_anim_image_lists[n].sub, St00_palette_anim_image_lists[n].pair);
+        for (i = 0; i < St00_palette_anim_image_lists[n].count; i++) {
             Table_copy_row8(ent.b, (u32)list[2], i);
             ent.b[0]++;
             ent.b[2]++;

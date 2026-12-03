@@ -3281,7 +3281,7 @@ void MainGate_cue_08_step_track_actor_motion(StgRec *actor, StgRec *unused_track
  * current scene cue, when the table has a callback. */
 void MainGate_dispatch_actor_track_cue(StgRec *actor, StgRec *tracks) {
     u8 *scene_cue = &D_800C4C48[9]; /* D_800C4C51, the scene record's byte +9 */
-    u32 *cue_table = D_801321D0;
+    u32 *cue_table = St1a_actor_track_cue_handlers;
 
     if (cue_table[*scene_cue] != 0) {
         ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
@@ -3612,11 +3612,11 @@ void Stg_text_advance_cursor(StgRec *rec, StgTextCur *cursor) {
     cursor->prev = cursor->cur;
 }
 
-/* Calls the entry [f08] of the table D_80132370[f03] with (rec, D_800C4C48, pointer to the group
+/* Calls the entry [f08] of the table St1a_script_actor_variant_cue_tables[f03] with (rec, D_800C4C48, pointer to the group
  * at +0x4E0). */
 void MainGate_dispatch_script_actor_variant(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    PS1_FN(StgFnArgs, PS1_P(u32, D_80132370[obj->f03])[obj->f08])(obj, D_800C4C48, (u8 *)obj + 0x4E0 /* PS1-layout */);
+    PS1_FN(StgFnArgs, PS1_P(u32, St1a_script_actor_variant_cue_tables[obj->f03])[obj->f08])(obj, D_800C4C48, (u8 *)obj + 0x4E0 /* PS1-layout */);
 }
 
 /* Sets the actor's movement and animation scripts. Changes animation

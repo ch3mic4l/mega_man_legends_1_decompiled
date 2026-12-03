@@ -90,10 +90,10 @@ void St12_step_model_axes(StgRec *actor) {
     }
 }
 
-/* Slot 2 of the model axes table D_80108B94 returns without updating the record. */
+/* Slot 2 of the model axes table St12_model_axes_handlers returns without updating the record. */
 void St12_idle_model_axes_2(StgRec *unused) {}
 
-extern u32 D_80108B94[];
+extern u32 St12_model_axes_handlers[];
 extern u32 D_80108BA0[];
 void func_8002F9C4(u8 *, u8 *);
 
@@ -167,7 +167,7 @@ void St12_step_actor_model_matrix(ObjHdr *header) {
     rotation.vy = angle_y;
     RotMatrixYXZ(&rotation, &rotation_matrix.matrix);
     MulMatrix(&model->m.matrix, &rotation_matrix.matrix);
-    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)header);
+    PS1_FN(StgFn, St12_model_axes_handlers[model->f09])((StgRec *)header);
 }
 
 extern u32 St12_near_actor_handlers[];

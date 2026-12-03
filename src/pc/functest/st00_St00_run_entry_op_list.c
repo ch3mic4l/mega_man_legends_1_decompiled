@@ -18,7 +18,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 void st00__St00_run_entry_op_list(StgRec *);
-extern u32 D_8011CC9C[], St00_entry_op_handlers[];
+extern u32 St00_entry_op_lists[], St00_entry_op_handlers[];
 #define REC 0x140010u
 #define ROW 0x142010u
 #define WIN (sizeof(StgRec)+32)
@@ -53,7 +53,7 @@ static int body(void) {
     St00_entry_op_handlers[0]=ENTRY_H0;St00_entry_op_handlers[1]=ENTRY_H1;St00_entry_op_handlers[2]=ENTRY_H2;
     for(k=0;k<WIN;k++) expected[k]=(u8)(k*37+19);
     memset(rows,0xA5,sizeof(rows)); rows[0]=255; memcpy(ps1ram+ROW,rows,sizeof(rows));
-    D_800C1B61[0]=0;D_8011CC9C[0]=PS1_KSEG0_BASE+ROW;
+    D_800C1B61[0]=0;St00_entry_op_lists[0]=PS1_KSEG0_BASE+ROW;
     expected_calls=seen=change_next=0;
     for(v=0;v<65536;v++) {
         D_800B51C4[0]=(s16)v;D_800B51C8[0]=(s16)(v^0x9234);
@@ -63,7 +63,7 @@ static int body(void) {
         C(memcmp(ps1ram+REC-16,expected,WIN)==0); C(seen==0);
     }
     for(slot=0;slot<3;slot++) for(n=1;n<=4;n++) {
-        D_800C1B61[0]=(s8)slot;D_8011CC9C[slot]=PS1_KSEG0_BASE+ROW;
+        D_800C1B61[0]=(s8)slot;St00_entry_op_lists[slot]=PS1_KSEG0_BASE+ROW;
         memset(rows,0xA5,sizeof(rows)); for(k=0;k<n;k++) rows[k*16]=(u8)(k%3);rows[n*16]=255;
         memcpy(ps1ram+ROW,rows,sizeof(rows)); expected_calls=n;seen=0;change_next=n==2;
         memcpy(ps1ram+REC-16,expected,WIN);

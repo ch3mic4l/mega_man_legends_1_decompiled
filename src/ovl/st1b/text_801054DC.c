@@ -191,7 +191,7 @@ s32 Stg_talk_npc_wait_select(StgRec *);
  3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++.
  4: if func_8003A13C() == 0: player fBD &= 0xBF, player f00 |= 2, f08 = 1.
  After the switch: func_80051B68(rec, 1, -1, 0). unused_sub is not used.
- * Slot 1 of the two-entry actor handler table D_8010E700. */
+ * Slot 1 of the two-entry actor handler table St1b_npc_variant_handlers. */
 void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
