@@ -273,3 +273,5 @@ St0c_near_mode1_action_choices = 0x8010D4C0;
 St0c_hopper_handlers = 0x8010CE74;
 St0c_scene_lock_slot_ids = 0x8010CB98;
 St0c_area_lock_flag_rows = 0x8010CBA0;
+St0c_entry_backdrop_lists = 0x8010C3A4;
+St0c_entry_environment_indices = 0x8010C788;

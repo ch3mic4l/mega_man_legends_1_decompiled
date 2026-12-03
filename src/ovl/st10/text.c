@@ -67,19 +67,19 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St10_pool_E0_handlers);
 }
 
-extern u32 D_8010F394[];
+extern u32 St10_entry_backdrop_lists[];
 extern u32 St10_entry_spawn_lists[];
 extern u32 St10_entry_scratchpad50_words[];
 extern u8 St10_entry_environment_records[];
 extern u8 St10_environment_blocks[];
-extern u32 D_8010F8F4[];
+extern u32 St10_entry_environment_indices[];
 extern StgBlob24 D_8010F5D4;
 extern StgBlob24 D_8010F5EC;
 extern StgBlob24 D_8010F604;
 extern s16 D_8010F90C[];
 void Stg_reset_tracking_and_set_yass_entry_flags(void);
 
-/* The set-up of the entry D_800C1B61 selects (the family skeleton, see st1b Stg_entry_setup): the list Backdrop_load_layers gets from D_8010F394, the
+/* The set-up of the entry D_800C1B61 selects (the family skeleton, see st1b Stg_entry_setup): the list Backdrop_load_layers gets from St10_entry_backdrop_lists, the
  * entry's row of the rectangle table to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and St10_entry_scratchpad50_words's word to 0x50, then
  * the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the next step Stg_reset_tracking_and_set_yass_entry_flags. The entry-specific part:
  * scene flags 0x21B and 0x218 are set once the earlier flag 0x21A / 0x217 is set and the scene D_800C1B72 is 0xB or later; in entry 0 the player's
@@ -91,7 +91,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, D_8010F394[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St10_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -129,7 +129,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St10_entry_scratchpad50_words[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, St10_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&St10_environment_blocks[D_8010F8F4[rec] * 8], &St10_entry_environment_records[rec * 40]);
+    Scene_apply_environment(&St10_environment_blocks[St10_entry_environment_indices[rec] * 8], &St10_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     Stg_reset_tracking_and_set_yass_entry_flags();
 }

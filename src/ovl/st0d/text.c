@@ -61,7 +61,7 @@ void Stg_install_kind_handlers(void) {
 }
 
 void Stg_entry_finish_tracking_and_flags(void);
-extern u32 D_8010BFA4[], St0d_entry_spawn_lists[], St0d_entry_scratchpad50_words[], St0d_entry_environment_indices[];
+extern u32 St0d_entry_backdrop_lists[], St0d_entry_spawn_lists[], St0d_entry_scratchpad50_words[], St0d_entry_environment_indices[];
 extern u8 St0d_entry_environment_records[], St0d_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -81,7 +81,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    Backdrop_load_layers(PS1_P(u32, D_8010BFA4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St0d_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;

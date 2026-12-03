@@ -272,3 +272,4 @@ St0d_near_actor_draw_parameters = 0x8010DC88;
 St0d_spark_motion_handlers = 0x8010E4A0;
 St0d_spark_packet_writers = 0x8010E4B4;
 St0d_scene_model_script_states = 0x8010D440;
+St0d_entry_backdrop_lists = 0x8010BFA4;

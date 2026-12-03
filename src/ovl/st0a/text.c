@@ -57,8 +57,8 @@ void Stg_install_kind_handlers(void) {
 
 void St0a_setup_area_locks(void);
 extern s8 D_800C356D[];
-extern u32 D_8011499C[], St0a_entry_spawn_lists[], St0a_entry_scratchpad50_words[], D_80114AD8[];
-extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on by address */
+extern u32 St0a_entry_backdrop_lists[], St0a_entry_spawn_lists[], St0a_entry_scratchpad50_words[], St0a_entry_environment_indices[];
+extern u32 St0a_entry_environment_records[], St0a_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
 
 /* Sets the selected entry's rectangle and table words in scratchpad 0x40..0x53,
  * enables the player entry, then starts its spawn list, block and controller.
@@ -70,7 +70,7 @@ void Stg_entry_setup(void) {
     u32 *extra;
     s32 entry;
 
-    Backdrop_load_layers(PS1_P(u32, D_8011499C[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St0a_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -90,7 +90,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(void, St0a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
+    Scene_apply_environment((u8 *)&St0a_environment_blocks[St0a_entry_environment_indices[entry] * 2], (u8 *)&St0a_entry_environment_records[entry * 10]);
     Map_overlay_select_stage_row(0);
     St0a_setup_area_locks();
 }

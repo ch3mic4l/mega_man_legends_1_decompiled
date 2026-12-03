@@ -491,3 +491,5 @@ St0b_puff_emitters = 0x8011BC9C;
 St0b_puff_particles = 0x8011BCAC;
 St0b_homing_shot_flight_cues = 0x8011B5F8;
 St0b_homing_effect_spawners = 0x8011B600;
+St0b_entry_backdrop_lists = 0x80119354;
+St0b_entry_spawn_lists = 0x80119554;

@@ -353,3 +353,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0d 0x8010E4A0` | `St0d_spark_motion_handlers` (was `D_8010E4A0`) | data | Family copy (m7-namepass25 r1) of stem `spark_motion_handlers` (`tools/families.py --extent`: the same masked asm, this symbol in the same position): `Stg_spark_entry_step_and_draw` at `src/ovl/st0d/text_80104C9C.c:2446` calls the motion handler this table holds at `f00`; the other copies name it `St17_spark_motion_handlers` (st17); identifier-only. |
 | `st0d 0x8010E4B4` | `St0d_spark_packet_writers` (was `D_8010E4B4`) | data | Family copy (m7-namepass25 r1) of stem `spark_packet_writers` (`tools/families.py --extent`: the same masked asm, this symbol in the same position): `Stg_spark_entry_step_and_draw` at `src/ovl/st0d/text_80104C9C.c:2448` calls the packet writer this table holds at `f0B`; the other copies name it `St17_spark_packet_writers` (st17); identifier-only. |
 | `st0d 0x8010D440` | `St0d_scene_model_script_states` (was `D_8010D440`) | data | Family copy (m7-namepass25 r1) of stem `scene_model_script_states` (`tools/families.py --extent`: the same masked asm, this symbol in the same position): `Stg_step_scene_model_scripts_and_animation` at `src/ovl/st0d/text.c:1211` calls the state handler this table holds at `f08`; the other copies name it `St17_scene_model_script_states` (st17); identifier-only. |
+
+### m7-namepass28 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x8010BFA4` | `St0d_entry_backdrop_lists` (was `D_8010BFA4`) | data | Family copy (m7-namepass28 r1) of stem `entry_backdrop_lists`: `Stg_entry_setup` at `src/ovl/st0d/text.c:84` passes the entry's word to `Backdrop_load_layers`, as `St12_`/`St16_`/`St18_`/`St19_`/`St1a_entry_backdrop_lists` do; identifier only |

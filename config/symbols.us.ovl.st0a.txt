@@ -350,3 +350,7 @@ St0a_wander_fast_walk_choices = 0x801160A4;
 St0a_entry_scratchpad50_words = 0x80114A14;
 St0a_spark_motion_handlers = 0x80116154;
 St0a_spark_packet_writers = 0x80116168;
+St0a_entry_backdrop_lists = 0x8011499C;
+St0a_entry_environment_indices = 0x80114AD8;
+St0a_environment_blocks = 0x80114A40;
+St0a_entry_environment_records = 0x80114A18;

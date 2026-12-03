@@ -60,7 +60,7 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St11_pool_E0_handlers);
 }
 
-extern u32 D_80109768[];
+extern u32 St11_entry_backdrop_lists[];
 extern s8 D_800C356D[];
 extern s8 D_800B55FE[];
 extern u32 St11_entry_spawn_lists[];
@@ -79,7 +79,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    Backdrop_load_layers(PS1_P(u32, D_80109768[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St11_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
