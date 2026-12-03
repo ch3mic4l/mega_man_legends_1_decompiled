@@ -218,7 +218,7 @@ class Run:
         theirs = {l.split(None, 1)[1].strip().lstrip("*"): l.split()[0] for l in out.splitlines() if len(l.split(None, 1)) == 2}
         for rel in rels:
             if theirs.get(rel) != sha1_file(ROOT / rel):
-                raise ff.FarmError(f"{rel} differs from the toolchain folder's copy (or is missing there): refresh it with `tools/permute_farm_toolchain.sh` (docs/commands.md; or use tools/permute.sh)")
+                raise ff.FarmError(f"{rel} differs from the historical toolchain folder's copy (or is missing there); use the MJS client `tools/permute.sh` (docs/mjs.md). Low-level preparation is `tools/permute.py FUNC --prepare` inside MJS")
 
     def setup_node(self):
         """`any` and `local` use the node's own copy of the files: find its paths and put the toolchain there (once; again only when it differs from the container's, which
@@ -1104,7 +1104,7 @@ def legacy_main(argv=None, root=ROOT):
         print("permute_farm: cancelled", file=sys.stderr)
         return 130
     if code != 0:
-        print("permute_farm: no result; fall back to `tools/permute.sh`", file=sys.stderr)
+        print("permute_farm: no result from the historical backend; use the MJS client `tools/permute.sh` (docs/mjs.md); low-level preparation is `tools/permute.py FUNC --prepare` inside MJS", file=sys.stderr)
         return 2
     log = got.get("permuter.log", b"").decode("utf-8", "replace").strip()
     if log:
