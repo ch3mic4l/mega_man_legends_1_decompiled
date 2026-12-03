@@ -28,7 +28,7 @@
 #include "stage_id.h"
 extern u8 St0e_watch_spawn_pairs[];
 extern u8 St0e_watch_first_spawn_id;
-extern u32 D_80110544[];
+extern u32 St0e_watch_lists_by_stage[];
 void Stg_watch_update(StgRec *);
 
 /* Game_stage seen as a member of a one-byte record (PS1-layout), as in st09's Stg_watch_init (the same function): a member access is reloaded after the stores below,
@@ -37,7 +37,7 @@ typedef struct { s8 v; } Stage1;
 PS1_LAYOUT(Stage1, 1);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
-/* Init: f00 = 1; bytes 0x1C and 0x1D = -1; the word at pos (+0x14) = D_80110544[Game_stage][D_800C1B61[0]] (a PS1
+/* Init: f00 = 1; bytes 0x1C and 0x1D = -1; the word at pos (+0x14) = St0e_watch_lists_by_stage[Game_stage][D_800C1B61[0]] (a PS1
  * address), the word at +0x18 = 0; St0e_watch_spawn_pairs[0] = -1, St0e_watch_first_spawn_id = 0xFF. Switch on Game_stage: Sce_flag_clear with
  * 0x630 (stage 0), 0x610 (9, 14), 0x620 (19), 0x609 (20), 0x605 (26), 0x604 (29). Then f08 = 1,
  * Stg_watch_update(rec). */
@@ -46,7 +46,7 @@ void Stg_watch_init(StgRec *rec) {
     rec->f00 = 1;
     *((s8 *)rec + 0x1D) = -1;
     *((s8 *)rec + 0x1C) = -1;
-    *(u32 *)&rec->pos = PS1_P(u32, D_80110544[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
+    *(u32 *)&rec->pos = PS1_P(u32, St0e_watch_lists_by_stage[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
     *(s8 *)St0e_watch_spawn_pairs = -1;
     St0e_watch_first_spawn_id = 0xFF;
@@ -412,7 +412,7 @@ void Stg_spin_object_init(StgRec *rec) {
 
 /* On the StgMove view: clears fix.x, fix.z, the words of pos2.x and pos2.z and fix2.x; ang.z += 0x20; sets the
  * word at pos.z and fix.y/fix.w to 0x1000; RotMatrixY(ang.z, matrix at +0x18), then ScaleMatrix(matrix,
- * D_801105C4). */
+ * St0e_spin_object_scale). */
 void Stg_spin_object_turn_step(StgRec *h) {
     StgMove *r = (StgMove *)h;
     MATRIX *mtx;
@@ -428,7 +428,7 @@ void Stg_spin_object_turn_step(StgRec *h) {
     r->fix.y = 0x1000;
     r->fix.w = 0x1000;
     RotMatrixY(r->ang.z, mtx);
-    ScaleMatrix(mtx, D_801105C4);
+    ScaleMatrix(mtx, St0e_spin_object_scale);
 }
 
 /* Pool_defer_classE0_free(rec); when f0D != 0 also Pool_defer_classE0_free on the record whose address is at +0x48. Then for i in
@@ -463,7 +463,7 @@ extern s16 D_800C1CA4[];
 extern s16 D_800C1CA6;
 extern s16 D_800C1CA8;
 extern s16 D_800C1CAA;
-extern s32 D_801105E0[3];
+extern s32 St0e_entry_object_ground_probe_vector[3];
 extern u8 D_801105EC[];
 extern u8 D_801105F8[];
 void Stg_entry_object_step(StgRec *arg0);
@@ -572,7 +572,7 @@ void Stg_init_entry_object(StgRec *rec) {
                 pl->savedRot.y = pl->rot.y;
                 rec->f0E = 8;
                 rec->f09 = 2;
-                *(u32 *)p2c = func_80048EA4(pos, D_801105E0, 0, 0xFFFF);
+                *(u32 *)p2c = func_80048EA4(pos, St0e_entry_object_ground_probe_vector, 0, 0xFFFF);
                 func_8001A050(0x176, (StgPos *)pos);
                 *flag = 1;
             } else {
@@ -1442,10 +1442,10 @@ void Stg_obj_child_release(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Calls D_801106A0[f3](fx) as a StgFxFn. */
+/* Calls St0e_model_effect_subtype_handlers[f3](fx) as a StgFxFn. */
 void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801106A0[fx->f3])(fx);
+    PS1_FN(StgFxFn, St0e_model_effect_subtype_handlers[fx->f3])(fx);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St0e_eighth_scale_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1566,7 +1566,7 @@ void St0e_reset_when_flag_clear(StgRec *rec) {
 /* Dispatch the flagged model effect's init, frame step or release by state byte f08. */
 void St0e_dispatch_flagged_model_effect_state(StgFx *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_801106C4[rec->f08])(rec);
+    PS1_FN(StgFn, St0e_flagged_model_effect_states[rec->f08])(rec);
 }
 extern s32 D_80110698;
 extern StgPos D_80110CF4[4][16];

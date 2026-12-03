@@ -237,3 +237,5 @@ St0f_pool_20_kind_13_subhandlers = 0x8010481C;
 St0f_pool_20_kind_1D_subhandlers = 0x8010482C;
 St0f_pool_20_kind_26_subhandlers = 0x80104830;
 St0f_pool_40_kind_06_subhandlers = 0x8010483C;
+St0f_player_turn_sequence_states = 0x801060F4;
+St0f_talk_npc_kind_handlers = 0x8010612C;

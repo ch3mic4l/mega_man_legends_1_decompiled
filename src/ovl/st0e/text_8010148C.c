@@ -2213,7 +2213,7 @@ void St0e_step_child_death_fall(StgRec *rec) {
     rec->vel_y += rec->accel_y;
 }
 
-/* fAC = 3; f44 = 0x100; f46 = -0xF0; f4E = 0; f374 = D_801103C4[rand() & 3]; f09 = 0; state = 0. */
+/* fAC = 3; f44 = 0x100; f46 = -0xF0; f4E = 0; f374 = St0e_child_rise_x_velocities[rand() & 3]; f09 = 0; state = 0. */
 void St0e_reset_move_state(StgRec *rec) {
     u32 temp;
 
@@ -2221,7 +2221,7 @@ void St0e_reset_move_state(StgRec *rec) {
     rec->vel_x = 0x100;
     rec->vel_y = -0xF0;
     rec->accel_y = 0;
-    temp = D_801103C4[rand() & 3];
+    temp = St0e_child_rise_x_velocities[rand() & 3];
     rec->f09 = 0;
     rec->state = 0;
     rec->f374 = temp;
@@ -2526,7 +2526,7 @@ void St0e_dispatch_leaper(ObjHdr *hdr) {
     PS1_FN(StgFn, St0e_leaper_handlers[obj->f08])(obj);
 }
 
-/* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); Chase_init(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
+/* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); Chase_init(rec + 0xD8, 9, -0x60); f78 = the address of St0e_leaper_ground_probe_vector; f74 = 0;
  * the byte at 0xCC, fE8, fEC, fF8, the word at 0xFC and the halfword at 0x108 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0; then Stg_leaper_pick_action(rec). */
 void Stg_leaper_init(StgRec *rec) {
     rec->rot_x = 0;
@@ -2540,7 +2540,7 @@ void Stg_leaper_init(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
     Chase_init((u8 *)rec + 0xD8, 9, -0x60); /* PS1-layout: the address of the bytes at +0xD8 passed to Chase_init as a byte pointer */
-    rec->f78 = (s32)PS1_A(&D_80110408);
+    rec->f78 = (s32)PS1_A(&St0e_leaper_ground_probe_vector);
     rec->f74 = 0;
     *(u8 *)((u8 *)rec + 0xCC) = 0; /* PS1-layout */
     rec->fE8 = 0;
@@ -3029,7 +3029,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
 
-/* Init of a stage object: sets mask 0x06 of f00, f78 = D_80110480, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
+/* Init of a stage object: sets mask 0x06 of f00, f78 = St0e_hoverer_ground_probe_vector, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
  * Chase_init on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
  * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 Stg_hoverer_init,
  * st05 Stg_hoverer_init, st0e Stg_hoverer_init, st14 Stg_hoverer_init, st1a Stg_hoverer_init. */
@@ -3039,7 +3039,7 @@ void Stg_hoverer_init(StgRec *r, s32 unused) {
 
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, 0);
-    r->f78 = PS1_A(D_80110480);
+    r->f78 = PS1_A(St0e_hoverer_ground_probe_vector);
     r->f74 = 1;
     r->f0C = 0;
     r->vel_x = 0;
@@ -3390,28 +3390,28 @@ void St0e_defer_record_3C0_free_7B94(StgRec *h) {
     func_80031824(record_bytes);
 }
 
-extern u32 D_801104B0[];
+extern u32 St0e_pool_60_kind_1C_subhandlers[];
 
 /* An outer handler of the object table St0e_pool_60_handlers (entry 0x1C; the sibling of St0e_step_object_save_prev_state, entry 0x1B), per frame: saves the position
  * (8 bytes, unaligned) and the four words +0x1C..+0x28 of the last frame (one StgQuad) to +0x2C..+0x40 (PS1-layout: the second copy of the motion block),
- * runs the kind handler D_801104B0[f03] (kind 3 St0e_dispatch_cardon_hit_reaction_markers, the hurtable marker object; kind 4 St0e_step_and_build_rotation; the others empty) and
+ * runs the kind handler St0e_pool_60_kind_1C_subhandlers[f03] (kind 3 St0e_dispatch_cardon_hit_reaction_markers, the hurtable marker object; kind 4 St0e_step_and_build_rotation; the others empty) and
  * clears the hit word +0xD4. The plain form matches. */
 void St0e_step_object_kind_save_prev_pos(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
     *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout: the copy of the position at +0x2C */
     *(StgQuad *)((u8 *)obj + 0x34) = *(StgQuad *)&obj->f1C; /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
-    PS1_FN(StgFn, D_801104B0[obj->f03])(obj);
+    PS1_FN(StgFn, St0e_pool_60_kind_1C_subhandlers[obj->f03])(obj);
     obj->fD4 = 0;
 }
 
-/* Slot 0 of the object kind table D_801104B0 returns without updating the record. */
+/* Slot 0 of the object kind table St0e_pool_60_kind_1C_subhandlers returns without updating the record. */
 void St0e_idle_object_kind_0(StgRec *unused) {}
 
-/* Slot 1 of the object kind table D_801104B0 returns without updating the record. */
+/* Slot 1 of the object kind table St0e_pool_60_kind_1C_subhandlers returns without updating the record. */
 void St0e_idle_object_kind_1(StgRec *unused) {}
 
-/* Slot 2 of the object kind table D_801104B0 returns without updating the record. */
+/* Slot 2 of the object kind table St0e_pool_60_kind_1C_subhandlers returns without updating the record. */
 void St0e_idle_object_kind_2(StgRec *unused) {}
 
 /* Runs the state handler of a stage record: calls the function that the table St0e_hit_reaction_marker_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -3729,13 +3729,13 @@ void St0e_defer_classE0_free_857C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Slot 5 of the object kind table D_801104B0 returns without updating the record. */
+/* Slot 5 of the object kind table St0e_pool_60_kind_1C_subhandlers returns without updating the record. */
 void St0e_idle_object_kind_5(StgRec *unused) {}
 
-/* Slot 6 of the object kind table D_801104B0 returns without updating the record. */
+/* Slot 6 of the object kind table St0e_pool_60_kind_1C_subhandlers returns without updating the record. */
 void St0e_idle_object_kind_6(StgRec *unused) {}
 
-/* Slot 7 of the object kind table D_801104B0 returns without updating the record. */
+/* Slot 7 of the object kind table St0e_pool_60_kind_1C_subhandlers returns without updating the record. */
 void St0e_idle_object_kind_7(StgRec *unused) {}
 
 /* St0e_dispatch_cardon_hit_reaction_markers(rec). */
@@ -3893,18 +3893,18 @@ void Stg_spawn_cardon_scattered_bursts(StgRec *rec) {
         burst_pos = *(Bytes8 *)&rec->pos;
         burst_id = pass + 7;
         /* matching form: the two `(s8)` casts (without one: 14 to 16 differing lines, 432 -> 428 B) */
-        ((u16 *)&burst_pos)[0] += (s8)D_80110524[rand() & 7];
-        ((u16 *)&burst_pos)[1] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&burst_pos)[0] += (s8)St0e_scattered_burst_position_offsets[rand() & 7];
+        ((u16 *)&burst_pos)[1] += (s8)St0e_scattered_burst_position_offsets[rand() & 7];
         /* matching form: the `(s8)` cast (without it: 8 differing lines, 432 -> 424 B) */
-        ((u16 *)&burst_pos)[2] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&burst_pos)[2] += (s8)St0e_scattered_burst_position_offsets[rand() & 7];
         Stg_fx_spawn_radial_burst(0, burst_id, 1, &burst_pos);
         burst_pos = *(Bytes8 *)&rec->pos;
         pass += 1;
         /* matching form: the two `(s8)` casts (without one: 4 to 10 differing lines, 432 -> 428 B) */
-        ((u16 *)&burst_pos)[0] += (s8)D_80110524[rand() & 7];
-        ((u16 *)&burst_pos)[1] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&burst_pos)[0] += (s8)St0e_scattered_burst_position_offsets[rand() & 7];
+        ((u16 *)&burst_pos)[1] += (s8)St0e_scattered_burst_position_offsets[rand() & 7];
         /* matching form: the `(s8)` cast (without it: 5 differing lines, 432 -> 424 B) */
-        ((u16 *)&burst_pos)[2] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&burst_pos)[2] += (s8)St0e_scattered_burst_position_offsets[rand() & 7];
         Stg_fx_spawn_radial_burst(0, burst_id, 1, &burst_pos);
     } while (pass < 3U);
 }

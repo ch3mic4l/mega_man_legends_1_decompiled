@@ -403,3 +403,5 @@ The class-0x20 and class-0x40 actor loops select a handler row by kind and index
 The flag-tally controller selects an entry-specific spawn list for Cardon or Lake. The first four Lake entries each point to a separate list containing only the terminal record. The tile spawn pass uses a different set of five lists. Each serves every listed entry of one stage and selects spawn rows by tile-node key.
 
 The nine model-row sequence numbers follow the slots of `St0e_first_model_row_sequences`. The second cursor shares eight of the sequences and has its own slot order. The watch lists for entries 0, 1 and 2 each contain one watch record and its terminator. Their target arrays contain one, six and thirteen 24-byte records, respectively.
+
+The watch initializer looks up the stage, then the entry. Cardon has three entry pointers. Three actors supply distinct ground-probe vectors. The child’s rising mode draws from four X velocities, and each scattered-burst coordinate draws from eight signed offsets. The remaining rows identify the spin object’s matrix scale and the class-0x60 and model-effect dispatch tables.

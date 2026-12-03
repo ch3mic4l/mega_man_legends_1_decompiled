@@ -84,3 +84,5 @@ The six remaining descriptor and record pairs belong to entries 2 and 3 of areas
 City Hall entries 0 through 3 each have one initial spawn. Their trigger lists contain 3, 1, 2 and 2 active records, respectively. The sentinel occupies the last complete record in all eight arrays.
 
 Twelve class-0x20 actor kinds share a single subtype entry for `Stg_near_actor_run`. Kinds 0x13 and 0x26 also dispatch other subtypes. The class-0x20 row for kind 0x1D and the class-0x40 row for kind 0x06 each contain one null pointer.
+
+The player-turn state table has one target. The three NPC kind handlers cover the talk request, facing the player and setting flag 0x204, and City Hall message 0x21.
