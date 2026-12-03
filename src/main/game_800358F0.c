@@ -447,7 +447,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
 #undef OBJ_POS
 #undef KIND_ROW
 
-extern u16 D_800BC81C[]; /* the fog start distance; [] keeps lui addressing (outside the gp window) */
+extern u16 Fog_stage_near_distance[]; /* the fog start distance; [] keeps lui addressing (outside the gp window) */
 
 /* Selects the first fog setup for the title scene and camera script.
  * Sets the scratchpad shift byte to 0 and both depth limits to 0xE00.
@@ -458,7 +458,7 @@ void Fog_first_setup(void) {
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0xE00;
-    SetFogNear(D_800BC81C[0], 0x180);
+    SetFogNear(Fog_stage_near_distance[0], 0x180);
 }
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared extern, a MATCHING form since the
@@ -466,7 +466,7 @@ void Fog_first_setup(void) {
 /* The second fog set-up (like Fog_first_setup, with the view's fog flag set and the limits 0x680): the fog starts at twice the stored distance, or at
  * the distance itself when the doubled value (a 32-bit result of the zero-extended halfword, not wrapped) reaches 0x3333. */
 void Fog_second_setup(void) {
-    u32 dist = D_800BC81C[0];
+    u32 dist = Fog_stage_near_distance[0];
     u32 start;
 
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 1;
@@ -485,7 +485,7 @@ void Fog_second_setup(void) {
  * the stored distance, or at the distance itself when the quadrupled value (a 32-bit result of the zero-extended halfword, not wrapped)
  * reaches 0x3333. */
 void Fog_third_setup(void) {
-    u32 dist = D_800BC81C[0];
+    u32 dist = Fog_stage_near_distance[0];
     u32 start;
 
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 2;
@@ -504,21 +504,21 @@ void Fog_set_depth_limit(s16 limit) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = limit;
 }
 
-extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
-extern u16 D_8009A374[];
+extern u8 Fog_cached_far_red[], Fog_cached_far_green[], Fog_cached_far_blue[]; /* not $gp in the asm: [] */
+extern u16 Fog_cached_near_distance[];
 
 /* Apply the far colour and fog start to the GTE with projection distance 0x180.
  * The st1a colour fade updates these values and saves them for the next fade. */
 void Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     SetFarColor(r, g, b);
     SetFogNear(near, 0x180);
-    D_8009A370[0] = r;
-    D_8009A371[0] = g;
-    D_8009A372[0] = b;
-    D_8009A374[0] = near;
+    Fog_cached_far_red[0] = r;
+    Fog_cached_far_green[0] = g;
+    Fog_cached_far_blue[0] = b;
+    Fog_cached_near_distance[0] = near;
 }
 
-/* Four halfwords copied from the bytes D_8009A370..72 and the halfword D_8009A374 (PS1-layout prefix of the record). */
+/* Four halfwords copied from the bytes Fog_cached_far_red..72 and the halfword Fog_cached_near_distance (PS1-layout prefix of the record). */
 typedef struct {
     s16 w0;
     s16 w2;
@@ -530,14 +530,14 @@ PS1_LAYOUT(CopyRec, 8);
 /* Copy the cached far RGB and fog start into four halfwords.
  * The st1a carrier setup for kind 0xFC uses them as a fade endpoint. */
 void Fog_get_far_color_and_near(CopyRec *out) {
-    out->w0 = D_8009A370[0];
-    out->w2 = D_8009A371[0];
-    out->w4 = D_8009A372[0];
-    out->w6 = D_8009A374[0];
+    out->w0 = Fog_cached_far_red[0];
+    out->w2 = Fog_cached_far_green[0];
+    out->w4 = Fog_cached_far_blue[0];
+    out->w6 = Fog_cached_near_distance[0];
 }
 
-extern u8 D_800BC818[], D_800BC819[], D_800BC81A[];
-extern u8 D_8009A350[];
+extern u8 Fog_stage_far_red[], Fog_stage_far_green[], Fog_stage_far_blue[];
+extern u8 Fog_active_record[];
 
 typedef struct {
     u8 b[0x28];
@@ -547,9 +547,9 @@ typedef struct {
  * Copies the 0x28-byte record from D_800BC7F8 into the active fog record.
  * The stage environment setup populates both of those records. */
 void Fog_restore_stage(void) {
-    SetFarColor(D_800BC818[0], D_800BC819[0], D_800BC81A[0]);
-    SetFogNear(D_800BC81C[0], 0x180);
-    *(Bytes40 *)D_8009A350 = *(Bytes40 *)(&PS1_RAM_REF(u8, D_800BC818[0]) - 0x20); /* PS1-layout: the record at D_800BC7F8, addressed from D_800BC818 (the symbol D_800BC7F8 gives 260 B against 272) */
+    SetFarColor(Fog_stage_far_red[0], Fog_stage_far_green[0], Fog_stage_far_blue[0]);
+    SetFogNear(Fog_stage_near_distance[0], 0x180);
+    *(Bytes40 *)Fog_active_record = *(Bytes40 *)(&PS1_RAM_REF(u8, Fog_stage_far_red[0]) - 0x20); /* PS1-layout: the record at D_800BC7F8, addressed from Fog_stage_far_red (the symbol D_800BC7F8 gives 260 B against 272) */
 }
 
 extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
@@ -730,7 +730,7 @@ s32 Chase_step_toward_object(u8 *chase) {
 #undef BX
 #undef OBJ_POS
 
-extern u8 D_800BADB0[], D_800BC7F8[], D_8009A350[], D_800C0DC0[]; /* destinations (PS1-layout) */
+extern u8 D_800BADB0[], D_800BC7F8[], Fog_active_record[], D_800C0DC0[]; /* destinations (PS1-layout) */
 
 typedef struct {
     u8 b[0x28];
@@ -745,7 +745,7 @@ void Scene_apply_environment(u8 *tile_texture_rows, u8 *fog_record) {
     /* PS1-layout: the record's raw byte offsets */
     func_800176DC(tile_texture_rows, D_800BADB0, 8);
     *(Blk28 *)D_800BC7F8 = *(Blk28 *)fog_record;
-    *(Blk28 *)D_8009A350 = *(Blk28 *)D_800BC7F8;
+    *(Blk28 *)Fog_active_record = *(Blk28 *)D_800BC7F8;
     SetFarColor(fog_record[0x20], fog_record[0x21], fog_record[0x22]);
     SetFogNear(*(u16 *)(fog_record + 0x24), 0x180); /* PS1-layout */
     *(Blk28 *)D_800C0DC0 = *(Blk28 *)fog_record;
