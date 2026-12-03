@@ -100,21 +100,21 @@ void Stg_entry_finish_tracking_and_flags(void) {
 
 s32 Sce_flag_test(u32 flag);
 typedef void StgArgFn(s32 *);
-/* The handlers of D_80104E24 return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
+/* The handlers of St0f_flag_1FF_clear_entry_handlers return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
 typedef s32 StgArgFnR(s32 *);
 extern s32 D_800989F8;
-extern u32 D_80104DE4[];
-extern u32 D_80104E24[];
+extern u32 St0f_area_handler_rows[];
+extern u32 St0f_flag_1FF_clear_entry_handlers[];
 
-/* When Sce_flag_test(0x1FF) is 0, calls the handler D_80104E24[D_800C1B61[0]] with &D_800989F8.
+/* When Sce_flag_test(0x1FF) is 0, calls the handler St0f_flag_1FF_clear_entry_handlers[D_800C1B61[0]] with &D_800989F8.
  * Then, when Sce_flag_test(0x1FF) is nonzero (tested again), calls the handler
- * D_80104DE4[D_800C1B62[0]][D_800C1B61[0]] with &D_800989F8. */
+ * St0f_area_handler_rows[D_800C1B62[0]][D_800C1B61[0]] with &D_800989F8. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
-        PS1_FN(StgArgFnR, D_80104E24[D_800C1B61[0]])(&PS1_RAM_REF(s32, D_800989F8));
+        PS1_FN(StgArgFnR, St0f_flag_1FF_clear_entry_handlers[D_800C1B61[0]])(&PS1_RAM_REF(s32, D_800989F8));
     }
     if (Sce_flag_test(0x1FF) != 0) {
-        PS1_FN(StgArgFn, PS1_P(u32, D_80104DE4[D_800C1B62[0]])[D_800C1B61[0]])(&PS1_RAM_REF(s32, D_800989F8));
+        PS1_FN(StgArgFn, PS1_P(u32, St0f_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])(&PS1_RAM_REF(s32, D_800989F8));
     }
 }
 
@@ -132,7 +132,7 @@ void St0f_spawn_list_early_set_FF_4D24_0(s32 *h) {
     }
 }
 
-/* Slot 1 of the area list table D_80104D24 returns without spawning a list. */
+/* Slot 1 of the area list table St0f_area_0_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D24_1(s32 *record) {}
 
 extern u8 D_80105848[];
@@ -172,7 +172,7 @@ void St0f_spawn_list_early_set_E1_4D34_0(s32 *h) {
     }
 }
 
-/* Slot 1 of the area list table D_80104D34 returns without spawning a list. */
+/* Slot 1 of the area list table St0f_area_1_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D34_1(s32 *record) {}
 
 extern u8 D_80105850[];
@@ -213,7 +213,7 @@ void St0f_spawn_list_early_set_E1_4D44_0(s32 *h) {
     }
 }
 
-/* Slot 1 of the area list table D_80104D44 returns without spawning a list. */
+/* Slot 1 of the area list table St0f_area_2_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D44_1(s32 *record) {}
 
 extern u8 D_80105858[];
@@ -252,7 +252,7 @@ void St0f_spawn_list_early_set_E1_4D54_0(s32 *h) {
     }
 }
 
-/* Slot 1 of the area list table D_80104D54 returns without spawning a list. */
+/* Slot 1 of the area list table St0f_area_3_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D54_1(s32 *record) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105858 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
@@ -288,7 +288,7 @@ void St0f_spawn_list_early_set_E1_4D64_0(s32 *h) {
     }
 }
 
-/* Slot 1 of the area list table D_80104D64 returns without spawning a list. */
+/* Slot 1 of the area list table St0f_area_4_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D64_1(s32 *record) {}
 
 extern u8 D_80105890[];
@@ -327,7 +327,7 @@ void St0f_spawn_list_early_set_E1_4D74_0(s32 *h) {
     }
 }
 
-/* Slot 1 of the area list table D_80104D74 returns without spawning a list. */
+/* Slot 1 of the area list table St0f_area_5_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D74_1(s32 *record) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105890 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
@@ -537,7 +537,7 @@ void St0f_spawn_list_early_set_FF_4DC4_3(s32 *h) {
 u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_80106104[];
 
-/* Area 0 of the flag table D_80104E24 (Stg_area_handler_run), a Stg_flag_1FF_set variant: with the byte D_800989FC clear,
+/* Area 0 of the flag table St0f_flag_1FF_clear_entry_handlers (Stg_area_handler_run), a Stg_flag_1FF_set variant: with the byte D_800989FC clear,
  * scene flags 0x27 and 0x207 set and 0x545 clear it spawns the object of D_80106104 (Scene_spawn_preserving_slot). It always sets 0x1FF
  * and returns 0. */
 s32 St0f_flag_1FF_set_with_flags_27_207_spawn(s32 *h) {
@@ -555,7 +555,7 @@ extern u8 D_80106118[];
  * advances the state and, by scene flags 0x212/0x214, either sets the flag bit 0x40 of PL_WORK.fBD (Player_work + 0xBD) and the object's byte 3 to 2, or (flags 0x209, 0x211, 0x545) spawns
  * the object of D_80106118; returns 1. Any other state, or D_800C1B62 < 2, resets the state, sets scene flag 0x1FF and returns 0. */
 s32 Stg_step_city_hall_entry_transition(s32 *h) {
-    StgRec *rec = (StgRec *)h; /* called through D_80104E24 with the controller block */
+    StgRec *rec = (StgRec *)h; /* called through St0f_flag_1FF_clear_entry_handlers with the controller block */
     u8 *obj;
     u8 *flags;
     s32 st = rec->f04;

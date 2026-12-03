@@ -68,3 +68,7 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_801060D4` -> `St0f_near_mode7_step_handlers` (role `near_mode7_step_handlers`; identifier-only).
 - `D_801061A0` -> `St0f_talk_camera_target` (role `talk_camera_target`; identifier-only).
 - `D_801061B0` -> `St0f_second_talk_camera_target` (role `second_talk_camera_target`; identifier-only).
+
+## m7-namepass30 r1
+
+City Hall checks scene flag 0x1FF twice. While it is clear, the entry selects one of four handlers. When it is set, the area selects a four-handler row and the entry selects its handler. Areas 11 through 15 share the idle row. [Reader and linked table entries](../naming/st0f.md#m7-namepass30-r1).

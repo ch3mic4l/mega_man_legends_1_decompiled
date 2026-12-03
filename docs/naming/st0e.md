@@ -555,3 +555,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0e 0x80110680` | `St0e_hit_switch_phases` (was `D_80110680`) | data | Family copy (m7-namepass25 r1) of stem `hit_switch_phases` (`tools/families.py --extent`: the same masked asm, this symbol in the same position): `Stg_hit_switch_step` at `src/ovl/st0e/text_80109094.c:1226` calls the handler this table holds at `f09`; the other copies name it `St14_hit_switch_phases` (st14); identifier-only. |
 | `st0e 0x8011068C` | `St0e_switch_gate_states` (was `D_8011068C`) | data | Family copy (m7-namepass25 r1) of stem `switch_gate_states` (`tools/families.py --extent`: the same masked asm, this symbol in the same position): `Stg_switch_gate_frame_update` at `src/ovl/st0e/text_80109094.c:1302` calls the handler this table holds at `f08`; the other copies name it `St14_switch_gate_states` (st14); identifier-only. |
 | `st0e 0x80110150` | `St0e_title_controller_phases` (was `D_80110150`) | data | Family copy (m7-namepass25 r1) of stem `title_controller_phases` (`tools/families.py --extent`: the same masked asm, this symbol in the same position): `Stg_title_controller_run` at `src/ovl/st0e/text.c:437` calls the handler this table holds at `f09`; the other copies name it `St14_title_controller_phases` (st14); identifier-only. |
+
+### m7-namepass30 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0e 0x8010FEF8` | `St0e_idle_area_entry_handlers` (was `D_8010FEF8`) | data | `Stg_area_row_handler_run` calls the row selected through `St0e_area_handler_rows`. Area slots 0–2 point here. All three entry slots in these 12 linked bytes call `Scene_idle_handler`. (`src/ovl/st0e/text.c:119`) |

@@ -387,3 +387,7 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8011035C` -> `St0e_close_range_states` (role `close_range_states`; identifier-only).
 - `D_80110378` -> `St0e_actor_hop_handlers` (role `actor_hop_handlers`; identifier-only).
 - `D_80110384` -> `St0e_actor_reaction_handlers` (role `actor_reaction_handlers`; identifier-only).
+
+## m7-namepass30 r1
+
+Cardon area slots 0 through 2 share one row. Each of its three entry handlers is `Scene_idle_handler`. [Reader and linked table entries](../naming/st0e.md#m7-namepass30-r1).

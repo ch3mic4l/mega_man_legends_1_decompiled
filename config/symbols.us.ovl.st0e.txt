@@ -332,3 +332,4 @@ St0e_hit_switch_states = 0x80110674;
 St0e_hit_switch_phases = 0x80110680;
 St0e_switch_gate_states = 0x8011068C;
 St0e_title_controller_phases = 0x80110150;
+St0e_idle_area_entry_handlers = 0x8010FEF8;
