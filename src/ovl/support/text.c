@@ -147,15 +147,15 @@ void Support_leave(void) {
     Support_draw_frame();
 }
 
-extern u8 D_801DC2A8;
+extern u8 Support_pending_screen_result;
 
-/* When D_80098A58 is not negative (as an s32), sets the halfword Support_screen_result to the byte D_801DC2A8
+/* When D_80098A58 is not negative (as an s32), sets the halfword Support_screen_result to the byte Support_pending_screen_result
  * sign-extended. Always calls Support_draw_frame() afterwards. */
 /* Screen handler 6: once the text state D_80098A58 is not negative, the screen result Support_screen_result takes the signed byte
- * D_801DC2A8; then the draw. Which step selects handler 6 and writes D_801DC2A8 is not traced. */
+ * Support_pending_screen_result; then the draw. Which step selects handler 6 and writes Support_pending_screen_result is not traced. */
 void Support_wait_text_set_result(void) {
     if (D_80098A58 >= 0) {
-        Support_screen_result = (s8) D_801DC2A8; /* the (s8) is needed: without it 6 lines differ (72 -> 60 B, formlint) */
+        Support_screen_result = (s8) Support_pending_screen_result; /* the (s8) is needed: without it 6 lines differ (72 -> 60 B, formlint) */
     }
     Support_draw_frame();
 }
@@ -301,7 +301,7 @@ void Support_model_b_animate(void *rec) {
 /* Support_model_b_handlers selects this empty callback in slot 2, after the init and animate entries. */
 void Support_model_b_idle(void *rec) {}
 
-extern s16 D_801DC212[]; /* an array on purpose: Support_roll_change_weapon_cursor reaches Support_weapon_list_dir (+0x88) from its address, and the compiler then keeps that address in a register */
+extern s16 Support_view_or_scroll_frames[]; /* an array on purpose: Support_roll_change_weapon_cursor reaches Support_weapon_list_dir (+0x88) from its address, and the compiler then keeps that address in a register */
 extern s32 Support_view_focus_y;
 extern s32 Support_view_focus_z;
 extern s32 Support_view_start_focus_x;
@@ -330,7 +330,7 @@ PS1_LAYOUT(Support_quad, 0x10);
 
 /* The SUPPORT screen's third step (named Support_roll_talk_step since m7-swfix16: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9r; step 2 starts Roll's talk): a state machine
  * on the step byte Support_step (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from Support_view_start_focus_x.. / Support_view_start_distance..
- * to the live Support_view_focus_x.. / Support_view_distance.., Support_interpolate_view, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to Support_view_start_focus_x..,
+ * to the live Support_view_focus_x.. / Support_view_distance.., Support_interpolate_view, Support_view_or_scroll_frames counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to Support_view_start_focus_x..,
  * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
  * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword Support_model_b_anim_request = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
  * next step; steps 4, 5, 6 call Support_roll_menu_talk, Support_roll_weapons_menu, Support_roll_item_menu; step 7 skips two steps when the stage word is 0xB13, else calls Support_roll_car_menu; step 11 puts the word 1 into the
@@ -342,7 +342,7 @@ void Support_roll_talk_step(void) {
     case 0:
         Support_move_copy();
         Support_view_target_distance = 0x100;
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
@@ -392,7 +392,7 @@ void Support_roll_talk_step(void) {
         Support_view_target_focus_y = -0x96;
         Support_view_target_distance = 0x180;
         Support_view_target_pitch = 0x80;
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         Support_view_target_focus_z = 0;
         Support_view_target_yaw = 0;
         Support_view_start_distance = Support_view_distance;
@@ -402,8 +402,8 @@ void Support_roll_talk_step(void) {
         break;
     case 1:
     case 10:
-        D_801DC212[0] -= 1;
-        if (D_801DC212[0] == 0) {
+        Support_view_or_scroll_frames[0] -= 1;
+        if (Support_view_or_scroll_frames[0] == 0) {
             PS1_RAM_REF(u8, Support_step) += 1;
         }
         Support_interpolate_view();
@@ -417,7 +417,7 @@ void Support_roll_talk_step(void) {
     }
 }
 
-/* With t = the halfword D_801DC212[0] and u = 0x10 - t, sets each of the six words Support_view_focus_x,
+/* With t = the halfword Support_view_or_scroll_frames[0] and u = 0x10 - t, sets each of the six words Support_view_focus_x,
  * Support_view_focus_y, Support_view_focus_z, Support_view_distance, Support_view_yaw and Support_view_pitch to (A * t + B * u) >> 4, where A
  * is the matching word of Support_view_start_focus_x, Support_view_start_focus_y, Support_view_start_focus_z, Support_view_start_distance, Support_view_start_yaw, Support_view_start_pitch
  * and B the matching word of Support_view_target_focus_x, Support_view_target_focus_y, Support_view_target_focus_z, Support_view_target_distance, Support_view_target_yaw,
@@ -426,19 +426,19 @@ void Support_roll_talk_step(void) {
 void Support_interpolate_view(void) {
     s32 u;
 
-    u = 0x10 - D_801DC212[0];
-    Support_view_focus_x = (s32) ((Support_view_start_focus_x * D_801DC212[0]) + (Support_view_target_focus_x * u)) >> 4;
-    Support_view_focus_y = (s32) ((Support_view_start_focus_y * D_801DC212[0]) + (Support_view_target_focus_y * u)) >> 4;
-    Support_view_focus_z = (s32) ((Support_view_start_focus_z * D_801DC212[0]) + (Support_view_target_focus_z * u)) >> 4;
-    Support_view_distance = (s32) ((Support_view_start_distance * D_801DC212[0]) + (Support_view_target_distance * u)) >> 4;
-    Support_view_yaw = (s32) ((Support_view_start_yaw * D_801DC212[0]) + (Support_view_target_yaw * u)) >> 4;
-    Support_view_pitch = (s32) ((Support_view_start_pitch * D_801DC212[0]) + (Support_view_target_pitch * u)) >> 4;
+    u = 0x10 - Support_view_or_scroll_frames[0];
+    Support_view_focus_x = (s32) ((Support_view_start_focus_x * Support_view_or_scroll_frames[0]) + (Support_view_target_focus_x * u)) >> 4;
+    Support_view_focus_y = (s32) ((Support_view_start_focus_y * Support_view_or_scroll_frames[0]) + (Support_view_target_focus_y * u)) >> 4;
+    Support_view_focus_z = (s32) ((Support_view_start_focus_z * Support_view_or_scroll_frames[0]) + (Support_view_target_focus_z * u)) >> 4;
+    Support_view_distance = (s32) ((Support_view_start_distance * Support_view_or_scroll_frames[0]) + (Support_view_target_distance * u)) >> 4;
+    Support_view_yaw = (s32) ((Support_view_start_yaw * Support_view_or_scroll_frames[0]) + (Support_view_target_yaw * u)) >> 4;
+    Support_view_pitch = (s32) ((Support_view_start_pitch * Support_view_or_scroll_frames[0]) + (Support_view_target_pitch * u)) >> 4;
 }
 
 extern u8 Support_view_row_focus_x[], Support_view_row_focus_y[], Support_view_row_focus_z[], Support_view_row_distance[], Support_view_row_yaw[], Support_view_row_pitch[];
 
 /* Starts a 16-frame camera move to the row `row` of the table of six halfwords at Support_view_row_focus_x: the live words Support_view_focus_x.. are copied to Support_view_start_focus_x.. and Support_view_distance.. to Support_view_start_distance.., the row sets
- * Support_view_target_focus_x, Support_view_target_focus_y, Support_view_target_focus_z, Support_view_target_distance, Support_view_target_yaw and Support_view_target_pitch, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three Support_view_distance.. reads all go through the state block Support_state_block
+ * Support_view_target_focus_x, Support_view_target_focus_y, Support_view_target_focus_z, Support_view_target_distance, Support_view_target_yaw and Support_view_target_pitch, and the halfword Support_view_or_scroll_frames is set to 16. Matching form: the copy and the three Support_view_distance.. reads all go through the state block Support_state_block
  * (the same object): with Support_view_distance.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
 /* Starts a 16-frame camera move to row `row` of the view table (see below). */
 void Support_start_view_move(s32 row) {
@@ -455,7 +455,7 @@ void Support_start_view_move(s32 row) {
     Support_view_target_distance = *(s16 *)(Support_view_row_distance + row * 0xC);
     Support_view_target_yaw = *(s16 *)(Support_view_row_yaw + row * 0xC);
     Support_view_target_pitch = *(s16 *)(Support_view_row_pitch + row * 0xC);
-    D_801DC212[0] = 0x10;
+    Support_view_or_scroll_frames[0] = 0x10;
 }
 
 extern u8 Support_sub_step; /* the sub-step byte (state block + 2): Roll's menu choices and Data's talk (Support_data_save_step) switch on it */
@@ -516,20 +516,20 @@ void Support_roll_weapons_menu(void) {
     }
 }
 
-extern s16 D_801DC26C, D_801DC26E, D_801DC290, D_801DC292, D_801DC294, Support_list_answer; /* Support_list_answer: the weapon screens' answer halfword (0 browsing; the cursors set 1 on a taken weapon, 2 on pad mask 0x1000 (back); Support_roll_enhance_choice 1 short of Zenny, 3 paid) */
-extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC288;
+extern s16 Support_weapon_panel_x, D_801DC26E, D_801DC290, D_801DC292, D_801DC294, Support_list_answer; /* Support_list_answer: the weapon screens' answer halfword (0 browsing; the cursors set 1 on a taken weapon, 2 on pad mask 0x1000 (back); Support_roll_enhance_choice 1 short of Zenny, 3 paid) */
+extern s32 Support_weapon_list_scale_x, D_801DC274, Support_weapon_list_scale_z, D_801DC280, D_801DC284, D_801DC288;
 
 /* The "Change Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 2, run every frame): a state
  * machine on the second sub-step byte Support_sub_step_2 (ten steps; any other value does nothing). The screen's camera is interpolated between two sets of six words as in Support_roll_talk_step (Support_interpolate_view,
- * D_801DC212 counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words Support_view_focus_x.. copied to Support_view_start_focus_x.., the targets set:
+ * Support_view_or_scroll_frames counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words Support_view_focus_x.. copied to Support_view_start_focus_x.., the targets set:
  * step 0 to D_801EE814 - 0x40 and the camera's own words with 0xE0, step 7 to D_801EE814 with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
- * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords D_801DC26C = -0xD0, D_801DC26E = 8, the words D_801DC270.. D_801DC288, three more halfwords cleared), calls Support_build_weapon_list
- * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword D_801DC26C) and, once that halfword is not negative, counts the byte up and starts the text
+ * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords Support_weapon_panel_x = -0xD0, D_801DC26E = 8, the words Support_weapon_list_scale_x.. D_801DC288, three more halfwords cleared), calls Support_build_weapon_list
+ * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword Support_weapon_panel_x) and, once that halfword is not negative, counts the byte up and starts the text
  * at SUPPORT_TEXT (slot 0, entry 0x64) with Support_model_b_anim_request = 8 and Support_list_answer = 0, and calls Support_weapon_list_frame every frame; step 4 calls Support_weapon_list_frame too and, while the CD is idle (Cd_is_busy), takes
  * Support_list_answer: 1 makes the byte 6, 2 makes it 7, anything else runs Support_roll_change_weapon_cursor; step 6 calls Support_weapon_list_frame and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
  * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Named Support_roll_change_weapon since m7-swfix16 (the "Change Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
  * a run goes through steps 0..2 and stops at Support_build_weapon_list). MATCHING (m7-swfix15): in steps 0 and 7 the three copies come before the
- * Support_view_target_focus_x store and the step byte is counted up last, as a post-increment (the original's two tails then schedule alike and share their code); step 3 adds to D_801DC270 through a
+ * Support_view_target_focus_x store and the step byte is counted up last, as a post-increment (the original's two tails then schedule alike and share their code); step 3 adds to Support_weapon_list_scale_x through a
  * pointer (the target keeps its address in a register); step 4's choice is a switch whose case 0 joins the default (the target's compare tree tests "< 2"). */
 void Support_roll_change_weapon(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
@@ -538,7 +538,7 @@ void Support_roll_change_weapon(void) {
     case 0:
         Support_move_copy();
         Support_view_target_distance = 0xE0;
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
@@ -550,19 +550,19 @@ void Support_roll_change_weapon(void) {
         PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 1:
-        D_801DC212[0] -= 1;
-        if (D_801DC212[0] == 0) {
+        Support_view_or_scroll_frames[0] -= 1;
+        if (Support_view_or_scroll_frames[0] == 0) {
             PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
         cmd_b->rotation_y += 0x24;
         break;
     case 2:
-        D_801DC26C = -0xD0;
+        Support_weapon_panel_x = -0xD0;
         D_801DC26E = 8;
         D_801DC274 = 0x1000;
-        D_801DC270 = 0;
-        D_801DC278 = 0;
+        Support_weapon_list_scale_x = 0;
+        Support_weapon_list_scale_z = 0;
         D_801DC280 = 0x100;
         D_801DC284 = 0x100;
         D_801DC288 = 0x100;
@@ -570,17 +570,17 @@ void Support_roll_change_weapon(void) {
         D_801DC292 = 0;
         D_801DC290 = 0;
         Support_build_weapon_list();
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         break;
     case 3:
         {
-            s32 *scroll = &D_801DC270;
+            s32 *scroll = &Support_weapon_list_scale_x;
             *scroll += 0x100;
         }
-        D_801DC278 += 0x100;
-        D_801DC26C += 0xD;
-        if (D_801DC26C >= 0) {
+        Support_weapon_list_scale_z += 0x100;
+        Support_weapon_panel_x += 0xD;
+        if (Support_weapon_panel_x >= 0) {
             PS1_RAM_REF(u8, Support_sub_step_2) += 1;
             func_8005382C(0, SUPPORT_TEXT, 0x64);
             Support_model_b_anim_request = 8;
@@ -618,7 +618,7 @@ void Support_roll_change_weapon(void) {
     case 7:
         Support_move_copy();
         Support_view_target_distance = 0x100;
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
@@ -630,8 +630,8 @@ void Support_roll_change_weapon(void) {
         PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 8:
-        D_801DC212[0] -= 1;
-        if (D_801DC212[0] == 0) {
+        Support_view_or_scroll_frames[0] -= 1;
+        if (Support_view_or_scroll_frames[0] == 0) {
             PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
@@ -705,7 +705,7 @@ void Support_build_weapon_list(void) {
         rec->w8.step += 1;
     }
     selection = Support_weapon_list_position_by_slot[D_800B5322[0]];
-    do { D_801DC212[0] = 0; } while (0);
+    do { Support_view_or_scroll_frames[0] = 0; } while (0);
     Support_weapon_list_dir = 0;
     Support_menu_selection = selection;
 }
@@ -729,14 +729,14 @@ extern u8 D_800B5320;
 
 /* The weapon list's cursor for "Change Weapon": Support_roll_change_weapon's step 4 runs it while the CD is idle and Support_list_answer is
  * 0 (or any value but 1 and 2). Pad D_800C0C26 up/down moves Support_menu_selection (wrapping 0..12) through Support_weapon_list_dir and the
- * scroll counter D_801DC212; on an owned weapon a move restarts its text line, pad D_800C0C2A mask 0x1000 answers 2 (back), mask 0x4008
+ * scroll counter Support_view_or_scroll_frames; on an owned weapon a move restarts its text line, pad D_800C0C2A mask 0x1000 answers 2 (back), mask 0x4008
  * takes the weapon (answer 1, the player's weapon byte D_800B5322, Player_refill_selected_weapon and the equip calls). Name: behaviour. */
 void Support_roll_change_weapon_cursor(void) {
     u16 *weapon_ptr; /* the locals' types and order are the ones that match (permuter) */
     int pad;
     u32 position;
 
-    if (D_801DC212[0] == 0) {
+    if (Support_view_or_scroll_frames[0] == 0) {
         pad = D_800C0C26;
         if (pad & 0x10) {
             Support_weapon_list_dir = -1;
@@ -744,7 +744,7 @@ void Support_roll_change_weapon_cursor(void) {
         if (pad & 0x40) {
             Support_weapon_list_dir = 1;
         }
-        Support_menu_selection += PS1_RAM_REF(s16, D_801DC212[0x44]); /* PS1-layout: Support_weapon_list_dir */
+        Support_menu_selection += PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]); /* PS1-layout: Support_weapon_list_dir */
         if ((s32)Support_menu_selection >= 13) {
             Support_menu_selection = 0;
         }
@@ -752,11 +752,11 @@ void Support_roll_change_weapon_cursor(void) {
             Support_menu_selection = 12;
         }
         if (Sce_flag_test(D_801DC0C8[Support_menu_selection] + 0x4C0) == 0) {
-            D_801DC212[0] = PS1_RAM_REF(s16, D_801DC212[0x44]) * 16;
+            Support_view_or_scroll_frames[0] = PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]) * 16;
         } else {
-            if (PS1_RAM_REF(s16, D_801DC212[0x44]) != 0) {
-                D_801DC212[0] = PS1_RAM_REF(s16, D_801DC212[0x44]) * 16;
-                PS1_RAM_REF(s16, D_801DC212[0x44]) = 0;
+            if (PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]) != 0) {
+                Support_view_or_scroll_frames[0] = PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]) * 16;
+                PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]) = 0;
                 Moji_stop_slot(0);
                 func_8005382C(0, SUPPORT_TEXT, (u8)Support_weapon_list_text_entries[Support_menu_selection]);
                 D_801DC294 = 0;
@@ -799,12 +799,12 @@ extern u8 D_800B56A4[];
  * Support_roll_change_weapon_cursor). The same up/down move of Support_menu_selection; on an owned weapon a move calls
  * Moji_set_text_param with the position (the whole word, as the original) and text 0x83; mask 0x1000 answers 2 and steps Support_sub_step_2,
  * mask 0x4008 passes one halfword of D_8008D8EC (row by position, column by the weapon's byte in D_800B56A4) times ten to Moji_set_price, starts
- * text 0x99 and answers 1. The first half reaches the position through the state block's address (+0x56 of D_801DC212), as the original. */
+ * text 0x99 and answers 1. The first half reaches the position through the state block's address (+0x56 of Support_view_or_scroll_frames), as the original. */
 void Support_roll_enhance_weapon_cursor(void) {
     int pad;
     u32 position;
 
-    if (D_801DC212[0] == 0) {
+    if (Support_view_or_scroll_frames[0] == 0) {
         pad = D_800C0C26;
         if (pad & 0x10) {
             PS1_RAM_REF(s16, Support_weapon_list_dir) = -1;
@@ -812,21 +812,21 @@ void Support_roll_enhance_weapon_cursor(void) {
         if (pad & 0x40) {
             PS1_RAM_REF(s16, Support_weapon_list_dir) = 1;
         }
-        *(u32 *)((u8 *)D_801DC212 + 0x56) += D_801DC212[0x44]; /* PS1-layout: Support_menu_selection and Support_weapon_list_dir from the state block's address */
-        if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) >= 13) {
-            *(u32 *)((u8 *)D_801DC212 + 0x56) = 0;
+        *(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) += Support_view_or_scroll_frames[0x44]; /* PS1-layout: Support_menu_selection and Support_weapon_list_dir from the state block's address */
+        if ((s32)*(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) >= 13) {
+            *(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) = 0;
         }
-        if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) < 0) {
-            *(u32 *)((u8 *)D_801DC212 + 0x56) = 12;
+        if ((s32)*(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) < 0) {
+            *(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) = 12;
         }
         if (Sce_flag_test(D_801DC0C8[PS1_RAM_REF(u32, Support_menu_selection)] + 0x4C0) == 0) {
-            D_801DC212[0] = D_801DC212[0x44] * 16;
+            Support_view_or_scroll_frames[0] = Support_view_or_scroll_frames[0x44] * 16;
         } else {
-            if (D_801DC212[0x44] != 0) {
-                D_801DC212[0] = D_801DC212[0x44] * 16;
-                D_801DC212[0x44] = 0;
+            if (Support_view_or_scroll_frames[0x44] != 0) {
+                Support_view_or_scroll_frames[0] = Support_view_or_scroll_frames[0x44] * 16;
+                Support_view_or_scroll_frames[0x44] = 0;
                 Moji_stop_slot(0);
-                Moji_set_text_param(*(s32 *)((u8 *)D_801DC212 + 0x56)); /* PS1-layout: the word at Support_menu_selection (0x56 on from D_801DC212), passed whole */
+                Moji_set_text_param(*(s32 *)((u8 *)Support_view_or_scroll_frames + 0x56)); /* PS1-layout: the word at Support_menu_selection (0x56 on from Support_view_or_scroll_frames), passed whole */
                 func_8005382C(0, SUPPORT_TEXT, 0x83);
                 D_801DC294 = 0;
                 D_801DC292 = 0;
@@ -850,19 +850,19 @@ void Support_roll_enhance_weapon_cursor(void) {
     }
 }
 
-extern s16 D_801DC29E, D_801DC2A4;
-extern s32 D_801DC2A0;
+extern s16 Support_enhance_column, Support_enhance_choice_first_frame;
+extern s32 Support_enhance_purchase_price;
 extern u8 Support_enhance_column1_text[], Support_enhance_column4_text[];
 
-/* The choice step of the "Enhance Weapon" screen (step 5 of Support_roll_enhance_weapon, run every frame): the column D_801DC29E (0..4, wrapping) of the chosen weapon Support_menu_selection picks which part to enhance. While
- * D_801DC2A4 is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword D_800C0C2A moves the column (bit 0x10 down by one, 0x40 up by one)
+/* The choice step of the "Enhance Weapon" screen (step 5 of Support_roll_enhance_weapon, run every frame): the column Support_enhance_column (0..4, wrapping) of the chosen weapon Support_menu_selection picks which part to enhance. While
+ * Support_enhance_choice_first_frame is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword D_800C0C2A moves the column (bit 0x10 down by one, 0x40 up by one)
  * and the text is started when it moved. The price is ten times a halfword of the table D_8008D8EC (the row 5 * weapon + column, eight bytes a row, the byte of the table D_800B56A4 at weapon * 8 + column picks
  * the halfword in it). On a move the sound 0 plays, the price goes to Moji_set_price and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte Support_enhance_column1_text[weapon] for 1, 0x9C for 2, 0x9D for 3,
  * the byte Support_enhance_column4_text[weapon] for 4). Pad bit 0x1000: Support_list_answer = 2, the step byte Support_sub_step_2 counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
- * Game_zenny_cannot_pay(-price) says whether the Zenny fall short of the price: short (nonzero) starts the text entry 0x85 and Support_list_answer = 1; enough (zero) starts the entry 0x86, keeps the price in D_801DC2A0 and
+ * Game_zenny_cannot_pay(-price) says whether the Zenny fall short of the price: short (nonzero) starts the text entry 0x85 and Support_list_answer = 1; enough (zero) starts the entry 0x86, keeps the price in Support_enhance_purchase_price and
  * sets Support_list_answer = 3; in both cases Support_model_b_anim_request = 8. No arguments, no result. Named Support_roll_enhance_choice since m7-swfix16 (the choice step of Support_roll_enhance_weapon).
  * Matching: the price's offset is the table byte times 2 in a local (`off`), added after the row (column + 5 * weapon) << 3, and the column is read through `col`.
- * Measured in place: `* 8` for `<< 3`, 11 differing lines; `off` first in the sum, 6; no local, 19; the FUNCTIONAL form (D_801DC29E read by name, `* 8`), 22.
+ * Measured in place: `* 8` for `<< 3`, 11 differing lines; `off` first in the sum, 6; no local, 19; the FUNCTIONAL form (Support_enhance_column read by name, `* 8`), 22.
  * Equivalence test (kept): src/pc/functest/support_Support_roll_enhance_choice.c. */
 void Support_roll_enhance_choice(void) {
     s32 moved;
@@ -876,27 +876,27 @@ void Support_roll_enhance_choice(void) {
     u8 *step;
 
     moved = 0;
-    if (D_801DC2A4 != 0) {
+    if (Support_enhance_choice_first_frame != 0) {
         moved = 1;
     } else {
         pad = D_800C0C2A;
         if (pad & 0x10) {
             moved = 1;
-            D_801DC29E = D_801DC29E - 1;
+            Support_enhance_column = Support_enhance_column - 1;
         }
         if (pad & 0x40) {
             moved = 1;
-            D_801DC29E = D_801DC29E + 1;
+            Support_enhance_column = Support_enhance_column + 1;
         }
-        if (D_801DC29E < 0) {
-            D_801DC29E = 4;
+        if (Support_enhance_column < 0) {
+            Support_enhance_column = 4;
         }
-        if (D_801DC29E >= 5) {
-            D_801DC29E = 0;
+        if (Support_enhance_column >= 5) {
+            Support_enhance_column = 0;
         }
     }
     position = Support_menu_selection;
-    col = &D_801DC29E;
+    col = &Support_enhance_column;
     off = D_800B56A4[D_801DC0C8[position] * 8 + *col] * 2;
     price = *PS1_P(u16, PS1_A(D_8008D8EC) + ((*col + position * 5) << 3) + off) * 10;
     if (moved != 0) {
@@ -935,7 +935,7 @@ void Support_roll_enhance_choice(void) {
             func_8005382C(0, SUPPORT_TEXT, 0x85);
             Support_list_answer = 1;
         } else {
-            D_801DC2A0 = price;
+            Support_enhance_purchase_price = price;
             func_8005382C(0, SUPPORT_TEXT, 0x86);
             Support_list_answer = 3;
         }
@@ -943,29 +943,29 @@ void Support_roll_enhance_choice(void) {
     }
 }
 
-extern s16 D_801DC29E;
+extern s16 Support_enhance_column;
 extern u8 D_800B56A4[];
 extern u8 D_8008D7E8[], D_8008D7E9[];
 extern u8 D_801DC158[], D_801DC159[];
 
 /* The part of the SUPPORT state block (Support_state_block, PS1-layout, 0xA4 bytes) that the weapon list's draw reads. The original reaches these words as members of one block: the compiler then reloads them
- * after each store into a primitive (read as separate scalars it keeps the first load). The other routines of this file declare the words one by one (Support_sub_step, D_801DC212, ...; same addresses). */
+ * after each store into a primitive (read as separate scalars it keeps the first load). The other routines of this file declare the words one by one (Support_sub_step, Support_view_or_scroll_frames, ...; same addresses). */
 typedef struct {
     u8 pad00[2];
     u8 f02;             /* 0x02: Support_sub_step */
     u8 f03;             /* 0x03: Support_sub_step_2 */
     u8 pad04[6];
-    s16 f0A;            /* 0x0A: D_801DC212[0] */
+    s16 f0A;            /* 0x0A: Support_view_or_scroll_frames[0] */
     u8 pad0C[0x60 - 0xC];
     u32 sel;            /* 0x60: Support_menu_selection */
-    s16 x, y;           /* 0x64: D_801DC26C, D_801DC26E */
-    s32 scale0[3];      /* 0x68: D_801DC270 */
+    s16 x, y;           /* 0x64: Support_weapon_panel_x, D_801DC26E */
+    s32 scale0[3];      /* 0x68: Support_weapon_list_scale_x */
     s32 pad74;
     s32 scale[3];       /* 0x78: D_801DC280 */
     s32 pad84;
     s16 ax, ay, az;     /* 0x88: D_801DC290 */
     u8 pad8E[8];
-    s16 col;            /* 0x96: D_801DC29E */
+    s16 col;            /* 0x96: Support_enhance_column */
     u8 pad98[0xA4 - 0x98];
 } SupScreen;
 PS1_LAYOUT(SupScreen, 0xA4);
@@ -1522,20 +1522,20 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_gauge);
 #endif
 
-extern s32 D_801DC2A0;
-extern s16 D_801DC2A4;
+extern s32 Support_enhance_purchase_price;
+extern s16 Support_enhance_choice_first_frame;
 
 /* The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte Support_sub_step_2 (thirteen steps; any
  * other value does nothing). Steps 0, 1, 2, 3 are Support_roll_change_weapon's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after Moji_set_text_param(Support_menu_selection));
- * step 4 starts the text in slot 3 (entry 2), runs Support_roll_enhance_weapon_cursor and Support_weapon_list_frame_2 and takes the halfword Support_list_answer: 1 starts slot 1's entry 0x84, goes to step 5 and clears Support_list_answer and D_801DC29E and
- * sets D_801DC2A4 to 1, 2 goes to step 10 and clears Support_list_answer; step 5 runs Support_roll_enhance_choice, clears D_801DC2A4, runs Support_weapon_list_frame_2 and takes Support_list_answer: 1 goes to step 6 (Moji_stop_slot(1)), 2 starts both
+ * step 4 starts the text in slot 3 (entry 2), runs Support_roll_enhance_weapon_cursor and Support_weapon_list_frame_2 and takes the halfword Support_list_answer: 1 starts slot 1's entry 0x84, goes to step 5 and clears Support_list_answer and Support_enhance_column and
+ * sets Support_enhance_choice_first_frame to 1, 2 goes to step 10 and clears Support_list_answer; step 5 runs Support_roll_enhance_choice, clears Support_enhance_choice_first_frame, runs Support_weapon_list_frame_2 and takes Support_list_answer: 1 goes to step 6 (Moji_stop_slot(1)), 2 starts both
  * texts again (as step 3) and goes to step 4, 3 goes to step 7 (Moji_stop_slot(1)); steps 6 and 9 run Support_weapon_list_frame_2 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
- * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[Support_menu_selection],
- * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs Support_weapon_list_frame_2 and Player_refill_selected_weapon, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
+ * to step 5 and set Support_enhance_choice_first_frame = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[Support_menu_selection],
+ * eight bytes a row, the column Support_enhance_column), calls Game_zenny_add with the cost Support_enhance_purchase_price taken off, runs Support_weapon_list_frame_2 and Player_refill_selected_weapon, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
  * step 10 calls Moji_stop_slot(3) and starts the move back (as step 7 of Support_roll_change_weapon); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
  * block's first word (back to the weapons menu). No arguments, no result. Named Support_roll_enhance_weapon since m7-swfix16 (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
  * a run goes through steps 0..2 and stops at Support_build_weapon_list). MATCHING (m7-swfix15): steps 0 and 10 have Support_roll_change_weapon's order (the copies before the
- * Support_view_target_focus_x store, the post-increment last); step 3 adds to D_801DC270 through a pointer; step 4 reaches Support_list_answer through a pointer (the target holds its address in s0 across
+ * Support_view_target_focus_x store, the post-increment last); step 3 adds to Support_weapon_list_scale_x through a pointer; step 4 reaches Support_list_answer through a pointer (the target holds its address in s0 across
  * the text call) and both choices are switches with an empty case 0 (the target's compare trees test "< 2"); steps 7 and 8 come before 6 and 9 (the target's layout). */
 void Support_roll_enhance_weapon(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
@@ -1544,7 +1544,7 @@ void Support_roll_enhance_weapon(void) {
     case 0:
         Support_move_copy();
         Support_view_target_distance = 0xE0;
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
@@ -1556,19 +1556,19 @@ void Support_roll_enhance_weapon(void) {
         Support_sub_step_2++;
         break;
     case 1:
-        D_801DC212[0] -= 1;
-        if (D_801DC212[0] == 0) {
+        Support_view_or_scroll_frames[0] -= 1;
+        if (Support_view_or_scroll_frames[0] == 0) {
             Support_sub_step_2 += 1;
         }
         Support_interpolate_view();
         cmd_b->rotation_y += 0x24;
         break;
     case 2:
-        D_801DC26C = -0xD0;
+        Support_weapon_panel_x = -0xD0;
         D_801DC26E = 8;
         D_801DC274 = 0x1000;
-        D_801DC270 = 0;
-        D_801DC278 = 0;
+        Support_weapon_list_scale_x = 0;
+        Support_weapon_list_scale_z = 0;
         D_801DC280 = 0x100;
         D_801DC284 = 0x100;
         D_801DC288 = 0x100;
@@ -1576,17 +1576,17 @@ void Support_roll_enhance_weapon(void) {
         D_801DC292 = 0;
         D_801DC290 = 0;
         Support_build_weapon_list();
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         Support_sub_step_2 += 1;
         break;
     case 3:
         {
-            s32 *scroll = &D_801DC270;
+            s32 *scroll = &Support_weapon_list_scale_x;
             *scroll += 0x100;
         }
-        D_801DC278 += 0x100;
-        D_801DC26C += 0xD;
-        if (D_801DC26C >= 0) {
+        Support_weapon_list_scale_z += 0x100;
+        Support_weapon_panel_x += 0xD;
+        if (Support_weapon_panel_x >= 0) {
             Support_sub_step_2 += 1;
             Moji_set_text_param(Support_menu_selection);
             func_8005382C(0, SUPPORT_TEXT, 0x83);
@@ -1609,8 +1609,8 @@ void Support_roll_enhance_weapon(void) {
             func_8005382C(1, SUPPORT_TEXT, 0x84);
             Support_sub_step_2 = 5;
             *sel = 0;
-            D_801DC29E = 0;
-            D_801DC2A4 = 1;
+            Support_enhance_column = 0;
+            Support_enhance_choice_first_frame = 1;
             break;
         case 2:
             Support_sub_step_2 = 0xA;
@@ -1621,7 +1621,7 @@ void Support_roll_enhance_weapon(void) {
     }
     case 5:
         Support_roll_enhance_choice();
-        D_801DC2A4 = 0;
+        Support_enhance_choice_first_frame = 0;
         Support_weapon_list_frame_2();
         switch (Support_list_answer) {
         case 0:
@@ -1657,8 +1657,8 @@ void Support_roll_enhance_weapon(void) {
         }
         goto start_text;
     case 8:
-        D_800B56A4[(D_801DC0C8[Support_menu_selection] << 3) + D_801DC29E] += 1; /* PS1-layout: eight-byte rows */
-        Game_zenny_add(-D_801DC2A0, 0, 0);
+        D_800B56A4[(D_801DC0C8[Support_menu_selection] << 3) + Support_enhance_column] += 1; /* PS1-layout: eight-byte rows */
+        Game_zenny_add(-Support_enhance_purchase_price, 0, 0);
         Support_weapon_list_frame_2();
         Player_refill_selected_weapon();
         func_8005382C(0, SUPPORT_TEXT, 0x87);
@@ -1674,13 +1674,13 @@ void Support_roll_enhance_weapon(void) {
     start_text:
         func_8005382C(1, SUPPORT_TEXT, 0x84);
         Support_sub_step_2 = 5;
-        D_801DC2A4 = 1;
+        Support_enhance_choice_first_frame = 1;
         break;
     case 10:
         Moji_stop_slot(3);
         Support_move_copy();
         Support_view_target_distance = 0x100;
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
@@ -1692,8 +1692,8 @@ void Support_roll_enhance_weapon(void) {
         Support_sub_step_2++;
         break;
     case 11:
-        D_801DC212[0] -= 1;
-        if (D_801DC212[0] == 0) {
+        Support_view_or_scroll_frames[0] -= 1;
+        if (Support_view_or_scroll_frames[0] == 0) {
             Support_sub_step_2 += 1;
         }
         Support_interpolate_view();
@@ -1738,14 +1738,14 @@ void Support_roll_item_menu(void) {
     }
 }
 
-extern s8 D_801DC2A9; /* the 0x3C-frame counter of its "OK" (state block + 0xA1) */
-extern s8 D_801DC2AA;
+extern s8 Support_develop_wait_frames; /* the 0x3C-frame counter of its "OK" (state block + 0xA1) */
+extern s8 Support_develop_result;
 extern s16 Fade_timer;
 s32 Support_develop_items(void);
 
 /* The "OK" of Roll's Item Development (Support_roll_item_menu's sub-step 2, every frame): steps on Support_sub_step_2 call
- * Fade_start_task (9, later 1), wait for the halfword Fade_timer and a 0x3C-frame counter D_801DC2A9, run Support_develop_items once (its
- * answer in D_801DC2AA picks text entry 0x15 or 0x17), then write the word 0x203 into the state block (back to Roll's menu).
+ * Fade_start_task (9, later 1), wait for the halfword Fade_timer and a 0x3C-frame counter Support_develop_wait_frames, run Support_develop_items once (its
+ * answer in Support_develop_result picks text entry 0x15 or 0x17), then write the word 0x203 into the state block (back to Roll's menu).
  * What Fade_start_task does is not read. No arguments, no result. Name: behaviour (the menu's "OK" choice). */
 void Support_roll_item_ok(void) {
     switch (PS1_RAM_REF(u8, Support_sub_step_2)) {
@@ -1754,7 +1754,7 @@ void Support_roll_item_ok(void) {
         goto next;
     case 1:
         if (Fade_timer == 0) {
-            PS1_RAM_REF(s8, D_801DC2A9) = 0x3C;
+            PS1_RAM_REF(s8, Support_develop_wait_frames) = 0x3C;
             Support_state_block[3] += 1;
         }
         break;
@@ -1765,7 +1765,7 @@ void Support_roll_item_ok(void) {
         }
         break;
     case 3:
-        D_801DC2AA = Support_develop_items();
+        Support_develop_result = Support_develop_items();
         Fade_start_task(1);
         PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         break;
@@ -1775,7 +1775,7 @@ void Support_roll_item_ok(void) {
         }
         break;
     case 5:
-        if (D_801DC2AA != 0) {
+        if (Support_develop_result != 0) {
             func_8005382C(0, SUPPORT_TEXT, 0x15);
         } else {
             func_8005382C(0, SUPPORT_TEXT, 0x17);
@@ -1964,7 +1964,7 @@ extern s16 D_801EE018;
 
 /* The SUPPORT screen's "Talk to Data" step (named Support_data_talk_step since m7-swfix16: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9s; the sibling of Support_roll_talk_step, which is Roll's): a state machine on the step byte Support_step (twelve steps).
  * Step 0 starts a 16-frame camera move (the old live words copied to Support_view_start_focus_x.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
- * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; Support_interpolate_view); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
+ * constants, steps 1 and 10 run it (Support_view_or_scroll_frames counts down, at 0 the step byte counts up; Support_interpolate_view); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
  * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is Support_data_save_step (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
  * into the state block's first word (the next screen handler). Then, whatever the step, Support_draw_frame (the draw). No arguments, no result.
  * MATCHING (m7-swfix15): steps 0 and 9 count the step byte up last with a post-increment, as Support_roll_talk_step does (step 2's pointer to the step byte was already in the C). */
@@ -1976,7 +1976,7 @@ void Support_data_talk_step(void) {
         Support_view_target_distance = 0x100;
         Support_view_target_yaw = -0x150;
         Support_view_target_pitch = -0x20;
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
@@ -2015,7 +2015,7 @@ void Support_data_talk_step(void) {
         Support_view_target_focus_y = -0x96;
         Support_view_target_distance = 0x180;
         Support_view_target_pitch = 0x80;
-        D_801DC212[0] = 0x10;
+        Support_view_or_scroll_frames[0] = 0x10;
         Support_view_target_focus_z = 0;
         Support_view_target_yaw = 0;
         Support_view_start_distance = Support_view_distance;
@@ -2025,8 +2025,8 @@ void Support_data_talk_step(void) {
         break;
     case 1:
     case 10:
-        D_801DC212[0] -= 1;
-        if (D_801DC212[0] == 0) {
+        Support_view_or_scroll_frames[0] -= 1;
+        if (Support_view_or_scroll_frames[0] == 0) {
             PS1_RAM_REF(u8, Support_step) += 1;
         }
         Support_interpolate_view();
