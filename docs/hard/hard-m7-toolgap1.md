@@ -1,0 +1,309 @@
+# Toolchain gaps (m7-toolgap1): F246 maspsx hi/lo spacing, F107 `li` as `ori`
+
+Study only (Claude Opus 5.5, lane6, 2026-12-03). No `src/`, `include/`, `tools/` or submodule edit is committed; every
+experiment ran in an MJS job on a committed revision, which edits its own throwaway clone (the script below). Results:
+see "Results" (filled from the job log).
+
+## Experiment script
+
+The MJS job extracts the block between the two marker comments and runs it from the repo root after `make check` and
+`make expected`. It edits only the job's clone: the F246 variant source, the F107 variant bodies, one `files:` override
+key (configure + compilers.yaml, so `tools/diff.py --nonmatching` sees `--aspsx-version=2.34`, maspsx's `expand_li`, for
+one file; maspsx's own `--expand-li` flag only prints a notice at 2.56), and a candidate
+maspsx fix (with a full `make check` on it). Every source edit is restored before the next experiment.
+
+```python
+# tg-script-begin
+import os, re, shlex, subprocess, sys, pathlib
+sys.path.insert(0, os.getcwd())
+import configure
+
+TMP = pathlib.Path(os.environ.get("TMPDIR") or ".") / "tg"
+TMP.mkdir(parents=True, exist_ok=True)
+PY = ".venv/bin/python"
+MASPSX_INIT = pathlib.Path("tools/maspsx/maspsx/__init__.py")
+F246_SRC = "src/ovl/shl_0d/text.c"
+F107_SRC = "src/main/game_8002D004.c"
+OP = re.compile(r"^\s*([a-z][a-z0-9.]*)\b")
+MULDIV = ("mult", "multu", "div", "divu")
+LOADS = ("lb", "lbu", "lh", "lhu", "lw", "lwl", "lwr")
+
+
+def run(cmd, inp=None):
+    r = subprocess.run(["bash", "-o", "pipefail", "-c", cmd], input=inp, capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+
+
+def say(*a):
+    print("TG:", *a, flush=True)
+
+
+def diffline(func):
+    rc, o, e = run(f"{PY} tools/diff.py {func} --nonmatching --by-name")
+    lines = [l for l in (o + e).splitlines() if l.startswith("diff:")]
+    return lines[-1] if lines else f"diff.py rc={rc}: {(o + e).strip().splitlines()[-3:]}"
+
+
+def comp_for(src):
+    compilers = configure.load_yaml("config/compilers.yaml")
+    unit = "main" if src.startswith("src/main/") else "overlays"
+    return configure.unit_compiler(compilers, unit, src)
+
+
+def cc1_and_maspsx(src, extra=(configure.NON_MATCHING_DEFINE,), maspsx_extra=()):
+    comp = comp_for(src)
+    cpp, cc1, maspsx, _ = configure.cc_stages(comp, comp["g"], extra)
+    rc, s1, e1 = run(" | ".join(shlex.join(s) for s in ([*cpp, src], cc1)))
+    if rc:
+        say("cc1 failed", src, e1.strip()[-400:])
+    rc, s2, e2 = run(shlex.join([*maspsx, *maspsx_extra]), inp=s1)
+    if rc:
+        say("maspsx failed", src, e2.strip()[-400:])
+    return s1, s2
+
+
+def func_lines(text, name):
+    out, on = [], False
+    for l in text.splitlines():
+        if re.match(rf"^\s*\.ent\s+{re.escape(name)}\b", l):
+            on = True
+        if on:
+            out.append(l)
+        if on and re.match(rf"^\s*\.end\s+{re.escape(name)}\b", l):
+            break
+    return out
+
+
+def insns(lines):
+    res = []
+    for l in lines:
+        s = l.split("#")[0].strip()
+        m = OP.match(s)
+        if m and not s.startswith(".") and not s.endswith(":"):
+            res.append(" ".join(s.split()))
+    return res
+
+
+def hazard_windows(ins):
+    """Each mflo/mfhi followed by a mult/div within the next three instructions (nops included)."""
+    out = []
+    for i, s in enumerate(ins):
+        if s.split()[0] in ("mflo", "mfhi"):
+            for j in range(i + 1, min(i + 4, len(ins))):
+                if ins[j].split()[0] in MULDIV:
+                    out.append(" ; ".join(ins[i:j + 1]))
+                    break
+    return out
+
+
+def show(tag, text, name):
+    w = hazard_windows(insns(func_lines(text, name)))
+    say(f"{tag}: {len(w)} mflo..mult windows")
+    for x in w:
+        say("   ", x)
+
+
+def sub_body(path, func, body, pre=""):
+    t = pathlib.Path(path).read_text()
+    pat = re.compile(rf"(void {func}\(void\) \{{\n)(.*?)(\n\}}\n#else\nINCLUDE_ASM\(\"[^\"]+\", {func}\);)", re.S)
+    m = pat.search(t)
+    assert m, f"{func} body not found"
+    t = t[:m.start()] + pre + m.group(1) + body + m.group(3) + t[m.end():]
+    pathlib.Path(path).write_text(t)
+
+
+def restore(*paths):
+    run("git checkout -- " + " ".join(paths))
+
+
+# ---- 0. minimal reproducers --------------------------------------------------------------------
+REPRO_S = "\t.set\treorder\n\tmflo\t$4\n\tlw\t$2,28($17)\n\tmult\t$6,$3\n\tmflo\t$5\n\taddu\t$2,$2,$7\n\tmult\t$6,$4\n"
+REPRO_C = {
+    "r1": "int r1(int *p, int a, int b, int c, int d) { int x = a * b; int y = c * d; return x + y + p[7]; }\n",
+    "r2": "typedef struct { int x, y, z; } V;\n"
+          "void r2(V *o, V *f, int sx, int sy, int sz, unsigned char k) {\n"
+          "    o[0].x = (f->x + sx * k) >> 16; o[0].y = (f->y + sy * k) >> 16; o[0].z = (f->z + sz * k) >> 16;\n"
+          "    k |= 1;\n"
+          "    o[1].x = (f->x + sx * k) >> 16; o[1].y = (f->y + sy * k) >> 16; o[1].z = (f->z + sz * k) >> 16;\n}\n",
+    "r3": "typedef struct { int x, y, z; } V;\n"
+          "void r3(V *o, V *f, unsigned sx, unsigned sy, unsigned sz, int s) {\n"
+          "    unsigned char e = s | 6, b = s | 1;\n"
+          "    o[0].x = (int)((unsigned)f->x + sx * e) >> 16; o[0].y = (int)((unsigned)f->y + sy * e) >> 16;\n"
+          "    o[0].z = (int)((unsigned)f->z + sz * e) >> 16;\n"
+          "    o[1].x = (int)((unsigned)f->x + sx * b) >> 16; o[1].y = (int)((unsigned)f->y + sy * b) >> 16;\n"
+          "    o[1].z = (int)((unsigned)f->z + sz * b) >> 16;\n}\n",
+}
+
+
+def reproducers(tag):
+    comp = comp_for(F246_SRC)
+    _, _, maspsx, _ = configure.cc_stages(comp, comp["g"])
+    rc, o, e = run(shlex.join(maspsx), inp=REPRO_S)
+    say(f"[{tag}] maspsx on the 7-line input:", " ; ".join(insns(o.splitlines())) or e.strip()[-300:])
+    for name, c in REPRO_C.items():
+        p = TMP / f"{name}.c"
+        p.write_text(c)
+        s1, s2 = cc1_and_maspsx(str(p), extra=())
+        show(f"[{tag}] {name} cc1", s1, name)
+        show(f"[{tag}] {name} maspsx", s2, name)
+
+
+# ---- 1. F246 --------------------------------------------------------------------------------------
+def f246(tag):
+    say(f"[{tag}] F246 committed body:", diffline("Shl_append_beam_segments"))
+    doc = pathlib.Path("docs/hard/hard-m7-fnlstage11-variants.md").read_text()
+    m = re.search(r"### separate-loop-endpoints\n.*?```diff\n(.*?)```", doc, re.S)
+    (TMP / "f246.diff").write_text(m.group(1))
+    rc, o, e = run(f"git apply -p0 --recount {TMP}/f246.diff || patch -p0 -F3 < {TMP}/f246.diff")
+    say(f"[{tag}] variant applied rc={rc}", (o + e).strip()[-200:])
+    say(f"[{tag}] F246 separate-loop-endpoints:", diffline("Shl_append_beam_segments"))
+    s1, s2 = cc1_and_maspsx(F246_SRC)
+    (TMP / f"f246-{tag}-cc1.s").write_text(s1)
+    (TMP / f"f246-{tag}-maspsx.s").write_text(s2)
+    show(f"[{tag}] F246 cc1", s1, "Shl_append_beam_segments")
+    show(f"[{tag}] F246 maspsx", s2, "Shl_append_beam_segments")
+    restore(F246_SRC)
+
+
+# ---- 2. F107 --------------------------------------------------------------------------------------
+LOOP = """    do {{
+        rec -= 0x560;
+        n--;
+        if (rec[0] & 2)
+            Model_draw_jointed_unflagged(rec);
+    }} while (n != 0);
+"""
+F107 = {
+    "endptr-memmap": ("", "    u8 *rec;\n    s32 n;\n\n    n = 4;\n    rec = (u8 *)MEMMAP_PTR(JOINTREC_A_END);\n"
+                      + LOOP.format() + "    n = 16;\n    rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END);\n" + LOOP.format()),
+    "endptr-symbol": ("extern u8 D_800C4B00[];\nextern u8 D_800A4708[];\n",
+                      "    u8 *rec;\n    s32 n;\n\n    n = 4;\n    rec = D_800C4B00;\n"
+                      + LOOP.format() + "    n = 16;\n    rec = D_800A4708;\n" + LOOP.format()),
+    "endptr-memmap-ori-asm": ("", "    u8 *rec;\n    s32 n;\n\n    __asm__(\"ori\\t%0,$0,4\" : \"=r\"(n));\n"
+                              "    rec = (u8 *)MEMMAP_PTR(JOINTREC_A_END);\n" + LOOP.format()
+                              + "    __asm__(\"ori\\t%0,$0,16\" : \"=r\"(n));\n    rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END);\n"
+                              + LOOP.format()),
+}
+FUNC107 = "Model_draw_jointed_pools_unflagged"
+
+
+def li_lines(text):
+    return [s for s in insns(func_lines(text, FUNC107)) if s.split()[0] in ("li", "la", "lui", "ori", "addiu")][:8]
+
+
+def f107(tag, maspsx_extra=()):
+    say(f"[{tag}] F107 committed body:", diffline(FUNC107))
+    for name, (pre, body) in F107.items():
+        sub_body(F107_SRC, FUNC107, body, pre)
+        say(f"[{tag}] F107 {name}:", diffline(FUNC107))
+        s1, s2 = cc1_and_maspsx(F107_SRC, maspsx_extra=maspsx_extra)
+        say(f"[{tag}]     cc1   :", " ; ".join(li_lines(s1)))
+        say(f"[{tag}]     maspsx:", " ; ".join(li_lines(s2)))
+        restore(F107_SRC)
+
+
+def expand_li_on(on):
+    if on:
+        c = pathlib.Path("configure.py")
+        c.write_text(c.read_text().replace('FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs"}',
+                                           'FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs", "maspsx"}'))
+        y = pathlib.Path("config/compilers.yaml")
+        old = "src/main/game_8002D004.c: {absolute_externs: [D_800988FC]}"
+        assert old in y.read_text()
+        y.write_text(y.read_text().replace(old, "src/main/game_8002D004.c: {absolute_externs: [D_800988FC], "
+                                                "maspsx: {flags: [--expand-div, --aspsx-version=2.34]}}"))
+    else:
+        restore("configure.py", "config/compilers.yaml")
+
+
+def objfuncs(obj):
+    rc, o, e = run(f"mipsel-linux-gnu-objdump -d -r --no-show-raw-insn -z {obj}")
+    funcs, cur = {}, None
+    for l in o.splitlines():
+        m = re.match(r"^[0-9a-f]+ <([^>]+)>:$", l)
+        if m:
+            cur = m.group(1)
+            funcs[cur] = []
+        elif cur and l.strip():
+            funcs[cur].append(re.sub(r"^\s*[0-9a-f]+:\s*", "", l))
+    return funcs
+
+
+def expand_li_cost():
+    """game_8002D004.c (the matching build, no NON_MATCHING) at aspsx 2.56 and 2.34 (expand_li): which functions change."""
+    comp = comp_for(F107_SRC)
+    cpp, cc1, maspsx, asm = configure.cc_stages(comp, comp["g"])
+    objs = {}
+    for tag, extra in (("plain", []), ("aspsx-2.34", ["--aspsx-version=2.34"])):
+        obj = TMP / f"d004-{tag}.o"
+        rc, o, e = run(" | ".join(shlex.join(s) for s in ([*cpp, F107_SRC], cc1, [*maspsx, *extra], [*asm, "-o", str(obj)])))
+        say(f"aspsx-2.34 cost: build {tag} rc={rc}", e.strip()[-200:])
+        objs[tag] = objfuncs(obj)
+    a, b = objs["plain"], objs["aspsx-2.34"]
+    changed = sorted(f for f in a if a[f] != b.get(f))
+    say(f"aspsx-2.34 cost: {len(changed)} of {len(a)} functions of game_8002D004.c change:", ", ".join(changed))
+
+
+# ---- 3. the candidate maspsx fix ------------------------------------------------------------------
+OLD_FIX = """                    if op in load_mnemonics:
+                        # allow for $at handling later in the script
+                        skip = 0
+                        break
+"""
+NEW_FIX = """                    if op in load_mnemonics:
+                        if no_reorder or uses_at(inst):
+                            # allow for $at handling later in the script
+                            skip = 0
+                            break
+                        # a load with a small numeric offset is one instruction,
+                        # like the small-offset store: ASPSX still spaces the
+                        # mult/div two instructions after mflo/mfhi
+                        res.extend([inst, "nop  # DEBUG: mflo/mfhi with mult/div/rem and 1 load"])
+                        continue
+"""
+
+
+def asm_census():
+    """The game's split asm: each mflo/mfhi whose mult/div comes within two instructions, by the middle instruction."""
+    counts = {}
+    for p in pathlib.Path("asm/us").rglob("*.s"):
+        ins = []
+        for l in p.read_text(errors="replace").splitlines():
+            m = re.match(r"^\s*/\*.*?\*/\s+([a-z][a-z0-9.]*)\s*(.*)$", l)
+            if m:
+                ins.append((m.group(1), m.group(2)))
+        for i, (op, _) in enumerate(ins):
+            if op not in ("mflo", "mfhi"):
+                continue
+            nxt = [o for o, _ in ins[i + 1:i + 4]]
+            if len(nxt) >= 2 and nxt[1] in MULDIV:
+                k = "mflo; LOAD; mult" if nxt[0] in LOADS else ("mflo; nop; mult" if nxt[0] == "nop" else "mflo; OTHER; mult")
+                counts[k] = counts.get(k, 0) + 1
+            if len(nxt) >= 3 and nxt[2] in MULDIV and nxt[1] == "nop":
+                mid = "LOAD" if nxt[0] in LOADS else ("nop" if nxt[0] == "nop" else "OTHER")
+                k = f"mflo; {mid}; nop; mult"
+                counts[k] = counts.get(k, 0) + 1
+    say("asm census:", counts)
+
+
+asm_census()
+reproducers("pinned")
+f246("pinned")
+f107("pinned")
+expand_li_on(True)
+f107("aspsx-2.34", maspsx_extra=("--aspsx-version=2.34",))
+expand_li_on(False)
+expand_li_cost()
+orig = MASPSX_INIT.read_text()
+assert OLD_FIX in orig, "fix anchor not found"
+MASPSX_INIT.write_text(orig.replace(OLD_FIX, NEW_FIX))
+reproducers("fixed")
+f246("fixed")
+rc, o, e = run(f"cd tools/maspsx && ../../{PY} -m pytest -q tests 2>&1 | tail -n 5")
+say("maspsx tests with the fix:", o.strip().replace("\n", " | "))
+rc, o, e = run("find src -name '*.c' -exec touch {} + && make check 2>&1 | tail -n 8")
+say(f"make check with the fix: rc={rc}", o.strip().replace("\n", " | "))
+MASPSX_INIT.write_text(orig)
+say("done")
+# tg-script-end
+```
