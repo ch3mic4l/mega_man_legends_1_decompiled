@@ -194,10 +194,10 @@ void Stg_area_start_transition_0_on_flag_7B0_5(StgRec *rec) {
     }
 }
 
-/* Calls D_8010FF44[f04](rec). */
+/* Calls St0e_cutscene_phases[f04](rec). */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *rec) {
-    PS1_FN(StgFn, D_8010FF44[rec->f04])(rec);
+    PS1_FN(StgFn, St0e_cutscene_phases[rec->f04])(rec);
 }
 
 #include "cdqueue.h"
@@ -210,18 +210,18 @@ extern u8 D_80098788;
 extern u32 D_800BC7F0;
 extern u8 D_8010FF50[];
 extern u8 D_8010FF78[];
-extern u8 D_8010FFC8[];
+extern u8 St0e_cutscene_skippable_camera_commands[];
 extern u32 D_80110118[];
-extern u32 D_80110128[];
+extern u32 St0e_cutscene_skippable_handler_rows[];
 
-/* Entry 0 of the cutscene table D_8010FF44 (then St0e_step_skippable_cutscene, St0e_finish_cutscene_and_advance_chapter): sets the cutscene up.
+/* Entry 0 of the cutscene table St0e_cutscene_phases (then St0e_step_skippable_cutscene, St0e_finish_cutscene_and_advance_chapter): sets the cutscene up.
  * State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
  * case 0: when func_80042238(player) is non-zero: Sound_request_mix_fade(0x10), f05++.
  * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
  * Scene_spawn_record(D_8010FF50) and Scene_spawn_record(D_8010FF50 + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
  * case 2: f05++ when Fade_timer is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); Fade_start_task(1); f05++.
- * case 4: when Cd_is_reading() is non-zero and Fade_timer is 0: Scene_reset_script_counters(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
+ * case 4: when Cd_is_reading() is non-zero and Fade_timer is 0: Scene_reset_script_counters(); D_800BC7F0 = the address of St0e_cutscene_skippable_camera_commands; fA4 = the address of St0e_cutscene_skippable_handler_rows; f05 = 0; state &= 3; f04++.
  * After the switch: when Scene_check_skip_request() is non-zero, state |= 1. */
 void St0e_setup_cutscene(StgRec *rec) {
     u8 next; /* narrow like the byte it holds: widening it to u32 or s32 changes 5 lines */
@@ -267,9 +267,9 @@ void St0e_setup_cutscene(StgRec *rec) {
     case 4:
         if ((Cd_is_reading() != 0) && (Fade_timer == 0)) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(D_8010FFC8);
+            D_800BC7F0 = PS1_A(St0e_cutscene_skippable_camera_commands);
             next = rec->f04 + 1; /* read before the store to fA4, as the original does (a plain f04 += 1 at the end reads it after the stores: 5 lines differ) */
-            ((StgHdlRec *)rec)->fA4 = PS1_A(D_80110128);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(St0e_cutscene_skippable_handler_rows);
             rec->f05 = 0;
             rec->state = rec->state & 3;
             rec->f04 = next;
@@ -313,7 +313,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
     Scene_step_script_record();
 }
 
-/* The last step (D_8010FF44[2], after St0e_step_skippable_cutscene) of the Cardon Sub-Gate cutscene: it frees the
+/* The last step (St0e_cutscene_phases[2], after St0e_step_skippable_cutscene) of the Cardon Sub-Gate cutscene: it frees the
  * linked actor, gives the camera and the player back, sets scene flag 0x528 (the Refractor, docs/pc-playthrough.md),
  * advances the pending chapter and ends the record.
  * When Fade_timer is 0, a state machine on f05:
@@ -397,7 +397,7 @@ void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     }
 }
 
-/* The linked actor cue table D_80110128 uses this empty callback in row 1. */
+/* The linked actor cue table St0e_cutscene_skippable_handler_rows uses this empty callback in row 1. */
 void St0e_idle_linked_actor_cue_1(StgRec *unused) {}
 
 /* When f10 is 0x1E: the record at f24 gets f09 = 4 and state = 0. */
@@ -592,7 +592,7 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
     }
 }
 
-/* Resets the record tab: f00, f04, f06, f0A = 0; f02 and f08 = -1; f0C = D_8011024C[idx]; f10 = D_80110270[idx]. */
+/* Resets the record tab: f00, f04, f06, f0A = 0; f02 and f08 = -1; f0C = St0e_first_model_row_sequences[idx]; f10 = St0e_second_model_row_sequences[idx]. */
 void Stg_init_script_pair_cursor(s32 owner, StgTabRec *tab, s32 idx) {
     tab->f04 = 0;
     tab->f00 = 0;
@@ -600,8 +600,8 @@ void Stg_init_script_pair_cursor(s32 owner, StgTabRec *tab, s32 idx) {
     tab->f06 = 0;
     tab->f08 = -1;
     tab->f02 = -1;
-    tab->f0C = D_8011024C[idx];
-    tab->f10 = D_80110270[idx];
+    tab->f0C = St0e_first_model_row_sequences[idx];
+    tab->f10 = St0e_second_model_row_sequences[idx];
 }
 
 typedef struct {

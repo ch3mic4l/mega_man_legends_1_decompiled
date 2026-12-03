@@ -391,3 +391,5 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 ## m7-namepass30 r1
 
 Cardon area slots 0 through 2 share one row. Each of its three entry handlers is `Scene_idle_handler`. [Reader and linked table entries](../naming/st0e.md#m7-namepass30-r1).
+
+Area 3 has its own entry row. Areas 4 through 15 share three handlers that test flag 0x7B0. The cutscene controller advances through three phases and installs a camera command stream and scene cue rows for its skippable phase. Two nine-pointer tables supply the model row sequences. The spawned child, leaper, stacked billboards, hit reaction markers and interaction prompt each select their own state or mode handlers. The leaper also reads a 32-step height table and eight action durations.
