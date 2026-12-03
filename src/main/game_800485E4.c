@@ -4807,7 +4807,7 @@ PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not 
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/Moji_run_windows.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
  * docs/hard/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard/hard-m7-bigcodegen2.md; m7-mojicmd1: cy before color and the second clip rectangle's
- * next-primitive store after rect.x, 43 -> 28 differing lines, docs/hard/hard-m7-mojicmd1.md). The message windows, once a frame: for each active record, run the text script (a byte below
+ * next-primitive store after rect.x, 72 -> 57 differing lines (by name 43 -> 28), docs/hard/hard-m7-mojicmd1.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
@@ -6340,7 +6340,7 @@ extern u16 Moji_price_table[]; /* per index: a price */
 /* A MojiCmdFn (opcodes 0xB8, 0xBE): lists the entries of list D_80098850 into Moji_list_items (count Moji_list_count) by their scene-flag
  * "seen"/"known" bits (both set when flag 0x2EE is set, else seen and not known), plus list 1's extra entries; then steps the parse
  * position by the count as Moji_cmd_B5_jump_2cond does. Returns 1.
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_B8_answer_list_build.c (m7-mojicmd1: 64 -> 49 differing lines, docs/hard/hard-m7-mojicmd1.md). */
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_B8_answer_list_build.c (m7-mojicmd1: 71 -> 58 differing lines, by name 64 -> 49, docs/hard/hard-m7-mojicmd1.md). */
 #ifdef NON_MATCHING
 s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     u32 first = D_80097F64[D_80098850];
@@ -6972,7 +6972,7 @@ extern u8 D_800986E4;   /* its step (+2 or -2) */
  * before the parse position, cycled through D_8008D0AC by the pad while the current one blinks (D_800986E0). Returns 0 while editing,
  * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
  * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. m7-mainfm2: 41 differing lines, 1,308/1,316 B, score 833 (was 47, 1,473): register choice
- * all through (docs/hard/hard-m7-mainfm2.md). m7-mojicmd1: 21 differing lines, 1,312/1,316 B, score 713: ret a u16 and cleared again
+ * all through (docs/hard/hard-m7-mainfm2.md). m7-mojicmd1: 48 -> 27 differing lines, by name 41 -> 21, 1,312/1,316 B: ret a u16 and cleared again
  * at the end of the set-up, the opuspass4 seed's devices and blink local, the glyph search compares written glyph-first (docs/hard/hard-m7-mojicmd1.md). */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
@@ -7831,7 +7831,7 @@ extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
 /* A MojiCmdFn (opcode 0xE9): the number entry. Byte +1 of the command is the cell count; the digits are byte +2 of the 3-byte cells
  * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to D_800987E0, capped at D_80098AF4 (or the Zenny
  * D_800C1B2C when Game_zenny_cannot_pay refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c (m7-mojicmd1: 151 -> 32 differing lines, docs/hard/hard-m7-mojicmd1.md). */
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c (m7-mojicmd1: 162 -> 47 differing lines, by name 151 -> 32, docs/hard/hard-m7-mojicmd1.md). */
 s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     u16 i;
     s32 ret;
