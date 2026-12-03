@@ -3,8 +3,11 @@
 Synthetic only: subprocess is faked, no MJS job or Windows host is used."""
 import json
 import os
+import shutil
 import sys
+import threading
 import time
+import types
 from pathlib import Path
 
 import pytest
@@ -84,5 +87,91 @@ def test_step_prunes_before_submitting_and_keeps_its_own_folder(fake_mjs, tmp_pa
     stale = time.time() - mjs_win.SCRIPT_KEEP_S - 60
     os.utime(scratch / DIGEST, (stale, stale))
     mjs_win.step("t", r"C:\MML1\mml-test", ["echo hi"])
-    left = [p.name for p in scratch.iterdir()]
+    left = [p.name for p in scratch.iterdir() if p.name != ".lock"]
     assert DIGEST not in left and len(left) == 1  # the step's own fresh folder
+
+
+def test_prune_skips_a_folder_another_pruner_removes_mid_inspection(tmp_path, monkeypatch):
+    """toolcarry4 review #1: the folder vanishes between is_dir() and stat(); BASE raised FileNotFoundError."""
+    stale = time.time() - mjs_win.SCRIPT_KEEP_S - 60
+    gone, kept = tmp_path / DIGEST, tmp_path / ("cd" * 32)
+    for path in (gone, kept):
+        path.mkdir()
+        os.utime(path, (stale, stale))
+    real_is_dir = type(tmp_path).is_dir
+
+    def is_dir(self, *args, **kwargs):
+        result = real_is_dir(self, *args, **kwargs)
+        if self == gone and gone.exists():
+            shutil.rmtree(gone)  # the other pruner deletes it right after our check
+        return result
+
+    monkeypatch.setattr(type(tmp_path), "is_dir", is_dir)
+    assert mjs_win.prune_scripts(tmp_path, mjs_win.SCRIPT_KEEP_S) == ["cd" * 32]
+    assert not gone.exists() and not kept.exists()
+
+
+def test_step_prunes_publishes_and_submits_only_after_the_lock_is_released(fake_mjs, tmp_path, monkeypatch):
+    """decompcarry2 review #1: a stale folder makes a prune outside the lock visible.
+
+    The test holds script_lock while a second step() runs; an event fires when
+    the worker calls flock(LOCK_EX), so the worker is known to be at the
+    contested acquisition before anything is asserted (no sleeps or timed joins)."""
+    scratch = tmp_path / "scratch/winmjs1"
+    (scratch / DIGEST).mkdir(parents=True)
+    stale = time.time() - mjs_win.SCRIPT_KEEP_S - 60
+    os.utime(scratch / DIGEST, (stale, stale))
+    order, reached, result = [], threading.Event(), {}
+    real_flock, real_prune, real_run = mjs_win.fcntl.flock, mjs_win.prune_scripts, mjs_win.subprocess.run
+    worker_ident = []
+
+    def flock(fd, op):
+        if op == mjs_win.fcntl.LOCK_EX and threading.get_ident() in worker_ident:
+            reached.set()  # the worker is about to block on the held lock
+        return real_flock(fd, op)
+
+    def prune(*args, **kwargs):
+        order.append("prune")
+        return real_prune(*args, **kwargs)
+
+    def run(argv, **kwargs):
+        if argv[:2] == ["mjs", "run"]:
+            order.append("submit")
+        return real_run(argv, **kwargs)
+
+    monkeypatch.setattr(mjs_win, "fcntl", types.SimpleNamespace(
+        flock=flock, LOCK_EX=mjs_win.fcntl.LOCK_EX, LOCK_UN=mjs_win.fcntl.LOCK_UN))
+    monkeypatch.setattr(mjs_win, "prune_scripts", prune)
+    monkeypatch.setattr(mjs_win.subprocess, "run", run)
+
+    def work():
+        worker_ident.append(threading.get_ident())
+        result["code"] = mjs_win.step("t", r"C:\MML1\mml-test", ["echo hi"])[0]
+
+    worker = threading.Thread(target=work)
+    with mjs_win.script_lock(scratch):
+        worker.start()
+        assert reached.wait(30), "the worker never reached the script lock"
+        assert (scratch / DIGEST).is_dir(), "pruned outside the lock"
+        assert order == [] and not fake_mjs["argv"]  # no prune, no submit yet
+        assert sorted(p.name for p in scratch.iterdir()) == sorted([".lock", DIGEST])  # nothing published
+        order.append("release")  # still inside the lock: recorded before any unlock
+    worker.join()
+    assert result == {"code": 0}
+    assert order == ["release", "prune", "submit"]
+    left = [p.name for p in scratch.iterdir() if p.name != ".lock"]
+    assert DIGEST not in left and len(left) == 1  # stale folder pruned; the step's own folder published
+
+
+def test_script_exists_when_mjs_takes_it(fake_mjs, monkeypatch):
+    """The script MJS is handed at submit time is present (the lock covers prune, publish and submit)."""
+    run = mjs_win.subprocess.run
+
+    def checked(argv, **kwargs):
+        if argv[:2] == ["mjs", "run"]:
+            script = Path(argv[argv.index("--") - 1])
+            assert script.name == "win-step.cmd" and script.is_file()
+        return run(argv, **kwargs)
+
+    monkeypatch.setattr(mjs_win.subprocess, "run", checked)
+    assert mjs_win.step("t", r"C:\MML1\mml-test", ["echo hi"])[0] == 0

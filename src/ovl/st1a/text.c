@@ -1197,9 +1197,9 @@ void St1a_draw_screen_flash(s32 unused, s32 row_index) {
     }
 }
 
-/* Zeroes D_80139702, D_80139701 and D_80139700 and sets D_80139708 = D_8012F74C[sequence_index]. */
+/* Zeroes D_80139702, D_80139701 and D_80139700 and sets D_80139708 = St1a_sequence_pair_first_scripts_9700[sequence_index]. */
 void Stg_sequence_pair_select_first_9700(s32 sequence_index) {
-    u32 *entry = &D_8012F74C[sequence_index];
+    u32 *entry = &St1a_sequence_pair_first_scripts_9700[sequence_index];
 
     D_80139702 = 0;
     D_80139701 = 0;
@@ -1207,9 +1207,9 @@ void Stg_sequence_pair_select_first_9700(s32 sequence_index) {
     D_80139708 = *entry;
 }
 
-/* Zeroes D_80139705, D_80139704 and D_80139703 and sets D_8013970C = D_8012F794[sequence_index]. */
+/* Zeroes D_80139705, D_80139704 and D_80139703 and sets D_8013970C = St1a_sequence_pair_second_scripts_9700[sequence_index]. */
 void Stg_sequence_pair_select_second_9700(s32 sequence_index) {
-    u32 *entry = &D_8012F794[sequence_index];
+    u32 *entry = &St1a_sequence_pair_second_scripts_9700[sequence_index];
 
     D_80139705 = 0;
     D_80139704 = 0;
@@ -1897,9 +1897,9 @@ void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, St1a_arena_intro_phases[obj->f04])(obj);
 }
 
-/* Zeroes D_80139716, D_80139715 and D_80139714 and sets D_8013971C = D_8012FF0C[sequence_index]. */
+/* Zeroes D_80139716, D_80139715 and D_80139714 and sets D_8013971C = St1a_sequence_pair_first_scripts_9714[sequence_index]. */
 void Stg_sequence_pair_select_first_9714(s32 sequence_index) {
-    u32 *entry = &D_8012FF0C[sequence_index];
+    u32 *entry = &St1a_sequence_pair_first_scripts_9714[sequence_index];
 
     D_80139716 = 0;
     D_80139715 = 0;
@@ -1907,9 +1907,9 @@ void Stg_sequence_pair_select_first_9714(s32 sequence_index) {
     D_8013971C = *entry;
 }
 
-/* Zeroes D_80139719, D_80139718 and D_80139717 and sets D_80139720 = D_8012FF50[sequence_index]. */
+/* Zeroes D_80139719, D_80139718 and D_80139717 and sets D_80139720 = St1a_sequence_pair_second_scripts_9714[sequence_index]. */
 void Stg_sequence_pair_select_second_9714(s32 sequence_index) {
-    u32 *entry = &D_8012FF50[sequence_index];
+    u32 *entry = &St1a_sequence_pair_second_scripts_9714[sequence_index];
 
     D_80139719 = 0;
     D_80139718 = 0;
