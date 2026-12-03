@@ -13,7 +13,10 @@
    own paths, puts the staged files back where they were, and runs reportlint there with the same arguments.
 4. Without --wait: prints the job id; a detached waiter deletes the staging folder when the job ends. With --wait: waits with
    mjswake.py (no polling loop), prints reportlint's output from the job log, deletes the staging folder, exits with reportlint's
-   exit code (2 when the job ended before reportlint ran).
+   exit code (2 when the job ended before reportlint ran). The folder is deleted only when MJS confirms the job done, failed or
+   cancelled; an unknown state (a failed waiter or status read, `lost`) keeps it and prints where it is. A failed submit that
+   reused an earlier submission's folder, or that may have reached MJS, reads the key's jobs back first (same key, same job).
+   The job is `--portable` (its own folder, the staged input, /mjs/repos and the image only).
 
 --linter REV runs reportlint as committed at REV of the helper's own repository (it must know `--path-root`); the default is
 the helper's own HEAD, so master's helper (Servbot's pre-review gate) runs master's reportlint, a lane's helper the lane's. --head SHA rebuilds the lane with its branch at SHA (to replay a run recorded at an earlier
@@ -105,7 +108,8 @@ def plan(a):
     tree = Path(os.path.abspath(a.tree)) if a.tree else reportlint.find_tree(report)
     if tree is None:
         raise Refused(f"no git tree for {report} (give --tree DIR)")
-    inputs = reportlint.list_inputs(report, brief, tree)
+    extra = [x for x in (a.head, a.rev) if x]
+    inputs = reportlint.list_inputs(report, brief, tree, revisions=extra)
     guard(inputs)
     common = Path(git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir"))
     main_tree = common.parent
@@ -131,10 +135,11 @@ def plan(a):
 
 
 def stage(job, inputs, key):
-    """The staging folder (one --input), filled: entry.py, job.json, files/<absolute path>."""
+    """(the staging folder (one --input), fresh) filled: entry.py, job.json, files/<absolute path>. FRESH is False when an
+    earlier submission's complete folder is reused: a job of that submission may still need it (m7-reportmjs1fix1)."""
     folder = STAGE_ROOT / key / f"reportlint-{key}"
     if (folder / "job.json").is_file():
-        return folder           # the same key: the same bytes, perhaps still waited on by a queued job (a retried --wait)
+        return folder, False    # the same key: the same bytes, perhaps still waited on by a queued job (a retried --wait)
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "files").mkdir(parents=True)
@@ -144,7 +149,7 @@ def stage(job, inputs, key):
         shutil.copyfile(p, dest)
     shutil.copyfile(HERE / "reportlint_entry.py", folder / "entry.py")
     (folder / "job.json").write_text(json.dumps(job, indent=1, sort_keys=True) + "\n")     # last: marks the folder complete
-    return folder
+    return folder, True
 
 
 def publish(job):
@@ -176,7 +181,8 @@ def publish(job):
 
 def submit(folder, key, image, name):
     command = f'exec /opt/venv/bin/python "$MJS_INPUTS/{folder.name}/entry.py" "$MJS_INPUTS/{folder.name}"'
-    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--image", image, "-n", name,
+    # --portable (user 2026-12-02 11:1x): the job reads only its own folder, the staged --input, /mjs/repos and the image.
+    args = ["mjs", "run", "-d", "--portable", "-c", "1", "-m", "2G", "-t", "45m", "--image", image, "-n", name,
             "--key", "mml-reportlint-" + key, "--input", str(folder), "--", "bash", "-c", command]
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode != 0:
@@ -187,14 +193,62 @@ def submit(folder, key, image, name):
     return words[-1]
 
 
+# The states after which MJS reads a job's inputs no more. "lost" is left out on purpose: whether MJS runs a lost job again
+# is not this helper's to know, so its inputs stay (m7-reportmjs1fix1, review P2 #1).
+TERMINAL = ("done", "failed", "cancelled")
+
+
 def status(job_id):
-    out = subprocess.run(["mjs", "status", job_id, "--json"], capture_output=True, text=True)
-    return json.loads(out.stdout) if out.returncode == 0 else None
+    """`mjs status --json` as a dict, or None when it cannot be read (the command fails or prints no JSON)."""
+    try:
+        out = subprocess.run(["mjs", "status", job_id, "--json"], capture_output=True, text=True)
+        return json.loads(out.stdout) if out.returncode == 0 else None
+    except (OSError, ValueError):
+        return None
+
+
+def ended(job_id):
+    """JOB_ID's state when MJS confirms it is over (TERMINAL and not active), else None: unknown means not over."""
+    st = status(job_id)
+    if isinstance(st, dict) and st.get("state") in TERMINAL and not st.get("active"):
+        return st["state"]
+    return None
+
+
+def jobs_with_key(key):
+    """[job id] MJS holds under `mml-reportlint-KEY` (finished ones too), or None when the list cannot be read."""
+    try:
+        out = subprocess.run(["mjs", "ls", "-a", "--json"], capture_output=True, text=True)
+        jobs = json.loads(out.stdout) if out.returncode == 0 else None
+    except (OSError, ValueError):
+        return None
+    if isinstance(jobs, dict):
+        jobs = jobs.get("jobs")
+    if not isinstance(jobs, list):
+        return None
+    return [j["id"] for j in jobs if isinstance(j, dict) and j.get("key") == "mml-reportlint-" + key and j.get("id")]
+
+
+def release(job_ids, folder):
+    """Delete FOLDER's staging root only when every job in JOB_IDS is confirmed over; else keep it and say where it is.
+    True when deleted."""
+    root = Path(folder).parent
+    if job_ids is not None and all(ended(j) for j in job_ids):
+        shutil.rmtree(root, ignore_errors=True)
+        return True
+    which = ", ".join(job_ids) if job_ids else "a job of this key"
+    print(f"reportlint-job: note: {which} has no confirmed end (done/failed/cancelled); the staged inputs stay in {root}: "
+          f"delete that folder once `mjs status` says the job ended (the next submit's sweep does it)", file=sys.stderr)
+    return False
 
 
 def wait(job_id):
-    """Block until JOB_ID is terminal (mjswake.py: one waiter, no polling loop of ours)."""
-    subprocess.run([sys.executable, str(WAKE), job_id], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    """Block until JOB_ID is terminal (mjswake.py: one waiter, no polling loop of ours). -> the waiter's exit code (not a
+    status: release() reads the state back from MJS itself)."""
+    try:
+        return subprocess.run([sys.executable, str(WAKE), job_id], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL).returncode
+    except OSError:
+        return None
 
 
 def result(job_id):
@@ -208,18 +262,17 @@ def result(job_id):
 
 
 def cleanup(job_id, folder):
-    """Wait for the job to end, then delete its staging folder (MJS copies inputs at start and again on a retry)."""
+    """Wait for the job to end, then delete its staging folder only on a confirmed end (MJS copies inputs at start and again
+    on a retry); a failed waiter or an unreadable status keeps it."""
     wait(job_id)
-    st = status(job_id)
-    if st is None or not st.get("active"):
-        shutil.rmtree(Path(folder).parent, ignore_errors=True)
+    release([job_id], folder)
 
 
 def sweep():
-    """Delete leftover staging folders whose job is over (a waiter that died, a host restart)."""
+    """Delete leftover staging folders whose job MJS confirms is over (a waiter that died, a host restart); others stay."""
     for marker in STAGE_ROOT.glob("*/job-id"):
-        st = status(marker.read_text().strip())
-        if st is not None and not st.get("active"):
+        job_id = marker.read_text().strip()
+        if job_id and ended(job_id):
             shutil.rmtree(marker.parent, ignore_errors=True)
 
 
@@ -252,13 +305,20 @@ def main(argv=None):
             return 0
         STAGE_ROOT.mkdir(parents=True, exist_ok=True)
         sweep()
-        folder = stage(job, inputs, key)
+        folder, fresh = stage(job, inputs, key)
+        submitting = False
         try:
             image = publish(job)
             name = a.name or "mml-reportlint-" + Path(a.report).name.removesuffix("-report.md")[:40]
+            submitting = True
             job_id = submit(folder, key, image, name)
         except BaseException:
-            shutil.rmtree(folder.parent, ignore_errors=True)     # nothing submitted: nothing will read the staged copies
+            if fresh and not submitting:
+                shutil.rmtree(folder.parent, ignore_errors=True)     # this call made it and submitted nothing: nobody reads it
+            else:
+                # a reused folder (an earlier submit's job may still need it) or a submit that may have reached MJS: the
+                # same key is the same job, so read the key's jobs back and delete only when every one is over
+                release(jobs_with_key(key), folder)
             raise
     except Refused as error:
         print(f"reportlint-job: MJS GAP: {error}; not submitted", file=sys.stderr)
@@ -274,12 +334,10 @@ def main(argv=None):
         return 0
     wait(job_id)
     lines, rc = result(job_id)
-    st = status(job_id)
-    if st is None or not st.get("active"):
-        shutil.rmtree(folder.parent, ignore_errors=True)
+    release([job_id], folder)
     print("\n".join(lines))
     if rc is None:
-        print(f"reportlint-job: job {job_id} ended before reportlint ran ({(st or {}).get('reason')})", file=sys.stderr)
+        print(f"reportlint-job: job {job_id} ended before reportlint ran ({(status(job_id) or {}).get('reason')})", file=sys.stderr)
         return 2
     return rc
 

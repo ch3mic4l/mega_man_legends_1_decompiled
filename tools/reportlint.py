@@ -3421,11 +3421,55 @@ def lane_briefs(tree, dirs):
     return out
 
 
-def list_inputs(report_path, brief_path=None, tree=None):
+def evidence_paths(text, tree):
+    """[Path] every `Evidence:` line of TEXT names (evidence.check() reads a subset of them: the lines with a claim)."""
+    out = []
+    for x in text.splitlines():
+        prefix = evidence.PREFIX_RE.match(x)
+        log = evidence.LOG_RE.match(x, prefix.end()) if prefix else None
+        if log:
+            out.append(evidence.resolve(log.group("path"), tree))
+    return out
+
+
+def changed_doc_evidence(text, tree, report_path=None, revisions=()):
+    """[Path] the `Evidence:` lines of the docs/** and .press files the report's review range changed name, read at every
+    revision lint_text() may evaluate them at (HEAD, the submitted tip of the Worktree line, the Tested sha, the range's tip,
+    and REVISIONS: --rev, a replay's --head): a superset of the logs its changed-file V1 pass hands evidence.check()
+    (m7-reportmjs1fix1, review P2 #2)."""
+    lines = report_lines(text)
+    field = field_range(lines)
+    rng = field[0] if field else None if range_field(lines)[0] == "invalid" else report_range(text)
+    if not rng:
+        return []
+    rbase, rtip = (git(tree, "rev-parse", "--verify", "--quiet", r + "^{commit}") for r in rng)
+    if not (rbase and rtip):
+        return []
+    named = re.search(r"^Worktree: .+, branch \S+, tip `?([0-9a-f]{7,40})", lines[0] if lines else "")
+    shas = [rtip, "HEAD", named.group(1) if named else None, *(m.group(1) for x in lines if (m := TESTED_RE.match(x))),
+            *revisions]
+    ats = []
+    for sha in shas:
+        full = git(tree, "rev-parse", "--verify", "--quiet", sha + "^{commit}") if sha else None
+        if full and full not in ats:
+            ats.append(full)
+    out = []
+    for at in ats:
+        changed, _ = changed_names(tree, rbase, rtip, at)
+        for f in changed:
+            if f.startswith("docs/") or f.endswith(".press"):
+                body = show_strict(tree, f"{at}:{f}")[0]
+                if body:
+                    out += evidence_paths(body, tree)
+    return out
+
+
+def list_inputs(report_path, brief_path=None, tree=None, revisions=()):
     """[absolute Path] of every file outside git a lint of REPORT (with BRIEF, in TREE) reads for its result, found by the
     lint's own discovery code: the report, the brief, the `.team/` attachments and retained runs ([K1-K3]), the lane's other
     reports and briefs (lane_reports(), briefed_claims()), cited release-check results ([R1]), `Evidence:` logs named in the
-    report ([V1]) and, with MML_FARM=1 only, the Servbot job files a farm row cites. Files the lint opens only to rule them out
+    report and in the docs/** and .press files its review range changed (changed_doc_evidence(); REVISIONS: extra revisions
+    the lint evaluates at) ([V1]) and, with MML_FARM=1 only, the Servbot job files a farm row cites. Files the lint opens only to rule them out
     (another lane's report's first line, its brief) are left out: absent, they are ruled out the same way. Only existing files."""
     text = Path(report_path).read_text(errors="replace")
     tree = Path(tree) if tree else find_tree(report_path)
@@ -3445,11 +3489,9 @@ def list_inputs(report_path, brief_path=None, tree=None):
         run = m.group(1).rstrip("/.")
         if tree:
             found.append((pathroot.expand(run) if run.startswith(("/", "~")) else Path(tree) / run) / "results.json")
-    for x in text.splitlines():
-        prefix = evidence.PREFIX_RE.match(x)
-        log = evidence.LOG_RE.match(x, prefix.end()) if prefix and tree else None
-        if log:
-            found.append(evidence.resolve(log.group("path"), tree))
+    if tree:
+        found += evidence_paths(text, tree)
+        found += changed_doc_evidence(text, tree, report_path, revisions)
     if checksummary.farm_gate.enabled():
         data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
         for row in obligation_rows(report_lines(text))[0]:

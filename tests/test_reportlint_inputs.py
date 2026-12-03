@@ -190,6 +190,11 @@ def test_plan_key_is_stable_and_follows_content(lane, monkeypatch):
 def test_staged_job_gives_the_local_result(lane, monkeypatch, tmp_path, capfd):
     """Stage and publish (to a local stand-in for /mjs/repos), move the lane away, rebuild it with the job's entry from the
     staged copies alone, and compare reportlint's output with the run on the original lane."""
+    staged_vs_local(lane, monkeypatch, tmp_path, capfd)
+
+
+def staged_vs_local(lane, monkeypatch, tmp_path, capfd):
+    """-> (the local reportlint output, the staged job's) after asserting they are equal (exit code and text)."""
     monkeypatch.delenv("MML_FARM", raising=False)
     monkeypatch.chdir(lane["tree"])
     rc0 = rp.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])])
@@ -201,7 +206,8 @@ def test_staged_job_gives_the_local_result(lane, monkeypatch, tmp_path, capfd):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr(rj, "ROOT", lane["tree"])                  # the linter revision: the fixture's own HEAD
     job, inputs, key = rj.plan(Args(lane))
-    folder = rj.stage(job, inputs, key)
+    folder, fresh = rj.stage(job, inputs, key)
+    assert fresh
     rj.publish(job)
     assert sorted(p.relative_to(folder) for p in folder.rglob("*") if p.is_file()) == sorted(
         [Path("entry.py"), Path("job.json")] + [Path("files") / str(p)[1:] for p in inputs])
@@ -220,6 +226,7 @@ def test_staged_job_gives_the_local_result(lane, monkeypatch, tmp_path, capfd):
     assert git(rebuilt, "rev-parse", "--abbrev-ref", "HEAD") == "lane9"
     assert git(tmp_path / "jobtmp" / "root" / lane["main"].relative_to("/"), "symbolic-ref", "--short", "HEAD") == "master"
     assert not lane["tree"].exists()                                 # the job read only its own rebuilt copy
+    return local, body
 
 
 def test_result_reads_the_markers(monkeypatch):
@@ -245,7 +252,7 @@ def test_job_json_names_no_staged_text(lane, monkeypatch, tmp_path):
     monkeypatch.chdir(lane["tree"])
     monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
     job, inputs, key = rj.plan(Args(lane))
-    folder = rj.stage(job, inputs, key)
+    folder, _ = rj.stage(job, inputs, key)
     meta = json.loads((folder / "job.json").read_text())
     assert "fakematch: 0 findings" not in json.dumps(meta)
 
@@ -281,7 +288,149 @@ def test_stage_reuses_a_complete_folder(lane, monkeypatch, tmp_path):
     monkeypatch.chdir(lane["tree"])
     monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
     job, inputs, key = rj.plan(Args(lane))
-    folder = rj.stage(job, inputs, key)
+    folder, fresh = rj.stage(job, inputs, key)
+    assert fresh
     marker = folder / "files" / "kept"
     marker.write_text("x")
-    assert rj.stage(job, inputs, key) == folder and marker.exists()
+    assert rj.stage(job, inputs, key) == (folder, False) and marker.exists()
+
+
+def doc_citing(lane, log):
+    """Commit a docs/ file on the lane whose `Evidence:` line names LOG, and point the report's review range and Tested line
+    at that commit (m7-reportmjs1fix1, review P2 #2: a log cited only by a changed document)."""
+    base = git(lane["main"], "rev-parse", "HEAD")
+    tip = commit(lane["tree"], "docs/proof.md", f"# proof\nEvidence: {log}: life@end=3\n", "[docs] m7-x r1: proof")
+    text = lane["report"].read_text().splitlines(keepends=True)
+    text = [x for x in text if not x.startswith(("Tested:", "Worktree:"))]
+    text.insert(0, f"Worktree: {lane['tree']}, branch lane9, tip {tip}\n")
+    text.insert(-1, f"Review range: {base}..{tip}\nTested: {tip} (make check)\n")
+    lane["report"].write_text("".join(text))
+    return tip
+
+
+def test_list_inputs_stages_evidence_cited_by_a_changed_doc(lane, monkeypatch, tmp_path, capfd):
+    proof = lane["tree"] / ".team/doc-proof.log"
+    proof.write_text("S 1 life=3\nend 1 life=3\n")
+    doc_citing(lane, ".team/doc-proof.log")
+    monkeypatch.delenv("MML_FARM", raising=False)
+    listed = set(rp.list_inputs(lane["report"], lane["brief"], lane["tree"]))
+    assert proof in listed
+    assert proof in opened_by_lint(lane, monkeypatch)                  # the real lint reads it
+    local, staged = staged_vs_local(lane, monkeypatch, tmp_path, capfd)
+    assert "doc-proof.log" not in local                                  # no V1 finding about it, local or staged
+
+
+def test_changed_doc_citing_a_log_outside_team_hits_the_guard(lane, monkeypatch):
+    (lane["tree"] / "build").mkdir()
+    (lane["tree"] / "build/doc-proof.log").write_text("S 1 life=3\nend 1 life=3\n")
+    doc_citing(lane, "build/doc-proof.log")
+    monkeypatch.chdir(lane["tree"])
+    assert lane["tree"] / "build/doc-proof.log" in rp.list_inputs(lane["report"], lane["brief"], lane["tree"])
+    with pytest.raises(rj.Refused, match="not under a .team/ folder"):
+        rj.plan(Args(lane))
+
+
+# Staging kept unless MJS confirms the job over (m7-reportmjs1fix1, review P2 #1).
+
+def staged_folder(lane, monkeypatch, tmp_path):
+    monkeypatch.chdir(lane["tree"])
+    monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
+    job, inputs, key = rj.plan(Args(lane))
+    return rj.stage(job, inputs, key)[0], key
+
+
+def mjs_stub(monkeypatch, states, listing=None, fail=False):
+    """rj.subprocess.run answering `mjs status J --json` from STATES ({id: state}; a missing id fails) and `mjs ls -a --json`
+    from LISTING ([(id, key)]; None fails). FAIL: every mjs call exits 1."""
+    real = subprocess.run
+
+    def run(args, *a, **k):
+        if args[0] != "mjs":
+            return real(args, *a, **k)
+        if fail:
+            return subprocess.CompletedProcess(args, 1, stdout="", stderr="mjs: cannot reach the coordinator")
+        if args[1] == "status" and args[2] in states:
+            st = states[args[2]]
+            return subprocess.CompletedProcess(args, 0, stdout=json.dumps(
+                {"id": args[2], "state": st, "active": st in ("starting", "running")}))
+        if args[1] == "ls" and listing is not None:
+            return subprocess.CompletedProcess(args, 0, stdout=json.dumps(
+                [{"id": i, "key": "mml-reportlint-" + k, "state": "x"} for i, k in listing]))
+        return subprocess.CompletedProcess(args, 1, stdout="", stderr="no such job")
+    monkeypatch.setattr(rj.subprocess, "run", run)
+
+
+def test_cleanup_keeps_staging_when_status_is_unknown(lane, monkeypatch, tmp_path, capsys):
+    folder, _ = staged_folder(lane, monkeypatch, tmp_path)
+    monkeypatch.setattr(rj, "wait", lambda _j: 0)
+    monkeypatch.setattr(rj, "status", lambda _j: None)
+    rj.cleanup("J", folder)
+    assert folder.is_dir() and str(folder.parent) in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("state", ["queued", "running", "lost", None])
+def test_cleanup_keeps_staging_when_the_lookup_fails_or_the_job_is_not_over(lane, monkeypatch, tmp_path, state):
+    folder, _ = staged_folder(lane, monkeypatch, tmp_path)
+    monkeypatch.setattr(rj, "wait", lambda _j: 1)                      # the waiter failed too
+    mjs_stub(monkeypatch, {"J": state} if state else {}, fail=state is None)
+    rj.cleanup("J", folder)
+    assert folder.is_dir()
+
+
+@pytest.mark.parametrize("state", ["done", "failed", "cancelled"])
+def test_cleanup_removes_staging_on_a_confirmed_end(lane, monkeypatch, tmp_path, state):
+    folder, _ = staged_folder(lane, monkeypatch, tmp_path)
+    monkeypatch.setattr(rj, "wait", lambda _j: 0)
+    mjs_stub(monkeypatch, {"J": state})
+    rj.cleanup("J", folder)
+    assert not folder.parent.exists()
+
+
+def test_sweep_keeps_unknown_and_removes_ended(lane, monkeypatch, tmp_path):
+    monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
+    for name in ("a", "b", "c"):
+        (tmp_path / "stage" / name).mkdir(parents=True)
+        (tmp_path / "stage" / name / "job-id").write_text(name.upper() + "\n")
+    mjs_stub(monkeypatch, {"A": "done", "B": "running"})               # C: the lookup fails
+    rj.sweep()
+    assert sorted(p.name for p in (tmp_path / "stage").iterdir()) == ["b", "c"]
+
+
+@pytest.mark.parametrize("first, kept", [("running", True), ("queued", True), (None, True), ("done", False)])
+def test_failed_repeat_submit_keeps_a_live_first_submit_staging(lane, monkeypatch, tmp_path, first, kept):
+    """A second submission of the same key reuses the folder; its submit fails. The first submission's job (same key) is read
+    back: live or unreadable keeps the folder, a confirmed end removes it."""
+    folder, key = staged_folder(lane, monkeypatch, tmp_path)           # the first submission's folder
+    monkeypatch.setattr(rj, "publish", lambda _job: "localhost/mml-job:test")
+
+    def refuse(*_a):
+        raise rj.Refused("mjs run failed: coordinator busy")
+    monkeypatch.setattr(rj, "submit", refuse)
+    mjs_stub(monkeypatch, {"J1": first} if first else {}, listing=[("J1", key)] if first else None)
+    assert rj.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])]) == 2
+    assert folder.is_dir() == kept
+
+
+def test_failed_first_submit_reads_the_key_back(lane, monkeypatch, tmp_path):
+    """A fresh folder whose submit failed may still have reached MJS: no job under the key removes it, a live one keeps it."""
+    monkeypatch.chdir(lane["tree"])
+    monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
+    monkeypatch.setattr(rj, "publish", lambda _job: "localhost/mml-job:test")
+    key = rj.plan(Args(lane))[2]
+
+    def refuse(*_a):
+        raise rj.Refused("mjs run printed no job id")
+    monkeypatch.setattr(rj, "submit", refuse)
+    mjs_stub(monkeypatch, {"J1": "running"}, listing=[("J1", key)])
+    assert rj.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])]) == 2
+    assert (tmp_path / "stage" / key).is_dir()
+    mjs_stub(monkeypatch, {}, listing=[])
+    assert rj.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])]) == 2
+    assert not (tmp_path / "stage" / key).exists()
+
+
+def test_submit_is_portable(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(rj.subprocess, "run", lambda args, **k: seen.append(args) or subprocess.CompletedProcess(args, 0, stdout="J9\n"))
+    assert rj.submit(tmp_path / "reportlint-k", "k", "img", "n") == "J9"
+    assert "--portable" in seen[0] and "--home-only" not in seen[0]
