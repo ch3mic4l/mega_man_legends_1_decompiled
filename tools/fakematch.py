@@ -1083,15 +1083,39 @@ SYMBOL_VIEW_BESIDE_NOTE = "beside its own symbol"
 ASM_LABEL = r"(?:__asm__|__asm|asm)\s*\("
 
 
+# The scalar types a symbol-view compares, as (bytes, unsigned). A typedef is followed only as far as one of these names: the
+# headers' `typedef unsigned int uint32;` reads as plain `int` in the lint's tables, so the spelled name decides the sign.
+SYMBOL_VIEW_SCALAR = {"s8": (1, False), "sint8": (1, False), "char": (1, False), "u8": (1, True), "uint8": (1, True),
+                      "s16": (2, False), "sint16": (2, False), "short": (2, False), "u16": (2, True), "uint16": (2, True),
+                      "s32": (4, False), "sint32": (4, False), "int": (4, False), "long": (4, False),
+                      "u32": (4, True), "uint32": (4, True)}
+
+
+def _symbol_view_shape(shape, aliases):
+    """`shape` (type, pointers, dims) with typedefs followed down to a SYMBOL_VIEW_SCALAR name or a record name; None when the
+    type is an unnamed record or a pointer to an array typedef."""
+    ty, npt, nd = shape
+    for _ in range(16):
+        if not isinstance(ty, str):
+            return None
+        if ty in SYMBOL_VIEW_SCALAR or ty not in aliases:
+            return ty, npt, nd
+        bty, bnp, bnd = aliases[ty]
+        if npt and bnd:
+            return None
+        ty, npt, nd = bty, npt + bnp, nd + bnd
+    return None
+
+
 def _symbol_view_access(view, access, tables, bodies):
     """(byte offset from `view`'s address, the scalar type read there) of the typed access `view` + `access`: an optional constant
     index of the extern array, then an optional member path, then an optional constant index of a scalar array member. None when
     the lint cannot read a step (a view is resolved, never assumed): an unknown type, a pointer, a pad or union member."""
     import devicelint
     _, aliases, objs = tables
-    shape = devicelint.expand(objs[view], aliases) if view in objs else None
+    shape = _symbol_view_shape(objs[view], aliases) if view in objs else None
     m = re.fullmatch(r"(?:\[(\w+)\])?((?:\.[A-Za-z_]\w*)*)(?:\[(\w+)\])?", access)
-    if shape is None or not m or shape[1] or not isinstance(shape[0], str):
+    if shape is None or not m or shape[1]:
         return None
     (ty, _, dims), (first, path, last), off = shape, m.groups(), 0
     layout = devicelint._type_layout(ty, bodies, aliases)
@@ -1103,16 +1127,16 @@ def _symbol_view_access(view, access, tables, bodies):
     if dims:
         return None
     if not path:
-        return (off, ty) if last is None and ty in devicelint.PRIM_SIZE else None
+        return (off, ty) if last is None and ty in SYMBOL_VIEW_SCALAR else None
     for f in (layout[2] or ()) if layout else ():
-        if not f.plain or f.type not in devicelint.PRIM_SIZE:
+        if not f.plain or f.type not in SYMBOL_VIEW_SCALAR:
             continue
         if last is None and f.path == path[1:]:
             return off + f.off, f.type
         if last is not None and f.path is None and f.name == path[1:]:
             k = devicelint.c_int(last)
-            if k is not None and (k + 1) * devicelint.PRIM_SIZE[f.type] <= f.size:
-                return off + f.off + k * devicelint.PRIM_SIZE[f.type], f.type
+            if k is not None and (k + 1) * SYMBOL_VIEW_SCALAR[f.type][0] <= f.size:
+                return off + f.off + k * SYMBOL_VIEW_SCALAR[f.type][0], f.type
     return None
 
 
@@ -1158,13 +1182,13 @@ def symbol_view_problems(text, addresses, include_dir=None):
             say(f"`{view}` ({at[view]:#x}) does not start before `{word}` ({at[word]:#x}): the view is a neighbouring object that "
                 "holds the word, never a second name of its address")
             continue
-        own = devicelint.expand(tables[2][word], tables[1]) if word in tables[2] else None
+        own = _symbol_view_shape(tables[2][word], tables[1]) if word in tables[2] else None
         seen = _symbol_view_access(view, access, tables, bodies)
-        if seen is None or own is None or own[1] or own[2] > 1 or not isinstance(own[0], str) or own[0] not in devicelint.PRIM_SIZE:
+        if seen is None or own is None or own[1] or own[2] > 1 or own[0] not in SYMBOL_VIEW_SCALAR:
             say(f"the lint cannot read `{view}{access}` as a typed scalar of `{view}`'s declared record or array, or `{word}` as a "
                 "declared scalar (a view is resolved, never assumed; no cast, pad or union member)")
             continue
-        if at[view] + seen[0] != at[word] or seen[1] != own[0]:
+        if at[view] + seen[0] != at[word] or SYMBOL_VIEW_SCALAR[seen[1]] != SYMBOL_VIEW_SCALAR[own[0]]:
             say(f"`{view}{access}` is a {seen[1]} at {at[view] + seen[0]:#x}, not the {own[0]} `{word}` at {at[word]:#x}: the view "
                 "must land on the word with the word's own type")
             continue

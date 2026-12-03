@@ -2453,6 +2453,25 @@ def test_symbol_view_refusals(case, swaps, shows):
     assert len(found) == 1 and shows in found[0], (case, found)
 
 
+def test_symbol_view_compares_the_spelled_scalar_types_under_the_headers_typedefs():
+    # include/common.h's chains (`s32` -> `sint32` -> `signed int`) reach the lint's tables as plain `int` for both signs: the
+    # word and the view's member are compared by their spelled scalar names (the tree's Stg_update_score_scene was refused as
+    # "a s32 ..., not the int" before this)
+    chain = ("typedef signed int sint32;\ntypedef unsigned int uint32;\ntypedef signed short sint16;\n"
+             "typedef unsigned short uint16;\ntypedef sint32 s32;\ntypedef uint32 u32;\ntypedef sint16 s16;\ntypedef uint16 u16;\n")
+    assert _sv(chain + SV_TEXT) == []
+    unsigned = _sv(chain + SV_TEXT.replace("extern s32 D_80100030;", "extern u32 D_80100030;"))
+    assert len(unsigned) == 1 and "not the u32 `D_80100030`" in unsigned[0], unsigned
+    # a typedef of the scalar is followed to it, on either side
+    named = chain + "typedef s32 Round;\n" + SV_TEXT.replace("extern s32 D_80100030;", "extern Round D_80100030;")
+    assert _sv(named) == []
+    array = chain + ("extern s16 D_80100010[], D_80100012[];\n"
+                     "/* FAKEMATCH(symbol-view): D_80100012 read as D_80100010[1] (ruling FP7-Q1 2026-12-02) */\n"
+                     "s32 func_A(void) {\n    return D_80100010[1];\n}\n")
+    assert _sv(array) == []
+    assert len(_sv(array.replace("extern s16 D_80100010[], D_80100012[];", "extern s16 D_80100010[];\nextern u16 D_80100012[];"))) == 1
+
+
 def test_symbol_view_a_second_name_of_the_words_own_address_is_an_alias():
     text = SV_TEXT.replace("extern RankRow D_80100024[];", "extern s32 Round_alias[];").replace("D_80100024[0].round", "Round_alias[0]")
     found = _sv(text, {"Round_alias": 0x80100030})
