@@ -48,6 +48,10 @@ for a post-promotion edit, proven rename-only (user 2026-11-19 21:05; m7-renamef
 identifiers replaced (the map M), and the old unit's whole PS1-preprocessed token list with M applied to every token is the new one;
 M's new names are fresh in the old unit, its old names gone from the new one, and each is a member, tag or typedef name (a
 one-element pad `x[1]` may become the scalar `y`, its `->x[0]` uses `y`).
+A `symbol-view` marker (user ruling 2026-12-02, FP7-Q1) is held to its conditions in both modes (`symbol_view_problems`): its text
+names the word's own symbol and the neighbour's typed access (`D_800C1C30 reached as D_800C1C24[0].round`), both symbols have a
+known address in the unit's scope and no asm label, the access lands on the word with the word's own declared type, and the
+function's body uses the view and never the word's own symbol.
 It also checks the functest rule:
 every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
 without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
@@ -69,6 +73,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 SPLIT = "ps1-split"
+SYMBOL_VIEW = "symbol-view"
 # The R1/R2 forms a split macro may carry (EXCLUDED names that point to ps1-split in the marker diagnostic).
 SPLIT_FORMS = {"D14", "D16", "cast-read", "f15C-union", "unset-local", "wide-store", "incompatible-view", "matrix-padding",
                "partial-field-store"}
@@ -97,6 +102,13 @@ ALLOWED = {
     # devicelint's split_sites holds the body to it: no hand cast, unset local or view outside such a macro.
     SPLIT: ("a named ps1-split macro (PS1: the exact access or the left-out store; PC: defined field accesses or the defined "
             "value) for an access-width UB form or an unset local (user ruling 2026-11-19, R1/R2)", set()),
+    # User 2026-12-02 FP7-Q1 (b): one word that has its own symbol, reached through the typed real-layout view of the real symbol
+    # whose object holds it; the marker names both symbols (symbol_view_problems holds it to the ruling's conditions). No
+    # devicelint rule to accept: the overlapping-view rule D8 passes the admitted form by construction (a scalar or `[]` extern
+    # inside a neighbour's record is the project's extern form), so a D8 hit in a marked function is another device (a byte
+    # pointer from a member, a record extern that begins mid-record) and stays a finding.
+    SYMBOL_VIEW: ("a word with its own symbol reached through the typed view of the neighbouring real symbol that holds it; the "
+                  "marker names both symbols (user ruling 2026-12-02, FP7-Q1)", set()),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
 SCOPED = {"ps1-varargs": {"Debug_text_append"}}  # user ruling 2026-11-19 covers the debug formatter alone
@@ -1057,6 +1069,124 @@ def spelled_address(name):
     """The address a default `func_XXXXXXXX` / `D_XXXXXXXX` spelling names, else None."""
     m = ADDRESS_NAME_RE.match(name)
     return {int(m.group(1), 16)} if m else None
+
+
+# symbol-view (iv): the marker text names both symbols, `<the word's own symbol> read as <neighbour symbol><typed access>` (`reached as` when
+# the function also stores through the view): `D_800C1C30 reached as D_800C1C24[0].round`.
+SYMBOL_VIEW_NOTE_RE = re.compile(r"(?<![\w.\]>])([A-Za-z_]\w*)\s+(?:read|reached)\s+as\s+([A-Za-z_]\w*)((?:\[\w+\]|\.[A-Za-z_]\w*)+)")
+ASM_LABEL = r"(?:__asm__|__asm|asm)\s*\("
+
+
+def _symbol_view_access(view, access, tables, bodies):
+    """(byte offset from `view`'s address, the scalar type read there) of the typed access `view` + `access`: an optional constant
+    index of the extern array, then an optional member path, then an optional constant index of a scalar array member. None when
+    the lint cannot read a step (a view is resolved, never assumed): an unknown type, a pointer, a pad or union member."""
+    import devicelint
+    _, aliases, objs = tables
+    shape = devicelint.expand(objs[view], aliases) if view in objs else None
+    m = re.fullmatch(r"(?:\[(\w+)\])?((?:\.[A-Za-z_]\w*)*)(?:\[(\w+)\])?", access)
+    if shape is None or not m or shape[1] or not isinstance(shape[0], str):
+        return None
+    (ty, _, dims), (first, path, last), off = shape, m.groups(), 0
+    layout = devicelint._type_layout(ty, bodies, aliases)
+    if first is not None:
+        k = devicelint.c_int(first)
+        if dims != 1 or k is None or not layout or layout[0] is None:
+            return None
+        off, dims = k * layout[0], 0
+    if dims:
+        return None
+    if not path:
+        return (off, ty) if last is None and ty in devicelint.PRIM_SIZE else None
+    for f in (layout[2] or ()) if layout else ():
+        if not f.plain or f.type not in devicelint.PRIM_SIZE:
+            continue
+        if last is None and f.path == path[1:]:
+            return off + f.off, f.type
+        if last is not None and f.path is None and f.name == path[1:]:
+            k = devicelint.c_int(last)
+            if k is not None and (k + 1) * devicelint.PRIM_SIZE[f.type] <= f.size:
+                return off + f.off + k * devicelint.PRIM_SIZE[f.type], f.type
+    return None
+
+
+def symbol_view_problems(text, addresses, include_dir=None):
+    """[(line, function, message)] for the FAKEMATCH(symbol-view) markers of a C file's text (user ruling FP7-Q1, 2026-12-02): one
+    word that has its own symbol, reached through the typed view of the real symbol whose object holds it. `addresses(name)` is the
+    address set of a symbol of the unit's scope (`scope_symbols`), or None.
+    (iv) the marker names both symbols (SYMBOL_VIEW_NOTE_RE); (i) both have one known address, the view's below the word's (the
+    same address is an alias), and no declaration of the file binds either by an asm label (FM8-R R1 stays refused); (ii) the view
+    is a typed access of its declared record or array, no cast, that lands on the word's address with the word's own declared
+    type; (iii) the function's body uses the view and never names the word's own symbol."""
+    import devicelint
+    marks = [(line, name, note) for line, name, classes, note in markers(text) if name and SYMBOL_VIEW in classes]
+    if not marks:
+        return []
+    out = []
+    src = devicelint.Src(text)
+    src.include_dir = include_dir
+    tables, bodies = devicelint.file_tables(src), devicelint.file_bodies(src)
+    for line, func, note in marks:
+        def say(msg):
+            out.append((line, func, f"FAKEMATCH({SYMBOL_VIEW}): {msg}"))
+        named = SYMBOL_VIEW_NOTE_RE.findall(note)
+        if len(named) != 1 or named[0][0] == named[0][1]:
+            say("the marker must name both symbols, once: `<the word's own symbol> read as <neighbour symbol><typed access>` "
+                "(`reached as` when the function also stores through the view)")
+            continue
+        word, view, access = named[0]
+        labelled = [n for n in (word, view)
+                    if re.search(r"\b" + n + r"\b\s*(?:\[[^\]]*\]\s*)*" + ASM_LABEL + "|" + ASM_LABEL + r'\s*"' + n + '"', src.code)]
+        if labelled:
+            say(f"`{'`, `'.join(labelled)}` is bound by an asm label: a second declaration of one symbol is an alias, not a "
+                "neighbouring symbol (FM8-R R1, refused)")
+            continue
+        addr = {n: addresses(n) or set() for n in (word, view)}
+        unknown = [n for n in (word, view) if len(addr[n]) != 1]
+        if unknown:
+            say(f"`{'`, `'.join(unknown)}` has no single known address in this unit's scope (a symbol row, or a `D_XXXXXXXX` name): "
+                "both must be real symbols")
+            continue
+        at = {n: next(iter(a)) for n, a in addr.items()}
+        if at[view] >= at[word]:
+            say(f"`{view}` ({at[view]:#x}) does not start before `{word}` ({at[word]:#x}): the view is a neighbouring object that "
+                "holds the word, never a second name of its address")
+            continue
+        own = devicelint.expand(tables[2][word], tables[1]) if word in tables[2] else None
+        seen = _symbol_view_access(view, access, tables, bodies)
+        if seen is None or own is None or own[1] or own[2] > 1 or not isinstance(own[0], str) or own[0] not in devicelint.PRIM_SIZE:
+            say(f"the lint cannot read `{view}{access}` as a typed scalar of `{view}`'s declared record or array, or `{word}` as a "
+                "declared scalar (a view is resolved, never assumed; no cast, pad or union member)")
+            continue
+        if at[view] + seen[0] != at[word] or seen[1] != own[0]:
+            say(f"`{view}{access}` is a {seen[1]} at {at[view] + seen[0]:#x}, not the {own[0]} `{word}` at {at[word]:#x}: the view "
+                "must land on the word with the word's own type")
+            continue
+        _, _, lo, hi, _ = src.funcs[func] if func in src.funcs else (0, 0, 0, 0, 0)
+        body = src.lit[lo:hi]
+        spelled = r"\b" + r"\s*".join(re.escape(t) for t in re.findall(r"\w+|[^\w\s]", view + access)) + r"(?![\w\[.])"
+        if not re.search(spelled, body):
+            say(f"the function never uses `{view}{access}`")
+            continue
+        if re.search(rf"\b{word}\b", body):
+            say(f"the function also names `{word}`: the word is reached only through the view")
+    return out
+
+
+def scope_symbols(rev, scope):
+    """`name -> address set or None` for the symbols a unit of `scope` links against: at `rev`, or with `rev` None from the working
+    tree's symbol files; a name without a row has the address its default `D_XXXXXXXX` / `func_XXXXXXXX` spelling gives."""
+    if rev is not None:
+        table = symbol_addresses(rev, scope)
+    else:
+        table, vis = {}, _visible_scopes(scope)
+        for fn in sorted(os.listdir("config")) if os.path.isdir("config") else ():
+            m = SYMBOL_FILE_RE.fullmatch(f"config/{fn}")
+            if m and (vis is None or (f"ovl/{m.group(1)}" if m.group(1) else m.group(2)) in vis):
+                with open(f"config/{fn}", encoding="utf-8") as f:
+                    for name, addr in SYMBOL_LINE_RE.findall(f.read()):
+                        table.setdefault(name, set()).add(int(addr, 16))
+    return lambda name: symbol_address(name, table)
 
 
 def own_renamable(old, new, before, after, proved):
@@ -3290,6 +3420,11 @@ def main(argv=None):
                 finding = (line, func, "D17", f"FAKEMATCH({SPLIT}) {msg}: `{site}`")
                 if not devicelint.report(p, finding, text, accepted, baseline, head):
                     total += 1
+        if any(SYMBOL_VIEW in cls for cls in funcs.values()):
+            # symbol-view (user 2026-12-02, FP7-Q1): two real symbols, a typed view that lands on the word, the view alone in the body.
+            for line, func, msg in symbol_view_problems(text, scope_symbols(head, scope_of(p)), inc):
+                print(f"{p}:{line}: {func}: {msg}")
+                total += 1
         if funcs:
             # A marker never stands over a UB-class form (EXCLUDED), whatever classes it names: devicelint's own D14/D16 walk finds them.
             for func, sites in sorted(devicelint.source_ub_sites(text, set(funcs), inc).items()):

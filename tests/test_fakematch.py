@@ -2379,3 +2379,103 @@ def test_predecessor_keys_both_texts_and_name():
     assert lookup("b", after, before)[0] == "b"
     assert lookup("x", after, before.replace("a(", "c("))[0] == "c"
     assert lookup("x", before, before) is None
+
+
+# FAKEMATCH(symbol-view): user ruling FP7-Q1 (b), 2026-12-02 (m7-fp7symview1). One word that has its own symbol, reached through the
+# typed view of the neighbouring real symbol whose object holds it; the marker names both symbols.
+SV_DECLS = ("typedef struct { u32 score; u16 f4[4]; s32 round; } RankRow;\n"
+            "extern RankRow D_80100024[];\nextern s32 D_80100030;\n")
+SV_MARK = "/* FAKEMATCH(symbol-view): D_80100030 reached as D_80100024[0].round (ruling FP7-Q1 2026-12-02) */\n"
+SV_BODY = "void func_A(void) {\n    if ((u32)D_80100024[0].round < 3) ++D_80100024[0].round;\n}\n"
+SV_OTHER = "s32 func_B(void) {\n    return D_80100030;\n}\n"        # the unit's other functions keep the word's own symbol
+SV_TEXT = SV_DECLS + SV_OTHER + SV_MARK + SV_BODY
+
+
+def _sv(text, rows=None):
+    table = {n: {a} for n, a in (rows or {}).items()}
+    return [msg for _, _, msg in fakematch.symbol_view_problems(text, lambda n: fakematch.symbol_address(n, table))]
+
+
+def test_symbol_view_is_an_allowed_class_that_accepts_no_devicelint_rule():
+    assert not fakematch.marker_problems(SV_TEXT)
+    assert fakematch.marked(SV_TEXT) == {"func_A": ["symbol-view"]}
+    # D8 passes the admitted form; D8's own forms (a byte pointer from a member, a mid-record extern) stay findings under the marker
+    assert fakematch.accepted_rules(["symbol-view"]) == set()
+    assert fakematch.accepted_rules(["symbol-view", "D7"]) == {"D7"}
+    assert _sv(SV_TEXT) == []
+
+
+def test_symbol_view_through_an_array_neighbour_and_through_symbol_rows():
+    text = ("extern s16 D_80100010[], D_80100012[];\n"
+            "/* FAKEMATCH(symbol-view): D_80100012 read as D_80100010[1] (ruling FP7-Q1 2026-12-02) */\n"
+            "s32 func_A(void) {\n    return D_80100010[1];\n}\n")
+    assert _sv(text) == []
+    named = text.replace("D_80100010", "Cam_angles").replace("D_80100012", "Cam_yaw")
+    assert _sv(named, {"Cam_angles": 0x80100010, "Cam_yaw": 0x80100012}) == []
+    # a name with no symbol row and no address spelling is no real symbol
+    assert "`Cam_yaw` has no single known address" in _sv(named, {"Cam_angles": 0x80100010})[0]
+    # an array member of the neighbour's record: the constant index is part of the typed access
+    member = SV_TEXT.replace("extern s32 D_80100030", "extern u16 D_8010002A").replace("D_80100030", "D_8010002A").replace(
+        "D_80100024[0].round", "D_80100024[0].f4[1]")
+    assert _sv(member) == []
+
+
+@pytest.mark.parametrize("case, swaps, shows", [
+    # (i) FM8-R R1 stays refused: the view symbol is an asm alias (a second declaration of one symbol bound by an asm label) ...
+    ("view_asm_alias", [("extern RankRow D_80100024[];", 'extern RankRow D_80100024[];\nextern RankRow Rank_v[] __asm__("D_80100024");'),
+                        ("D_80100024[0].round", "Rank_v[0].round")], "`Rank_v` is bound by an asm label"),
+    # ... or the neighbour's own declaration carries a label, or the word has a labelled second declaration
+    ("view_labelled", [("extern RankRow D_80100024[];", 'extern RankRow D_80100024[] __asm__("D_80100020");')],
+     "`D_80100024` is bound by an asm label"),
+    ("word_asm_alias", [("extern s32 D_80100030;", 'extern s32 D_80100030;\nextern s32 Round_w __asm__("D_80100030");')],
+     "`D_80100030` is bound by an asm label"),
+    # (iv) the marker names both symbols
+    ("one_symbol", [("D_80100030 reached as D_80100024[0].round (", "the round counter through the rank row D_80100024[0].round (")],
+     "the marker must name both symbols"),
+    ("same_symbol_twice", [("D_80100030 reached as", "D_80100024 reached as")], "the marker must name both symbols"),
+    # (ii) a typed access that lands on the word with the word's own type
+    ("other_member", [("reached as D_80100024[0].round", "reached as D_80100024[0].score")], "must land on the word"),
+    ("other_row", [("D_80100024[0].round", "D_80100024[1].round")], "is a s32 at 0x80100040, not the s32 `D_80100030` at 0x80100030"),
+    ("other_type", [("extern s32 D_80100030;", "extern s16 D_80100030;")], "not the s16 `D_80100030`"),
+    ("pad_member", [("s32 round;", "s32 pad0C;"), ("].round", "].pad0C")], "the lint cannot read"),
+    ("unknown_record", [("extern RankRow D_80100024[];", "extern OtherRow D_80100024[];")], "the lint cannot read"),
+    # (iii) only through the view inside the function
+    ("mixed", [("++D_80100024[0].round;", "++D_80100030;")], "the function also names `D_80100030`"),
+    ("view_unused", [("    if ((u32)D_80100024[0].round < 3) ++D_80100024[0].round;", "    func_B();")],
+     "the function never uses `D_80100024[0].round`"),
+])
+def test_symbol_view_refusals(case, swaps, shows):
+    text = SV_TEXT
+    for old, new in swaps:
+        assert old in text, case
+        text = text.replace(old, new)
+    found = _sv(text)
+    assert len(found) == 1 and shows in found[0], (case, found)
+
+
+def test_symbol_view_a_second_name_of_the_words_own_address_is_an_alias():
+    text = SV_TEXT.replace("extern RankRow D_80100024[];", "extern s32 Round_alias[];").replace("D_80100024[0].round", "Round_alias[0]")
+    found = _sv(text, {"Round_alias": 0x80100030})
+    assert len(found) == 1 and "does not start before `D_80100030`" in found[0], found
+
+
+def test_symbol_view_never_stands_with_an_excluded_form(tmp_path):
+    # an excluded class beside it in the marker, and an excluded UB form in the marked body
+    both = SV_TEXT.replace("FAKEMATCH(symbol-view)", "FAKEMATCH(symbol-view, overlap)")
+    assert any("FAKEMATCH(overlap): an excluded class" in msg for _, msg in fakematch.marker_problems(both))
+    body = SV_BODY.replace("void func_A(void) {\n", "void func_A(StgRec *rec) {\n    if (*(s32 *)((u8 *)rec + 0x44) != 0) rec->f40 = 1;\n")
+    _repo(tmp_path, ["st05_func_A"], REC + SV_DECLS + SV_OTHER + SV_MARK + body)
+    r = _check(tmp_path)
+    assert r.returncode == 1 and "func_A: FAKEMATCH function holds an excluded UB-class form (cast-read" in r.stdout, r.stdout + r.stderr
+    assert "FAKEMATCH(symbol-view)" not in r.stdout          # the class's own conditions hold: only the excluded form is flagged
+
+
+def test_check_holds_a_symbol_view_marker_to_its_conditions(tmp_path):
+    _, src = _repo(tmp_path, ["st05_func_A"], SV_TEXT)
+    assert _check(tmp_path).returncode == 0 and _check(tmp_path, "--range", "HEAD").returncode == 0
+    src.write_text(SV_TEXT.replace("extern RankRow D_80100024[];", 'extern RankRow D_80100024[] __asm__("D_80100020");'))
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "alias")
+    for extra in ((), ("--range", "HEAD~1")):
+        r = _check(tmp_path, *extra)
+        line = SV_TEXT[:SV_TEXT.index("/* FAKEMATCH")].count("\n") + 1
+        assert r.returncode == 1 and f"text.c:{line}: func_A: FAKEMATCH(symbol-view): `D_80100024` is bound by an asm label" in r.stdout, r.stdout + r.stderr
