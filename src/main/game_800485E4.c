@@ -25,6 +25,7 @@
 #include "hud.h"
 #include "stage_id.h"
 #include "reqrec.h"
+#include "mapcoll.h"
 
 #define MOJI_PRIM_PTR ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 
@@ -396,12 +397,6 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
 /* mainretry4: FUNCTIONAL, 66 differing lines, 904 bytes; see docs/hard/hard-m7-mainretry4.md. */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
-    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
-    typedef struct {u16 y0, y1, type, flags;} Part;
-    typedef struct {u16 x0, x1, z0, z1;} Bounds;
-    PS1_LAYOUT(Cell, 12);
-    PS1_LAYOUT(Part, 8);
-    PS1_LAYOUT(Bounds, 8);
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
@@ -428,38 +423,37 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
                     }
                 }
             } else {
-                Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
-                u8 *ent = PS1_KUSEG_P(u8, rec->chain & PSX_TAG_ADDR_MASK);
+                MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_CELLS))) + tile;
+                MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
+                MapBox *ent;
 
                 if (rec->flags & 0xFFF) {
-                    ent = PS1_P(u8, *(u32 *)(ent + 4));
+                    ent = PS1_P(MapBox, chain->primary);
                 } else {
-                    ent = PS1_P(u8, *(u32 *)(ent + 8));
+                    ent = PS1_P(MapBox, chain->secondary);
                 }
                 org[0] = rec->x;
                 org[1] = rec->y;
                 org[2] = rec->z;
-                if (*(u32 *)(ent + 8) != 0) {
+                if (ent->parts != 0) {
                     do {
-                        Part *part;
-                        Bounds *bounds = (Bounds *)ent;
+                        MapPart *part;
                         u32 type;
                         s32 cnt;
 
-                        /* PS1-layout: ent is the 16-byte entry (halfwords +0..+6, part pointer +8, count +0xC), part the 8-byte part (+0..+6) */
-                        box[0] = org[0] + bounds->x0;
-                        box[1] = org[0] + bounds->x1;
-                        box[2] = org[2] + bounds->z0;
-                        box[3] = org[2] + bounds->z1;
-                        part = PS1_P(Part, *(u32 *)(ent + 8));
+                        box[0] = org[0] + ent->x0;
+                        box[1] = org[0] + ent->x1;
+                        box[2] = org[2] + ent->z0;
+                        box[3] = org[2] + ent->z1;
+                        part = PS1_P(MapPart, ent->parts);
                         type = part->type;
                         if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                            cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
+                            cnt = ent->count;
                             do {
-                                if (!(part->flags & (flip ^ 0x8000))) { /* PS1-layout */
+                                if (!(part->flags & (flip ^ 0x8000))) {
                                     box[4] = org[1] + part->y0;
-                                    box[5] = org[1] + part->y1; /* PS1-layout */
-                                    Map_part_slope_height(box, part->type); /* PS1-layout */
+                                    box[5] = org[1] + part->y1;
+                                    Map_part_slope_height(box, part->type);
                                     if (dy >= 0) {
                                         if (box[4] < best) {
                                             /* best is representable here: box[4] < best <= 0x7FFF. */
@@ -479,8 +473,8 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
                                 part++;
                             } while (--cnt != 0);
                         }
-                        ent += 0x10;
-                    } while (*(u32 *)(ent + 8) != 0);
+                        ent++;
+                    } while (ent->parts != 0);
                 }
             }
         }
@@ -590,14 +584,6 @@ s32 Map_probe_record_ceiling(u8 *rec) {
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
 /* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard/hard-m7-mainretry4.md. */
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
-    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
-    typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
-    typedef struct {u32 header, primary, secondary;} Chain;
-    typedef struct {u16 y0, y1, type, flags;} Part;
-    PS1_LAYOUT(Cell, 12);
-    PS1_LAYOUT(Box, 16);
-    PS1_LAYOUT(Chain, 12);
-    PS1_LAYOUT(Part, 8);
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights */
     u16 org[3]; /* the cell record's position */
     s32 best = -0x7FFF;
@@ -630,20 +616,20 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
                 }
             }
         } else {
-            Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
-            Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
-            Box *ent;
+            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
+            MapBox *ent;
             if (rec->flags & 0xFFF) {
-                ent = PS1_P(Box, chain->primary);
+                ent = PS1_P(MapBox, chain->primary);
             } else {
-                ent = PS1_P(Box, chain->secondary);
+                ent = PS1_P(MapBox, chain->secondary);
             }
             org[0] = rec->x;
             org[1] = rec->y; /* PS1-layout */
             org[2] = rec->z; /* PS1-layout */
             if (ent->parts != 0) { /* PS1-layout: next part pointer at +8. */
                 do {
-                    Part *part = PS1_P(Part, ent->parts); /* PS1-layout */
+                    MapPart *part = PS1_P(MapPart, ent->parts); /* PS1-layout */
                     u16 type = part->type; /* PS1-layout */
 
                     box[0] = org[0] + ent->x0;
@@ -1540,14 +1526,6 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
 #define B6_ABS(x) ((x) < 0 ? -(x) : (x))
 
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
-    typedef struct { u16 x, y, z, flags; u32 chain; } Cell;
-    typedef struct { u32 tag, normal, alternate; } Chain;
-    typedef struct { u16 x0, x1, z0, z1; u32 parts; s32 count; } Box;
-    typedef struct { u16 y0, y1, type, flags; } Part;
-    PS1_LAYOUT(Cell, 12);
-    PS1_LAYOUT(Chain, 12);
-    PS1_LAYOUT(Box, 16);
-    PS1_LAYOUT(Part, 8);
     u16 org[3];
     s16 box[6];
     s32 pass = 0;
@@ -1628,21 +1606,21 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                         }
                     }
                 } else {
-                    Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
-                    Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
-                    Box *ent;
+                    MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+                    MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
+                    MapBox *ent;
 
                     if (rec->flags & 0xFFF) {
-                        ent = PS1_P(Box, chain->normal);
+                        ent = PS1_P(MapBox, chain->primary);
                     } else {
-                        ent = PS1_P(Box, chain->alternate);
+                        ent = PS1_P(MapBox, chain->secondary);
                     }
                     org[0] = rec->x;
                     org[1] = rec->y;
                     org[2] = rec->z;
                     if (ent->parts != 0) {
                         do {
-                            Part *part;
+                            MapPart *part;
                             u32 type;
                             s32 res;
 
@@ -1650,7 +1628,7 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                             box[1] = org[0] + ent->x1;
                             box[2] = org[2] + ent->z0;
                             box[3] = org[2] + ent->z1;
-                            part = PS1_P(Part, ent->parts);
+                            part = PS1_P(MapPart, ent->parts);
                             type = part->type;
                             if (type >= 0x100) {
                                 moved = 0;
