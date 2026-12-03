@@ -1,6 +1,8 @@
 """tools/pc/dist.py (the release archive's allow-list check, its determinism) and tools/pc/notices.py (the link-map
 classification, the notice cutting) on synthetic inputs; no build, no downloads (m7-relpack1)."""
+import hashlib
 import io
+import json
 import sys
 import tarfile
 from pathlib import Path
@@ -225,6 +227,87 @@ def test_shown_paths_are_relative_or_symbolic(tmp_path, monkeypatch):
         "<MinGW-w64 prefix>/usr/share/doc/mingw-w64-common/copyright"
     assert notices.shown(tmp_path / "repo/tools/imgui/LICENSE.txt") == "tools/imgui/LICENSE.txt"
     assert notices.shown(Path("/usr/share/doc/libc6/copyright")) == "<system>/usr/share/doc/libc6/copyright"
+
+
+@pytest.fixture
+def glibc_sources(tmp_path, monkeypatch):
+    monkeypatch.setattr(notices, "ROOT", tmp_path)
+    host = tmp_path / "libc6/copyright"
+    monkeypatch.setattr(notices, "LIBC_COPYRIGHT", host)
+    host.parent.mkdir()
+    host.write_text("Files: start\nLicense: LGPL-2.1+-with-link-exception\n\nOlder layout.\n")
+    pin = tmp_path / "bin/glibc-link-exception"
+    pin.parent.mkdir()
+    (tmp_path / "tools").mkdir()
+    return host, pin
+
+
+GLIBC_HEADER = ("/* Synthetic notice.\n"
+                "   In addition to the permissions in the GNU Lesser General Public\n"
+                "   License, unlimited fixture permission.\n\n"
+                "   Second paragraph.  */\n")
+
+
+def write_glibc_pin(pin, text):
+    data = text.encode()
+    pin.write_bytes(data)
+    entry = {"name": pin.name, "url": "https://example.org/atexit.c", "sha256": hashlib.sha256(data).hexdigest()}
+    (notices.ROOT / "tools/tools.lock").write_text(json.dumps({"tools": [entry]}))
+
+
+def test_glibc_host_paragraph_keeps_its_text_and_source(glibc_sources):
+    host, pin = glibc_sources
+    pin.write_text("unusable pin")
+    host.write_text(host.read_text() + "License: LGPL-2.1+-with-link-exception\n"
+                    " Host unlimited permission.\n .\n  Indented second paragraph.\n\nLicense: other\n")
+    text, = notices.toolchain_sections({}, "linux", None)
+    assert text == notices.section(
+        "GNU C Library start files and libc_nonshared.a, LGPL-2.1+ with the link exception",
+        "libc6/copyright (the host glibc; the C library itself, libc.so.6 and libm.so.6, is the system's shared "
+        "library and is not part of this download)",
+        "LGPL-2.1+-with-link-exception (glibc)\n\nHost unlimited permission.\n\n Indented second paragraph.")
+
+
+def test_glibc_old_layout_uses_only_the_pinned_header(glibc_sources):
+    _, pin = glibc_sources
+    write_glibc_pin(pin, GLIBC_HEADER + "int outside_the_notice;\n")
+    text, = notices.toolchain_sections({}, "linux", None)
+    assert "\nSource: bin/glibc-link-exception (pinned glibc 2.39 stdlib/atexit.c;" in text
+    assert text.endswith("LGPL-2.1+-with-link-exception (glibc)\n\nSynthetic notice.\n"
+                         "In addition to the permissions in the GNU Lesser General Public\n"
+                         "License, unlimited fixture permission.\n\nSecond paragraph.\n")
+    assert str(notices.ROOT) not in text
+
+
+@pytest.mark.parametrize(("replacement", "error"), [(None, "cannot load"), (GLIBC_HEADER + "\n", "sha256 mismatch")])
+def test_glibc_old_layout_refuses_missing_or_changed_pin(glibc_sources, replacement, error):
+    _, pin = glibc_sources
+    write_glibc_pin(pin, GLIBC_HEADER)
+    if replacement is None:
+        pin.unlink()
+    else:
+        pin.write_text(replacement)
+    with pytest.raises(notices.Refusal, match=error + r".*tools/fetch\.py"):
+        notices.toolchain_sections({}, "linux", None)
+
+
+@pytest.mark.parametrize("source", [
+    "/* unlimited */\n", GLIBC_HEADER.replace("unlimited", "fixture") + "/* unlimited outside the header */\n",
+    GLIBC_HEADER.replace("*/", ""),
+])
+def test_glibc_old_layout_requires_exception_in_complete_header(glibc_sources, source):
+    _, pin = glibc_sources
+    write_glibc_pin(pin, source)
+    with pytest.raises(notices.Refusal, match=r"text was not found.*tools/fetch\.py"):
+        notices.toolchain_sections({}, "linux", None)
+
+
+def test_glibc_malformed_host_paragraph_still_refuses(glibc_sources):
+    host, pin = glibc_sources
+    host.write_text("License: LGPL-2.1+-with-link-exception\n Broken paragraph.\n")
+    write_glibc_pin(pin, GLIBC_HEADER)
+    with pytest.raises(notices.Refusal, match="link exception text was not found"):
+        notices.toolchain_sections({}, "linux", None)
 
 
 def _toolchain_tree(root):
