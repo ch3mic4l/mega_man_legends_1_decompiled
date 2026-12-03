@@ -45,7 +45,7 @@ measured figure of the census row.
 
 The FUNCTIONAL body is 25 lines in place: the stores are in the target's order already; the target holds 0x7F in `v1` from the start of the
 store run and orders the loop invariants differently. Parking 0x7F in the loop counter `i` (the parked-const FAKEMATCH class, D4) before the
-store run gives 5 differing lines (score 125): the target's `li v1,0x7f` comes after the `D_800BE4F8` address (`lui`/`addiu v0`), ours before
+store run gives 5 differing lines (score 125): the target's `li v1,0x7f` comes after the `Sound_command_queue` address (`lui`/`addiu v0`), ours before
 `move a0,zero`; and the second loop's `move v1,zero` comes after `li a1,-1` / `li a0,0xff` in the target, before them in ours. (The fifth line
 is the target's `lui v0,0x800c` printed without its relocation: the same bytes.) A new local for 0x7F (`s32`, `u8`, `s16`, `u32 vol`) is 25;
 a separate loop variable is 25; the second loop as `while`, as `for (; ...)` after `i = 0`, or counting elements (`i < 4`, `i * 8`) is 5, 5 and

@@ -131,7 +131,7 @@ words:
   - generate: psyq-only
     class: hle-state
     reason: "the library's own variables: every sized data symbol that psyq_text.s.o or psyq_crt0.s.o references and whose address span no game object's reference reaches, directly or through a data table or an alias (tools/pc/ramhash_mask.py, select_psyq_only; generated from the build at each use; a word shared with game storage stays compared); the PC never writes them (the PC's word equals its checkpoint-0 word at every checkpoint, 330 of 330 differing words measured, ramdiff r1)"
-  - symbol: D_800C1010
+  - symbol: Sound_seq_table_buffer
     class: hle-state
     reason: "SsSetTableSize's table buffer (passed at src/main/game_80017618.c:790), written only by the library"
   - symbol: D_80091EEC

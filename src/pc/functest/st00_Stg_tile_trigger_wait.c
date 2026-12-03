@@ -41,7 +41,7 @@ void st00__Stg_tile_trigger_wait(StgRec *a);
 
 #define FLAGS 0x000BE378u    /* Sce_flag: the scene flags */
 #define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
-#define QBASE 0x000BE4F8u    /* D_800BE4F8: the request records */
+#define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
 #define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel and the effect list */
 #define COUNT_OFF 0x000988FCu /* D_800988FC: the effect count */
 #define TABLE 0x0011C918u    /* D_8011C918: the byte table */

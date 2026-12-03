@@ -1456,10 +1456,10 @@ void Music_start_area_sequence(void) {
 }
 
 extern s32 Sound_reverb_presets[]; /* 2 four-byte presets before D_80082200; [] keeps absolute addressing */
-extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
+extern u32 Sound_reverb_preset_address[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
 extern u32 D_80098958;
 extern u32 Sound_queue_tail; /* the address of the write end: a u32 (a PS1 address), not a `u8 *`, so it keeps its 4 bytes on the PC */
-extern u8 D_800BE4F8[]; /* the 0x14-byte command records Sound_queue_command/func_8001A050 append; Sound_queue_tail is the write end */
+extern u8 Sound_command_queue[]; /* the 0x14-byte command records Sound_queue_command/func_8001A050 append; Sound_queue_tail is the write end */
 
 /* One 8-byte sound-channel slot at Sound_bank_slots: a halfword (-1 = free) and a byte (0xFF = none). */
 typedef struct {
@@ -1502,10 +1502,10 @@ extern SepSlot D_80098AF8[4];
  * original loads 0x7F early into v1); chained or reordered stores do not change it. */
 /* m7-mainfix1: 39 differing lines, 436/436 B; independent assembly model
  * and mutant checks in src/pc/functest/Sound_init.c. */
-extern u8 D_800C1010[]; /* the sequence-player table buffer */
+extern u8 Sound_seq_table_buffer[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
-extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], Sound_master_fade[], D_800AD152[];
-extern s16 D_800AD150;
+extern s16 D_800AD144[], Sound_source_level[], Sound_sequence_level[], Sound_master_fade[], Sound_sequence_fade[];
+extern s16 Sound_source_fade;
 extern u8 Sound_reserved_voices[], Sound_previous_reserved_voices[], Sound_reverb_step[];
 extern u32 Sound_current_reverb[];
 extern u8 D_80098840; /* gp-relative */
@@ -1527,18 +1527,18 @@ void Sound_init(void) {
     s32 i;
 
     SsInit();
-    SsSetTableSize(D_800C1010, 4, 4);
+    SsSetTableSize(Sound_seq_table_buffer, 4, 4);
     SsSetTickMode(1);
-    Sound_queue_tail = PS1_A(D_800BE4F8);
-    D_800AD148[0] = 0x40;
-    D_800AD14A[0] = 0x64;
+    Sound_queue_tail = PS1_A(Sound_command_queue);
+    Sound_source_level[0] = 0x40;
+    Sound_sequence_level[0] = 0x64;
     D_80098840 = 4;
     D_80098788 = 0;
     D_80098958 = 0;
     D_800AD144[0] = 0x7F;
     D_800AD146 = 0x7F;
-    D_800AD152[0] = 0x7F;
-    D_800AD150 = 0x7F;
+    Sound_sequence_fade[0] = 0x7F;
+    Sound_source_fade = 0x7F;
     Sound_serial_fade[0] = 0x7F;
     Sound_master_fade[0] = 0x7F;
     Sound_reserved_voices[0] = 0xF;
@@ -1547,7 +1547,7 @@ void Sound_init(void) {
     SsSetSerialVol(0, 0x7F, 0x7F);
     Sound_reverb_step[0] = 0;
     Sound_current_reverb[0] = 0;
-    D_800AD15C[0] = PS1_A(Sound_reverb_presets);
+    Sound_reverb_preset_address[0] = PS1_A(Sound_reverb_presets);
     for (i = 0; i < 5; i++) {
         Sound_bank_slots[i].v = -1;
         Sound_bank_slots[i].id = 0xFF;
@@ -1572,7 +1572,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_init);
  * Store that record's PS1 address in the sound control's reverb field.
  * The mixer reads the four-byte record from this address. */
 void Sound_select_reverb_preset(s32 preset_index) {
-    D_800AD15C[0] = PS1_A(&Sound_reverb_presets[preset_index]);
+    Sound_reverb_preset_address[0] = PS1_A(&Sound_reverb_presets[preset_index]);
 }
 
 /* Request playback for the current stage. Set the bit consumed by the
@@ -1589,7 +1589,7 @@ void Music_request_area_sequence(void) {
 
 extern u8 D_800BE6D8[];
 
-/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail Sound_queue_tail): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
+/* Appends a kind-0 command to the sound command queue (0x14-byte records from Sound_command_queue, tail Sound_queue_tail): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b) {
     u8 *queue_tail = PS1_P(u8, Sound_queue_tail);
     u8 *rec;
@@ -1663,14 +1663,14 @@ void Sound_frame_step(void) {
         for (slot = 0, slot_offset = 0; slot < 4; slot++, slot_offset += 8) {
             Sound_player_slot_playing[slot_offset] = Sound_seq_slot_is_playing(slot);
         }
-        command = D_800BE4F8;
-        if (PS1_P(u8, Sound_queue_tail) != D_800BE4F8) {
+        command = Sound_command_queue;
+        if (PS1_P(u8, Sound_queue_tail) != Sound_command_queue) {
             do {
                 PS1_FN(CmdFn, Sound_command_handlers[Sound_command_records[*(s16 *)(command + 2) * 4] >> 6])(command);
                 command += 0x14;
             } while (command != PS1_P(u8, Sound_queue_tail));
         }
-        Sound_queue_tail = PS1_A(D_800BE4F8);
+        Sound_queue_tail = PS1_A(Sound_command_queue);
     }
 }
 
@@ -1708,7 +1708,7 @@ s32 Sound_find_sequence_slot(s32 sequence_id) {
 extern s8 D_800C1B68[];
 s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1);
 
-extern s16 D_800AD148[], D_800AD150;
+extern s16 Sound_source_level[], Sound_source_fade;
 extern u32 Sound_listener_actor;
 
 /* Works out a sound source's left and right volumes from its level `vol` (the 7-bit level, scaled by 129 into 0x7F81..): `src` the 12-byte
@@ -1716,7 +1716,7 @@ extern u32 Sound_listener_actor;
  * the word at +4 (positive: left reduced, else right reduced) and attenuates both by the word at +8; kind 1 (only when `dist` is nonzero) pans by
  * the cosine of the source's bearing from the player (Sound_listener_actor's actor) and attenuates both by (5000 - dist) / 5000; kind 1 with `dist` 0
  * leaves both at the full level and stops. In mono (D_800C1B68) both take the larger. Every other path ends by scaling both by the two master levels
- * D_800AD148 and D_800AD150 (7-bit, / 127). */
+ * Sound_source_level and Sound_source_fade (7-bit, / 127). */
 void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
     s16 level = vol * 129;
     s32 ang, c, k;
@@ -1783,10 +1783,10 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
         *right = (u16)*right * (0x1388 - dist) / 5000;
         break;
     }
-    *left = (u16)*left * D_800AD148[0] / 127;
-    *right = (u16)*right * D_800AD148[0] / 127;
-    *left = (u16)*left * D_800AD150 / 127;
-    *right = (u16)*right * D_800AD150 / 127;
+    *left = (u16)*left * Sound_source_level[0] / 127;
+    *right = (u16)*right * Sound_source_level[0] / 127;
+    *left = (u16)*left * Sound_source_fade / 127;
+    *right = (u16)*right * Sound_source_fade / 127;
 }
 
 extern s32 Sound_pitch_up_ratios[], Sound_pitch_down_ratios[]; /* twelve scale factors each (16.16): up and down */
@@ -1943,12 +1943,12 @@ void _SsSndPlay_8007013c(s32 voice, s32 seq);
 void SsSeqClose(s16 access_num);
 void SsSepClose(s16 access_num);
 extern u8 Sound_sequence_slot_data[]; /* sequence table addresses at stride eight */
-extern u8 D_800AD140[];
-extern s16 D_800AD152[];
+extern u8 Sound_control[];
+extern s16 Sound_sequence_fade[];
 s16 SsSeqOpen(u32 address, s16 bank);
 void SsSeqPlay(s16 access, s8 mode, s16 repeats);
 
-/* FAKEMATCH(ps1-split, D7, edited body): split packed request reads and store to the fade halfword at +0x12 (R1, 2026-11-19). The base is formed before SsSeqPlay and used once afterward (D7, refused 2026-11-02). PC stores to D_800AD152[0]. Functest Sound_command_start_sequence. */
+/* FAKEMATCH(ps1-split, D7, edited body): split packed request reads and store to the fade halfword at +0x12 (R1, 2026-11-19). The base is formed before SsSeqPlay and used once afterward (D7, refused 2026-11-02). PC stores to Sound_sequence_fade[0]. Functest Sound_command_start_sequence. */
 void Sound_command_start_sequence(u8 *request) {
     /* PS1-layout: 8-byte request with signed ID at +2 and force word at +4.
      * The 4-byte command has bank at +0, sequence at +1 and slot/priority at +2. */
@@ -1978,13 +1978,13 @@ void Sound_command_start_sequence(u8 *request) {
     slot->prio = command[2] & 15;
     slot->mode = 0;
     if (slot->acc != -1) {
-        u8 *control = D_800AD140;
+        u8 *control = Sound_control;
         if (command[1]) {
             SsSeqPlay(slot->acc, 1, 0);
         } else {
             SsSeqPlay(slot->acc, 1, 1);
         }
-        PS1_SET_HALF_VIA(control, 0x12, D_800AD152[0], 0x7F);
+        PS1_SET_HALF_VIA(control, 0x12, Sound_sequence_fade[0], 0x7F);
         /* PS1-layout: command ID comes from request +2. */
         slot->cmd = PS1_GET_BYTES_HALF(request + 2);
     }
@@ -1993,7 +1993,7 @@ void Sound_command_start_sequence(u8 *request) {
 extern u8 D_80098AD1[]; /* the SeqSlot table's b1 byte at its own linker label */
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
-extern u8 D_800AD140[];
+extern u8 Sound_control[];
 
 /* Queued sound command kind 1. Look up the bank and SEP, respect the
  * player's priority, then replace its sequence using SsSepOpen and SsSepPlay.
@@ -2006,7 +2006,7 @@ void Sound_command_start_sep(u8 *request) {
     s32 sep_offset;
     u8 *sound_work;
 
-    sound_work = PS1_P(u8, PS1_A(D_800AD140));
+    sound_work = PS1_P(u8, PS1_A(Sound_control));
     bank_index = Sound_find_bank_slot(cmd[0] & 0x3F); /* PS1-layout: command bank bits in byte 0. */
     if (bank_index == -1) {
         return;
@@ -2017,7 +2017,7 @@ void Sound_command_start_sep(u8 *request) {
     }
     slot = D_80098AF8 + (cmd[2] >> 4); /* PS1-layout: player slot from the high nibble at +2. */
     if (*(s32 *)(request + 4) == 0 && slot->played != 0 && slot->cmd == *(s16 *)(request + 2)) { /* PS1-layout */
-        PS1_RAM_REF(s16, D_800AD152[0]) = 0x7F;
+        PS1_RAM_REF(s16, Sound_sequence_fade[0]) = 0x7F;
         return;
     }
     if ((cmd[2] & 0xF) < slot->prio) {
@@ -2094,7 +2094,7 @@ typedef struct {
     u32 reverb;    /* 0x1C: address of the wanted reverb record: type, left, right depth (C1) */
     u32 reverbCur; /* 0x20: the one in effect */
 } SndCtl;
-PS1_LAYOUT(SndCtl, 0x24); /* the view's extent (the fields the mixer uses from D_800AD140), not the size of the whole object */
+PS1_LAYOUT(SndCtl, 0x24); /* the view's extent (the fields the mixer uses from Sound_control), not the size of the whole object */
 extern s8 D_800C1B68[];
 extern s8 Sound_player_slot_mode[];
 extern u8 Sound_player_slot_sequence[];
@@ -2102,7 +2102,7 @@ void func_80070974(s32 arg0);
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
 void Sound_mixer_step(void) {
-    SndCtl *s = (SndCtl *)D_800AD140; /* PS1-layout */
+    SndCtl *s = (SndCtl *)Sound_control; /* PS1-layout */
     s32 v;
     s32 i;
     u8 *rev;
@@ -3245,26 +3245,26 @@ void Cd_set_mode(u8 mode) {
     }
 }
 
-extern u8 D_800AD140[];
-extern u8 D_800AD154;
-extern u8 D_800AD155;
-extern u8 D_800AD156;
-extern u8 D_800AD157;
+extern u8 Sound_control[];
+extern u8 Sound_cd_mix_left_to_left;
+extern u8 Sound_cd_mix_left_to_right;
+extern u8 Sound_cd_mix_right_to_right;
+extern u8 Sound_cd_mix_right_to_left;
 
 /* Sets the CD audio mix to level `vol` (CdMix): all four volumes when bit 0 of Sound_mixer_flags[0] is set (mono), else left to left and right to right only (stereo). */
 void Cd_set_mix_volume(u8 vol) {
-    u8 *base = D_800AD140;
+    u8 *base = Sound_control;
 
     if (Sound_mixer_flags[0] & 1) {
-        PS1_RAM_REF(u8, D_800AD154) = vol;
-        PS1_RAM_REF(u8, D_800AD155) = vol;
-        PS1_RAM_REF(u8, D_800AD156) = vol;
-        PS1_RAM_REF(u8, D_800AD157) = vol;
+        PS1_RAM_REF(u8, Sound_cd_mix_left_to_left) = vol;
+        PS1_RAM_REF(u8, Sound_cd_mix_left_to_right) = vol;
+        PS1_RAM_REF(u8, Sound_cd_mix_right_to_right) = vol;
+        PS1_RAM_REF(u8, Sound_cd_mix_right_to_left) = vol;
     } else {
-        PS1_RAM_REF(u8, D_800AD154) = vol;
-        PS1_RAM_REF(u8, D_800AD155) = 0;
-        PS1_RAM_REF(u8, D_800AD156) = vol;
-        PS1_RAM_REF(u8, D_800AD157) = 0;
+        PS1_RAM_REF(u8, Sound_cd_mix_left_to_left) = vol;
+        PS1_RAM_REF(u8, Sound_cd_mix_left_to_right) = 0;
+        PS1_RAM_REF(u8, Sound_cd_mix_right_to_right) = vol;
+        PS1_RAM_REF(u8, Sound_cd_mix_right_to_left) = 0;
     }
     CdMix((CdlATV *)(base + 0x14));
 }
