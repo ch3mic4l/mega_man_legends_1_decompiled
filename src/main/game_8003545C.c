@@ -112,25 +112,20 @@ MATRIX *Player_build_view_matrix(MATRIX *out, s32 player_slot, s32 pitch) {
     return out;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the best straight form compiles to 432 bytes against the original's 452 with 15 differing lines (`diff.py --nonmatching`): gcc cross-jumps the common tail of the two
- * `side` arms (the lhu/sh copies of the position and the hit-slot address), the original keeps both arms whole and shares only the hit-slot test; a 32 minute permuter run found
- * nothing nearer. Test `src/pc/functest/Player_start_hit_effect.c`.
- *
- * Starts a hit effect for one side of the player record passed by Nearobj_collide_pairs. A nonnegative row index selects a near-object slot from D_800A2F50.
+/* Starts a hit effect for one side of the player record passed by Nearobj_collide_pairs. A nonnegative row index selects a near-object slot from D_800A2F50.
  * The side selects the hit slot and position. The hit slot selects the effect type and the counter to decrement, except for the sentinel value 0x7FFF and slots 4, 7, 0xC and 0xD.
  * Stores the side, owner byte, position in halfwords and 16.16 words, and the player halfword at +0x56 (PS1-layout).
- */
+ * The counter step is written in each arm, as the original has it: both arms stay whole in its code, and its frame holds the 16 unused bytes that two halfword
+ * decrements in memory leave with this compiler (8 each). One shared copy after the arms gives 432 B against 452 and 15 differing lines.
+ * Test `src/pc/functest/Player_start_hit_effect.c`. */
 extern u32 D_800A2F50[]; /* 12-byte rows: the first word's low 23 bits are an address argument of Nearobj_slot_take */
 extern u8 D_80089A8B[]; /* the 12-byte rows of D_80089A84, byte +7 */
 
 void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     u8 *fx = Pool_take_child_effect_slot();
     s32 hit_slot;
-    s32 hit_count;
     s8 nearobj_slot;
-    u8 *slot_base;
-    s32 pad[4]; /* unused: the original's frame has these 16 bytes */
+    s16 *hit_count;
 
     if (fx != NULL) {
         fx[3] = 0;
@@ -148,18 +143,20 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
             *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
             *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
             *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
-            slot_base = rec + hit_slot * 8;
+            hit_count = (s16 *)(rec + hit_slot * 8 + 0x4FA); /* PS1-layout: the slot's hit counter */
+            if (*hit_count != 0x7FFF && hit_slot != 4 && hit_slot != 7 && (u32)(hit_slot - 0xC) >= 2) {
+                (*hit_count)--;
+            }
         } else {
             hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
             *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
             *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3E2);
             *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
-            slot_base = rec + hit_slot * 8;
-        }
-        hit_count = *(s16 *)(slot_base + 0x4FA); /* PS1-layout: hit counter */
-        if (hit_count != 0x7FFF && hit_slot != 4 && hit_slot != 7 && (u32)(hit_slot - 0xC) >= 2) {
-            *(s16 *)(slot_base + 0x4FA) = hit_count - 1; /* PS1-layout: hit counter */
+            hit_count = (s16 *)(rec + hit_slot * 8 + 0x4FA); /* PS1-layout: the slot's hit counter */
+            if (*hit_count != 0x7FFF && hit_slot != 4 && hit_slot != 7 && (u32)(hit_slot - 0xC) >= 2) {
+                (*hit_count)--;
+            }
         }
         *(s16 *)(fx + 0x1A) = side;
         fx[0xC] = rec[1];
@@ -169,9 +166,6 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
         *(u16 *)(fx + 0x64) = *(u16 *)(rec + 0x56);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", Player_start_hit_effect);
-#endif
 
 /* Empty function: does nothing. */
 void func_800358E8(void) {
