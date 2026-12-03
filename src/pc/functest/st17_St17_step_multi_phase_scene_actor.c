@@ -3,8 +3,8 @@
  * st17__St17_step_multi_phase_scene_actor), written for m7-stgapply69 r1, whose repair replaced the function's pad array and its
  * counter locals by plain `cursor->f00++` stores. The expectation is `model()` below, read from the original asm instruction by
  * instruction (the 13-entry jump table on the record byte f09, 0x80100268 in the matching build), independent of the C:
- *   A(n) = Stg_start_first_script_cursor_e: cursor bytes +0xE = 0, +0xC = 0, +0xD = 0xFF, word +4 = D_8011B954[n];
- *   B(n) = Stg_start_second_script_cursor_e: cursor bytes +0x11 = 0, +0xF = 0, +0x10 = 0xFF, word +8 = D_8011B978[n];
+ *   A(n) = Stg_start_first_script_cursor_e: cursor bytes +0xE = 0, +0xC = 0, +0xD = 0xFF, word +4 = St17_first_script_cursor_scripts_e[n];
+ *   B(n) = Stg_start_second_script_cursor_e: cursor bytes +0x11 = 0, +0xF = 0, +0x10 = 0xFF, word +8 = St17_second_script_cursor_scripts_e[n];
  *   step = record byte f09 + 1. The scene record's byte +9 (lbu) and word +0x10 (lw, compared whole) select the calls; the record's
  *   bytes fA4 (lbu) and fA7 (lb, signed) gate cases 0, 8, 10 and 3; the cursor halfword +0 (lh, signed) is the counter of cases 3 / 6.
  * The two callees run for real (they are C of the same overlay); their tables are seeded with distinct words. Every combination of
@@ -28,8 +28,8 @@ void st17__St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur
 #define CUR 0x00170800u
 #define WIN 0x00170000u /* the record, scene and cursor window */
 #define WIN_LEN 0x900u
-#define TAB_A 0x0011B954u /* D_8011B954: A's script table */
-#define TAB_B 0x0011B978u /* D_8011B978: B's script table */
+#define TAB_A 0x0011B954u /* St17_first_script_cursor_scripts_e: A's script table */
+#define TAB_B 0x0011B978u /* St17_second_script_cursor_scripts_e: B's script table */
 #define TAB_WIN 0x0011B940u
 #define TAB_LEN 0x80u
 

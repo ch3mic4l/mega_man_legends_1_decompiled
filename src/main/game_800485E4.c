@@ -938,140 +938,141 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C54);
 #endif
 
-#ifdef NON_MATCHING
 #define SPH(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-/* One ramp (types 8..0xB, and 0x10..0x13 the same): the start height moved back by the slope over the cell's extent `d`, then the height at the
- * probe's distance `x` along the face, never below the start height; the marker when the far end is reached. Written out at each type, as the asm has it. */
-#define RAMP(lo, hi, d, x, mark)              \
-    den = (hi) - (lo);                        \
-    from_h -= ((to_h - from_h) * (d)) / den;  \
-    span = to_h - from_h;                     \
-    height = from_h + (span * (x)) / den;     \
-    if (height < start) {                     \
-        height = start;                       \
-    }                                         \
-    if (den < span) {                         \
-        marker = mark;                        \
+/* Scale using the low word of the product, then divide it as a signed height. */
+#define SLOPE_SCALE(rise, travel, extent) ((s32)((u32)(rise) * (u32)(travel)) / (extent))
+
+/* Move the ramp's start back by the cell span, then sample at the probe. */
+#define SLOPE_RAMP(extent, cell_span, distance, side) {                          \
+    from_h -= (u32)SLOPE_SCALE((u32)to_h - from_h, cell_span, extent);           \
+    height = (u32)from_h + SLOPE_SCALE((u32)to_h - from_h, distance, extent);    \
+    if (height < start) {                                                        \
+        height = start;                                                          \
+    }                                                                            \
+    if ((extent) < (s32)((u32)to_h - from_h)) {                                  \
+        marker = (side);                                                         \
+    }                                                                            \
+}
+
+/* Clip the two heights in box[4..5] against the scratchpad probe and cell extents.
+ * The low byte selects an axial ramp, a two-sided or four-sided face, or a diagonal.
+ * Every shape subtracts both cell offsets and writes its side marker at scratchpad +0xFE. */
+/* FAKEMATCH(narrow-latch, edited body): the masked shape fits 0..255 and stays in a register (P-Q1, 2026-11-29). */
+void Map_part_slope_height(s16 *box, u16 part_type) {
+    s32 shape_id;
+    s32 x_lo, x_hi;
+    s32 z_lo, z_hi;
+    s32 from_h, to_h;
+    s32 start;
+    s32 height;
+    s32 marker;
+    /* The epilogue reads both halfwords unsigned. Widening adjusted_height gives
+     * 10 differing lines, widening cell_offset gives 2 (s32 or u32). */
+    u16 adjusted_height, cell_offset;
+
+    marker = 0;
+    x_lo = box[0];
+    from_h = box[4];
+    start = from_h;
+    height = 0;
+    x_hi = box[1];
+    z_lo = box[2];
+    z_hi = box[3];
+    to_h = box[5];
+    part_type &= 0xFF;
+    {
+        const u8 shape = part_type; /* Widening this register copy to s32 or u32 gives 294 differing lines. */
+        shape_id = shape;
     }
 
-/* Clips one face's box (halfwords: x0, x1, z0, z1, and the two heights box[4], box[5], the slope's ends along the face) against the probe point
- * (scratchpad 0xC0 x, 0xC4 z) and the cell's extent (scratchpad 0x124..0x12A): the type byte part_type picks the shape: 8..0xB / 0x10..0x13 the four
- * ramps (the height at the probe along one axis, never below the start height; the marker byte 1..4 says which, 0 when the far end is not reached), 0xC / 0xD
- * the two-sided ones (marker 2 or 1 / 3 or 4 by which half the probe lies in), 0xE the four-quadrant one (marker 1..4), 0x18..0x55 the diagonals
- * (marker 5..8, the height at the probe's distance along both axes from one corner, from the start or mirrored from the end). Types 8..0xB leave the
- * result in box[4], 0x10..0x13 in box[5], the diagonals and 0xC..0xE in box[4]; both heights then lose the cell's offsets (scratchpad 0x12E, 0x12C) and the marker goes to
- * scratchpad 0xFE. Any other type only subtracts the offsets and zeroes the marker.
- * FUNCTIONAL: 343 differing lines, 3112 B against 3116 B (score 2170; it was 21135 with 2600 B, the four ramps sharing one body). Residue: the
- * original keeps the type in t9 and the switch index in a1, which shifts every register after it (box t6, marker t7, result t2); measured: the
- * type as u8, u32 and s32, the switch on part_type or on part_type & 0xFF, the tail's range tests as compares, two declaration orders: none moves it. */
-void Map_part_slope_height(s16 *box, u16 part_type) {
-    s32 type = part_type & 0xFF;
-    s32 x_lo = box[0];
-    s32 x_hi = box[1];
-    s32 z_lo = box[2];
-    s32 z_hi = box[3];
-    s32 from_h = box[4];
-    s32 to_h = box[5];
-    s32 start = from_h; /* the start height as read: a ramp moves from_h back */
-    s32 height = 0;
-    s32 marker = 0;
-    s32 x, den, rise, span;
-    u16 hw, off; /* the halfword being adjusted, the offset */
-
-    switch (type) {
-    case 0x8:
+    switch (part_type) {
+    case 0x08:
     case 0x10:
-        RAMP(z_lo, z_hi, SPH(0x12A) - SPH(0x128), z_hi - SPH(0xC4), 1);
-        goto store_ramp;
-    case 0x9:
-    case 0x11:
-        RAMP(z_lo, z_hi, SPH(0x12A) - SPH(0x128), SPH(0xC4) - z_lo, 2);
-        goto store_ramp;
-    case 0xA:
-    case 0x12:
-        RAMP(x_lo, x_hi, SPH(0x126) - SPH(0x124), SPH(0xC0) - x_lo, 3);
-        goto store_ramp;
-    case 0xB:
-    case 0x13:
-        RAMP(x_lo, x_hi, SPH(0x126) - SPH(0x124), x_hi - SPH(0xC0), 4);
-    store_ramp:
-        box[4 + ((part_type >> 4) & 1)] = height;
+        SLOPE_RAMP(z_hi - z_lo, SPH(0x12A) - SPH(0x128), z_hi - SPH(0xC4), 1);
         break;
-    case 0xC:
-        den = z_hi - z_lo;
-        x = SPH(0xC4);
-        height = (from_h + (from_h - to_h)) - ((to_h - from_h) * (SPH(0x12A) - SPH(0x128))) / den;
-        rise = to_h - height;
-        if (z_lo + den / 2 < x) {
-            box[4] = height + (rise * (x - z_lo)) / den;
+    case 0x09:
+    case 0x11:
+        SLOPE_RAMP(z_hi - z_lo, SPH(0x12A) - SPH(0x128), SPH(0xC4) - z_lo, 2);
+        break;
+    case 0x0A:
+    case 0x12:
+        SLOPE_RAMP(x_hi - x_lo, SPH(0x126) - SPH(0x124), SPH(0xC0) - x_lo, 3);
+        break;
+    case 0x0B:
+    case 0x13:
+        SLOPE_RAMP(x_hi - x_lo, SPH(0x126) - SPH(0x124), x_hi - SPH(0xC0), 4);
+        break;
+    case 0x0C:
+        height = (u32)(from_h + (from_h - to_h))
+               - SLOPE_SCALE(to_h - from_h, SPH(0x12A) - SPH(0x128), z_hi - z_lo);
+        if (z_lo + (z_hi - z_lo) / 2 < SPH(0xC4)) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, SPH(0xC4) - z_lo, z_hi - z_lo);
             if (box[4] < from_h) {
                 box[4] = from_h;
             }
             marker = 2;
         } else {
-            box[4] = height + (rise * (z_hi - x)) / den;
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, z_hi - SPH(0xC4), z_hi - z_lo);
             if (box[4] < from_h) {
                 box[4] = from_h;
             }
             marker = 1;
         }
         break;
-    case 0xD:
-        den = x_hi - x_lo;
-        x = SPH(0xC0);
-        height = (from_h + (from_h - to_h)) - ((to_h - from_h) * (SPH(0x126) - SPH(0x124))) / den;
-        rise = to_h - height;
-        if (x_lo + den / 2 < x) {
-            box[4] = height + (rise * (x - x_lo)) / den;
+    case 0x0D:
+        height = (u32)(from_h + (from_h - to_h))
+               - SLOPE_SCALE(to_h - from_h, SPH(0x126) - SPH(0x124), x_hi - x_lo);
+        if (x_lo + (x_hi - x_lo) / 2 < SPH(0xC0)) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, SPH(0xC0) - x_lo, x_hi - x_lo);
             if (box[4] < from_h) {
                 box[4] = from_h;
             }
             marker = 3;
         } else {
-            box[4] = height + (rise * (x_hi - x)) / den;
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, x_hi - SPH(0xC0), x_hi - x_lo);
             if (box[4] < from_h) {
                 box[4] = from_h;
             }
             marker = 4;
         }
         break;
-    case 0xE: {
-        s32 xm = SPH(0xC0);
-        s32 zm = SPH(0xC4);
-        s32 w = x_hi - x_lo;
-        s32 zd = z_hi - z_lo;
-        s32 zl = zm - z_lo;
-        s32 zh = z_hi - zm;
-        s32 k;
+    case 0x0E: {
+        s32 probe_x = SPH(0xC0);
+        s32 probe_z = SPH(0xC4);
+        s32 width = x_hi - x_lo;
+        s32 depth = z_hi - z_lo;
+        s32 from_z_lo = probe_z - z_lo;
+        s32 from_z_hi = z_hi - probe_z;
+        s32 quadrant;
 
         height = from_h + (from_h - to_h);
-        k = (xm < x_lo + (zl * w) / zd) * 2;
-        if (xm < x_lo + (zh * w) / zd) {
-            k |= 1;
+        quadrant = (probe_x < (s32)((u32)x_lo + SLOPE_SCALE(from_z_lo, width, depth))) * 2;
+        if (probe_x < (s32)((u32)x_lo + SLOPE_SCALE(from_z_hi, width, depth))) {
+            quadrant |= 1;
         }
-        switch (k) {
+        switch (quadrant) {
         case 0:
-            box[4] = height + ((to_h - height) * (xm - x_lo)) / w;
-            if (w < to_h - from_h) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, probe_x - x_lo, width);
+            if (width < to_h - from_h) {
                 marker = 3;
             }
             break;
         case 1:
-            box[4] = height + ((to_h - height) * zh) / zd;
-            if (zd < to_h - from_h) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, from_z_hi, depth);
+            if (depth < to_h - from_h) {
                 marker = 1;
             }
             break;
         case 2:
-            box[4] = height + ((to_h - height) * zl) / zd;
-            if (zd < to_h - from_h) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, from_z_lo, depth);
+            if (depth < to_h - from_h) {
                 marker = 2;
             }
             break;
         case 3:
-            box[4] = height + ((to_h - height) * (x_hi - xm)) / w;
-            if (w < to_h - from_h) {
+            box[4] = (u32)height + SLOPE_SCALE((u32)to_h - height, x_hi - probe_x, width);
+            if (width < to_h - from_h) {
                 marker = 4;
             }
             break;
@@ -1081,56 +1082,73 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
     case 0x18:
     case 0x24:
         marker = 5;
-        box[4] = from_h + ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = (u32)from_h + SLOPE_SCALE(to_h - from_h,
+                (SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)), x_hi - x_lo);
         break;
     case 0x25:
         marker = 6;
-        box[4] = to_h - ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = (u32)to_h - SLOPE_SCALE(to_h - from_h,
+                (SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)), x_hi - x_lo);
         break;
     case 0x19:
     case 0x34:
         marker = 7;
-        box[4] = from_h + ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = (u32)from_h + SLOPE_SCALE(to_h - from_h,
+                (x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)), x_hi - x_lo);
         break;
     case 0x35:
         marker = 8;
-        box[4] = to_h - ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
+        box[4] = (u32)to_h - SLOPE_SCALE(to_h - from_h,
+                (x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)), x_hi - x_lo);
         break;
     case 0x1A:
     case 0x44:
         marker = 8;
-        box[4] = from_h + ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = (u32)from_h + SLOPE_SCALE(to_h - from_h,
+                (SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo), x_hi - x_lo);
         break;
     case 0x45:
         marker = 7;
-        box[4] = to_h - ((to_h - from_h) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = (u32)to_h - SLOPE_SCALE(to_h - from_h,
+                (SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo), x_hi - x_lo);
         break;
     case 0x1B:
     case 0x54:
         marker = 6;
-        box[4] = from_h + ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = (u32)from_h + SLOPE_SCALE(to_h - from_h,
+                (x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo), x_hi - x_lo);
         break;
     case 0x55:
         marker = 5;
-        box[4] = to_h - ((to_h - from_h) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
+        box[4] = (u32)to_h - SLOPE_SCALE(to_h - from_h,
+                (x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo), x_hi - x_lo);
         break;
     default:
         break;
     }
-    hw = (u16)box[4] - (u16)SPH(0x12E);
-    box[4] = hw;
-    /* box[5] and the offset are read before the marker's store, as the asm (the box can lie on the scratchpad's 0xFC..0xFF) */
-    hw = (u16)box[5];
-    off = (u16)SPH(0x12C);
+
+    if ((u32)(shape_id - 8) < 4) {
+        box[4] = height;
+    }
+    if ((u32)(shape_id - 16) < 4) {
+        box[5] = height;
+    }
+
+    adjusted_height = box[4];
+    cell_offset = SPH(0x12E);
+    adjusted_height -= cell_offset;
+    box[4] = adjusted_height;
+    adjusted_height = box[5];
+    cell_offset = SPH(0x12C);
+    /* The marker can overlap box[5]. Read both operands before writing it. */
     PS1_ORDER();
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) = marker;
-    box[5] = hw - off;
+    adjusted_height -= cell_offset;
+    box[5] = adjusted_height;
 }
-#undef RAMP
+#undef SLOPE_RAMP
+#undef SLOPE_SCALE
 #undef SPH
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_slope_height);
-#endif
 
 /* The bounce of a speed vector by a hit mask (the caller's func_8004B414 result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
@@ -5638,12 +5656,12 @@ s32 Moji_cmd_A2_clear_bit29(MojiSlot *slot) {
 }
 
 extern s8 D_800987D4[]; /* unsized: absolute addressing */
-extern u8 D_80097F60[]; /* unsized: its address is an argument */
+extern u8 Moji_wait_button_prompt[]; /* unsized: its address is an argument */
 
 /* A MojiCmdFn, the "wait for a button" command: on the first entry (flag 0x1000000) the counter (+4) is 10; flag 0x10000000 is set; the counter runs down by 1 a call;
  * when spent, with flag 0x40000 or a button of the mask 0xF000 in the pad word at +0xB8: D_80098A58 gets 0x80000, the flag 0x1000000 is cleared and the parse position steps by 1;
  * otherwise, if the low nibble of D_80098960 is under 8, D_800987D4 is cleared and Debug_text_append gets the window's origin (x and y less 4, 12-pixel cells
- * added) packed as x | (y << 9) and D_80097F60. Returns 0. */
+ * added) packed as x | (y << 9) and Moji_wait_button_prompt. Returns 0. */
 s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
     if (!(slot->flags & 0x1000000)) {
         slot->flags |= 0x1000000;
@@ -5654,7 +5672,7 @@ s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
         if (!(slot->flags & 0x40000) && !(slot->pad.h.hB8 & 0xF000)) {
             if ((D_80098960 & 0xF) < 8U) {
                 D_800987D4[0] = 0;
-                Debug_text_append(((s16)slot->x + slot->wcells * 0xC - 4) | (((s16)slot->y + slot->hcells * 0xC - 4) << 9), D_80097F60);
+                Debug_text_append(((s16)slot->x + slot->wcells * 0xC - 4) | (((s16)slot->y + slot->hcells * 0xC - 4) << 9), Moji_wait_button_prompt);
             }
         } else {
             D_80098A58 |= 0x80000;
@@ -6187,14 +6205,14 @@ s32 Moji_cmd_B7_read_scroll_choice(MojiSlot *slot) {
 }
 
 extern s32 Moji_list_count;
-extern u8 D_80098A64;
-extern u8 D_80098A65[]; /* lui addressing */
+extern u8 Moji_scroll_choice_window;
+extern u8 Moji_scroll_choice_entry[]; /* lui addressing */
 
 /* Moji draw command 0xB7: the scrolling choice cursor of a menu script, the sibling of Moji_draw_96_choice_cursor (the pad edge halfword +0xBA and the held word +0xB8 with the repeat counter +0xBC move the
  * cursor byte +0x71 by the targets in the script bytes at the draw position), for lists longer than the window: when Moji_list_count is 6 or more, a move of the up / down bits that leaves the cursor
  * where it was steps the offset D_8009899C down / up (cue 0x81) within Moji_list_count - 5, and the arrows are kept up to date with Screen_fx_stop and Screen_fx_start (0x20003 / 0x20004). The triangle
- * bit 0x1000 (cue 0x83, clears +0xB8 and +0xBA) chooses at once and then starts the text of the entry with func_8005382C (the window D_80098A64, the text at the slot's +0x44 with the entry
- * D_80098A65, else the D_8008CACC entry and 0xFF). Also sets Moji_call_index = Moji_list_items[D_8009899C + the index +0x73] (plus 0x20 with D_80098850), the script byte +5 and the draw byte +3
+ * bit 0x1000 (cue 0x83, clears +0xB8 and +0xBA) chooses at once and then starts the text of the entry with func_8005382C (the window Moji_scroll_choice_window, the text at the slot's +0x44 with the entry
+ * Moji_scroll_choice_entry, else the D_8008CACC entry and 0xFF). Also sets Moji_call_index = Moji_list_items[D_8009899C + the index +0x73] (plus 0x20 with D_80098850), the script byte +5 and the draw byte +3
  * (0xED, then 0x60), and steps the draw position by 3. Form notes: `previous_cursor = (s8)cursor` (`previous_cursor = cursor` folds the cursor compares onto the unextended register: 20 differing lines); the tail's
  * goto is the shape of the two arrow tests. */
 void Moji_draw_B7_scroll_choice_cursor(MojiSlot *slot) {
@@ -6324,9 +6342,9 @@ none_left:
     slot->draw += 3;
     if (choice_confirmed != 0) {
         if (slot->w44 != 0) {
-            func_8005382C(D_80098A64, slot->w44, D_80098A65[0]);
+            func_8005382C(Moji_scroll_choice_window, slot->w44, Moji_scroll_choice_entry[0]);
         } else {
-            func_8005382C(D_80098A64, D_8008CACC[D_80098A65[0]], 0xFF);
+            func_8005382C(Moji_scroll_choice_window, D_8008CACC[Moji_scroll_choice_entry[0]], 0xFF);
         }
     }
 }
@@ -6809,15 +6827,15 @@ void Moji_draw_price_number(MojiSlot *slot) {
     Moji_write_number(1, D_80098AF4, slot->draw);
 }
 
-extern u8 D_800BE3DB[];
+extern u8 Moji_flag_count_jump_bits[];
 
-/* A MojiCmdFn (opcode 0xCA, index 0x46 of the command table): the jump by the number of set flags of the byte D_800BE3DB (the scene flags 0x318..0x31F, bit 0x80 first: the SUPPORT screen's Support Car
+/* A MojiCmdFn (opcode 0xCA, index 0x46 of the command table): the jump by the number of set flags of the byte Moji_flag_count_jump_bits (the scene flags 0x318..0x31F, bit 0x80 first: the SUPPORT screen's Support Car
  * destinations). It writes the numbers of the set flags into the list Moji_list_items followed by 8 (the list of the cursor menu, whose answer Moji_list_items[b71] the menu command reads), then takes the entry byte at
  * the parse position + the count (index 0 is the opcode itself when no flag is set; the command is 9 bytes long): 0xFF steps past the 9 bytes, else the entry-th text (through the text start +0x44 or the
  * table D_8008CACC, as Moji_cmd_B5_jump_2cond does) becomes the new text start and parse position, the colour and its set and the byte at +0x72 are cleared and the entry is kept in +0xC2. Returns 1.
  * Name source: behaviour (docs/naming.md, m7-card-t9u). */
 s32 Moji_cmd_CA_flag_count_jump(MojiSlot *slot) {
-    u8 *flags = D_800BE3DB;
+    u8 *flags = Moji_flag_count_jump_bits;
     u32 count = 0;
     u32 i = 0;
     s32 mask = 0x80;
@@ -6910,8 +6928,8 @@ s32 Moji_cmd_CC_copy_name_glyphs(MojiSlot *slot) {
     return 1;
 }
 
-extern s32 D_800989E0;
-extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Moji_timer_value;
+extern s32 Moji_number_value[]; /* extent unknown; incomplete array preserves absolute addressing */
 /* Keep each glyph byte separate for the kind 4 copy absolute loads. */
 extern u8 Moji_clear_time_hours_tens[], Moji_clear_time_hours_ones[], Moji_clear_time_first_separator[];
 extern u8 Moji_clear_time_minutes_tens[], Moji_clear_time_minutes_ones[], Moji_clear_time_second_separator[];
@@ -6930,7 +6948,7 @@ void Moji_draw_CD_write_number_glyphs(MojiSlot *slot) {
 
     if (number_kind == 0) {
         /* PS1-layout: the template starts at +3 */
-        Timer_write_glyphs(D_800989E0, command + 3);
+        Timer_write_glyphs(Moji_timer_value, command + 3);
     } else if (number_kind == 1) {
         /* PS1-layout: as number_kind 0, the record index at +2 */
         Timer_write_glyphs(D_800C1B94[command[2]].a, command + 3);
@@ -6939,7 +6957,7 @@ void Moji_draw_CD_write_number_glyphs(MojiSlot *slot) {
         value = D_800C1B94[command[2]].a;
         goto fill;
     } else if (number_kind == 3) {
-        value = D_800989EC[0];
+        value = Moji_number_value[0];
 fill:
         /* PS1-layout: the template at +8, the five filler bytes +3..+7 */
         Moji_write_two_digits(value, command + 8);
@@ -7354,12 +7372,12 @@ s32 Moji_cmd_DF_answer_list_clear(MojiSlot *slot) {
     } while (i >= 0);
     return 1;
 }
-extern u8 D_800BE420[];
+extern u8 Moji_answer_list_bits[];
 
-/* A MojiDrawFn of opcode 0xDF, the draw-side twin of Moji_cmd_DF_answer_list_clear: builds the answer list Moji_list_items from the 64 bits of the bit list D_800BE420 (bit 0x80 of byte 0 is number 0): the
+/* A MojiDrawFn of opcode 0xDF, the draw-side twin of Moji_cmd_DF_answer_list_clear: builds the answer list Moji_list_items from the 64 bits of the bit list Moji_answer_list_bits (bit 0x80 of byte 0 is number 0): the
  * numbers of the set bits in order, their count in Moji_list_count, and 0xFF in the rest of the 128 bytes. The draw position steps by 1. */
 void Moji_draw_DF_answer_list_build(MojiSlot *slot) {
-    u8 *bits = D_800BE420; /* artificial local (found by trying): the base address is formed in a register before the loop, as in the original */
+    u8 *bits = Moji_answer_list_bits; /* artificial local (found by trying): the base address is formed in a register before the loop, as in the original */
     s32 i;
 
     Moji_list_count = 0;
@@ -7567,9 +7585,9 @@ void Moji_draw_E0_call_by_list_answer(MojiSlot *slot) {
     slot->draw = Moji_list_answer_call_texts[D_800BE2F7[D_8009899C + (s8)slot->b73]];
 }
 
-extern u32 D_8008CBA0[]; /* per list entry: the PS1 address of a text */
+extern u32 Moji_scenario_list_texts[]; /* per list entry: the PS1 address of a text */
 
-/* A MojiCmdFn of opcode 0xE1: [cmd, mode, n, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CBA0 that a list entry picks (a signed
+/* A MojiCmdFn of opcode 0xE1: [cmd, mode, n, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps to the text of the table Moji_scenario_list_texts that a list entry picks (a signed
  * byte): with a nonzero mode the entry n + D_8009899C of the 32-slot scenario-flag list D_800B5604, with mode 0 the entry n of the 3-byte list D_800B5600. Mode 0 first clears the byte before the command
  * and, while D_80098A58 has bit 17 set and n equals the slot's byte +0x71 (the cursor's answer), sets that byte to 3. Returns 1. */
 s32 Moji_cmd_E1_call_by_scenario_list(MojiSlot *slot) {
@@ -7589,11 +7607,11 @@ s32 Moji_cmd_E1_call_by_scenario_list(MojiSlot *slot) {
         }
         index = (s8)D_800B5600[PS1_P(u8, slot->w6C)[2]];
     }
-    slot->w6C = D_8008CBA0[index];
+    slot->w6C = Moji_scenario_list_texts[index];
     return 1;
 }
 
-/* A MojiDrawFn of opcode 0xE1, the draw-side twin of the command Moji_cmd_E1_call_by_scenario_list: pushes the draw position + 3 on the slot's stack (index hBE) and jumps the draw position to the text of the table D_8008CBA0 that
+/* A MojiDrawFn of opcode 0xE1, the draw-side twin of the command Moji_cmd_E1_call_by_scenario_list: pushes the draw position + 3 on the slot's stack (index hBE) and jumps the draw position to the text of the table Moji_scenario_list_texts that
  * a list entry picks (mode byte +1, number n at +2: the same lists D_800B5604 + D_8009899C and D_800B5600 as the command). Mode 0 also clears the byte before the command and, while D_80098A58 has bit 17 set
  * and the byte at +3 (the command compares the byte at +2 here) equals the slot's byte +0x71, sets that byte to 3. */
 void Moji_draw_E1_call_by_scenario_list(MojiSlot *slot) {
@@ -7613,7 +7631,7 @@ void Moji_draw_E1_call_by_scenario_list(MojiSlot *slot) {
         }
         index = (s8)D_800B5600[PS1_P(u8, slot->draw)[2]];
     }
-    slot->draw = D_8008CBA0[index];
+    slot->draw = Moji_scenario_list_texts[index];
 }
 
 extern s8 D_800BB7ED[]; /* unsized: not $gp-relative in the asm */
@@ -7789,7 +7807,7 @@ s32 Moji_cmd_E6_build_stock_choices(u8 *menu) {
 }
 
 extern u32 Moji_stock_choice_texts[]; /* per answer: the PS1 address of a text (the second list; the first is Moji_answer_call_texts) */
-extern s32 D_8008AF00[], D_800C1B38[];
+extern s32 Moji_stock_targets[], D_800C1B38[];
 extern u8 D_800C1B7B[];
 
 /* Parser opcode 0xE7 writes the selected stock deficit into the script.
@@ -7799,7 +7817,7 @@ s32 Moji_cmd_E7_call_stock_choice(MojiSlot *slot) {
     s32 parse_pos = slot->w6C;
     s32 choice_index = PS1_P(u8, parse_pos)[1];
     u32 stock_index = Moji_list_items[choice_index];
-    s32 stock_target = D_8008AF00[stock_index];
+    s32 stock_target = Moji_stock_targets[stock_index];
 
     if (stock_index < 4) {
         Moji_write_number(0, stock_target - D_800C1B38[stock_index], parse_pos + 7);
@@ -8452,13 +8470,13 @@ void Moji_sub_08_frame_unfold(MojiSlot *m) {
     }
 }
 
-extern u16 D_80098912[]; /* the card screens' mode word (Card_screen_step's argument); [] for absolute addressing */
+extern u16 Card_screen_mode[]; /* the card screens' mode word (Card_screen_step's argument); [] for absolute addressing */
 
 /* Draw slot 7 selects the background for the current card screen mode.
  * It calls Moji_draw_window_background with end index 0 for mode 1
  * or 4 otherwise, then restores the slot's end index to 7. */
 void Moji_draw_card_mode_background(MojiSlot *slot) {
-    if (D_80098912[0] == 1) {
+    if (Card_screen_mode[0] == 1) {
         slot->endIdx = 0;
     } else {
         slot->endIdx = 4;
@@ -8595,7 +8613,7 @@ void Moji_write_two_digits(u32 value, u8 *glyphs) {
     }
 }
 
-extern u16 D_8008AF40[];
+extern u16 Moji_message_row_bases[];
 /* Start the message selected by the table row and mode. Modes 0 and 1
  * preload the byte or word substitution value and use the next two
  * text entries. Mode 2 uses the base entry.
@@ -8604,14 +8622,14 @@ void Moji_start_row_message(s32 text_row, u32 mode, u32 value, s32 window) {
     switch (mode) {
     case 0:
         Moji_call_index = value;
-        func_8005382C(window, D_8008CACC[D_8008AF40[text_row] + 1], 0xFF);
+        func_8005382C(window, D_8008CACC[Moji_message_row_bases[text_row] + 1], 0xFF);
         break;
     case 1:
         D_80098AF4 = value;
-        func_8005382C(window, D_8008CACC[D_8008AF40[text_row] + 2], 0xFF);
+        func_8005382C(window, D_8008CACC[Moji_message_row_bases[text_row] + 2], 0xFF);
         break;
     case 2:
-        func_8005382C(window, D_8008CACC[D_8008AF40[text_row]], 0xFF);
+        func_8005382C(window, D_8008CACC[Moji_message_row_bases[text_row]], 0xFF);
         break;
     }
 }
@@ -8629,15 +8647,15 @@ void Moji_set_price(s32 value) {
     D_80098AF4 = value;
 }
 
-/* Sets the word D_800989E0 that Moji_draw_CD_write_number_glyphs writes as a timer for number kind 0 (Timer_write_glyphs).
+/* Sets the word Moji_timer_value that Moji_draw_CD_write_number_glyphs writes as a timer for number kind 0 (Timer_write_glyphs).
  * The st05 / st08 trials set it. */
 void Moji_set_timer_value(s32 value) {
-    D_800989E0 = value;
+    Moji_timer_value = value;
 }
 
-/* Sets the word D_800989EC that Moji_draw_CD_write_number_glyphs writes as two digits for number kind 3. Set by st08. */
+/* Sets the word Moji_number_value that Moji_draw_CD_write_number_glyphs writes as two digits for number kind 3. Set by st08. */
 void Moji_set_number_value(s32 value) {
-    D_800989EC[0] = value;
+    Moji_number_value[0] = value;
 }
 
 
@@ -8966,7 +8984,7 @@ void Hud_row_update_nop(u8 *unused_row) {
 
 void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size);
 
-extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
+extern u8 Hud_life_blink_frames[], Hud_life_gauge_mode2_sets[], Hud_life_gauge_mode3_sets[]; /* per frame / per step index tables */
 typedef struct {
     u8 r, g, b, code; /* 0x00: the colour and GPU command word, copied whole to the primitive's +4 */
     s16 offx, offy;   /* 0x04: the on-screen offset added to (x, y) */
@@ -8981,8 +8999,8 @@ PS1_LAYOUT(HudSprite, 0x14);
 typedef struct {
     HudSprite spr[5];
 } HudGaugeBlk; /* a gauge block: five sprite records (100 bytes) */
-extern HudGaugeBlk D_8008D37C[];
-extern u8 D_8008D570[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
+extern HudGaugeBlk Hud_life_gauge_sprite_sets[];
+extern u8 Hud_life_blink_sprites[], Hud_life_full_segment_sprite[], Hud_life_partial_segment_sprite[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
 
 /* Draw the life gauge for the HUD record. Update the blink and gauge animation, then draw
  * the frame at the height implied by maximum life and fill it in 16-unit segments. */
@@ -9003,7 +9021,7 @@ void Hud_draw_life_gauge(u8 *obj) {
         rec->frame = 0;
     }
     if (rec->blink != 0) {
-        Hud_draw_sprite(D_8008D570 + D_80098020[rec->frame] * 20, x, y, 0);
+        Hud_draw_sprite(Hud_life_blink_sprites + Hud_life_blink_frames[rec->frame] * 20, x, y, 0);
     }
     if (rec->blink == 1) {
         rec->blink = 0;
@@ -9017,13 +9035,13 @@ void Hud_draw_life_gauge(u8 *obj) {
         sprite_set = 4;
         break;
     case 2:
-        sprite_set = D_8008D7C8[rec->steps];
+        sprite_set = Hud_life_gauge_mode2_sets[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 1;
         }
         break;
     case 3:
-        sprite_set = D_8009802C[rec->steps];
+        sprite_set = Hud_life_gauge_mode3_sets[rec->steps];
         if (--rec->steps == 0) {
             rec->gauge = 0;
         }
@@ -9031,21 +9049,21 @@ void Hud_draw_life_gauge(u8 *obj) {
     }
     gauge_height = ((s16)D_800B5260[0] >> 4) * 5 - 10;
     gauge_top_y = (s16)(y - gauge_height); /* NEEDED: the asm sign-extends the difference (without the cast: 42 differing lines, 824 -> 816 B) */
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[0], (s16)x, gauge_top_y, 0);
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[2], (s16)x, (s16)y, 0);
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[1], (s16)x, gauge_top_y, (u16)(D_8008D37C[sprite_set].spr[1].size | ((u32)gauge_height << 8)));
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[3], (s16)x, (s16)y, 0);
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[0], (s16)x, gauge_top_y, 0);
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[2], (s16)x, (s16)y, 0);
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[1], (s16)x, gauge_top_y, (u16)(Hud_life_gauge_sprite_sets[sprite_set].spr[1].size | ((u32)gauge_height << 8)));
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[3], (s16)x, (s16)y, 0);
     if (D_800B521E[0] > 0) {
         full_segments = D_800B521E[0] >> 4;
         partial_segment = D_800B521E[0] - full_segments * 16;
         for (i = 0; (u32)i < (u32)full_segments; i++) {
-            Hud_draw_sprite(D_8008D5E8, (s16)x, (s16)(y - i * 5), 0);
+            Hud_draw_sprite(Hud_life_full_segment_sprite, (s16)x, (s16)(y - i * 5), 0);
         }
         if (partial_segment != 0) {
-            Hud_draw_sprite(D_8008D5FC, x, (s16)(y - full_segments * 5), 0);
+            Hud_draw_sprite(Hud_life_partial_segment_sprite, x, (s16)(y - full_segments * 5), 0);
         }
     }
-    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[4], x, (s16)(y - gauge_height), (((gauge_height + 0x10) << 8) | 0x10) & 0xFF10);
+    Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[4], x, (s16)(y - gauge_height), (((gauge_height + 0x10) << 8) | 0x10) & 0xFF10);
 }
 
 #ifdef NON_MATCHING
@@ -9106,7 +9124,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_weapon_gauge);
 #endif
 
-extern u8 D_8008D688[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */
+extern u8 Hud_object_bar_sprite_sets[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */
 void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
 
 /* Draw the HUD bar for the object linked by this record. Read the two
@@ -9143,18 +9161,18 @@ void Hud_draw_object_bar(u8 *rec) {
     }
     sprite_offset = sprite_block * 100;
     screen_y = (s16)y; /* Needed: removing the cast differs by 13 lines and reduces 512 B to 504 B. */
-    Hud_draw_sprite(D_8008D688 + sprite_offset, (s16)x, screen_y, 0);
+    Hud_draw_sprite(Hud_object_bar_sprite_sets + sprite_offset, (s16)x, screen_y, 0);
     left = (s16)(x - filled); /* Needed: removing the cast differs by 11 lines and reduces 512 B to 504 B. */
-    Hud_draw_sprite(D_8008D688 + 0x14 + sprite_offset, left, screen_y, 0);
+    Hud_draw_sprite(Hud_object_bar_sprite_sets + 0x14 + sprite_offset, left, screen_y, 0);
     if (units > 0) {
-        Hud_draw_sprite_coloured(D_8008D688 + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
-        Hud_draw_sprite_coloured(D_8008D688 + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
+        Hud_draw_sprite_coloured(Hud_object_bar_sprite_sets + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
+        Hud_draw_sprite_coloured(Hud_object_bar_sprite_sets + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
     }
-    Hud_draw_sprite(D_8008D688 + 0x28 + sprite_offset, left, screen_y, (u16)((*(u16 *)(D_8008D6BA + sprite_offset) << 8) | filled));
+    Hud_draw_sprite(Hud_object_bar_sprite_sets + 0x28 + sprite_offset, left, screen_y, (u16)((*(u16 *)(D_8008D6BA + sprite_offset) << 8) | filled));
 }
 
-extern u8 D_8008D750[];
-extern u16 D_8008D782[], D_8008D796[], D_8008D7AA[];
+extern u8 Hud_stage_health_sprites[];
+extern u16 Hud_stage_bar_track_height[], Hud_stage_bar_fill_height[], Hud_stage_bar_tip_height[];
 extern s16 D_800C1B6C[], D_800C1B6E[];
 
 /* Draws the HUD bar for stage health using record 5. Round up the scaled
@@ -9185,13 +9203,13 @@ void Hud_draw_stage_health_bar(u8 *row) {
         y += *(s16 *)(row + 0x1A); /* PS1-layout */
     }
     draw_y = (s16)y; /* codegen: the cast is needed: without it 10 differing lines, 412 -> 404 B */
-    Hud_draw_sprite(D_8008D750, (s16)x, draw_y, 0);
-    Hud_draw_sprite(D_8008D750 + 0x14, (s16)(x + bar_width), draw_y, 0);
+    Hud_draw_sprite(Hud_stage_health_sprites, (s16)x, draw_y, 0);
+    Hud_draw_sprite(Hud_stage_health_sprites + 0x14, (s16)(x + bar_width), draw_y, 0);
     if (health_width > 0) {
-        Hud_draw_sprite(D_8008D750 + 0x3C, (s16)(x - 1), draw_y, (u16)((D_8008D796[0] << 8) | health_width));
-        Hud_draw_sprite(D_8008D750 + 0x50, (s16)(x + health_width - 1), draw_y, ((D_8008D7AA[0] << 8) | 1) & 0xFF01);
+        Hud_draw_sprite(Hud_stage_health_sprites + 0x3C, (s16)(x - 1), draw_y, (u16)((Hud_stage_bar_fill_height[0] << 8) | health_width));
+        Hud_draw_sprite(Hud_stage_health_sprites + 0x50, (s16)(x + health_width - 1), draw_y, ((Hud_stage_bar_tip_height[0] << 8) | 1) & 0xFF01);
     }
-    Hud_draw_sprite(D_8008D750 + 0x28, (s16)x, draw_y, (u16)((D_8008D782[0] << 8) | bar_width));
+    Hud_draw_sprite(Hud_stage_health_sprites + 0x28, (s16)x, draw_y, (u16)((Hud_stage_bar_track_height[0] << 8) | bar_width));
 }
 
 /* Draws the 20-byte sprite record as a textured quad at (x, y) plus the record's offsets.

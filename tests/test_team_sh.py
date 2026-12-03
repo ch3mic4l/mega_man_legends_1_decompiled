@@ -416,6 +416,12 @@ STUB = textwrap.dedent(
         pane = args[args.index("--pane") + 1]
         if name in st["start_fail_names"]:
             fail("agent_start_failed", "simulated")
+        if name in st["update_dialog"]:  # m7-teamheal1: Codex starts, registers, and shows its update dialog: blocked during startup
+            st["update_dialog"].remove(name)
+            st["agents"] = [a for a in st["agents"] if a["pane_id"] != pane]
+            st["agents"].append({"name": name, "pane_id": pane, "terminal_id": st["panes"][pane], "terminal_title_stripped": "Codex"})
+            st["dialog_panes"].append(pane)
+            fail("agent_not_ready", "agent %s is blocked during startup and is not ready for prompts" % name)
         named = st["start_failures_named"].get(name)  # m7-teammix1: start failures of any other agent (a Codex coder)
         if name in ("mml-reviewer", "mml-reviewer2", "mml-reviewer3") or named:
             sc = named if named else st[{"mml-reviewer": "start_failures", "mml-reviewer2": "start_failures2", "mml-reviewer3": "start_failures3"}[name]]
@@ -439,6 +445,22 @@ STUB = textwrap.dedent(
         st["agents"].append({"name": name, "pane_id": pane, "terminal_id": st["panes"][pane],
                              "terminal_title_stripped": "Codex"})
         out({"agent": {"name": name}})
+    elif cmd == ["pane", "read"]:  # m7-teamheal1: what the pane shows (the Codex update dialog while it is up)
+        if args[2] not in st["panes"]:
+            fail("pane_not_found")
+        save()
+        print(st["dialog_text"] if args[2] in st["dialog_panes"] else "> codex ready")
+        sys.exit(0)
+    elif cmd == ["pane", "send-keys"]:
+        if args[2] not in st["panes"]:
+            fail("pane_not_found")
+        if args[3:] == ["esc"] and args[2] in st["dialog_panes"] and not st["esc_ignored"]:
+            st["dialog_panes"].remove(args[2])
+        out({"type": "ok"})
+    elif cmd == ["agent", "wait"]:
+        if args[2] in st["dialog_panes"]:
+            fail("timeout", "simulated: still blocked")
+        out({"type": "ok"})
     elif cmd == ["agent", "prompt"]:
         # m7-cycle r6: prompts are addressed by pane id; the scenarios below key on the name registered there
         target = by_target(args[2])
@@ -500,6 +522,17 @@ WORKTREES = {"coder": ("MML1-farmhits", "farmhits"), "coder2": ("MML1-decomp", "
              "coder5": ("MML1-swfix", "swfix"), "coder6": ("MML1-lane6", "lane6")}
 
 
+# What Codex shows at startup when a newer version is out (m7-teamheal1; the 2026-12-02 15:46 incident).
+CODEX_UPDATE_DIALOG = """  ✨ Update available! 0.98.0 -> 0.99.0
+  Release notes: https://github.com/openai/codex/releases/latest
+
+› 1. Update now (runs `npm install -g @openai/codex`)
+  2. Skip
+  3. Skip until next version
+
+  Press enter to continue"""
+
+
 def make_worktree(tmp_path, kind, which="coder2"):
     """The project dir (a real git repo, `main`, made on first use) and, per `kind`, the worktree of coder `which`
     at $HOME/MML1-decomp (branch decomp), $HOME/MML1-lane3 (branch lane3), $HOME/MML1-lane4 (branch lane4) or
@@ -539,7 +572,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0,
              coder5=None, reviewer4=False, reviewer5=False, lane5_hand=(), lane5_foreign=None, lane5_second_tab=False,
              tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None, close_fail_panes=(), other_ws=False, move_pane=None, last_pane="drops",
-             coder6=None, reviewer6=False, coder=None, profiles=None, start_failures_named=None, profiles_overlay=None):
+             coder6=None, reviewer6=False, coder=None, profiles=None, start_failures_named=None, profiles_overlay=None,
+             update_dialog=(), dialog_text=None, esc_ignored=False, bare_panes=()):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -573,6 +607,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         agents.append({"name": name, "pane_id": pane, "terminal_id": panes[pane]})
         if extra_in_tab:  # ... sitting in our tab, right of everything (a stale worker pane of a previous run)
             tabs["w9:t1"] = {"d": "right", "r": 0.5, "a": tabs["w9:t1"], "b": pane}
+    for pane in bare_panes:  # panes that host no agent (a bare shell), in no tab (m7-teamheal1)
+        panes[pane] = "term_" + pane.split("p")[-1]
     for pane, title in extra_unnamed:  # unnamed agent panes in our tab, with this session title
         panes[pane] = "term_" + pane.split("p")[-1]
         agents.append({"name": "", "pane_id": pane, "terminal_id": panes[pane], "unnamed_listed": True,
@@ -655,6 +691,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "tab_labels": tab_labels, "ntab": 100, "tab_list_mode": tab_list_mode, "tab_create_fails": tab_create_fails,
         "tab_create_mode": tab_create_mode, "close_fail_panes": list(close_fail_panes),
         "tab_ws": tab_ws, "move_pane": move_pane, "last_pane": last_pane,
+        "update_dialog": list(update_dialog), "dialog_panes": [], "esc_ignored": esc_ignored,
+        "dialog_text": dialog_text if dialog_text is not None else CODEX_UPDATE_DIALOG,
     }))
     env = {
         # the interpreter running the tests comes before the pyenv shims: the stub's `env python3` would otherwise start a
@@ -2662,7 +2700,7 @@ def test_two_agents_holding_one_name_stop_the_run_without_closing_either(tmp_pat
 # that pane. The cases are the eight reproductions of .team/m7-cycle-r5-review.md.
 
 WRITE_VERBS = {("pane", "close"), ("pane", "split"), ("pane", "resize"), ("agent", "start"), ("agent", "prompt"), ("agent", "rename"),
-               ("agent", "send-keys"), ("agent", "send-text"), ("pane", "move"), ("tab", "create")}
+               ("agent", "send-keys"), ("agent", "send-text"), ("pane", "move"), ("tab", "create"), ("pane", "send-keys")}
 
 
 def raw_writes(st):
@@ -2720,7 +2758,9 @@ def _script_lines():
 
 # The only herdr calls team.sh may make outside herdr_write (m7-cycle r9: an allowlist, not a list of writes): reads. Each entry is
 # used by the script (test_every_allowed_herdr_read_is_used checks it), so the list cannot grow ahead of the script.
-HERDR_READS = {("pane", "get"), ("pane", "list"), ("pane", "layout"), ("agent", "get"), ("agent", "list"), ("tab", "list")}
+# m7-teamheal1: `pane read` (is the Codex update dialog shown?) and `agent wait` (idle after the Esc) change nothing either.
+HERDR_READS = {("pane", "get"), ("pane", "list"), ("pane", "layout"), ("agent", "get"), ("agent", "list"), ("tab", "list"),
+               ("pane", "read"), ("agent", "wait")}
 HERDR_GLOBAL_OPTIONS = {"--session": 1}          # option -> number of value words that follow it
 HERDR_WORDS = {"herdr", "$HERDR_BIN", "${HERDR_BIN}"}
 
@@ -4710,21 +4750,24 @@ ALL_ROLES = ["mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-coder5"
              "mml-reviewer", "mml-reviewer2", "mml-reviewer3", "mml-reviewer4", "mml-reviewer5", "mml-reviewer6"]
 
 
-def _intact_team(tmp_path, drop=None, move=None, rebuild="0", gone=(), unrecorded=(), all_enabled=False, env=None):
+def _intact_team(tmp_path, drop=None, move=None, rebuild="0", gone=(), unrecorded=(), all_enabled=False, env=None, unnamed=(),
+                 **kw):
     """The state file records all twelve roles and the stub has each one live in its recorded pane, except `drop` and
     each of `gone` (not live at all), `move` (live in another pane than the recorded one) and each of `unrecorded` (no
     state-file record either). `all_enabled` makes every role part of the run (the five extra worktrees, the five extra
-    reviewers); `env` adds switches (MML_REVIEWER3=0, ...)."""
-    gone = set(gone) | ({drop} if drop else set())
+    reviewers); `env` adds switches (MML_REVIEWER3=0, ...). `unnamed` maps a role to the session title of the agent that
+    still runs in its recorded pane but has lost its Herdr name (m7-teamheal1); other keywords go to run_team."""
+    gone = set(gone) | ({drop} if drop else set()) | set(unnamed)
     recs = [(name, f"w9:p{200 + i}", f"term_{200 + i}") for i, name in enumerate(ALL_ROLES)]
     agents = [(name, "w9:p299" if name == move else pane) for name, pane, _ in recs if name not in gone]
+    kw["extra_unnamed"] = [(pane, unnamed[name]) for name, pane, _ in recs if name in unnamed]
     recs = [r for r in recs if r[0] not in unrecorded]
     lanes = {}
     if all_enabled:
         lanes = {"coder2": "ok", "coder3": "ok", "coder4": "ok", "coder5": "ok", "coder6": "ok", "reviewer2": True,
                  "reviewer3": True, "reviewer4": True, "reviewer5": True, "reviewer6": True}
     return run_team(tmp_path, extra_agents=agents, orphans=recs, env_extra={"MML_TEAM_REBUILD": rebuild, **(env or {})},
-                    **lanes)
+                    **lanes, **kw)
 
 
 def test_an_intact_team_is_not_rebuilt_without_MML_TEAM_REBUILD(tmp_path):
@@ -4735,15 +4778,14 @@ def test_an_intact_team_is_not_rebuilt_without_MML_TEAM_REBUILD(tmp_path):
     assert not starts(st) and not [c for c in st["calls"] if c[:2] == ["pane", "close"]]
 
 
-@pytest.mark.parametrize("change", [{"drop": "mml-reviewer"}, {"move": "mml-reviewer"}, {"rebuild": "1"}],
-                         ids=["a-role-not-live", "a-role-in-another-pane", "MML_TEAM_REBUILD=1"])
-def test_a_team_with_a_role_gone_or_moved_or_a_forced_rebuild_is_rebuilt(tmp_path, change):
-    # mml-reviewer is built in every run_team case (reviewer6 is not), so its replacement is observable
-    proc, st = _intact_team(tmp_path, **change)
+def test_a_forced_rebuild_closes_and_recreates_every_worker(tmp_path):
+    # (d) MML_TEAM_REBUILD=1 keeps today's close-and-recreate: the live coder and reviewer are closed and started again
+    proc, st = _intact_team(tmp_path, rebuild="1")
     assert proc.returncode == 0, proc.stderr
-    assert "team intact" not in proc.stderr
-    assert "closing existing" in proc.stderr          # the old panes are closed ...
-    assert starts(st)                                 # ... and mml-reviewer is started again
+    assert "team intact" not in proc.stderr and "heal" not in proc.stderr
+    assert "closing existing mml-coder pane w9:p200" in proc.stderr and "closing existing mml-reviewer pane w9:p206" in proc.stderr
+    assert {"w9:p200", "w9:p206"} <= set(closes(st))
+    assert sorted(c[2] for c in st["calls"] if c[:2] == ["agent", "start"]) == ["mml-coder", "mml-reviewer"]
 
 
 def _hook_env(tmp_path, exe):
@@ -4833,9 +4875,9 @@ def test_an_enabled_reviewers_missing_pane_is_not_intact(tmp_path):
                             env={"MML_REVIEWER4": "0"})
     assert proc.returncode == 0, proc.stderr
     assert "team intact" not in proc.stderr
-    assert "closing existing" in proc.stderr
+    assert "closing existing" not in proc.stderr and not closes(st)  # m7-teamheal1: only the missing role is rebuilt
     started = [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]]
-    assert "mml-reviewer3" in started and "mml-reviewer4" not in started  # the rebuild never creates a disabled role
+    assert started == ["mml-reviewer3"]  # the heal never creates a disabled role, nor restarts a live one
 
 
 def test_all_twelve_roles_enabled_and_live_are_intact(tmp_path):
@@ -4844,3 +4886,187 @@ def test_all_twelve_roles_enabled_and_live_are_intact(tmp_path):
         assert f"{name} will work in" in proc.stderr  # each extra coder's worktree check passed: all twelve are in the run
     assert "disabled (" not in proc.stderr
     _assert_intact_not_rebuilt(proc, st)
+
+
+# ---- m7-teamheal1: heal a partly broken team, never close a live worker ---------------------------------------------------
+# 2026-12-02 15:46: one nameless pane (mml-coder4's) made the old all-or-nothing check close and recreate every worker.
+
+def _changes(st):
+    """Every call that changes something (the raw log), as (verb pair, target or name)."""
+    return [(tuple(c[:2]), c[2] if c[:2] != ["pane", "split"] else opt(c, "--pane")) for _, c in raw_writes(st)]
+
+
+def _state_records(tmp_path):
+    return {ln.split()[0]: tuple(ln.split()[1:]) for ln in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines() if ln.strip()}
+
+
+@pytest.mark.parametrize("missing,partner,direction", [
+    ("mml-reviewer5", "w9:p209", "down"),   # lane 5: under its column mate reviewer4
+    ("mml-coder6", "w9:p211", "right"),     # lane 6: beside its reviewer
+    ("mml-reviewer2", "w9:p201", "down"),   # main grid: under its coder
+    ("mml-coder", "w9:p206", "down"),       # main grid: under its reviewer (Herdr splits only right and down)
+])
+def test_one_missing_role_among_live_ones_is_the_only_one_built(tmp_path, missing, partner, direction):
+    # (a) all twelve roles in the run, eleven live in their recorded panes, one gone
+    proc, st = _intact_team(tmp_path, all_enabled=True, drop=missing)
+    assert proc.returncode == 0, proc.stderr
+    assert f"healing the team: rebuilding only {missing};" in proc.stderr
+    assert "closing existing" not in proc.stderr and not closes(st)          # no live pane is closed
+    splits = [c for c in st["calls"] if c[:2] == ["pane", "split"]]
+    assert len(splits) == 1 and opt(splits[0], "--pane") == partner and opt(splits[0], "--direction") == direction
+    assert [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]] == [missing]   # only the missing role is started
+    briefed = [c[2] for c in st["calls"] if c[:2] == ["agent", "prompt"] and "brief" in c[3]]
+    assert briefed == [missing]
+    recs = _state_records(tmp_path)
+    new_pane = splits and [c for c in st["calls"] if c[:3] == ["agent", "start", missing]][0][4]
+    assert recs[missing][0] == new_pane and len(recs) == 12                   # every live role keeps its record
+    assert recs["mml-coder4"] == ("w9:p203", "term_203")
+    assert_every_write_follows_a_read_of_its_pane(st)
+
+
+def test_a_whole_missing_lane_gets_a_column_beside_a_live_one(tmp_path):
+    proc, st = _intact_team(tmp_path, all_enabled=True, gone=("mml-coder3", "mml-reviewer3"))
+    assert proc.returncode == 0, proc.stderr
+    assert not closes(st)
+    splits = [(opt(c, "--pane"), opt(c, "--direction")) for c in st["calls"] if c[:2] == ["pane", "split"]]
+    assert splits[0] == ("w9:p200", "right")                         # coder3: a column of its own, beside the live coder
+    new_coder3 = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder3"]][0][4]
+    assert splits[1] == (new_coder3, "down")                         # reviewer3 under its new coder
+    assert sorted(c[2] for c in st["calls"] if c[:2] == ["agent", "start"]) == ["mml-coder3", "mml-reviewer3"]
+
+
+def test_a_recorded_pane_whose_agent_lost_its_name_is_renamed_not_closed(tmp_path):
+    # (b) the coder4 case: its recorded pane still runs Claude Code (titled "MML Coder 4") but Herdr has no name for it
+    proc, st = _intact_team(tmp_path, all_enabled=True, unnamed={"mml-coder4": "MML Coder 4"})
+    assert proc.returncode == 0, proc.stderr
+    assert "lost its name" in proc.stderr and "renamed back in pane w9:p203" in proc.stderr
+    assert "team intact after healing: mml-coder4 (renamed back in pane w9:p203)" in proc.stderr
+    assert _changes(st) == [(("agent", "rename"), "w9:p203")]          # the one change: the rename
+    assert [c for c in st["raw_calls"] if c[:2] == ["agent", "rename"]] == [["agent", "rename", "w9:p203", "mml-coder4"]]
+    assert_every_write_follows_a_read_of_its_pane(st)
+    assert _state_records(tmp_path)["mml-coder4"] == ("w9:p203", "term_203")
+
+
+def test_a_renamed_agent_and_a_missing_role_heal_together(tmp_path):
+    proc, st = _intact_team(tmp_path, all_enabled=True, unnamed={"mml-coder4": "Claude Code"}, drop="mml-reviewer6")
+    assert proc.returncode == 0, proc.stderr
+    assert not closes(st)
+    assert [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]] == ["mml-reviewer6"]
+    assert ["agent", "rename", "w9:p203", "mml-coder4"] in st["raw_calls"]
+
+
+def test_a_nameless_agent_with_another_workers_title_is_left_alone(tmp_path):
+    proc, st = _intact_team(tmp_path, all_enabled=True, unnamed={"mml-coder4": "MML Coder 3"})
+    assert proc.returncode == 0, proc.stderr
+    assert "mml-coder4: its recorded pane w9:p203 hosts an agent with no name titled \"MML Coder 3\"" in proc.stderr
+    assert not _changes(st)                                            # not renamed, not closed, not rebuilt
+    assert "team intact" in proc.stderr and _state_records(tmp_path)["mml-coder4"] == ("w9:p203", "term_203")
+
+
+def test_a_role_live_in_another_pane_is_kept_and_its_record_updated(tmp_path):
+    proc, st = _intact_team(tmp_path, move="mml-reviewer")
+    assert proc.returncode == 0, proc.stderr
+    assert "team intact after healing: mml-reviewer (record now pane w9:p299)" in proc.stderr
+    assert not _changes(st)
+    assert _state_records(tmp_path)["mml-reviewer"] == ("w9:p299", "term_299")
+
+
+def test_an_unusable_agent_list_changes_nothing(tmp_path):
+    proc, st = _intact_team(tmp_path, drop="mml-reviewer", list_mode="invalid_json")
+    assert proc.returncode != 0 and "which roles are live cannot be told; changing nothing" in proc.stderr
+    assert not _changes(st)
+
+
+def test_a_bare_shell_in_a_recorded_pane_is_an_orphan_and_its_role_rebuilt(tmp_path):
+    # the role's agent exited (no agent on its recorded pane): that pane is closed as an orphan, the role rebuilt; live ones stay
+    proc, st = _intact_team(tmp_path, drop="mml-reviewer", bare_panes=["w9:p206"])
+    assert proc.returncode == 0, proc.stderr
+    assert "its recorded pane w9:p206 hosts no agent (a bare shell)" in proc.stderr
+    assert closes(st) == ["w9:p206"] and "closing orphaned mml-reviewer pane w9:p206" in proc.stderr
+    assert [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]] == ["mml-reviewer"]
+
+
+# m7-teamheal1fix1 (review m7-teamheal1 r1, P2): a worker whose name comes back after the survey's agent-list snapshot (a
+# dispatcher relaunch restoring it; the stub registers the name as `agent get` reads the pane) is live: a heal never closes
+# it, adopts it instead of rebuilding it, and records its pane.
+def _assert_reviewer_kept(proc, st, tmp_path):
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and not closes(st)
+    assert any(a["name"] == "mml-reviewer" and a["pane_id"] == "w9:p999" for a in st["agents"])
+    assert "mml-reviewer" not in [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]]
+    assert _state_records(tmp_path)["mml-reviewer"] == ("w9:p999", "term_999")
+    assert "heal: mml-reviewer is live in pane w9:p999" in proc.stderr
+
+
+def test_a_role_whose_name_returns_on_the_surveys_read_is_kept_not_closed(tmp_path):
+    # the reviewer's probe: the survey's own fresh read of the recorded pane finds the role's name
+    proc, st = run_team(tmp_path, extra_agents=[("restoring-reviewer", "w9:p999")],
+                        orphans=[("mml-reviewer", "w9:p999", "term_999")], name_on_get={"w9:p999": "mml-reviewer"},
+                        env_extra={"MML_TEAM_REBUILD": "0"})
+    _assert_reviewer_kept(proc, st, tmp_path)
+    assert "found by the survey" in proc.stderr
+
+
+def test_a_role_that_turns_live_before_the_close_pass_is_adopted_not_closed(tmp_path):
+    # the survey reads the pane for another role's record (the name lands then) and so misses the reviewer; the close
+    # pass's second agent list finds it holding its name: adopted, never closed (the coder's stale record is refused)
+    proc, st = run_team(tmp_path, extra_agents=[("restoring-reviewer", "w9:p999")],
+                        orphans=[("mml-coder", "w9:p999", "term_999")], name_on_get={"w9:p999": "mml-reviewer"},
+                        env_extra={"MML_TEAM_REBUILD": "0"})
+    _assert_reviewer_kept(proc, st, tmp_path)
+    assert "found by the close pass" in proc.stderr
+    assert [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]] == ["mml-coder"]
+
+
+def test_an_orphan_record_whose_pane_regains_its_role_name_is_adopted_not_closed(tmp_path):
+    # the orphan-pass twin: the survey reads only the role's last record (a gone pane), so the older record's pane is
+    # first read by the orphan pass, where the name is back: adopted, not closed as an orphan
+    proc, st = run_team(tmp_path, extra_agents=[("restoring-reviewer", "w9:p999")],
+                        orphans=[("mml-reviewer", "w9:p999", "term_999"), ("mml-reviewer", "w9:p998", "term_998")],
+                        name_on_get={"w9:p999": "mml-reviewer"}, env_extra={"MML_TEAM_REBUILD": "0"})
+    _assert_reviewer_kept(proc, st, tmp_path)
+    assert "found by the orphan pass" in proc.stderr
+
+
+def test_a_forced_rebuild_still_closes_a_role_whose_name_returns(tmp_path):
+    # MML_TEAM_REBUILD=1 (run_team's default) keeps today's close-and-recreate for the same panes
+    proc, st = run_team(tmp_path, extra_agents=[("restoring-reviewer", "w9:p999")],
+                        orphans=[("mml-reviewer", "w9:p999", "term_999")], name_on_get={"w9:p999": "mml-reviewer"})
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" in closes(st) and "heal:" not in proc.stderr
+
+
+def _dialog_text(st):
+    return [c for c in st["raw_calls"] if c[:2] == ["pane", "send-keys"]]
+
+
+@pytest.mark.parametrize("who", ["mml-reviewer", "mml-reviewer2"])
+def test_a_codex_start_blocked_by_the_update_dialog_skips_it_with_esc(tmp_path, who):
+    # (c) the Codex start answers agent_not_ready; the pane shows the update dialog: Esc, wait for idle, carry on
+    proc, st = run_team(tmp_path, reviewer2=True, update_dialog=[who])
+    assert proc.returncode == 0, proc.stderr
+    keys = _dialog_text(st)
+    assert len(keys) == 1 and keys[0][3:] == ["esc"]                    # Esc only: never 1 (Update now) or 3 (Skip until next)
+    assert f"{who}: update dialog skipped; ready" in proc.stderr and f"{who} briefed" in proc.stderr
+    assert [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]].count(who) == 1   # not started a second time
+    assert ["agent", "wait", keys[0][2], "--until", "idle", "--timeout", "60000"] in st["raw_calls"]
+    assert_every_write_follows_a_read_of_its_pane(st)
+
+
+def test_a_codex_coder_blocked_by_the_update_dialog_skips_it_too(tmp_path):
+    # the fixture's profile mixed starts mml-coder3 as Codex (codex_coder_line)
+    proc, st = run_team(tmp_path, coder3="ok", update_dialog=["mml-coder3"], profiles=PROFILES)
+    assert start_lines(st)["coder3"][0] == "codex"
+    assert proc.returncode == 0, proc.stderr
+    assert "mml-coder3: update dialog skipped; ready" in proc.stderr and "mml-coder3 briefed" in proc.stderr
+    assert len(_dialog_text(st)) == 1
+
+
+@pytest.mark.parametrize("scenario", ["other-blocker", "esc-ignored"])
+def test_a_blocked_codex_start_without_the_dialog_or_still_blocked_keeps_the_warn_path(tmp_path, scenario):
+    kw = {"dialog_text": "Sign in with ChatGPT"} if scenario == "other-blocker" else {"esc_ignored": True}
+    proc, st = run_team(tmp_path, reviewer2=True, update_dialog=["mml-reviewer2"], **kw)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: mml-reviewer2: herdr agent start mml-reviewer2:" in proc.stderr and "agent_not_ready" in proc.stderr
+    assert "update dialog skipped" not in proc.stderr
+    assert len(_dialog_text(st)) == (0 if scenario == "other-blocker" else 1)

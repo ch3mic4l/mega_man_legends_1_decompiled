@@ -31,6 +31,7 @@ anywhere in the text, or an absolute path in a line the generator writes, is a r
 (unknown archive, missing licence file or marker), 2 usage.
 """
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -41,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SDL_SRC = ROOT / "bin/sdl3-src"
 ZSTD_LICENSE = ROOT / "bin/zstd-license"
 APACHE_LICENSE = ROOT / "bin/apache-2.0-license"
+LIBC_COPYRIGHT = Path("/usr/share/doc/libc6/copyright")
 CHDR = ROOT / "tools/libchdr"
 IMGUI = ROOT / "tools/imgui"
 RULE = "=" * 78
@@ -325,10 +327,16 @@ def toolchain_sections(comps, platform, mingw):
                            rle_src + " (linked statically; the exception lets this executable be conveyed under its own terms)",
                            _rle(cpy)))
     if platform == "linux":
-        libc = Path("/usr/share/doc/libc6/copyright")
+        body = _libc_exception(LIBC_COPYRIGHT)
+        if body is None:
+            pin = ROOT / "bin/glibc-link-exception"
+            body = _pinned_libc_exception(pin)
+            source = f"{shown(pin)} (pinned glibc 2.39 stdlib/atexit.c"
+        else:
+            source = f"{shown(LIBC_COPYRIGHT, mingw)} (the host glibc"
         out.append(section("GNU C Library start files and libc_nonshared.a, LGPL-2.1+ with the link exception",
-                           f"{shown(libc, mingw)} (the host glibc; the C library itself, libc.so.6 and libm.so.6, is the system's shared "
-                           "library and is not part of this download)", "\n".join(_libc_exception(libc))))
+                           source + "; the C library itself, libc.so.6 and libm.so.6, is the system's shared "
+                           "library and is not part of this download)", "LGPL-2.1+-with-link-exception (glibc)\n\n" + body))
     else:
         mcpy = mingw / "usr/share/doc/mingw-w64-common/copyright"
         out.append(section("MinGW-w64 runtime (CRT, winpthreads, import libraries), linked statically",
@@ -387,20 +395,37 @@ def _rle(path):
 
 
 def _libc_exception(path):
-    """The standalone 'License: LGPL-2.1+-with-link-exception' paragraph of glibc's Debian copyright file."""
-    lines = read(path).splitlines()
+    """The standalone Debian licence paragraph, if supplied by the host."""
+    lines = read(path).splitlines() if path.is_file() else []
     start = next((i for i, l in enumerate(lines) if l == "License: LGPL-2.1+-with-link-exception"
                   and i + 1 < len(lines) and lines[i + 1].startswith(" ")), None)
     if start is None:
-        raise Refusal(f"no LGPL-2.1+-with-link-exception paragraph in {path}")
+        return None
     body = []
     for l in lines[start + 1:]:
         if not l.startswith(" "):
             break
         body.append("" if l.strip() == "." else l[1:])
     if not any("unlimited" in l for l in body):
-        raise Refusal(f"the link exception text was not found in {path}")
-    return ["LGPL-2.1+-with-link-exception (glibc)", ""] + body
+        raise Refusal(f"the link exception text was not found in {path} (tools/fetch.py supplies the old-layout fallback)")
+    return "\n".join(body)
+
+
+def _pinned_libc_exception(path):
+    """Read only the licence header of the pinned libc_nonshared.a source."""
+    name = shown(path)
+    try:
+        data = path.read_bytes()
+        _, expected = lock_url(path.name)
+    except (OSError, Refusal) as e:
+        raise Refusal(f"cannot load {name}: {e} (run tools/fetch.py)") from e
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise Refusal(f"sha256 mismatch for {name} (run tools/fetch.py)")
+    header, end, _ = data.decode("utf-8", errors="replace").partition("*/")
+    if not (end and header.startswith("/*") and "In addition to the permissions in the GNU Lesser General Public" in header
+            and "unlimited" in header):
+        raise Refusal(f"the link exception text was not found in {name} (run tools/fetch.py)")
+    return "\n".join(line.strip() for line in header[2:].strip().splitlines())
 
 
 def _mingw_version(mingw):

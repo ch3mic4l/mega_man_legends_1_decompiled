@@ -142,24 +142,24 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
     func_80032488(obj);
 }
 
-extern u32 D_8011B5A4[];
-/* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = D_8011B5A4[script_index]. */
+extern u32 St17_first_script_cursor_scripts[];
+/* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = St17_first_script_cursor_scripts[script_index]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *unused_owner, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_8011B5A4[script_index];
+    cursor->f04 = St17_first_script_cursor_scripts[script_index];
 }
 
-extern u32 D_8011B5B4[];
-/* Resets the second script cursor: f11 = 0, fF = 0, f10 = -1, f08 = D_8011B5B4[script_index]. */
+extern u32 St17_second_script_cursor_scripts[];
+/* Resets the second script cursor: f11 = 0, fF = 0, f10 = -1, f08 = St17_second_script_cursor_scripts[script_index]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *unused_owner, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_8011B5B4[script_index];
+    cursor->f08 = St17_second_script_cursor_scripts[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */

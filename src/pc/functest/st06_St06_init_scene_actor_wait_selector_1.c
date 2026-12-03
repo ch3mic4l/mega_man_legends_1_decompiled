@@ -12,7 +12,7 @@
 #include <string.h>
 
 void st06__St06_init_scene_actor_wait_selector_1(StgRec *);
-extern u8 D_801254A4[];
+extern u8 St06_scene_actor_anim_rows[];
 extern u8 D_800C4C51;
 #define WIN 0x600
 static u8 *active, expected[WIN], table[1024];
@@ -46,7 +46,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     if (cursor >= count) return 0;
     FT_CHECK(kind == calls[cursor].kind && (u8 *)(intptr_t)a == active && b == calls[cursor].b && c == calls[cursor].c);
     FT_CHECK(D_800C4C51 == calls[cursor].scene && memcmp(active, calls[cursor].image, WIN) == 0);
-    FT_CHECK(memcmp(D_801254A4, table, sizeof table) == 0);
+    FT_CHECK(memcmp(St06_scene_actor_anim_rows, table, sizeof table) == 0);
     D_800C4C51 = effects(active, D_800C4C51, kind); cursor++;
     return kind == FTG_8E6C ? height : 0;
 }
@@ -58,9 +58,9 @@ void functest_st06_St06_init_scene_actor_wait_selector_1(void) {
     FtGenHook *oldhook = ft_gen_hook;
     unsigned state, row, h, y, e, i;
     active = ps1ram + 0x140000;
-    memcpy(saved, active, WIN); memcpy(saved_table, D_801254A4, sizeof table);
+    memcpy(saved, active, WIN); memcpy(saved_table, St06_scene_actor_anim_rows, sizeof table);
     for (i = 0; i < sizeof table; i++) table[i] = (u8)(i * 73 + (i / 4) * 31 + 17);
-    memcpy(D_801254A4, table, sizeof table); ft_gen_hook = call;
+    memcpy(St06_scene_actor_anim_rows, table, sizeof table); ft_gen_hook = call;
     for (state = 0; state < 256; state++) for (row = 0; row < (state == 0 ? 256u : 1u); row++)
         for (h = 0; h < (state == 0 ? sizeof heights / sizeof heights[0] : 1u); h++)
             for (y = 0; y < (state == 0 ? sizeof ys / sizeof ys[0] : 1u); y++)
@@ -89,5 +89,5 @@ void functest_st06_St06_init_scene_actor_wait_selector_1(void) {
                     FT_CHECK(cursor == count && D_800C4C51 == scene && memcmp(active, expected, WIN) == 0);
                 }
     ft_gen_hook = oldhook; D_800C4C51 = oldscene;
-    memcpy(active, saved, WIN); memcpy(D_801254A4, saved_table, sizeof table);
+    memcpy(active, saved, WIN); memcpy(St06_scene_actor_anim_rows, saved_table, sizeof table);
 }

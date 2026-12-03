@@ -44,29 +44,29 @@ extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
-extern u32 D_8011B5A4[];
+extern u32 St17_first_script_cursor_scripts[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B5B4[];
+extern u32 St17_second_script_cursor_scripts[];
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B5F8[];
+extern u32 St17_first_script_cursor_scripts_b[];
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B600[];
+extern u32 St17_second_script_cursor_scripts_b[];
 void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B774[];
+extern u32 St17_first_script_cursor_scripts_c[];
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B780[];
+extern u32 St17_second_script_cursor_scripts_c[];
 void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B7F4[];
+extern u32 St17_first_script_cursor_scripts_d[];
 void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B804[];
+extern u32 St17_second_script_cursor_scripts_d[];
 void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B954[];
+extern u32 St17_first_script_cursor_scripts_e[];
 void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B978[];
+extern u32 St17_second_script_cursor_scripts_e[];
 void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011BA68[];
+extern u32 St17_first_script_cursor_scripts_f[];
 void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011BA90[];
+extern u32 St17_second_script_cursor_scripts_f[];
 void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 St17_group_orbit_actor_states[];
 void St17_dispatch_group_orbit_actor(ObjHdr *arg0);
@@ -127,9 +127,9 @@ void St17_step_scene_03_timeline_cue_05_idle(StgRec *);
 void St17_step_scene_03_timeline_cue_01_group_01_idle(StgRec *);
 void St17_step_scene_03_timeline_cue_02_group_01_idle(StgRec *);
 void St17_cue_timeline_03_spawn_record_1AA8(StgRec *arg0);
-extern u32 D_80121FBC[];
+extern u32 St17_sequence_pair_first_scripts_2B78[];
 void Stg_sequence_pair_select_first_2B78(s32 arg0);
-extern u32 D_80121FCC[];
+extern u32 St17_sequence_pair_second_scripts_2B78[];
 void Stg_sequence_pair_select_second_2B78(s32 arg0);
 extern u32 St17_scene_data_06_phases[];
 void Stg_dispatch_f04_c(StgRec *arg0);
@@ -328,12 +328,12 @@ void St17_set_stage17_entry_request_saved_pose_b(u8 *unused_0, s32 entry) {
 extern u8 D_80122B8A;
 extern u8 D_80122B89;
 extern u8 D_80122B88[0x10];
-extern u32 D_801226AC[];
+extern u32 St17_sequence_pair_first_scripts_2B88[];
 extern u32 D_80122B90;
-/* Reset the first shared byte-script cursor and select its script from D_801226AC.
+/* Reset the first shared byte-script cursor and select its script from St17_sequence_pair_first_scripts_2B88.
  * The script contents are not identified. */
 void Stg_sequence_pair_select_first_2B88(s32 script_index) {
-    u32 *p = &D_801226AC[script_index];
+    u32 *p = &St17_sequence_pair_first_scripts_2B88[script_index];
 
     D_80122B8A = 0;
     D_80122B89 = 0;
@@ -344,12 +344,12 @@ void Stg_sequence_pair_select_first_2B88(s32 script_index) {
 extern u8 D_80122B8D;
 extern u8 D_80122B8C;
 extern u8 D_80122B8B;
-extern u32 D_801226D0[];
+extern u32 St17_sequence_pair_second_scripts_2B88[];
 extern u32 D_80122B94;
-/* Reset the second shared byte-script cursor and select its script from D_801226D0.
+/* Reset the second shared byte-script cursor and select its script from St17_sequence_pair_second_scripts_2B88.
  * The script contents are not identified. */
 void Stg_sequence_pair_select_second_2B88(s32 script_index) {
-    u32 *p = &D_801226D0[script_index];
+    u32 *p = &St17_sequence_pair_second_scripts_2B88[script_index];
 
     D_80122B8D = 0;
     D_80122B8C = 0;

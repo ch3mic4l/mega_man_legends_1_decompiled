@@ -172,6 +172,52 @@ def wait_for(cond, timeout=5.0):
     return False
 
 
+def fd_targets(pid):
+    """The targets of PID's open fds. An fd (or the whole process) may vanish between listdir and readlink
+    (bash's transient fds before exec): skip it, never raise (retrotool16; it failed lane4 tip t718's gate)."""
+    out = set()
+    try:
+        fds = os.listdir(f"/proc/{pid}/fd")
+    except (FileNotFoundError, ProcessLookupError):
+        return out
+    for fd in fds:
+        try:
+            out.add(os.readlink(f"/proc/{pid}/fd/{fd}"))
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+    return out
+
+
+def test_fd_targets_tolerates_vanishing_fds():
+    # a process that opens and closes fds in a tight loop, read while it churns: never raises
+    p = subprocess.Popen(["bash", "-c", "while :; do exec 3</dev/null; exec 3<&-; done"])
+    try:
+        for _ in range(2000):
+            fd_targets(p.pid)
+    finally:
+        p.kill()
+        p.wait()
+    assert fd_targets(p.pid) == set()    # a reaped pid: empty, no error
+
+
+def test_prune_tolerates_process_churn(world):
+    # the tool side of the same race: processes (and their fds) that vanish between the /proc listing and the
+    # readlink/cmdline read are skipped, so the prune neither crashes nor miscounts
+    w = world
+    t = w.tree()
+    churn = subprocess.Popen(["bash", "-c", "while :; do (exec 3</dev/null; :); done"], cwd=w.tmp)
+    try:
+        for _ in range(5):
+            r = w.prune("--dry-run")
+            assert r.returncode == 0, r.stderr
+            assert "kept 0 in use" in summary(r), r.stdout
+    finally:
+        churn.kill()
+        churn.wait()
+    r = w.prune()
+    assert summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent" and not t.exists()
+
+
 def test_in_use_cwd_kept(world):
     w = world
     t = w.tree()
@@ -195,8 +241,7 @@ def test_in_use_open_file_kept(world):
     t = w.tree()
     p = subprocess.Popen(["bash", "-c", 'exec 3<"$1"; exec sleep 60', "x", str(t / "build/out.o")], cwd=w.tmp)
     try:
-        assert wait_for(lambda: any(os.readlink(f"/proc/{p.pid}/fd/{fd}") == str(t / "build/out.o")
-                                    for fd in os.listdir(f"/proc/{p.pid}/fd")))
+        assert wait_for(lambda: str(t / "build/out.o") in fd_targets(p.pid))
         r = w.prune()
         assert summary(r) == "ci_prune: removed 0, kept 1 in use, 0 recent" and t.is_dir()
     finally:

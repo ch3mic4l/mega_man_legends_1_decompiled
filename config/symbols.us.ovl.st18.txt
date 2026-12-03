@@ -97,3 +97,4 @@ St18_vertex6_script_12_ticks = 0x801078D8;
 St18_vertex6_schedule_10_entries = 0x80102688;
 St18_vertex6_schedule_12_entries = 0x801026DC;
 St18_entry_scratchpad50_words = 0x80101FC0;
+St18_shared_area_scene_handlers = 0x801020D0;

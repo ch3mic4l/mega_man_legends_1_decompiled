@@ -294,10 +294,10 @@ extern u32 Scene_slot_actors[];
  * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_St03_step_area_2_scene_select.c. */
 void Stg_run_queued_obj_slot(s8);
 void func_8001DA8C(u32 arg0);
-extern u8 D_80116754[];
+extern u8 St03_area_2_spawn_record[];
 
 void St03_step_area_2_scene_select(TitleCtl *ctl) {
-    u8 *spawned; /* the object Scene_spawn_record returns for the table at D_80116754 */
+    u8 *spawned; /* the object Scene_spawn_record returns for the table at St03_area_2_spawn_record */
     ObjHdr *actor;
     u32 val; /* the first actor slot saved across the scene change in state 4 */
 
@@ -320,7 +320,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
             Stg_spawn_list_by_index(9);
             if (Sce_flag_test(0x22) != 0 && Sce_flag_test(0x45) == 0) {
                 Stg_run_queued_obj_slot(0);
-                spawned = Scene_spawn_record(D_80116754);
+                spawned = Scene_spawn_record(St03_area_2_spawn_record);
                 spawned[6] &= 0xDF; /* PS1-layout */
             }
             ctl->state = 0xFF;

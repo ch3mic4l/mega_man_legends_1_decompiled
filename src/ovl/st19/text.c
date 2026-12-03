@@ -1034,11 +1034,11 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-extern u8 D_80117938[];
-extern u8 D_80117958[];
-extern u8 D_80117928[];
-extern u8 D_80117948[];
-extern u8 D_80117968[];
+extern u8 St19_wander_kind_2A_action_choices[];
+extern u8 St19_wander_kind_2A_fast_walk_choices[];
+extern u8 St19_wander_action_choices[];
+extern u8 St19_wander_fast_walk_choices[];
+extern u8 St19_wander_delays[];
 /* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
  * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
  * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
@@ -1055,13 +1055,13 @@ void Stg_wander_pick(StgRec *r) {
     u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (r->f02 == 0x2A) {
-        row = D_80117938;
-        away = D_80117958;
-        wait = D_80117968; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = St19_wander_kind_2A_action_choices;
+        away = St19_wander_kind_2A_fast_walk_choices;
+        wait = St19_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_80117928;
-        away = D_80117948;
-        wait = D_80117968;
+        row = St19_wander_action_choices;
+        away = St19_wander_fast_walk_choices;
+        wait = St19_wander_delays;
     }
     s = row[rand() & 0xF];
     switch (s) {
@@ -2592,7 +2592,7 @@ typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr 
 PS1_LAYOUT(P8, 8);
 extern u32 St19_kind_40_scene_actor_phases[];
 
-/* Slot 1 of the class table D_801161D4. Runs the phase handler St19_kind_40_scene_actor_phases[f09], then saves the pose:
+/* Slot 1 of the class table St19_pool_20_kind_40_handlers. Runs the phase handler St19_kind_40_scene_actor_phases[f09], then saves the pose:
  * the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to +0x34..0x40 and the 8 bytes at +0x54 to
  * +0x5C (pos, fix, rot into pos2, fix2, rot2). When (s8)f0D is 0 it ticks the animation
  * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
@@ -3729,7 +3729,7 @@ void St19_step_eight_point_actor_state_04_idle(StgRec *unused) {}
 
 extern u32 St19_kind_41_scene_actor_phases[];
 
-/* Slot 1 of the class table D_801161DC: Stg_actor_phase_update (above) with the phase table
+/* Slot 1 of the class table St19_pool_20_kind_41_handlers: Stg_actor_phase_update (above) with the phase table
  * St19_kind_41_scene_actor_phases. Runs St19_kind_41_scene_actor_phases[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
  * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw. */

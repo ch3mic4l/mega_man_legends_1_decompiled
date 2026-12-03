@@ -111,15 +111,15 @@ void Stg_area_row_handler_run(void) {
 }
 
 /* The air battle area table selects this empty callback.
- * D_8011AE84 word 0. */
+ * St17_shared_area_scene_handlers word 0. */
 void St17_step_air_battle_area_00_idle(StgRec *unused_0) {}
 
 /* The air battle area table selects this empty callback.
- * D_8011AE84 word 1. */
+ * St17_shared_area_scene_handlers word 1. */
 void St17_step_air_battle_area_01_idle(StgRec *unused_0) {}
 
 /* The air battle area table selects this empty callback.
- * D_8011AE84 word 2. */
+ * St17_shared_area_scene_handlers word 2. */
 void St17_step_air_battle_area_02_idle(StgRec *unused_0) {}
 
 s32 Sce_flag_test(u32 n);
@@ -238,7 +238,7 @@ typedef void St17Hdl(StgRec *, u8 *);
  * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler St17_row_table_actor_states[f08] on the
  * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
  * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
- * original does. D_8011A778[1]: sub 1 of the type-0x0A table (entry 0x0A of St17_pool_20_handler_rows). */
+ * original does. St17_pool_20_kind_0A_handlers[1]: sub 1 of the type-0x0A table (entry 0x0A of St17_pool_20_handler_rows). */
 void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     u16 *grp; /* the 0x328 group: its first halfword f328 is the handler's second argument, grp[3] is f32E */

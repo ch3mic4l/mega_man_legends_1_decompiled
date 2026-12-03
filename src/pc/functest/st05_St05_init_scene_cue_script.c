@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic record bytes only. m7-d16sweep5 r1: st05 St05_init_scene_cue_script. ASM: store the address of D_801307FC
+/* DATA-OK: synthetic record bytes only. m7-d16sweep5 r1: st05 St05_init_scene_cue_script. ASM: store the address of St05_message_78_scene_cues
  * as the word at +0xA4, zero the bytes +0xB, +0xA, then the word +0xC (f0C..f0F: the D16 site, now STG_SET_BYTE_QUAD),
  * then +0x7 and +0xA again, then call func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). The test seeds the record's
  * bytes +0..+0xFF with non-zero values, calls the function with both callees through the generic hook (FTG_EE90,
@@ -17,7 +17,7 @@ void st05__St05_init_scene_cue_script(StgRec *);
 
 #define F68_REC 0x140000u /* a free area of ps1ram, saved and put back */
 #define F68_WIN 0x100u
-#define F68_TABLE (PS1_KSEG0_BASE + 0x1307FCu) /* D_801307FC, st05 data */
+#define F68_TABLE (PS1_KSEG0_BASE + 0x1307FCu) /* St05_message_78_scene_cues, st05 data */
 
 static u8 f68_want[F68_WIN];
 static unsigned f68_calls;
