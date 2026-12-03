@@ -310,16 +310,16 @@ void Map_window_draw(void) {
 #undef SP_U8
 #undef SP_U32
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Byte-identical since m7-fablepass7 (linked comparison MATCH outside the guard; 118 lines before, docs/hard/hard-m7-mainbig5.md): the sine and
- * cosine variables reused for the window centre and the skip half-width, the term variable for the tile, a table-word store in each branch, and the
- * second yaw read as D_800A3A10[1]. That last read keeps it FUNCTIONAL: one halfword through two extern declarations, chosen for the code
- * it gives, is a device the promotion sheet refuses until question FP7-Q1 is answered, docs/hard/hard-m7-fablepass7.md.
+/* Byte-identical since m7-fablepass7 (118 differing lines before, docs/hard/hard-m7-mainbig5.md): the sine and cosine variables reused for
+ * the window centre and the skip half-width, the term variable for the tile, a table-word store in each branch, and the second yaw read as
+ * D_800A3A10[1]. That last read is the symbol-view device (one halfword through two extern declarations, chosen for the code it gives),
+ * promoted by m7-fp7symview1 on the user's ruling FP7-Q1 (b), docs/hard/hard-m7-fablepass7.md. Functest src/pc/functest/Map_draw_tiles.c.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
 extern u32 Map_tile_queue_count; /* the point count Map_draw_queued_tiles drains; a scalar addressed by lui in every function of the unit (absolute_externs) */
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
+/* The camera angles: D_800A3A10 is the SVECTOR that game_80037534.c's Camera_build_orbit_matrix and Camera_build_eye_matrix fill (vx, vy,
+ * vz) and pass to RotMatrixYXZ, here as its halfwords: [0] the pitch, [1] the yaw, the halfword that has its own symbol D_800A3A12. */
 extern s16 D_800A3A10[], D_800A3A12[];
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
@@ -339,6 +339,7 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
  * and cosines, and Map_scan_columns (yaw bit 10 of D_800A3A12 - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (Memory_clear_mask_bits) and Map_draw_queued_tiles runs. */
+/* FAKEMATCH(symbol-view): D_800A3A12 read as D_800A3A10[1] beside its own symbol (ruling FP7-Q1 2026-12-02) */
 void Map_draw_tiles(void) {
     /* NEEDED (the asm keeps each in one register): col is the yaw's sine, then the window centre's column, then the skip window's half-width;
      * row is the yaw's cosine, then the centre's row; term is the pitch scale, the half-width, a skip window base, then the tile. */
@@ -444,9 +445,6 @@ void Map_draw_tiles(void) {
 #undef SP_U8
 #undef SP_U32
 #undef ABS
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_draw_tiles);
-#endif
 
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 
