@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane7 | m7-supname1 r1 (mml-m7-supname1-r1): `docs/claims.md` (own row), `config/symbols.us.ovl.support.txt`, `src/ovl/support/text.c` (data identifiers outside Support_draw_weapon_gauge and Support_draw_weapon_list), `docs/naming/support.md`, `docs/naming-log/support.md` | live |
 | lane7 | m7-astrafar7 r1 (mml-m7-astrafar7-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar7.md`, `src/main/game_800203A8.c` (Model_draw_entry_mode1, Model_draw_block_bounded, Mesh_draw_textured), `src/main/game_8002D004.c` (func_8002EE90), `src/main/game_8003450C.c` (Nearobj_pick_screen_centre) | live |
 | lane7 | m7-distglibc1 r1 (mml-m7-distglibc1-r1): `docs/claims.md` (own row), `tools/tools.lock`, `tools/pc/notices.py`, `tests/test_pc_dist.py`, `docs/commands.md` (Linux dist and notices rows), `docs/release-audit-1.0.md` (glibc notice source) | released (glibc 2.39 notice fallback and fixtures); local test: lane tip (orchestrator) |
 | lane7 | m7-astrafar5 r1 (mml-m7-astrafar5-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar5.md`, `src/main/actor_anim.c` (Actor_anim_decode_frames), `src/ovl/support/text.c` (Support_draw_weapon_list), `src/main/game_800485E4.c` (Map_part_collide) | released (F055 MATCHING, F247 and F075 kept FUNCTIONAL) |
