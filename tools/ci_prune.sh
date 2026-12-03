@@ -23,7 +23,7 @@ before now. It is kept when it is in use:
     and start time). The pin is found in the cache, or beside the run's --dir. A live ci_local.sh process with
     no valid pin (starting up, or an older ci_local.sh) keeps every candidate: its REV (HEAD, a branch) may name
     another commit by now, so it is never resolved again;
-  - a live farm test still waiting for a slot tests its commit (a servbot_farmtest.sh REV process, whether it
+  - a live farm test using this cache still waiting for a slot tests its commit (a servbot_farmtest.sh REV process, whether it
     holds a ticket in farmtest-queue or not: REV resolved in that process's cwd; an unresolvable REV keeps
     every candidate).
 Otherwise disks/us/MEGAMAN_LEGENDS.chd is unlinked when it is a symlink (never followed: the real disc image is
@@ -119,7 +119,18 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
     [[ ${#args[@]} -gt 0 ]] || continue
     line=" ${args[*]} "
     for n in "${OLD[@]}"; do
-      [[ $line == *"$n/"* || $line == *"$n "* ]] && mark "$n" "pid $pid command line"
+      if [[ $line == *"$CACHE/$n/"* || $line == *"$CACHE/$n "* ]]; then
+        mark "$n" "pid $pid command line"
+      elif [[ $line == *"$n/"* || $line == *"$n "* ]]; then
+        # Identical commits/stamps can exist in another cache. Resolve relative
+        # path arguments in this process's cwd rather than matching a basename.
+        for arg in "${args[@]}"; do
+          [[ $arg == *"$n/"* || $arg == *"$n" ]] || continue
+          [[ $arg == /* ]] || arg="/proc/$pid/cwd/$arg"
+          target=$(realpath -m -- "$arg" 2>/dev/null) || continue
+          [[ $target == "$CACHE/$n" || $target == "$CACHE/$n/"* ]] && mark "$n" "pid $pid command line"
+        done
+      fi
     done
     for ((i = 0; i < ${#args[@]}; i++)); do
       case ${args[i]} in
@@ -170,9 +181,11 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
     for n in "${OLD[@]}"; do mark "$n" "$why"; done
   done
 
-  # a farm test still waiting for a slot: keep every candidate of its commit
+  # a farm test still waiting for a slot: keep its commit's candidates in its
+  # own cache. An unreadable environment remains conservative, like ci_local.
   for pr in "${REVS[@]}"; do
     pid=${pr%% *} rev=${pr#* }
+    if c=$(run_cache "$pid") && [[ $c != "$CACHE" ]]; then continue; fi
     if [[ $rev =~ ^[0-9a-f]{40}$ ]]; then
       sha=$rev
     else

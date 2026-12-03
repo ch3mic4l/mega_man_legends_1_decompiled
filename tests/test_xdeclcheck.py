@@ -248,6 +248,27 @@ def test_base_new_declaration_fails(rename_repo):
     assert "inherited: src/ovl/st99/new.c" not in out
 
 
+@pytest.mark.parametrize("chained", [False, True])
+def test_base_merging_distinct_globals_is_a_new_conflict(repo, chained):
+    d, git, sha = repo
+    left, right = (d / "src/ovl/st99" / name for name in ("text.c", "text_2.c"))
+    left.write_text("extern s32 D_80100000[4];\n")
+    right.write_text("extern u8 D_80100004[4];\n")
+    git("commit", "-qam", "distinct globals at BASE")
+    base = sha()
+    left.write_text(left.read_text().replace("D_80100000", "Scene_shared"))
+    right.write_text(right.read_text().replace("D_80100004", "Scene_other" if chained else "Scene_shared"))
+    git("commit", "-qam", "name globals")
+    if chained:
+        right.write_text(right.read_text().replace("Scene_other", "Scene_shared"))
+        git("commit", "-qam", "merge global names")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, out + err
+    conflicts = [line for line in out.splitlines() if "XDECL Scene_shared:" in line]
+    assert len(conflicts) == 2 and all(not line.startswith("inherited:") for line in conflicts)
+    assert "2 new finding(s), 0 inherited" in out
+
+
 def test_base_renaming_does_not_hide_an_added_duplicate(rename_repo):
     d, git, sha, base, rename = rename_repo
     rename()

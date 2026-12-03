@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """extentlint.py --range A B     : the functions of every .c file under src/ that changed between the commits A and B (B's text against A's), in every unit
                                   they touch. Reads B's files and B's include/ from git, so it runs from any checkout that has both commits; the working tree is
-                                  not looked at. Exit 0 clean, 1 findings, 2 usage or setup error (a commit that does not resolve, git missing).
+                                  not looked at. Proven renames preserve inherited declaration shapes/counts (visible, not counted). Exit 0 clean,
+                                  1 findings, 2 usage or setup error (a commit that does not resolve, git missing).
    extentlint.py ORIG NEW FUNC... : lint the new C of the listed functions for the review classes of swarm runs 3 to 6c (the swarm's call).
    extentlint.py --tree DIR...   : the same over every function of every .c file under the directories (ORIG empty: every line counts as added).
    extentlint.py --selftest      : the recall cases of the review waves and their fixed forms.
@@ -2302,6 +2303,8 @@ def lint_range(args):
         try:
             for c in (a, b):
                 git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
+            import xdeclcheck
+            steps, origins = xdeclcheck.rename_steps(a, b)
             names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
             tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
             if tar.returncode:
@@ -2321,8 +2324,14 @@ def lint_range(args):
             if new.returncode:
                 continue
             old = git_out("show", f"{a}:{p}", check=False)
+            decl_old = git_out("show", f"{a}:{origins.get(p, p)}", check=False)
+            inherited_names = xdeclcheck.inherited_declaration_names(
+                xdeclcheck.renamed(decl_old.stdout if decl_old.returncode == 0 else "", steps.get(p, [])), new.stdout)
             overlay = not (p.startswith("src/") and not p.startswith("src/ovl/"))
             for h in lint(old.stdout if old.returncode == 0 else "", new.stdout, overlay=overlay, path=p):
+                if xdeclcheck.declaration_hit_name(h) in inherited_names:
+                    print(f"inherited: LINT {p}: {h}")
+                    continue
                 # the baseline (config/lint_baseline/, user 2026-11-26 "Baseline them"): a hit of master's census on a function whose
                 # body is unchanged or a proven rename (tools/lint_accepted.py) is printed and not counted
                 func = hit_function(new.stdout, h)

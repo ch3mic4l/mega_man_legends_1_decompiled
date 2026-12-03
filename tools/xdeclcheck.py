@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """xdeclcheck.py --base A [--head B] : the range rule below (B defaults to HEAD), with namepreflight's rename mapping:
-                                 unchanged declaration shapes print as inherited and do not fail. Also includes extentlint's declaration checks.
+                                 unchanged declaration shapes print as inherited and do not fail; conflicts must share their original BASE name.
+                                 Also includes extentlint's declaration checks.
    xdeclcheck.py --range A B    : the cross-file declaration rule over every .c file under src/ that changed between the commits A and B: its changed or
                                  added file-scope declarations against the other *.c files of the same directory, in B. Reads everything from git (any checkout
                                  that has both commits). Exit 0 clean, 1 conflicts, 2 usage or setup error.
@@ -214,6 +215,16 @@ def renamed(text, steps):
     return text
 
 
+def declaration_origins(text, steps):
+    """Renamed declaration -> its original identities, before any globals were merged."""
+    origins = {}
+    for name, form in decls(text):
+        tail = None if form[2] is None else tuple(renamed(t, steps) for t in form[2])
+        mapped = (renamed(name, steps), (form[0], renamed(form[1], steps), tail))
+        origins.setdefault(mapped, set()).add((name, form))
+    return origins
+
+
 def declaration_text(text):
     """Only declarations, preserving line numbers; no function bodies or includes for extentlint to inspect."""
     keep = list(re.sub(r"[^\n]", " ", text))
@@ -229,6 +240,30 @@ def declaration_counts(text):
     for m in list(VAR.finditer(text)) + [m for m in FUN.finditer(text) if m[4] == ";"]:
         counts.update(decls(m[0]))
     return counts
+
+
+def inherited_declaration_names(old, new):
+    """Names whose declaration shapes and occurrence counts already existed in renamed BASE text.
+
+    Include definition signatures: an old `f()` declaration does not excuse a new
+    check-10 mismatch when this range first gives its definition parameters.
+    """
+    prior, current = declaration_counts(old), declaration_counts(new)
+    old_forms, new_forms = decls(old), decls(new)
+    names = {name for name, _ in current}
+    return {name for name in names
+            if all(n <= prior[d] for d, n in current.items() if d[0] == name)
+            and {d for d in new_forms if d[0] == name} <= old_forms}
+
+
+def declaration_hit_name(hit):
+    """The declaration checks' name; a body finding with the same prefix never qualifies."""
+    name, _, why = hit.partition(": ")
+    if (why.startswith(("declared without parameters `", "declared again `"))
+            or re.match(r"declared \d+ times \(lines ", why)
+            or why.startswith(f"declared `{name}()` (no prototype) but defined with parameters:")):
+        return name
+    return None
 
 
 def declaration_lints(old, new, path):
@@ -260,7 +295,7 @@ def main_range(a, b, baseline=False):
 
         @functools.lru_cache(maxsize=None)
         def prior_decls(path):
-            return decls(renamed(old_text(path), steps.get(path, [])))
+            return declaration_origins(old_text(path), steps.get(path, []))
 
         bad = inherited_count = 0
         try:
@@ -278,17 +313,17 @@ def main_range(a, b, baseline=False):
             records += conflict_records(old, new, gfiles, funcs_only=True, names=gnames)
             for record in records:
                 name, form, oform, peer, why = record
-                inherited = baseline and (name, form) in prior_decls(p) and (name, oform) in prior_decls(peer)
+                inherited = baseline and any(
+                    original == other and not compatible(shape, oshape)
+                    for original, shape in prior_decls(p).get((name, form), ())
+                    for other, oshape in prior_decls(peer).get((name, oform), ()))
                 inherited_count += bool(inherited)
                 bad += not inherited and not why
                 print(f"{'inherited: ' if inherited else ''}{p}: {conflict_line(record)}")
             if baseline:
-                prior = declaration_counts(renamed(old, steps.get(p, [])))
-                current = declaration_counts(new)
+                inherited_names = inherited_declaration_names(renamed(old, steps.get(p, [])), new)
                 for hit in declaration_lints(old, new, p):
-                    name = hit.split(":", 1)[0]
-                    shapes = {d: n for d, n in current.items() if d[0] == name}
-                    inherited = bool(shapes) and all(n <= prior[d] for d, n in shapes.items())
+                    inherited = declaration_hit_name(hit) in inherited_names
                     inherited_count += inherited
                     bad += not inherited
                     print(f"{'inherited: ' if inherited else ''}LINT {p}: {hit}")
