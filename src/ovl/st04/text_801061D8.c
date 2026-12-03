@@ -858,9 +858,9 @@ void St04_step_face_player_message(StgRec *obj) {
     StgSub64 *tail = (StgSub64 *)&obj->sub;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
-    u8 player_flags;
-    u8 saved_a;
-    u8 saved_b;
+    u32 player_flags;
+    u32 saved_a;
+    u32 saved_b;
 
     switch (obj->state) {
     case 0:
@@ -906,7 +906,7 @@ void St04_step_face_player_message(StgRec *obj) {
         break;
     case 2:
         tail->sub.f4 = tail->sub.f4 - 1;
-        if (tail->sub.f4 < 0) {
+        if (tail->sub.f4 < 0) { /* read again: a cached value changes 3 lines */
             obj->prev_anim_id = 0xFF;
             tail->sub.f4 = 0x78;
         }
