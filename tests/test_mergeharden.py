@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import conflict
+
 from test_orch_automerge import Fake, TIPS
 from test_orch_mergetests import repo, git, mergetip
 
@@ -121,7 +123,7 @@ def test_claims_union_drops_exact_copies_and_keeps_both_sides(repo, conflicted, 
     res = mergetip(r, fake, tmp, tip, MERGETESTS_WORKERS='0')
     if malformed:
         assert res.returncode == 1 and 'claimslint' in res.stdout
-        assert (r / '.git/MERGE_HEAD').exists()
+        assert conflict(r).is_dir()
         return
     assert res.returncode == 0, res.stdout + res.stderr
     assert p.read_text().count(common) == 1
@@ -147,7 +149,7 @@ def test_demotecheck_documents_shallow_flag_overrides():
 @pytest.mark.parametrize('boundary', ['\n', '## Second table\n', 'Another table follows.\n'])
 def test_claims_dedup_preserves_separate_tables(tmp_path, boundary):
     """Synthetic tables: repeated headers, separators and rows belong to each table."""
-    source = (ROOT / 'tools/orch/mergetip.sh').read_text()
+    source = (ROOT / 'tools/orch/merge_candidate.sh').read_text()
     function = source.split('claims_dedup() {', 1)[1].split('\n}', 1)[0]
     header = '| lane | scope | state |\n|---|---|---|\n'
     row = '| synthetic | shared | open |\n'
