@@ -200,14 +200,14 @@ void St0f_step_finish_scene_phase(s32 *header) {
     }
 }
 
-extern u8 D_801058A0[];
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058A0 and sets f04 to 0xE1. */
+extern u8 St0f_areas_2_to_5_entry_0_spawn_list[];
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_areas_2_to_5_entry_0_spawn_list and sets f04 to 0xE1. */
 void St0f_spawn_list_early_set_E1_4D44_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058A0);
+            Scene_spawn_list(St0f_areas_2_to_5_entry_0_spawn_list);
             rec->f04 = 0xE1;
         }
     }
@@ -240,13 +240,13 @@ void St0f_spawn_list_early_set_FF_4D44_3(s32 *h) {
     }
 }
 
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058A0 and sets f04 to 0xE1. */
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_areas_2_to_5_entry_0_spawn_list and sets f04 to 0xE1. */
 void St0f_spawn_list_early_set_E1_4D54_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058A0);
+            Scene_spawn_list(St0f_areas_2_to_5_entry_0_spawn_list);
             rec->f04 = 0xE1;
         }
     }
@@ -276,13 +276,13 @@ void St0f_spawn_list_early_set_FF_4D54_3(s32 *h) {
     }
 }
 
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058A0 and sets f04 to 0xE1. */
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_areas_2_to_5_entry_0_spawn_list and sets f04 to 0xE1. */
 void St0f_spawn_list_early_set_E1_4D64_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058A0);
+            Scene_spawn_list(St0f_areas_2_to_5_entry_0_spawn_list);
             rec->f04 = 0xE1;
         }
     }
@@ -291,13 +291,13 @@ void St0f_spawn_list_early_set_E1_4D64_0(s32 *h) {
 /* Slot 1 of the area list table St0f_area_4_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D64_1(s32 *record) {}
 
-extern u8 D_80105890[];
+extern u8 St0f_areas_4_to_5_entry_2_spawn_list[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105890 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St0f_areas_4_to_5_entry_2_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4D64_2(s32 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80105890);
+        Scene_spawn_list(St0f_areas_4_to_5_entry_2_spawn_list);
         obj->f04 = 0xFF;
     }
 }
@@ -315,13 +315,13 @@ void St0f_spawn_list_early_set_FF_4D64_3(s32 *h) {
     }
 }
 
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058A0 and sets f04 to 0xE1. */
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_areas_2_to_5_entry_0_spawn_list and sets f04 to 0xE1. */
 void St0f_spawn_list_early_set_E1_4D74_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058A0);
+            Scene_spawn_list(St0f_areas_2_to_5_entry_0_spawn_list);
             rec->f04 = 0xE1;
         }
     }
@@ -330,11 +330,11 @@ void St0f_spawn_list_early_set_E1_4D74_0(s32 *h) {
 /* Slot 1 of the area list table St0f_area_5_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D74_1(s32 *record) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105890 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St0f_areas_4_to_5_entry_2_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4D74_2(s32 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80105890);
+        Scene_spawn_list(St0f_areas_4_to_5_entry_2_spawn_list);
         obj->f04 = 0xFF;
     }
 }
@@ -351,26 +351,26 @@ void St0f_spawn_list_early_set_FF_4D74_3(s32 *h) {
     }
 }
 
-extern u8 D_801058A8[];
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058A8 and sets f04 to 0xE1. */
+extern u8 St0f_areas_6_to_7_entry_0_spawn_list[];
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_areas_6_to_7_entry_0_spawn_list and sets f04 to 0xE1. */
 void St0f_spawn_list_early_set_E1_4D84_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058A8);
+            Scene_spawn_list(St0f_areas_6_to_7_entry_0_spawn_list);
             rec->f04 = 0xE1;
         }
     }
 }
 
-extern u8 D_80105898[];
+extern u8 St0f_areas_6_to_7_entry_2_spawn_list[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105898 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St0f_areas_6_to_7_entry_2_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4D84_2(s32 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80105898);
+        Scene_spawn_list(St0f_areas_6_to_7_entry_2_spawn_list);
         obj->f04 = 0xFF;
     }
 }
@@ -388,23 +388,23 @@ void St0f_spawn_list_early_set_FF_4D84_3(s32 *h) {
     }
 }
 
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058A8 and sets f04 to 0xE1. */
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_areas_6_to_7_entry_0_spawn_list and sets f04 to 0xE1. */
 void St0f_spawn_list_early_set_E1_4D94_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058A8);
+            Scene_spawn_list(St0f_areas_6_to_7_entry_0_spawn_list);
             rec->f04 = 0xE1;
         }
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105898 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St0f_areas_6_to_7_entry_2_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4D94_2(s32 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80105898);
+        Scene_spawn_list(St0f_areas_6_to_7_entry_2_spawn_list);
         obj->f04 = 0xFF;
     }
 }
@@ -421,14 +421,14 @@ void St0f_spawn_list_early_set_FF_4D94_3(s32 *h) {
     }
 }
 
-extern u8 D_801058B0[];
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058B0 and sets f04 to 0xE1. */
+extern u8 St0f_area_8_entry_0_spawn_list[];
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_area_8_entry_0_spawn_list and sets f04 to 0xE1. */
 void St0f_spawn_list_early_set_E1_4DA4_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058B0);
+            Scene_spawn_list(St0f_area_8_entry_0_spawn_list);
             rec->f04 = 0xE1;
         }
     }
@@ -458,14 +458,14 @@ void St0f_spawn_list_early_set_FF_4DA4_3(s32 *h) {
     }
 }
 
-extern u8 D_801058B8[];
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058B8 and sets f04 to 0xE1. */
+extern u8 St0f_area_9_entry_0_spawn_list[];
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_area_9_entry_0_spawn_list and sets f04 to 0xE1. */
 void St0f_spawn_list_early_set_E1_4DB4_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058B8);
+            Scene_spawn_list(St0f_area_9_entry_0_spawn_list);
             rec->f04 = 0xE1;
         }
     }
@@ -495,15 +495,15 @@ void St0f_spawn_list_early_set_FF_4DB4_3(s32 *h) {
     }
 }
 
-extern u8 D_801058C0[];
+extern u8 St0f_area_10_entry_0_spawn_list[];
 
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058C0 and sets f04 to 0xE1. */
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_area_10_entry_0_spawn_list and sets f04 to 0xE1. */
 void St0f_spawn_list_early_set_E1_4DC4_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058C0);
+            Scene_spawn_list(St0f_area_10_entry_0_spawn_list);
             rec->f04 = 0xE1;
         }
     }
