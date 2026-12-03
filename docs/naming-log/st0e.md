@@ -395,3 +395,5 @@ Cardon area slots 0 through 2 share one row. Each of its three entry handlers is
 Area 3 has its own entry row. Areas 4 through 15 share three handlers that test flag 0x7B0. The cutscene controller advances through three phases and installs a camera command stream and scene cue rows for its skippable phase. Two nine-pointer tables supply the model row sequences. The spawned child, leaper, stacked billboards, hit reaction markers and interaction prompt each select their own state or mode handlers. The leaper also reads a 32-step height table and eight action durations.
 
 The Cardon prompt selects one of three phases and scans six zones. Its box, condition, flag and message tables use the same zone index. The burst controller counts spawned children and picks one of eight delays. Four states control the rising sprite. The prompt fixture saves and restores all six condition pointers.
+
+Cardon entries 0, 1 and 2 have 15, 8 and 25 initial spawns and 4, 6 and 3 triggers, respectively. Each spawn list ends with a 20-byte record whose first byte is −1. Each trigger list ends with a 24-byte record whose first halfword is −1.

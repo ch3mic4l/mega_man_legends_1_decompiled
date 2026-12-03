@@ -80,3 +80,5 @@ Areas 0 and 1 each have their own entry 0 spawn list. Areas 2 and 3 share an ent
 At entry 0, areas 2–5 share one spawn list and areas 6–7 share another. Areas 8, 9 and 10 use separate lists. At entry 2, areas 4–5 share a four-record list and areas 6–7 share a five-record list.
 
 The six remaining descriptor and record pairs belong to entries 2 and 3 of areas 8, 9 and 10.
+
+City Hall entries 0 through 3 each have one initial spawn. Their trigger lists contain 3, 1, 2 and 2 active records, respectively. The sentinel occupies the last complete record in all eight arrays.
