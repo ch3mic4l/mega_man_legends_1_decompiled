@@ -48,7 +48,7 @@ def main(stage):
         target = ["-B", job["branch"], job["head"]] if job.get("branch") else ["--detach", job["head"]]
         run("git", "-C", main_tree, "checkout", "-q", *target, env=env)
     elif job.get("branch"):
-        run("git", "-C", main_tree, "worktree", "add", "-q", tree, job["branch"], env=env)
+        run("git", "-C", main_tree, "worktree", "add", "-q", "-B", job["branch"], tree, job["head"], env=env)
     else:
         run("git", "-C", main_tree, "worktree", "add", "-q", "--detach", tree, job["head"], env=env)
     files = stage / "files"

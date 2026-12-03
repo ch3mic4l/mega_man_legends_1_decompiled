@@ -171,7 +171,7 @@ def test_guard_accepts_team_text(tmp_path):
 class Args:
     def __init__(self, lane, **kw):
         self.report, self.brief, self.tree = str(lane["report"]), str(lane["brief"]), str(lane["tree"])
-        self.pre_review, self.rev, self.linter = False, None, None
+        self.pre_review, self.rev, self.linter, self.head = False, None, None, None
         self.__dict__.update(kw)
 
 

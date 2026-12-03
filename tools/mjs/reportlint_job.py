@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run tools/reportlint.py as an MJS job, with the `.team/` text it reads staged read-only (docs/mjs.md, "Report lint in MJS").
 
-    reportlint_job.py REPORT --brief BRIEF [--tree T] [--pre-review] [--rev SHA] [--linter REV] [--wait] [--dry-run]
+    reportlint_job.py REPORT --brief BRIEF [--tree T] [--pre-review] [--rev SHA] [--head SHA] [--linter REV] [--wait] [--dry-run]
 
 1. `reportlint.py --list-inputs` (its own discovery code) names the files outside git the lint reads.
 2. Guard: each must be a small text file (.md .txt .log .out, at most 2 MiB, 64 MiB in all, no NUL byte) under a `.team/` folder,
@@ -16,7 +16,8 @@
    exit code (2 when the job ended before reportlint ran).
 
 --linter REV runs reportlint as committed at REV (e.g. `master`, as Servbot's pre-review gate does with master's tree); the
-default is the tree's HEAD. The key hashes the staged files, the arguments and every published sha: the same submission returns
+default is the tree's HEAD. --head SHA rebuilds the lane with its branch at SHA (to replay a run recorded at an earlier
+HEAD; the other branches stay as they are now). The key hashes the staged files, the arguments and every published sha: the same submission returns
 the same job (MJS --key), never a second copy.
 """
 import argparse
@@ -98,7 +99,7 @@ def plan(a):
     argv = [str(report)] + (["--brief", str(brief)] if brief else []) + ["--tree", str(tree)]
     argv += ["--pre-review"] if a.pre_review else []
     argv += ["--rev", git(tree, "rev-parse", "--verify", a.rev + "^{commit}")] if a.rev else []
-    head = git(tree, "rev-parse", "HEAD")
+    head = git(tree, "rev-parse", "--verify", (a.head or "HEAD") + "^{commit}")
     job = {"tree": str(tree), "main": str(main_tree), "branch": None if branch == "HEAD" else branch,
            "main_branch": main_branch or None, "head": head,
            "linter": git(tree, "rev-parse", "--verify", (a.linter or "HEAD") + "^{commit}"),
@@ -200,6 +201,7 @@ def main(argv=None):
     ap.add_argument("--tree")
     ap.add_argument("--pre-review", action="store_true")
     ap.add_argument("--rev")
+    ap.add_argument("--head", help="rebuild the lane with its branch at this commit (a replay of an earlier run; default HEAD)")
     ap.add_argument("--linter", help="run reportlint as committed at this revision (default: the tree's HEAD)")
     ap.add_argument("--wait", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="list and guard the inputs, print the plan; stage and submit nothing")
