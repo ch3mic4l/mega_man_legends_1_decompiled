@@ -28,8 +28,15 @@ def run(args, cwd=None):
 def submodules(root, prefix=''):
     if not (root / '.gitmodules').exists():
         return
-    lines = subprocess.check_output(['git', 'config', '-f', '.gitmodules', '--get-regexp',
-                                     r'^submodule\..*\.path$'], cwd=root, text=True).splitlines()
+    config = subprocess.run(['git', 'config', '-f', '.gitmodules', '--get-regexp',
+                             r'^submodule\..*\.path$'], cwd=root, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    # A dependency may retain an empty .gitmodules after removing its last
+    # submodule. Git reports no matching keys with exit 1, not an error.
+    if config.returncode == 1:
+        return
+    config.check_returncode()
+    lines = config.stdout.splitlines()
     for line in lines:
         key, path = line.split(None, 1)
         full = prefix + path

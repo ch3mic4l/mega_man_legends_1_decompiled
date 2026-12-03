@@ -195,3 +195,16 @@ def test_away_paths_cover_command_env_and_named_entry():
     entry = (ROOT / 'tools/mjs/code_entry.py').read_text()
     assert "symlink_to('/mjs/data/mml/bin')" in entry
     assert 'make extract' not in entry and "symlink_to('/mjs/data/mml/disks')" not in entry
+
+
+@pytest.mark.parametrize('contents', [None, '', '[unrelated]\n    value = invented\n'])
+def test_code_entry_handles_dependencies_with_no_submodule_paths(tmp_path, contents):
+    if contents is not None:
+        (tmp_path / '.gitmodules').write_text(contents)
+    code_entry.submodules(tmp_path)
+
+
+def test_code_entry_refuses_invalid_submodule_configuration(tmp_path):
+    (tmp_path / '.gitmodules').write_text('[unfinished\n')
+    with pytest.raises(subprocess.CalledProcessError):
+        code_entry.submodules(tmp_path)

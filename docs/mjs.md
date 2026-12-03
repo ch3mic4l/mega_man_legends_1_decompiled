@@ -259,8 +259,8 @@ submissions have no receipt: the submitting task owns their cleanup after it
 resolves the retained key and confirms a terminal result. All runtime
 source, compiler temporaries, HOME and outputs live in the job's own folder.
 The job resets PATH to `/usr/bin:/bin` and uses no image venv, `/opt` tools,
-shared mirrors/data/verdicts or network. House runs select the existing MML
-image's standard apt tools; farm runs use the native standard environment.
+shared mirrors/data/verdicts or network. Both house and farm runs use MJS's
+native standard environment.
 A source-only farm placement is unproved: `cc`, `tar` and `sha256sum` have not been measured there. A job may end in `MJS GAP: pc-gte-unit needs standard cc` (or the other missing tool) until MJS happens to place a successful plain `--portable` run on the farm. A house PASS proves the house path. The entry checks required tools and reports `MJS GAP: ... needs standard X` if absent. No image build or tool download is performed.
 
 The source-only bundle builder rejects any member under `disks/`, `extract/`, `asm/`,
