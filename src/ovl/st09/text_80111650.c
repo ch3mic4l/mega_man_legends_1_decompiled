@@ -1693,10 +1693,8 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
  * 0x800, or -0x800 without f0E mask 0x40), f56 = Bearing_between_svec (pos, player pos), f44/f48 = (player - pos) x/z / 32, then
  * restores the player; sub (+0xBC) f04 = 0x15. State 1: f04 counts down, f46 = (0x10 - f04) * 2, pos += (f44, f46, f48)
  * until func_8004B414 mask 0x3F00 or sub f14 mask 0x02000000. State 2: effect kind 7 at pos, f0E |= 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_jump_toward_player_step.c). Same function as st00 Stg_jump_toward_player_step (docs/hard/hard-m7-families13.md): the
- * C is the same size as the asm and differs in 3 lines (score 65), the order of two address set-ups before the first Bearing_between_svec call
- * (docs/hard/hard-m7-stageasm13.md, docs/hard/hard-m7-cgen1g.md). */
+/* Same function as st00's Stg_jump_toward_player_step (identical asm). The second heading, taken after the throw, is written in
+ * each arm of the throw's if/else (M15; docs/hard/hard-m7-opusform3.md). */
 extern StgPos D_8011E9A0;
 extern StgPos32 D_8011E9A8;
 extern u8 D_800B51CC[]; /* Player_work + 0x1C, see text_8010A13C.c */
@@ -1705,28 +1703,31 @@ extern s16 D_800B5206[];
 void Stg_jump_toward_player_step(StgRec *rec) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
     SVECTOR *plpos;
-    StgFx *mypos;
-    u16 rot;
+    SVECTOR *mypos;
+    StgFx *fx;
+    u16 rot; /* NEEDED (formlint): the heading's own width; u32 or s32: 1 differing line */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 t;
 
     switch (rec->state) {
     case 0:
+        /* pl->pos is read twice: one cached local is 66 differing lines, 836 -> 876 B (formlint). */
         rec->state = 1;
         D_8011E9A0 = pl->pos;
-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
         D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
+        mypos = (SVECTOR *)&rec->pos;
         rot = pl->rot.y;
         rec->rot_x = 0;
         rec->rot_z = 0xC00;
-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, mypos);
         if (rec->f0E & 0x40) {
             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+            rec->f56 = Bearing_between_svec(mypos, plpos);
         } else {
             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+            rec->f56 = Bearing_between_svec(mypos, plpos);
         }
-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
         rec->vel_x = (pl->pos.x - rec->pos.x) / 32;
         rec->vel_z = (pl->pos.z - rec->pos.z) / 32;
         pl->pos = D_8011E9A0;
@@ -1750,13 +1751,13 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         }
         rec->state = 2;
     case 2:
-        mypos = (StgFx *)func_80031618();
-        if (mypos != NULL) {
-            mypos->kind = 7;
-            mypos->f2 = 0x80;
-            mypos->f3 = 0;
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 7;
+            fx->f2 = 0x80;
+            fx->f3 = 0;
             func_8002FEA4((u8 *)rec, 0x1000, 0, 0);
-            mypos->f38 = rec->pos;
+            fx->f38 = rec->pos;
         }
         rec->f00 &= 0xFD;
         rec->f0E |= 1;
@@ -1764,9 +1765,6 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", Stg_jump_toward_player_step);
-#endif
 
 /* The same function as st00's Stg_child_rise_and_detach (identical asm: tools/families.py). */
 /* Updates the actor's vertical position and countdown using the linked record's

@@ -34,6 +34,8 @@ for: segroute102's review (a doc said one phase-1 hit; the retained log has two,
 import re
 from pathlib import Path
 
+import pathroot
+
 PREFIX = r"^[\s#>*_`-]*Evidence:[*_`]*\s*"
 LOG_PATH = r"`?(?P<path>[^\s`]+\.log)`?"
 PREFIX_RE = re.compile(PREFIX)
@@ -152,7 +154,7 @@ def uncovered(rows, end, win):
 
 
 def resolve(path, tree):
-    p = Path(path).expanduser()
+    p = pathroot.expand(path)
     return p if p.is_absolute() else Path(tree) / p
 
 
