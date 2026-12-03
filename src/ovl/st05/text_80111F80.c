@@ -133,8 +133,8 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DC0[];
-extern u8 D_80137DE0[];
+extern u8 St05_loader_bg_tiles[];
+extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
@@ -217,8 +217,8 @@ void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
-extern s32 D_801309B4;
-extern StgEnt8 D_801309BC[];
+extern s32 St05_area_lock_ids;
+extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
@@ -238,7 +238,7 @@ void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
-extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
+extern s16 St05_area_list_probe_point[4]; /* a map point: x, y, z and a pad halfword */
 void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
@@ -408,11 +408,11 @@ void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 St05_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-extern u32 D_80131398[];
+extern u32 St05_chase_substate_handlers[];
 extern u32 D_80138078;
 extern u32 D_80138080;
 /* Entry 1 of the mode table St05_actor_and_companion_handlers (the same step as St05_step_attack_mode_reset, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when Chase_step_toward_player_with_yaw
- * (the block at +0x34C, the object, the heading +0x56) says so and cleared otherwise, and the sub-state routine D_80131398[f09] runs. When it left bit 0 of the flags set, the next sub-state is
+ * (the block at +0x34C, the object, the heading +0x56) says so and cleared otherwise, and the sub-state routine St05_chase_substate_handlers[f09] runs. When it left bit 0 of the flags set, the next sub-state is
  * chosen from the one just done: sub-states 0, 6 and 8 (7 first sets D_80138078 = 0 and D_80138080 = 0xF0) go to 6 when bit 0 of the byte +0xE, bit 8 of the flags or bit 0 of the byte +0xF is
  * set (that bit 0 of +0xF is then cleared), else back to 0; 1 and 3 go to 3 under the same condition (bit 0 of +0xF cleared), else to 1; any other sub-state keeps its number. The halfword
  * +0xA is cleared and bit 0 of the flags too. The two counters at sub-record +0xA and +0x38 count down to 0. */
@@ -426,7 +426,7 @@ void St05_step_chase_mode(StgRec *obj) {
         sub->flags &= 0xFEFF;
     }
     /* NEEDED (formlint): f09 read here and by the switch below; cached, 33 differing lines, size 460 -> 464 B. */
-    PS1_FN(StgFn, D_80131398[obj->f09])(obj);
+    PS1_FN(StgFn, St05_chase_substate_handlers[obj->f09])(obj);
     if (sub->flags & 1) {
         switch (obj->f09) {
         case 7:
@@ -468,7 +468,7 @@ void St05_step_chase_mode(StgRec *obj) {
 
 /* The attack mode of the chasing object: it runs the sub-state (throw, shoot, tracking fire, ...) and goes back to sub-state 1
  * when one is done. Entry 5 of the mode table St05_actor_and_companion_handlers (the mode of the objects whose table entry has bit 2 in its byte +0xF): the step of the sub-record at +0x328 by sub-state. It sets bit 8 of the
- * sub-record's flags when Chase_step_toward_player_with_yaw (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
+ * sub-record's flags when Chase_step_toward_player_with_yaw (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine St05_chase_substate_handlers[f09], and when the
  * routine left bit 0 of the flags set it goes back to sub-state 1 (halfword +0xA cleared, bit 0 cleared). The two counters at sub-record +0xA and +0x38 count down to 0. */
 void St05_step_attack_mode_reset(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
@@ -478,7 +478,7 @@ void St05_step_attack_mode_reset(StgRec *obj) {
     } else {
         sub->flags &= 0xFEFF;
     }
-    PS1_FN(StgFn, D_80131398[obj->f09])(obj);
+    PS1_FN(StgFn, St05_chase_substate_handlers[obj->f09])(obj);
     if (sub->flags & 1) {
         obj->f09 = 1;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -506,7 +506,7 @@ void St05_turn_to_point_ahead_of_linked_object_2264(StgRec *obj) {
 
 extern s16 D_80137F30[4];
 extern s32 D_80137F38[4];
-/* The work of sub-state 0 of D_80131398 (St05_turn_to_point_ahead_of_linked_object_2264 calls it): the approach of the stage object to the object linked at +0x35C, by its own state +0xA. State 0
+/* The work of sub-state 0 of St05_chase_substate_handlers (St05_turn_to_point_ahead_of_linked_object_2264 calls it): the approach of the stage object to the object linked at +0x35C, by its own state +0xA. State 0
  * (first frame): state 1, animation 0, the halfword +0x330 cleared and the countdown at sub-record +4 set to 0x20; the target's 16-bit position (+0x14) and its fixed-point words (+0x1C..+0x28)
  * go to the scratch globals D_80137F30 / D_80137F38, Position_add_rotated_offset moves that position by 0x100 along the target's heading +0x56, and the turn rate +0x66 is the heading to the target
  * (func_80031BEC from the object to the scratch position, limit 0x800) divided by 32. State 1: the countdown at sub-record +4 steps down; while it is not negative the heading +0x56 turns
@@ -609,7 +609,7 @@ extern u32 D_801380A8;
 extern s32 D_80138024;
 extern u8 D_801313D4[];
 extern u8 D_800B51B0[];
-/* Sub-state 3 of the sub-record at +0x328 (D_80131398[3], f09 = 3; the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
+/* Sub-state 3 of the sub-record at +0x328 (St05_chase_substate_handlers[3], f09 = 3; the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
  * of the player's record every frame. State 0 starts it: state 1, counter +8 cleared, flags bit 2, Chase_reset on the block at sub-record +0x24, the halfword +6 set to 0x5A, and bit 0 of the byte +0xF
  * of the three objects D_801380A0 / D_801380A4 / D_801380A8 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
  * vector index 3 (negative; the pitch angle is the halfword at sub-record +0x40) and 5 (the one at +0x42), whose address goes to +0x3C. State 2 turns the heading +0x56 (limit 0x20) and that pitch angle (Bearing_step_pitch,
@@ -844,7 +844,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
     }
 }
 
-/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of Stg_near_selected_mode_set and St05_paired_actor_take_hit belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
+/* Sub-state 7 of the sub-record at +0x328 (St05_chase_substate_handlers[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of Stg_near_selected_mode_set and St05_paired_actor_take_hit belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
  * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
  * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record D_80138094 names, the byte +9 = 1 and the halfword +0xA = 0;
@@ -996,7 +996,7 @@ void St05_step_near_object_face_player(StgRec *obj) {
     }
 }
 
-/* Entry 5 of the sub-state table D_80131398 (the stage object with the sub-record at +0x328; the turn of St05_step_near_object_face_player is entry 4):
+/* Entry 5 of the sub-state table St05_chase_substate_handlers (the stage object with the sub-record at +0x328; the turn of St05_step_near_object_face_player is entry 4):
  * the two sounds of its part. Argument: the object. State 0 looks at the flag byte at +0xF of the record that sub +0x34 points
  * to: bit 0x20 sends the object to f08 = 1, f09 = 3 (state byte cleared); bit 0x10 starts the first phase. The first phase (state 1)
  * sets fAC = 1, an eight-frame countdown in sub f4, clears sub f8 and the bit 0x10, and plays sound 0xDF at the object; state 2 waits
@@ -1132,10 +1132,10 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
 }
 
 u8 *func_80031518(void);
-extern u16 D_8013179C[];
-extern u16 D_801317A4[];
+extern u16 St05_route_walk_speeds[];
+extern u16 St05_route_walk_accels[];
 extern u16 D_801317AC[];
-extern u32 D_80131790[];
+extern u32 St05_route_walk_rows[];
 extern u8 D_801317B4[];
 extern u8 D_801317B7[];
 extern u8 D_801317BA[];
@@ -1197,8 +1197,8 @@ void Stg_init_actor_companion(StgRec *obj) {
     obj->f03 = obj->f03 & 0x1F;
     obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     if (!(sub->flags & 0x200)) {
-        obj->vel_x = D_8013179C[obj->f03];
-        obj->accel_x = D_801317A4[obj->f03];
+        obj->vel_x = St05_route_walk_speeds[obj->f03];
+        obj->accel_x = St05_route_walk_accels[obj->f03];
         obj->f66 = D_801317AC[obj->f03];
     }
     obj->f0C = obj->f0C & 0xF0;
@@ -1226,8 +1226,8 @@ void Stg_init_actor_companion(StgRec *obj) {
     sub->flags |= 6;
     Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200); /* PS1-layout */
     if (!(sub->flags & 0x200)) {
-        sub->f38 = D_80131790[obj->f03] + D_801317B4[obj->f03] * 0x14;
-        sub->f3C = D_80131790[obj->f03] + D_801317BA[obj->f03] * 0x14;
+        sub->f38 = St05_route_walk_rows[obj->f03] + D_801317B4[obj->f03] * 0x14;
+        sub->f3C = St05_route_walk_rows[obj->f03] + D_801317BA[obj->f03] * 0x14;
         sub->f49 = 3;
         /* f38 read twice: caching it in a local gives 14 differing lines (1152 -> 1148 B) (formlint) */
         sub->f40 = PS1_P(u16, sub->f38)[2];

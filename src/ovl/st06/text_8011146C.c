@@ -502,7 +502,7 @@ void Stg_anim_8_on_window_flag(StgRec *r) {
     }
 }
 
-/* State 0: state = 1, fAC = 0, f64 = 0x20, then as state 1; states 2 and up return. State 1: t = func_80031BEC(pos, &D_801253AC,
+/* State 0: state = 1, fAC = 0, f64 = 0x20, then as state 1; states 2 and up return. State 1: t = func_80031BEC(pos, &St06_turn609_target,
  * (f56 + f352) & 0xFFF, f64); f352 = (f352 + t) & 0xFFF; once the low halfword of t is 0: fAC = 0, state += 1, func_8001DA8C(0x609). */
 void St06_step_turn_to_point_flag_609(StgRec *r) {
     s32 t;
@@ -524,7 +524,7 @@ void St06_step_turn_to_point_flag_609(StgRec *r) {
         r->f64 = 0x20;
     }
     base = (s32)r->f56 + (s16)r->f352;
-    t = func_80031BEC((SVECTOR *)&r->pos, &D_801253AC, base & 0xFFF, r->f64);
+    t = func_80031BEC((SVECTOR *)&r->pos, &St06_turn609_target, base & 0xFFF, r->f64);
     r->f352 = (r->f352 + t) & 0xFFF;
     if ((s32)((u32)t << 16) == 0) {
         r->anim_id = 0;
@@ -533,8 +533,8 @@ void St06_step_turn_to_point_flag_609(StgRec *r) {
     }
 }
 
-extern s16 D_8012539C[];
-extern u32 D_801253B4[];
+extern s16 St06_walk608_waypoints[];
+extern u32 St06_walk608_arrive_dist_sq[];
 
 /* Walks to the variant's waypoint and plays a cue when fA6 is set.
  * Arrival uses the matching squared distance limit; it stops the
@@ -556,18 +556,18 @@ void St06_step_actor_walk_to_flag_608(StgRec *actor) {
         actor->state = raw + 1;
         actor->anim_id = 1;
         actor->vel_x = 0x2C;
-        actor->f64 = *(u16 *)((u8 *)D_8012539C + actor->f0D * 8 + 6); /* PS1-layout: 8-byte entries */
+        actor->f64 = *(u16 *)((u8 *)St06_walk608_waypoints + actor->f0D * 8 + 6); /* PS1-layout: 8-byte entries */
         return;
     }
     if (actor->fA6 != 0) {
         Sound_queue_command(0xD7, 0, 0);
     }
-    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&((StgMove *)actor)->pos, (SVECTOR *)((u8 *)D_8012539C + actor->f0D * 8), actor->f56, actor->f64)) & 0xFFF;
+    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&((StgMove *)actor)->pos, (SVECTOR *)((u8 *)St06_walk608_waypoints + actor->f0D * 8), actor->f56, actor->f64)) & 0xFFF;
     func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     waypoint_offset = actor->f0D * 8;
-    dx = ((StgMove *)actor)->pos.x - *(s16 *)((u8 *)D_8012539C + waypoint_offset);
-    dz = ((StgMove *)actor)->pos.z - *(s16 *)((u8 *)D_8012539C + waypoint_offset + 4);
-    if ((u32)(dx * dx + dz * dz) < D_801253B4[actor->f0D]) {
+    dx = ((StgMove *)actor)->pos.x - *(s16 *)((u8 *)St06_walk608_waypoints + waypoint_offset);
+    dz = ((StgMove *)actor)->pos.z - *(s16 *)((u8 *)St06_walk608_waypoints + waypoint_offset + 4);
+    if ((u32)(dx * dx + dz * dz) < St06_walk608_arrive_dist_sq[actor->f0D]) {
         actor->anim_id = 0;
         actor->vel_x = 0;
         actor->state = actor->state + 1;

@@ -126,17 +126,17 @@ void St06_collect_flags_243_to_245_mask(StgRec *r) {
     }
 }
 
-/* For each of the masks 1, 2 and 4 set in the byte f05, calls Scene_add_fade_step with D_8012462C,
- * D_8012462E and D_80124630 respectively. */
+/* For each of the masks 1, 2 and 4 set in the byte f05, calls Scene_add_fade_step with St06_palette_fade_step_1,
+ * St06_palette_fade_step_2 and St06_palette_fade_step_4 respectively. */
 void St06_apply_scene_palette_fade_steps(StgRec *r) {
     if (r->f05 & 1) {
-        Scene_add_fade_step(D_8012462C);
+        Scene_add_fade_step(St06_palette_fade_step_1);
     }
     if (r->f05 & 2) {
-        Scene_add_fade_step(D_8012462E);
+        Scene_add_fade_step(St06_palette_fade_step_2);
     }
     if (r->f05 & 4) {
-        Scene_add_fade_step(D_80124630);
+        Scene_add_fade_step(St06_palette_fade_step_4);
     }
 }
 

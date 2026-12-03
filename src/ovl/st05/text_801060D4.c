@@ -123,8 +123,8 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DC0[];
-extern u8 D_80137DE0[];
+extern u8 St05_loader_bg_tiles[];
+extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
@@ -537,21 +537,21 @@ void St05_step_cue_script_scene(StgRec *h) {
     }
 }
 
-extern s32 D_801309B4;
-extern StgEnt8 D_801309BC[];
+extern s32 St05_area_lock_ids;
+extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
 
-/* Scene_apply_area_lock_rows(D_801309B4, D_801309BC[D_800C1B62[0]]); when D_800C1B62[0] == 0, it is called again with entry 13 when Sce_flag_test(1) is set, else with entry 12 when Sce_flag_test(2) is set. When D_800C1B62[0] is 9 or 10 and
+/* Scene_apply_area_lock_rows(St05_area_lock_ids, St05_area_lock_flag_rows[D_800C1B62[0]]); when D_800C1B62[0] == 0, it is called again with entry 13 when Sce_flag_test(1) is set, else with entry 12 when Sce_flag_test(2) is set. When D_800C1B62[0] is 9 or 10 and
  * D_800C1B61[0] == 0: Stg_bind_window_node_to_tile(). Then D_800989FC = 0. */
 void St05_apply_chapter_lock_rows(void) {
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801309B4), (u8 *)&D_801309BC[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&St05_area_lock_flag_rows[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(1) != 0) {
-            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801309B4), (u8 *)&D_801309BC[13]);
+            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&St05_area_lock_flag_rows[13]);
         } else if (Sce_flag_test(2) != 0) {
-            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801309B4), (u8 *)&D_801309BC[12]);
+            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&St05_area_lock_flag_rows[12]);
         }
     }
     if ((u32)((u8)D_800C1B62[0] - 9) < 2 && D_800C1B61[0] == 0) {
@@ -582,7 +582,7 @@ void Stg_run_area_scene_handler(void) {
     }
 }
 
-extern u8 D_80130A24[];
+extern u8 St05_tron_paprika_lock_flags[];
 s32 St05_test_flag_200_and_arm_object(void);
 
 /* Selects the area entry from the story flags. On the route that spawns
@@ -628,7 +628,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
     if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
         Scene_start_transition(5);
         func_8001DA8C(1);
-        Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801309B4), D_80130A24);
+        Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), St05_tron_paprika_lock_flags);
         ctl->state = 0xFF;
         Stg_run_queued_obj_slot_a(1);
         Stg_run_queued_obj_slot_a(2);
@@ -673,7 +673,7 @@ s0:
         ctl->state = 3;
     } else {
         Scene_start_transition(0xE);
-        Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801309B4), (u8 *)&PS1_RAM_REF(s32, D_80130A2C));
+        Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&PS1_RAM_REF(s32, D_80130A2C));
         SCENE_STATE_BYTE = 1;
         St05_spawn_uptown_kind_32_pair();
         ctl->state++;
@@ -694,7 +694,7 @@ s2:
     }
     return;
 s3:
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801309B4), (u8 *)&PS1_RAM_REF(s32, D_80130A2C));
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&PS1_RAM_REF(s32, D_80130A2C));
     ctl->state++;
     return;
 s4:
@@ -706,7 +706,7 @@ s4:
     return;
 s5:
     Stg_spawn_list_by_index(6);
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801309B4), (u8 *)&PS1_RAM_REF(s32, D_80130A34));
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&PS1_RAM_REF(s32, D_80130A34));
     ctl->state = 0xFF;
 }
 
@@ -721,16 +721,16 @@ void St05_spawn_area_list_07(TitleCtl *ctl) {
 }
 
 s32 Map_cell_tile_attr(s16 *point);
-extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
+extern s16 St05_area_list_probe_point[4]; /* a map point: x, y, z and a pad halfword */
 
-/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(8) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
+/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(8) and, when Map_cell_tile_attr(St05_area_list_probe_point) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
 void St05_spawn_area_list_08_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(8);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(3);
             }
         }
@@ -750,7 +750,7 @@ void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
 }
 
 /* Slot 0 of the Downtown area step table D_80130854: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
- * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 7 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_09_once_b. */
 void St05_spawn_area_list_09_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
@@ -759,7 +759,7 @@ void St05_spawn_area_list_09_once(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(9);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(7);
             }
         }
@@ -777,7 +777,7 @@ void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
 }
 
 /* Slot 0 of the Downtown area step table D_80130868: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
- * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 7 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_09_once. */
 void St05_spawn_area_list_09_once_b(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
@@ -786,7 +786,7 @@ void St05_spawn_area_list_09_once_b(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(9);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(7);
             }
         }
@@ -807,7 +807,7 @@ void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
 void St05_idle_area_entry_0868_4(TitleCtl *ctl) {}
 
 /* Slot 0 of the Downtown area step table D_8013087C: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
- * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 8 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0A_once_b. */
 void St05_spawn_area_list_0A_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
@@ -816,7 +816,7 @@ void St05_spawn_area_list_0A_once(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(8);
             }
         }
@@ -834,7 +834,7 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *h) {
 }
 
 /* Slot 0 of the Downtown area step table D_80130890: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
- * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 8 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0A_once. */
 void St05_spawn_area_list_0A_once_b(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
@@ -843,7 +843,7 @@ void St05_spawn_area_list_0A_once_b(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(8);
             }
         }
@@ -861,7 +861,7 @@ void St05_spawn_area_lists_0C_19(TitleCtl *area) {
     }
 }
 /* Slot 0 of the Downtown area step table D_801308A4: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
- * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 0 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0D_once_b. */
 void St05_spawn_area_list_0D_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
@@ -869,7 +869,7 @@ void St05_spawn_area_list_0D_once(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -888,7 +888,7 @@ void St05_spawn_area_lists_0E_19(TitleCtl *area) {
 }
 
 /* Slot 0 of the Downtown area step table D_801308B8: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
- * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 0 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0D_once. */
 void St05_spawn_area_list_0D_once_b(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
@@ -896,7 +896,7 @@ void St05_spawn_area_list_0D_once_b(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -913,7 +913,7 @@ void St05_spawn_actor_list_0E_08B8_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0xF) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0xF) and, when Map_cell_tile_attr(St05_area_list_probe_point) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -921,7 +921,7 @@ void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xF);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -951,7 +951,7 @@ void St05_spawn_actor_list_1A_08CC_4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0x11) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0x11) and, when Map_cell_tile_attr(St05_area_list_probe_point) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void St05_spawn_actor_list_11_08E0_0(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -959,7 +959,7 @@ void St05_spawn_actor_list_11_08E0_0(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0x11);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -989,7 +989,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0x13) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0x13) and, when Map_cell_tile_attr(St05_area_list_probe_point) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void St05_spawn_actor_list_13_08F4_0(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -997,7 +997,7 @@ void St05_spawn_actor_list_13_08F4_0(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0x13);
-            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&St05_area_list_probe_point) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }

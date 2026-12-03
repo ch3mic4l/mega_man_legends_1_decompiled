@@ -128,8 +128,8 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DC0[];
-extern u8 D_80137DE0[];
+extern u8 St05_loader_bg_tiles[];
+extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
@@ -212,8 +212,8 @@ void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
-extern s32 D_801309B4;
-extern StgEnt8 D_801309BC[];
+extern s32 St05_area_lock_ids;
+extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
@@ -233,7 +233,7 @@ void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
-extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
+extern s16 St05_area_list_probe_point[4]; /* a map point: x, y, z and a pad halfword */
 void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
@@ -381,8 +381,8 @@ void St05_step_one_shot_hop(StgRec *h) {
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 u8 *func_80031618(void);
-extern u8 D_80130B6C[4]; /* the f4 value that triggers the spawn, by f0B */
-extern u8 D_80130B70[4][4]; /* four rows of four f180 indexes, by f0B */
+extern u8 St05_leap_puff_frames[4]; /* the f4 value that triggers the spawn, by f0B */
+extern u8 St05_leap_puff_points[4][4]; /* four rows of four f180 indexes, by f0B */
 
 /* Per-frame handler of a stage object: it moves the object and responds to its collisions (turning it
  * around, playing a sound, sometimes spawning a hit effect); between moves it spawns groups of child effect
@@ -396,7 +396,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
     switch (obj->state) {
     case 4:
         if (!(*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000)) {
-            if (tail->f4 == D_80130B6C[obj->f0B]) {
+            if (tail->f4 == St05_leap_puff_frames[obj->f0B]) {
                 if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
                     do {
@@ -407,9 +407,9 @@ void St05_step_two_bounce_leap(StgRec *obj) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = obj->f180[D_80130B70[obj->f0B][i]].vx;
-                        fx->f1E = (u16)obj->f180[D_80130B70[obj->f0B][i]].vy - i * 0xC;
-                        fx->f20 = obj->f180[D_80130B70[obj->f0B][i]].vz;
+                        fx->f1C = obj->f180[St05_leap_puff_points[obj->f0B][i]].vx;
+                        fx->f1E = (u16)obj->f180[St05_leap_puff_points[obj->f0B][i]].vy - i * 0xC;
+                        fx->f20 = obj->f180[St05_leap_puff_points[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
                     obj->f0B = (obj->f0B + 1) & 3;

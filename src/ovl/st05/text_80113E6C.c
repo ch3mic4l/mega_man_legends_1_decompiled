@@ -128,8 +128,8 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DC0[];
-extern u8 D_80137DE0[];
+extern u8 St05_loader_bg_tiles[];
+extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
@@ -212,8 +212,8 @@ void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
-extern s32 D_801309B4;
-extern StgEnt8 D_801309BC[];
+extern s32 St05_area_lock_ids;
+extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
@@ -233,7 +233,7 @@ void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
-extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
+extern s16 St05_area_list_probe_point[4]; /* a map point: x, y, z and a pad halfword */
 void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
@@ -624,22 +624,22 @@ void St05_step_paired_actor_wait_60_frames(StgRec *obj) {
     }
 }
 
-extern u32 D_80131424[];
+extern u32 St05_paired_mode1_steps[];
 
-/* Slot 1 of the f09 table St05_paired_actor_mode_handlers (run by Stg_update_paired_actor): state = f03, then runs the route step D_80131424[f03]
+/* Slot 1 of the f09 table St05_paired_actor_mode_handlers (run by Stg_update_paired_actor): state = f03, then runs the route step St05_paired_mode1_steps[f03]
  * (St05_step_route_walk_and_swap, St05_step_route_walk, St05_step_route_walk_with_range_gate).
- * Copy: St05_set_state_and_dispatch_f03_b (slot 2, table D_80131430). */
+ * Copy: St05_set_state_and_dispatch_f03_b (slot 2, table St05_paired_mode2_steps). */
 void St05_set_state_and_dispatch_f03(StgRec *obj) {
     u32 idx;
 
     idx = obj->f03;
     obj->state = idx;
-    PS1_FN(StgFn, D_80131424[idx])(obj);
+    PS1_FN(StgFn, St05_paired_mode1_steps[idx])(obj);
 }
 
-extern u32 D_80131430[];
+extern u32 St05_paired_mode2_steps[];
 
-/* Slot 2 of the f09 table St05_paired_actor_mode_handlers: state = f03, then runs the route step D_80131430[f03]
+/* Slot 2 of the f09 table St05_paired_actor_mode_handlers: state = f03, then runs the route step St05_paired_mode2_steps[f03]
  * (St05_step_route_walk_and_retreat_0, an empty slot 1, St05_step_route_walk_and_retreat_2).
  * The same code as St05_set_state_and_dispatch_f03 with its own table. */
 void St05_set_state_and_dispatch_f03_b(StgRec *obj) {
@@ -647,7 +647,7 @@ void St05_set_state_and_dispatch_f03_b(StgRec *obj) {
 
     idx = obj->f03;
     obj->state = idx;
-    PS1_FN(StgFn, D_80131430[idx])(obj);
+    PS1_FN(StgFn, St05_paired_mode2_steps[idx])(obj);
 }
 
 /* The box (centre x, z and extent w, h) that the sub-record's box address points at. */
@@ -673,7 +673,7 @@ typedef struct {
 } St05Chase308;
 PS1_LAYOUT(St05Chase308, 0x48);
 
-extern u16 D_8013179C[];
+extern u16 St05_route_walk_speeds[];
 
 /* Moves forward into the approach box, reducing speed when outside it.
  * Inside the box, turns toward the chase target while moving.
@@ -707,7 +707,7 @@ void St05_step_chase_approach(StgRec *actor) {
             goto face; /* the box hit enters the facing case at once, in the same call */
         }
         speed = actor->vel_x;
-        if (((s16)D_8013179C[0] >> 1) < speed) {
+        if (((s16)St05_route_walk_speeds[0] >> 1) < speed) {
             actor->vel_x = speed - actor->accel_x;
         }
         func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
@@ -763,7 +763,7 @@ void St05_step_chase_retreat(StgRec *actor) {
             goto chase; /* the box hit enters the chase case at once, in the same call */
         }
         speed = actor->vel_x;
-        if (((s16)D_8013179C[0] >> 1) < speed) {
+        if (((s16)St05_route_walk_speeds[0] >> 1) < speed) {
             actor->vel_x = speed - actor->accel_x;
         }
         func_8002FEA4((u8 *)actor, -actor->vel_x, 0, 0);
@@ -797,7 +797,7 @@ void St05_step_chase_timed_wait(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->anim_id = 3;
-        ang = D_8013179C[obj->f03];
+        ang = St05_route_walk_speeds[obj->f03];
         obj->f30C = 5;
         obj->f310 = 0;
         obj->f308 = obj->f308 & 0xFEFF;
@@ -815,7 +815,7 @@ void St05_step_chase_timed_wait(StgRec *obj) {
 }
 
 
-/* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when D_8013179C[f03] / 2 < f44: f44 -= f4C, func_8002FEA4(rec, f44, 0, 0) and return (one step per call, not a loop);
+/* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when St05_route_walk_speeds[f03] / 2 < f44: f44 -= f4C, func_8002FEA4(rec, f44, 0, 0) and return (one step per call, not a loop);
  * otherwise state = 2, fAC = 6, f44 = 0, sub f04 = 0xA and falls into state 2. 2: sub f04 counts down, below 0 sets mask 0x01 of f308. */
 void St05_step_actor_brake_forward(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 276 -> 264 B. */
@@ -839,7 +839,7 @@ void St05_step_actor_brake_forward(StgRec *obj) {
         /* fallthrough */
     case 1:
         speed = obj->vel_x;
-        if (((s32) ((u32) D_8013179C[obj->f03] << 0x10) >> 0x11) < speed) {
+        if (((s32) ((u32) St05_route_walk_speeds[obj->f03] << 0x10) >> 0x11) < speed) {
             next_speed = speed - obj->accel_x;
             obj->vel_x = next_speed;
             func_8002FEA4((u8 *) obj, (s32) next_speed, 0, 0);
@@ -883,7 +883,7 @@ void St05_step_actor_brake_reverse(StgRec *obj) {
         /* fallthrough */
     case 1:
         speed = obj->vel_x;
-        if (((s32) ((u32) D_8013179C[obj->f03] << 0x10) >> 0x11) < speed) {
+        if (((s32) ((u32) St05_route_walk_speeds[obj->f03] << 0x10) >> 0x11) < speed) {
             next_speed = speed - obj->accel_x;
             obj->vel_x = next_speed;
             func_8002FEA4((u8 *) obj, (s32) -next_speed, 0, 0);
@@ -904,8 +904,8 @@ void St05_step_actor_brake_reverse(StgRec *obj) {
     }
 }
 
-extern u32 D_80131790[];
-extern u16 D_801317A4[];
+extern u32 St05_route_walk_rows[];
+extern u16 St05_route_walk_accels[];
 void Chase_reset(u8 *arg0);
 
 /* Route rows hold signed x/z coordinates and byte-sized links (including the
@@ -952,7 +952,7 @@ void St05_step_route_walk_and_swap(StgRec *obj) {
     case 0:
         obj->f0B = 1;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines, size 572 -> 568 B. */
-        obj->accel_x = (s16)D_801317A4[obj->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
+        obj->accel_x = (s16)St05_route_walk_accels[obj->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
         /* Signed table value; removing the cast changes 10 lines, 572 -> 568 B. */
         obj->f310 = 0;
         Chase_reset((u8 *)obj + 0x32C); /* PS1-layout */
@@ -966,7 +966,7 @@ void St05_step_route_walk_and_swap(StgRec *obj) {
             exit_offset = St05_select_actor_exit_direction(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
-            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
+            sub->current = PS1_A(PS1_P(St05WalkRow, St05_route_walk_rows[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
             sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
             sub->target.vy = 0;
             sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
@@ -982,7 +982,7 @@ void St05_step_route_walk_and_swap(StgRec *obj) {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
-        if (obj->vel_x < (s16)D_8013179C[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
+        if (obj->vel_x < (s16)St05_route_walk_speeds[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             obj->vel_x = obj->vel_x + obj->accel_x;
         }
         func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
@@ -1017,7 +1017,7 @@ void St05_step_route_walk(StgRec *obj) {
     case 0:
         obj->f0B = 1;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 9 differing lines, size 500 -> 496 B. */
-        turn = (s16)D_801317A4[obj->f03] >> 1; /* read before the flag stores: the original loads the table entry first */
+        turn = (s16)St05_route_walk_accels[obj->f03] >> 1; /* read before the flag stores: the original loads the table entry first */
         /* Signed table value; removing the cast changes 9 lines, 500 -> 496 B. */
         obj->f310 = 0;
         obj->f308 &= 0xFEFF;
@@ -1031,7 +1031,7 @@ void St05_step_route_walk(StgRec *obj) {
             exit_offset = St05_select_actor_exit_direction(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
-            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
+            sub->current = PS1_A(PS1_P(St05WalkRow, St05_route_walk_rows[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
             sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
             sub->target.vy = 0;
             sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
@@ -1046,7 +1046,7 @@ void St05_step_route_walk(StgRec *obj) {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
-        if (obj->vel_x < (s16)D_8013179C[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
+        if (obj->vel_x < (s16)St05_route_walk_speeds[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             obj->vel_x = obj->vel_x + obj->accel_x;
         }
         func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
@@ -1072,7 +1072,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
     case 0:
         obj->f0B = 1;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 9 differing lines, size 584 -> 580 B. */
-        obj->accel_x = (s16)D_801317A4[obj->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
+        obj->accel_x = (s16)St05_route_walk_accels[obj->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
         /* Signed table value; removing the cast changes 9 lines, 584 -> 580 B. */
         obj->f310 = 0;
         Chase_reset((u8 *)obj + 0x32C); /* PS1-layout */
@@ -1086,7 +1086,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
             exit_offset = St05_select_actor_exit_direction(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
-            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
+            sub->current = PS1_A(PS1_P(St05WalkRow, St05_route_walk_rows[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
             sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
             sub->target.vy = 0;
             sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
@@ -1102,7 +1102,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
-        if (obj->vel_x < (s16)D_8013179C[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
+        if (obj->vel_x < (s16)St05_route_walk_speeds[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             obj->vel_x = obj->vel_x + obj->accel_x;
         }
         func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
@@ -1115,7 +1115,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
     }
 }
 
-/* Steps a route-following actor (route slot 0 of D_80131430, run by St05_set_state_and_dispatch_f03_b on f03): selects the
+/* Steps a route-following actor (route slot 0 of St05_paired_mode2_steps, run by St05_set_state_and_dispatch_f03_b on f03): selects the
  * next row near a waypoint and turns while approaching it; re-entered after a turn (route flag 0x40) with
  * a link back from the previous row, it backs away from that row instead, then waits out a pause
  * (animation 6, 10 ticks), sets f09 = 5 and swaps the route (St05_swap_route_descriptors). */
@@ -1134,7 +1134,7 @@ void St05_step_route_walk_and_retreat_0(StgRec *rec) {
     case 0:
         /* Initialize the actor's movement state before its route flags. */
         rec->f0B = 2;
-        rec->accel_x = (s16)D_801317A4[rec->f03] >> 1;
+        rec->accel_x = (s16)St05_route_walk_accels[rec->f03] >> 1;
         route->flags |= 0x100;
         if (route->flags & 0x40) {
             if (PS1_P(St05WalkRow, route->previous)->links[(route->direction + 2) & 3] != value) {
@@ -1167,7 +1167,7 @@ void St05_step_route_walk_and_retreat_0(StgRec *rec) {
             }
             route->previous_id = PS1_P(St05WalkRow, route->current)->id;
             route->previous = route->current;
-            route->current = D_80131790[rec->f03] + (s32)PS1_P(St05WalkRow, route->current)->links[direction] * 0x14;
+            route->current = St05_route_walk_rows[rec->f03] + (s32)PS1_P(St05WalkRow, route->current)->links[direction] * 0x14;
             route->target.vx = PS1_P(St05WalkRow, route->current)->x;
             route->target.vy = 0;
             route->target.vz = PS1_P(St05WalkRow, route->current)->z;
@@ -1197,7 +1197,7 @@ retreat:
             goto wait;
         }
 move:
-        if (rec->vel_x < (s16)D_8013179C[rec->f03]) {
+        if (rec->vel_x < (s16)St05_route_walk_speeds[rec->f03]) {
             rec->vel_x = (u16)rec->vel_x + (u16)rec->accel_x;
         }
         func_8002FEA4((u8 *)rec, -rec->vel_x, 0, 0);
@@ -1220,7 +1220,7 @@ wait:
     }
 }
 
-/* Slot 2 of D_80131430: the same code as St05_step_route_walk_and_retreat_0 (selects/turns/moves,
+/* Slot 2 of St05_paired_mode2_steps: the same code as St05_step_route_walk_and_retreat_0 (selects/turns/moves,
  * retreats, then expires the pause through the same route flags and helpers). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void St05_step_route_walk_and_retreat_2(StgRec *rec) {
@@ -1237,7 +1237,7 @@ void St05_step_route_walk_and_retreat_2(StgRec *rec) {
     case 0:
         /* Initialize the actor's movement state before its route flags. */
         rec->f0B = 2;
-        rec->accel_x = (s16)D_801317A4[rec->f03] >> 1;
+        rec->accel_x = (s16)St05_route_walk_accels[rec->f03] >> 1;
         route->flags |= 0x100;
         if (route->flags & 0x40) {
             if (PS1_P(St05WalkRow, route->previous)->links[(route->direction + 2) & 3] != value) {
@@ -1270,7 +1270,7 @@ void St05_step_route_walk_and_retreat_2(StgRec *rec) {
             }
             route->previous_id = PS1_P(St05WalkRow, route->current)->id;
             route->previous = route->current;
-            route->current = D_80131790[rec->f03] + (s32)PS1_P(St05WalkRow, route->current)->links[direction] * 0x14;
+            route->current = St05_route_walk_rows[rec->f03] + (s32)PS1_P(St05WalkRow, route->current)->links[direction] * 0x14;
             route->target.vx = PS1_P(St05WalkRow, route->current)->x;
             route->target.vy = 0;
             route->target.vz = PS1_P(St05WalkRow, route->current)->z;
@@ -1300,7 +1300,7 @@ retreat:
             goto wait;
         }
 move:
-        if (rec->vel_x < (s16)D_8013179C[rec->f03]) {
+        if (rec->vel_x < (s16)St05_route_walk_speeds[rec->f03]) {
             rec->vel_x = (u16)rec->vel_x + (u16)rec->accel_x;
         }
         func_8002FEA4((u8 *)rec, -rec->vel_x, 0, 0);

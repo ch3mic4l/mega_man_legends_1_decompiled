@@ -2,7 +2,7 @@
  * f & 0x40: lhu +0x56, + 0x20, & 0xFFF, sh; lh +0x58: when it is -0x7F or more, sh it - 8; sh -1 to sub +0xC.
  * Else f & 0x20: the same with - 0x20 and, when +0x58 is below 0x80, + 8.
  * Else c = lh sub +0xC. c == -1: lh +0x58; when nonzero, sh it - 8 (above 0) or + 8 (below), then lh +0x58 again: when still nonzero, return;
- * then sh (lhu sub +2 >> 4) & 3 to sub +0xC. Otherwise: the halfword D_8013192C[c % 36] to +0x58, then lhu sub +0xC, + 1, & 0x7FFF, sh.
+ * then sh (lhu sub +2 >> 4) & 3 to sub +0xC. Otherwise: the halfword St05_sway_lean_angles[c % 36] to +0x58, then lhu sub +0xC, + 1, & 0x7FFF, sh.
  * Cases: f with 0x40, 0x20, both or neither; +0x58 at -0x80, -0x7F, 0x7F, 0x80, 0, 8, -8, 5, -3 and others; c = -1, 0..35, 36 and more,
  * 0x7FFF; the table pattern-filled per case. Only the counters the game can hold (-1, or 0..0x7FFF: it stores -1, the rest frame 0..3
  * or a value masked by 0x7FFF): another negative c makes the C remainder negative and the index reach before the table (UBSan's
