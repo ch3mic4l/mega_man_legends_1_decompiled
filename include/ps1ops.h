@@ -229,9 +229,17 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * the 32-slot pool D_8009CF88 that every unit declares as bytes). PC: vx, vy, vz and pad each from its two bytes in the PS1's
  * little-endian order (ps1_get_bytes_svector_, include/psyq/libgte.h). p a `u8 *` into the byte array, evaluated once.
  *
+ * PS1_COPY_OVERLAP(dst, src): the struct copy the original makes from *src to *dst, two pointers to objects of one size that
+ * may overlap (FP8-Q1, user 2026-12-02; the "overlap" form: main func_80049C54 copies its two 8-byte points to scratchpad 0xC0
+ * and 0xC8, and a caller may pass a point that lies inside that area). PS1: the plain assignment `*dst = *src`, which cc1
+ * compiles as the original's block move (for up to eight bytes both words are loaded before the first store). PC: memmove
+ * (through include/psyq/libc.h, C4: the file that uses the macro includes it), which is defined for overlapping objects and
+ * gives that same result. Objects of at most eight bytes (a larger block move stores before its last load); each pointer
+ * evaluated once.
+ *
  * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_MATRIX_ROT_WORDS, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
- * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD, PS1_GET_BYTES_SVECTOR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD, PS1_GET_BYTES_SVECTOR, PS1_COPY_OVERLAP, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 typedef struct { u8 b[8]; } Ps1Bytes8_;
 #ifdef VERSION_PC
 #define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) do { (void)sizeof(char[1 - 2 * (sizeof((probe)[0]) != 8)]); (probe)[0].vx = (x); (probe)[0].vy = (y); (probe)[0].vz = (z); } while (0)
@@ -302,6 +310,8 @@ static inline void ps1_set_bytes_word_(u8 *p, u32 word) {
     (ps1_set_bytes_word_(MEMMAP_PTR(SCRATCHPAD(off)), (u32)(word)), (void)sizeof(char[1 - 2 * (((off) & 3) != 0)]))
 /* the typed helper ps1_get_bytes_svector_ is in include/psyq/libgte.h, beside the SVECTOR layout it reads into */
 #define PS1_GET_BYTES_SVECTOR(p) ps1_get_bytes_svector_(p)
+#define PS1_COPY_OVERLAP(dst, src) \
+    ((void)memmove((dst), (src), sizeof *(dst) + 0 * sizeof(char[1 - 2 * (sizeof *(dst) != sizeof *(src) || sizeof *(dst) > 8)])))
 #else
 #define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) (*PS1_P(s16, PS1_A(&(probe))) = (x), *PS1_P(s16, PS1_A(&(py))) = (y), *PS1_P(s16, PS1_A(&(pz))) = (z))
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
@@ -335,6 +345,7 @@ typedef struct { u32 w[5]; } Ps1MatrixRotWords_;
 #define PS1_GET_SCRATCH_WORD(off) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define PS1_SET_SCRATCH_WORD(off, word) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)) = (u32)(word))
 #define PS1_GET_BYTES_SVECTOR(p) (*(SVECTOR *)(p))
+#define PS1_COPY_OVERLAP(dst, src) (*(dst) = *(src))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)
