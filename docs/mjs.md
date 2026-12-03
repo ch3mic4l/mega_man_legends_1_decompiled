@@ -156,7 +156,9 @@ tracked files before recording `GATE60 GREEN <sha>` for the push consumer.
 Both jobs use `--home-only` because the project entry reads the disc. They request eight CPUs,
 16 GiB and priority 1 because integration or the push waits for the verdict. The merge timeout
 is 90 minutes and the gate timeout is four hours. A confirmed infrastructure failure can use
-one retry key ending in `-retry1`. An interrupted wait reuses the original key.
+one retry key ending in `-retry1`. An interrupted wait reuses the original key. The controller
+submits from a fixed MJS directory and retains each key's pytest timing input under
+`.team/orch/mjs-inputs/`, so a new scratch worktree or timing update can reattach to the job.
 
 ## Phase 4 adapters
 
@@ -263,9 +265,9 @@ The remaining direct adapters retain their historical filenames:
 - `gate_pytest_farm.py --out DIR FILE...` accepts classified pytest files and
   shards them into at most four MJS jobs. Each worker publishes revision, file
   list, pytest log, JUnit and exit 0/1. Missing evidence gives no verdict; rc 1
-  fails the gate. Timeout/lost/137 gets one bounded retry with 24G. The legacy
-  shell gate still defaults to local execution; call this adapter directly for
-  MJS shards. An unavailable scheduler gives no verdict rather than a pass.
+  fails the gate. Timeout/lost/137 gets one bounded retry with 24G. The shell
+  gate runs its pytest shards inside its MJS job. This adapter can also submit
+  shards separately.
 - `san_test.py --functest-mjs` uses MJS function batches for its function-test
   portion; `pc-san-test-mjs` runs the entire sanitizer suite in one container.
   Checksummary and CI recognize the MJS target names and retain group/revision

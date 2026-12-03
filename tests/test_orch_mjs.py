@@ -73,14 +73,27 @@ def test_wait_ending_early_reattaches_to_the_same_job(repo):
     root, run = repo
     tip = lane(root)
     args = ("mergetip.sh", "lane", tip, "feature")
+    times = root / ".team/orch/pytest-times.tsv"
+    times.write_text("tests/test_example.py\t5\n")
     first, cmds = run(*args, FAKE_WAIT_TIMEOUT="1")
     assert first.returncode == 1 and "reattach using the same key" in first.stdout and not cmds
     queued, = records()
-    assert queued["state"] == "queued"
+    assert queued["state"] == "queued" and queued["cwd"] == "/mjs/repos"
+    times.write_text("tests/test_example.py\t30\n")
     second, _ = run(*args)
     assert second.returncode == 0, second.stdout + second.stderr
     finished, = records()
     assert finished["id"] == queued["id"] and finished["rev"] == sh(root, "rev-parse", "HEAD")
+
+
+def test_repeated_green_gate_reattaches_after_updating_the_splat_stamp(repo):
+    root, run = repo
+    run("gate.sh", "17")
+    first, = records()
+    assert first["state"] == "done" and first["command"][-1] == "1"
+    run("gate.sh", "17")
+    assert (root / ".team/orch/gate17.log").read_text().splitlines()[-1].startswith("GATE60 GREEN ")
+    assert records() == [first]
 
 
 @pytest.mark.parametrize("loss", ["once", "twice"])

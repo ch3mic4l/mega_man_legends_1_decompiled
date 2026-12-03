@@ -1,5 +1,6 @@
 """Submit one committed merge or gate, wait for its MJS verdict and retain the worker log."""
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,24 +17,45 @@ def call(argv, **kwargs):
     return subprocess.run(argv, stdin=subprocess.DEVNULL, text=True, errors='replace', **kwargs)
 
 
+def submission_inputs(root, key, mode, worker_args):
+    # Both controllers hold their locks here. MJS compares the full environment and command on
+    # a keyed submit, even when it is only reattaching to a job whose waiter was interrupted.
+    directory = root / '.team/orch/mjs-inputs'
+    directory.mkdir(parents=True, exist_ok=True)
+    snapshot = directory / (hashlib.sha256(key.encode()).hexdigest() + '.json')
+    if snapshot.exists():
+        data = json.loads(snapshot.read_text())
+    else:
+        times = root / '.team/orch/pytest-times.tsv'
+        data = {'times': base64.b64encode(times.read_bytes()).decode('ascii') if times.is_file() else '',
+                'forced_gate': mode == 'gate' and worker_args == ['1']}
+        temp = snapshot.with_suffix('.tmp')
+        temp.write_text(json.dumps(data))
+        temp.replace(snapshot)
+    # A successful forced gate updates splat-inputs.sha. Repeating that gate still asks for
+    # its original (stronger) check. A newly required force stays in the submitted command.
+    return data['times'], ['1'] if data['forced_gate'] else worker_args
+
+
 def run(mode, name, rev, publisher, result, log, worker_args):
     root = Path.cwd()
     runner = os.environ.get('MML_ORCH_MJS_RUN', str(Path(publisher) / 'tools/mjs/run.py'))
     interpreter = sys.executable if 'MML_ORCH_MJS_RUN' in os.environ else str(root / '.venv/bin/python')
     wake = os.environ.get('MML_ORCH_MJS_WAKE', str(WAKE))
     # The project entry materializes the disc and the build. Both jobs gate integration.
-    options = ['-d', '--home-only', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
+    options = ['-d', '--home-only', '-C', '/mjs/repos', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
                '--priority', '1', '-n', f'mml-{mode}-{name}']
-    times = root / '.team/orch/pytest-times.tsv'
-    if times.is_file():
-        options += ['-e', 'MML_PYTEST_TIMES=' + base64.b64encode(times.read_bytes()).decode('ascii')]
     job = ''
     try:
+        original_key = f'mml-{mode}-{name}-{rev[:12]}'
+        times, worker_args = submission_inputs(root, original_key, mode, worker_args)
+        if times:
+            options += ['-e', 'MML_PYTEST_TIMES=' + times]
         for suffix in ('', '-retry1'):
-            key = f'mml-{mode}-{name}-{rev[:12]}{suffix}'
+            key = original_key + suffix
             cmd = [interpreter, runner, rev, *options, '--key', key, '--',
                    'bash', 'tools/orch/mjs_checks.sh', mode, rev, *worker_args]
-            submit = call(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
+            submit = call(cmd, cwd=publisher, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
             print(submit.stdout, file=log, flush=True)
             ids = re.findall('^(' + JOB + ')$', submit.stdout, re.M)
             if submit.returncode or len(ids) != 1:

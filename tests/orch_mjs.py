@@ -103,10 +103,19 @@ def main(argv):
     key = opts[opts.index("--key") + 1]
     job_id = "261202-000000-" + hashlib.sha256(key.encode()).hexdigest()[:6]
     path = directory / (job_id + ".json")
-    if not path.exists():
+    cwd = opts[opts.index("-C") + 1] if "-C" in opts else os.getcwd()
+    command = argv[split + 1:]
+    if path.exists():
+        old = json.loads(path.read_text())
+        if (old["cwd"], old["options"], old["command"]) != (cwd, opts, command):
+            print("key already used with a different submit")
+            return 3
+    else:
+        common = subprocess.check_output(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True)
+        repo = str(Path(common.strip()).parent)
         env = dict(opts[i + 1].split("=", 1) for i, opt in enumerate(opts) if opt == "-e")
-        path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", repo=os.getcwd(), rev=rev, options=opts,
-                                        cpus=opts[opts.index("-c") + 1], env=env, command=argv[split + 1:])))
+        path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", repo=repo, cwd=cwd, rev=rev, options=opts,
+                                        cpus=opts[opts.index("-c") + 1], env=env, command=command)))
     print(job_id)
     return 0
 
