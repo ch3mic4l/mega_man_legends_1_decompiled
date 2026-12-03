@@ -541,19 +541,19 @@ void St12_step_entry_scene(TitleCtl *scene) {
     }
 }
 
-extern u32 D_80108B38[];
+extern u32 St12_colour_pulse_fx_handlers[];
 extern u32 St12_colour_pulse_source_handlers[];
 
 typedef void Fn8(u8 *);
 
-/* Index: when the byte at 0xD is 0, St12_colour_pulse_source_handlers[byte 3], else D_80108B38[byte 8]; calls that function with obj. */
+/* Index: when the byte at 0xD is 0, St12_colour_pulse_source_handlers[byte 3], else St12_colour_pulse_fx_handlers[byte 8]; calls that function with obj. */
 void StgFx_dispatch_source_or_child(ObjHdr *obj) {
     u32 fn;
 
     if (*(s8 *)((u8 *)obj + 0xD) == 0) { /* PS1-layout */
         fn = St12_colour_pulse_source_handlers[*(u8 *)((u8 *)obj + 0x3)]; /* PS1-layout */
     } else {
-        fn = D_80108B38[*(u8 *)((u8 *)obj + 0x8)]; /* PS1-layout */
+        fn = St12_colour_pulse_fx_handlers[*(u8 *)((u8 *)obj + 0x8)]; /* PS1-layout */
     }
     PS1_FN(Fn8, fn)((u8 *)obj);
 }
@@ -847,5 +847,5 @@ void Stg_idle_tile_cube_5(StgRec *unused) {}
 /* Slot 6 of the tile cube table St12_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-/* Slot 0 of the model axes table D_80108B94 returns without updating the record. */
+/* Slot 0 of the model axes table St12_model_axes_handlers returns without updating the record. */
 void St12_idle_model_axes_0(StgRec *unused) {}

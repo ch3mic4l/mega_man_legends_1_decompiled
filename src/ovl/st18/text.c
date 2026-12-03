@@ -144,11 +144,11 @@ void Stg_begin_transition_30(StgRec *r) {
 }
 
 /* The area table selects this empty callback.
- * D_801020D0 word 1. */
+ * St18_shared_area_scene_handlers word 1. */
 void St18_step_area_01_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_801020D0 word 2. */
+ * St18_shared_area_scene_handlers word 2. */
 void St18_step_area_02_idle(StgRec *unused) {}
 
 void St18_step_type_0E_frame_pairs(StgRec *);

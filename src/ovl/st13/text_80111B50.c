@@ -58,7 +58,7 @@ void Stg_step_actor_chaser_mode_03_idle(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
 void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
-extern u32 D_80117534[];
+extern u32 St13_actor_chaser_knockdown_handlers[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void St13_defer_class40_free_1D1C(StgRec *arg0);
@@ -90,19 +90,19 @@ extern u32 St13_wandering_spark_handlers[];
 void St13_dispatch_wandering_spark(StgFx *arg0);
 extern u32 St13_watch_handlers[];
 void St13_dispatch_watch(ObjHdr *arg0);
-extern u32 D_80117720[];
+extern u32 St13_object_subtype_handlers[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 St13_entry_object_handlers[];
 void St13_dispatch_entry_object(StgFx *arg0);
 void St13_defer_classE0_free_5EF4(StgRec *arg0);
 extern u32 St13_burst_object_handlers[];
 void St13_dispatch_burst_object(StgFx *arg0);
-extern u32 D_80117770[];
+extern u32 St13_burst_object_phase_handlers[];
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void St13_defer_classE0_free_69F4(StgRec *arg0);
 void St13_dispatch_burst_object_b(StgFx *arg0);
 void Stg_step_subtype_3_idle(StgFx *arg0);
-extern u32 D_80117784[];
+extern u32 St13_player_contact_state_handlers[];
 void Stg_player_contact_state_run(StgRec *arg0);
 void Stg_player_contact_idle_after_tip_over(StgRec *arg0);
 void Stg_player_contact_release(StgRec *arg0);
@@ -110,7 +110,7 @@ void Stg_step_subtype_5_idle(StgFx *arg0);
 void St13_defer_classE0_free_7318(StgRec *);
 void Stg_hit_switch_idle_unpressed(StgRec *);
 void Stg_obj_child_release(u8 *arg0);
-extern u32 D_80117838[];
+extern u32 St13_player_area_trigger_handlers[];
 void St13_dispatch_player_area_trigger_states(ObjHdr *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
 extern u32 St13_near_actor_handlers[];
@@ -209,7 +209,7 @@ void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
-extern u32 D_80118570[];
+extern u32 St13_ground_obj_mode5_handlers[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void St13_defer_record_3C0_free_09F0(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
@@ -218,7 +218,7 @@ u8 *func_80031618(void);
 s32 Stg_actor4e0_pick_wander(StgRec *);
 s32 Stg_take_hit_stagger_or_defeat(StgRec *);
 s32 Sce_flag_test(u32 arg0);
-extern u32 D_801185DC[];
+extern u32 St13_actor4e0_state_handlers[];
 extern s16 D_80118618;
 extern s16 D_8011861A;
 extern s16 D_8011861C;
@@ -243,7 +243,7 @@ typedef struct {
 PS1_LAYOUT(StgSub4E0, 0x40);
 
 /* Mode 1 step of the +0x4E0 actor (init Stg_actor4e0_init): contact test, hit handling (Stg_take_hit_stagger_or_defeat), a stage 0 leash
- * (f09 0xB outside the home box), the f09 handler D_801185DC, then on the done flag the next f09 (hit states 6-8 go to 5
+ * (f09 0xB outside the home box), the f09 handler St13_actor4e0_state_handlers, then on the done flag the next f09 (hit states 6-8 go to 5
  * while alive, else a defeat effect with sound 0xA1); counts the group timers down. Also in st00. */
 void Stg_actor4e0_step(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -270,7 +270,7 @@ void Stg_actor4e0_step(StgRec *rec) {
         }
     }
     /* `rec->f09` is read 2 times: cached in a local it gives 46 differing lines (800 -> 796 B) (formlint) */
-    PS1_FN(StgFn, D_801185DC[rec->f09])(rec);
+    PS1_FN(StgFn, St13_actor4e0_state_handlers[rec->f09])(rec);
     if (sub->flags & 1) {
         switch (rec->f09) {
         case 4:
@@ -393,7 +393,7 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     }
 }
 
-/* Entry 1 of the f09 table of the +0x4E0 actor (st13 D_801185DC; entry 0 Stg_actor4e0_wait_for_flag): looks around on the spot. It
+/* Entry 1 of the f09 table of the +0x4E0 actor (st13 St13_actor4e0_state_handlers; entry 0 Stg_actor4e0_wait_for_flag): looks around on the spot. It
  * turns its angle +0x518 by 0x200 a frame either way (twice that, and shorter runs, when bit 0 of the random +0x4E2 is set) for 10 or
  * 5 frames, pauses 8 and repeats; after four turns it is done (group flag 1) when f03 mask 0x80 or the scene flag is set. With
  * either set, a close player (f80 <= 0x1FFFF) or a hit sends it to f09 4 (Stg_actor4e0_drop_and_land). */

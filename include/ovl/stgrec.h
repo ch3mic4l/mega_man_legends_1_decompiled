@@ -753,7 +753,7 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
 /* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e Stg_switch_gate_frame_update) runs the states
- * D_8011068C (st13 D_801177A8, st14 St14_switch_gate_states). State 0, Stg_obj_init_child, creates a child object and stores its address at
+ * D_8011068C (st13 St13_switch_gate_handlers, st14 St14_switch_gate_states). State 0, Stg_obj_init_child, creates a child object and stores its address at
  * 0x48 as one word; state 1 (st0e Stg_scene_flag_wait_and_shrink) reads that word back and sets the child's f08. */
 typedef struct StgChildLinkRec {
     STG_REC_HEAD_PREFIX
@@ -1383,7 +1383,7 @@ typedef void StgFxFn(StgFx *);
 /* A stage-object handler that is also handed the address of the record's word at 0x88 (the second argument). */
 typedef void StgFn2(StgRec *, s32 *);
 
-/* A handler that is also handed a second record (st1a's D_801321D0: the dispatcher func_801124D0 passes its own two arguments on). */
+/* A handler that is also handed a second record (st1a's St1a_actor_track_cue_handlers: the dispatcher func_801124D0 passes its own two arguments on). */
 typedef void StgFnRec2(StgRec *, StgRec *);
 
 /* A handler of a per-state table whose caller keeps the record in a0 and hands two more records on in a1 and a2 (st1a's D_80132200 and D_80132208: the dispatcher passes its own three arguments on). */
