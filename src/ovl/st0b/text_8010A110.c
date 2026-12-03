@@ -5923,7 +5923,7 @@ void Stg_slot_emitter_init(StgRec *rec) {
     } while (i < 0x10U);
 }
 
-void Stg_draw_slot_pair_spiral(StgRec *arg0, s32 arg1, s8 arg2);
+void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step);
 extern s32 D_8011BE30[];
 extern s32 D_8011BE40[];
 
@@ -5996,53 +5996,76 @@ void St0b_defer_record_48_free_5760(StgRec *rec) {
 
 extern s32 D_8011BE38[];
 
-#ifdef NON_MATCHING
-/* Fills one packet from Effect_take_sprite_primitive with the constant words 1, 3, 5, 7, 9, the point x | y << 16 in word 2, z in word 4 and
- * D_8011BE38[f0D] - 2 * step in word 6 (word 8 is 0). The asm builds word 4 from the stack vector's word, so its high half is the
- * never-written halfword at sp+0x16; this form stores 0 there. */
-static void Stg115780_fill(u32 *packet, u16 x, u16 y, u16 z, s32 w6) {
-    packet[1] = 0x2EF0A0A0;
-    packet[3] = 0x3D484080;
-    packet[5] = 0x000E409F;
-    packet[7] = 0x5F80;
-    packet[9] = 0x5F9F;
-    packet[2] = x | ((u32)y << 16);
-    packet[4] = z;
-    packet[8] = 0;
-    packet[6] = w6;
-}
-
-/* Draws two packets for slot `slot` of the record, a = (angle + 16 * step + 0x400) & 0xFFF and k = 15 * step. The first is at
- * (f1C + (rsin(a) * k >> 12), f1E - (step < 0x11 ? rsin((step << 7) & 0xFFF) * 40 >> 12 : 0), f20 + (rcos(a) * k >> 12));
- * the second has the angle (a - 0x800 - 32 * step) & 0xFFF, k as a halfword and the same y. FUNCTIONAL, functest
- * st0b_Stg_draw_slot_pair_spiral; 145 differing lines, 408 B against 620 (docs/hard/hard-m7-stageasm2.md). */
-void Stg_draw_slot_pair_spiral(StgRec *rec, s32 angle, s8 slot) {
-    s32 step = slot;
-    s32 k = step * 15;
-    s32 a = (angle + step * 16 + 0x400) & 0xFFF;
-    s32 b;
+/* The fields of the record that Stg_draw_slot_pair_spiral reads: the table index byte and the position halfwords (PS1-layout). */
+typedef struct SpiralRec {
+    u8 pad00[0xD];
+    s8 f0D;
+    u8 pad0E[0xE];
     u16 x, y, z;
+} SpiralRec;
+/* Draws two sprite packets for step `step` of the record's spiral: first = (angle + 16 * step + 0x400) & 0xFFF and radius = 15 * step.
+ * The first point is at (x + (rsin(first) * radius >> 12), y less (rsin((step << 7) & 0xFFF) * 40 >> 12) while step < 0x11,
+ * z + (rcos(first) * radius >> 12)); the second has the angle (first - 0x800 - 32 * step) & 0xFFF and the same y.
+ * Word 6 of each packet is D_8011BE38[f0D] - 2 * step. */
+/* FAKEMATCH(ps1-split, parked-const, narrow-latch, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the colour bytes r, g, b and the texture corner u, v are constants parked in locals (declared `const` or written in place, cc1 folds them: 67 differing lines, 560 B against 620; 2026-11-18 ruling); `radius2` is a register-only s16 copy of `radius` for the second point, never loaded or stored at halfword width, and its source is 15 times the signed byte step, -1920..1905 (narrow-latch, P-Q1 2026-11-29). Functest st0b_Stg_draw_slot_pair_spiral (steps -128 and 127, both signs). */
+void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
+    SpiralRec *rec = record;
+    SVECTOR pos;
+    s16 first;          /* the first angle, a halfword (as a word: 57 differing lines, 612 B against 620) */
+    s8 step = step_arg; /* the step as its own byte local (as a word: 80 differing lines, 604 B) */
+    s16 radius;         /* 15 * step as a halfword (as a word: 13 differing lines) */
+    s32 turn;
+    s16 radius2;        /* the radius again for the second point (as a word: 80 differing lines, 608 B) */
+    s16 second;         /* the second angle, a halfword (as a word: 65 differing lines, 624 B) */
+    s32 rise;
+    u8 r;               /* the colour's low byte 0xA0 (as a word: 7 differing lines, 616 B) */
+    u32 g, b;           /* the colour's middle and high bytes 0xA0 and 0xF0 */
+    u8 u, v;            /* the texture corner 0x80, 0x40 (as words: 20 and 11 differing lines) */
     u32 *packet;
 
-    x = *(u16 *)((u8 *)rec + 0x1C) + ((rsin(a) * k) >> 12); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x20) + ((rcos(a) * k) >> 12); /* PS1-layout */
-    y = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
+    PS1_RESIDUE(pos.pad);
+    b = 0xF0;
+    g = 0xA0;
+    r = 0xA0;
+    u = 0x80;
+    v = 0x40;
+    turn = step * 16 + 0x400;
+    first = (angle + turn) & 0xFFF;
+    rise = ((u32)(s32)step << 7) & 0xFFF;
+    radius = step * 15;
+    radius2 = radius;
+    pos.vx = rec->x + ((rsin(first) * radius) >> 12);
+    pos.vz = rec->z + ((rcos(first) * radius) >> 12);
     if (step < 0x11) {
-        y -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
+        pos.vy = rec->y - ((rsin(rise) * 40) >> 12);
+    } else {
+        pos.vy = rec->y;
     }
-    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg115780_fill(packet, x, y, z, D_8011BE38[rec->f0D] - step * 2);
-
-    b = (a - 0x800 - step * 32) & 0xFFF;
-    k = (s16)k;
-    x = *(u16 *)((u8 *)rec + 0x1C) + ((rsin(b) * k) >> 12); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x20) + ((rcos(b) * k) >> 12); /* PS1-layout */
-    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg115780_fill(packet, x, y, z, D_8011BE38[rec->f0D] - step * 2);
+    packet = Effect_take_sprite_primitive();
+    packet[1] = 0x2E000000 | (b << 16) | (g << 8) | r;
+    packet[3] = 0x3D480000 | ((u32)v << 8) | u;
+    packet[5] = 0x000E0000 | ((u32)v << 8) | (u + 0x1F);
+    packet[7] = ((v + 0x1F) << 8) | u;
+    packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+    packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
+    packet[4] = PS1_GET_HALF_PAIR_WORD(pos.vz, pos.pad);
+    packet[6] = D_8011BE38[rec->f0D] - step * 2;
+    packet[8] = 0;
+    second = first - 0x800;
+    second = (second - step * 32) & 0xFFF;
+    pos.vx = rec->x + ((rsin(second) * radius2) >> 12);
+    pos.vz = rec->z + ((rcos(second) * radius2) >> 12);
+    packet = Effect_take_sprite_primitive();
+    packet[1] = 0x2E000000 | (b << 16) | (g << 8) | r;
+    packet[3] = 0x3D480000 | ((u32)v << 8) | u;
+    packet[5] = 0x000E0000 | ((u32)v << 8) | (u + 0x1F);
+    packet[7] = ((v + 0x1F) << 8) | u;
+    packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+    packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
+    packet[4] = PS1_GET_HALF_PAIR_WORD(pos.vz, pos.pad);
+    packet[6] = D_8011BE38[rec->f0D] - step * 2;
+    packet[8] = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_draw_slot_pair_spiral);
-#endif
 
 extern u32 St0b_spread_emitter_handlers[];
 
