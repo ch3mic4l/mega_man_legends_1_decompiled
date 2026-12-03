@@ -20,3 +20,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `shl_03 0x800D8E2C` | `Shl03_impact_variants` (was `D_800D8E2C`) | data | `Shl03_spawn_impact` at `src/ovl/shl_03/text.c:191`. The selected player level indexes the variant written to the spawned impact effect. |
+
+### m7-shllogoname1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_03 D_800D8E18` | `Shl03_collision_bounds` | data | `Shl03_initialize_shot` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |

@@ -11,3 +11,4 @@ Shl_spawn_trail_effect = 0x800D8CC0; // type:func
 Stg_dispatch_and_queue_contact = 0x800D8804; // type:func
 Shl06_initialize_spread_shots = 0x800D8854; // type:func
 Shl06_shot_launch_nop = 0x800D8CB8; // type:func
+Shl06_collision_bounds = 0x800D9090;

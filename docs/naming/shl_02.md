@@ -10,3 +10,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_02 func_800D8C4C` | `Shl_update_aimed_shot` | func | Behaviour (m7-solsw92 r1 proposal, applied to this copy by m7-shlname1 r1): This function updates the aimed shot and its saved positions, then registers its collision span. The stage copies keep their address names (lane6 files); the family name is proposed for them: `st05:func_80126D98`, `st0a:func_801135CC`, `st0c:func_8010A9E8`, `st10:func_8010B3A4`, `st11:func_80107B00`, `st17:func_80112CCC`. |
 | `shl_02 func_800D8F08` | `Stg_shot_fx_spawn` | func | Behaviour (m7-solsw92 r1 proposal, applied to this copy by m7-shlname1 r1): This function copies shot position and velocity into an allocated effect. The stage copies keep their address names (lane6 files); the family name is proposed for them: `st05:Stg_shot_fx_spawn`, `st0a:func_80113888`, `st0c:func_8010ACA4`, `st10:func_8010B660`, `st11:func_80107DBC`, `st17:func_80112F88`. |
 | `shl_02 D_800D9014` | `Shl02_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
+
+### m7-shllogoname1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_02 D_800D9008` | `Shl02_collision_bounds` | data | `Shl_initialize_aimed_shot` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |

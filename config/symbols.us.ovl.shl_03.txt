@@ -8,3 +8,4 @@ Shl_spawn_trail_effect = 0x800D8CF4; // type:func
 Shl03_spawn_impact = 0x800D8C6C; // type:func
 Stg_dispatch_and_queue_contact = 0x800D8804; // type:func
 Shl03_impact_variants = 0x800D8E2C;
+Shl03_collision_bounds = 0x800D8E18;

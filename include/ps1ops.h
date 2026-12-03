@@ -219,9 +219,19 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * SVECTOR at probe[0]; stores vx/vy/vz and preserves its padding. PS1 names three scalar halfwords for gp-relative stores.
  * Each input value is evaluated once; the unused PC py/pz names need no declarations.
  *
+ * PS1_GET_SCRATCH_WORD(off) / PS1_SET_SCRATCH_WORD(off, word): the word the original loads (one `lw`) or stores (one `sw`) at the
+ * scratchpad offset `off` (FP6-Q1 (a), user 2026-12-02; the "cast-read" form and its store, R1: the scratchpad has no declared
+ * fields, so the access is a cast of its address). PS1: that access through MEMMAP_PTR(SCRATCHPAD(off)), the cast only here. PC: the
+ * word's four bytes read or written in the PS1's little-endian order; `off` a word-aligned constant, `word` evaluated once.
+ *
+ * PS1_GET_BYTES_SVECTOR(p): the SVECTOR the original copies (lwl/lwr, the struct's 2-byte alignment) out of eight bytes of a
+ * declared byte array (FP6-Q1 (a), user 2026-12-02; the "incompatible-view" form, R1: `*(SVECTOR *)&pool[off + 0xAC]`, a slot of
+ * the 32-slot pool D_8009CF88 that every unit declares as bytes). PC: vx, vy, vz and pad each from its two bytes in the PS1's
+ * little-endian order (ps1_get_bytes_svector_, include/psyq/libgte.h). p a `u8 *` into the byte array, evaluated once.
+ *
  * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_MATRIX_ROT_WORDS, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
- * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD, PS1_GET_BYTES_SVECTOR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 typedef struct { u8 b[8]; } Ps1Bytes8_;
 #ifdef VERSION_PC
 #define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) do { (void)sizeof(char[1 - 2 * (sizeof((probe)[0]) != 8)]); (probe)[0].vx = (x); (probe)[0].vy = (y); (probe)[0].vz = (z); } while (0)
@@ -279,6 +289,19 @@ static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w &
 #define PS1_SET_MATRIX_PAD_WORD(mat, word) ps1_set_matrix_pad_word_(&(mat), (u32)(word))
 #define PS1_SET_MATRIX_ROT_WORDS(mat, w0, w1, w2, w3, w4) \
     ps1_set_matrix_rot_words_(&(mat), (u32)(w0), (u32)(w1), (u32)(w2), (u32)(w3), (u32)(w4))
+static inline u32 ps1_get_bytes_word_(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
+static inline void ps1_set_bytes_word_(u8 *p, u32 word) {
+    p[0] = (u8)word;
+    p[1] = (u8)(word >> 8);
+    p[2] = (u8)(word >> 16);
+    p[3] = (u8)(word >> 24);
+}
+#define PS1_GET_SCRATCH_WORD(off) \
+    ((u32)(ps1_get_bytes_word_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 3) != 0)])))
+#define PS1_SET_SCRATCH_WORD(off, word) \
+    (ps1_set_bytes_word_(MEMMAP_PTR(SCRATCHPAD(off)), (u32)(word)), (void)sizeof(char[1 - 2 * (((off) & 3) != 0)]))
+/* the typed helper ps1_get_bytes_svector_ is in include/psyq/libgte.h, beside the SVECTOR layout it reads into */
+#define PS1_GET_BYTES_SVECTOR(p) ps1_get_bytes_svector_(p)
 #else
 #define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) (*PS1_P(s16, PS1_A(&(probe))) = (x), *PS1_P(s16, PS1_A(&(py))) = (y), *PS1_P(s16, PS1_A(&(pz))) = (z))
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
@@ -309,6 +332,9 @@ typedef struct { u32 w[5]; } Ps1MatrixRotWords_;
 #define PS1_SET_WORD_BYTE(word, n, v) (((u8 *)&(word))[n] = (v))
 #define PS1_GET_BYTE_BYTE_HALF_WORD(b0, b1, h2) (*(u32 *)&(b0))
 #define PS1_SET_BYTE_BYTE_HALF_WORD(b0, b1, h2, word) (*(u32 *)&(b0) = (u32)(word))
+#define PS1_GET_SCRATCH_WORD(off) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define PS1_SET_SCRATCH_WORD(off, word) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)) = (u32)(word))
+#define PS1_GET_BYTES_SVECTOR(p) (*(SVECTOR *)(p))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)
