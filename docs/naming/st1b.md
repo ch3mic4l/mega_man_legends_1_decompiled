@@ -501,3 +501,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x8010E700` | `St1b_npc_variant_handlers` (was `D_8010E700`) | data | Dispatch: `Stg_actor_slot_run` (`src/ovl/st1b/text_801022D4.c:1667`) calls a slot of it through `PS1_FN`. Slots: [0] Stg_roaming_npc_step, [1] Stg_talk_npc_step. Indexed by the record's variant byte f03. |
 | `st1b 0x80113CBC` | `St1b_tile_script_plain_states` (was `D_80113CBC`) | data | Reached through `St1b_tile_variant_state_rows`[0x0], `St1b_tile_variant_state_rows`[0x2] (words of that row table equal to this address in the linked image). Slots: [0] Stg_tile_script_init, [1] Stg_tile_script_step. Same layout as st13 `St13_tile_script_plain_states`. |
 | `st1b 0x80113CC4` | `St1b_tile_script_flag_60D_states` (was `D_80113CC4`) | data | Reached through `St1b_tile_variant_state_rows`[0x1] (words of that row table equal to this address in the linked image). Slots: [0] Stg_tile_script_init, [1] Stg_tile_script_wait_flag_60D, [2] Stg_tile_script_event_run. Same layout as st13 `St13_tile_script_flag_60D_states`. |
+
+### m7-namepass32 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x80113EB0` | `Flutter_slot6_pair_10_elapsed_ticks` (was `D_80113EB0`) | data | Family copy (st18 `St18_vertex6_script_10_ticks`; st1b's own `Flutter_slot6_pair_10_script_cursor` and `Flutter_slot6_pair_12_elapsed_ticks` are its siblings): tick counter compared with the entry's duration, cleared by Stg_apply_slot6_vertex_pair_10; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1b/text_801079C0.c:931`); identifier-only. |
+| `st1b 0x80113EB4` | `Flutter_slot6_pair_12_script_cursor` (was `D_80113EB4`) | data | Family copy (st18 `St18_vertex6_script_12`): cursor into four-byte script entries that the step function advances; Stg_trigger_slot6_vertex_scripts loads it from `Flutter_slot6_pair_12_scripts`; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1b/text_801079C0.c:941`); identifier-only. |

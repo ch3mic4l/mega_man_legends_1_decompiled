@@ -898,17 +898,17 @@ void Flutter_begin_target_actor_talk(s32 object_addr) {
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_10.
- * D_80113EB0 = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(the byte at the address in Flutter_slot6_pair_10_script_cursor, 0x33, 0x37, 5)). */
+ * Flutter_slot6_pair_10_elapsed_ticks = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(the byte at the address in Flutter_slot6_pair_10_script_cursor, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_10(StgRec *obj) {
-    D_80113EB0 = 0;
+    Flutter_slot6_pair_10_elapsed_ticks = 0;
     Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, Flutter_slot6_pair_10_script_cursor), 0x33, 0x37, 5));
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_12.
- * Flutter_slot6_pair_12_elapsed_ticks = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(the byte at the address in D_80113EB4, 0x33, 0x37, 5)). */
+ * Flutter_slot6_pair_12_elapsed_ticks = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(the byte at the address in Flutter_slot6_pair_12_script_cursor, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_12(StgRec *obj) {
     Flutter_slot6_pair_12_elapsed_ticks = 0;
-    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80113EB4), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, Flutter_slot6_pair_12_script_cursor), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -928,7 +928,7 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
             *cursor_address += duration * 4;
             Stg_apply_slot6_vertex_pair_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_80113EB0; /* through the counter's address, as the original */
+            s16 *counter = &Flutter_slot6_pair_10_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
@@ -938,10 +938,10 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
             }
         }
     }
-    duration = PS1_P_LOW(s16, D_80113EB4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, Flutter_slot6_pair_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_80113EB4; /* read-modify-write through the global's address, as the original does (plain `D_80113EB4 += ...` is cached) */
+            u32 *cursor_address = &Flutter_slot6_pair_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Flutter_slot6_pair_12_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_apply_slot6_vertex_pair_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
@@ -950,15 +950,15 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_80113EB4)[1]) { /* PS1-layout: duration halfword */
-                D_80113EB4 += 4;
+            if (count == PS1_P_LOW(s16, Flutter_slot6_pair_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                Flutter_slot6_pair_12_script_cursor += 4;
                 Stg_apply_slot6_vertex_pair_12(record);
             }
         }
     }
 }
 
-/* Two 6-byte entry lists, read through the addresses in Flutter_slot6_pair_10_cue_cursor and Flutter_slot6_pair_12_cue_cursor. For each: if the entry byte at +0 != 0xFF, its halfword at +0 == the halfword at +8 of D_800C4C48 and its halfword at +2 == Scene_script_second_selector_frames (the word at +0x1C): Flutter_slot6_pair_10_script_cursor (list 1) or D_80113EB4 (list 2) = Flutter_slot6_pair_10_scripts[f4] or Flutter_slot6_pair_12_scripts[f4]; calls Stg_apply_slot6_vertex_pair_10(rec) (list 1) or Stg_apply_slot6_vertex_pair_12(rec) (list 2); the list address += 6. Then Stg_step_slot6_vertex_scripts(rec). */
+/* Two 6-byte entry lists, read through the addresses in Flutter_slot6_pair_10_cue_cursor and Flutter_slot6_pair_12_cue_cursor. For each: if the entry byte at +0 != 0xFF, its halfword at +0 == the halfword at +8 of D_800C4C48 and its halfword at +2 == Scene_script_second_selector_frames (the word at +0x1C): Flutter_slot6_pair_10_script_cursor (list 1) or Flutter_slot6_pair_12_script_cursor (list 2) = Flutter_slot6_pair_10_scripts[f4] or Flutter_slot6_pair_12_scripts[f4]; calls Stg_apply_slot6_vertex_pair_10(rec) (list 1) or Stg_apply_slot6_vertex_pair_12(rec) (list 2); the list address += 6. Then Stg_step_slot6_vertex_scripts(rec). */
 void Stg_trigger_slot6_vertex_scripts(StgRec *obj) {
     SceneEnt *e;
     u8 *scene;
@@ -972,7 +972,7 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *obj) {
     }
     e = PS1_P(SceneEnt, Flutter_slot6_pair_12_cue_cursor);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
-        D_80113EB4 = Flutter_slot6_pair_12_scripts[e->f4];
+        Flutter_slot6_pair_12_script_cursor = Flutter_slot6_pair_12_scripts[e->f4];
         Stg_apply_slot6_vertex_pair_12(obj);
         Flutter_slot6_pair_12_cue_cursor += 6;
     }

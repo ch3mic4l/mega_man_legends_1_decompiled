@@ -13,16 +13,16 @@
 #include "psyq/libgpu.h"
 #include "stage_id.h"
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_801098F0;
-extern s16 D_801098F4;
-extern u32 D_801098E8;
-extern s16 D_801098EC;
-extern u32 D_80109908;
-extern s16 D_8010990C;
+extern u32 Ending_slot5_pair_12_script_cursor;
+extern s16 Ending_slot5_pair_12_elapsed_ticks;
+extern u32 Ending_slot5_pair_10_script_cursor;
+extern s16 Ending_slot5_pair_10_elapsed_ticks;
+extern u32 Ending_slot6_pair_12_script_cursor;
+extern s16 Ending_slot6_pair_12_elapsed_ticks;
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-extern u32 D_80109900;
-extern s16 D_80109904;
+extern u32 Ending_slot6_pair_10_script_cursor;
+extern s16 Ending_slot6_pair_10_elapsed_ticks;
 void Stg_actor_run_step_and_animate(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
