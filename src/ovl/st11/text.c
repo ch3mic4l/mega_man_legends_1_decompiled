@@ -19,8 +19,8 @@
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_80109BB4;
-extern StgEnt8 D_80109BBC[];
+extern s32 St11_scene_lock_slot_ids;
+extern StgEnt8 St11_area_lock_flag_rows[];
 
 extern u8 D_80109BAC[];
 
@@ -60,11 +60,11 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St11_pool_E0_handlers);
 }
 
-extern u32 D_80109768[];
+extern u32 St11_entry_backdrop_lists[];
 extern s8 D_800C356D[];
 extern s8 D_800B55FE[];
 extern u32 St11_entry_spawn_lists[];
-extern u32 D_80109820[];
+extern u32 St11_entry_scratchpad50_words[];
 extern u8 St11_entry_environment_records[];
 extern u32 St11_entry_environment_indices[];
 extern u8 St11_environment_blocks[];
@@ -79,7 +79,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    Backdrop_load_layers(PS1_P(u32, D_80109768[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St11_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -94,7 +94,7 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off);
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80109820[D_800C1B61[0]];
+    extra = &St11_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St11_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
@@ -104,26 +104,26 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&St11_scene_lock_slot_ids, &St11_area_lock_flag_rows[D_800C1B62[0]]), and sets the
  * word D_800989FC to 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_80109BB4), (u8 *)&D_80109BBC[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St11_scene_lock_slot_ids), (u8 *)&St11_area_lock_flag_rows[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
 extern TitleCtl D_800989F8[];
-extern u32 D_80109904[], D_80109944[];
+extern u32 St11_area_handler_rows[], D_80109944[];
 
 /* Calls the handler of the title controller D_800989F8 for the current screen: when Sce_flag_test(0x1FF) is zero the handler
- * D_80109944[D_800C1B61[0]], otherwise the one in the table D_80109904[D_800C1B62] at the index D_800C1B61[0]. What the flag
+ * D_80109944[D_800C1B61[0]], otherwise the one in the table St11_area_handler_rows[D_800C1B62] at the index D_800C1B61[0]. What the flag
  * test checks is not read yet. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(StgFn, D_80109944[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_80109904[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, St11_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
@@ -200,14 +200,14 @@ s32 Stg_spawn_clozer_entry_flag_records(StgRec *unused) {
     return 0;
 }
 
-extern u32 D_80109C1C[];
+extern u32 St11_hopper_handlers[];
 typedef void U8Fn(u8 *);
 
-/* Calls the handler D_80109C1C[f08] with the record, then clears the word at +0x35C. */
+/* Calls the handler St11_hopper_handlers[f08] with the record, then clears the word at +0x35C. */
 void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(U8Fn, D_80109C1C[obj->f08])((u8 *)obj);
+    PS1_FN(U8Fn, St11_hopper_handlers[obj->f08])((u8 *)obj);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
 }
 
@@ -217,11 +217,11 @@ extern u32 D_80098844;
 extern u8 D_80109C3C[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
-/* Entry 0 of the mode table D_80109C1C: set-up of the stage object the throw makes (st05 Stg_step_companion_throw). Sets mask 0x02 of f00, the draw
+/* Entry 0 of the mode table St11_hopper_handlers: set-up of the stage object the throw makes (st05 Stg_step_companion_throw). Sets mask 0x02 of f00, the draw
  * words and colour 0x4210, clears the work pairs, sets the sub-record flags to 0x10E and f37E to 0x12C, calls Chase_init on +0x36C and
  * copies byte +0x18 of the type's D_80098844 entry to f6E/fB0/fB2. Kind f03 0..2 picks f09 and animation 0 (kind 1 also clears flags
  * mask 0x100); then Stg_actor_shadow_step. The same function as st05 Stg_hopper_init (tools/families.py).
- * Slot 0 of the hopping actor's three-entry state table D_80109C1C (slot 1 its shadow step, which runs the five-entry mode table). */
+ * Slot 0 of the hopping actor's three-entry state table St11_hopper_handlers (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(u8 *h) {
     StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
@@ -860,19 +860,19 @@ u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
 typedef struct { s32 w0, w1, w2; } Row12;
 PS1_LAYOUT(Row12, 0xC);
-extern Row12 D_80109C60[];
+extern Row12 St11_near_actor_draw_parameters[];
 extern u32 St11_near_actor_mode_handlers[];
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St11_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80109C60[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St11_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
 void Stg_near_actor_step(StgRec *actor) {
-    Row12 *shape = &D_80109C60[actor->f02];
+    Row12 *shape = &St11_near_actor_draw_parameters[actor->f02];
     StgSub *sub = &actor->sub; /* kept for the final flag test only: the original holds the group address in a register across the calls (the first test reads actor->sub directly) */
 
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {

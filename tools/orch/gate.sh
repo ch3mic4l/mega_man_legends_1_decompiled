@@ -1,4 +1,6 @@
+#!/usr/bin/env bash
 # usage: bash tools/orch/gate.sh N   the full gate on master (twice a day); log .team/orch/gateN.log, last line GATE60 GREEN <sha> or GATE60 FAILED
+# A keyed MJS job runs the complete chain at the committed REV. Only GATE60 GREEN authorizes the existing push.
 # exit 4: another gate (or a mergetip.sh merge) holds .team/orch/gate.lock; nothing touched
 N=${1:?usage: gate.sh N}
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) && cd "$root" || exit 1
@@ -12,36 +14,17 @@ if ! flock -n 9; then
 fi
 echo "$N pid $$ started $(date '+%F %T')" > "$GK"
 L=$PWD/.team/orch/gate$N.log; : > "$L"
-python3 tools/mml_temp.py prepare --warn gate.sh >/dev/null 2>>"$L"
-PYT=
-stop_pytest() {
-  if [[ -n "$PYT" ]]; then
-    kill -TERM "$PYT" 2>/dev/null
-    wait "$PYT"
-  fi
-}
-wait_pytest() {
-  local rc=0
-  wait "$PYT" || rc=$?
-  PYT=
-  return "$rc"
-}
-trap stop_pytest EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 # one revision (m7-retrolint3): the gate tests the HEAD it started on; GREEN names that commit, and a HEAD that moved during the run
-# (a commit landed under the gate) fails it, since the builds and the farm saw different trees
+# invalidates the push authorization even when the worker checked its original revision successfully.
 if ! REV=$(git rev-parse --verify -q HEAD) || ! [[ $REV =~ ^[0-9a-f]{40}$ ]] ||
    ! SHORTREV=$(git rev-parse --short "$REV"); then
   printf '%s\n' 'GATE: cannot resolve the tested revision' 'GATE60 FAILED' >> "$L"
   exit 1
 fi
 echo "GATE: revision $REV" >> $L
-# the tracked tree is that revision (review m7-retrolint3 P2): configure, the builds and the local pytest read the live checkout, so a
-# tracked file that differs from REV (an uncommitted edit at the start, or one made during the run) fails the gate, checked before the
-# first stage and again at the end. The smaller safe change of the two the review offered (no pinned worktree: the builds' generated
-# trees stay where they are). Only tools/team.sh remains allowed (not a gate input), printed as a note. Daily Servbot/team choices
-# live in ignored config/local/*.local.yaml; tracked config/servbot.yaml and config/team-profiles.yaml must equal REV.
+# Preserve the gate's clean-tree precondition and recheck it before authorizing a push.
 GATE_ALLOW="tools/team.sh"
 tree_at_rev() {
   # fail closed (review m7-retrolint3fix P2): git's own exit status is checked before its output is read; a git error is not clean
@@ -76,11 +59,22 @@ same_head() {
   head=$(git rev-parse --verify -q HEAD) || { echo "GATE: cannot verify HEAD after the gate: not green"; return 1; }
   [ "$head" = "$REV" ] || { echo "GATE: HEAD moved during the gate ($REV -> $head): not green"; return 1; }
 }
-# MJS GAP: this legacy gate still runs full suites in its caller; report it.
-# Routing needs a separate orchestrator repair. The sequencing below limits overlap to 16 jobs.
-# generated trees (m7-retrolint3, gate128: expected/ predated a merged rename, progress.py read the old symbol): asm/ is re-split
-# (--force-splat) when the symbol files or splat yamls differ from the last gate's (.team/orch/splat-inputs.sha), and `ninja expected`
-# rebuilds expected/ (its splat edge depends on those files) before the tests read it
-SPI=$(cat config/symbols.*.txt config/splat*.yaml 2>/dev/null | sha1sum | cut -c1-40); FS=
-[ "$(cat .team/orch/splat-inputs.sha 2>/dev/null)" = "$SPI" ] || FS=--force-splat
-{ prepare_submodules && tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && wait_pytest && nice make pc-test && nice make pc-san-test && same_head && tree_at_rev; } >> "$L" 2>&1 && echo "GATE60 GREEN $SHORTREV" >> "$L" || echo "GATE60 FAILED" >> "$L"
+set -o pipefail
+if ! SPI=$(git ls-tree -r "$REV" -- config | awk '/\tconfig\/(symbols\..*\.txt|splat.*\.yaml)$/' | git hash-object --stdin); then
+  printf '%s\n' 'GATE: cannot read splat inputs at the tested revision' 'GATE60 FAILED' >> "$L"
+  exit 1
+fi
+force=0
+[[ -f .team/orch/splat-inputs.sha && $(cat .team/orch/splat-inputs.sha) == "$SPI" ]] || force=1
+result=$(mktemp) || exit 1
+trap 'rm -f "$result"' EXIT
+gate() {
+  prepare_submodules && tree_at_rev || return 1
+  local rc=0
+  python3 tools/orch/mjs_job.py gate "$N" "$REV" "$root" "$result" "$L" "$force" || rc=$?
+  mapfile -t verdict < "$result"
+  echo "GATE: MJS ${verdict[0]:-unassigned} ${verdict[1]:-}"
+  [[ $rc == 0 ]] && same_head && tree_at_rev || return 1
+  printf '%s\n' "$SPI" > .team/orch/splat-inputs.sha
+}
+if gate >> "$L" 2>&1; then echo "GATE60 GREEN $SHORTREV" >> "$L"; else echo "GATE60 FAILED" >> "$L"; fi

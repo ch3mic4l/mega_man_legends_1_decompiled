@@ -729,12 +729,12 @@ void Stg_actor_variant_init(StgRec *actor) {
     Stg_actor_variant_step(actor);
 }
 
-extern u32 D_80110308[];
+extern u32 St0e_variant_actor_modes[];
 void Stg_actor_ground_follow(StgRec *arg0);
 
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and Bearing_in_opposed_windows_vec, then runs
- * D_80110308[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
+ * St0e_variant_actor_modes[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
  * Slot 1 of the actor variant's state table (D_801102F8), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(StgRec *rec) {
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
@@ -897,7 +897,7 @@ void Stg_actor_variant_step(StgRec *rec) {
             }
         }
     }
-    PS1_FN(StgFn, D_80110308[rec->f09])(rec);
+    PS1_FN(StgFn, St0e_variant_actor_modes[rec->f09])(rec);
     if (*(u8 *)&rec->fA6 & 4) {
         func_8001A050(0x159, &rec->pos);
     } else if (*(u8 *)&rec->fA6 & 8) {

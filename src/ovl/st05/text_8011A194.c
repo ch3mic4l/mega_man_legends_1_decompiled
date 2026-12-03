@@ -2213,112 +2213,136 @@ s32 St05_turn_by_direction_test(StgRec *obj, s32 query_value, s32 turn_step) {
 }
 
 
-/* Chooses the next movement state from the actor flags, route indices and player position.
- * Updates the turn subrecord, countdown and state; calls the bearing and movement helpers.
- * D_80131A14 holds route positions; the actor's game identity is unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_Stg_route_choose_move_state.c (pc_functest). Matching stopped at 73 differing lines (920 against 928 bytes; absolute angle-gap comparison, m7-stageasm53): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
-void Stg_route_choose_move_state(StgRec *rec) {
-    u8 *state_data = (u8 *)rec + 0x440; /* PS1-layout: the sub-record */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 angle, heading, gap, around, wanted, current;
+/* The route state at 0x440 of the record of the actor Stg_route_choose_move_state steers (PS1-layout: offsets from 0x440 in the
+ * comments; its flag halfword is StgRec f440). */
+typedef struct {
+    u16 flags;      /* 0x00: 0x40 set when a move to a route point starts; 0x200 tested before stopping at route point 1 */
+    u8 pad02[0x2];
+    u16 wait;       /* 0x04: a countdown the chosen state sets (0, 1, 10, 0xF, 0x1E or 0x5A) */
+    u8 pad06[0xB2];
+    StgPos from;    /* 0xB8: the actor's position when the move starts; w its heading f56 */
+    StgPos to;      /* 0xC0: the route point it moves to; w the heading to turn to */
+    u8 padC8[0x20];
+    u8 fE8;         /* 0xE8: cleared when a move starts */
+    u8 padE9[0x4];
+    u8 point;       /* 0xED: index of the route point the actor is at (D_80131A14) */
+    u8 goal;        /* 0xEE: index of the route point it heads for */
+    u8 padEF;
+} St05RouteState;
+PS1_LAYOUT(St05RouteState, 0xF0);
 
-    *(u16 *)(state_data + 4) = 0; /* PS1-layout */
+/* Picks the landing actor's next movement state by its state f09 (St05_step_landing_actor_states calls it when bit 0 of f440 is set):
+ * starts a move from its position to the route point D_80131A14[goal] or [point] (the heading to turn to: by the route indices, or
+ * Bearing_between_svec to the player), sets a wait count, or hands state 3 to St05_step_actor_response_transition. Reads the route state
+ * at +0x440 and the player record; writes f09, the halfword +0xA and the route state. The actor's identity in the game is not known. */
+/* FAKEMATCH(ps1-split, edited body): the route point and the player position reach Bearing_between_svec as SVECTOR through PS1_STGPOS_VECTOR_ARG (incompatible-view, R1 2026-11-19); functest st05_Stg_route_choose_move_state kept. */
+void Stg_route_choose_move_state(StgRec *rec) {
+    St05RouteState *route = (St05RouteState *)((u8 *)rec + 0x440); /* PS1-layout */
+    void *player_object = D_800B51B0; /* the player record (plwork.h), typed below without a hand cast in this split body, as st0d Stg_camera_scene_step */
+    PL_WORK *pl = player_object; /* the asm forms this address in the prologue (lui/addiu $a2) for the two bearing calls ([M14]) */
+    u8 goal, point;
+    s16 angle;
+    s32 turn, heading, back, gap, around;
+
+    route->wait = 0;
     switch (rec->f09) {
     case 1:
-        wanted = state_data[0xEE]; /* PS1-layout */
-        current = state_data[0xED]; /* PS1-layout */
-        if (current == wanted) {
+        goal = route->goal;
+        point = route->point;
+        if (point == goal) {
             break;
         }
-        angle = (s32)((u32)(current - wanted + 4) << 10);
-        if (wanted == 3) {
+        angle = (point - goal + 4) << 10;
+        if (goal == 3) {
             angle += 0x800;
         }
         angle &= 0xFFF;
+        /* NEEDED: the masked direction is compared while angle may still gain a full turn (4 lines off when angle is compared
+         * itself; 7 when back is folded into around). */
+        turn = angle;
         heading = rec->f56;
-        around = angle - (heading - 0x1000);
-        gap = angle - heading;
-        if (around < (gap < 0 ? -gap : gap)) {
+        back = heading - 0x1000;
+        around = turn - back;
+        gap = turn - heading;
+        if (gap >= 0 ? around < gap : around < heading - turn) {
             angle += 0x1000;
         }
-        *(StgPos *)(state_data + 0xB8) = rec->pos; /* PS1-layout */
-        *(StgPos *)(state_data + 0xC0) = D_80131A14[state_data[0xED]]; /* PS1-layout */
-        *(s16 *)(state_data + 0xC6) = angle; /* PS1-layout */
-        *(u16 *)(state_data + 0xBE) = rec->f56; /* PS1-layout */
-        if (rec->pos.x == D_80131A14[state_data[0xED]].x && rec->pos.z == D_80131A14[state_data[0xED]].z) { /* PS1-layout */
+        route->from = rec->pos;
+        route->to = D_80131A14[route->point];
+        route->from.w = rec->f56;
+        route->to.w = angle;
+        if (rec->pos.x == D_80131A14[route->point].x && rec->pos.z == D_80131A14[route->point].z) {
             rec->f09 = 3;
         } else {
             rec->f09 = 5;
-            state_data[0xE8] = 0; /* PS1-layout */
-            *(u16 *)state_data |= 0x40;
+            route->fE8 = 0;
+            route->flags |= 0x40;
+        }
+        break;
+    case 5:
+        if (route->flags & 0x40) {
+            rec->f09 = 3;
+            route->flags &= 0xFFBF;
+        } else {
+            rec->f09 = 1;
+            route->wait = 0x1E;
         }
         break;
     case 3:
-        *(u16 *)(state_data + 4) = 10; /* PS1-layout */
+        route->wait = 10;
         St05_step_actor_response_transition(rec);
-        break;
-    case 5:
-        if (*(u16 *)state_data & 0x40) {
-            rec->f09 = 3;
-            *(u16 *)state_data &= 0xFFBF;
-        } else {
-            rec->f09 = 1;
-            *(u16 *)(state_data + 4) = 0x1E; /* PS1-layout */
-        }
         break;
     case 6:
         rec->f09 = 1;
-        *(u16 *)(state_data + 4) = 0xF; /* PS1-layout */
+        route->wait = 0xF;
         break;
     case 7:
         rec->f09 = 1;
-        *(u16 *)(state_data + 4) = 0x1E; /* PS1-layout */
+        route->wait = 0x1E;
         break;
     case 8:
         rec->f09 = 1;
-        *(u16 *)(state_data + 4) = 0x5A; /* PS1-layout */
+        route->wait = 0x5A;
         break;
     case 9:
-        if ((*(u16 *)state_data & 0x200) && rec->pos.x == D_80131A14[1].x && rec->pos.z == D_80131A14[1].z) {
+        if ((route->flags & 0x200) && rec->pos.x == D_80131A14[1].x && rec->pos.z == D_80131A14[1].z) {
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-            *(u16 *)(state_data + 4) = 10; /* PS1-layout */
+            PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            route->wait = 10;
             break;
         }
-        *(StgPos *)(state_data + 0xB8) = rec->pos; /* PS1-layout */
-        *(StgPos *)(state_data + 0xC0) = D_80131A14[state_data[0xEE]]; /* PS1-layout */
-        *(s16 *)(state_data + 0xC6) = Bearing_between_svec((SVECTOR *)(state_data + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
-        *(u16 *)(state_data + 0xBE) = rec->f56; /* PS1-layout */
-        state_data[0xE8] = 0; /* PS1-layout */
+        route->from = rec->pos;
+        route->to = D_80131A14[route->goal];
+        angle = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(route->to), PS1_STGPOS_VECTOR_ARG(pl->pos));
+        route->from.w = rec->f56;
+        route->to.w = angle;
+        route->fE8 = 0;
         rec->f09 = 5;
         break;
     case 10:
-        *(u16 *)state_data &= 0xFFBF;
+        route->flags &= 0xFFBF;
         if (rec->f6E <= 0) {
-            *(u16 *)state_data &= 0xFF3F;
+            route->flags &= 0xFF3F;
             rec->f09 = 0xB;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
-        if (state_data[0xED] == state_data[0xEE]) { /* PS1-layout */
+        if (route->point == route->goal) {
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
-            *(u16 *)(state_data + 4) = 1; /* PS1-layout */
+            PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            route->wait = 1;
             break;
         }
-        *(StgPos *)(state_data + 0xB8) = rec->pos; /* PS1-layout */
-        *(StgPos *)(state_data + 0xC0) = D_80131A14[state_data[0xED]]; /* PS1-layout */
-        *(s16 *)(state_data + 0xC6) = Bearing_between_svec((SVECTOR *)(state_data + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
-        *(u16 *)(state_data + 0xBE) = rec->f56; /* PS1-layout */
-        state_data[0xE8] = 0; /* PS1-layout */
+        route->from = rec->pos;
+        route->to = D_80131A14[route->point];
+        angle = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(route->to), PS1_STGPOS_VECTOR_ARG(pl->pos));
+        route->from.w = rec->f56;
+        route->to.w = angle;
+        route->fE8 = 0;
         rec->f09 = 5;
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_choose_move_state);
-#endif
 
 /* Selects the response slot used by the waiting actor. The actor kind,
  * input value and low mode bits decide when a response is available.
@@ -6582,10 +6606,10 @@ void St05_init_placed_model_actor(StgRec *obj) {
 
 
 void Scene_add_fade_step(s32);
-/* Dispatches the actor's mode, consumes hit status
- * and updates its life, cooldown and spin. It moves the actor, rebuilds its
- * matrix and emits a collision effect after drawing. The actor identity and
- * the wider meanings of its mode and sound tables remain unknown. */
+/* Mode 1 of the hit-spin actor (St05_hit_spin_actor_handlers[1], run by St05_update_hit_spin_actor): runs its mode handler, then counts hits from its
+ * hit-status word (spin up, a sound from D_801323A0/D_801323A8, the life count f0C) and the player's touch (|dy| < 0x10, the cooldown
+ * f0E); moves it, rebuilds its matrix with the spin added to its heading, draws it and links its collision effect (func_800341BC),
+ * then clears the hit-status word. The actor's identity in the game and the sound tables' entries are not known. */
 #ifdef NON_MATCHING
 extern u32 St05_hit_spin_mode_handlers[];
 extern u8 D_801323A0[], D_801323A8[];
@@ -6602,6 +6626,24 @@ typedef struct St05Coord {
 PS1_LAYOUT(St05Coord, 0x2C);
 STATIC_ASSERT(STG_OFF(St05Coord, matrix) == 4, st05coord_off_matrix);
 STATIC_ASSERT(STG_OFF(St05Coord, saved) == 0x24, st05coord_off_saved);
+/* The record Stg_hit_spin_step steps, typed for the areas it reaches as a whole (PS1-layout): the rotation (rot_x, f56, rot_z, f5A
+ * of StgRec as one SVECTOR for RotMatrixYXZ), the coordinate block and the hit-status word (StgRec fBC/fBE as one word). */
+typedef struct St05SpinRec {
+    u8 pad00[0x54];
+    SVECTOR rot;     /* 0x54 */
+    u8 pad5C[0x2C];
+    St05Coord coord; /* 0x88 */
+    u8 padB4[0x8];
+    struct {
+        u32 status;  /* 0xBC: the hit status (0x08000000 hit, 0x20000000 ignored, 0x02000000 touched) over a 24-bit amount */
+        s32 f04;     /* 0xC0: the word after it, which func_800341BC also reads and writes through the area it is given */
+    } hit;           /* 0xBC: the area func_800341BC links the collision effect to */
+} St05SpinRec;
+PS1_LAYOUT(St05SpinRec, 0xC4);
+STATIC_ASSERT(STG_OFF(St05SpinRec, rot) == 0x54, st05spinrec_off_rot);
+STATIC_ASSERT(STG_OFF(St05SpinRec, coord) == 0x88, st05spinrec_off_coord);
+STATIC_ASSERT(STG_OFF(St05SpinRec, hit) == 0xBC, st05spinrec_off_hit);
+STATIC_ASSERT(sizeof(((St05SpinRec *)0)->hit) == 8, st05spinrec_hit_size);
 void Stg_hit_spin_step(StgRec *obj) {
     St05Coord *coord;
     PL_WORK *player;
@@ -6611,27 +6653,28 @@ void Stg_hit_spin_step(StgRec *obj) {
     u32 spin;
     u32 decay;
     s32 delta;
-    s32 cooldown;
-    s32 sound;
-    s32 phase;
-    s8 count;
-    u16 heading;
+    s8 cooldown; /* NEEDED: as s32, 24 differing lines (976 B) */
+    s8 phase;    /* NEEDED: as s32, 29 differing lines */
+    s8 count;    /* NEEDED: as s32, 32 differing lines (976 B) */
+    u16 heading; /* NEEDED: as u32 or s32, 7 differing lines (976 B) */
 
     PS1_FN(St05HitStep, St05_hit_spin_mode_handlers[obj->f09])(obj);
-    coord = (St05Coord *)((u8 *)obj + 0x88); /* PS1-layout: coordinate block */
     player = (PL_WORK *)D_800B51B0;
+    coord = &((St05SpinRec *)obj)->coord; /* the record typed for the three areas it reaches as a whole ([M34]) */
     if (obj->f0B != 0 && obj->f03 == 0) {
         Stg_dispatch_f0B_handler(obj);
         St05_dispatch_f0C_handler_b(obj);
     } else {
-        hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
+        hit = ((St05SpinRec *)obj)->hit.status;
         if ((hit & 0x28000000) == 0x08000000 && (hit & 0x00FFFFFF) != 0) {
             obj->fCC = (u32)obj->fCC + 0x100;
             if (!(D_80098A58 & 0x08000000)) {
+                s32 sound;
+
                 if (obj->f03 == 0) {
-                    phase = (s8)obj->f0F;
+                    phase = obj->f0F;
                     count = obj->f0C - 1;
-                    sound = *PS1_P(u8, PS1_A(D_801323A0) + (u32)phase);
+                    sound = D_801323A0[phase];
                     obj->f0C = count;
                     obj->f0F = (phase + 1) % 6;
                     if (count == 0) {
@@ -6640,21 +6683,20 @@ void Stg_hit_spin_step(StgRec *obj) {
                         obj->f0B = 1;
                     }
                 } else {
-                    phase = (s8)obj->f0F;
-                    sound = *PS1_P(u8, PS1_A(D_801323A8) + (u32)phase);
+                    phase = obj->f0F;
+                    sound = D_801323A8[phase];
                     obj->f0F = (phase + 1) % 4;
                     Scene_add_fade_step(0x1C);
                 }
                 if (sound != 0) func_80053A08(0, sound);
             }
         }
-        cooldown = (s8)obj->f0E;
+        cooldown = obj->f0E;
         if (cooldown == 0) {
-            if (*(u32 *)((u8 *)obj + 0xBC) & 0x02000000) { /* PS1-layout */
+            if (((St05SpinRec *)obj)->hit.status & 0x02000000) {
                 delta = player->pos.y - obj->pos.y;
-                if (delta < 0) delta = -delta;
-                if (delta < 0x10) {
-                    if (obj->f03 == 0 && (obj->f0C = (u8)obj->f0C - 1) == 0) {
+                if ((delta < 0 ? -delta : delta) < 0x10) {
+                    if (obj->f03 == 0 && (obj->f0C = obj->f0C - 1) == 0) {
                         obj->rot_z = 0;
                         obj->f0B = 1;
                     } else {
@@ -6665,7 +6707,7 @@ void Stg_hit_spin_step(StgRec *obj) {
             }
         } else {
             if (cooldown >= 9) {
-                obj->f56 = (u16)obj->f56 + D_80132390[cooldown & 7];
+                obj->f56 = obj->f56 + D_80132390[cooldown & 7];
                 St05_spawn_timed_offset_effect(obj, 0);
             }
             obj->f0E--;
@@ -6675,8 +6717,8 @@ void Stg_hit_spin_step(StgRec *obj) {
     coord->saved = obj->pos;
     heading = obj->f56;
     obj->f56 = heading + ((u32)obj->fCC & 0xFFF);
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), &coord->matrix); /* PS1-layout: rotation triple */
-    scale.vx = scale.vy = scale.vz = 0x200;
+    RotMatrixYXZ(&((St05SpinRec *)obj)->rot, &coord->matrix);
+    scale.vz = scale.vy = scale.vx = 0x200;
     ScaleMatrix(&coord->matrix, &scale);
     decay = (s32)obj->f64;
     spin = obj->fCC;
@@ -6686,12 +6728,13 @@ void Stg_hit_spin_step(StgRec *obj) {
     heading = obj->f56;
     effectPos = obj->pos;
     effectPos.y -= 0x50;
-    /* Both library calls occur in the original path; their results are unused. */
+    /* Both library calls occur in the original path; their results are unused. The original also reloads and stores
+     * effectPos.x and .z around them; no device-free C form reproduces that, so this body stays FUNCTIONAL. */
     rsin((s16)heading);
     rcos((s16)heading);
     func_800341BC((u8 *)&effectPos, 0x80, 0, 0x8000, obj->f01,
-                 (u8 *)obj + 0xBC, 0x08880000, 0, 0x80); /* PS1-layout: hit-status output */
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+                 (u8 *)&((St05SpinRec *)obj)->hit, 0x08880000, 0, 0x80);
+    ((St05SpinRec *)obj)->hit.status = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);

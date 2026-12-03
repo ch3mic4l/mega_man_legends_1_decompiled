@@ -108,7 +108,7 @@ void Stg_ground_obj_mode2_run(StgRec *arg0);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
 extern u32 St09_ground_object_mode3_phases[];
 void Stg_ground_obj_mode3_run(StgRec *arg0);
-extern u32 D_8011E134[];
+extern u32 St09_ground_object_mode5_phases[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
@@ -357,11 +357,11 @@ s32 Stg_child_take_hit(StgRec *r) {
     return 1;
 }
 
-extern u32 D_8011E304[];
+extern u32 St09_pacing_object_handlers[];
 
 /* ObjCallR handler (objhdr.h): no result. */
 void St09_step_mode_handler(ObjHdr *h) {
-    PS1_FN(StgFn, D_8011E304[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St09_pacing_object_handlers[((StgRec *)h)->f08])((StgRec *)h);
     STG_SET_HALF_PAIR(((StgRec *)h)->fBC, ((StgRec *)h)->fBE, 0, 0);
 }
 
@@ -408,7 +408,7 @@ void St09_init_pacing_object(StgRec *obj) {
     St09_update_pacing_object(obj);
 }
 
-extern u32 D_8011E310[];
+extern u32 St09_pacing_object_mode_handlers[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
@@ -427,7 +427,7 @@ typedef struct {
 PS1_LAYOUT(St09Tail8C, 0xD0);
 
 /* Per-frame step of one st09 object kind: saves pos/fix/rot to their copies, sets the colour and a rand() noise halfword, plays
- * sound 0xA3 on flag bits 0x39000000, runs the handler D_8011E310[f09], then copies pos for drawing, builds the scaled matrix
+ * sound 0xA3 on flag bits 0x39000000, runs the handler St09_pacing_object_mode_handlers[f09], then copies pos for drawing, builds the scaled matrix
  * and, by f00 mask 2 / mask 1, calls func_8002C8CC and adds a near-object record (func_800341BC). */
 void St09_update_pacing_object(StgRec *rec) {
     StgMove *move = (StgMove *)rec;
@@ -441,7 +441,7 @@ void St09_update_pacing_object(StgRec *rec) {
     if (kind->near[0] & 0x39000000) {
         func_8001A050(0xA3, &move->pos);
     }
-    PS1_FN(StgFn, D_8011E310[rec->f09])(rec);
+    PS1_FN(StgFn, St09_pacing_object_mode_handlers[rec->f09])(rec);
     kind->pos_draw = *(Bytes8 *)&move->pos;
     RotMatrix((SVECTOR *)&move->rot, &kind->mat);
     PS1_RAM_REF(s32, D_8011E9B8[0]) = 0x200;

@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import conflict, install
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/orch"))
 import docunion  # noqa: E402
@@ -611,6 +613,7 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Docunion test")
     git(r, "config", "user.email", "docunion@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
     shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
@@ -689,8 +692,8 @@ def test_mergetip_refuses_a_union_that_copies_a_section(repo, path):
     assert (f"MERGE CONFLICT in lane: {path} (the union merge copies a section or a row: tools/orch/docunion.py; see "
             in res.stdout and "merge left open for the orchestrator)" in res.stdout)
     assert res.stdout.splitlines()[-1].startswith(f"MERGE CONFLICT in lane: 1 file(s) left for the orchestrator: {path} (")
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", path)
-    assert "<<<<<<<" in (r / path).read_text()
+    assert git(conflict(r), "ls-files", "-u", path)
+    assert "<<<<<<<" in (conflict(r) / path).read_text()
     assert git(r, "log", "-1", "--format=%s") == "master"
     log = (r / ".team/orch/mergetip.log").read_text()
     assert "docunion: versions of one section (members of its cluster) 2 times in the union, at most 1 allowed: ### m7-x r1" in log
@@ -718,8 +721,8 @@ def test_mergetip_refuses_a_clean_merge_that_copies_a_section(repo):
     assert res.returncode == 1, res.stdout + res.stderr
     assert (f"MERGE CONFLICT in lane: {path} (the merge copies a section or a row: tools/orch/docunion.py; see " in res.stdout
             and "merge left staged for the orchestrator)" in res.stdout)
-    assert (r / ".git/MERGE_HEAD").exists() and not git(r, "ls-files", "-u", path)
-    assert (r / path).read_text().count("### m7-x r1") == 2
+    assert not git(conflict(r), "ls-files", "-u", path)
+    assert (conflict(r) / path).read_text().count("### m7-x r1") == 2
     assert git(r, "log", "-1", "--format=%s") == "master"
 
 
@@ -754,9 +757,9 @@ def test_mergetip_keeps_going_and_lists_every_refused_file(repo):
     assert lines[-1].startswith("MERGE CONFLICT in lane: 2 file(s) left for the orchestrator: ")
     assert sorted(lines[-1].split(": ", 2)[2].split(" (")[0].split()) == ["docs/naming.md", "docs/other.md"]
     assert sum(x.startswith("MERGE CONFLICT in lane: docs/") for x in lines) == 2
-    assert sorted(git(r, "diff", "--name-only", "--diff-filter=U").split()) == ["docs/naming.md", "docs/other.md"]
-    assert (r / "docs/claims.md").read_text() == claims + "| decomp | b | open |\n| lane | c | open |\n"
-    assert git(r, "diff", "--cached", "--name-only", "--", "docs/claims.md") == "docs/claims.md"
+    assert sorted(git(conflict(r), "diff", "--name-only", "--diff-filter=U").split()) == ["docs/naming.md", "docs/other.md"]
+    assert (conflict(r) / "docs/claims.md").read_text() == claims + "| decomp | b | open |\n| lane | c | open |\n"
+    assert git(conflict(r), "diff", "--cached", "--name-only", "--", "docs/claims.md") == "docs/claims.md"
     assert git(r, "log", "-1", "--format=%s") == "master"
 
 
@@ -792,8 +795,8 @@ def test_mergetip_refuses_a_clean_union_merge_with_a_stray_heading(repo, path, h
     assert res.returncode == 1, res.stdout + res.stderr
     assert (f"MERGE CONFLICT in lane: {path} (the merge copies a section or a row: tools/orch/docunion.py; see " in res.stdout
             and "merge left staged for the orchestrator)" in res.stdout)
-    assert (r / ".git/MERGE_HEAD").exists() and not git(r, "ls-files", "-u", path)
-    assert (r / path).read_text().count("## m7-x r1") == 2
+    assert not git(conflict(r), "ls-files", "-u", path)
+    assert (conflict(r) / path).read_text().count("## m7-x r1") == 2
     assert git(r, "log", "-1", "--format=%s") == "master"
     assert "docunion: heading (its path) 2 times in the union, at most 1 allowed: ## m7-x r1" in (
         r / ".team/orch/mergetip.log").read_text()
