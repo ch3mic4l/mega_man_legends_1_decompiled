@@ -1227,3 +1227,8 @@ live, never-replayed fields on this card" (the charged `card-lake-earned-mb-stre
 ruling). The re-rooted card stands at the committed place (x, z, yaw 5188, -1787, 3894), but the committed card was saved during the
 stage-clear message box (`msg` 16, `txt` 1388983) and one CD request later (`cd` 14 -> 15), which no save at that place can catch.
 Nothing starts from the card. It unblocked the charge flip (CC2-Q1 (b), at 373/373).
+
+2026-12-02, user 22:4x, OF3-Q1 (a) (asked in m7-opusform3's report; rule added in m7-of3arg1): an unused trailing parameter is an
+admitted MATCHING form under four conditions (callee never reads the register; each caller passes its own named value that its asm
+holds there; one shared prototype; a comment names the evidence): [M43], the reverse of [M7]'s fewer arguments. First use:
+st1a `St1a_init_record_eighth_scale(record, owner)`.

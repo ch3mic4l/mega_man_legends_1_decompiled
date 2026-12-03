@@ -145,6 +145,10 @@ Frames:
 Calls, prototypes, externs:
 - [M7] Allowed: fewer arguments through an empty-paren declaration only when the callee provably never reads the missing ones (named in
   the comment). [M16] Refused: arguments to a function that takes none through an unprototyped declaration.
+- [M43] Allowed (user OF3-Q1 (a), 2026-12-02; m7-opusform3): an unused trailing parameter, when (1) the callee's asm never reads
+  that argument register, (2) every caller passes a named value of its own C (its parameter or local) that its asm really holds in
+  that register at the call, (3) there is one shared prototype, and (4) a short comment at the callee names the asm evidence. The
+  reverse of [M7]'s fewer arguments.
 - [M11] Prototypes follow the callers' asm (shared prototype, never a private one in an overlay). [M27] Refused: a parameter narrower
   than the callers pass.
 - [M6] Refused: a scalar extern for an array object indexed by its address (UB). [M35] `D_80098844` is a scalar `u32` in every unit.
