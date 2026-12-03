@@ -1538,7 +1538,6 @@ Game_life_lost_total = 0x800C1B5C;
 Stage_class_E0_kind_table = 0x8009892C;
 Stage_class_E0_kinds_normal = 0x8008F048;
 Stage_class_E0_kinds_mode2 = 0x8008F2E4;
-Thread_current_slot = 0x801F8300;
 Player0_ordering_tables = 0x8009BF88;
 Player1_ordering_tables = 0x8009AE48;
 Pad_state_port2 = 0x800C0D68;

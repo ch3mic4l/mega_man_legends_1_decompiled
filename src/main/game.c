@@ -15,7 +15,7 @@
 #include "debugtext.h"
 #include "stage_id.h"
 
-/* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); Thread_current_slot holds the address of the running
+/* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
  * one. state: 0 free, 1 waiting val frames, 2 and 4 ready to run, 0x7F running. The first two fields are also how
  * Thread_yield_with_value hands a value to the scheduler. */
 typedef struct {
@@ -85,7 +85,7 @@ void Pad_double_tap_update(PadState *pad);
 void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 
 extern s32 Thread_reopen_pending;
-extern u32 Thread_current_slot[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
+extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern s32 Debug_trap_enabled; /* the debug flag; at gp itself */
 extern GameDB D_800C0C48[]; /* the two display buffers */
 /* D1 amendment, user 2026-11-11 11:25 Q-F1: scalar display-buffer address,
@@ -568,7 +568,7 @@ void Thread_init_slots(void) {
     for (i = 0; i < 9; i++) {
         *routine_dst++ = Thread_routine_defaults[i];
     }
-    Thread_current_slot[0] = THREAD_SLOTS;
+    D_801F8300[0] = THREAD_SLOTS;
 }
 
 typedef void ThreadFn(void);
@@ -581,10 +581,10 @@ typedef void ThreadFn(void);
  * reopen request (Thread_reopen_pending, from Thread_request_reopen) closes the slot's thread and opens it again on D_80098158.
  * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
 void Thread_slots_run(void) {
-    Thread_current_slot[0] = THREAD_SLOTS;
+    D_801F8300[0] = THREAD_SLOTS;
     do {
         {
-            ThreadSlot *slot = PS1_P(ThreadSlot, Thread_current_slot[0]);
+            ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
             s16 frames_left; /* the countdown is tested as a halfword: asm `sll 16; bnez` after `lhu; addiu -1; sh` (no `andi 0xffff`); as s32: 6 more differing lines, 392 vs 400 B */
 
             switch (slot->state) {
@@ -644,7 +644,7 @@ void Thread_open_slot(s32 slot_index, void (*entry)(void)) {
 /* Passes a value back to the main thread through the running slot.
  * Marks the slot as yielded and switches to the main thread. */
 void Thread_yield_with_value(s16 value) {
-    ThreadSlot *slot = PS1_P(ThreadSlot, Thread_current_slot[0]);
+    ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
 
     slot->val = value;
     slot->state = 1;
@@ -737,7 +737,7 @@ void Thread_reload_current_program(char *filename) {
     }
     PCclose(file);
     FlushCache();
-    Thread_request_reopen(PS1_FN(LoadedFn, PS1_P(ThreadSlot, Thread_current_slot[0])->entry));
+    Thread_request_reopen(PS1_FN(LoadedFn, PS1_P(ThreadSlot, D_801F8300[0])->entry));
 }
 
 /* The running thread's slot seen as the original clears it (PS1-layout): eight halfwords from +0x60 and sixteen bytes from +0x71 (the last byte is
@@ -750,7 +750,7 @@ typedef struct {
 } ThreadSlotClear;
 PS1_LAYOUT(ThreadSlotClear, 0x82);
 
-/* Clears eight halfwords from +0x60 and sixteen bytes from +0x71 of the thread slot whose address Thread_current_slot holds (the running thread's). Which fields
+/* Clears eight halfwords from +0x60 and sixteen bytes from +0x71 of the thread slot whose address D_801F8300 holds (the running thread's). Which fields
  * they are is not known. No caller in main, LOGO or the overlays (no jal and no linked word). */
 void Thread_clear_slot_tail(void) {
     u32 *p, *q;
