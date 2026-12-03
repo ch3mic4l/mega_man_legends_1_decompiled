@@ -275,3 +275,5 @@ St0c_scene_lock_slot_ids = 0x8010CB98;
 St0c_area_lock_flag_rows = 0x8010CBA0;
 St0c_entry_backdrop_lists = 0x8010C3A4;
 St0c_entry_environment_indices = 0x8010C788;
+St0c_turning_actor_handlers = 0x8010D674;
+St0c_turning_actor_mode_handlers = 0x8010D680;

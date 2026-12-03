@@ -147,7 +147,7 @@ extern u32 St0c_near_mode7_step_handlers[];
 extern u32 St0c_near_mode8_step_handlers[];
 extern u32 St0c_actor_slot_handlers[];
 extern u32 St0c_npc_rise_away_handlers[];
-extern u32 D_8010D674[];
+extern u32 St0c_turning_actor_handlers[];
 extern u32 D_8010D69C[];
 extern u32 D_8010D6A8[];
 extern u32 St0c_leash_obj_handlers[];

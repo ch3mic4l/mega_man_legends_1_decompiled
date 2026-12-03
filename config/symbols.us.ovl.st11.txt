@@ -214,3 +214,5 @@ St11_area_lock_flag_rows = 0x80109BBC;
 St11_near_actor_draw_parameters = 0x80109C60;
 St11_hopper_handlers = 0x80109C1C;
 St11_entry_backdrop_lists = 0x80109768;
+St11_turning_actor_handlers = 0x8010A41C;
+St11_turning_actor_mode_handlers = 0x8010A428;

@@ -354,3 +354,5 @@ St0a_entry_backdrop_lists = 0x8011499C;
 St0a_entry_environment_indices = 0x80114AD8;
 St0a_environment_blocks = 0x80114A40;
 St0a_entry_environment_records = 0x80114A18;
+St0a_turning_actor_handlers = 0x80116194;
+St0a_turning_actor_mode_handlers = 0x801161A0;
