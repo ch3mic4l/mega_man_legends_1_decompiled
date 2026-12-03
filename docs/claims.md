@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane7 | m7-sbrelpath1 r1 (mml-m7-sbrelpath1-r1), `docs/claims.md` (own row), `~/servbot/servbot/core.py`, `~/servbot/tests/test_core.py`, `~/servbot/tests/test_dispatch.py`, `~/servbot/README.md` (report paths on branch sbrelpath1) | live |
 | lane7 | m7-submitfair1 r1 (mml-m7-submitfair1-r1): `docs/claims.md` (own row), `tools/mjs/run.py` (mirror publication), `tools/mjs/submit_lock.py` (FIFO lock), `tests/test_mjs_submit.py` (publication and locking), `docs/mjs.md` (submit lock) | released (FIFO tickets and checked mirror reuse); local test: lane tip (orchestrator) |
 | lane7 | m7-astrafar8 r1 (mml-m7-astrafar8-r1): `docs/claims.md` (own row), `src/main/game_8003450C.c` (Nearobj_pair_collide body only), `src/ovl/support/text.c` (Support_draw_weapon_list body only), `src/pc/functest/Nearobj_pair_collide.c`, `src/pc/functest/support_Support_draw_weapon_list.c`, `docs/hard/hard-m7-astrafar8.md` | released (F118 and F247 retained FUNCTIONAL, zero promotions); local test: lane tip (orchestrator) |
 | lane7 | m7-supname1 r1 (mml-m7-supname1-r1): `docs/claims.md` (own row), `config/symbols.us.ovl.support.txt`, `src/ovl/support/text.c` (data identifiers outside Support_draw_weapon_gauge and Support_draw_weapon_list), `docs/naming/support.md`, `docs/naming-log/support.md` | released (20 support data names); local test: lane tip (orchestrator) |
