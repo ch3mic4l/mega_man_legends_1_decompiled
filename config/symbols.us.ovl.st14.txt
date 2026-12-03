@@ -386,3 +386,6 @@ St14_scene28_player_cell_box = 0x80114FF8;
 St14_scene28_lock_flags = 0x80115064;
 St14_flag50_lock_flags = 0x8011506C;
 St14_scenes25_28_spawn_record = 0x80115074;
+St14_shared_area_scene_handlers = 0x80114F90;
+St14_actor_variant_state_handlers = 0x80115B44;
+St14_lake_message_tests = 0x80116208;

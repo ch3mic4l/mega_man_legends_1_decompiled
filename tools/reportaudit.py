@@ -214,11 +214,20 @@ class Context:
     not the PS1 compiler, linker, measured score, or native PC build.
     """
     def __init__(self, tree, base):
-        self.tree, self.base, self.cache = tree, base, {}
+        self.tree, self.base, self.cache, self.missing = tree, base, {}, {}
 
     def read(self, path):
+        # A Context is pinned to one revision, so a path missing there stays
+        # missing: remember the failure and raise the same error again
+        # (include probing asks for the same absent paths many times).
+        if path in self.missing:
+            raise ValueError(self.missing[path])
         if path not in self.cache:
-            self.cache[path] = git(self.tree, "show", f"{self.base}:{path}")
+            try:
+                self.cache[path] = git(self.tree, "show", f"{self.base}:{path}")
+            except ValueError as error:
+                self.missing[path] = str(error)
+                raise
         return self.cache[path]
 
     def expanded(self, path, overrides, stack=()):
