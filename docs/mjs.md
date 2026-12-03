@@ -374,7 +374,7 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
 - **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
   is fixed: `/opt/venv/bin/python "$MJS_INPUTS/reportlint-<key>/entry.py" "$MJS_INPUTS/reportlint-<key>"`.
 - **Placement.** No `/opt/mml/entry.sh`, no disc, no `make extract`, no `--home-only`: the job uses the image's Python and git
-  only. The helper pushes the integration branch and every worktree's branch (not backup or scratch branches; one push per ref, and a side branch the share's pre-push hook refuses, such as a lane tip that still tracks a `.team/` file, is left out with a `note:` line: reportlint reads other lanes' branches only as names), the replayed HEAD and the `--linter` revision to `/mjs/repos/mml.git` under the private
+  only, and it is submitted `--portable` (m7-reportmjs1fix1: its own folder, the staged `--input`, `/mjs/repos` and the image). The helper pushes the integration branch and every worktree's branch (not backup or scratch branches; one push per ref, and a side branch the share's pre-push hook refuses, such as a lane tip that still tracks a `.team/` file, is left out with a `note:` line: reportlint reads other lanes' branches only as names), the replayed HEAD and the `--linter` revision to `/mjs/repos/mml.git` under the private
   ref `refs/mjs/reportlint-<key>/...` (never a developer ref there). The job runs as an unprivileged user with no namespaces
   (probe 261202-191920-78cde5: uid 1000, `unshare` not permitted), so it cannot recreate the host's paths: the entry rebuilds
   the main worktree and the lane worktree under `$TMPDIR/root/<host path>` (lane branch at the replayed HEAD, main's HEAD
@@ -387,12 +387,17 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
 - **Waiting and clean-up.** `--wait` waits with `mjswake.py` (no polling loop), prints reportlint's output from the job log
   (between `reportlint-job: begin` and `reportlint-job: exit=N`) and exits N (2 when the job ended before reportlint ran).
   Without `--wait` it prints the job id and leaves a detached waiter that deletes the staging folder when the job ends; each
-  run also deletes leftover folders whose job is over.
+  run also deletes leftover folders whose job is over. "Ends" means MJS confirms `done`, `failed` or `cancelled`
+  (m7-reportmjs1fix1): an unreadable status, a failed waiter or `lost` keeps the folder and prints where it is (delete it by
+  hand once `mjs status` shows the end, or the next run's sweep does). A failed submit that reused an earlier submission's
+  folder, or that may have reached MJS, reads the key's jobs back (`mjs ls -a --json`; same key, same job) and deletes the
+  folder only when every one has ended.
 - **Linter.** `--linter REV` (default: the helper's own HEAD) names the reportlint revision; it must know `--path-root`, so
   a replay of an older run uses today's reportlint on the old lane state (`--head SHA`).
 - **Key.** `mml-reportlint-<sha256 of job.json and the staged bytes>`: the same submission returns the same job.
 - **Gaps.** reportlint's `[M1]` real namepreflight run reads Servbot (`servbot ls --all`), which the job does not have: on a
-  report that pastes a namepreflight block it reports the run as not possible (no pass). `[V1]` logs named in a changed `docs/`
-  file, and Servbot job logs (`MML_FARM=1` farm rows only), are not staged.
+  report that pastes a namepreflight block it reports the run as not possible (no pass). Servbot job logs (`MML_FARM=1` farm
+  rows only) are not staged. `[V1]` logs named in the `docs/**` and `.press` files the review range changed are staged
+  (m7-reportmjs1fix1; read at every revision the lint may evaluate), and one outside `.team/` is refused like any other input.
 - **Servbot's pre-review gate** can call the helper as its command (same arguments plus `--wait`; exit 0 clean, 1 findings,
   2 setup); MJS queue time counts against its timeout.
