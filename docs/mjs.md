@@ -624,6 +624,41 @@ publish new result directories as 755 and regular evidence as 644 (programs
 755), so the submitting host can collect them. Existing runs are never chmodded
 to enable a new job; their scheduler and revision proof is still required.
 
+## FUNCTIONAL census with live holds
+
+Submit `.venv/bin/python tools/mjs/fnlcensus_job.py [REV]` from the host
+(m7-censustool3). This runs `fnlcensus.py REV --md --holds --why` in one plain
+image job. The caller snapshots `servbot ls --json`, retains only live task
+identity/state/role/brief/lane fields, resolves worktree lane aliases, guards
+the live code briefs with reportlint_job's text-only guard and stages their
+bytes with the snapshot in one `--input`. `--tasks FILE` replays a saved
+snapshot (a guarded `.team/*.txt` file); `--tree DIR` chooses the source repo;
+`--dry-run` prints the plan without staging or submitting.
+
+The wrapper imports reportlint_job's publish, staging, guard and terminal-state
+cleanup helpers. The integration and worktree branches, census REV and tool
+HEAD go under private `refs/mjs/fnlcensus-<hash>/...` refs in `/mjs/repos/mml.git`.
+Every planned branch must publish at its recorded SHA; a refused or moving
+branch fails setup rather than silently losing promotions or effort. The key
+includes all tips, normalized task data and guarded brief bytes. Identical
+submissions reuse their key. A brief that changes during staging is refused.
+
+The entry fetches these refs into an isolated checkout, maps the task briefs
+to the staged copies and supplies explicit pinned `--lanes NAME=REF,...` and
+`--tasks` inputs. It never invokes Servbot, an MJS client, a compiler or disc
+extraction. Placement is `--image` plus `--input`, with neither `--portable`
+nor `--home-only`; resources are `-c 1 -m 2G -t 30m`. Output is bracketed by
+`fnlcensus-job: begin` and `fnlcensus-job: exit=N`, with the census and tool
+SHAs preceding it. Read it with `mjs logs ID`.
+
+The shared staging layout lives under `~/.cache/mml-tmp/censustool3/` (its input
+folder keeps reportlint_job's `reportlint-<hash>` basename). Keep it until MJS
+confirms the job has ended: the next submission sweeps confirmed terminal
+jobs; a failed or ambiguous submit retains its inputs. Codex callers launch
+the one `mjswake.py ID` waiter through their task's Servbot job and park.
+Synthetic controls and the historical backlogplan4 acceptance contract are in
+`tests/test_fnlcensus_job.py`.
+
 ## Report lint in MJS
 
 `tools/mjs/reportlint_job.py REPORT --brief BRIEF [--tree T] [--pre-review] [--rev SHA] [--head SHA] [--linter REV] [--wait] [--dry-run]`

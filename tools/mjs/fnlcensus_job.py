@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Snapshot live holds and run one git-only census job in MJS.
+
+The host is a submitter only. Publish/stage/guard and terminal-state cleanup
+come from reportlint_job; the job never invokes Servbot or an MJS client.
+"""
+import argparse
+import hashlib
+import inspect
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path[:0] = [str(HERE), str(ROOT / "tools")]
+
+import reportlint_job as shared  # noqa: E402
+from host import require_caller  # noqa: E402
+
+STAGE_ROOT = Path.home() / ".cache/mml-tmp/censustool3"
+MIRROR = "file:///mjs/repos/mml.git"
+LIVE = {"queued", "ready", "running", "parked"}
+
+
+def snapshot(tasks):
+    """Keep only census inputs, never queue notes, commands or environment."""
+    if not isinstance(tasks, list) or any(not isinstance(t, dict) for t in tasks):
+        raise shared.Refused("Servbot snapshot must be a list of task objects")
+    return [{k: t[k] for k in ("id", "state", "role", "brief", "lane", "run_lane", "worktree") if k in t}
+            for t in tasks if t.get("state") in LIVE]
+
+
+def plan(tree, rev="HEAD", tasks_file=None):
+    tree = Path(tree).resolve()
+    if tasks_file:
+        source = Path(os.path.abspath(tasks_file))
+        shared.guard([source])
+        tasks = json.loads(source.read_text())
+    else:
+        tasks = json.loads(subprocess.check_output(["servbot", "ls", "--json"], text=True,
+                                                   stdin=subprocess.DEVNULL, timeout=300))
+    tasks = snapshot(tasks)
+    inputs = sorted({Path(t["brief"]) for t in tasks if t.get("role") == "code" and t.get("brief")})
+    # A missing live brief is a setup failure, never a silently lost hold.
+    shared.guard(inputs)
+    head = shared.git(tree, "rev-parse", "--verify", rev + "^{commit}")
+    tool = shared.git(ROOT, "rev-parse", "HEAD")
+    heads = shared.published_heads(tree)
+    for t in tasks:
+        if not any(t.get(k) in heads for k in ("run_lane", "lane")) and t.get("worktree"):
+            candidate = shared.git(t["worktree"], "branch", "--show-current")
+            if candidate in heads:
+                t["run_lane"] = candidate
+        t.pop("worktree", None)
+    branch = shared.git(tree, "branch", "--show-current") or None
+    job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch,
+           "heads": heads, "tasks": tasks, "files": [str(p)[1:] for p in inputs],
+           "input_hashes": {str(p)[1:]: hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}}
+    digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
+    for p in inputs:
+        digest.update(p.read_bytes())
+    key = digest.hexdigest()[:20]
+    job["ref"] = "refs/mjs/fnlcensus-" + key
+    return job, inputs, key
+
+
+def stage(job, inputs, key):
+    # Reuse the text staging implementation; replace its entry only for a fresh
+    # folder, never an input folder a queued submission may still be reading.
+    shared.STAGE_ROOT = STAGE_ROOT
+    folder, fresh = shared.stage(job, inputs, key)
+    if fresh:
+        marker = folder / "job.json"
+        marker.unlink()  # complete only after our own entry has been installed
+        try:
+            for rel, digest in job["input_hashes"].items():
+                p = folder / "files" / rel
+                shared.guard([p])
+                if hashlib.sha256(p.read_bytes()).hexdigest() != digest:
+                    raise shared.Refused(f"input changed while staging: {rel}")
+            bootstrap = "import json, shutil, subprocess, sys\nfrom pathlib import Path\n"
+            bootstrap += f"MIRROR = {MIRROR!r}\n\n" + inspect.getsource(entry)
+            bootstrap += "\nsys.exit(entry(sys.argv[1]))\n"
+            (folder / "entry.py").write_text(bootstrap)
+            marker.write_text(json.dumps(job, indent=1, sort_keys=True) + "\n")
+        except BaseException:
+            shutil.rmtree(folder.parent, ignore_errors=True)
+            raise
+    return folder, fresh
+
+
+def publish(job):
+    image = shared.publish(job)
+    # shared.publish tolerates a refused side branch for reportlint. A census
+    # needs all of them and their exact planned tips: fail rather than undercount.
+    lines = subprocess.check_output(["git", "ls-remote", MIRROR, job["ref"] + "/heads/*"], text=True)
+    got = {ref: sha for sha, ref in (line.split() for line in lines.splitlines())}
+    for name, sha in job["heads"].items():
+        if got.get(job["ref"] + "/heads/" + name) != sha:
+            raise shared.Refused(f"lane {name} was refused or moved during publication; nothing submitted")
+    return image
+
+
+def submit(folder, key, image):
+    command = f'exec /opt/venv/bin/python "$MJS_INPUTS/{folder.name}/entry.py" "$MJS_INPUTS/{folder.name}"'
+    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "30m", "--image", image,
+            "-n", "mml-fnlcensus", "--key", "mml-fnlcensus-" + key, "--input", str(folder),
+            "--", "bash", "-ec", command]
+    out = subprocess.run(args, capture_output=True, text=True)
+    if out.returncode or not out.stdout.split():
+        raise shared.Refused("mjs run failed: " + (out.stderr or out.stdout).strip())
+    return out.stdout.split()[-1]
+
+
+def entry(folder):
+    """Inside the image: only git, staged text and the committed census tool."""
+    folder = Path(folder).resolve()
+    job = json.loads((folder / "job.json").read_text())
+    tree = folder / "repo"
+    if tree.exists():
+        shutil.rmtree(tree)  # owned job output; retries must work too
+    subprocess.run(["git", "init", "-q", str(tree)], check=True)
+    subprocess.run(["git", "-C", str(tree), "-c", "safe.directory=*", "fetch", "-q", "--no-tags", MIRROR,
+                    f"+{job['ref']}/*:refs/mjs/census/*"], check=True)
+    subprocess.run(["git", "-C", str(tree), "checkout", "-q", "--detach", job["linter"]], check=True)
+    tasks = job["tasks"]
+    for t in tasks:
+        if t.get("brief") and t.get("role") == "code":
+            t["brief"] = str(folder / "files" / Path(t["brief"]).relative_to("/"))
+    task_path = folder / "tasks.json"
+    task_path.write_text(json.dumps(tasks))
+    lanes = ",".join(f"{name}=refs/mjs/census/heads/{name}" for name in job["heads"])
+    args = [sys.executable, str(tree / "tools/fnlcensus.py"), job["head"], "--md", "--holds", "--why",
+            "--tasks", str(task_path), "--lanes", lanes]
+    print(f"fnlcensus-job: revision={job['head']} tool={job['linter']}", flush=True)
+    print("fnlcensus-job: begin", flush=True)
+    result = subprocess.run(args, cwd=tree, stdin=subprocess.DEVNULL)
+    print(f"fnlcensus-job: exit={result.returncode}", flush=True)
+    return result.returncode
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("rev", nargs="?", default="HEAD")
+    ap.add_argument("--tree", default=str(ROOT))
+    ap.add_argument("--tasks", help="guarded .team/*.txt saved Servbot snapshot")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--entry", help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    if a.entry:
+        return entry(a.entry)
+    folder = None
+    submitting = False
+    try:
+        require_caller("tools/mjs/fnlcensus_job.py")
+        job, inputs, key = plan(a.tree, a.rev, a.tasks)
+        if a.dry_run:
+            print(json.dumps(job, indent=2, sort_keys=True))
+            return 0
+        STAGE_ROOT.mkdir(parents=True, exist_ok=True)
+        shared.STAGE_ROOT = STAGE_ROOT
+        shared.sweep()
+        folder, fresh = stage(job, inputs, key)
+        image = publish(job)
+        submitting = True
+        job_id = submit(folder, key, image)
+        (folder.parent / "job-id").write_text(job_id + "\n")
+        print(f"fnlcensus-job: MJS job {job_id} key=mml-fnlcensus-{key} staged={folder}", flush=True)
+        # Retain until a confirmed end. The next submission's shared sweep
+        # cleans it; the caller parks on its one mjswake waiter.
+        return 0
+    except (shared.Refused, OSError, ValueError, subprocess.SubprocessError) as error:
+        if folder is not None and fresh and not submitting:
+            shutil.rmtree(folder.parent, ignore_errors=True)
+        # A failed submission might already exist in MJS; keep its inputs.
+        print(f"fnlcensus-job: MJS GAP: {error}; inputs retained if submission was attempted", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
