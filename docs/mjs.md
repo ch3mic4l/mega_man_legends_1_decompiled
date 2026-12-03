@@ -374,7 +374,7 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
 - **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
   is fixed: `/opt/venv/bin/python "$MJS_INPUTS/reportlint-<key>/entry.py" "$MJS_INPUTS/reportlint-<key>"`.
 - **Placement.** No `/opt/mml/entry.sh`, no disc, no `make extract`, no `--home-only`: the job uses the image's Python and git
-  only. The helper pushes the integration branch and every worktree's branch (not backup or scratch branches: the share's pre-push hook refuses old layouts, and reportlint reads them only as names), the replayed HEAD and the `--linter` revision to `/mjs/repos/mml.git` under the private
+  only. The helper pushes the integration branch and every worktree's branch (not backup or scratch branches; one push per ref, and a side branch the share's pre-push hook refuses, such as a lane tip that still tracks a `.team/` file, is left out with a `note:` line: reportlint reads other lanes' branches only as names), the replayed HEAD and the `--linter` revision to `/mjs/repos/mml.git` under the private
   ref `refs/mjs/reportlint-<key>/...` (never a developer ref there); the entry rebuilds the main worktree and the lane worktree
   at their own paths (lane branch checked out, main's HEAD naming its branch), puts the staged files back where they were, sets
   `HOME` as on the submitting host, and runs reportlint with the same arguments and working folder (`-c 1 -m 2G -t 45m`).
