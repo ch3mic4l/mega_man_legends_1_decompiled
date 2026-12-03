@@ -46,7 +46,7 @@ Figures are differing lines from `tools/diff.py FUNC --nonmatching --by-name`, f
 in MJS scratch batches f1-f8 (261203-105543-bd9897, 261203-105714-44d7c7, 261203-110008-8651d7, 261203-110945-ebc130,
 261203-111151-3eaa33, 261203-114508-067cf2, 261203-114656-d38a8e, 261203-115024-d17f25). Active minutes count this round's own
 form work per row (asm and diff reading, writing forms, reading results) from the round's time log; MJS queue time is excluded.
-No row reached 25 active minutes: each batch sat 30-55 minutes in the MJS queue, and the round's time box ran out first.
+The minutes are approximate (rebuilt from the log's clock spans). No row has reached 25 active minutes yet; the top-up continues.
 
 | Row | Function | Active minutes | Forms | Forms tried (differing lines) | Result |
 |---|---|---:|---:|---|---|
