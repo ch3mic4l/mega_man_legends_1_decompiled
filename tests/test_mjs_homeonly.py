@@ -1,6 +1,7 @@
 """Home-data routing controls: synthetic inputs and fake submission only, no MJS calls."""
 import importlib.util
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -12,6 +13,24 @@ spec = importlib.util.spec_from_file_location('homeonly_runner', ROOT / 'tools/m
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 SHA = 'a' * 40
+
+
+def has_home_path(text):
+    # Absolute paths may follow shell quotes, whitespace or an env assignment.
+    # A relative source path such as tools/mjs/portable_gte.sh is harmless.
+    return bool(re.search(r'(?<![\w./-])/(?:mjs|opt)(?=/|\b)', text)
+                or re.search(r'(?<![\w.-])\.\.(?=/|\b)', text))
+
+
+@pytest.mark.parametrize('text,expected', [
+    ('tools/mjs/portable_gte.sh', False),
+    ('sh tools/mjs/portable_entry.sh', False),
+    ('/mjs/data/mml/disks', True), ('DATA=/mjs', True),
+    ('"/opt/mml/entry.sh"', True), ('../disks', True),
+    ('tools/../disks', True),
+])
+def test_home_path_boundaries(text, expected):
+    assert has_home_path(text) == expected
 
 
 @pytest.fixture
@@ -63,11 +82,10 @@ def test_portable_submission_has_no_home_data(submitted, tmp_path, monkeypatch):
     worker_args = [arg for i, arg in enumerate(args)
                    if i == 0 or args[i - 1] != '--input']
     assert args[args.index('--input') + 1] == str(bundle)
-    assert not any('/mjs' in str(arg) or '/opt/' in str(arg) or '..' in str(arg)
-                   for arg in worker_args)
+    assert not any(has_home_path(str(arg)) for arg in worker_args)
     # The actual named entry, not just its argv, has no shared-data references.
-    entry = (ROOT / 'tools/mjs/portable_entry.sh').read_text()
-    assert '/mjs' not in entry and '/opt/' not in entry
+    for script in ('portable_entry.sh', 'portable_gte.sh'):
+        assert not has_home_path((ROOT / 'tools/mjs' / script).read_text())
 
 
 def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
