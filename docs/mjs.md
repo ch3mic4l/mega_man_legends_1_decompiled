@@ -638,7 +638,10 @@ snapshot (a guarded `.team/*.txt` file); `--tree DIR` chooses the source repo;
 The wrapper imports reportlint_job's publish, staging, guard and terminal-state
 cleanup helpers. The integration and worktree branches, census REV and tool
 HEAD go under private `refs/mjs/fnlcensus-<hash>/...` refs in `/mjs/repos/mml.git`.
-Every planned branch must publish at its recorded SHA; a refused or moving
+Before publication, tips already ancestral to the plan's pinned integration
+tip are excluded: they contain no unmerged work. The output lists each excluded
+lane and its SHA as `excluded: merged into master`. Every remaining planned
+branch must publish at its recorded SHA; a refused or moving
 branch fails setup rather than silently losing promotions or effort. The key
 includes all tips, normalized task data and guarded brief bytes. Identical
 submissions reuse their key. A brief that changes during staging is refused.

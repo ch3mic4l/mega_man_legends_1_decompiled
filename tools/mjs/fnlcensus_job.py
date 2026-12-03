@@ -50,6 +50,15 @@ def plan(tree, rev="HEAD", tasks_file=None):
     head = shared.git(tree, "rev-parse", "--verify", rev + "^{commit}")
     tool = shared.git(ROOT, "rev-parse", "HEAD")
     heads = shared.published_heads(tree)
+    master = heads[shared.reportlint.integration_branch()]
+    excluded = {}
+    for name, sha in list(heads.items()):
+        result = subprocess.run(["git", "merge-base", "--is-ancestor", sha, master],
+                                cwd=tree, capture_output=True, text=True)
+        if result.returncode == 0:
+            excluded[name] = heads.pop(name)
+        elif result.returncode != 1:
+            raise shared.Refused(f"cannot determine whether lane {name} is merged: {result.stderr.strip()}")
     for t in tasks:
         if not any(t.get(k) in heads for k in ("run_lane", "lane")) and t.get("worktree"):
             candidate = shared.git(t["worktree"], "branch", "--show-current")
@@ -58,7 +67,8 @@ def plan(tree, rev="HEAD", tasks_file=None):
         t.pop("worktree", None)
     branch = shared.git(tree, "branch", "--show-current") or None
     job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch,
-           "heads": heads, "tasks": tasks, "files": [str(p)[1:] for p in inputs],
+           "heads": heads, "master": master, "excluded": excluded,
+           "tasks": tasks, "files": [str(p)[1:] for p in inputs],
            "input_hashes": {str(p)[1:]: hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}}
     digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
     for p in inputs:
@@ -137,6 +147,8 @@ def entry(folder):
     args = [sys.executable, str(tree / "tools/fnlcensus.py"), job["head"], "--md", "--holds", "--why",
             "--tasks", str(task_path), "--lanes", lanes]
     print(f"fnlcensus-job: revision={job['head']} tool={job['linter']}", flush=True)
+    for name, sha in job.get("excluded", {}).items():
+        print(f"fnlcensus-job: lane {name} {sha} excluded: merged into master ({job['master']})", flush=True)
     print("fnlcensus-job: begin", flush=True)
     result = subprocess.run(args, cwd=tree, stdin=subprocess.DEVNULL)
     print(f"fnlcensus-job: exit={result.returncode}", flush=True)

@@ -109,6 +109,8 @@ def test_submit_plain_image_with_explicit_resources(repo, monkeypatch):
 
 def test_publish_refuses_skipped_or_moving_lane(repo, monkeypatch):
     tree, _, tasks = repo
+    git(tree, "checkout", "-qb", "unmerged")
+    git(tree, "commit", "--allow-empty", "-qm", "unmerged work")
     spec, _, _ = job.plan(tree, tasks_file=tasks)
     monkeypatch.setattr(job.shared, "publish", lambda _: "image")
     monkeypatch.setattr(job.subprocess, "check_output", lambda *a, **k: "")
@@ -116,8 +118,24 @@ def test_publish_refuses_skipped_or_moving_lane(repo, monkeypatch):
         job.publish(spec)
 
 
+def test_merged_lane_excluded_before_publication(repo, monkeypatch):
+    tree, _, tasks = repo
+    sha = git(tree, "rev-parse", "master")
+    git(tree, "checkout", "-qb", "relpath")
+    spec, _, _ = job.plan(tree, tasks_file=tasks)
+    assert spec["heads"] == {}
+    assert spec["excluded"] == {"master": sha, "relpath": sha}
+    assert spec["master"] == sha
+    published = []
+    monkeypatch.setattr(job.shared, "publish", lambda s: published.append(s["heads"].copy()) or "image")
+    monkeypatch.setattr(job.subprocess, "check_output", lambda *a, **k: "")
+    assert job.publish(spec) == "image"
+    assert published == [{}]
+
+
 def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypatch):
     tree, brief, tasks = repo
+    git(tree, "checkout", "-qb", "unmerged")
     # Synthetic tool checks the entry's contract without Servbot or host paths.
     (tree / "tools").mkdir()
     (tree / "tools/fnlcensus.py").write_text(
@@ -135,7 +153,7 @@ def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypa
     monkeypatch.setattr(job, "ROOT", tree)
     spec, inputs, key = job.plan(tree, tasks_file=tasks)
     monkeypatch.setattr(job, "MIRROR", str(tree))
-    for suffix in ("head", "linter", "heads/master"):
+    for suffix in ("head", "linter", "heads/unmerged"):
         git(tree, "update-ref", spec["ref"] + "/" + suffix, sha)
     folder, _ = job.stage(spec, inputs, key)
     brief.unlink()  # job has only the staged text
@@ -144,6 +162,7 @@ def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypa
         assert result.returncode == 0, result.stdout + result.stderr
         assert "synthetic census PASS" in result.stdout
         assert "fnlcensus-job: exit=0" in result.stdout
+        assert f"lane master {spec['master']} excluded: merged into master" in result.stdout
 
 
 # Sanitized historical queue contract: live code tasks and their Step 1 rows.
