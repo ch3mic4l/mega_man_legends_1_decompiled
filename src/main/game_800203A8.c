@@ -663,8 +663,12 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
  * and mutant checks in src/pc/functest/Tile_draw_by_depth.c. */
 /* m7-fablepass8: 14 differing lines, score 525 (22 before it), with the tile's low halfword in a local of its own from the sign test on (`t`: the
  * original's t0; the height and the table index keep the parameter, its a2). What is left needs rulings (docs/hard/hard-m7-fablepass8.md, FP8-Q2). */
-/* m7-fp8form1: 16 differing lines, score 180, 428 against 424 B, with the queue count as a scalar addressed absolutely (FP8-Q2 (b), user 2026-12-02): the
- * count's load and store each form their own address, as the original's do; the four bytes over are the pad store. */
+/* m7-fp8form1 (FP8-Q2 (a)-(c), user 2026-12-02): 1 differing line, score 10, 424 / 424 B. (b) the queue count as a scalar addressed absolutely: its load
+ * and its store each form their own address (16 lines, score 180, 428 B with (b) and (c) alone); (a) the vector's pad left unwritten, as the original
+ * leaves it; (c) the node table as the HD2 chunk's 8-byte records. The sign test of the tile's low byte is written as the shift the original does on
+ * its copy of the tile (t0): `(s8)t < 0` tests the parameter's register (a2) and gives 2 lines, score 15. Left: the operand order of the node table's
+ * address add. The assembler step gives the original's `addu $at, index, $at` only for a numeric address and `addu $at, $at, index` for a symbol, so
+ * the original read the table at a fixed address (docs/hard/hard-m7-fp8form1.md, FP8-Q3). */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into Map_tile_queue, up to 0x80 of them, for Map_draw_queued_tiles), or drawn now with Tile_draw on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
@@ -682,12 +686,12 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     v.vx = (x * 0x200) - 0x7F00;
     v.vz = (y * 0x200) - 0x7F00;
     v.vy = -((u32)(tile & 0x1F00) >> 1);
-    v.pad = 0;
+    PS1_RESIDUE(v.pad); /* the original never writes the pad halfword, which the second LWC2 loads with vz (stack residue on the PS1, zero on the host) */
     gte_lwc2(0, &v, 0);
     gte_lwc2(1, &v, 4);
     fog = MEMMAP_PTR(SCRATCHPAD(0x130)); /* the original's two instructions of load delay (no gte_ld_wait) */
     gte_mvmva(1, 0, 0, 0, 0);
-    if ((s8)t < 0) {
+    if ((s32)((u32)t << 24) < 0) { /* bit 7 of the tile, as the sign of its low byte */
         tab = PS1_P(u8, Stage_hd2_records[(tile >> 2) & 0x1F].node);
     } else {
         tab = MEMMAP_PTR(STAGE_STG);
