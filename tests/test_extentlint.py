@@ -347,11 +347,13 @@ def test_check10_unruled_declaration_in_the_ruled_file_still_fails():
     assert check10_hits(src, RULED_PATH)
 
 
-def test_check10_range_honours_the_ruled_path_only(repo):
+@pytest.mark.parametrize("inherited", [False, True])
+def test_check10_range_honours_the_ruled_path_only(repo, inherited):
     d, git, sha = repo
     (d / "src" / "ovl" / "st0e").mkdir(parents=True)
-    (d / "src" / "ovl" / "st0e" / "text_8010148C.c").write_text(RULED_SRC)
-    (d / "src" / "ovl" / "st99" / "text.c").write_text(RULED_SRC)
+    old = RULED_SRC if inherited else RULED_SRC.replace("void func_801021D4();\n", "")
+    (d / "src" / "ovl" / "st0e" / "text_8010148C.c").write_text(old)
+    (d / "src" / "ovl" / "st99" / "text.c").write_text(old)
     git("add", "-A")
     git("commit", "-qm", "b")
     a = sha()
@@ -359,8 +361,11 @@ def test_check10_range_honours_the_ruled_path_only(repo):
         (d / p).write_text(RULED_SRC.replace("rec->f00 = 0;", "rec->f00 = 1;"))
     git("commit", "-qam", "c")
     rc, out, _ = run("--range", a, sha(), cwd=d)
-    assert rc == 1
-    assert "LINT src/ovl/st99/text.c: func_801021D4: declared `func_801021D4()`" in out
+    # An unchanged declaration stays visible as inherited after a body edit;
+    # introducing the same declaration must still fail outside the ruled path.
+    assert rc == (0 if inherited else 1)
+    prefix = "inherited: " if inherited else ""
+    assert f"{prefix}LINT src/ovl/st99/text.c: func_801021D4: declared `func_801021D4()`" in out
     assert "src/ovl/st0e/" not in out
 
 
