@@ -69,8 +69,8 @@ void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern s32 D_8012E874[0x1D];
-extern s32 D_8012EE28[4];
+extern s32 St05_title_camera_commands[0x1D];
+extern s32 St05_title_scene_cues[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
@@ -143,9 +143,9 @@ void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 Pool_class80_records[];
-extern u8 D_8012EF28[0x14];
+extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
-extern u8 D_8012EF3C[];
+extern u8 St05_intro_cue_spawn_record[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
@@ -211,7 +211,7 @@ void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
-extern s32 D_801307FC;
+extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 St05_area_lock_ids;
@@ -849,7 +849,7 @@ extern StgCountRec D_800C1BA0[];
 
 /* The st05 timed-trial kind (St05_step_timed_trial_setup, St05_step_timed_trial; table row f0E, entry index f0F): its word at +0x48 is a 32-bit timer, cleared
  * as one word in state 3, counted up each frame while f0D is 0 (otherwise f0D itself counts down) and compared unsigned with
- * D_801379E4[f0F].limit[count] (m7-union1 R1). */
+ * St05_timed_trial_courses[f0F].limit[count] (m7-union1 R1). */
 typedef struct St05TrialRec {
     STG_REC_HEAD_PREFIX
     u8 f0F;         /* 0x0F, the entry index, read as a signed byte */
@@ -943,7 +943,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
     }
 }
 
-extern u8 D_80138018;
+extern u8 St05_trial_time_rank;
 void Moji_stop_slot(s32 slot);
 u8 St05_test_gate_crossed(StgRec *r);
 s32 St05_insert_trial_time(StgRec *r);
@@ -971,9 +971,9 @@ void St05_step_timed_trial(StgRec *obj) {
         break;
     case 2:
         func_8001A050(0x16A, &((PL_WORK *)D_800B51B0)->pos);
-        D_80138018 = St05_insert_trial_time(obj);
+        St05_trial_time_rank = St05_insert_trial_time(obj);
         obj->f09 += 1;
-        if (D_80138018 != 0) {
+        if (St05_trial_time_rank != 0) {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
             entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
             if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
@@ -997,7 +997,7 @@ void St05_step_timed_trial(StgRec *obj) {
     case 0:
         /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
         entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-        if (((St05TrialRec *)obj)->timer >= D_801379E4[entry].limit[D_800C1B94[entry * 3].zero]) {
+        if (((St05TrialRec *)obj)->timer >= St05_timed_trial_courses[entry].limit[D_800C1B94[entry * 3].zero]) {
             obj->state = 1;
             obj->f09 += 1;
         }
@@ -1057,8 +1057,8 @@ void Moji_set_text_param(s32 value);
 void St05_set_message_value_by_count(StgRec *);
 
 /* Sequence step of the st05 record like St05_step_message_37 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
- * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
- * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after Moji_set_text_param(index * 3 + D_80138018); state 2 requests message index + 3;
+ * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when St05_trial_time_rank is 3 or more, otherwise (and once
+ * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after Moji_set_text_param(index * 3 + St05_trial_time_rank); state 2 requests message index + 3;
  * state 3 waits for the window and sound slot 0, then St05_end_message_step resets the record.
  * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
@@ -1081,9 +1081,9 @@ void St05_step_message_35(StgRec *rec) {
         }
         break;
     case 1:
-        if (D_80138018 < 3U) {
+        if (St05_trial_time_rank < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
-                Moji_set_text_param((s8)rec->f0F * 3 + D_80138018);
+                Moji_set_text_param((s8)rec->f0F * 3 + St05_trial_time_rank);
                 func_80053A08(0, 2);
                 rec->f0B += 1;
             }
@@ -1118,17 +1118,17 @@ void St05_step_message_36(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].call_index);
+            Moji_set_call_index(St05_timed_trial_courses[(s8)trial->f0F].call_index);
             Scene_add_fade_step(7);
             func_80053A08(0, 0x36);
             trial->f0B += 1;
         }
         break;
     case 1:
-        if (D_80138018 < 3U) {
+        if (St05_trial_time_rank < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                Moji_set_text_param((s8)trial->f0F * 3 + D_80138018);
+                Moji_set_text_param((s8)trial->f0F * 3 + St05_trial_time_rank);
                 func_80053A08(0, 2);
                 trial->f0B += 1;
             }
@@ -1177,7 +1177,7 @@ void St05_step_message_37(StgRec *obj) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_text_param((s8)obj->f0F * 3 + D_80138018);
+            Moji_set_text_param((s8)obj->f0F * 3 + St05_trial_time_rank);
             func_80053A08(0, 2);
             obj->f0B += 1;
         }
@@ -1208,7 +1208,7 @@ void St05_step_message_4D(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].call_index); /* u8 table byte, widened by the s32 parameter */
+            Moji_set_call_index(St05_timed_trial_courses[(s8)trial->f0F].call_index); /* u8 table byte, widened by the s32 parameter */
             Scene_add_fade_step(7);
             func_80053A08(0, 0x4D);
             trial->f0B += 1;
@@ -1217,7 +1217,7 @@ void St05_step_message_4D(StgRec *trial) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_text_param((s8)trial->f0F * 3 + D_80138018);
+            Moji_set_text_param((s8)trial->f0F * 3 + St05_trial_time_rank);
             func_80053A08(0, 2);
             trial->f0B += 1;
         }

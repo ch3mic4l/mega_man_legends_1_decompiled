@@ -74,8 +74,8 @@ void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern s32 D_8012E874[0x1D];
-extern s32 D_8012EE28[4];
+extern s32 St05_title_camera_commands[0x1D];
+extern s32 St05_title_scene_cues[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
@@ -148,9 +148,9 @@ void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 Pool_class80_records[];
-extern u8 D_8012EF28[0x14];
+extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
-extern u8 D_8012EF3C[];
+extern u8 St05_intro_cue_spawn_record[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
@@ -216,7 +216,7 @@ void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
-extern s32 D_801307FC;
+extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 St05_area_lock_ids;
@@ -2368,7 +2368,7 @@ s32 St05_select_actor_response(StgRec *obj) {
     return accepted;
 }
 
-extern u8 D_80131A34[][4];
+extern u8 St05_response_transition_actions[][4];
 
 /* Selects the next action from the response row. When the action
  * can turn toward the player, saves the pose and sets up that turn. */
@@ -2384,7 +2384,7 @@ void St05_step_actor_response_transition(StgRec *obj) {
     if (row >= 6) {
         obj->f09 = 1;
     } else {
-        obj->f09 = (action_row = D_80131A34[row])[*(u16 *)((u8 *)obj + 0x442) & 3]; /* PS1-layout */
+        obj->f09 = (action_row = St05_response_transition_actions[row])[*(u16 *)((u8 *)obj + 0x442) & 3]; /* PS1-layout */
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         if (obj->f09 != 9 && !(St05_turn_by_direction_test(obj, 9, 0) & 2)) {
             *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos; /* PS1-layout */
@@ -3734,8 +3734,6 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     }
     func_80032488(obj);
 }
-
-extern u8 D_80131BBC[];
 
 /* Entry 7 of St05_scene_actor_mode_handlers (the scene actor's modes): selects the final cue tables, plays the slot's last animation and, at its
  * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09

@@ -101,7 +101,7 @@ void Stg_update_actor_and_companion(ObjHdr *h);
 /* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */
 void Stg_eighth_scale_actor_frame_update(ObjHdr *h);
 
-/* One row of the st05 stage-entry table D_801379E4 (three rows, 0x34 bytes each, ending at D_80137A80; the index is the object's signed byte f0F).
+/* One row of the st05 stage-entry table St05_timed_trial_courses (three rows, 0x34 bytes each, ending at D_80137A80; the index is the object's signed byte f0F).
  * The list and pairs words are addresses read from the overlay's data (rule C1). */
 typedef struct {
     u32 list;     /* +0x00 address of the Ent6 list */
@@ -116,6 +116,6 @@ typedef struct {
     u16 pad32;
 } St05Row;
 PS1_LAYOUT(St05Row, 0x34);
-extern St05Row D_801379E4[];
+extern St05Row St05_timed_trial_courses[];
 
 #endif

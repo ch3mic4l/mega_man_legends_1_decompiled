@@ -69,8 +69,8 @@ void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern s32 D_8012E874[0x1D];
-extern s32 D_8012EE28[4];
+extern s32 St05_title_camera_commands[0x1D];
+extern s32 St05_title_scene_cues[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
@@ -136,9 +136,9 @@ void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 Pool_class80_records[];
-extern u8 D_8012EF28[0x14];
+extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
-extern u8 D_8012EF3C[];
+extern u8 St05_intro_cue_spawn_record[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
@@ -365,7 +365,7 @@ void Title_intro_camera_request(TitleCtl *h) {
 
 void func_8001F158(void);
 
-/* The first cue of the scene table D_801307FC: when f10 == 0 it opens message 0x78 (func_80053A08(0, 0x78)); once the message bit 0x08000000
+/* The first cue of the scene table St05_message_78_scene_cues: when f10 == 0 it opens message 0x78 (func_80053A08(0, 0x78)); once the message bit 0x08000000
  * of D_80098A58 is clear: the fade Fade_start_task(9), state = 0, and func_8001F158() advances the script record. */
 void St05_scene_cue_message_78_then_fade(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -378,15 +378,15 @@ void St05_scene_cue_message_78_then_fade(TitleCtl *h) {
     }
 }
 
-extern u8 D_80130774[0x14];
-extern s32 D_80130788[0x1D];
+extern u8 St05_after_fade_spawn_record[0x14];
+extern s32 St05_after_fade_camera_commands[0x1D];
 
 /* Wait for the fade to finish, then spawn the scene actor and
  * save the player's scripted pose. Install the camera commands,
  * start stage program 1 and advance the scene cue. */
 void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
     if (Fade_timer == 0) {
-        Scene_spawn_record(D_80130774);
+        Scene_spawn_record(St05_after_fade_spawn_record);
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x100;
         ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
         ((PL_WORK *)D_800B51B0)->savedPos.z = 0xB00;
@@ -396,7 +396,7 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
         ((PL_WORK *)D_800B51B0)->savedRot.y = 0x200;
         ((StgRec *)scene)->f07 = 1;
         Camera_init_scene_motion(0, 0, 0);
-        D_800BC7F0 = PS1_A(D_80130788);
+        D_800BC7F0 = PS1_A(St05_after_fade_camera_commands);
         Fade_start_task(1);
         func_8001F158();
     }
@@ -412,7 +412,7 @@ void Stg_scene_cue_arm_skip_after_fade(TitleCtl *h) {
     }
 }
 
-/* The fourth cue of D_801307FC (after Stg_scene_cue_arm_skip_after_fade): when f10 == 1 it opens message 0x79 (func_80053A08(0, 0x79)) and asks
+/* The fourth cue of St05_message_78_scene_cues (after Stg_scene_cue_arm_skip_after_fade): when f10 == 1 it opens message 0x79 (func_80053A08(0, 0x79)) and asks
  * the record at f24 for animation 8 (f0E = 8, its request flag f0D = 1); when f10 == 0x3D func_8001F158() advances the script record. */
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 1) {
@@ -443,12 +443,12 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h) {
 void func_8010689C(void) {}
 
 void func_8002EE90(s32 a, s32 b);
-extern s32 D_801307FC;
+extern s32 St05_message_78_scene_cues;
 
-/* Sets the table pointer at fA4 to D_801307FC, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). */
+/* Sets the table pointer at fA4 to St05_message_78_scene_cues, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). */
 void St05_init_scene_cue_script(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
-    *(u32 *)((u8 *)obj + 0xA4) = PS1_A(&D_801307FC);
+    *(u32 *)((u8 *)obj + 0xA4) = PS1_A(&St05_message_78_scene_cues);
     /* PS1-layout: record views use the explicit byte offsets below. */
     ((u8 *)obj)[0xB] = 0;
     /* PS1-layout: record views use the explicit byte offsets below. */

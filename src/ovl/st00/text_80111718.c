@@ -51,7 +51,7 @@ typedef struct {
     u8 val;
     u8 pad3;
 } Ent4;
-extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
+extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -116,7 +116,7 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 extern u32 D_800BC7F0;
-extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
+extern u32 St00_title_camera_commands[], St00_title_spawn_records[], St00_title_scene_cues[];
 extern u8 D_8011B377[];
 void Camera_init_scene_motion(s32, s32, s32);
 extern s16 Fade_timer;
@@ -156,9 +156,9 @@ void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void Title_cue_reset_actor_state_b(TitleCtl *c);
 void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
-/* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
+/* Title controller state 5: sets up the 16 records of St00_title_spawn_records (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
- * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
+ * controller keeps at 0x64 and points the callback record at St00_title_scene_cues. */
 void St00_init_title_scene_records(TitleCtl *c);
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void St00_step_scene_01(TitleCtl *c);
@@ -2597,8 +2597,8 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
     }
 }
 
-extern u32 D_8011CCC0[];
-extern u32 D_8011CCE0;
+extern u32 St00_disc_cue_cd_requests[];
+extern u32 St00_disc_cue_wait_ticks;
 
 /* Processes a disc cue while flag 0x608 is clear. Waits for the cue's trigger, queues the
  * selected CD request and releases the player flag before setting 0x608. */
@@ -2614,13 +2614,13 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             player->fBD |= 0x40;
             /* fall through */
         case 1:
-            if (D_8011CCE0 >= 0x3D) {
+            if (St00_disc_cue_wait_ticks >= 0x3D) {
                 if (St00_test_record_in_entry_box(rec, cue) != 0) {
                     cue[8] = 2; /* PS1-layout */
                     Fade_start_task(0xA);
                 }
             } else {
-                D_8011CCE0 += 1;
+                St00_disc_cue_wait_ticks += 1;
             }
             break;
         case 2:
@@ -2634,7 +2634,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             if (!(D_80098A58 & 0x08000000)) {
                 cue[8] = 4; /* PS1-layout */
                 track = D_80098A58 + 1;
-                Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
+                Cd_enqueue_6(*(u32 *)((u8 *)St00_disc_cue_cd_requests + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
                 Cd_wait_idle();
                 player->f170 = track;
                 func_8002EE90(0x2FF, 0xA);

@@ -14,7 +14,7 @@
  * pool allocators) and Pool_class_of_id. Their effects are in the image, so a wrong call, argument or order shows in the final RAM image or in a snapshot of the next logged call.
  * (Stg_spawn_list_by_index and Stg_run_queued_obj_handlers ran for real here until m7-card-t9zz2; their own bodies are MATCHING C without a test of their own now, and a bug in them is not seen here.)
  *
- * **Fixtures.** The record D_80116754 the state 0 branch of flag 0xC spawns from has a class byte (a valid pool class) and a kind byte; the four pools' in-use words always have at
+ * **Fixtures.** The record St03_area_2_spawn_record the state 0 branch of flag 0xC spawns from has a class byte (a valid pool class) and a kind byte; the four pools' in-use words always have at
  * least two free slots (that spawn needs a free slot). The slot table Scene_slot_actors holds valid RAM addresses. The controller sits at an unrelated address (placement 0), with its state
  * byte on the first byte of the scene record (placement 1) or on D_800C4C4C (placement 2): the stores of the scene change and the controller's own state store then overlap, which
  * tells their order.
@@ -51,7 +51,7 @@ void Scene_start_transition(s32 mode);
 #define O_C4C4C 0x000C4C4Cu  /* D_800C4C4C: SCENE_STATE_BYTE, the placement 2 state byte */
 #define O_SLOT 0x000C4C6Cu   /* Scene_slot_actors, slot 0 of the actor table (32 words) */
 #define O_LIFE 0x000B521Eu   /* the player's life (PL_WORK + 0x6E) */
-#define O_P754 0x00116754u   /* D_80116754: the spawn record state 0's branch of flag 0xC spawns from */
+#define O_P754 0x00116754u   /* St03_area_2_spawn_record: the spawn record state 0's branch of flag 0xC spawns from */
 #define SREC(i) (0x001B0000u + (i) * 0x100u) /* what slot i of the actor table holds when no spawn replaced it */
 #define QBIT(n) ((1u << 31) >> (n)) /* the bit of slot n in a pool's in-use word */
 

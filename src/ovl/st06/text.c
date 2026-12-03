@@ -226,7 +226,7 @@ void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *ctl) {
 }
 
 /* Slot 1 of the area handler table D_80122520 (slot 4 is the copy St06_start_scene_1A_or_spawn_pair_once_b, identical asm). */
-/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(D_80123EFC + 0x50), else St06_spawn_actor_pair_from_sources(D_8012271C). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(D_8012271C). Then f04 = 0xFF. */
+/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(St06_cutscene_spawn_records + 0x50), else St06_spawn_actor_pair_from_sources(D_8012271C). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(D_8012271C). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -237,7 +237,7 @@ void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
                 Scene_start_transition(0x1A);
             } else {
                 if (Sce_flag_test(0x2CU) != 0) {
-                    St06_spawn_actor_pair_from_sources(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+                    St06_spawn_actor_pair_from_sources(St06_cutscene_spawn_records + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
                 } else {
                     goto title_default;
                 }
@@ -251,7 +251,7 @@ title_default:
 }
 
 /* Slot 4 of the area handler table D_80122520 (slot 1 is St06_start_scene_1A_or_spawn_pair_once_a). */
-/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(D_80123EFC + 0x50), else St06_spawn_actor_pair_from_sources(D_8012271C). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(D_8012271C). Then f04 = 0xFF. */
+/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(St06_cutscene_spawn_records + 0x50), else St06_spawn_actor_pair_from_sources(D_8012271C). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(D_8012271C). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -262,7 +262,7 @@ void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
                 Scene_start_transition(0x1A);
             } else {
                 if (Sce_flag_test(0x2CU) != 0) {
-                    St06_spawn_actor_pair_from_sources(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+                    St06_spawn_actor_pair_from_sources(St06_cutscene_spawn_records + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
                 } else {
                     goto title_default;
                 }
@@ -762,7 +762,7 @@ void Stg_step_camera_and_scene_scripts(StgHdlRec *h) {
     Scene_step_script_record();
 }
 
-extern u32 D_801228A8[];
+extern u32 St06_scene_step_handlers[];
 typedef void ObjSlotFn(ObjSlot *);
 
 /* Runs the stage handler of the record's kind byte, then every live object slot's per-frame code. */
@@ -770,7 +770,7 @@ void St06_step_scene_and_object_slots(StgHdlRec *h) {
     ObjSlot *s;
 
     s = (ObjSlot *)D_8012B990; /* PS1-layout: the byte table viewed as its 8 slots of 12 bytes */
-    PS1_FN(StgHdlFn, D_801228A8[((StgRec *)h)->f04])(h);
+    PS1_FN(StgHdlFn, St06_scene_step_handlers[((StgRec *)h)->f04])(h);
     while (s < (ObjSlot *)D_8012B990 + 8) {
         if (s->flags & 1) {
             PS1_FN(ObjSlotFn, s->fn)(s);

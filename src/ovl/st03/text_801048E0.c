@@ -155,14 +155,14 @@ extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
-extern u8 D_801166C0[];
+extern u8 St03_flag_45_camera_commands[];
 extern u8 St03_flag_45_scene_cues[];
 
-/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_801166C0 and fA4 at St03_flag_45_scene_cues, then sets
+/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at St03_flag_45_camera_commands and fA4 at St03_flag_45_scene_cues, then sets
  * D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene) {
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_801166C0);
+    D_800BC7F0 = PS1_A(St03_flag_45_camera_commands);
     scene->fA4 = PS1_A(St03_flag_45_scene_cues);
     D_800B51B8 = 3;
     D_800B51B9 = 0;
@@ -311,22 +311,22 @@ void Stg_cue_player_run_b(StgRec *rec) {
 }
 
 u8 *Scene_spawn_record(u8 *arg0);
-extern u8 D_80116794[];
-extern u8 D_801167E8[];
+extern u8 St03_skip_52A_camera_commands[];
+extern u8 St03_skip_52A_spawn_records[];
 extern u8 St03_skip_52A_scene_cues[];
 
-/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at St03_skip_52A_scene_cues, clears
- * mask 0x20 of byte 6 of the record returned by Scene_spawn_record(D_801167E8), calls
- * Scene_spawn_record(D_801167E8 + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
+/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at St03_skip_52A_camera_commands and fA4 at St03_skip_52A_scene_cues, clears
+ * mask 0x20 of byte 6 of the record returned by Scene_spawn_record(St03_skip_52A_spawn_records), calls
+ * Scene_spawn_record(St03_skip_52A_spawn_records + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
     u8 *rec;
 
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_80116794);
+    D_800BC7F0 = PS1_A(St03_skip_52A_camera_commands);
     scene->fA4 = PS1_A(St03_skip_52A_scene_cues);
-    rec = Scene_spawn_record(D_801167E8);
+    rec = Scene_spawn_record(St03_skip_52A_spawn_records);
     rec[6] = rec[6] & 0xDF;
-    Scene_spawn_record(D_801167E8 + 0x14);
+    Scene_spawn_record(St03_skip_52A_spawn_records + 0x14);
     D_800B51B8 = 3;
     D_800B51B9 = 0;
     D_800B51BC = 0;
