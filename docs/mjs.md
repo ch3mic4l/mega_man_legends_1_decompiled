@@ -355,3 +355,39 @@ The sticky bit protects host-owned request files, which are mode 644. Workers
 publish new result directories as 755 and regular evidence as 644 (programs
 755), so the submitting host can collect them. Existing runs are never chmodded
 to enable a new job; their scheduler and revision proof is still required.
+
+## Report lint in MJS
+
+`tools/mjs/reportlint_job.py REPORT --brief BRIEF [--tree T] [--pre-review] [--rev SHA] [--head SHA] [--linter REV] [--wait] [--dry-run]`
+(m7-reportmjs1) runs `tools/reportlint.py` as an MJS job. reportlint reads files outside git (the report, the brief, `.team/`
+attachments, retained runs, the lane's other reports and briefs), so the helper stages them:
+
+- **What is staged.** Exactly what `reportlint.py REPORT --brief BRIEF --list-inputs` prints (the lint's own discovery code;
+  files read only to rule another lane's report out are left out, absent they are ruled out the same way). The copies go, under
+  their absolute paths, into one folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/` with `job.json` (paths, branch,
+  shas, reportlint's arguments) and the in-job entry `tools/mjs/reportlint_entry.py`; that folder is the job's one `--input`.
+- **Text-only guard.** Every input must be a regular file under a `.team/` folder, reached through no symlink, suffix `.md`,
+  `.txt`, `.log` or `.out`, at most 2 MiB (64 MiB in all), no NUL byte, nothing under `disks/`, `extract/` or `assets/`.
+  Anything else (a cited `build/.../release-check/<run>/results.json`, an `Evidence:` log outside `.team/`) is refused: exit 2,
+  `reportlint-job: MJS GAP: ...`, nothing submitted. MJS does not check input contents; this guard is the only check, and the
+  only route that gives an MML job `--input` (`tools/mjs/run.py` still refuses it).
+- **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
+  is fixed: `/opt/venv/bin/python "$MJS_INPUTS/reportlint-<key>/entry.py" "$MJS_INPUTS/reportlint-<key>"`.
+- **Placement.** No `/opt/mml/entry.sh`, no disc, no `make extract`, no `--home-only`: the job uses the image's Python and git
+  only. The helper pushes the tree's branches, its HEAD and the `--linter` revision to `/mjs/repos/mml.git` under the private
+  ref `refs/mjs/reportlint-<key>/...` (never a developer ref there); the entry rebuilds the main worktree and the lane worktree
+  at their own paths (lane branch checked out, main's HEAD naming its branch), puts the staged files back where they were, sets
+  `HOME` as on the submitting host, and runs reportlint with the same arguments and working folder (`-c 1 -m 2G -t 45m`).
+- **MJS input facts.** `--input` copies a file or folder by base name to `$MJS_INPUTS/<base name>` when the job STARTS (and
+  again on a retry); the originals must stay until the job is terminal, or it fails `input missing`. The copies are writable;
+  changes never reach the originals. An input does not make a job home-only.
+- **Waiting and clean-up.** `--wait` waits with `mjswake.py` (no polling loop), prints reportlint's output from the job log
+  (between `reportlint-job: begin` and `reportlint-job: exit=N`) and exits N (2 when the job ended before reportlint ran).
+  Without `--wait` it prints the job id and leaves a detached waiter that deletes the staging folder when the job ends; each
+  run also deletes leftover folders whose job is over.
+- **Key.** `mml-reportlint-<sha256 of job.json and the staged bytes>`: the same submission returns the same job.
+- **Gaps.** reportlint's `[M1]` real namepreflight run reads Servbot (`servbot ls --all`), which the job does not have: on a
+  report that pastes a namepreflight block it reports the run as not possible (no pass). `[V1]` logs named in a changed `docs/`
+  file, and Servbot job logs (`MML_FARM=1` farm rows only), are not staged.
+- **Servbot's pre-review gate** can call the helper as its command (same arguments plus `--wait`; exit 0 clean, 1 findings,
+  2 setup); MJS queue time counts against its timeout.
