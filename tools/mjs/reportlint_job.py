@@ -133,6 +133,8 @@ def plan(a):
 def stage(job, inputs, key):
     """The staging folder (one --input), filled: entry.py, job.json, files/<absolute path>."""
     folder = STAGE_ROOT / key / f"reportlint-{key}"
+    if (folder / "job.json").is_file():
+        return folder           # the same key: the same bytes, perhaps still waited on by a queued job (a retried --wait)
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "files").mkdir(parents=True)
@@ -141,7 +143,7 @@ def stage(job, inputs, key):
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, dest)
     shutil.copyfile(HERE / "reportlint_entry.py", folder / "entry.py")
-    (folder / "job.json").write_text(json.dumps(job, indent=1, sort_keys=True) + "\n")
+    (folder / "job.json").write_text(json.dumps(job, indent=1, sort_keys=True) + "\n")     # last: marks the folder complete
     return folder
 
 

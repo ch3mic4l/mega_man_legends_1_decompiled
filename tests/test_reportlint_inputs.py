@@ -275,3 +275,13 @@ def test_pathroot_maps_host_paths_only_when_set(tmp_path, monkeypatch):
         assert pathroot.expand("~/MML1/.team/a.txt") == root / "home/u/MML1/.team/a.txt"
     finally:
         pathroot.set_root(None)
+
+
+def test_stage_reuses_a_complete_folder(lane, monkeypatch, tmp_path):
+    monkeypatch.chdir(lane["tree"])
+    monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
+    job, inputs, key = rj.plan(Args(lane))
+    folder = rj.stage(job, inputs, key)
+    marker = folder / "files" / "kept"
+    marker.write_text("x")
+    assert rj.stage(job, inputs, key) == folder and marker.exists()
