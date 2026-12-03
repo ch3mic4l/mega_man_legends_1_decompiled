@@ -658,17 +658,17 @@ typedef struct {
     u8 padC[0x18 - 0xC];
     s32 w18, w1C, w20, w24, w28;
     u8 pad2C[0x38 - 0x2C];
-    SupBytes8 copy; /* 0x38: eight bytes of the table D_801DBF48 */
+    SupBytes8 copy; /* 0x38: eight bytes of the table Support_weapon_list_templates */
     u32 w40;
     u8 pad44[0x50 - 0x44];
 } SupWorkRec;
 PS1_LAYOUT(SupWorkRec, 0x50);
-extern SupBytes8 D_801DBF48[];
-extern u16 D_801DBF4E[][4];
-extern u16 D_801DC0AE[], D_801DC0A4[];
+extern SupBytes8 Support_weapon_list_templates[];
+extern u16 Support_weapon_list_lookup_keys[][4];
+extern u16 D_801DC0AE[], Support_weapon_list_position_by_slot[];
 extern s8 D_800B5322[];
 extern s16 Support_weapon_list_dir; /* the list cursor's move this frame: -1 up, +1 down, 0 none (the two weapon cursors) */
-extern u32 Support_menu_selection; /* the selection word of two of Roll's menus: the weapon list's cursor position (wraps 0..12; Support_build_weapon_list sets it from D_801DC0A4 at the player slot, the weapon cursors move it, the weapon steps read it) and Support_roll_car_menu's destination answer (0..8, its low byte of D_80098A58; sub-step 2 switches on it) */
+extern u32 Support_menu_selection; /* the selection word of two of Roll's menus: the weapon list's cursor position (wraps 0..12; Support_build_weapon_list sets it from Support_weapon_list_position_by_slot at the player slot, the weapon cursors move it, the weapon steps read it) and Support_roll_car_menu's destination answer (0..8, its low byte of D_80098A58; sub-step 2 switches on it) */
 
 /* Builds forty weapon records for Change Weapon and Enhance Weapon, using scene
  * flags to choose icons. Clears the scroll state and selects the current weapon. Run by the set-up steps of
@@ -687,14 +687,14 @@ void Support_build_weapon_list(void) {
         rec->b0 = 7;
         rec->b1 = 0xE0;
         rec->b2 = 0x11;
-        rec->b3 = D_801DBF4E[index][0];
+        rec->b3 = Support_weapon_list_lookup_keys[index][0];
         if ((u32)(index - 13) < 13u && Sce_flag_test(D_801DC0AE[index] + 0x4C0) == 0) {
             rec->b3 = 5;
         } else {
-            rec->b3 = D_801DBF4E[index][0];
+            rec->b3 = Support_weapon_list_lookup_keys[index][0];
         }
         rec->w8.word = 0;
-        rec->copy = D_801DBF48[index];
+        rec->copy = Support_weapon_list_templates[index];
         rec->w40 = 0x808080;
         rec->w18 = 0x200;
         rec->w1C = 0;
@@ -704,7 +704,7 @@ void Support_build_weapon_list(void) {
         Table_lookup_entry_support(rec, &rec->b3);
         rec->w8.step += 1;
     }
-    selection = D_801DC0A4[D_800B5322[0]];
+    selection = Support_weapon_list_position_by_slot[D_800B5322[0]];
     do { D_801DC212[0] = 0; } while (0);
     Support_weapon_list_dir = 0;
     Support_menu_selection = selection;
@@ -721,7 +721,7 @@ void Support_weapon_list_frame(void) {
 void func_801D9524(void) {}
 
 extern u16 D_800C0C26, D_800C0C2A;
-extern u16 D_801DC088[];
+extern u16 Support_weapon_list_text_entries[];
 extern u16 D_801DC0C8[];
 extern s8 D_800B55FE;
 extern u8 D_800B55FF;
@@ -758,7 +758,7 @@ void Support_roll_change_weapon_cursor(void) {
                 D_801DC212[0] = PS1_RAM_REF(s16, D_801DC212[0x44]) * 16;
                 PS1_RAM_REF(s16, D_801DC212[0x44]) = 0;
                 Moji_stop_slot(0);
-                func_8005382C(0, SUPPORT_TEXT, (u8)D_801DC088[Support_menu_selection]);
+                func_8005382C(0, SUPPORT_TEXT, (u8)Support_weapon_list_text_entries[Support_menu_selection]);
                 D_801DC294 = 0;
                 D_801DC292 = 0;
                 D_801DC290 = 0;
@@ -852,13 +852,13 @@ void Support_roll_enhance_weapon_cursor(void) {
 
 extern s16 D_801DC29E, D_801DC2A4;
 extern s32 D_801DC2A0;
-extern u8 D_801DC1E4[], D_801DC1F4[];
+extern u8 Support_enhance_column1_text[], Support_enhance_column4_text[];
 
 /* The choice step of the "Enhance Weapon" screen (step 5 of Support_roll_enhance_weapon, run every frame): the column D_801DC29E (0..4, wrapping) of the chosen weapon Support_menu_selection picks which part to enhance. While
  * D_801DC2A4 is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword D_800C0C2A moves the column (bit 0x10 down by one, 0x40 up by one)
  * and the text is started when it moved. The price is ten times a halfword of the table D_8008D8EC (the row 5 * weapon + column, eight bytes a row, the byte of the table D_800B56A4 at weapon * 8 + column picks
- * the halfword in it). On a move the sound 0 plays, the price goes to Moji_set_price and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte D_801DC1E4[weapon] for 1, 0x9C for 2, 0x9D for 3,
- * the byte D_801DC1F4[weapon] for 4). Pad bit 0x1000: Support_list_answer = 2, the step byte Support_sub_step_2 counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
+ * the halfword in it). On a move the sound 0 plays, the price goes to Moji_set_price and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte Support_enhance_column1_text[weapon] for 1, 0x9C for 2, 0x9D for 3,
+ * the byte Support_enhance_column4_text[weapon] for 4). Pad bit 0x1000: Support_list_answer = 2, the step byte Support_sub_step_2 counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
  * Game_zenny_cannot_pay(-price) says whether the Zenny fall short of the price: short (nonzero) starts the text entry 0x85 and Support_list_answer = 1; enough (zero) starts the entry 0x86, keeps the price in D_801DC2A0 and
  * sets Support_list_answer = 3; in both cases Support_model_b_anim_request = 8. No arguments, no result. Named Support_roll_enhance_choice since m7-swfix16 (the choice step of Support_roll_enhance_weapon).
  * Matching: the price's offset is the table byte times 2 in a local (`off`), added after the row (column + 5 * weapon) << 3, and the column is read through `col`.
@@ -907,7 +907,7 @@ void Support_roll_enhance_choice(void) {
             entry = 0x99;
             break;
         case 1:
-            entry = D_801DC1E4[Support_menu_selection];
+            entry = Support_enhance_column1_text[Support_menu_selection];
             break;
         case 2:
             entry = 0x9C;
@@ -916,7 +916,7 @@ void Support_roll_enhance_choice(void) {
             entry = 0x9D;
             break;
         case 4:
-            entry = D_801DC1F4[Support_menu_selection];
+            entry = Support_enhance_column4_text[Support_menu_selection];
             break;
         }
         Moji_set_price(price);
@@ -2059,10 +2059,10 @@ void Support_data_save_step(void) {
         return;
     }
 }
-extern u8 D_801DC0E8[];
-extern u8 D_801DC0EA[];
-extern u8 D_801DC0EC[];
-extern u8 D_801DC0EE[];
+extern u8 Support_player_start_x[];
+extern u8 Support_player_start_y[];
+extern u8 Support_player_start_z[];
+extern u8 Support_player_start_yaw[];
 extern s32 D_800B51E4;
 extern s32 D_800B51CC;
 extern s32 D_800B51E8;
@@ -2080,13 +2080,13 @@ extern u8 D_800B5226;
 extern u16 D_800B520E;
 extern s16 D_800B5206[];
 
-/* Takes the entry `entry` of the 8-byte entries at D_801DC0E8 (four halfwords), but entry 9 when
+/* Takes the entry `entry` of the 8-byte entries at Support_player_start_x (four halfwords), but entry 9 when
  * Game_stage is 0xB13 or 0x61B. The first halfword goes to D_800B51DC[0] and D_800B51C4[0] and, <<
  * 16, to D_800B51E4 and D_800B51CC; the second to D_800B51DE[0] and D_800B51C6[0] and, << 16, to
  * D_800B51E8 and D_800B51D0; the third to D_800B51E0[0] and D_800B51C8[0] and, << 16, to
  * D_800B51EC and D_800B51D4; the fourth to D_800B520E and D_800B5206[0]. Also zeros D_800B520C,
  * D_800B5204, D_800B5210, D_800B5208 and the bytes D_800B5224 to D_800B5227. */
-/* Places the player (PL_WORK position at +0x14, both copies, and the halfword at +0x56) at entry `entry` of the start table D_801DC0E8
+/* Places the player (PL_WORK position at +0x14, both copies, and the halfword at +0x56) at entry `entry` of the start table Support_player_start_x
  * (entry 9 in two areas) and clears the motion words and bytes. Run at the screen's opening and on leaving for a stage. */
 void Support_set_player_start(s32 entry) {
     s32 index;
@@ -2102,24 +2102,24 @@ void Support_set_player_start(s32 entry) {
         index = 9;
     }
     offset = index * 8;
-    v = *(u16 *)&D_801DC0E8[offset];
+    v = *(u16 *)&Support_player_start_x[offset];
     D_800B51DC[0] = v;
     D_800B51C4[0] = v;
     D_800B51E4 = (s32)((u32)v << 16);
     D_800B51CC = (s32)((u32)v << 16);
-    v = *(u16 *)&D_801DC0EA[offset];
+    v = *(u16 *)&Support_player_start_y[offset];
     D_800B51DE[0] = v;
     D_800B51C6[0] = v;
     D_800B51E8 = (s32)((u32)v << 16);
     D_800B51D0 = (s32)((u32)v << 16);
-    v = *(u16 *)&D_801DC0EC[offset];
+    v = *(u16 *)&Support_player_start_z[offset];
     D_800B520C = 0;
     D_800B5204 = 0;
     D_800B51E0[0] = v;
     D_800B51C8[0] = v;
     D_800B51EC = (s32)((u32)v << 16);
     D_800B51D4 = (s32)((u32)v << 16);
-    v = *(u16 *)&D_801DC0EE[offset];
+    v = *(u16 *)&Support_player_start_yaw[offset];
     D_800B5210 = 0;
     D_800B5208 = 0;
     D_800B5225 = 0;
