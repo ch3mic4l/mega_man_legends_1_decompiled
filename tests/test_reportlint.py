@@ -3743,6 +3743,19 @@ def test_gate_base_argument_is_not_its_result_revision(tree):
     assert 'U1' not in rules(rp.lint_text(text, 'Checks: `make check`.', tree))
 
 
+@pytest.mark.parametrize('context', ['--range BASE', 'from BASE', 'BASE=abc1234'])
+def test_run_claim_range_endpoint_is_not_a_base_run(context):
+    for suffix in (f'PASS ({context})', f'{context}: PASS'):
+        assert rp.u_pass_claims(f'make check: {suffix}')[0][1] == 'tip'
+    assert rp.u_exit_claims(f'make check: exit 0 ({context})')[0][1] == 'tip'
+
+
+@pytest.mark.parametrize('context', ['at base', 'BASE', 'at base from BASE', 'at base --range BASE'])
+def test_explicit_base_run_claim_keeps_its_label(context):
+    assert rp.u_pass_claims(f'make check: PASS ({context})')[0][1] == 'base'
+    assert rp.u_exit_claims(f'make check: exit 0 ({context})')[0][1] == 'base'
+
+
 @pytest.mark.parametrize('outcome', ['cancelled while queued', 'expired in queue', 'queue-wait exit 2 without search'])
 @pytest.mark.parametrize('searched_job', [False, True])
 def test_keepgoing_wall_minutes_for_only_unsearched_jobs(tree, outcome, searched_job):

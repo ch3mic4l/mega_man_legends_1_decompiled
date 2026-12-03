@@ -1235,6 +1235,14 @@ U_FAIL_RE = re.compile(r"\bFAIL(?:ED|S)?\b|\bfail(?:ed|s|ing)?\b|\bnon-zero\b|\b
 U_SPLIT_RE = re.compile(r"(?<=[\w)\]`'\"])\.\s+(?=[A-Z`(\[])|;\s+|\s\|\s|^\||\|$")
 U_JOIN_RE = re.compile(r"^[\s,/&`*]*(?:(?:and|or|plus|then)\b)?[\s,/&`*]*$")
 U_BASE_RE = re.compile(r"\bBASE\b|\bat base\b")
+
+
+def u_run_label(near):
+    """Range endpoints describe inputs, rather than the revision that ran a check."""
+    near = re.sub(r"(?:--range\s+|\bfrom\s+)`?BASE\b`?|\bBASE=\S+", " ", near)
+    return "base" if U_BASE_RE.search(near) else "tip"
+
+
 K4_FINDING_KINDS = ("fakematch", "devicelint", "extentlint", "xdeclcheck", "tablecheck", "reportlint")
 
 
@@ -1286,7 +1294,7 @@ def u_pass_claims(seg):
         if not m or U_NEG_RE.search(window[:m.start()]) or U_FAIL_RE.search(window[:m.start()]):
             continue
         near = re.sub(r"`[^`\n]*`", " ", seg[b:b + m.end() + 25])
-        label = "base" if U_BASE_RE.search(near) else "tip"
+        label = u_run_label(near)
         for k in kinds:
             if k != "reportlint":
                 out.append((k, label, seg[a:b + m.end()].strip()))
@@ -1626,7 +1634,7 @@ def u_exit_claims(seg):
         if not m or U_NEG_RE.search(window[:m.start()]):
             continue
         near = re.sub(r"`[^`\n]*`", " ", seg[a:b + m.end() + 25])
-        label = "base" if U_BASE_RE.search(near) else "tip"
+        label = u_run_label(near)
         for k in kinds:
             if k != "reportlint":
                 out.append((k, label, int(m.group(1)), seg[a:b + m.end()].strip()))
