@@ -591,7 +591,7 @@ void Camera_scene_reset(void) {
     D_80098694 = 0;
     D_80097D28 = 0;
     for (i = 0; i < 16; i++) {
-        (&PS1_RAM_REF(s32, D_8009A55C[15]) - 15)[i] = 0; /* the former D_8009A598 is element 15; the plain array clear is the next commit */
+        D_8009A55C[i] = 0;
     }
     D_80098698 = 0;
     D_80097D2C = 0x200;
