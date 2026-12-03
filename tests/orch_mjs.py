@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Synthetic MJS transport for the shell entry points. Only the worker sees the submitted commit."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def install(repo):
+    for name in ("mjs_job.py", "mjs_checks.sh", "merge_candidate.sh"):
+        shutil.copyfile(ROOT / "tools/orch" / name, repo / "tools/orch" / name)
+
+
+def conflict(repo):
+    assert not (repo / ".git/MERGE_HEAD").exists()
+    tree = (repo / ".team/orch/merge-conflict").resolve(strict=True)
+    assert subprocess.run(["git", "rev-parse", "--verify", "MERGE_HEAD"], cwd=tree, capture_output=True).returncode == 0
+    return tree
+
+
+def setup(directory, monkeypatch):
+    directory.mkdir()
+    for cmd in ("run.py", "mjswake.py", "mjs"):
+        shim = directory / cmd
+        shim.write_text(f"#!{sys.executable}\nimport runpy\nrunpy.run_path({str(Path(__file__).resolve())!r}, run_name='__main__')\n")
+        shim.chmod(0o755)
+    monkeypatch.setenv("FAKE_ORCH_MJS", str(directory))
+    monkeypatch.setenv("MML_TMPDIR", str(directory.parent / "merge-scratch"))
+    monkeypatch.setenv("MML_ORCH_MJS_RUN", str(directory / "run.py"))
+    monkeypatch.setenv("MML_ORCH_MJS_WAKE", str(directory / "mjswake.py"))
+    monkeypatch.setenv("PATH", str(directory) + os.pathsep + os.environ["PATH"])
+
+
+def records():
+    return [json.loads(p.read_text()) for p in sorted(Path(os.environ["FAKE_ORCH_MJS"]).glob("*.json"))]
+
+
+def worker(job, directory):
+    repo = Path(job["repo"])
+    dest = directory / job["id"]
+    dest.mkdir()
+    env = {**os.environ, "MJS_JOB_ID": job["id"], "MJS_CPUS": job["cpus"], "FAKE_LIVE_REPO": str(repo), **job["env"]}
+    with (dest / "log").open("w") as log:
+        def run(args, cwd=dest, **kw):
+            return subprocess.run(args, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT, **kw).returncode
+
+        run(["git", "init", "-q"], check=True)
+        run(["git", "fetch", "-q", str(repo), job["rev"]], check=True)
+        run(["git", "checkout", "-q", "--detach", "FETCH_HEAD"], check=True)
+        (dest / ".team/orch").mkdir(parents=True)
+        if not (dest / ".venv").exists():
+            (dest / ".venv").symlink_to(repo / ".venv", target_is_directory=True)
+        if (dest / ".gitmodules").exists():
+            run(["git", "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--recursive", "--checkout"], check=True)
+        if (dest / "tools/maspsx/.git").exists():
+            rc = run(["bash", "tools/maspsx-patch.sh", "apply"])
+            if rc:
+                return rc
+        # A fixture must stub both build tools before it can execute the worker.
+        for name in ("make", "ninja"):
+            tool = Path(shutil.which(name) or "/")
+            assert directory.parent in tool.parents, f"{name} is not a fixture stub: {tool}"
+        return run(job["command"])
+
+
+def main(argv):
+    directory = Path(os.environ["FAKE_ORCH_MJS"])
+    if argv[0] in ("logs", "status"):
+        cmd, job_id = argv[:2]
+        path = directory / (job_id + ".json")
+        if cmd == "logs":
+            log = directory / job_id / "log"
+            print(log.read_text() if log.exists() else "")
+        else:
+            print(path.read_text())
+        return 0
+    if len(argv) == 1:
+        path = directory / (argv[0] + ".json")
+        job = json.loads(path.read_text())
+        if job["state"] == "queued" and not os.environ.get("FAKE_WAIT_TIMEOUT"):
+            if os.environ.get("FAKE_LOST") and not (job["key"].endswith("-retry1") and os.environ["FAKE_LOST"] == "once"):
+                job.update(state="lost", reason="synthetic host loss", exit=None)
+            else:
+                rc = worker(job, directory)
+                moved = directory / "hand-merge"
+                if os.environ.get("FAKE_MOVE_MASTER_ONCE") and not moved.exists():
+                    subprocess.run(["git", "commit", "--allow-empty", "-qm", "hand merge"], cwd=job["repo"], check=True)
+                    moved.touch()
+                job.update(state="failed" if rc else "done", exit=rc)
+            path.write_text(json.dumps(job))
+        return int(job["state"] != "done")
+    if os.environ.get("FAKE_REFUSE"):
+        print("synthetic refusal")
+        return 2
+    rev = argv[0]
+    split = argv.index("--")
+    opts = argv[1:split]
+    key = opts[opts.index("--key") + 1]
+    job_id = "261202-000000-" + hashlib.sha256(key.encode()).hexdigest()[:6]
+    path = directory / (job_id + ".json")
+    if not path.exists():
+        env = dict(opts[i + 1].split("=", 1) for i, opt in enumerate(opts) if opt == "-e")
+        path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", repo=os.getcwd(), rev=rev, options=opts,
+                                        cpus=opts[opts.index("-c") + 1], env=env, command=argv[split + 1:])))
+    print(job_id)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

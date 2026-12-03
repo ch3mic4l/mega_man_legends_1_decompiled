@@ -33,3 +33,15 @@ def no_job_allocation(monkeypatch):
             monkeypatch.setenv("MAKEFLAGS", kept)
         else:
             monkeypatch.delenv("MAKEFLAGS")
+
+
+@pytest.fixture(autouse=True)
+def synthetic_orch_mjs(request, monkeypatch):
+    if request.module.__name__.split(".")[-1] in {
+        "test_orch_mjs", "test_orch_gate_rev", "test_orch_gatelock", "test_orch_mergefail",
+        "test_orch_mergeguard", "test_orch_mergetests", "test_orch_submodule", "test_orch_claimsunion",
+        "test_orch_docunion", "test_orch_regcheck", "test_orch_renamemerge", "test_mergeharden",
+        "test_namingsplit", "test_playthrough_split", "test_symmerge", "test_demotecheck",
+    }:
+        from orch_mjs import setup
+        setup(request.getfixturevalue("tmp_path") / "mjs", monkeypatch)

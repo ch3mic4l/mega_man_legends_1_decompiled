@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# The worker command passed to /opt/mml/entry.sh. The controller reads the last verdict for this revision.
+set -eu
+mode=$1 rev=$2 force=$3
+shift 3
+fail() { echo "orch-mjs $rev FAILED $*"; exit 1; }
+step() { local label=$1; shift; echo "orch-mjs $rev running $label"; "$@" || fail "$label"; }
+[[ -n ${MJS_JOB_ID:-} && $(git rev-parse HEAD) == "$rev" ]] || fail "MJS: wrong worker checkout"
+cpus=${MJS_CPUS:?}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p .team/orch
+if [[ -n ${MML_PYTEST_TIMES:-} ]]; then
+  printf '%s' "$MML_PYTEST_TIMES" | base64 -d > .team/orch/pytest-times.tsv
+fi
+if [[ $mode == merge ]]; then
+  base=$1 lane_tip=$2 release=$3 lookup=$4
+  shift 4
+  [[ $(git rev-parse HEAD^1) == "$base" && $(git rev-parse HEAD^2) == "$lane_tip" ]] || fail "MJS: wrong merge parents"
+  conflicts=()
+  if ! git diff --quiet "$base" HEAD -- docs/claims.md; then
+    .venv/bin/python tools/claimslint.py || conflicts+=(docs/claims.md)
+  fi
+  ancestor=$(git merge-base "$base" "$lane_tip")
+  for f in src/pc/functest/functest.h src/pc/functest/main.c; do
+    if git diff --quiet "$ancestor" "$base" -- "$f" && git diff --quiet "$ancestor" "$lane_tip" -- "$f" &&
+       git diff --quiet "$base" HEAD -- "$f"; then continue; fi
+    if ! { git show "$ancestor:$f" > "$tmp/base" && git show "$base:$f" > "$tmp/ours" &&
+           git show "$lane_tip:$f" > "$tmp/theirs" && git show "HEAD:$f" > "$tmp/merged" &&
+           .venv/bin/python tools/orch/regcheck.py "$tmp/base" "$tmp/ours" "$tmp/theirs" "$tmp/merged"; }; then
+      conflicts+=("$f")
+    fi
+  done
+  if (( ${#conflicts[@]} )); then
+    printf 'orch-mjs %s CONFLICT %s\n' "$rev" "${conflicts[*]}"
+    exit 1
+  fi
+  if [[ -f tools/demotecheck.py ]]; then
+    rc=0
+    .venv/bin/python tools/demotecheck.py "$lane_tip" --against "$base" "$@" > "$tmp/demote" 2>&1 || rc=$?
+    cat "$tmp/demote"
+    if [[ $rc == 1 && $lookup == ok ]]; then
+      names=$(sed -n 's/^demotecheck: .* read): //p' "$tmp/demote")
+      fail "demotions no brief names: ${names:-see log}"
+    elif [[ $rc != 0 ]]; then
+      echo "orch-mjs $rev ERROR tools/demotecheck.py failed (exit $rc; brief lookup $lookup)"
+      exit 2
+    fi
+  fi
+elif [[ $mode != gate ]]; then
+  fail "unknown job $mode"
+fi
+flags=()
+[[ $force != 1 ]] || flags+=(--force-splat)
+step configure .venv/bin/python configure.py --version us "${flags[@]}"
+step ninja ninja "-j$cpus"
+step 'ninja expected' ninja "-j$cpus" expected
+step 'make check' make check
+step 'make pc-check' make pc-check
+step 'make pc' make pc
+if [[ $mode == merge ]]; then
+  if ! .venv/bin/python tools/orch/mergetests.py --base "$base" --failed "$tmp/failed"; then
+    ids=$(paste -sd ' ' "$tmp/failed" 2>/dev/null || true)
+    fail "pytest: ${ids:-no ids}"
+  fi
+  if [[ $release == 1 ]]; then
+    step 'release pytest' python3 tools/mml_temp.py run --timeout 1500 pytest nice .venv/bin/python -m pytest -q \
+      tests/test_release_check.py tests/test_pc_frame.py tests/test_story_card.py tests/test_jev_play.py tests/test_doorroute.py
+  fi
+else
+  # A regular file also works when the scheduler captures stdout through a pipe.
+  : > "$tmp/pytest.log"
+  rc=0
+  MML_FARM=0 GATE_PYTEST_REV="$rev" bash tools/orch/gate_pytest.sh "$tmp/pytest.log" || rc=$?
+  cat "$tmp/pytest.log"
+  [[ $rc == 0 ]] || fail 'gate pytest'
+  step 'make pc-test' make pc-test
+  step 'make pc-san-test' make pc-san-test
+fi
+echo "orch-mjs $rev PASS"

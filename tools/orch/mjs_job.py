@@ -1,0 +1,104 @@
+"""Submit one committed merge or gate, wait for its MJS verdict and retain the worker log."""
+import base64
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+JOB = r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}'
+WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
+
+
+def call(argv, **kwargs):
+    return subprocess.run(argv, stdin=subprocess.DEVNULL, text=True, errors='replace', **kwargs)
+
+
+def run(mode, name, rev, publisher, result, log, worker_args):
+    root = Path.cwd()
+    runner = os.environ.get('MML_ORCH_MJS_RUN', str(Path(publisher) / 'tools/mjs/run.py'))
+    interpreter = sys.executable if 'MML_ORCH_MJS_RUN' in os.environ else str(root / '.venv/bin/python')
+    wake = os.environ.get('MML_ORCH_MJS_WAKE', str(WAKE))
+    # The project entry materializes the disc and the build. Both jobs gate integration.
+    options = ['-d', '--home-only', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
+               '--priority', '1', '-n', f'mml-{mode}-{name}']
+    times = root / '.team/orch/pytest-times.tsv'
+    if times.is_file():
+        options += ['-e', 'MML_PYTEST_TIMES=' + base64.b64encode(times.read_bytes()).decode('ascii')]
+    job = ''
+    try:
+        for suffix in ('', '-retry1'):
+            key = f'mml-{mode}-{name}-{rev[:12]}{suffix}'
+            cmd = [interpreter, runner, rev, *options, '--key', key, '--',
+                   'bash', 'tools/orch/mjs_checks.sh', mode, rev, *worker_args]
+            submit = call(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
+            print(submit.stdout, file=log, flush=True)
+            ids = re.findall('^(' + JOB + ')$', submit.stdout, re.M)
+            if submit.returncode or len(ids) != 1:
+                raise ValueError('submission refused or no unique job ID')
+            job, = ids
+            print(f'orch-mjs: {key} job {job}', file=log, flush=True)
+            call([sys.executable, wake, job], stdout=log, stderr=subprocess.STDOUT)
+            # A waiter can time out or die. Only the scheduler can confirm the keyed job ended.
+            record = json.loads(call(['mjs', 'status', job, '--json'], capture_output=True,
+                                     check=True, timeout=60).stdout)
+            if record.get('id') != job or record.get('key') != key:
+                raise ValueError('scheduler record does not match the submission')
+            state = record.get('state')
+            markers = []
+            patch_failed = False
+            verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT)(?: (.*))?')
+            with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as output:
+                logs = call(['mjs', 'logs', job], stdout=output, stderr=subprocess.STDOUT, timeout=120)
+                output.seek(0)
+                for line in output:
+                    log.write(line)
+                    match = verdict_line.fullmatch(line.rstrip('\n'))
+                    if match:
+                        markers.append((match[1], match[2] or ''))
+                    if line.startswith('maspsx-patch:') and ('neither applies' in line or ' failed' in line):
+                        patch_failed = True
+                log.flush()
+            if logs.returncode:
+                raise ValueError('could not read worker logs')
+            if record.get('active') or state in ('queued', 'starting', 'running'):
+                raise ValueError('wait ended while job was active; reattach using the same key')
+            if state == 'done' and record.get('exit') == 0:
+                if markers != [('PASS', '')]:
+                    raise ValueError('missing or conflicting worker verdict')
+                result.write_text(job + '\n')
+                return 0
+            if state == 'failed' and len(markers) == 1 and markers[0][0] != 'PASS':
+                kind, step = markers[0]
+                if kind == 'CONFLICT':
+                    files = step.split()
+                    if not files or set(files) - {'docs/claims.md', 'src/pc/functest/functest.h', 'src/pc/functest/main.c'}:
+                        raise ValueError('invalid conflict paths in worker verdict')
+                    result.write_text('\n'.join([job, *files]) + '\n')
+                    return 3
+                result.write_text(f'{job}\n{step}\n')
+                return 2 if kind == 'ERROR' else 1
+            if state == 'failed' and patch_failed:
+                result.write_text(job + '\nsubmodule update: cannot apply maspsx patches\n')
+                return 1
+            # A confirmed infrastructure failure gets one new key. A waiter timeout, refusal,
+            # normal command failure or cancellation never launches another copy.
+            reason = record.get('reason') or state
+            infrastructure = state == 'lost' or (state == 'failed' and re.search(
+                r'out of memory|node (?:lost|unreachable)|infrastructure|failed to start container',
+                reason, re.I))
+            if not suffix and infrastructure:
+                print(f'orch-mjs: infrastructure failure in {job}: {reason}; one retry', file=log, flush=True)
+                continue
+            raise ValueError(f'{reason}; no worker verdict')
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        result.write_text(f'{job or "unassigned"}\nMJS: {error}\n')
+        return 1
+
+
+if __name__ == '__main__':
+    mode, name, rev, publisher, result, log, *rest = sys.argv[1:]
+    with open(log, 'a') as stream:
+        sys.exit(run(mode, name, rev, publisher, Path(result), stream, rest))

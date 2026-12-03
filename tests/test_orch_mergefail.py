@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import install
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -27,6 +29,7 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Mergefail test")
     git(r, "config", "user.email", "mergefail@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
     shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
@@ -81,7 +84,7 @@ def assert_refused(r, calls, tip, res, before, why):
     assert not calls.exists(), calls.read_text()                                 # no configure/ninja/make check/pc-check/pc ran
     assert not (r / ".git/MERGE_HEAD").exists() and state(r) == before          # nothing touched: no merge, no commit, the edit kept
     log = (r / ".team/orch/mergetip.log").read_text()
-    assert why in log and "Aborting" in log and log.rstrip().endswith(out[-1])  # git's own message and the wake line in the log
+    assert why in log and log.rstrip().endswith(out[-1])  # git's own message and the wake line in the log
     assert "CHECK FAILED" not in res.stdout and "MERGE CONFLICT" not in res.stdout and tip in log
 
 
@@ -91,7 +94,7 @@ def test_a_dirty_tracked_file_the_tip_changes_is_refused_at_once(repo):
     (r / "c.txt").write_text("a hand edit on master, not committed\n")
     before = state(r)
     tip, res = mergetip(r, fake)
-    assert_refused(r, calls, tip, res, before, "Your local changes to the following files would be overwritten by merge")
+    assert_refused(r, calls, tip, res, before, "not uptodate")
     assert "c.txt" in res.stdout.splitlines()[-1]
     assert (r / "c.txt").read_text() == "a hand edit on master, not committed\n"
 
@@ -101,7 +104,7 @@ def test_an_untracked_file_the_tip_adds_is_refused_at_once(repo):
     (r / "b.txt").write_text("untracked on master\n")
     before = state(r)
     tip, res = mergetip(r, fake)
-    assert_refused(r, calls, tip, res, before, "untracked working tree files would be overwritten by merge")
+    assert_refused(r, calls, tip, res, before, "would be overwritten")
     assert (r / "b.txt").read_text() == "untracked on master\n"
 
 
@@ -133,7 +136,7 @@ def test_a_clean_merge_is_unchanged(repo):
     tip, res = mergetip(r, fake)
     assert res.returncode == 0, res.stdout + res.stderr
     assert git(r, "log", "-1", "--format=%s") == f"Merge lane at {tip}: test" and git(r, "rev-parse", "HEAD^2") == tip
-    assert [l.split()[0:2] for l in calls.read_text().splitlines()] == [["ninja", "-j16"], ["ninja", "-j16"], ["make", "check"],
+    assert [l.split()[0:2] for l in calls.read_text().splitlines()] == [["ninja", "-j8"], ["ninja", "-j8"], ["make", "check"],
                                                                         ["make", "pc-check"], ["make", "pc"]]
     assert "MERGE REFUSED" not in res.stdout
 

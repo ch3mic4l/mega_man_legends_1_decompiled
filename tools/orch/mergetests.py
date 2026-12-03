@@ -3,7 +3,7 @@
 the merge, not at the next gate (gate 155: t171's `include/psyq/libgpu.h` broke tests/test_ps1_macro_identity.py, t183's Makefile
 recipe broke tests/test_configure_pc.py; the automerge ran no pytest).
 
-Selection, from the paths the merge changes (merge base -> the staged merged tree, both sides, renames as delete + add):
+Selection, from the paths the merge changes (base revision -> the index, including a checked-out merge commit, renames as delete + add):
   (a) a changed tests/test_*.py file itself (when the merged tree still has it), the gate's long suites too;
   (b) a test file that names a changed path: its repo path, or its basename (`libgpu.h`, `Makefile`, `configure.py`); a changed .py
       file also by its module (`import x`, `from x import`, `"x"` for tools/x.py, as tests do with sys.path.insert); a basename that
@@ -84,7 +84,7 @@ def git(*args):
 
 
 def changed_paths(base):
-    """Paths that differ between BASE and the staged (merged) tree: each side's changes; a rename as both its paths."""
+    """Paths changed since BASE, including both paths of a rename. In a clean worker the index is HEAD."""
     return [p for p in git("diff", "--cached", "--name-only", "--no-renames", "-z", base).split("\0") if p]
 
 
@@ -509,7 +509,7 @@ def progress(stdout, events=""):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--base", required=True, help="the merge base")
+    ap.add_argument("--base", required=True, help="compare the index to this revision (the first parent for a committed merge)")
     ap.add_argument("--cap", type=float, default=float(os.environ.get("MERGETESTS_CAP") or DEFAULT_CAP))
     ap.add_argument("--times", default=".team/orch/pytest-times.tsv")
     ap.add_argument("--failed", help="write the failing test ids here")

@@ -138,6 +138,26 @@ timeout/cancellation; `--keep` retains it for debugging. All generated outputs
 stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
 
+## Merges and gates
+
+`tools/orch/mergetip.sh` resolves the lane tip in a detached worktree of the integration branch.
+It commits the merge there and submits that exact SHA with `tools/mjs/run.py`. The key is
+`mml-merge-<lane>-<sha12>`. Configure, Ninja, expected objects, `make check`, `make pc-check`,
+`make pc` and the selected pytest files run in the worker. Selection compares the committed
+index to the merge's first parent. A release-list merge also runs the release smoke tests.
+The controller holds both locks across `mjswake.py` and reads the scheduler record and log
+before fast-forwarding integration. A hand merge during the wait causes a new candidate
+and a new check. The merge log records the job ID. A failed check records its step and
+pytest node IDs when available. A resolver conflict retains its index at `.team/orch/merge-conflict`.
+
+`tools/orch/gate.sh N` uses the key `mml-gate-<N>-<sha12>`. Its worker runs the build,
+gate pytest shards, PC tests and sanitizer tests in order. The controller rechecks HEAD and
+tracked files before recording `GATE60 GREEN <sha>` for the push consumer.
+Both jobs use `--home-only` because the project entry reads the disc. They request eight CPUs,
+16 GiB and priority 1 because integration or the push waits for the verdict. The merge timeout
+is 90 minutes and the gate timeout is four hours. A confirmed infrastructure failure can use
+one retry key ending in `-retry1`. An interrupted wait reuses the original key.
+
 ## Phase 4 adapters
 
 `make pc-test-mjs`, `pc-test-quick-mjs` and `pc-san-test-mjs` refuse a dirty

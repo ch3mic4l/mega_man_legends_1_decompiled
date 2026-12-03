@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import conflict, install
+
 ROOT = Path(__file__).resolve().parents[1]
 SYM = "config/symbols.us.st05.txt"
 HEAD = "// Game symbols for ST05 (overlay).\n// CD loader, by address\n"
@@ -26,6 +28,7 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Symmerge test")
     git(r, "config", "user.email", "symmerge@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
     shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
@@ -95,7 +98,7 @@ def test_one_address_named_differently_is_refused(repo):
     res = mergetip(r, fake, tip)
     assert res.returncode == 1
     assert f"MERGE CONFLICT in lane: {SYM} (symmerge refused" in res.stdout
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", SYM)
+    assert git(conflict(r), "ls-files", "-u", SYM)
     assert "removed on both sides" in (r / ".team/orch/mergetip.log").read_text()  # m7-symunion1fix3: new reason
 
 
@@ -105,7 +108,7 @@ def test_duplicate_name_is_refused(repo):
     res = mergetip(r, fake, tip)
     assert res.returncode == 1
     assert f"MERGE CONFLICT in lane: {SYM} (symmerge refused" in res.stdout
-    assert (r / ".git/MERGE_HEAD").exists()
+    assert conflict(r).is_dir()
     assert "name Shop_draw on two lines" in (r / ".team/orch/mergetip.log").read_text()
 
 
@@ -172,7 +175,7 @@ def test_delete_modify_stays_unmerged(repo, deleter):
     res = mergetip(r, fake, tip)
     assert res.returncode == 1, res.stdout + res.stderr
     assert f"MERGE CONFLICT in lane: {SYM} (a merge stage is missing" in res.stdout
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", SYM)
+    assert git(conflict(r), "ls-files", "-u", SYM)
     assert git(r, "log", "-1", "--format=%s") == "master"
 
 
