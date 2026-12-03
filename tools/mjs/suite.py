@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from tip_test import launch
+import portable
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -109,12 +110,17 @@ def retryable(job):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('target', choices=['pc-test', 'pc-test-quick', 'pc-san-test'])
+    ap.add_argument('target', choices=['pc-test', 'pc-test-quick', 'pc-san-test', *portable.KINDS])
     a = ap.parse_args(argv)
     if subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=normal'], cwd=ROOT, text=True).strip():
         print('mjs-suite: refuse dirty tree; commit first', file=sys.stderr)
         return 2
     rev = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    if a.target in portable.KINDS:
+        return subprocess.run([sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
+                               '--kind', a.target, '--portable', '-d', '-c', '1', '-m', '2G', '-t', '10m',
+                               '-n', 'mml-' + a.target, '--key', 'mml-' + a.target + '-' + rev,
+                               '--', *portable.command(a.target)], cwd=ROOT).returncode
     return launch(rev, ['check', 'pc-check', a.target])
 
 
