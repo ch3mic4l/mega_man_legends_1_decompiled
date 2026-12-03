@@ -21,12 +21,12 @@
 #include "ovl/stgrect.h"
 #include "stage_id.h"
 
-extern u32 D_8010BE80[];
+extern u32 St0c_subgate_entry_scene_phases[];
 
-/* Calls the handler D_8010BE80[f04] (the byte at +4) with the record. */
+/* Calls the handler St0c_subgate_entry_scene_phases[f04] (the byte at +4) with the record. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *rec) {
-    PS1_FN(StgFn, D_8010BE80[rec->f04])(rec);
+    PS1_FN(StgFn, St0c_subgate_entry_scene_phases[rec->f04])(rec);
 }
 
 void func_8001F158(void);
@@ -276,7 +276,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     }
 }
 
-/* Row 1 of the Sub-Gate entry scene table D_8010BE80, between Stg_step_subgate_entry_scene and the skip path's
+/* Row 1 of the Sub-Gate entry scene table St0c_subgate_entry_scene_phases, between Stg_step_subgate_entry_scene and the skip path's
  * Stg_finish_subgate_entry_scene; paused while D_80098A58 has mask 0x08000000. Requests fade 0xA (Fade_start_task), then fills
  * the entry request block (D_800C356C = 1, stage 3, entry 1) and Game_work +0x79/+0x7A; once the request reaches
  * state 2 and Fade_timer is clear it advances it, ends the scene record and returns control to the player (func_80042314). */
@@ -427,12 +427,12 @@ void Stg_entry_finish_tracking_and_flags(void) {
     D_800989FC = 0;
 }
 
-/* When Sce_flag_test(0x1FF) is 0: calls the handler D_8010C888[D_800C1B61[0]] with the record at
+/* When Sce_flag_test(0x1FF) is 0: calls the handler St0c_entry_scene_handlers[D_800C1B61[0]] with the record at
  * D_800989F8. Then, tested again, when Sce_flag_test(0x1FF) is nonzero: calls the handler
  * St0c_area_handler_rows[D_800C1B62[0]][D_800C1B61[0]] with it. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
-        PS1_FN(StgFnR, D_8010C888[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFnR, St0c_entry_scene_handlers[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FF) != 0) {
         PS1_FN(StgFn, PS1_P(u32, St0c_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
@@ -572,7 +572,7 @@ void St0c_scene_spawn_list_once_f(StgRec *rec) {
 u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_8010D874[];
 
-/* Area 0 handler of the South Cardon flag table D_8010C888, whose other areas are Stg_flag_1FF_set. When the byte at
+/* Area 0 handler of the South Cardon flag table St0c_entry_scene_handlers, whose other areas are Stg_flag_1FF_set. When the byte at
  * D_800989FC is 0, scene flag 0x21B is set and 0x22A is clear, it spawns record D_8010D874 (Scene_spawn_preserving_slot). It always
  * sets flag 0x1FF and returns 0. */
 s32 St0c_flag_1FF_set_with_flag_21B_spawn(StgRec *area) {
@@ -660,14 +660,14 @@ void Stg_cue_player_clear_script_bytes(StgRec *rec) {
     }
 }
 
-extern u32 D_8010CE3C[];
+extern u32 St0c_scene_player_handlers[];
 
-/* Player work: calls the handler D_8010CE3C[f0C (s8)] with it, then func_80030150 on (savedFix,
+/* Player work: calls the handler St0c_scene_player_handlers[f0C (s8)] with it, then func_80030150 on (savedFix,
  * savedPos) and on (fix, pos). */
 void Stg_cue_player_run(u8 *work) {
     PL_WORK *pl = (PL_WORK *)work;
 
-    PS1_FN(StgFn, D_8010CE3C[*(s8 *)&pl->f0C])((StgRec *)pl);
+    PS1_FN(StgFn, St0c_scene_player_handlers[*(s8 *)&pl->f0C])((StgRec *)pl);
     func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
     func_80030150(((StgMotionArr *)pl)->fix.values, ((StgMotionArr *)pl)->pos.values);
 }
