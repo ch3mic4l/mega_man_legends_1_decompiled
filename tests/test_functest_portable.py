@@ -319,6 +319,42 @@ def payload():
         verbose=False, caps={})).encode()).decode()
 
 
+@pytest.mark.parametrize('report', [False, True])
+def test_sanitizer_worker_keeps_environment_and_rejects_zero_exit_report(fm, binary, tmp_path, report):
+    binary.write_text('#!/bin/sh\nif [ "$1" = --list ]; then echo Alpha; exit 0; fi\n'
+        '[ "$ASAN_OPTIONS" = detect_leaks=1 ] && [ "$UBSAN_OPTIONS" = halt_on_error=1 ] || exit 3\n'
+        + ('echo "runtime error: invented sanitizer control"\n' if report else '')
+        + 'echo "pc-functest: PASS (7 checks, 1 function(s))"\n')
+    fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=REV, dirty=False,
+        sha256=fm.build_rev.sha256_file(binary))))
+    staged = fm.stage_binary(binary, REV, san=True, directory=tmp_path / 'stage')
+    spec = json.loads(base64.urlsafe_b64decode(payload()))
+    spec.update(san=True, asan_options='detect_leaks=1', ubsan_options='halt_on_error=1')
+    item = base64.urlsafe_b64encode(json.dumps(spec).encode()).decode()
+    command = [item if arg == '{}' else arg for arg in fm.portable_command(staged)]
+    p = subprocess.run(command, cwd=staged.parent, capture_output=True, text=True, timeout=15)
+    assert p.returncode == (1 if report else 0), p.stdout + p.stderr
+
+
+def test_sanitizer_submit_pins_build_runtime_image(fm, binary, tmp_path, monkeypatch):
+    staged = fm.stage_binary(binary, REV, san=True, directory=tmp_path / 'stage')
+    monkeypatch.setattr(fm.subprocess, 'check_output', lambda args, **kw:
+        (ROOT / args[-1].split(':', 1)[1]).read_bytes())
+    calls = []
+    def submit(args, **kw):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, 'g261202-123456-abcdef\n')
+    monkeypatch.setattr(fm.subprocess, 'run', submit)
+    fm.submit_portable(REV, staged, [payload()], cpus=2, timeout=30, key='synthetic-san')
+    args, = calls
+    assert args[args.index('--image') + 1] == fm.mjs_run.image_tag()
+    assert '--portable' in args and '--home-only' not in args
+    monkeypatch.setattr(fm.subprocess, 'check_output', lambda *a, **kw: b'wrong image inputs')
+    with pytest.raises(ValueError, match='image inputs differ'):
+        fm.submit_portable(REV, staged, [payload()], cpus=2, timeout=30, key='synthetic-wrong')
+    assert len(calls) == 1
+
+
 @pytest.mark.parametrize('corrupt', [False, True])
 def test_portable_worker_checks_hash_before_execution(fm, binary, tmp_path, corrupt):
     staged = fm.stage_binary(binary, REV, san=False, directory=tmp_path / 'stage')

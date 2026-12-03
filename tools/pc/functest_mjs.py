@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite
 import codesnap
+import run as mjs_run
 import host as mjs_host
 import submit as mjs_submit
 import functest_par as fp
@@ -205,15 +206,21 @@ def portable_worker(payload, filename):
     try:
         match = re.fullmatch(r'pc_functest-(plain|san)-([0-9a-f]{64})', filename)
         binary = Path(filename)
-        if not match or match[1] != 'plain' or binary.is_symlink() or not binary.is_file():
+        if not match or binary.is_symlink() or not binary.is_file():
             raise ValueError('invalid portable binary name')
         if hashlib.sha256(binary.read_bytes()).hexdigest() != match[2]:
             raise ValueError('portable binary hash mismatch')
         spec = json.loads(base64.urlsafe_b64decode(payload))
         names = spec['names']
         if (not names or any(not re.fullmatch(r'[A-Za-z0-9_]{1,80}', n) for n in names)
-                or len(names) != len(set(names)) or spec['san']):
+                or len(names) != len(set(names)) or type(spec['san']) is not bool
+                or spec['san'] != (match[1] == 'san')):
             raise ValueError('invalid portable batch names/mode')
+        fail_on = None
+        if spec['san']:
+            os.environ['ASAN_OPTIONS'] = spec['asan_options']
+            os.environ['UBSAN_OPTIONS'] = spec['ubsan_options']
+            fail_on = re.compile(r'AddressSanitizer|LeakSanitizer|runtime error:|UndefinedBehaviorSanitizer')
         jobs = int(os.environ.get('MJS_CPUS', '1'))
         mem_gb = float(spec['mem_gb'])
         if not 1 <= jobs <= 16 or not (0 <= mem_gb <= 5) or (mem_gb and jobs * mem_gb > 5):
@@ -221,13 +228,15 @@ def portable_worker(payload, filename):
         binary.chmod(0o755)
         print(f'functest-portable: python={platform.python_version()} libc={platform.libc_ver()} '
               f'node={os.environ.get("MJS_NODE", "?")} sha256={match[2]}', flush=True)
-        mem = int(mem_gb * (1 << 30))
+        # ASan reserves terabytes of virtual address space; never RLIMIT_AS it.
+        mem = 0 if spec['san'] else int(mem_gb * (1 << 30))
         with fp.Supervisor() as sup:
             available, why = fp.discover(sup, binary.resolve(), 60, mem)
             if available is None or not set(names) <= set(available):
                 raise ValueError('batch differs from staged binary: ' + str(why))
             code, line = fp.run(sup, names, binary.resolve(), jobs, spec['timeout'], mem,
-                                spec['verbose'], fp.BUILD_DIR / 'functest-times.json', caps=spec['caps'])
+                                spec['verbose'], fp.BUILD_DIR / 'functest-times.json', caps=spec['caps'],
+                                fail_on=fail_on)
         print(line or 'pc-functest: interrupted', flush=True)
         print('mjs-ft-batch: ' + json.dumps(dict(names=names, code=code, summary=line,
               node=os.environ.get('MJS_NODE', '?'), cpus=jobs)), flush=True)
@@ -261,7 +270,14 @@ def submit_portable(rev, staged, items, *, cpus, timeout, key):
     mjs_host.require_caller('tools/pc/functest_farm.py')
     if not 1 <= cpus <= 16 or not items or not key or timeout < 1:
         raise ValueError('invalid portable batch resources/key')
-    args = ['mjs', 'map', '--portable', '-d', '-c', str(cpus), '-m', '6G',
+    image = []
+    if staged.name.startswith('pc_functest-san-'):
+        # Use the build's compiler/runtime image, not the worker's native ABI.
+        for path in ('tools/mjs/Containerfile', 'requirements.txt', 'tools/mjs/entry.sh'):
+            if subprocess.check_output(['git', 'show', f'{rev}:{path}'], cwd=ROOT) != (ROOT / path).read_bytes():
+                raise ValueError('sanitizer image inputs differ at revision: ' + path)
+        image = ['--image', mjs_run.image_tag()]
+    args = ['mjs', 'map', '--portable', *image, '-d', '-c', str(cpus), '-m', '6G',
             '-t', str(timeout), '--key', key, '-n', 'mml-functest', '--input', str(staged), '--',
             *portable_command(staged), ':::', *items]
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)

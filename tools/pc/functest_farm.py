@@ -1682,10 +1682,10 @@ def main(argv=None):
             return 2
         if any(not NAME_RE.fullmatch(n) for n in names) or len(names) != len(set(names)):
             raise ValueError('invalid or duplicate function names')
-        portable = not (a.san or a.non_portable or a.mem_gb > 5)
+        portable = not (a.non_portable or (not a.san and a.mem_gb > 5))
         # Reserve 1 GiB for Python/runtime overhead. Split portable work into
         # more batches when each job fits fewer children than a house job.
-        portable_cpus = min(a.jobs, max(1, int(5 / a.mem_gb))) if a.mem_gb else 1
+        portable_cpus = a.jobs if a.san else (min(a.jobs, max(1, int(5 / a.mem_gb))) if a.mem_gb else 1)
         batch_limit = a.max_jobs * max(1, a.jobs // portable_cpus) if portable else a.max_jobs
         # Keep longest-first packing: a dominant function bounds its own batch.
         estimates = {n: fp.load_times(times).get(n, 1) for n in names}
@@ -1694,11 +1694,13 @@ def main(argv=None):
         for batch in batches:
             spec = dict(names=batch, san=a.san, timeout=a.timeout, mem_gb=a.mem_gb,
                         verbose=a.verbose, caps={n: caps[n] for n in batch if n in caps})
+            if a.san:
+                spec.update(mem_gb=0, asan_options=env['ASAN_OPTIONS'], ubsan_options=env['UBSAN_OPTIONS'])
             payloads.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
         command = ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}']
         staged = mjs_binary.stage_binary(binary, rev, san=a.san)
-        if a.san:
-            print('functest_mjs: sanitizer batches nonportable: farm libasan/libubsan ABI unproved', flush=True)
+        if a.san and portable:
+            print('functest_mjs: portable sanitizer batches use the build runtime image', flush=True)
         token = secrets.token_hex(8)
         remaining = payloads
         summaries = []
