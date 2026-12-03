@@ -591,7 +591,7 @@ void Camera_scene_reset(void) {
     D_80098694 = 0;
     D_80097D28 = 0;
     for (i = 0; i < 16; i++) {
-        (&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0;
+        (&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0; /* PS1-layout: the table's 16 words end with the one at D_8009A598 */
     }
     D_80098698 = 0;
     D_80097D2C = 0x200;
