@@ -25,7 +25,7 @@ void st05__St05_set_message_value_by_count(StgRec *obj);
 
 #define O_REC 0x001F0000u /* the record passed in */
 #define O_CNT 0x000C1BA0u /* the count table, 0x30-byte records */
-#define O_ROW 0x001379F8u /* limit[3] of row 0 of D_801379E4 (rows of 0x34 bytes) */
+#define O_ROW 0x001379F8u /* limit[3] of row 0 of St05_timed_trial_courses (rows of 0x34 bytes) */
 
 static u8 keep_ram[PS1_RAM_SIZE], pat_ram[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE];

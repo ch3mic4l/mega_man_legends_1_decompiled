@@ -95,7 +95,7 @@ void Stg_dispatch_and_queue_contact(StgFx *h) {
 /* Handler with two phases on f09.
  * f09 == 0: ORs 2 into f00, calls func_8002F9C4(r, 0), sets f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = 0,
  * adds func_80048E6C(r) to pos.y (stored at +0x16, and shifted left 16 into f20), calls func_800322A8(r, t[0], t[1]) with
- * t = D_801254A4 + f08 * 4, sets f0D = 0, f0E = 1, f0F = 0 and f09 += 1.
+ * t = St06_scene_actor_anim_rows + f08 * 4, sets f0D = 0, f0E = 1, f0F = 0 and f09 += 1.
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C, calls
  * func_80032488(r); when D_800C4C51 == 1 sets f09 = 0 and f08 += 1.
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
@@ -113,7 +113,7 @@ void St06_init_scene_actor_wait_selector_1(StgRec *r) {
         new_y = (u16)r->pos.y + func_80048E6C((u8 *)r);
         r->pos.y = new_y;
         r->f20 = (s32)((u32)new_y << 0x10);
-        row = &D_801254A4[r->f08 * 4];
+        row = &St06_scene_actor_anim_rows[r->f08 * 4];
         func_800322A8((u8 *)r, row[0], row[1]);
         r->f0D = 0;
         r->f0E = 1;
@@ -135,7 +135,7 @@ void St06_init_scene_actor_wait_selector_1(StgRec *r) {
 }
 
 /* Handler with two phases on f09.
- * f09 == 0: calls func_800322A8(r, t[0], t[1]) with t = D_801254A4 + f08 * 4, sets f0C = t[2] and f09 += 1.
+ * f09 == 0: calls func_800322A8(r, t[0], t[1]) with t = St06_scene_actor_anim_rows + f08 * 4, sets f0C = t[2] and f09 += 1.
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C; when f08 == 2 and
  * fA4 == 0x17 sets f10C = 0xC; when fA7 == -1 it counts f0C down and, once f0C is 0, sets f09 = 0 and f08 += 1; then calls func_80032488(r).
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
@@ -144,7 +144,7 @@ void St06_step_timed_animation_row(StgRec *r) {
     u8 count; /* formlint: local `count` as u32 would give 1 differing line, as s32 1 differing line */
 
     if (r->f09 == 0) {
-        row = &D_801254A4[r->f08 * 4];
+        row = &St06_scene_actor_anim_rows[r->f08 * 4];
         func_800322A8((u8 *)r, row[0], row[1]);
         r->f0C = row[2];
         r->f09 = r->f09 + 1;
@@ -170,14 +170,14 @@ void St06_step_timed_animation_row(StgRec *r) {
 }
 
 /* Handler with two phases on f09.
- * f09 == 0: calls func_800322A8(r, t[0], t[1]) with t = D_801254A4 + f08 * 4 and sets f09 += 1.
+ * f09 == 0: calls func_800322A8(r, t[0], t[1]) with t = St06_scene_actor_anim_rows + f08 * 4 and sets f09 += 1.
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at +0x1C to +0x34 and the 8 bytes at +0x54 to +0x5C, then calls func_80032488(r).
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
 void St06_play_scene_actor_last_anim(StgRec *r) {
     u8 *row;
 
     if (r->f09 == 0) {
-        row = &D_801254A4[r->f08 * 4];
+        row = &St06_scene_actor_anim_rows[r->f08 * 4];
         func_800322A8((u8 *)r, row[0], row[1]);
         r->f09 = r->f09 + 1;
     } else {
@@ -196,13 +196,13 @@ typedef struct StgTrig {
 } StgTrig;
 PS1_LAYOUT(StgTrig, 4);
 
-extern StgTrig D_801254C8[];
+extern StgTrig St06_actor_scene_triggers[];
 
 /* After each actor state step, match the scene selector and frame
- * against D_801254C8. A matched cue flips the four-frame alternation
+ * against St06_actor_scene_triggers. A matched cue flips the four-frame alternation
  * of the actor field fFC between 1 and 0xB. */
 void St06_step_actor_scene_trigger(StgRec *actor) {
-    StgTrig *trigger = &D_801254C8[actor->f0D];
+    StgTrig *trigger = &St06_actor_scene_triggers[actor->f0D];
     u32 selector = trigger->f0;
 
     if (selector != 0xFF && D_800C4C51 == selector && D_800C4C58 == trigger->f2) {
@@ -1134,7 +1134,7 @@ void St06_step_anim_9_table_cues(StgRec *r) {
     }
 }
 
-extern s16 D_8012BA98;
+extern s16 St06_orbit_angle;
 
 /* Start the orbit with script 6 and switch scripts at scene ticks 0x10E and 0x15E.
  * Counter-rotate the actor as it circles the point (0x32, -0xFA). */
@@ -1145,7 +1145,7 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
     if (actor->state == 0) {
         func_800322A8((u8 *)actor, 0xA, 0);
         Stg_init_script_pair_cursor(actor, script_table, 6);
-        D_8012BA98 = 0x400;
+        St06_orbit_angle = 0x400;
         actor->f56 = 0x400;
         actor->state++;
     }
@@ -1162,13 +1162,13 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
     } else {
         actor->f56 = actor->f56 - 0x10;
     }
-    if (D_8012BA98 == 0x1000) {
-        D_8012BA98 = 0;
+    if (St06_orbit_angle == 0x1000) {
+        St06_orbit_angle = 0;
     } else {
-        D_8012BA98 += 0x10;
+        St06_orbit_angle += 0x10;
     }
-    actor->pos.x = ((s32)((u32)rcos(D_8012BA98) << 7) >> 12) + 0x32;
-    actor->pos.z = ((s32)((u32)rsin(D_8012BA98) << 7) >> 12) - 0xFA;
+    actor->pos.x = ((s32)((u32)rcos(St06_orbit_angle) << 7) >> 12) + 0x32;
+    actor->pos.z = ((s32)((u32)rsin(St06_orbit_angle) << 7) >> 12) - 0xFA;
 }
 
 /* When state is 0: func_800322A8(r, 0xB, 0), pos = (0x28, 0, -0x78), f56 = 0x400, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0x15), state += 1. While D_800C4C58 < 0xA, pos.x -= 4. */

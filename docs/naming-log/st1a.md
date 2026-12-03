@@ -1352,3 +1352,22 @@ Identifier-only data names; types, access forms and codegen comments retained. E
 
 - `D_8012E4CC` -> `St1a_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
 - `D_8012CF28` -> `St1a_entry_map_rows`: Entry-indexed word passed to Map_overlay_select_stage_row.
+
+## m7-namepass27 r1
+
+Group C round 3, data first (st12-st1e, support, SHL, LOGO): 85 identifier-only data names, all `make check` byte-identical.
+Evidence per name (the selecting or reading function with file:line, and the word kinds of the linked image up to the next symbol):
+`docs/naming/<unit>.md`, section `m7-namepass27 r1`, in st12 (5), st13 (5), st16 (6), st17 (25), st19 (12), st1a (32).
+- Script tables named after their selector (the function that stores entry [index] as a cursor's script address):
+  `St<NN>_first_script_cursor_scripts[_b..]` / `_second_..` (`Stg_start_first/second_script_cursor[_b..]`, st16, st17, st19, st1a),
+  `St17_text_pair_first/second_scripts[_b, _c]` (`St17_text_pair_select_*`), `St<NN>_sequence_pair_first/second_scripts[_suffix]`
+  (`Stg_sequence_pair_select_*`, st17, st1a), `St1a_script_track_0/1_scripts_a/_b` (`St1a_start_script_track_*`),
+  `St<NN>_script_pair_first/second_scripts` and `St<NN>_halfword_script_pair_scripts` (`Stg_select_script_pair`,
+  `Stg_select_halfword_script_pair`, st17, st19). The suffix is the selector's. Every word of each table is an address in its overlay.
+  Earlier skips of these lists (m7-namepass9 r1 for st1a, the st19 naming pass: "no reader names their entries") are answered: the
+  names give each table's role from its selector, not its entries, as namepass19 did for `St00_sequence_a_scripts`.
+- st1a `St1a_choose_next_state`'s five-byte banks: `St1a_next_state_weights_a`/`_b`/`_b_alt`, `St1a_next_state_live_weights`,
+  `St1a_next_state_codes` (structural names: the f6E/fB0 condition is not named).
+- `Stg_wander_pick`'s five 16-byte rows in st12, st13, st19, st1a, on the namepass20 stems (`wander_action_choices`,
+  `wander_kind_2A_action_choices`, `wander_fast_walk_choices`, `wander_kind_2A_fast_walk_choices`, `wander_delays`).
+- No function renamed; no cross-group family touched (data names are per overlay). Support, SHL and LOGO: no data named this round.

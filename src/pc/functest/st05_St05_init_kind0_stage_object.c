@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of `St05_init_kind0_stage_object` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__St05_init_kind0_stage_object): the kind-0 handler of the stage object's
  * step driver, the set-up run. It sets the sub-block (record +0x328) counters, calls Chase_init on the sub-block's +0x28, sets bit 1 of the record's first byte (read after that call),
- * calls the bank wrapper func_8002F9C4 on the record, fills the record's position (+0x14.. from the 8-byte start entry D_80131910 + (s8)(+0xC) * 8) and the 16.16 copies, and sets the
+ * calls the bank wrapper func_8002F9C4 on the record, fills the record's position (+0x14.. from the 8-byte start entry St05_kind0_object_starts + (s8)(+0xC) * 8) and the 16.16 copies, and sets the
  * height-derived +0x6E/+0xB0/+0xB2 (byte +8 of the object type record, looked up a second time through D_80098844 and the record's byte +2, times 16).
  *
  * The two callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only): one log record per call (callee, arguments as RAM offsets, a
@@ -29,7 +29,7 @@ void st05__St05_init_kind0_stage_object(u8 *o, u8 *s);
 #define TAB1 0x00098844u /* D_80098844: the PS1 address of the pointer table */
 #define PT 0x001A0000u   /* the pointer table: one PS1 address per object type */
 #define RR 0x001B0000u   /* the type records, 16 of 0x10 bytes; PT[i] = (PS1_KSEG0_BASE | 0x1B0000U) + (i & 15) * 0x10 */
-#define ENT 0x00131910u  /* D_80131910: the start entries, 8 bytes each */
+#define ENT 0x00131910u  /* St05_kind0_object_starts: the start entries, 8 bytes each */
 #define SZ_R 0x360u
 #define MAXCALL 6
 

@@ -23,3 +23,4 @@ St01_title_entry_handlers = 0x80100F08;
 St01_title_sprite_handlers = 0x80100F8C;
 St01_title_scene_cues = 0x80100F7C;
 St01_title_spawn_record = 0x80100F1C;
+St01_title_camera_commands = 0x80100F30;
