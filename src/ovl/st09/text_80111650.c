@@ -1693,9 +1693,8 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
  * 0x800, or -0x800 without f0E mask 0x40), f56 = Bearing_between_svec (pos, player pos), f44/f48 = (player - pos) x/z / 32, then
  * restores the player; sub (+0xBC) f04 = 0x15. State 1: f04 counts down, f46 = (0x10 - f04) * 2, pos += (f44, f46, f48)
  * until func_8004B414 mask 0x3F00 or sub f14 mask 0x02000000. State 2: effect kind 7 at pos, f0E |= 1. */
-/* Same function as st00's Stg_jump_toward_player_step (identical asm). The second heading call stands in both arms of the throw's
- * if/else (M15): written once after it, mypos gets one reference less, loses its saved register to pl, and the registers rotate
- * (docs/hard/hard-m7-opusform3.md). */
+/* Same function as st00's Stg_jump_toward_player_step (identical asm). The second heading, taken after the throw, is written in
+ * each arm of the throw's if/else (M15; docs/hard/hard-m7-opusform3.md). */
 extern StgPos D_8011E9A0;
 extern StgPos32 D_8011E9A8;
 extern u8 D_800B51CC[]; /* Player_work + 0x1C, see text_8010A13C.c */

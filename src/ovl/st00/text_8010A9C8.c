@@ -3132,8 +3132,8 @@ extern StgPos32 D_801224CC;
 extern s32 D_800B51CC[];
 /* Same function as st09's Stg_jump_toward_player_step (identical asm). The player is thrown aside by func_8002FEA4 and put back:
  * phase 0 stores the heading both ways and the step toward the player /32; phase 1 flies the record up and across; phase 2 spawns
- * a kind 7 effect. The second heading call stands in both arms of the throw's if/else (M15): written once after it, mypos gets one
- * reference less, loses its saved register to pl, and the registers rotate (docs/hard/hard-m7-opusform3.md). */
+ * a kind 7 effect. The second heading, taken after the throw, is written in each arm of the throw's if/else (M15;
+ * docs/hard/hard-m7-opusform3.md). */
 void Stg_jump_toward_player_step(StgRec *rec) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
     SVECTOR *plpos;
