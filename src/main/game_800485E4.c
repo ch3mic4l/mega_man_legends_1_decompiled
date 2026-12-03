@@ -7829,122 +7829,124 @@ extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
 /* A MojiCmdFn (opcode 0xE9): the number entry. Byte +1 of the command is the cell count; the digits are byte +2 of the 3-byte cells
  * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to D_800987E0, capped at D_80098AF4 (or the Zenny
  * D_800C1B2C when Game_zenny_cannot_pay refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c. */
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c (m7-mojicmd1: 151 -> 32 differing lines, docs/hard/hard-m7-mojicmd1.md). */
 s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     u16 i;
     s32 ret;
     s32 lim;
     u8 cur;
 
-#define DIGIT_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
-    ret = 0;
     if (!(slot->flags & 0x1000000)) {
+        u8 n;
+
         slot->flags |= 0x1000000;
         slot->hBC = 0;
         slot->h86 = 0;
+        n = MOJI_SCRIPT_CMD(slot)->arg[0];
         slot->b71 = 4;
         slot->cnt = 5;
         slot->b73 = 0;
-        slot->b72 = PS1_P(u8, slot->w6C)[1];
+        slot->b72 = n;
         D_800986E8 = 0x60;
         D_800986EC = 2;
         for (i = 0; i < (s8)slot->b72; i++)
-            DIGIT_CELL(i)[2] = Moji_digit_glyphs[0];
+            MOJI_ENTRY_CELL(slot, i)->glyph = Moji_digit_glyphs[0];
     }
-    cur = slot->b71;
+    ret = 0;
+    do { cur = slot->b71; } while (0); /* scheduling device (as Moji_cmd_CE_name_entry's): the cursor load stays here */
     slot->flags |= 0x10000000;
-    if (slot->cnt > 0) {
-        slot->cnt--;
-    } else if (slot->pad.h.hBA & 0x4000) {
-        if (D_800987E0 != 0) {
-            Sound_queue_command(0x82, 1, 0);
-            ret = 1;
+    if (slot->cnt <= 0) {
+        if (slot->pad.h.hBA & 0x4000) {
+            if (D_800987E0 != 0) {
+                Sound_queue_command(0x82, 1, 0);
+                slot->flags &= 0xFEFFFFFF;
+                ret = 1;
+            } else {
+                Sound_queue_command(0x1C6, 1, 0);
+            }
+        } else if (slot->pad.h.hBA & 0x1000) {
+            Sound_queue_command(0x83, 1, 0);
+            D_800987E0 = 0;
             slot->flags &= 0xFEFFFFFF;
-        } else {
-            Sound_queue_command(0x1C6, 1, 0);
-        }
-    } else if (slot->pad.h.hBA & 0x1000) {
-        Sound_queue_command(0x83, 1, 0);
-        ret = 1;
-        D_800987E0 = 0;
-        slot->flags &= 0xFEFFFFFF;
-    } else if (slot->pad.h.hBA & 0x20) {
-        slot->b71 = cur + 1;
-        if ((s8)slot->b71 < (s8)slot->b72 - 1) {
-            for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != Moji_digit_glyphs[i]; i++)
+            ret = 1;
+        } else if (slot->pad.h.hBA & 0x20) {
+            slot->b71 = cur + 1;
+            if ((s8)slot->b71 < (s8)slot->b72 - 1) {
+                for (i = 0; i < 10 && MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph != Moji_digit_glyphs[i]; i++)
+                    ;
+                slot->h86 = i;
+                Sound_queue_command(0x83, 1, 0);
+            } else {
+                slot->b71 = slot->b72 - 2;
+            }
+        } else if (slot->pad.h.hBA & 0x80) {
+            if (cur != 0)
+                slot->b71 = cur - 1;
+            Sound_queue_command(0x83, 1, 0);
+            for (i = 0; i < 10 && MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph != Moji_digit_glyphs[i]; i++)
                 ;
             slot->h86 = i;
-            Sound_queue_command(0x83, 1, 0);
-        } else {
-            slot->b71 = slot->b72 - 2;
-        }
-    } else if (slot->pad.h.hBA & 0x80) {
-        if (cur != 0)
-            slot->b71 = cur - 1;
-        Sound_queue_command(0x83, 1, 0);
-        for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != Moji_digit_glyphs[i]; i++)
-            ;
-        slot->h86 = i;
-    } else if (slot->pad.h.hBA & 0x10) {
-        slot->hBC = 0;
-        slot->h86++;
-        Sound_queue_command(0x81, 1, 0);
-    } else if ((slot->pad.h.hB8 & 0x10) && !(slot->pad.h.hBA & 0x10)) {
-        if (slot->hBC >= 0xD) {
-            slot->hBC = 0xC;
+        } else if (slot->pad.h.hBA & 0x10) {
+            slot->hBC = 0;
             slot->h86++;
             Sound_queue_command(0x81, 1, 0);
-        } else {
-            slot->hBC++;
-        }
-    } else if (slot->pad.h.hBA & 0x40) {
-        slot->hBC = 0;
-        slot->h86--;
-        Sound_queue_command(0x81, 1, 0);
-    } else if ((slot->pad.h.hB8 & 0x40) && !(slot->pad.h.hBA & 0x40)) {
-        if (slot->hBC >= 0xD) {
-            slot->hBC = 0xC;
+        } else if ((slot->pad.w & 0x100010) == 0x10) {
+            if (slot->hBC >= 0xD) {
+                slot->hBC = 0xC;
+                slot->h86++;
+                Sound_queue_command(0x81, 1, 0);
+            } else {
+                slot->hBC++;
+            }
+        } else if (slot->pad.h.hBA & 0x40) {
+            slot->hBC = 0;
             slot->h86--;
             Sound_queue_command(0x81, 1, 0);
-        } else {
-            slot->hBC++;
+        } else if ((slot->pad.w & 0x400040) == 0x40) {
+            if (slot->hBC >= 0xD) {
+                slot->hBC = 0xC;
+                slot->h86--;
+                Sound_queue_command(0x81, 1, 0);
+            } else {
+                slot->hBC++;
+            }
         }
+    } else {
+        slot->cnt--;
     }
     if (slot->h86 >= 10)
         slot->h86 = 0;
     if (slot->h86 < 0)
         slot->h86 = 9;
     if ((u16)ret == 0) {
-        u8 step;
-
         for (i = 0; i < (s8)slot->b72; i++)
-            DIGIT_CELL(i)[1] = 0x50;
-        DIGIT_CELL((s8)slot->b71)[2] = Moji_digit_glyphs[slot->h86];
-        DIGIT_CELL((s8)slot->b71)[1] = D_800986E8;
-        step = D_800986EC;
-        D_800986E8 += step;
+            MOJI_ENTRY_CELL(slot, i)->colour = 0x50;
+        MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph = Moji_digit_glyphs[slot->h86];
+        MOJI_ENTRY_CELL(slot, (s8)slot->b71)->colour = D_800986E8;
+        D_800986E8 += D_800986EC;
         if (D_800986E8 == 0x90 || D_800986E8 == 0x60)
-            D_800986EC = -step;
+            D_800986EC = -D_800986EC;
         D_800987E0 = 0;
-        for (i = 0; i < (s8)slot->b72 - 1; i++)
-            D_800987E0 = (u32)D_800987E0 * 10 + (DIGIT_CELL(i)[2] - Moji_digit_glyphs[0]);
+        for (i = 0; i < (s8)slot->b72 - 1; i++) {
+            D_800987E0 *= 10;
+            D_800987E0 += MOJI_ENTRY_CELL(slot, i)->glyph - Moji_digit_glyphs[0];
+        }
         lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? D_800C1B2C[0] : D_80098AF4;
         if ((u32)lim < (u32)D_800987E0) {
             Moji_write_number(2, lim, PS1_A(Moji_list_items));
             for (i = 0; i < (s8)slot->b72 - 1; i++)
-                DIGIT_CELL(i)[2] = Moji_list_items[1 + i];
+                MOJI_ENTRY_CELL(slot, i)->glyph = Moji_list_items[1 + i];
             D_800987E0 = lim;
-            slot->h86 = DIGIT_CELL((s8)slot->b71)[2] - Moji_digit_glyphs[0];
+            slot->h86 = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph - Moji_digit_glyphs[0];
         }
     } else {
         Moji_write_number(2, D_800987E0, PS1_A(Moji_list_items));
         for (i = 0; i < (s8)slot->b72 - 1; i++)
-            DIGIT_CELL(i)[2] = Moji_list_items[1 + i];
+            MOJI_ENTRY_CELL(slot, i)->glyph = Moji_list_items[1 + i];
         for (i = 0; i < (s8)slot->b72; i++)
-            DIGIT_CELL(i)[1] = 0x80;
+            MOJI_ENTRY_CELL(slot, i)->colour = 0x80;
         slot->w6C += 2;
     }
-#undef DIGIT_CELL
     slot->flags |= 0x800000;
     return ret;
 }
