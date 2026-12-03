@@ -46,12 +46,33 @@ def run(mode, name, rev, publisher, result, log, worker_args):
     options = ['-d', '--home-only', '-C', '/mjs/repos', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
                '--priority', '1', '-n', f'mml-{mode}-{name}']
     job = ''
+    terminal = False
+    digest = hashlib.sha256(f'mml-{mode}-{name}-{rev[:12]}'.encode()).hexdigest()
+    snapshot = root / '.team/orch/mjs-inputs' / (digest + '.json')
+    receipt = root / '.team/orch/mjs-verdicts' / (digest + '.json')
     try:
         original_key = f'mml-{mode}-{name}-{rev[:12]}'
+        # A small successful-verdict receipt replaces the potentially large timing input.
+        # Repeating a green gate must not resubmit with changed timings or a weaker force
+        # flag after splat-inputs.sha was updated. Reconfirm its scheduler identity first.
+        if receipt.exists():
+            saved = json.loads(receipt.read_text())
+            job = saved['job']
+            record = json.loads(call(['mjs', 'status', job, '--json'], capture_output=True,
+                                     check=True, timeout=60).stdout)
+            if (record.get('id') != job or record.get('key') != saved['key']
+                    or record.get('active') or record.get('state') != 'done' or record.get('exit') != 0
+                    or saved['rev'] != rev or saved['key'] not in (original_key, original_key + '-retry1')
+                    or (mode == 'gate' and worker_args == ['1'] and not saved['forced_gate'])):
+                raise ValueError('successful receipt does not prove the requested check')
+            print(f'orch-mjs: reused validated PASS for {rev} job {job}', file=log, flush=True)
+            result.write_text(job + '\n')
+            return 0
         times, worker_args = submission_inputs(root, original_key, mode, worker_args)
         if times:
             options += ['-e', 'MML_PYTEST_TIMES=' + times]
         for suffix in ('', '-retry1'):
+            terminal = False
             key = original_key + suffix
             cmd = [interpreter, runner, rev, *options, '--key', key, '--',
                    'bash', 'tools/orch/mjs_checks.sh', mode, rev, *worker_args]
@@ -69,6 +90,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             if record.get('id') != job or record.get('key') != key:
                 raise ValueError('scheduler record does not match the submission')
             state = record.get('state')
+            terminal = not record.get('active') and state in ('done', 'failed', 'cancelled')
             markers = []
             patch_failed = False
             verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT)(?: (.*))?')
@@ -90,6 +112,11 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             if state == 'done' and record.get('exit') == 0:
                 if markers != [('PASS', '')]:
                     raise ValueError('missing or conflicting worker verdict')
+                receipt.parent.mkdir(parents=True, exist_ok=True)
+                temp = receipt.with_suffix('.tmp')
+                temp.write_text(json.dumps({'job': job, 'key': key, 'rev': rev,
+                                            'forced_gate': mode == 'gate' and worker_args == ['1']}))
+                temp.replace(receipt)
                 result.write_text(job + '\n')
                 return 0
             if state == 'failed' and len(markers) == 1 and markers[0][0] != 'PASS':
@@ -118,6 +145,11 @@ def run(mode, name, rev, publisher, result, log, worker_args):
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         result.write_text(f'{job or "unassigned"}\nMJS: {error}\n')
         return 1
+    finally:
+        # An interrupted waiter, unknown status or lost worker must keep the original
+        # keyed command inputs for reattachment. A confirmed terminal job no longer needs them.
+        if terminal:
+            snapshot.unlink(missing_ok=True)
 
 
 if __name__ == '__main__':

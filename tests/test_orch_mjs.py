@@ -31,6 +31,7 @@ def test_green_fast_forwards_to_the_exact_checked_merge(repo):
     assert all(arg in job["options"] for arg in ("-c", "-m", "-t", "--priority"))
     assert "make check" in cmds and "make pc" in cmds
     assert job["id"] in (root / ".team/orch/merge.log").read_text()
+    assert not list((root / '.team/orch/mjs-inputs').glob('*.json'))
     assert sh(root, "worktree", "list", "--porcelain").count("worktree ") == 1
 
 
@@ -79,11 +80,13 @@ def test_wait_ending_early_reattaches_to_the_same_job(repo):
     assert first.returncode == 1 and "reattach using the same key" in first.stdout and not cmds
     queued, = records()
     assert queued["state"] == "queued" and queued["cwd"] == "/mjs/repos"
+    assert len(list((root / '.team/orch/mjs-inputs').glob('*.json'))) == 1
     times.write_text("tests/test_example.py\t30\n")
     second, _ = run(*args)
     assert second.returncode == 0, second.stdout + second.stderr
     finished, = records()
     assert finished["id"] == queued["id"] and finished["rev"] == sh(root, "rev-parse", "HEAD")
+    assert not list((root / '.team/orch/mjs-inputs').glob('*.json'))
 
 
 def test_repeated_green_gate_reattaches_after_updating_the_splat_stamp(repo):
@@ -91,9 +94,24 @@ def test_repeated_green_gate_reattaches_after_updating_the_splat_stamp(repo):
     run("gate.sh", "17")
     first, = records()
     assert first["state"] == "done" and first["command"][-1] == "1"
+    assert not list((root / '.team/orch/mjs-inputs').glob('*.json'))
+    (root / '.team/orch/pytest-times.tsv').write_text('tests/test_changed.py\t99\n')
     run("gate.sh", "17")
     assert (root / ".team/orch/gate17.log").read_text().splitlines()[-1].startswith("GATE60 GREEN ")
     assert records() == [first]
+
+
+def test_failed_worker_removes_terminal_input_snapshot(repo):
+    root, run = repo
+    (root / 'broken-pc').touch()
+    sh(root, 'add', 'broken-pc')
+    sh(root, 'commit', '-qm', 'synthetic failing PC build')
+    run('gate.sh', '18')
+    failed, = records()
+    assert failed['state'] == 'failed'
+    assert (root / '.team/orch/gate18.log').read_text().splitlines()[-1] == 'GATE60 FAILED'
+    assert not list((root / '.team/orch/mjs-inputs').glob('*.json'))
+    assert not list((root / '.team/orch/mjs-verdicts').glob('*.json'))
 
 
 @pytest.mark.parametrize("loss", ["once", "twice"])
