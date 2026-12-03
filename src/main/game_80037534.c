@@ -531,7 +531,10 @@ void Camera_distances_reset(void);
  * clears the 16-word table D_8009A55C, sets the tuning words and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
  * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset).
  * Independent assembly model and mutant checks: src/pc/functest/Camera_scene_reset.c. */
-/* FAKEMATCH(ps1-split, edited body): the byte fields at +4..+7 and +8..+0xB are each cleared with one word store through PS1_SET_BYTE_QUAD_WORD before the byte stores (R1, user 2026-11-19); the table clear stands ahead of the tuning words, which are written in address order ([M7]); functest Camera_scene_reset */
+#ifdef NON_MATCHING
+/* FUNCTIONAL, between two promotions (m7-fablepass8fix1): the body is byte-identical behind the guard (linked comparison MATCH at
+ * 90840f84dd), but its table clear was changed after the first promotion, and a promoted FAKEMATCH body is final; the next commit
+ * promotes this body again. Device: the two PS1_SET_BYTE_QUAD_WORD stores (ps1-split, R1). */
 void Camera_scene_reset(void) {
     CameraWork *cam = &Camera_work;
     s32 x, y, z;
@@ -609,6 +612,9 @@ void Camera_scene_reset(void) {
     Camera_replace_queued_command(PS1_A(D_80097D58));
     Camera_distances_reset();
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_reset);
+#endif
 
 /* Native equivalence fixture retained: src/pc/functest/Camera_scene_step.c. */
 extern s16 D_800B5264[], D_800B5206[];
