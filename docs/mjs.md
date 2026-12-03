@@ -150,6 +150,11 @@ the disc, plus the expected/ objects built from it) to the farm. Still no disc i
 Tracked project source/tools/tests/config/docs and needed `bin/` compilers are
 permitted. Unknown closures stay nonportable.
 
+The user clarified at 13:5x that eligible jobs "should still be submitted as portable and you [MJS] decide where to run them either locally or on the farm".
+The later 15:3x ruling narrows home-only data to the disc image, its audio and
+its graphics: code, assembly, expected objects, compilers, built code and test
+verdicts may leave home. The explicit package allow-lists below still apply.
+
 The allow-list has the source-only kind, binary-only function batches, and the
 one-function permuter exception below:
 
@@ -236,6 +241,9 @@ search process group's summed RSS (shared pages counted per process, conservativ
 and records the peak in `job.txt`/`result.json`. Preparation defaults to 8 CPUs /
 12G for its build; the CPU-bound search reserves the requested `--cores` (default
 8) and `--search-mem` (default 2G, at most 6G), independently of build memory.
+The 2G estimate for eight workers is not a measured eight-worker peak; the
+initial two-worker measurement was 216 MiB. Size later runs from their recorded
+peak, allowing headroom for the selected function and worker count.
 
 ```sh
 tools/permute.sh FUNC --unit UNIT --time 2m --cores 2 --search-mem 1G --detach
@@ -371,13 +379,12 @@ limited to IDs submitted by that invocation; an interrupted batch wait cancels
 its own group. The tip waiter deliberately leaves its keyed job running so its
 checker can recover the result.
 
-A single permuter search in an MJS job (m7-mjsgap2): commit the base, then
-`tools/mjs/run.py REV -c 1 -m 2G -t 40m -n mml-<task>-perm-<F> --key mml-<task>-perm-<F>-REV -- tools/permute.sh FUNC --unit UNIT --time 30m -j 1`.
-The job's clone has only `make extract`, so `tools/permute.sh` builds what its linked comparison needs first
-(configure.py, the unit's expected object, its linked ELF; `-j` = the job's cpus) and says so on `permute: building ...`
-lines. Give `--unit` (from `tools/diff.py`): without it and without any expected object the build is all of
-`ninja expected`. Keep `--time` under `-t`, which also pays for that build (a few minutes at one cpu). The job stays
-non-portable; read the result with `mjs logs ID`.
+For a single permuter search, use the client recipe in
+"One-function permuter" above. `tools/permute.sh` executes that MJS client;
+its worker count is `--cores`, and it has no `-j` or `--prepare` option.
+The low-level preparation command is `.venv/bin/python tools/permute.py FUNC
+--unit UNIT --prepare`, run inside an MJS job. The preparation and portable
+search have separate resource limits and job IDs; read each with `mjs logs ID`.
 
 `permute_farm.py` and the default `permute_sweep.py` client use MJS. They build,
 prepare and search committed clean source in container-local scratch, then
