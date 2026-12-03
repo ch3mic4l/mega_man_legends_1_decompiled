@@ -129,7 +129,8 @@ def test_list_inputs_names_release_results_outside_team(lane):
 
 
 @pytest.mark.parametrize("case", ["symlink", "no-team", "suffix", "size", "nul", "disks", "relative"])
-def test_guard_refuses(tmp_path, case):
+def test_guard_refuses(tmp_path, monkeypatch, case):
+    monkeypatch.setattr(rj, "MAX_FILE", 64)
     team = tmp_path / ".team"
     team.mkdir()
     p = team / "a.md"

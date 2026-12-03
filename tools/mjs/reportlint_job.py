@@ -4,7 +4,7 @@
     reportlint_job.py REPORT --brief BRIEF [--tree T] [--pre-review] [--rev SHA] [--head SHA] [--linter REV] [--wait] [--dry-run]
 
 1. `reportlint.py --list-inputs` (its own discovery code) names the files outside git the lint reads.
-2. Guard: each must be a small text file (.md .txt .log .out, at most 2 MiB, 64 MiB in all, no NUL byte) under a `.team/` folder,
+2. Guard: each must be a small text file (.md .txt .log .out, at most 64 MiB, 256 MiB in all, no NUL byte) under a `.team/` folder,
    reached through no symlink, nothing under disks/ extract/ assets/; anything else is refused (exit 2, `MJS GAP`), never staged.
 3. The files are copied, under their absolute paths, into ONE folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/`
    (with job.json and the in-job entry, tools/mjs/reportlint_entry.py), the tree's branches and HEAD are published to
@@ -38,8 +38,8 @@ import reportlint  # noqa: E402
 STAGE_ROOT = Path.home() / ".cache/mml-tmp/reportmjs"
 WAKE = Path(os.environ.get("MJS_WAKE") or Path.home() / "mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py")
 SUFFIXES = (".md", ".txt", ".log", ".out")
-MAX_FILE = 2 << 20
-MAX_TOTAL = 64 << 20
+MAX_FILE = 64 << 20
+MAX_TOTAL = 256 << 20
 FORBIDDEN = ("disks", "extract", "assets")
 
 
