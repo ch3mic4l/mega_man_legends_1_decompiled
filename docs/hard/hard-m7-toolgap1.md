@@ -40,7 +40,7 @@ def say(*a):
 
 def diffline(func):
     rc, o, e = run(f"{PY} tools/diff.py {func} --nonmatching --by-name")
-    lines = [l for l in (o + e).splitlines() if l.startswith("diff:")]
+    lines = [l for l in (o + e).splitlines() if l.startswith(f"diff: {func} ")]
     return lines[-1] if lines else f"diff.py rc={rc}: {(o + e).strip().splitlines()[-3:]}"
 
 
@@ -203,6 +203,7 @@ def f107(tag, maspsx_extra=()):
 
 
 def expand_li_on(on):
+    configure.FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs"} | ({"maspsx"} if on else set())
     if on:
         c = pathlib.Path("configure.py")
         c.write_text(c.read_text().replace('FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs"}',
@@ -214,6 +215,8 @@ def expand_li_on(on):
                                                 "maspsx: {flags: [--expand-div, --aspsx-version=2.34]}}"))
     else:
         restore("configure.py", "config/compilers.yaml")
+    rc, o, e = run("make expected 2>&1 | tail -n 2")
+    say(f"make expected after the override toggle ({on}): rc={rc}")
 
 
 def objfuncs(obj):
@@ -272,6 +275,15 @@ def asm_census():
             m = re.match(r"^\s*/\*.*?\*/\s+([a-z][a-z0-9.]*)\s*(.*)$", l)
             if m:
                 ins.append((m.group(1), m.group(2)))
+        for i, (op, args) in enumerate(ins):
+            if op in ("mflo", "mfhi") and len(ins) > i + 3 and ins[i + 1][0] in LOADS and ins[i + 2][0] == "nop" \
+                    and ins[i + 3][0] in MULDIV:
+                dest = ins[i + 1][1].split(",")[0].strip()
+                reads = dest in [a.strip() for a in ins[i + 3][1].split(",")]
+                key = "mflo; LOAD; nop; mult (mult reads the load)" if reads else "mflo; LOAD; nop; mult (mult does not read it)"
+                counts[key] = counts.get(key, 0) + 1
+                if not reads:
+                    say("   hilo-only nop:", p.as_posix(), " ; ".join(f"{o} {a}" for o, a in ins[i:i + 4]))
         for i, (op, _) in enumerate(ins):
             if op not in ("mflo", "mfhi"):
                 continue
