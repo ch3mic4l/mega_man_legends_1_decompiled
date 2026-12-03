@@ -151,22 +151,22 @@ words:
     class: host-value
     reason: "VSync(1)'s second stored value (the same store site)"
   # --- documented-deviation (docs/pc-port.md, "libgpu HLE": ClearOTag(R) links the last entry to the table end, the original to the library terminator at D_800977D4)
-  - symbol: D_8009AE48
+  - symbol: Player1_ordering_tables
     words: 1
     class: documented-deviation
-    reason: "the first word of an ordering table (D_8009AE48): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+    reason: "the first word of an ordering table (Player1_ordering_tables): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
   - lo: 0x8009B648
     hi: 0x8009B64B
     class: documented-deviation
-    reason: "the first word of an ordering table (D_8009AE48+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
-  - symbol: D_8009BF88
+    reason: "the first word of an ordering table (Player1_ordering_tables+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  - symbol: Player0_ordering_tables
     words: 1
     class: documented-deviation
-    reason: "the first word of an ordering table (D_8009BF88): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+    reason: "the first word of an ordering table (Player0_ordering_tables): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
   - lo: 0x8009C788
     hi: 0x8009C78B
     class: documented-deviation
-    reason: "the first word of an ordering table (D_8009BF88+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+    reason: "the first word of an ordering table (Player0_ordering_tables+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
   - symbol: D_800A4D40
     words: 1
     class: documented-deviation

@@ -499,7 +499,7 @@ flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or
 - `Game_system_init` (keep, note): the pad/display objects, their interior aliases and the sine/cosine tables have aggregate/array evidence.
   The function mixes gp-relative `D_80098A8C` with absolute objects (the earlier d1trial recorded this), so a whole-function `-G0` cannot
   explain it. The models of `D_800D9B00`, `D_80098824`, `D_80098864` and `D_80098934` (sizes, extents) are **provisional**, not established.
-- `func_80012E98` (keep, note): `D_801F8300` is the resident thread-slot address word, beyond the small-data window; its role is a fixed resident
+- `func_80012E98` (keep, note): `Thread_current_slot` is the resident thread-slot address word, beyond the small-data window; its role is a fixed resident
   address, not a discovered array.
 - `Game_display_setup`, `Game_buf_reset` (keep): two real display-buffer records; the interior `.draw` alias and the backward offset are PS1 layout.
 - `Pad_update`, `Pads_update`, `Pad_double_tap_update`, `Pad_double_tap_button` (keep): typed pad records, accessed through record pointers; no

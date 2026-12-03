@@ -4,12 +4,12 @@
  * The expectation comes from the original asm, read instruction by instruction (Stage_sync_player_sounds.s of the matching build's split):
  *
  *   - first id: the SIGNED byte D_800B531A (lb) times two is the byte offset into the halfword table Stage_player_headwear_sound_ids, the halfword is loaded signed (lh); the last
- *     id D_800C1B80 is loaded signed (lh) and compared with it for equality; unequal: the halfword is stored (it is the delay slot of the call) and
+ *     id Game_sound_last_headwear is loaded signed (lh) and compared with it for equality; unequal: the halfword is stored (it is the delay slot of the call) and
  *     Cd_enqueue_6 is called with the sign-extended id; equal: no store and no call;
  *   - second id: the UNSIGNED byte D_800B531B (lbu) is shifted left 24 and arithmetically right 25 (the signed byte halved, rounding down: -1 gives -1,
- *     -128 gives -64), times two is the byte offset into Stage_player_mode_sound_ids; compared with D_800C1B82 the same way (store first, then the call);
+ *     -128 gives -64), times two is the byte offset into Stage_player_mode_sound_ids; compared with Game_sound_last_mode the same way (store first, then the call);
  *   - third id: the SIGNED byte D_800B5322 (lb) is compared with 2 as a signed value (slti, so negative bytes skip everything); at 2 or more, v * 2 is the offset
- *     into Stage_player_slot_sound_ids and the id is compared with D_800C1B84, store then call as before;
+ *     into Stage_player_slot_sound_ids and the id is compared with Game_sound_last_slot, store then call as before;
  *   - the order of the three is fixed, so the queue gets the records in that order; nothing is returned.
  *
  * Two independent expectations per case: (1) by construction: "three (selector, table) pairs; an id that differs from the one remembered is remembered and
@@ -46,9 +46,9 @@ _Static_assert(FT_SAME_TYPE(Stage_sync_player_sounds, void(void)), "Stage_sync_p
 #define P22 0x000B5322u /* D_800B5322, signed */
 #define L_OFF 0x000C1B70u /* the remembered ids */
 #define L_LEN 0x20u
-#define L0 0x000C1B80u /* D_800C1B80 */
-#define L1 0x000C1B82u /* D_800C1B82 */
-#define L2 0x000C1B84u /* D_800C1B84 */
+#define L0 0x000C1B80u /* Game_sound_last_headwear */
+#define L1 0x000C1B82u /* Game_sound_last_mode */
+#define L2 0x000C1B84u /* Game_sound_last_slot */
 #define Q_OFF 0x000A3A40u /* Cd_request_queue */
 #define Q_LEN 0x100u
 #define TAIL_OFF 0x00098990u /* the window of Cd_request_tail (D_800989A4) */

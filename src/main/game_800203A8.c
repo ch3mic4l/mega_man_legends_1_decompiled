@@ -3377,7 +3377,7 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
  * m7-retry10d: 43 -> 33 differing lines, 500 / 500 B, with the frame slot shared with its siblings. What is left is the
  * timer address: the original loads D_800D9BE4 as a constant (lui/ori), which only a memmap.h constant would give (question). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
-extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
+extern u32 Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 Player_draw_prepare(u8 *pl, u32 *ot);
 void Shadow_draw_queue(void);
@@ -3387,8 +3387,8 @@ void Actor_draw_pool_48(void);
 void Actor_draw_pool_50(void);
 
 /* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
- * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
- * D_8009AE48) and, when it returns nonzero, Player_draw_mesh_parts with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
+ * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of Player0_ordering_tables /
+ * Player1_ordering_tables) and, when it returns nonzero, Player_draw_mesh_parts with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
  * Actor_draw_pool_50, Shadow_draw_queue and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void Actor_draw_all(void) {
@@ -3402,14 +3402,14 @@ void Actor_draw_all(void) {
     }
     pl = (PL_WORK *)D_800B51B0;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (Player_draw_prepare((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
-            Player_draw_mesh_parts((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
+        if (Player_draw_prepare((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+            Player_draw_mesh_parts((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
     pl = (PL_WORK *)D_800B57A4;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (Player_draw_prepare((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
-            Player_draw_mesh_parts((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
+        if (Player_draw_prepare((u8 *)pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+            Player_draw_mesh_parts((u8 *)pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
     D_800D9BE4[0] = VSync(1);

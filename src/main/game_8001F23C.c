@@ -195,7 +195,7 @@ extern s16 Stage_player_headwear_sound_ids[], Stage_player_mode_sound_ids[], Sta
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the three ids last requested are Game_work fields (StepWork.sound_last, +0x70/+0x72/+0x74), not
  * objects of their own: cc1 keeps the address of the first in a register (lui/addiu, its load and the store through it) and reaches the
- * other two by lui each time only when all three are members of the one Game_work record. As three []-declared objects (D_800C1B80/82/84)
+ * other two by lui each time only when all three are members of the one Game_work record. As three []-declared objects (Game_sound_last_headwear/82/84)
  * the C was 19 differing lines, 212 vs 224 B (cc1 put all three addresses in a register). */
 /* Keeps three sound ids in step with the player's settings (the bytes at D_800B531A, D_800B531B (halved) and D_800B5322, the last only
  * from 2 on): when the id the setting selects differs from the one last requested, remembers it and queues it with Cd_enqueue_6. */

@@ -24,7 +24,7 @@ What made the matches:
 - **`StgFx_spray_tumble`** is `func_80046890`'s body (same matrix copy, `rand()` turn, `ScaleMatrix`) and matched with that function's text, including its `int ystep` local. **`StgFx_spray_hop`** is the twin of `func_8004678C`
   (an `s32` angle local, as formlint wants).
 - **`Thread_reload_current_program`** (`PCopen`/`PCread`/`PCclose` development loader): matched at the first try; the incoming `a0` is the file name (`char *name`), so there is no move before the call, and the thread slot is re-read from
-  `D_801F8300` for the last call (the symbol), after being read through `MEMMAP_PTR(THREAD_CURRENT)` earlier (the literal).
+  `Thread_current_slot` for the last call (the symbol), after being read through `MEMMAP_PTR(THREAD_CURRENT)` earlier (the literal).
 - `Stage_set_apple_market_sound_ids` (a jump-table switch) and `Weapon_step_special_recoil` (a phase switch with a fall-through pair) matched at the first try.
 
 The ones that stay `INCLUDE_ASM`:
