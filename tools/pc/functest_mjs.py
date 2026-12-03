@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite
 import codesnap
-from run import image_tag
 
 BIN_RE = re.compile(r'^pc_functest-(plain|san)-([0-9a-f]{64})$')
 RUNS = Path('/mjs/runs/mml-functest')
@@ -240,7 +239,7 @@ for name,path,source in json.loads(zlib.decompress(base64.b64decode(PACKED))):
 def submit_portable(rev, staged, items, *, cpus, timeout, key):
     if not 1 <= cpus <= 16 or not items or not key or timeout < 1:
         raise ValueError('invalid portable batch resources/key')
-    args = ['mjs', 'map', '--image', image_tag(), '--portable', '-d', '-c', str(cpus), '-m', '6G',
+    args = ['mjs', 'map', '--portable', '-d', '-c', str(cpus), '-m', '6G',
             '-t', str(timeout), '--key', key, '-n', 'mml-functest', '--input', str(staged), '--',
             *portable_command(staged), ':::', *items]
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)

@@ -180,12 +180,11 @@ def test_shared_build_receipt_keeps_pending_outputs(fm, tmp_path, monkeypatch, s
 def test_portable_submit_pins_exact_input_and_caps(fm, binary, tmp_path, monkeypatch):
     staged = fm.stage_binary(binary, REV, san=False, directory=tmp_path / 'stage')
     calls = []
-    monkeypatch.setattr(fm, 'image_tag', lambda: 'invented-image')
     monkeypatch.setattr(fm.subprocess, 'run', lambda args, **kw: calls.append(args) or subprocess.CompletedProcess(args, 0, 'g261202-123456-abcdef\n'))
     assert fm.submit_portable(REV, staged, ['invented'], cpus=1, timeout=60, key='synthetic-key') == 'g261202-123456-abcdef'
     args, = calls
     assert args[:2] == ['mjs', 'map'] and args.count('--portable') == 1
-    assert '--when' not in args
+    assert '--when' not in args and '--image' not in args and '--home-only' not in args
     assert [args[i+1] for i,x in enumerate(args) if x == '--input'] == [str(staged)]
     assert args[args.index('-c')+1] == '1' and args[args.index('-m')+1] == '6G'
     assert args[args.index('-t')+1] == '60' and args[args.index('--key')+1] == 'synthetic-key'
@@ -212,7 +211,6 @@ def batch_argv(fm, binary, tmp_path, monkeypatch):
     monkeypatch.setattr(ff.mjs_suite, 'committed', lambda *a: REV)
     monkeypatch.setattr(ff.mjs_suite, 'reachable', lambda: True)
     monkeypatch.setattr(fm, 'ensure_binary', lambda *a, **kw: binary)
-    monkeypatch.setattr(fm, 'image_tag', lambda: 'invented-image')
     def submit(args, **kw):
         calls.append(args)
         items.extend(args[args.index(':::') + 1:])

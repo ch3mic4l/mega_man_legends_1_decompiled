@@ -247,7 +247,7 @@ def test_overlay_link_uses_main_symbols_not_just_symbols(monkeypatch):
     configure.write_compiler_rules(n, "overlays", configure.unit_compiler(COMPILERS, "overlays"))
     opts = configure.splat_paths(OVERLAYS["st05"]["splat"])[3]
     # the real splat outputs exist only after `make`: point at stand-in files and a fixed object list
-    monkeypatch.setattr(configure, "splat_paths", lambda y: (
+    monkeypatch.setattr(configure, "splat_paths", lambda y, code_only=False: (
         ROOT / "build/us/ovl/.splat-stamp", ROOT / "build/us/ovl/st05.ld",
         [ROOT / "build/us/ovl/st05.undefined_funcs_auto.txt", ROOT / "build/us/ovl/st05.undefined_syms_auto.txt"],
         opts))
