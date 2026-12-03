@@ -451,3 +451,45 @@ def test_a_rename_into_another_lanes_live_claim_is_refused(tmp_path, capsys):
     assert code == 1, out
     (row,) = rows_for(table, FILE)
     assert "lane4 / m7-censustool1 r1" in row and row.endswith("| UNRELEASED |")
+
+
+@pytest.mark.parametrize("mode", ["--evidence", "--manifest"])
+def test_servbot_snapshot_avoids_live_reads(tmp_path, capsys, monkeypatch, mode):
+    import json
+    repo, base = make_repo(tmp_path, ("farmhits", f"m7-stgsingle1 r1: {FILE}", "LIVE"))
+    rename(repo)
+    snapshot = tmp_path / "tasks.json"
+    snapshot.write_text(json.dumps([{"id": "mml-m7-stgsingle1-r1", "state": "running"}]))
+
+    def forbidden():
+        pytest.fail("snapshot mode consulted live Servbot")
+
+    monkeypatch.setattr(namepreflight, "servbot_tasks", forbidden)
+    monkeypatch.setattr(namepreflight, "servbot_tips", forbidden)
+    code, out, _ = check(repo, base, capsys, mode, "--servbot-state", str(snapshot))
+    assert code in (0, 1), out
+    assert "running" in out and "unknown = LIVE" not in out, out
+
+
+@pytest.mark.parametrize("payload", ["{}", "null", "[{}]", "not json"])
+def test_servbot_snapshot_invalid_is_conservative(tmp_path, monkeypatch, payload):
+    from types import SimpleNamespace
+    snapshot = tmp_path / "tasks.json"
+    snapshot.write_text(payload)
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
+    tasks, err, tips, terr = namepreflight.claim_state(SimpleNamespace(servbot_state=str(snapshot)))
+    assert not tasks and err and not tips and terr
+
+
+def test_servbot_snapshot_missing_and_tasks_only(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    snapshot = tmp_path / "tasks.json"
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
+    args = SimpleNamespace(servbot_state=str(snapshot))
+    assert namepreflight.claim_state(args)[1]
+    snapshot.write_text("[]")
+    tasks, err, tips, terr = namepreflight.claim_state(args)
+    assert tasks == [] and err is None and tips == []
+    assert "no merged tips" in terr
