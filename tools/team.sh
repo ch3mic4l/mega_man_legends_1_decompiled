@@ -718,6 +718,8 @@ run_herdr() {
 # heals: Steps 2-6 below close, build, start and brief only the missing roles; a rebuilt member is split off its live partner
 # (heal_partners: a lane's coder and reviewer, lane 5's column mate) and the grid is not equalised (an uneven layout is the
 # price of not touching live panes). An agent list that cannot be read stops the run with nothing changed.
+# A role whose name comes back after the survey's agent list (a dispatcher relaunch restoring it) is adopted as live by
+# whichever pass finds it (heal_adopt), never closed: without MML_TEAM_REBUILD=1 no close accepts a pane holding its role's name.
 declare -A HEAL_KEEP_PANE=() HEAL_KEEP_TERM=() HEAL_SKIP=() heal_why=()
 HEAL_MODE=0
 heal_missing=()
@@ -741,6 +743,16 @@ heal_skip() {  # NAME WHY
   HEAL_SKIP[$1]=1
   log "WARN: heal: $1: $2; leaving it alone (neither kept as live nor rebuilt this run; its record is kept)"
 }
+# heal_adopt NAME PANE TERM WHERE: NAME turned out live in PANE after (or outside) the survey's agent-list snapshot (a
+# dispatcher relaunch restored its name): it is kept like a live role (never closed, built, started or briefed this run;
+# its record names PANE). Without MML_TEAM_REBUILD=1 no pass closes a pane whose agent holds its role's name (m7-teamheal1fix1).
+heal_adopt() {
+  HEAL_KEEP_PANE[$1]="$2" HEAL_KEEP_TERM[$1]="$3"
+  heal_changed+=("$1 (live in pane $2, found by the $4)")
+  log "heal: $1 is live in pane $2 (terminal $3; its name registered after the survey's agent list, found by the $4); keeping it, not rebuilding it"
+}
+# heal_forced: MML_TEAM_REBUILD=1, re-read at each close (the only case in which a live named worker may be closed).
+heal_forced() { [[ "${MML_TEAM_REBUILD:-0}" == "1" ]]; }
 heal_survey() {
   local list panes_json="" r name holders n pane term live_term rc
   list="$(run_herdr herdr agent list | strict_list agents)" || return 1
@@ -801,6 +813,11 @@ heal_survey() {
         else
           heal_skip "$name" "the rename of the nameless agent in pane $HR_PANE failed or did not stick (exit $rc, now '${AS_STATE:-?}')"
         fi
+        ;;
+      "$name")
+        # the role's own name on the fresh read (registered after the list snapshot, e.g. a dispatcher relaunch
+        # restoring it): live, kept (m7-teamheal1fix1)
+        heal_adopt "$name" "$HR_PANE" "$HR_TERM" "survey"
         ;;
       *)
         heal_missing+=("$name"); heal_why[$name]="its recorded pane $HR_PANE now hosts another agent ('$AS_STATE'), left alone"
@@ -1032,6 +1049,12 @@ for name in "${close_names[@]}"; do
   esac
   pane_id="$(printf '%s' "$holders" | jq -r '.[0].pane_id')"
   terminal_id="$(printf '%s' "$holders" | jq -r '.[0].terminal_id')"
+  # a heal (no MML_TEAM_REBUILD=1, re-read here) never closes a live named worker: one the survey missed (its name came
+  # back after the survey's list) is adopted as live instead of closed and rebuilt (m7-teamheal1fix1)
+  if ! heal_forced; then
+    heal_adopt "$name" "$pane_id" "$terminal_id" "close pass"
+    continue
+  fi
   log "closing existing $name pane $pane_id"
   # the list only discovers the holder: the close needs a fresh read showing this pane_id, this terminal_id AND the
   # name $name still registered on it (a newer registration that names another agent contradicts the list), and the pane
@@ -1119,8 +1142,25 @@ if [[ -s "$STATE_FILE" ]]; then
       # the orphan was a worker whose agent exited: a bare shell, or one still registered under its role name. Another
       # agent on the pane, an unusable lookup or a refusal keep the record (the pane may yet be ours to clean up on a
       # later run); only a pane that is gone (2), has another terminal (4) or was closed (0) drops it
+      # a heal (no MML_TEAM_REBUILD=1, re-read here) never closes a pane whose agent holds the role's name: a fresh read
+      # that shows it adopts the worker as live, and the close's own final read accepts only no agent or a nameless one,
+      # so a name registered between the two reads refuses the close (m7-teamheal1fix1)
+      orphan_want="@none|@unnamed|$old_role"
+      if ! heal_forced; then
+        orphan_want="@none|@unnamed"
+        if read_agent_state "$old_pane_id" && [[ "$AS_STATE" == "$old_role" ]] \
+            && { [[ -z "$AS_TERM" ]] || [[ "$AS_TERM" == "$old_terminal_id" ]]; }; then
+          heal_adopt "$old_role" "$old_pane_id" "$old_terminal_id" "orphan pass"
+          continue
+        fi
+      fi
       rc=0
-      safe_close "$old_pane_id" "$old_terminal_id" "@none|@unnamed|$old_role" "orphan $old_role" || rc=$?
+      safe_close "$old_pane_id" "$old_terminal_id" "$orphan_want" "orphan $old_role" || rc=$?
+      if [[ "$rc" -eq 1 ]] && ! heal_forced && read_agent_state "$old_pane_id" && [[ "$AS_STATE" == "$old_role" ]] \
+          && { [[ -z "$AS_TERM" ]] || [[ "$AS_TERM" == "$old_terminal_id" ]]; }; then
+        heal_adopt "$old_role" "$old_pane_id" "$old_terminal_id" "orphan pass"
+        continue
+      fi
       case "$rc" in
         0) closed_pane_ids["$old_pane_id"]=1 ;;
         1)

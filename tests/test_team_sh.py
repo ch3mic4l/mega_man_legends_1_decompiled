@@ -4986,6 +4986,56 @@ def test_a_bare_shell_in_a_recorded_pane_is_an_orphan_and_its_role_rebuilt(tmp_p
     assert [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]] == ["mml-reviewer"]
 
 
+# m7-teamheal1fix1 (review m7-teamheal1 r1, P2): a worker whose name comes back after the survey's agent-list snapshot (a
+# dispatcher relaunch restoring it; the stub registers the name as `agent get` reads the pane) is live: a heal never closes
+# it, adopts it instead of rebuilding it, and records its pane.
+def _assert_reviewer_kept(proc, st, tmp_path):
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and not closes(st)
+    assert any(a["name"] == "mml-reviewer" and a["pane_id"] == "w9:p999" for a in st["agents"])
+    assert "mml-reviewer" not in [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]]
+    assert _state_records(tmp_path)["mml-reviewer"] == ("w9:p999", "term_999")
+    assert "heal: mml-reviewer is live in pane w9:p999" in proc.stderr
+
+
+def test_a_role_whose_name_returns_on_the_surveys_read_is_kept_not_closed(tmp_path):
+    # the reviewer's probe: the survey's own fresh read of the recorded pane finds the role's name
+    proc, st = run_team(tmp_path, extra_agents=[("restoring-reviewer", "w9:p999")],
+                        orphans=[("mml-reviewer", "w9:p999", "term_999")], name_on_get={"w9:p999": "mml-reviewer"},
+                        env_extra={"MML_TEAM_REBUILD": "0"})
+    _assert_reviewer_kept(proc, st, tmp_path)
+    assert "found by the survey" in proc.stderr
+
+
+def test_a_role_that_turns_live_before_the_close_pass_is_adopted_not_closed(tmp_path):
+    # the survey reads the pane for another role's record (the name lands then) and so misses the reviewer; the close
+    # pass's second agent list finds it holding its name: adopted, never closed (the coder's stale record is refused)
+    proc, st = run_team(tmp_path, extra_agents=[("restoring-reviewer", "w9:p999")],
+                        orphans=[("mml-coder", "w9:p999", "term_999")], name_on_get={"w9:p999": "mml-reviewer"},
+                        env_extra={"MML_TEAM_REBUILD": "0"})
+    _assert_reviewer_kept(proc, st, tmp_path)
+    assert "found by the close pass" in proc.stderr
+    assert [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]] == ["mml-coder"]
+
+
+def test_an_orphan_record_whose_pane_regains_its_role_name_is_adopted_not_closed(tmp_path):
+    # the orphan-pass twin: the survey reads only the role's last record (a gone pane), so the older record's pane is
+    # first read by the orphan pass, where the name is back: adopted, not closed as an orphan
+    proc, st = run_team(tmp_path, extra_agents=[("restoring-reviewer", "w9:p999")],
+                        orphans=[("mml-reviewer", "w9:p999", "term_999"), ("mml-reviewer", "w9:p998", "term_998")],
+                        name_on_get={"w9:p999": "mml-reviewer"}, env_extra={"MML_TEAM_REBUILD": "0"})
+    _assert_reviewer_kept(proc, st, tmp_path)
+    assert "found by the orphan pass" in proc.stderr
+
+
+def test_a_forced_rebuild_still_closes_a_role_whose_name_returns(tmp_path):
+    # MML_TEAM_REBUILD=1 (run_team's default) keeps today's close-and-recreate for the same panes
+    proc, st = run_team(tmp_path, extra_agents=[("restoring-reviewer", "w9:p999")],
+                        orphans=[("mml-reviewer", "w9:p999", "term_999")], name_on_get={"w9:p999": "mml-reviewer"})
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" in closes(st) and "heal:" not in proc.stderr
+
+
 def _dialog_text(st):
     return [c for c in st["raw_calls"] if c[:2] == ["pane", "send-keys"]]
 
