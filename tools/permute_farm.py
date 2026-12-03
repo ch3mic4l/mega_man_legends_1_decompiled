@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Permute one committed function on MJS; collect retained results by job ID.
 
-Historical filename retained. MJS builds the committed source and expected
-objects inside its container; packages/results stay on the private /mjs share.
+Historical filename retained. Prepare from the caller's committed build tree;
+only a missing tree needs a house preparation job. Searches use audited inputs.
 The old protocol helpers below remain solely for synthetic regression tests.
 """
 import argparse
@@ -1149,7 +1149,7 @@ def seed_bytes(path):
 
 
 def stage_seed(run, data):
-    """Put a prepared seed in its house run; seed compiler fingerprints are not yet portable."""
+    """Retain the seed bytes and their provenance for either preparation path."""
     folder = run / 'seed'
     folder.mkdir(mode=0o755)
     (folder / 'base.c').write_bytes(data)
@@ -1173,6 +1173,65 @@ def worker_seed(run, spec):
     return data
 
 
+def caller_missing(root, spec):
+    """Only absent build inputs select the house fallback; bad preflight stays an error."""
+    root = Path(root)
+    for name in ('extract', 'build/' + spec['version'], 'build.ninja', 'objdiff.json'):
+        if not (root / name).exists():
+            return name + ' missing'
+    units = pm.diff.load_units(root)
+    if spec['unit']:
+        selected = [u for u in units if u['name'] == spec['unit']]
+        if not selected:
+            return None  # prepare() reports the unknown unit; never hide it as missing infrastructure.
+        unit = selected[0]
+    else:
+        if not any((root / u['target']).is_file() for u in units):
+            return 'expected unit objects missing'
+        unit = pm.diff.resolve(root, spec['func'])
+    elf = pm.diff.linked_elf_path(root, unit)
+    if not (root / unit['target']).is_file() or elf is None or not Path(elf).is_file():
+        return 'expected/linked objects missing for ' + unit['name']
+    if not all(p.is_file() for p in pm.expected_paths(root, unit['name'])[:2]):
+        return 'expected assembly missing for ' + unit['name']
+    return None
+
+
+def prepare_start(run, spec, root):
+    """The same unit preparation, seed compilation and linked gates on both paths."""
+    seed = worker_seed(run, spec)
+    pm.build_missing(root, spec['func'], spec['unit'], spec['version'])
+    unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'])
+    if seed is not None:
+        (directory / 'base.c').write_bytes(seed)
+        # Never fingerprint the importer's object after replacing its source.
+        (directory / 'base.o').unlink(missing_ok=True)
+        subprocess.run(['bash', str(directory / 'compile.sh'), str(directory / 'base.c'),
+                        '-o', str(directory / 'base.o')], cwd=root, check=True)
+        if not (directory / 'base.o').is_file() or (directory / 'base.o').is_symlink():
+            raise ValueError('seed compiler did not produce a regular base.o')
+        print(f"permute: start is the prepared seed sha256 {spec['seed_sha256']}", flush=True)
+    start = pm.check_start(root, unit, spec['func'], directory)
+    print('permute: ' + start, flush=True)
+    return unit, directory, start
+
+
+def prepare_portable(run, spec, root, unit, directory, start):
+    score = re.search(r'imported start score (\d+)', start)
+    if not score:
+        raise ValueError('linked preparation did not report its imported score')
+    prepared_spec = dict(spec, unit=unit['name'], base_score=int(score[1]))
+    _, stages = pm.unit_stages(unit['name'], unit['source'], spec['version'])
+    outer = portable_pm.build(root, directory, stages, prepared_spec,
+                              (directory.parent.parent / 'target-src.s').read_text(), pm.PRELUDE)
+    stage = run / 'prepared.tmp'
+    stage.mkdir()
+    for name, body in outer.items():
+        (stage / name).write_bytes(body)
+    mjs_suite.readable_tree(stage)
+    stage.rename(run / 'prepared')
+
+
 def mjs_permute_worker(value, root=ROOT):
     import shutil
     run = mjs_run_path(value)
@@ -1181,28 +1240,9 @@ def mjs_permute_worker(value, root=ROOT):
     actual = subprocess.check_output(['git','rev-parse','HEAD'], cwd=root, text=True).strip()
     if actual != spec['rev']:
         raise ValueError('worker revision mismatch')
-    subprocess.run(['nice','make','all','expected'], cwd=root, check=True)
-    unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'])
-    if seed is not None:
-        # The prepared seed replaces the imported start; compile.sh, settings and target.o stay this revision's.
-        (directory / 'base.c').write_bytes(seed)
-        print(f"permute: start is the prepared seed sha256 {spec['seed_sha256']}", flush=True)
-    start = pm.check_start(root, unit, spec['func'], directory)
-    print('permute: ' + start, flush=True)
+    unit, directory, start = prepare_start(run, spec, root)
     if spec.get('portable'):
-        score = re.search(r'imported start score (\d+)', start)
-        if not score:
-            raise ValueError('linked preparation did not report its imported score')
-        prepared_spec = dict(spec, unit=unit['name'], base_score=int(score[1]))
-        _, stages = pm.unit_stages(unit['name'], unit['source'], spec['version'])
-        outer = portable_pm.build(root, directory, stages, prepared_spec,
-                                  (directory.parent.parent / 'target-src.s').read_text(), pm.PRELUDE)
-        stage = run / 'prepared.tmp'
-        stage.mkdir()
-        for name, body in outer.items():
-            (stage / name).write_bytes(body)
-        mjs_suite.readable_tree(stage)
-        stage.rename(run / 'prepared')
+        prepare_portable(run, spec, root, unit, directory, start)
         print('mjs-permute: one-function bundle prepared; no search in the preparation job', flush=True)
         return 0
     rc = pm.run_permuter(root, directory, ['-j', os.environ.get('MJS_CPUS','1'), '--stop-on-zero'], spec['seconds'])
@@ -1414,13 +1454,12 @@ def main(argv=None, root=ROOT):
                 return max(mjs_collect(j, a.out, root, detach=True) for j in a.collect)
             return max(mjs_collect(j, a.out, root) for j in a.collect)
         seed = seed_bytes(a.seed) if a.seed else None
+        ff.mjs_binary.prepare_checkout(root)
         rev = mjs_suite.committed(root)
         if not mjs_suite.reachable():
             print('permute_farm: MJS unavailable; permuter runs are MJS jobs only '
                   '(user 2026-12-01 22:11); report it', file=sys.stderr)
             return 2
-        if seed is not None and not a.non_portable:
-            print('permute_farm: prepared seed uses the house path: imported base.o fingerprint is not the seed; portable seed closure unproved', flush=True)
         dest = a.out or (str(Path(a.workdir) / 'results') if a.workdir else None)
         if dest:
             Path(dest).mkdir(parents=True, exist_ok=True)
@@ -1435,15 +1474,23 @@ def main(argv=None, root=ROOT):
             run = MJS_RUNS / ('pf-' + token)
             mjs_suite.shared_run(run)
             request = dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds,
-                           portable=not (a.non_portable or seed is not None),token=token,cores=a.cores,search_mem=a.search_mem,queue_wait=a.queue_wait)
+                           portable=not a.non_portable,token=token,cores=a.cores,search_mem=a.search_mem,queue_wait=a.queue_wait)
             if seed is not None:
                 request['seed_sha256'] = stage_seed(run, seed)
             (run / 'request.json').write_text(json.dumps(request))
             (run / 'request.json').chmod(0o644)
             key = f'mml-pm-{rev}-{token}'
             print(f"permute: {a.func} ({a.unit or 'auto'}): permuter directory {dest or run}", flush=True)
+            if request['portable']:
+                missing = caller_missing(root, request)
+                if missing is None:
+                    print('mjs-permute: preparing one-function bundle in caller tree', flush=True)
+                    prepared = prepare_start(run, request, root)
+                    prepare_portable(run, request, root, *prepared)
+                    return portable_resume(run, request, dest, root, a.detach)
+                print('mjs-permute: house preparation fallback: ' + missing, flush=True)
             print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)
-            args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,'-d','-c',str(a.cores),
+            args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,'--home-only','-d','-c',str(a.cores),
                     '-m',a.mem if attempt == 0 else '24G','-t',str(budget),
                     '-n','mml-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]
             reply = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)

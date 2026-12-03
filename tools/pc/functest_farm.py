@@ -1622,18 +1622,20 @@ def main(argv=None):
         if a.mjs_worker:
             return mjs_worker(a.mjs_worker)
         binary = Path(a.binary or ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest')
-        local_reason = 'requested' if a.local else 'inside MJS' if os.environ.get('MJS_NODE') else None
         standard_binary = ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest'
+        inside = bool(os.environ.get('MJS_NODE'))
+        local_reason = 'requested' if a.local else 'inside MJS' if inside and (a.san or a.non_portable) else None
         if not local_reason and binary.resolve() != standard_binary.resolve():
             local_reason = 'custom binary'
         if not local_reason:
+            mjs_binary.prepare_checkout()
             try:
                 rev = mjs_suite.committed(ROOT)
             except ValueError:
                 local_reason = 'uncommitted work'
             if not local_reason and not mjs_suite.reachable():
                 local_reason = 'MJS unavailable'
-        if local_reason and not (a.local or os.environ.get('MJS_NODE')):
+        if local_reason and not (a.local or (inside and local_reason in ('inside MJS', 'custom binary'))):
             raise ValueError(f'MJS GAP: {local_reason}; function-test batches are MJS jobs only '
                              '(user 2026-12-01 22:11); report it')
         times = fp.confine_times(a.times or binary.parent / 'functest-times.json')

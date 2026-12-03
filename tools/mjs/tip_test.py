@@ -68,9 +68,11 @@ def check(rev, targets, out_file, attempt=0):
 
 
 def launch(rev, targets, wait=15000, attempt=0):
+    # The outer build/runtime job reads the disc; plain pc-test function batches
+    # submit their verified caller binary through the portable adapter.
     command = '; '.join('nice make ' + t for t in targets)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
-            '-d', '-c', '8', '-m', '12G', '-t', '14400',
+            '--home-only', '-d', '-c', '8', '-m', '12G', '-t', '14400',
             '-n', 'mml-tip', '--key', key(rev, targets, attempt),
             '--', 'bash', '-ec', command]
     p = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)

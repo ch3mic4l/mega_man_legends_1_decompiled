@@ -312,6 +312,7 @@ override PC_JOBS := $(PC_JOBS_MAX)
 endif
 export PC_JOBS
 pc:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
@@ -410,6 +411,8 @@ define PC_RUNTIME_TESTS
 	$(PYTHON) tools/mml_temp.py run --timeout 30 pc build/pc/pc_launcher_demo --test
 endef
 
+# Inside an MJS tip/CI job the clean, hash-bound plain binary is reused by
+# portable batches. Runtime programs and sanitizer batches keep their MJS backend.
 pc-test: pc
 	$(PC_RUNTIME_TESTS)
 	nice -n 19 $(PYTHON) tools/pc/functest_farm.py -j $(PC_JOBS)

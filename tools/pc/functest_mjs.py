@@ -34,6 +34,10 @@ MODULES = [('mml_temp', 'tools/mml_temp.py'), ('jobs', 'tools/pc/jobs.py'),
 
 
 def staging_root():
+    if os.environ.get('MJS_NODE'):
+        # The outer job's private TMPDIR is removed at exit, even when a child
+        # submission is still queued or its acceptance is uncertain.
+        return RUNS / 'functest-portable'
     return Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'functest-portable'
 
 
@@ -273,7 +277,7 @@ def build_binary(rev, *, san, timeout):
     run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
     key = f'mml-ft-build-{rev}-{run.name}'
     retain(run, key=key)
-    args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '-d', '-c', '8', '-m', '12G',
+    args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '--home-only', '-d', '-c', '8', '-m', '12G',
             '-t', str(max(1, int(timeout))), '--key', key, '-n', 'mml-functest-build', '--',
             '.venv/bin/python', 'tools/pc/functest_mjs.py', '--build', str(run), '--rev', rev]
     if san:
@@ -304,7 +308,7 @@ def ensure_binary(binary, rev, *, san, timeout):
     return build_binary(rev, san=san, timeout=timeout)
 
 
-def prepare_checkout():
+def prepare_checkout(root=None):
     """Ignore only the entry's verified tool links in this private MJS clone.
 
     Directory-only .gitignore patterns do not match symlinks. Keep the normal
@@ -312,17 +316,25 @@ def prepare_checkout():
     """
     if not os.environ.get('MJS_NODE'):
         return
+    root = Path(root) if root is not None else ROOT
+    verified = []
     for name, target in {'.venv':'/opt/venv', 'bin':'/mjs/data/mml/bin',
                          'disks':'/mjs/data/mml/disks'}.items():
-        path = ROOT / name
-        if not path.is_symlink() or os.readlink(path) != target:
+        path = root / name
+        # CI may create its own checkout with real ignored directories.
+        if not path.is_symlink():
+            continue
+        if os.readlink(path) != target:
             raise ValueError('unexpected prepared MJS link: ' + name)
+        verified.append('/' + name)
+    if not verified:
+        return
     exclude = Path(subprocess.check_output(['git', 'rev-parse', '--git-path', 'info/exclude'],
-                                          cwd=ROOT, text=True).strip())
+                                          cwd=root, text=True).strip())
     if not exclude.is_absolute():
-        exclude = ROOT / exclude
+        exclude = root / exclude
     with exclude.open('a') as stream:
-        stream.write('\n# Verified links installed by tools/mjs/entry.sh\n/.venv\n/bin\n/disks\n')
+        stream.write('\n# Verified links installed by tools/mjs/entry.sh\n' + '\n'.join(verified) + '\n')
 
 
 def build_worker(run, rev, san):
@@ -350,8 +362,15 @@ def build_worker(run, rev, san):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--build', required=True)
-    ap.add_argument('--rev', required=True)
+    modes = ap.add_mutually_exclusive_group(required=True)
+    modes.add_argument('--build')
+    modes.add_argument('--prepare-checkout', action='store_true')
+    ap.add_argument('--rev')
     ap.add_argument('--san', action='store_true')
     a = ap.parse_args()
-    sys.exit(build_worker(a.build, a.rev, a.san))
+    if a.prepare_checkout:
+        prepare_checkout()
+    else:
+        if not a.rev:
+            ap.error('--build requires --rev')
+        sys.exit(build_worker(a.build, a.rev, a.san))

@@ -1,4 +1,4 @@
-"""Build and submit the audited portable permuter closure after house preflight.
+"""Build and submit the audited portable permuter closure after linked preflight.
 
 No game tree is archived. Only the imported package and its one-function
 target, explicit Python source trees, compiler and native dependency closure
@@ -112,11 +112,11 @@ def compiler_script(stages):
 
 
 def build(root, directory, stages, spec, target_source, prelude):
-    """Executed only by the committed house preparation worker, before staging."""
+    """Package the caller's checked single-function start, or the house fallback's."""
     root, directory = Path(root), Path(directory)
     spec = dict(spec)
     files = {}
-    for name in ('base.c', 'target.o'):
+    for name in ('base.c', 'base.o', 'target.o'):
         files['package/' + name] = (regular(directory / name), 0o644)
     # PRELUDE's sole include is project-authored macro source, never game asm.
     files['package/target.s'] = ((prelude + target_source).encode(), 0o644)
@@ -146,8 +146,7 @@ def build(root, directory, stages, spec, target_source, prelude):
     native_tool('cpp', cc1, files)
     native_tool('as', tool(root, stages[3][0]), files)
     native_tool('objdump', tool(root, 'mipsel-linux-gnu-objdump'), files)
-    # The debug object is produced by the same linked preflight that measured
-    # base_score; fingerprint only code/relocations, excluding debug filenames.
+    # base.o is recompiled when seeded; fingerprint code/relocations only.
     spec['base_fingerprint'] = entry.fingerprint(tool(root, 'mipsel-linux-gnu-objdump'), directory / 'base.o')
     files['request.json'] = ((json.dumps(spec, sort_keys=True) + '\n').encode(), 0o644)
     output = io.BytesIO()
@@ -176,7 +175,10 @@ def submit(root, prepared, spec):
     """Private retained input, fixed command, bounded resources, deterministic key."""
     digest = entry.sha(regular(prepared / 'SHA256SUMS'))
     entry.verify(prepared, digest)
-    cache = Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'mjs-portable'
+    # A submitting MJS container's TMPDIR disappears at exit. Keep detached
+    # inputs beside its persistent prepared bundle until MJS has copied them.
+    cache = (prepared.parent / 'inputs' if os.environ.get('MJS_NODE') else
+             Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'mjs-portable')
     cache.mkdir(parents=True, exist_ok=True)
     portable.prune(cache)
     staged = Path(tempfile.mkdtemp(prefix='permuter-' + digest + '-', dir=cache))

@@ -162,7 +162,7 @@ one-function permuter exception below:
 |---|---|---|---|
 | `pc-gte-unit` | `sh tools/mjs/portable_gte.sh`; `.venv/bin/python tools/mjs/suite.py pc-gte-unit` submits clean committed HEAD with `--portable` | Fifteen explicit tracked source/header/script files in `portable.KINDS`, archived from REV; standard `/usr/bin` shell, tar, sha256sum, cc and libc headers/libraries. No bundled compiler. | The GTE's 830 hand-derived checks. A zero-initialized test buffer supplies `ps1ram`; the test writes its own eight invented bytes. No game loader, replay arguments, RAM snapshot or normal PC configuration. |
 | Plain function-test batches | `tools/pc/functest_farm.py`; user ruling 2026-12-02 10:3x | Exactly one `pc_functest-plain-<sha256>` executable from the committed repo C; clean hash/revision sidecar checked before staging, hash checked again in the worker. Python runner and its stdlib-only source closure are embedded in the command. No times file or runtime library is staged. | Synthetic PS1-layout inputs; no build, checkout, disc files, image tools or network shares in the portable worker. Python >=3.10 and the binary's libc/libm ABI are required. Farm job `261202-122421-faef40` passed 15,152 checks on 2026-12-02 with Python 3.12.3 and glibc 2.39. |
-| `permuter` and sweep | `tools/permute.sh FUNC` / `tools/permute_farm.py FUNC`; fixed worker `python3 tools/mjs/portable_permuter_entry.py` | One imported `base.c`, generated `compile.sh`/`settings.toml`, the named function's `target.s`/`target.o`, its pinned PS1 `cc1`, maspsx/permuter source and pure Python closure, native CPP/as/objdump plus their ELF loader/libraries. SHA-256 lists cover every file and are checked before extraction. | User's 14:0x exception. The target object must define exactly the named function covering `.text` except GAS's zero alignment tail; no other executable section or bulk data. No whole-unit expected object is staged. Preparation/build/linked preflight stay house-only; the search is plain `--portable`. |
+| `permuter` and sweep | `tools/permute.sh FUNC` / `tools/permute_farm.py FUNC`; fixed worker `python3 tools/mjs/portable_permuter_entry.py` | One imported or seeded `base.c` and compiled `base.o`, generated `compile.sh`/`settings.toml`, the named function's `target.s`/`target.o`, its pinned PS1 `cc1`, maspsx/permuter source and pure Python closure, native CPP/as/objdump plus their ELF loader/libraries. SHA-256 lists cover every file and are checked before extraction. | Both objects must define exactly the named function covering `.text` except GAS's zero alignment tail; no other executable section or bulk data. No whole-unit expected object is staged. Prepare in the caller's MJS build tree; only missing inputs need a separate house preparation. Search is plain `--portable`. |
 
 ```sh
 .venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable \
@@ -203,17 +203,22 @@ input/tool audit and boundary tests before it enters this allow-list.
 
 ### One-function permuter
 
-The default client first submits a committed house preparation job, using the
-normal disc-reading entry. It builds expected/linked objects, imports one C
+The default client prepares one function from the caller's committed build tree,
+using its unit's expected/linked objects and expected assembly. It imports the C
 function, checks its target against the expected function, and reports its base
-score and both linked comparisons. It performs no search. It then builds the
-audited bundle. The client submits that bundle as a separate portable search;
-the sweep uses this same client. `--non-portable` keeps the former combined
-house build/preflight/search path for comparison or an unsupported tool closure.
-Prepared `--seed` starts retain that house path automatically: replacing `base.c`
-leaves the importer's `base.o` describing the original start, so its compiled
-fingerprint cannot yet prove portable seed parity. Seed bytes and SHA-256
-provenance still use the existing checked house staging/collection path.
+score and both linked comparisons. Preparation computes work, so run the client
+inside an MJS job under the user's 16:5x rule. It submits only the audited bundle
+to a portable search when the caller already has these inputs. Missing extract,
+build or unit inputs select a separate house preparation job; its output names
+the missing input. Invalid or stale inputs and failed linked checks remain errors.
+The house fallback uses the same unit preparation and gates, with no search in
+the preparation job. `--non-portable` keeps the combined house path.
+
+`--seed FILE` replaces the imported `base.c` and compiles it to a fresh `base.o`
+before scoring and fingerprinting. The bundle includes those exact source/object
+bytes, seed SHA-256, base score and `.text` plus relocation fingerprint. The
+portable worker checks the packaged object and seed, then recompiles and compares
+its score/fingerprint before searching. Seeded sweep rows use this same client.
 
 The portable entry checks the outer list digest, all outer hashes, the complete
 archive manifest and the one-function boundary before extracting anything.
@@ -221,11 +226,11 @@ Its 96 MiB cap is far below MJS's 2 GiB limit and accommodates the native CPP,
 binutils, shared libraries and Python source without permitting bulk game trees.
 Second-function asm/objects, whole-unit asm/expected objects, disc paths/suffixes,
 EXE/RAM images, links, unlisted members and oversized inputs are refused even
-when listed in a supplied manifest. Only `package/target.s` and `package/target.o`
-are allowed assembly/object paths; the assembly names one function and the
-ELF32 MIPS object must contain exactly its text. Related switch tables are bounded.
+when listed in a supplied manifest. Only `package/target.s`, `package/target.o`
+and `package/base.o` are allowed assembly/object paths; the assembly names one
+function and both ELF32 MIPS objects contain exactly its text. Related switch tables are bounded.
 
-Native CPP/as/objdump and their transitive libraries are copied during house
+Native CPP/as/objdump and their transitive libraries are copied during
 preparation, including the ELF loader; generated wrappers use those own-folder
 paths. The pinned static PS1 compiler, maspsx, permuter, its nested pycparser and
 toml 0.10.2 are bundled and hashed. The fixed scorer uses difflib, so it needs
@@ -247,20 +252,24 @@ peak, allowing headroom for the selected function and worker count.
 
 ```sh
 tools/permute.sh FUNC --unit UNIT --time 2m --cores 2 --search-mem 1G --detach
-# Wait on the printed preparation ID with mjswake.py; then resume once:
+# With a ready caller tree this prints the portable search ID directly.
+# Optional seeded start: add --seed /path/to/prepared-base.c.
+# Only if inputs were missing: wait on the preparation ID, then resume once:
 .venv/bin/python tools/permute_farm.py --collect PREPARATION_ID --detach
 # Wait on the printed portable search ID; collect its returned results:
 .venv/bin/python tools/permute_farm.py --collect SEARCH_ID --out build/permute-result
 tools/permute.sh FUNC --unit UNIT --time 2m --cores 2 --non-portable --detach
 ```
 
-Without `--detach` the client waits once per phase. A timed-out wait or Ctrl-C
+Without `--detach` the client waits once per submitted phase. A timed-out wait or Ctrl-C
 retains the active job and its identity; it never cancels or resubmits it.
 `--collect PREPARATION_ID` resumes the single requested search using an exclusive
 submit marker and receipt; repeated collection reattaches that same search.
 An uncertain submit leaves its key/input intact for reconciliation, rather than
 issuing another submit. Keep staged `--input` files until the job has started;
-this client retains them until confirmed terminal completion. Search results
+this client retains them until confirmed terminal completion.
+For a client inside MJS, staged inputs live beside the persistent prepared
+bundle, outside the submitting job's temporary folder. Search results
 return under `/mjs/jobs/SEARCH_ID/work/permuter-work/result`, with the existing
 package, `output-<score>-<n>`, score and hit-message format. No farm result uses
 `/mjs/runs`. `--collect` validates scheduler state/exit, key, revision, function,
@@ -289,7 +298,7 @@ legacy farm CLI, Windows process or replay. Its table covers these exclusions:
 | PC build adapter | PS1 main/overlay ELF and generated linker symbols, plus shared result paths. |
 | Linux and Windows release replay | Disc CHD, cards, game captures and endpoint hashes. Linux needs an outer MJS job; Windows uses the native Windows MJS adapter and cannot use Linux portable routing. |
 
-`suite.py pc-gte-unit`, plain `functest_farm.py` batches and permuter searches opt into portability. Generic `submit_map`, tip tests, builds, sanitizer batches, memory retries and replays retain nonportable routing. The same fixed GTE command may be submitted without
+`suite.py pc-gte-unit`, plain `functest_farm.py` batches (including those launched by tip tests) and permuter searches opt into portability. Generic `submit_map`, outer tip jobs, builds, sanitizer batches, memory retries and replays retain nonportable routing. The same fixed GTE command may be submitted without
 `--portable` for comparison; that comparison intentionally exercises the old
 entry and its disc extraction, while the GTE test itself still reads no disc.
 
@@ -297,17 +306,20 @@ entry and its disc extraction, while the GTE test itself still reads no disc.
 
 `make pc-test-mjs`, `pc-test-quick-mjs` and `pc-san-test-mjs` refuse a dirty
 worktree and submit committed HEAD with `make check; make pc-check; TARGET`.
-Each uses 8 CPUs, 12G and a four-hour limit. Ordinary `make pc-test` and
-`pc-test-quick` build here, then `functest_farm.py` fans out MJS map batches.
+Each uses 8 CPUs, 12G and a four-hour limit. Run ordinary `make pc-test` and
+`pc-test-quick` inside MJS too. Their plain `functest_farm.py` calls, including
+`tools/ci_local.sh`'s pc-test step, fan out portable map batches even with `MJS_NODE` set.
 House jobs use at most `--max-jobs` batches (default four), each with `-j`
 children (default eight). Portable jobs use up to
 `max_jobs * max(1, jobs // portable_cpus)` batches, capped by the function count:
 the default is 32 one-CPU / 6G jobs. Packing remains longest-first using the
 times file, so a dominant function does not accumulate shorter functions while
-other batches have room. A clean caller binary at the exact committed revision is reused only when its `.rev` sidecar hash matches. Otherwise one nonportable MJS build produces the executable before discovery or batching; build failure reports NO VERDICT and never runs tests locally. Only a content-named binary copy is staged. Default 4 GiB per-function address-space caps permit one child in each 6G portable job (1 GiB reserved for overhead); smaller caps permit up to 16 children while fitting the same budget. A requested cap above 5 GiB uses the house path. No placement is pinned. Dirty work, unavailable MJS and a custom `--binary` stop with NO VERDICT / exit 2 before binary discovery, build or test execution; report the MJS gap. Existing `--local` explicitly selects the backend (run heavy batches in an MJS job); execution already inside MJS uses that backend too. Compatibility `--local-in-window` is inert, not local opt-in. Thus whole-suite MJS targets run their function tests inside their own container without nested submissions.
+other batches have room. A clean caller binary at the exact committed revision is reused only when its `.rev` sidecar hash matches. `make pc` ignores only the entry's verified tool links before recording binary provenance; unrelated dirty files remain errors. Otherwise one nonportable MJS build produces the executable before discovery or batching; build failure reports NO VERDICT. Only a content-named binary copy is staged. Default 4 GiB per-function address-space caps permit one child in each 6G portable job (1 GiB reserved for overhead); smaller caps permit up to 16 children while fitting the same budget. A requested cap above 5 GiB uses the house path. No placement is pinned. Dirty work or unavailable MJS stops a plain tip batch with NO VERDICT / exit 2 before discovery, build or execution. Existing `--local` explicitly selects the backend inside an MJS job. Sanitizer, explicit nonportable and custom-binary invocations already inside MJS retain their backend. Compatibility `--local-in-window` is inert. Runtime programs and sanitizer tests in whole-suite jobs stay in their parent container; only plain function batches make nested portable submissions.
 
-The submitting host's `functest_mjs.py` adapter owns cleanup. Local input copies
-live under `${MML_TMPDIR:-~/.cache/mml-tmp}/functest-portable/`. Each submission
+The submitting host's `functest_mjs.py` adapter owns cleanup. Input copies
+live under `${MML_TMPDIR:-~/.cache/mml-tmp}/functest-portable/`; inside an MJS
+job they use `/mjs/runs/mml-functest/functest-portable/` so the outer job's
+temporary-folder cleanup cannot remove queued inputs. Each submission
 writes a sibling `.job.json` receipt with the key, confirmed group ID when
 available, and submitting host/process. Input stays until every job in the
 group is confirmed terminal. Interrupted or unconfirmed submissions retain
@@ -402,12 +414,12 @@ explicit limits and the sweep defaults to at most four concurrent clients.
 
 `permute_farm.py FUNC --seed FILE` searches from a prepared start (a
 self-contained permuter `base.c`, such as a permsweep batch seed) instead of
-the imported one. The seed is private, so it is not an MJS `--input`, which
-MJS accepts only for portable or Windows jobs. Instead the client copies it to the
+the imported one. The client retains it in the
 job's own run folder (`pf-TOKEN/seed/base.c`, mode 644) and records its
 sha256 in `request.json`. The worker refuses a missing, changed or symlinked
-seed. It replaces the prepared directory's `base.c` with the seed before the
-start is scored. `compile.sh`, the settings and `target.o` stay the submitted
+seed. The shared caller/house preparation replaces `base.c`, recompiles a fresh
+`base.o` and scores the start before packaging both into the portable input.
+`compile.sh`, the settings and `target.o` stay the submitted
 revision's. `job.txt` and `result.json` name the seed hash, and `--collect`
 checks it against the request.
 

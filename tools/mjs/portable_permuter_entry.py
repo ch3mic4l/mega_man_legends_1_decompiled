@@ -19,7 +19,7 @@ FILE_CAP = 48 * 1024**2
 FUNC = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,63}')
 FORBIDDEN = {'disks', 'extract', 'asm', 'assets', 'expected', 'build'}
 DISC_SUFFIXES = {'.bin', '.cue', '.chd', '.iso', '.img', '.exe', '.ram'}
-PACKAGE = {'base.c', 'compile.sh', 'settings.toml', 'target.s', 'target.o'}
+PACKAGE = {'base.c', 'base.o', 'compile.sh', 'settings.toml', 'target.s', 'target.o'}
 
 
 def sha(data):
@@ -154,6 +154,7 @@ def validate_archive(data, expected, func):
     if re.findall(r'^\s*\.include\s+(.+)$', target, re.M) != ['"macro.inc"']:
         raise ValueError('unlisted assembly include')
     object_function(files['package/target.o'][0], func)
+    object_function(files['package/base.o'][0], func)
     return files
 
 
@@ -216,6 +217,10 @@ def group_rss(pgid):
 
 
 def search(root, spec, env):
+    if fingerprint(root / 'bin/objdump', root / 'package/base.o', env) != spec['base_fingerprint']:
+        raise ValueError('packaged base.o differs from preparation fingerprint')
+    if spec.get('seed_sha256') is not None and sha((root / 'package/base.c').read_bytes()) != spec['seed_sha256']:
+        raise ValueError('packaged seed provenance differs from preparation')
     cmd = [sys.executable, str(root / 'tools/decomp-permuter/permuter.py'), str(root / 'package'),
            '--stack-diffs', '--no-ignore-branch-targets']
     debug = subprocess.run([*cmd, '--debug'], cwd=root, env=env, capture_output=True, text=True)

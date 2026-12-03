@@ -45,7 +45,7 @@ def members():
     return {'package/base.c': b'void Invented(void) {}\n', 'package/compile.sh': b'#!/bin/sh\nexit 0\n',
             'package/settings.toml': b'func_name = "Invented"\n',
             'package/target.s': b'.include "macro.inc"\n.section .text\nglabel Invented\n.word 0\nendlabel Invented\n',
-            'package/target.o': elf()}
+            'package/target.o': elf(), 'package/base.o': elf()}
 
 
 def archive(files, special=None):
@@ -104,10 +104,11 @@ def test_bulk_or_second_function_path_refused_even_when_manifest_lists_it(name):
         validate(dict(members(), **{name: b'invented forbidden input'}))
 
 
+@pytest.mark.parametrize('name', ['target.o', 'base.o'])
 @pytest.mark.parametrize('body', [elf(second=True), elf(extra_text=True), elf('Other'), b'not ELF'])
-def test_whole_unit_object_cannot_hide_behind_target_filename(body):
+def test_whole_unit_object_cannot_hide_behind_target_filename(body, name):
     with pytest.raises(ValueError):
-        validate(dict(members(), **{'package/target.o': body}))
+        validate(dict(members(), **{'package/' + name: body}))
 
 
 def test_only_zero_gas_alignment_padding_may_follow_the_function():
@@ -166,7 +167,8 @@ def test_native_tools_are_relocated_with_their_loader_and_libraries(tmp_path, mo
     assert files['native/lib/libc.so.6'][0] == lib.read_bytes()
 
 
-def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatch):
+@pytest.mark.parametrize('inside_mjs', [False, True])
+def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatch, inside_mjs):
     staged = tmp_path / 'prepared'
     stage(staged)
     for name in ('tools/mjs/Containerfile', 'requirements.txt', 'tools/mjs/entry.sh'):
@@ -174,6 +176,10 @@ def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatc
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('invented image identity')
     monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'scratch'))
+    if inside_mjs:
+        monkeypatch.setenv('MJS_NODE', 'invented-house')
+    else:
+        monkeypatch.delenv('MJS_NODE', raising=False)
     calls = []
     monkeypatch.setattr(pp.subprocess, 'run', lambda args, **kw: calls.append(args) or
                         subprocess.CompletedProcess(args, 0, '261202-145000-abcdef\n'))
@@ -183,6 +189,7 @@ def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatc
     assert [args[args.index(flag) + 1] for flag in ('-c', '-m', '-t')] == ['2', '1G', '121']
     inputs = Path(args[args.index('--input') + 1])
     assert inputs.name == name and inputs.is_dir()
+    assert inputs.parent == (staged.parent / 'inputs' if inside_mjs else tmp_path / 'scratch/mjs-portable')
     assert inputs.with_name(name + '.job.json').is_file()
     assert args[-5:] == ['sh', name + '/entry.sh', name, worker.sha((inputs / 'SHA256SUMS').read_bytes()), 'permuter']
 
@@ -239,17 +246,18 @@ def test_wait_timeout_retains_active_job_without_cancellation_or_resubmit(monkey
 
 def test_search_score_and_compiler_fingerprint_are_acceptance_gates(tmp_path, monkeypatch):
     spec = request()
+    monkeypatch.setattr(worker, 'fingerprint', lambda *a: spec['base_fingerprint'])
     monkeypatch.setattr(worker.subprocess, 'run', lambda *a, **kw: subprocess.CompletedProcess(a, 0, '[Invented] base score = 8\n', ''))
     monkeypatch.setattr(worker.subprocess, 'Popen', lambda *a, **kw: pytest.fail('must not search'))
     with pytest.raises(ValueError, match='base score differs'):
         worker.search(tmp_path, spec, {})
     monkeypatch.setattr(worker.subprocess, 'run', lambda *a, **kw: subprocess.CompletedProcess(a, 0, '[Invented] base score = 7\n', ''))
-    monkeypatch.setattr(worker, 'fingerprint', lambda *a: '0' * 64)
+    monkeypatch.setattr(worker, 'fingerprint', lambda tool, path, env: spec['base_fingerprint'] if path.name == 'base.o' else '0' * 64)
     with pytest.raises(ValueError, match='compiler output differs'):
         worker.search(tmp_path, spec, {})
 
 
-def test_default_client_prepares_in_mjs_and_nonportable_stays_explicit(tmp_path, monkeypatch):
+def test_missing_caller_tree_uses_house_preparation_and_nonportable_stays_explicit(tmp_path, monkeypatch):
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
@@ -262,4 +270,97 @@ def test_default_client_prepares_in_mjs_and_nonportable_stays_explicit(tmp_path,
         spec = json.loads((path / 'request.json').read_text())
         assert spec['portable'] is portable_expected
         assert 'tools/mjs/run.py' in submitted[-1][1]
+        assert '--home-only' in submitted[-1]
     assert len(submitted) == 2
+
+
+@pytest.mark.parametrize('seeded', [False, True])
+def test_ready_caller_submits_only_portable_search(tmp_path, monkeypatch, seeded):
+    monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
+    monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
+    monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
+    monkeypatch.setattr(pf, 'caller_missing', lambda *a: None)
+    prepared = []
+    def start(run, spec, root):
+        assert spec['portable'] is True
+        assert pf.worker_seed(run, spec) == (b'int Invented(void) { return 7; }\n' if seeded else None)
+        prepared.append(spec)
+        return {'name':'main/invented'}, tmp_path, 'imported start score 7'
+    monkeypatch.setattr(pf, 'prepare_start', start)
+    monkeypatch.setattr(pf, 'prepare_portable', lambda *a: None)
+    searches = []
+    monkeypatch.setattr(pf, 'portable_resume', lambda *a: searches.append(a) or 0)
+    monkeypatch.setattr(pf.subprocess, 'run', lambda *a, **kw: pytest.fail('house job submitted for a ready caller'))
+    args = ['Invented', '--time', '2m', '--cores', '2', '--detach']
+    if seeded:
+        seed = tmp_path / 'seed.c'
+        seed.write_bytes(b'int Invented(void) { return 7; }\n')
+        args += ['--seed', str(seed)]
+    assert pf.main(args, root=tmp_path) == 0
+    assert len(prepared) == len(searches) == 1
+    assert searches[0][-1] is True
+
+
+def test_ready_caller_preflight_failure_does_not_fall_back(tmp_path, monkeypatch):
+    monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
+    monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
+    monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
+    monkeypatch.setattr(pf, 'caller_missing', lambda *a: None)
+    def stale(*args):
+        raise pf.pm.PermuteError('stale linked input')
+    monkeypatch.setattr(pf, 'prepare_start', stale)
+    monkeypatch.setattr(pf.subprocess, 'run', lambda *a, **kw: pytest.fail('failed preflight submitted a house job'))
+    assert pf.main(['Invented', '--detach'], root=tmp_path) == 2
+
+
+def test_caller_readiness_requires_unit_inputs_not_a_global_build(tmp_path, monkeypatch):
+    for name in ('extract', 'build/us'):
+        (tmp_path/name).mkdir(parents=True)
+    for name in ('build.ninja', 'objdiff.json', 'expected.o', 'linked.elf', 'unit.s', 'stamp'):
+        (tmp_path/name).touch()
+    unit = dict(name='main/invented', target='expected.o')
+    monkeypatch.setattr(pf.pm.diff, 'load_units', lambda *a: [unit])
+    monkeypatch.setattr(pf.pm.diff, 'linked_elf_path', lambda *a: tmp_path/'linked.elf')
+    monkeypatch.setattr(pf.pm, 'expected_paths', lambda *a: (tmp_path/'unit.s', tmp_path/'stamp', tmp_path/'data'))
+    spec = dict(request(), unit=unit['name'])
+    assert pf.caller_missing(tmp_path, spec) is None
+    (tmp_path/'expected.o').unlink()
+    assert pf.caller_missing(tmp_path, spec) == 'expected/linked objects missing for main/invented'
+
+
+def test_seed_is_compiled_before_linked_score_and_portable_fingerprint(tmp_path, monkeypatch):
+    run = tmp_path / 'run'
+    run.mkdir()
+    source = b'int Invented(void) { return 7; }\n'
+    spec = dict(request(), seed_sha256=pf.stage_seed(run, source))
+    pkg = tmp_path / 'package'
+    pkg.mkdir()
+    (pkg / 'base.c').write_bytes(b'imported source')
+    (pkg / 'base.o').write_bytes(b'stale imported object')
+    unit = dict(name='main/invented')
+    monkeypatch.setattr(pf.pm, 'build_missing', lambda *a: None)
+    monkeypatch.setattr(pf.pm, 'prepare', lambda *a: (unit, pkg))
+    def compile_seed(args, **kw):
+        assert args == ['bash', str(pkg/'compile.sh'), str(pkg/'base.c'), '-o', str(pkg/'base.o')]
+        assert not (pkg/'base.o').exists()
+        assert (pkg/'base.c').read_bytes() == source
+        (pkg/'base.o').write_bytes(elf())
+        return subprocess.CompletedProcess(args, 0)
+    monkeypatch.setattr(pf.subprocess, 'run', compile_seed)
+    def score(*args):
+        assert (pkg/'base.o').read_bytes() == elf()
+        return 'Invented: imported start score 7; full-unit linked DIFFER; single-function linked DIFFER'
+    monkeypatch.setattr(pf.pm, 'check_start', score)
+    assert pf.prepare_start(run, spec, tmp_path)[:2] == (unit, pkg)
+
+
+@pytest.mark.parametrize('fault', ['object', 'seed'])
+def test_packaged_seed_and_object_are_checked_before_search(tmp_path, monkeypatch, fault):
+    spec = request()
+    (tmp_path/'package').mkdir()
+    (tmp_path/'package/base.c').write_bytes(b'invented seed')
+    spec['seed_sha256'] = '0' * 64
+    monkeypatch.setattr(worker, 'fingerprint', lambda *a: '0' * 64 if fault == 'object' else spec['base_fingerprint'])
+    monkeypatch.setattr(worker.subprocess, 'run', lambda *a, **kw: pytest.fail('permuter started before validation'))
+    with pytest.raises(ValueError, match='base.o differs' if fault == 'object' else 'seed provenance'):
+        worker.search(tmp_path, spec, {})

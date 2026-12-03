@@ -22,6 +22,7 @@ def fm(tmp_path, monkeypatch):
         pytest.fail('binary-only portable adapter is absent')
     monkeypatch.setattr(module, 'RUNS', tmp_path / 'runs')
     monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'scratch'))
+    monkeypatch.delenv('MJS_NODE', raising=False)
     return module
 
 
@@ -65,6 +66,13 @@ def test_staging_uses_neutral_managed_root(fm, binary, tmp_path, monkeypatch):
     monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'managed'))
     staged = fm.stage_binary(binary, REV, san=False)
     assert staged.parent.parent == tmp_path / 'managed/functest-portable'
+
+
+def test_inside_mjs_staging_survives_outer_job_tmpdir(fm, binary, tmp_path, monkeypatch):
+    monkeypatch.setenv('MJS_NODE', 'invented-house')
+    staged = fm.stage_binary(binary, REV, san=False)
+    assert staged.parent.parent == fm.RUNS / 'functest-portable'
+    assert not staged.is_relative_to(tmp_path / 'scratch')
 
 
 @pytest.mark.parametrize('state,finished,expected', [
@@ -213,6 +221,33 @@ def test_portable_batches_preserve_requested_parallelism(batch_argv):
     assert sorted(name for batch in batches for name in batch) == names
 
 
+def test_plain_batches_inside_tip_job_reuse_and_submit_portable(batch_argv, fm, monkeypatch):
+    ff, names, _, calls, items = batch_argv
+    monkeypatch.setenv('MJS_NODE', 'invented-tip-host')
+    prepared = []
+    monkeypatch.setattr(fm, 'prepare_checkout', lambda: prepared.append(True))
+    monkeypatch.setattr(ff.fp, 'run', lambda *a, **kw: pytest.fail('plain tip batch used local backend'))
+    assert ff.main(['--only', names[0], '--only', names[1], '-j', '2']) == 0
+    assert prepared == [True]
+    args, = calls
+    assert '--portable' in args and '--home-only' not in args
+    assert sorted(n for item in items for n in json.loads(base64.urlsafe_b64decode(item))['names']) == names[:2]
+
+
+@pytest.mark.parametrize('reason', ['dirty', 'offline'])
+def test_plain_tip_job_never_turns_scheduler_gap_into_backend(batch_argv, fm, monkeypatch, reason):
+    ff, _, _, calls, _ = batch_argv
+    monkeypatch.setenv('MJS_NODE', 'invented-tip-host')
+    monkeypatch.setattr(fm, 'prepare_checkout', lambda: None)
+    if reason == 'dirty':
+        monkeypatch.setattr(ff.mjs_suite, 'committed', lambda *a: (_ for _ in ()).throw(ValueError('dirty')))
+    else:
+        monkeypatch.setattr(ff.mjs_suite, 'reachable', lambda: False)
+    monkeypatch.setattr(ff.fp, 'discover', lambda *a: pytest.fail('gap discovered or ran a binary'))
+    assert ff.main([]) == 2
+    assert calls == []
+
+
 def test_longest_function_bounds_its_portable_batch(batch_argv):
     ff, names, estimates, _, items = batch_argv
     estimates[names[0]] = 774
@@ -325,6 +360,15 @@ def test_prepared_checkout_ignores_only_verified_mjs_links(fm, tmp_path, monkeyp
         assert fm.suite.committed(root) == subprocess.check_output(
             ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
         assert fm.build_rev.git_state(root)[1] is False
+
+
+def test_prepared_checkout_accepts_ci_owned_directories(fm, tmp_path, monkeypatch):
+    for name in ('.venv', 'bin', 'disks'):
+        (tmp_path/name).mkdir()
+    monkeypatch.setenv('MJS_NODE', 'invented-ci-host')
+    monkeypatch.setattr(fm, 'ROOT', tmp_path)
+    monkeypatch.setattr(fm.subprocess, 'check_output', lambda *a, **kw: pytest.fail('real directories were excluded'))
+    fm.prepare_checkout()
 
 
 def test_retry_is_nonportable_at_old_size(monkeypatch, tmp_path):
