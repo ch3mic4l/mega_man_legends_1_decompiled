@@ -57,8 +57,8 @@ void Map_overlay_select_stage_row(s32 arg0);
 #define O_E2D0 0x0012E2D0u   /* D_8012E2D0: the blocks (copied 0x100 bytes from an offset) */
 #define O_E438 0x0012E438u   /* D_8012E438: five words, the block index */
 #define O_T4 0x00164004u     /* D_80164004: the 8-byte entries x, y, w, h, word */
-#define O_9B4 0x001309B4u    /* D_801309B4: eight id bytes (St05_apply_chapter_lock_rows) */
-#define O_9BC 0x001309BCu    /* D_801309BC: 8-byte entries of the state bytes */
+#define O_9B4 0x001309B4u    /* St05_area_lock_ids: eight id bytes (St05_apply_chapter_lock_rows) */
+#define O_9BC 0x001309BCu    /* St05_area_lock_flag_rows: 8-byte entries of the state bytes */
 
 #define SCR(off) ((u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 

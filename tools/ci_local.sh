@@ -11,10 +11,10 @@
 #   MJS steps: pc-test-mjs, pc-test-quick-mjs, pc-san-test-mjs test the clean committed revision.
 #   --steps LIST  which PC checks to add: `base` (none), `all` (= --pc) or a comma list of pc-check,pc-farm-build,pc-test,pc-san-test,
 #               pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (the two -farm steps run the function tests on the compute farm;
-#               pc-farm-build builds committed PC programs on MJS and fetches verified outputs; after its farm PASS the disc
+#               pc-farm-build builds committed PC programs on MJS and fetches verified outputs; after its MJS PASS the disc
 #               checks pc-cd/pc-xa/pc-data/pc-gtelib run their *_check.py --no-build (no PC configure step, no Ninja here) and the other
-#               steps `make -o pc -o pc-san`; after a LOCAL build every later step `make -o pc -o pc-san`; `all` leaves those three out);
-#               win-check (last; m7-wincfg1, never in `all`): the Windows build as one farm job (pc_farm_build.py --win-check)
+#               steps `make -o pc -o pc-san`; inside MJS its backend builds in that job and later steps skip rebuilding);
+#               win-check (last; m7-wincfg1, never in `all`): explicit Windows cross-build backend; invoke CI in MJS with MinGW
 # Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
 set -euo pipefail
 
@@ -46,10 +46,10 @@ Options:
   --steps LIST  the PC checks to add: `base` (none, the default), `all` (the same as --pc) or a comma list of
               pc-check,pc-farm-build,pc-test,pc-san-test,pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib,win-check (run in
               that order, whatever the order given; old -farm steps are retired; pc-farm-build
-              builds build/pc and build/pc-san on MJS (tools/pc/pc_farm_build.py; local fallback
-              for dirty work or unreachable MJS at any hour); after its MJS PASS (programs fetched)
+              builds build/pc and build/pc-san on MJS (tools/pc/pc_farm_build.py; dirty work stops:
+              commit first; MJS unavailable: report it, no automatic fallback); after its MJS PASS (programs fetched)
               pc-cd, pc-xa, pc-data and pc-gtelib run tools/pc/<name>_check.py --no-build on them (no PC configure step and no
-              Ninja here) and the other later steps `make -o pc -o pc-san`; after a LOCAL build every later step runs
+              Ninja here) and the other later steps `make -o pc -o pc-san`; inside an MJS job, after its backend builds, every later step runs
               `make -o pc -o pc-san`; none of these three is in `all`; the base steps always run). tools/ci_remote.sh passes its --steps through
   --help      this text
 
@@ -332,14 +332,14 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
   # pc-farm-build (first after pc-check): MJS builds committed PC programs and this tree gets them (a remote
   # build failure has already failed its step). farm_built: 1 after its MJS PASS: the disc checks run their script --no-build on
   # the fetched programs (their make wrapper would run the PC configure step and a Ninja build here) and the other steps
-  # `make -o pc -o pc-san`; 2 after a LOCAL PASS (built here, inside the window): every later step `make -o pc -o pc-san`
+  # `make -o pc -o pc-san`; 2 after a LOCAL PASS (backend inside an MJS job): every later step `make -o pc -o pc-san`
   farm_built=0
   for ((si = 0; si < ${#PC_STEPS[@]}; si++)); do
     s=${PC_STEPS[si]}
     # FARMTEST_SLOT_FD (tools/servbot_farmtest.sh): the fd holding this run's local build slot. It is closed (the flock released)
     # once every remaining step is a farm step, so the ~1 h of farm waits no longer hold a slot that the next run's local
-    # setup/build/check needs (user 2026-11-05). The steps before have exited, so no child keeps the lock. A farm step's rare local
-    # fallback (at any hour, farm down or queued 30 min) then runs without a slot.
+    # setup/build/check needs (user 2026-11-05). The steps before have exited, so no child keeps the lock.
+    # MJS outage never authorizes a heavy build in this process; --local-in-window below is a compatibility argument only.
     if [[ ${FARMTEST_SLOT_FD:-} =~ ^[0-9]+$ ]]; then
       rest=" ${PC_STEPS[*]:si} "
       for f in pc-farm-build pc-test-farm pc-san-test-farm win-check; do rest=${rest// $f / }; done
@@ -353,7 +353,7 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
       run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --local-in-window
       if grep -q '^pc-farm-build: PASS ' "$LAST_LOG"; then farm_built=1; else farm_built=2; fi
     elif [[ $s == win-check ]]; then
-      # the Windows build from the packed tree alone, with the farm's MinGW-w64 (m7-wincfg1); it never changes farm_built
+      # Explicit cross-build backend: invoke CI in an MJS job with MinGW; it never changes farm_built.
       run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --win-check --local-in-window
     elif ((farm_built == 1)) && [[ $s == pc-cd || $s == pc-xa || $s == pc-data || $s == pc-gtelib ]]; then
       run_step "$s" "$s" .venv/bin/python "tools/pc/${s#pc-}_check.py" --no-build

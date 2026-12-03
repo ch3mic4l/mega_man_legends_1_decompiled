@@ -359,6 +359,20 @@ def test_finished_states_are_servbots_states_that_hold_no_claim():
     assert set(claimslint.FINISHED) == got["TASK_STATES"] - got["HOLDING"] - {"queued"}, got
 
 
+# --- m7-toolcarry5 r1 (carried row 223): lanes write `LIVE` claim rows; they and the other open words lanes use read open -----
+@pytest.mark.parametrize("state", ["LIVE", "live", "LIVE: in progress", "live: step 2 of 4", "LIVE (reopened 2026-12-02)",
+                                   "Live; fix round", "running; BASE abc", "active; review fixes only",
+                                   "done, review pending (decomp)", "done 2026-11-10, parked on the farmtest: R1"])
+def test_live_and_other_open_words_read_open(state):
+    assert not claimslint.is_closed(state)
+
+
+@pytest.mark.parametrize("state", ["released", "released: LIVE work landed", "done 2026-10-09", "dropped", "finished",
+                                   "released 2026-12-01: parked-copy promoted"])
+def test_closed_words_stay_closed(state):
+    assert claimslint.is_closed(state)
+
+
 # --- --range BASE..TIP --task ID: claim coverage (m7-retrotool16, retro 2026-12-02 #1) ----------------------------------------
 # Each fixture is a small repo whose range has the shape of one cited review (each must flag), plus a clean range, a row that
 # grows mid-range before its edit, and a master merge in the range (skipped). TASK's row is what the range must stay inside.
@@ -519,17 +533,3 @@ def test_claim_patterns_and_covers():
     assert cov("tools/x.py") and cov("tools/a/b/x.py") and not cov("tools/y.py")
     assert claimslint.task_key("mml-m7-demo-r1") == claimslint.task_key("m7-demo r1") == "m7-demo r1"
     assert claimslint.is_live("live") and claimslint.is_live("in progress") and not claimslint.is_live("released: x")
-
-
-# --- m7-toolcarry5 r1 (carried row 223): lanes write `LIVE` claim rows; they and the other open words lanes use read open -----
-@pytest.mark.parametrize("state", ["LIVE", "live", "LIVE: in progress", "live: step 2 of 4", "LIVE (reopened 2026-12-02)",
-                                   "Live; fix round", "running; BASE abc", "active; review fixes only",
-                                   "done, review pending (decomp)", "done 2026-11-10, parked on the farmtest: R1"])
-def test_live_and_other_open_words_read_open(state):
-    assert not claimslint.is_closed(state)
-
-
-@pytest.mark.parametrize("state", ["released", "released: LIVE work landed", "done 2026-10-09", "dropped", "finished",
-                                   "released 2026-12-01: parked-copy promoted"])
-def test_closed_words_stay_closed(state):
-    assert claimslint.is_closed(state)

@@ -51,13 +51,13 @@ typedef struct {
     u8 val;
     u8 pad3;
 } Ent4;
-extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
+extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
-extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
+extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
@@ -74,7 +74,7 @@ PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
 void Stg_step_sequences_ab(StgRec *);
-extern s32 D_8011CD74[]; /* a table of s32 steps */
+extern s32 St00_pulse_effect_steps[]; /* a table of s32 steps */
 extern u8 D_80122424;
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
@@ -116,7 +116,7 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 extern u32 D_800BC7F0;
-extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
+extern u32 St00_title_camera_commands[], St00_title_spawn_records[], St00_title_scene_cues[];
 extern u8 D_8011B377[];
 void Camera_init_scene_motion(s32, s32, s32);
 extern s16 Fade_timer;
@@ -156,9 +156,9 @@ void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void Title_cue_reset_actor_state_b(TitleCtl *c);
 void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
-/* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
+/* Title controller state 5: sets up the 16 records of St00_title_spawn_records (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
- * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
+ * controller keeps at 0x64 and points the callback record at St00_title_scene_cues. */
 void St00_init_title_scene_records(TitleCtl *c);
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void St00_step_scene_01(TitleCtl *c);
@@ -1654,15 +1654,15 @@ void St00_step_model_texture_frames(StgRec *rec) {
     if (rec->f0D == 3) {
         rec->f0D = 0;
         uv = Model_table_entry(*(u32 *)&rec->pos, 0x10001); /* PS1-layout: the word at 0x14 */
-        uv[0] = uv[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
-        uv[4] = uv[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
+        uv[0] = uv[2] = St00_texture_frame_u[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
+        uv[4] = uv[6] = St00_texture_frame_u[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
         uv[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
         uv[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x10; /* PS1-layout */
         uv[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
         uv[7] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
         uv = Model_table_entry(*(u32 *)&rec->pos, 0x10000); /* PS1-layout: the word at 0x14 */
-        uv[0] = uv[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
-        uv[4] = uv[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
+        uv[0] = uv[2] = St00_texture_frame_u[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
+        uv[4] = uv[6] = St00_texture_frame_u[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
         uv[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
         uv[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
         uv[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
@@ -2028,14 +2028,14 @@ void St00_dispatch_entry_op_state(ObjHdr *hdr) {
     PS1_FN(StgFn, St00_entry_op_object_handlers[rec->f08])(rec);
 }
 
-/* A 16-byte row of the lists the table D_8011CC9C addresses: a tag byte (-1 ends the list) and a word at +8 (PS1-layout). */
+/* A 16-byte row of the lists the table St00_entry_op_lists addresses: a tag byte (-1 ends the list) and a word at +8 (PS1-layout). */
 typedef struct { s8 tag; u8 pad1[7]; u32 f8; u8 padC[4]; } StgRow;
 PS1_LAYOUT(StgRow, 0x10);
 
-extern u32 D_8011CC9C[];
+extern u32 St00_entry_op_lists[];
 
-/* State 0 of the entry-op object (St00_entry_op_object_handlers[0]; state 1 is St00_run_entry_op_list, which runs the list D_8011CC9C[D_800C1B61[0]]): sets f08 = 1
- * with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every non-null entry points to a list of
+/* State 0 of the entry-op object (St00_entry_op_object_handlers[0]; state 1 is St00_run_entry_op_list, which runs the list St00_entry_op_lists[D_800C1B61[0]]): sets f08 = 1
+ * with f09, state and f0B cleared, then walks the pointer table St00_entry_op_lists (ends at -1): every non-null entry points to a list of
  * 0x10-byte entries ending in tag -1, and each entry's word at +8 (f8, its state byte included) is cleared, so every entry's event can run again. */
 void St00_init_entry_op_lists(StgRec *rec) {
     s16 slot; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
@@ -2044,9 +2044,9 @@ void St00_init_entry_op_lists(StgRec *rec) {
     rec->f08 = 1;
     rec->f09 = 0;
     ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
-    for (slot = 0; D_8011CC9C[slot] != -1; slot++) {
-        if (D_8011CC9C[slot] != 0) {
-            row = PS1_P(StgRow, D_8011CC9C[slot]);
+    for (slot = 0; St00_entry_op_lists[slot] != -1; slot++) {
+        if (St00_entry_op_lists[slot] != 0) {
+            row = PS1_P(StgRow, St00_entry_op_lists[slot]);
             while (row->tag != -1) {
                 row->f8 = 0;
                 row++;
@@ -2067,15 +2067,15 @@ typedef struct {
 } StgBoxEnt;
 PS1_LAYOUT(StgBoxEnt, 0x10);
 
-extern u32 D_8011CC9C[], St00_entry_op_handlers[];
+extern u32 St00_entry_op_lists[], St00_entry_op_handlers[];
 typedef void StgOpFn(StgRec *, u8 *);
 
 /* Sets f38.x and f38.y to the halfwords D_800B51C4[0] and D_800B51C8[0] shifted right by 9
- * (arithmetic). Then walks the 0x10-byte entries from the address D_8011CC9C[D_800C1B61[0]]
+ * (arithmetic). Then walks the 0x10-byte entries from the address St00_entry_op_lists[D_800C1B61[0]]
  * until one whose first byte (signed) is -1, calling St00_entry_op_handlers[(s8)first byte](rec, entry)
  * for each. */
 void St00_run_entry_op_list(StgRec *rec) {
-    u8 *next_entry = PS1_P(u8, D_8011CC9C[D_800C1B61[0]]);
+    u8 *next_entry = PS1_P(u8, St00_entry_op_lists[D_800C1B61[0]]);
     /* Byte opcode: widening changes 25 lines and grows 208 to 228 bytes. */
     u8 opcode;
     u8 *entry;
@@ -2597,8 +2597,8 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
     }
 }
 
-extern u32 D_8011CCC0[];
-extern u32 D_8011CCE0;
+extern u32 St00_disc_cue_cd_requests[];
+extern u32 St00_disc_cue_wait_ticks;
 
 /* Processes a disc cue while flag 0x608 is clear. Waits for the cue's trigger, queues the
  * selected CD request and releases the player flag before setting 0x608. */
@@ -2614,13 +2614,13 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             player->fBD |= 0x40;
             /* fall through */
         case 1:
-            if (D_8011CCE0 >= 0x3D) {
+            if (St00_disc_cue_wait_ticks >= 0x3D) {
                 if (St00_test_record_in_entry_box(rec, cue) != 0) {
                     cue[8] = 2; /* PS1-layout */
                     Fade_start_task(0xA);
                 }
             } else {
-                D_8011CCE0 += 1;
+                St00_disc_cue_wait_ticks += 1;
             }
             break;
         case 2:
@@ -2634,7 +2634,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             if (!(D_80098A58 & 0x08000000)) {
                 cue[8] = 4; /* PS1-layout */
                 track = D_80098A58 + 1;
-                Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
+                Cd_enqueue_6(*(u32 *)((u8 *)St00_disc_cue_cd_requests + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
                 Cd_wait_idle();
                 player->f170 = track;
                 func_8002EE90(0x2FF, 0xA);
@@ -3382,7 +3382,7 @@ void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
 }
 
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
- * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
+ * the table step St00_pulse_effect_steps[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
     StgFx *fx;
     s32 table_step;
@@ -3402,7 +3402,7 @@ void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
         } else {
             fx->f14 = 0x3C880026;
         }
-        table_step = D_8011CD74[(s8)fx->f0E];
+        table_step = St00_pulse_effect_steps[(s8)fx->f0E];
         fx->f22 = 0x80;
         fx->f24 = 1;
         fx->f0B = 0x20;
@@ -3431,13 +3431,13 @@ void St00_step_pulse_effect_piece(StgFx *effect) {
     switch (effect->f3) {
     case 0: /* codegen: f0E is read at each use (cached in effect local: 11 differing lines, 272 -> 248 B) */
         if (effect->f0B >= 9) {
-            effect->f18 += D_8011CD74[(s8)effect->f0E] * 8;
+            effect->f18 += St00_pulse_effect_steps[(s8)effect->f0E] * 8;
         } else {
-            effect->f18 -= D_8011CD74[(s8)effect->f0E] * 0x10;
+            effect->f18 -= St00_pulse_effect_steps[(s8)effect->f0E] * 0x10;
         }
         break;
     case 1:
-        table_step = D_8011CD74[(s8)effect->f0E];
+        table_step = St00_pulse_effect_steps[(s8)effect->f0E];
         effect->f2C += effect->f28;
         effect->f28 -= 8;
         effect->f18 -= table_step * 4;

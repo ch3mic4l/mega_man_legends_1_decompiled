@@ -663,14 +663,14 @@ s32 St06_spawn_fx_at_point_5_or_10(StgRec *r) {
     return 0;
 }
 
-extern s16 D_801258C0;
+extern s16 St06_outside_check_window;
 extern s16 D_801258C2;
 extern s16 D_801258C4;
 extern s16 D_801258C6;
 
-/* Is the object outside the window D_801258C0..C6 (x and z of its position in 512-unit cells, unsigned distance from the window's corner against its size)? 1 outside, 0 inside. */
+/* Is the object outside the window St06_outside_check_window..C6 (x and z of its position in 512-unit cells, unsigned distance from the window's corner against its size)? 1 outside, 0 inside. */
 s32 St06_check_outside_area(StgRec *r) {
-    u32 dx = (r->pos.x >> 9) - D_801258C0;
+    u32 dx = (r->pos.x >> 9) - St06_outside_check_window;
     u32 dz = (r->pos.z >> 9) - D_801258C2;
 
     if (dx < (u32)D_801258C4 && dz < (u32)D_801258C6) {
@@ -708,8 +708,8 @@ s32 St06_spawn_class_0D_at_actor(StgRec *rec) {
     return 0;
 }
 
-extern u8 D_801258D4[];
-extern u16 D_801258C8[];
+extern u8 St06_flyer_piece_joints[];
+extern u16 St06_flyer_piece_rot_x[];
 extern u8 D_800B5558[];
 
 typedef struct {
@@ -719,8 +719,8 @@ typedef struct {
 } Stg440;
 
 /* Spawns six small objects (func_80031518; any that cannot be allocated are skipped) around the owner. Each gets f00 = 1, f03 = 3,
- * f02 = 0, fB8 set to the address of D_800B5558, and a position copied from the owner's joint table f180 at the index D_801258D4[n].
- * Its rotation is X from the owner's f54 plus D_801258C8[n], Y from the owner's f56 plus 0x400 for the first three and minus 0x400 for the
+ * f02 = 0, fB8 set to the address of D_800B5558, and a position copied from the owner's joint table f180 at the index St06_flyer_piece_joints[n].
+ * Its rotation is X from the owner's f54 plus St06_flyer_piece_rot_x[n], Y from the owner's f56 plus 0x400 for the first three and minus 0x400 for the
  * last three (both masked with 0xFFF), Z 0; it is turned into a matrix with RotMatrixYXZ and scaled by 0x200 in each axis. Argument:
  * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position). Its only caller is
  * St06_step_flyer_release_pieces (state 2, after the animation cue): the pieces the flyer releases; what they look like was not seen. */
@@ -735,12 +735,12 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
             piece->f03 = 3;
             piece->f02 = 0;
             piece->fB8 = PS1_A(D_800B5558);
-            *(u16 *)((u8 *)piece + 0x14) = owner->f180[D_801258D4[n]].vx; /* PS1-layout */
-            *(u16 *)((u8 *)piece + 0x16) = owner->f180[D_801258D4[n]].vy; /* PS1-layout */
-            *(u16 *)((u8 *)piece + 0x18) = owner->f180[D_801258D4[n]].vz; /* PS1-layout */
+            *(u16 *)((u8 *)piece + 0x14) = owner->f180[St06_flyer_piece_joints[n]].vx; /* PS1-layout */
+            *(u16 *)((u8 *)piece + 0x16) = owner->f180[St06_flyer_piece_joints[n]].vy; /* PS1-layout */
+            *(u16 *)((u8 *)piece + 0x18) = owner->f180[St06_flyer_piece_joints[n]].vz; /* PS1-layout */
             *(s32 *)&fxrot->ang = 0; /* PS1-layout */
             *((s32 *)&fxrot->ang + 1) = 0; /* PS1-layout */
-            fxrot->ang.vx = (owner->rot_x + D_801258C8[n]) & 0xFFF;
+            fxrot->ang.vx = (owner->rot_x + St06_flyer_piece_rot_x[n]) & 0xFFF;
             if (n < 3) {
                 fxrot->ang.vy = (owner->f56 + 0x400) & 0xFFF; /* f56 is read again in the other arm, not cached: a local gives 8 differing lines (376 -> 360 B) */
             } else {
@@ -1050,7 +1050,7 @@ void St06_dispatch_city_hall_linked_slots(ObjHdr *hdr) {
     PS1_FN(StgFn, St06_city_hall_linked_slots_handlers[obj->f08])(obj);
 }
 
-/* Switch on f09. Case 0: f09 += 1; for i = 0..6, o = Pool_take_class20_actor(); when non-NULL, e = D_80125924[i], D_8012BAAC[i] = the address of o, o f00/f02/f04/f03 = e f0..f3, the word at +8 = 0, the word at +0xC = e f4 with f0C |= 0x10, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, and the word at +0x328 = 0 (for i == 5: D_8012BAAC[1]). Case 1: when *D_800C4C48 is nonzero, f09 += 1 and the state halfword = 0. Case 2: when *D_800C4C48 is 0, f09 = 0, the state halfword = 0 and f08 += 1. */
+/* Switch on f09. Case 0: f09 += 1; for i = 0..6, o = Pool_take_class20_actor(); when non-NULL, e = St06_city_hall_linked_slot_inits[i], D_8012BAAC[i] = the address of o, o f00/f02/f04/f03 = e f0..f3, the word at +8 = 0, the word at +0xC = e f4 with f0C |= 0x10, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, and the word at +0x328 = 0 (for i == 5: D_8012BAAC[1]). Case 1: when *D_800C4C48 is nonzero, f09 += 1 and the state halfword = 0. Case 2: when *D_800C4C48 is 0, f09 = 0, the state halfword = 0 and f08 += 1. */
 /* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word and the state/f0B clears through the ruled pair macros; functest st06_St06_init_city_hall_linked_slots */
 void St06_init_city_hall_linked_slots(StgRec *r) {
     s32 i;
@@ -1063,7 +1063,7 @@ void St06_init_city_hall_linked_slots(StgRec *r) {
         for (i = 0; i < 7; i++) {
             o = (StgRec *)Pool_take_class20_actor();
             if (o != NULL) {
-                e = &D_80125924[i];
+                e = &St06_city_hall_linked_slot_inits[i];
                 D_8012BAAC[i] = PS1_A(o);
                 o->f00 = e->f0;
                 o->f02 = e->f1;
@@ -1106,10 +1106,10 @@ void St06_init_city_hall_linked_slots(StgRec *r) {
     }
 }
 
-extern StgSpawn7 D_80125994[7];
+extern StgSpawn7 St06_city_hall_linked_slot_places[7];
 extern s8 D_8012BAA8;
 
-/* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = D_80125994[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of St06_init_city_hall_linked_slots, over a second table (no f00..f04, no f0C |= 0x10). */
+/* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = St06_city_hall_linked_slot_places[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of St06_init_city_hall_linked_slots, over a second table (no f00..f04, no f0C |= 0x10). */
 /* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_St06_place_city_hall_linked_slots (in src/pc/functest/st06_St06_init_city_hall_linked_slots.c) */
 void St06_place_city_hall_linked_slots(StgRec *r) {
     s32 i;
@@ -1121,7 +1121,7 @@ void St06_place_city_hall_linked_slots(StgRec *r) {
     D_8012BAA0 = 0;
     for (i = 0; i < 7; i++) {
         o = PS1_P(StgRec, D_8012BAAC[i]);
-        e = &D_80125994[i];
+        e = &St06_city_hall_linked_slot_places[i];
         D_8012BAA0 |= 1 << i;
         STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0); /* one word store over f08..f0B */
         PS1_SET_BYTE_QUAD_WORD(o->f0C, o->f0D, o->f0E, o->f0F, e->f4); /* the flag word f4 of the table entry, stored whole over f0C..f0F */
@@ -1785,7 +1785,7 @@ void St06_dispatch_texture_u_scroll(ObjHdr *hdr) {
     PS1_FN(StgFn, St06_texture_u_scroll_handlers[obj->f08])(obj);
 }
 
-extern s32 D_8012BB18;
+extern s32 St06_texture_u_scroll_ticks;
 
 /* Resolves HED key 0x200000 to its model node and resets the texture
  * scroll counter before advancing to the U scroll step. */
@@ -1793,7 +1793,7 @@ void St06_init_texture_u_scroll(StgRec *rec) {
     s32 node;
 
     node = func_8003AC24(0x200000);
-    D_8012BB18 = 0;
+    St06_texture_u_scroll_ticks = 0;
     rec->f1C = node;
     rec->f08++;
 }
@@ -1802,7 +1802,7 @@ s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Adds 1 to D_8012BB18. With the descriptor Stage_node_pair_read(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
+/* Adds 1 to St06_texture_u_scroll_ticks. With the descriptor Stage_node_pair_read(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
  * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (Table_set_row8).
  * Then the same for 4 entries of Stage_node_pair_read(words, f1C, 1, 2), subtracting when the first pass did. */
 void St06_step_texture_u_scroll(StgRec *rec) {
@@ -1812,7 +1812,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
     s16 shifted; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
 
     shifted = 0;
-    D_8012BB18 += 1;
+    St06_texture_u_scroll_ticks += 1;
     Stage_node_pair_read(words, rec->f1C, 0, 2);
     for (i = 0; i < 8; i++) {
         Table_copy_row8(bytes, words[2], i);
@@ -1854,7 +1854,7 @@ void St06_dispatch_raid_progress_cues(ObjHdr *h) {
     PS1_FN(StgFn, St06_raid_progress_cues_handlers[stg->f08])(stg);
 }
 
-/* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at D_8012BB20[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, D_8012BB3C[i] = Stage_idx_record_hp(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
+/* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at St06_raid_progress_fx[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, St06_raid_tile_last_hp[i] = Stage_idx_record_hp(Map_cell_tile(the position at St06_raid_tile_points + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
 void St06_init_city_hall_map_slots(StgRec *r) {
     u8 *rec;
     StgFx *fx;
@@ -1886,7 +1886,7 @@ void St06_init_city_hall_map_slots(StgRec *r) {
         do {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                D_8012BB20[i] = PS1_A(fx);
+                St06_raid_progress_fx[i] = PS1_A(fx);
                 fx->kind = 1; /* kind before f2: the store order keeps the constant 1 in a register */
                 fx->f2 = 0xC;
                 fx->f3 = 0;
@@ -1900,8 +1900,8 @@ void St06_init_city_hall_map_slots(StgRec *r) {
             i++;
         } while (i < 6);
         i = 0;
-        dist = D_8012BB3C;
-        pos = D_80125A80;
+        dist = St06_raid_tile_last_hp;
+        pos = St06_raid_tile_points;
         do {
             *dist = Stage_idx_record_hp(Map_cell_tile(pos));
             dist++;
@@ -1965,14 +1965,14 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     }
 }
 
-/* func_80031988 on each of the six records at D_8012BB20[0..5], then func_800319F4(h). */
+/* func_80031988 on each of the six records at St06_raid_progress_fx[0..5], then func_800319F4(h). */
 void St06_release_raid_progress_effects(StgRec *h) {
     u32 *cur;
     u32 entry;
     s32 step_i;
 
     step_i = 0;
-    cur = D_8012BB20;
+    cur = St06_raid_progress_fx;
     do {
         entry = *cur;
         cur += 1;
@@ -1982,13 +1982,13 @@ void St06_release_raid_progress_effects(StgRec *h) {
     func_800319F4((u8 *)h);
 }
 
-/* best = 0xBB. For i = 0..6, d = Stage_idx_record_hp(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)); when d is below both the previous D_8012BB3C[i] and best, best = d; D_8012BB3C[i] = d. Returns best. */
+/* best = 0xBB. For i = 0..6, d = Stage_idx_record_hp(Map_cell_tile(the position at St06_raid_tile_points + i * 8 bytes)); when d is below both the previous St06_raid_tile_last_hp[i] and best, best = d; St06_raid_tile_last_hp[i] = d. Returns best. */
 s32 St06_sample_raid_tile_progress(void) {
     s32 i = 0;
     s32 best = 0xBB;
     s32 d;
-    s32 *last = D_8012BB3C;
-    s16 *pos = D_80125A80;
+    s32 *last = St06_raid_tile_last_hp;
+    s16 *pos = St06_raid_tile_points;
 
     do {
         d = Stage_idx_record_hp(Map_cell_tile(pos));
@@ -2003,12 +2003,12 @@ s32 St06_sample_raid_tile_progress(void) {
     return best;
 }
 
-/* Sets f0F = 1 on the records D_8012BB20[0] (when value < 0x9C), D_8012BB24 (< 0x7D), D_8012BB28 (< 0x5E), D_8012BB2C (< 0x3E), D_8012BB30 (< 0x1F) and, when value is 0, D_8012BB34, along with f26 = 1 on each of the six records at D_8012BB20[0..5]. */
+/* Sets f0F = 1 on the records St06_raid_progress_fx[0] (when value < 0x9C), D_8012BB24 (< 0x7D), D_8012BB28 (< 0x5E), D_8012BB2C (< 0x3E), D_8012BB30 (< 0x1F) and, when value is 0, D_8012BB34, along with f26 = 1 on each of the six records at St06_raid_progress_fx[0..5]. */
 void St06_update_raid_progress_effects(s32 value) {
     s32 i;
 
     if (value < 0x9C) {
-        PS1_P(StgRec, D_8012BB20[0])->f0F = 1;
+        PS1_P(StgRec, St06_raid_progress_fx[0])->f0F = 1;
     }
     if (value < 0x7D) {
         PS1_P(StgRec, D_8012BB24)->f0F = 1;
@@ -2025,7 +2025,7 @@ void St06_update_raid_progress_effects(s32 value) {
     if (value == 0) {
         PS1_P(StgRec, D_8012BB34)->f0F = 1;
         for (i = 0; i < 6; i++) {
-            PS1_P(StgFx, D_8012BB20[i])->f26 = 1;
+            PS1_P(StgFx, St06_raid_progress_fx[i])->f26 = 1;
         }
     }
 }
@@ -3726,7 +3726,7 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
 
     scale = D_80100474;
     if (actor->state != 0) {
-        actor->rot_z = D_8012B7E4[(u8)((u8)actor->f0D % 36)];
+        actor->rot_z = St06_bobbing_roll_angles[(u8)((u8)actor->f0D % 36)];
         actor->f0D = (u8)actor->f0D + 1;
     }
     matrix = (MATRIX *)((u8 *)actor + 0x8C); /* PS1-layout */
