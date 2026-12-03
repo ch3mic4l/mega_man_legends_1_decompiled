@@ -434,25 +434,25 @@ void St0f_spawn_list_early_set_E1_4DA4_0(s32 *h) {
     }
 }
 
-extern u8 D_801058C8[];
+extern u8 St0f_area_8_entry_2_spawn_list[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801058C8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St0f_area_8_entry_2_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4DA4_2(s32 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801058C8);
+        Scene_spawn_list(St0f_area_8_entry_2_spawn_list);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_801058E0[];
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058E0 and sets f04 to 0xFF. */
+extern u8 St0f_area_8_entry_3_spawn_list[];
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_area_8_entry_3_spawn_list and sets f04 to 0xFF. */
 void St0f_spawn_list_early_set_FF_4DA4_3(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058E0);
+            Scene_spawn_list(St0f_area_8_entry_3_spawn_list);
             rec->f04 = 0xFF;
         }
     }
@@ -471,25 +471,25 @@ void St0f_spawn_list_early_set_E1_4DB4_0(s32 *h) {
     }
 }
 
-extern u8 D_801058D0[];
+extern u8 St0f_area_9_entry_2_spawn_list[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801058D0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St0f_area_9_entry_2_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4DB4_2(s32 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801058D0);
+        Scene_spawn_list(St0f_area_9_entry_2_spawn_list);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_801058E8[];
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058E8 and sets f04 to 0xFF. */
+extern u8 St0f_area_9_entry_3_spawn_list[];
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_area_9_entry_3_spawn_list and sets f04 to 0xFF. */
 void St0f_spawn_list_early_set_FF_4DB4_3(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058E8);
+            Scene_spawn_list(St0f_area_9_entry_3_spawn_list);
             rec->f04 = 0xFF;
         }
     }
@@ -509,26 +509,26 @@ void St0f_spawn_list_early_set_E1_4DC4_0(s32 *h) {
     }
 }
 
-extern u8 D_801058D8[];
+extern u8 St0f_area_10_entry_2_spawn_list[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801058D8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St0f_area_10_entry_2_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4DC4_2(s32 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801058D8);
+        Scene_spawn_list(St0f_area_10_entry_2_spawn_list);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_801058F0[];
+extern u8 St0f_area_10_entry_3_spawn_list[];
 
-/* When f04 is 0 or 1, calls Scene_spawn_list with the list D_801058F0 and sets f04 to 0xFF. */
+/* When f04 is 0 or 1, calls Scene_spawn_list with the list St0f_area_10_entry_3_spawn_list and sets f04 to 0xFF. */
 void St0f_spawn_list_early_set_FF_4DC4_3(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
-            Scene_spawn_list(D_801058F0);
+            Scene_spawn_list(St0f_area_10_entry_3_spawn_list);
             rec->f04 = 0xFF;
         }
     }

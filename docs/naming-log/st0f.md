@@ -78,3 +78,5 @@ The flag-gated spawn and the entry transition each pass a single record to `Scen
 Areas 0 and 1 each have their own entry 0 spawn list. Areas 2 and 3 share an entry 2 list. At entry 3, area 0 has its own list, and the pairs 2–3, 4–5 and 6–7 each share one. Each descriptor points to exactly as many 20-byte records as its count specifies.
 
 At entry 0, areas 2–5 share one spawn list and areas 6–7 share another. Areas 8, 9 and 10 use separate lists. At entry 2, areas 4–5 share a four-record list and areas 6–7 share a five-record list.
+
+The six remaining descriptor and record pairs belong to entries 2 and 3 of areas 8, 9 and 10.
