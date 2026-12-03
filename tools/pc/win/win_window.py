@@ -22,7 +22,7 @@ def run_game(wdir, frames, vblanks, inputs, rerun=False):
     args = f"--play --no-launcher --no-card1 --no-card2 --chd disks/MEGAMAN_LEGENDS.chd --frames {frames} {dumps}"
     outputs = {f'build/winwindow_{v}.png': OUT / f'windows_{v}.png' for v in vblanks}
     rc, log = rr.win.step('window', wdir, [f'set HOME={wdir}\\home', fr'bin\pc_game.exe {args}'],
-                          inputs=inputs, outputs=outputs, desktop=True, rerun=rerun, memory='2G', limit='30m')
+                          home_only=True, inputs=inputs, outputs=outputs, desktop=True, rerun=rerun, memory='2G', limit='30m')
     for line in log:
         if LOG_LINE.match(line):
             print(line)
@@ -50,7 +50,7 @@ def run_game(wdir, frames, vblanks, inputs, rerun=False):
 def run_launcher(wdir, seconds, inputs, rerun=False):
     rc, log = rr.win.step('launcher', wdir, [f'set HOME={wdir}\\home',
                           f'powershell -NoProfile -ExecutionPolicy Bypass -File probe.ps1 {seconds}'],
-                          inputs={**inputs, 'probe.ps1': PROBE}, desktop=True, rerun=rerun, memory='2G', limit=f'{seconds + 120}s')
+                          home_only=bool(inputs), inputs={**inputs, 'probe.ps1': PROBE}, desktop=True, rerun=rerun, memory='2G', limit=f'{seconds + 120}s')
     print('\n'.join(log))
     seen = any('visible=True' in line and 'class=SDL_app' in line for line in log)
     print(f'win_window: launcher window {"SHOWN" if seen else "NOT SEEN"}')
@@ -88,7 +88,7 @@ def main(argv=None):
     if not args.no_launcher:
         failed += run_launcher(wdir, args.launcher_seconds, {} if not args.no_game and not failed else inputs, args.rerun)
     if args.no_game and args.no_launcher:
-        failed, _ = rr.win.step('first-look', wdir, ['exit /b 0'], rerun=args.rerun, inputs=inputs)
+        failed, _ = rr.win.step('first-look', wdir, ['exit /b 0'], home_only=True, rerun=args.rerun, inputs=inputs)
     print(f"win_window: {'all passed' if failed == 0 else f'{failed} failed'}")
     return 0 if failed == 0 else 1
 

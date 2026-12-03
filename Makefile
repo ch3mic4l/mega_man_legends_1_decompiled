@@ -426,13 +426,14 @@ pc-test-quick: pc
 	build/pc/pc_cardtest
 
 # the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in
-# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); --local-in-window permits the local fallback at any hour (tools/local_window.py)
-# and only when the farm is unreachable or its wait is over 30 min (user 2026-12-01); the line says LOCAL and why
+# jobs through MJS (tools/pc/functest_farm.py, the same verdict rules). --local-in-window is a legacy, inert flag.
+# Dirty, MJS-unavailable or custom-binary host submissions stop with NO VERDICT / exit 2; report the MJS gap.
 pc-test-farm: pc
 	$(PC_RUNTIME_TESTS)
 	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) --local-in-window
 	build/pc/pc_cardtest
 
+# --local-in-window remains legacy and inert; dirty / MJS-unavailable / custom-binary host cases stop with NO VERDICT / exit 2.
 # the quick tier on the farm (docs/commands.md, "make pc-test-quick-farm"): pc-test-quick's selection (functest_select.py), its functions in farm jobs
 pc-test-quick-farm: pc
 	$(PC_RUNTIME_TESTS)
@@ -448,6 +449,7 @@ pc-san:
 pc-san-test: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-jobs $(PC_JOBS)
 
+# --functest-local-in-window is legacy and inert; dirty / MJS-unavailable / custom-binary host cases stop with NO VERDICT / exit 2.
 # pc-san-test with pc_functest's functions on the compute farm (the rest, the negative controls and the disc checks included, runs here)
 pc-san-test-farm: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-farm --functest-local-in-window

@@ -211,20 +211,14 @@ it; a later identical submit reattaches). Never raise the timeout to paper over 
 
 ## Source-only portable kinds
 
-User ruling TC3-Q1 (2026-12-02): "jobs can go in the farm as long as they don't
-need a copy of the game disc". The earlier interpretation (orchestrator, 2026-12-02), superseded by the user's 15:3x clarification below, included **all disc-derived inputs**: `disks/`,
-`extract/`, `asm/`, `assets/`, `expected/`, build outputs from them (including
-`build/us`, splat output and PS1 RAM images), game RAM dumps, save states,
-replay captures/endpoint hashes. The user's 14:0x ruling
-(2026-12-02) adds this exception for the `permuter` kind only: "YES - a permuter job may send ONE function's target asm (target.s/.o disassembled from
-the disc, plus the expected/ objects built from it) to the farm. Still no disc images or bulk game data."
-Tracked project source/tools/tests/config/docs and needed `bin/` compilers are
-permitted. Unknown closures stay nonportable.
-
-The user clarified at 13:5x that eligible jobs "should still be submitted as portable and you [MJS] decide where to run them either locally or on the farm".
-The later 15:3x ruling narrows home-only data to the disc image, its audio and
-its graphics: code, assembly, expected objects, compilers, built code and test
-verdicts may leave home. The explicit package allow-lists below still apply.
+User ruling TC3-Q1 (2026-12-02), clarified at 15:3x: only the disc
+image, audio ripped from it and graphical assets must stay home (`disks/`,
+`extract/`, `assets/`, the CHD and anything running `make extract`). Code,
+disassembly/assembly, expected objects, compilers, built code and test verdicts
+may leave home. This does not widen any audited kind's input list: the permuter
+still packages one named function, and unknown closures remain nonportable.
+Eligible jobs use plain `--portable`, without `--when farm-open`; MJS chooses
+house or farm placement. The explicit package allow-lists below still apply.
 
 The allow-list has the source-only kind, binary-only function batches, and the
 one-function permuter exception below:
@@ -360,7 +354,26 @@ package, `output-<score>-<n>`, score and hit-message format. No farm result uses
 `/mjs/runs`. `--collect` validates scheduler state/exit, key, revision, function,
 seed and the returned manifest; repeat collection is supported.
 
-### Portable jobs
+### Home-only jobs
+
+`tools/mjs/run.py` adds `--home-only` exactly once for both run and map jobs
+using `/opt/mml/entry.sh`: that entry links the disc and runs `make extract`.
+The flag applies only to jobs needing the disc image, its audio or graphics;
+code, asm, expected objects, compilers, built code and verdicts may leave home.
+An audited portable `--kind` refuses `--home-only`; the verified `--code-only`
+snapshot route also remains without it. `--dry-run` prints `home-only=yes/no`.
+The tip, suite, PC build, permuter preparation and function-test house adapters
+inherit the declaration through run.py; portable workers bypass the disc entry.
+
+Native Windows `mjs_win.step(..., home_only=True)` marks CHD staging and
+later gameplay using that staged disc. `run_remote.py` parity/zip stage the CHD;
+`release_replay.py` stages it in setup and uses it in replay; `win_window.py`
+stages it with game/first-look inputs (including launcher staging), and
+`card_run.py` stages it for save and reuses it for Continue. Binary-only runtime
+and card tests, and launcher probes reusing only an executable, need no flag.
+The built executable's embedded launcher banner is committed project art.
+
+## Portable jobs
 
 Farm job listings expose command lines and `-e` values; pass any secret as a file through `--input`, never on the command line or in `-e`.
 
@@ -554,10 +567,10 @@ checks it against the request.
 
 MJS may send a `--portable` job to the farm. Such a job must use only its own
 folder: no `/mjs/data`, no `/mjs/repos`, no image tools and no private data.
-User TC3-Q1 permits jobs that need no disc or disc-derived data; the user's
-2026-12-02 14:0x ruling also permits one function's target assembly/object for
-the audited `permuter` kind. That kind, `pc-gte-unit` and plain binary-only
-function batches use the audited paths in
+The user's 15:3x clarification permits code, assembly, expected objects,
+compilers, built code and verdicts away from home; the disc image, its audio
+and graphics stay home. The audited `permuter`, `pc-gte-unit` and plain binary-only
+function batches keep their existing input lists in
 [Source-only portable kinds](#source-only-portable-kinds). Generic jobs,
 tip tests, permuter preparation and explicit non-portable searches, full PC builds and pytest shards retain `/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
 `/mjs/data/mml/{bin,disks}`. Their portable options (including MJS option

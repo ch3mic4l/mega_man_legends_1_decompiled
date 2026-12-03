@@ -112,8 +112,10 @@ def main(argv):
     options = [v for v in options if v != '--dry-run']
     code_only = '--code-only' in options
     options = [v for v in options if v != '--code-only']
-    if code_only and (kind is not None or mode != 'run' or any(
-            mjs_option(v.partition('=')[0]) == '--home-only' for v in options)):
+    home_options = [v for v in options if mjs_option(v.partition('=')[0]) == '--home-only']
+    if kind is not None and home_options:
+        raise ValueError('portable kind refuses --home-only')
+    if code_only and (kind is not None or mode != 'run' or home_options):
         raise ValueError('--code-only requires run, without --kind or --home-only')
     refused = non_portable(options)
     if refused and kind is None:
@@ -131,9 +133,15 @@ def main(argv):
             # Keep MJS's abbreviation guard on the generic route. Audited kinds
             # use an even smaller exact-spelling option set, with no raw inputs.
             options = portable.options(options)
+    home_only = not wants_portable and not code_only
+    if home_only:
+        # Normalize caller spellings as well as repeats: the disc-reading entry
+        # always declares its data requirement exactly once, for run and map.
+        options = [v for v in options if v not in home_options] + ['--home-only']
     sha = git('rev-parse', '--verify', rev + '^{commit}')
     if dry_run:
         print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
+              + ' home-only=' + ('yes' if home_only else 'no')
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
