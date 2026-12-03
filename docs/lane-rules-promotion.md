@@ -196,7 +196,7 @@ Shifts, asm and compiler settings:
   It may insert standalone `PS1_RESIDUE(lvalue);` statements in a FAKEMATCH or MATCHING body when a normal PS1 link proves
   the function bytes identical to the editing commit's actual parent and all other body tokens are preserved (user 2026-11-28 H-Q1).
 - [P3] Allowed classes (`tools/fakematch.py`): `D7`, `countdown-row`, `frame-pad`, `reload-block`, `carry-temp`, `parked-const`, `F354`,
-  `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`, `narrow-latch`.
+  `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`, `narrow-latch`, `symbol-view` (FP7-Q1, below).
   The 2026-11-29 RB1 ruling admits an s8/u8 register-only latch holding only 0 or 1, with no byte loads or stores in the asm.
   Its retained functest must exercise transitions that set, inherit and clear it. P-Q1 (user 2026-11-29 09:4x) also admits a
   register-only narrow local copy whose source value provably fits its type. The asm must never load or store the local itself at
@@ -219,6 +219,17 @@ Shifts, asm and compiler settings:
   (through `include/psyq/libc.h`, C4), objects of at most eight bytes. Admitted for the two 8-byte point copies of main
   `func_80049C54` (`game_800485E4.c`), whose functest passes overlapping scratchpad addresses; that function stays FUNCTIONAL
   unless it is byte-identical with no other device. [P5]'s `overlap` stays refused by hand and everywhere else.
+- FP7-Q1 (user 2026-12-02, option (b)): `symbol-view`. One word that the unit also names by its own symbol is reached through the
+  typed view of the neighbouring real symbol whose object holds it (`D_800C1C24[0].round` for the round counter `D_800C1C30`),
+  where cc1 gives the original's code only from the neighbour's address. Conditions: (i) both are real symbols of the unit's
+  link, each at its own address (a symbol row or a default `D_` address name; a second declaration of one symbol bound by an asm
+  label is FM8-R R1's case and stays refused); (ii) the view is the neighbouring object's real layout: its declared record or
+  array type, no cast, an access that lands on the word's address with the word's own declared type, and a comment at the
+  view's declaration that says where the layout is attested (the functions that use its other members); (iii) inside the
+  function the word is reached only through that view; (iv) the marker names both symbols: `/* FAKEMATCH(symbol-view):
+  D_800C1C30 reached as D_800C1C24[0].round (ruling FP7-Q1 2026-12-02) */` (`read as` when the function only reads it). The
+  functest is kept. The class accepts no devicelint rule (D8 passes the admitted form, so a D8 finding in a marked function is
+  another device) and never stands with an excluded form ([P5]). `tools/fakematch.py --check` holds each marker to (i)-(iv).
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs
   in range mode only.
