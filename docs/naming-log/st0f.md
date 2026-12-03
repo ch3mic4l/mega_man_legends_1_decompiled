@@ -74,3 +74,5 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 City Hall checks scene flag 0x1FF twice. While it is clear, the entry selects one of four handlers. When it is set, the area selects a four-handler row and the entry selects its handler. Areas 11 through 15 share the idle row. [Reader and linked table entries](../naming/st0f.md#m7-namepass30-r1).
 
 The flag-gated spawn and the entry transition each pass a single record to `Scene_spawn_preserving_slot`. Areas 0 and 1 each have an entry 2 descriptor that supplies a count and a pointer to 20-byte spawn records.
+
+Areas 0 and 1 each have their own entry 0 spawn list. Areas 2 and 3 share an entry 2 list. At entry 3, area 0 has its own list, and the pairs 2–3, 4–5 and 6–7 each share one. Each descriptor points to exactly as many 20-byte records as its count specifies.

@@ -45,7 +45,7 @@ extern u8 St0f_area_1_entry_2_spawn_list[];
 void St0f_spawn_list_set_FF_4D34_2(s32 *h);
 void St0f_step_finish_scene_phase(s32 *h);
 void St0f_idle_area_entry_4D44_1(s32 *h);
-extern u8 D_80105858[];
+extern u8 St0f_areas_2_to_3_entry_2_spawn_list[];
 void St0f_spawn_list_set_FF_4D44_2(s32 *h);
 void St0f_idle_area_entry_4D54_1(s32 *h);
 void St0f_spawn_list_set_FF_4D54_2(s32 *h);
