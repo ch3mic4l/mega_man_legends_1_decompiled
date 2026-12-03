@@ -1194,9 +1194,9 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
     u32 angle;
     u32 i;
     StgFxSpray *rec;
-    u32 r;
+    u32 roll;
     u32 pick;
-    u32 t;
+    u32 odds_sum;
     u32 type;
 
     if (n > 0x10) {
@@ -1215,18 +1215,18 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
         rec->kind = 5;
         rec->f03 = 0;
         rec->f02 = 0x86;
-        pick = rand() & 0xFF;
-        t = odds >> 24;
-        if (pick < t) {
+        pick = rand() & 0xFF; /* a roll out of 256, against the odds bytes' running sum */
+        odds_sum = odds >> 24;
+        if (pick < odds_sum) {
             rec->entry = PS1_A(D_8009A5A0);
             rec->variant = 0;
-        } else if (pick < (t += (odds >> 16) & 0xFF)) {
+        } else if (pick < (odds_sum += (odds >> 16) & 0xFF)) {
             rec->entry = PS1_A(D_8009A5D0);
             rec->variant = 1;
-        } else if (pick < (t += (odds >> 8) & 0xFF)) {
+        } else if (pick < (odds_sum += (odds >> 8) & 0xFF)) {
             rec->entry = PS1_A(D_8009A600);
             rec->variant = 2;
-        } else if (pick < (t += odds & 0xFF)) {
+        } else if (pick < (odds_sum += odds & 0xFF)) {
             rec->entry = PS1_A(D_8009A630);
             rec->variant = 3;
         } else {
@@ -1235,15 +1235,15 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
             rec->variant = 4;
         }
         memcpy(&rec->at, from, 8);
-        r = rand();
-        type = StgFx_spray_type_rows[row][r & 0xF];
+        roll = rand();
+        type = StgFx_spray_type_rows[row][roll & 0xF];
         rec->type = type;
         rec->at.scale = StgFx_spray_scales[type];
-        rec->angle = r & 0xFFF;
-        rec->f0E = r >> 4;
-        rec->vel[0] = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12;
-        rec->vel[1] = D_80097EA8[type] + (r & 3);
-        rec->vel[2] = (rsin(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12;
+        rec->angle = roll & 0xFFF;
+        rec->f0E = roll >> 4;
+        rec->vel[0] = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] + (roll & 3))) >> 12;
+        rec->vel[1] = D_80097EA8[type] + (roll & 3);
+        rec->vel[2] = (rsin(angle) * (StgFx_spray_horizontal_speeds[type] + (roll & 3))) >> 12;
         rec->accel[0] = 0;
         rec->accel[2] = 0;
         rec->accel[1] = 5;
