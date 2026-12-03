@@ -306,24 +306,112 @@ def asm_census():
     say("asm census:", counts)
 
 
-asm_census()
-reproducers("pinned")
-f246("pinned")
-f107("pinned")
-expand_li_on(True)
-f107("aspsx-2.34", maspsx_extra=("--aspsx-version=2.34",))
-expand_li_on(False)
-expand_li_cost()
-orig = MASPSX_INIT.read_text()
-assert OLD_FIX in orig, "fix anchor not found"
-MASPSX_INIT.write_text(orig.replace(OLD_FIX, NEW_FIX))
-reproducers("fixed")
-f246("fixed")
-rc, o, e = run(f"cd tools/maspsx && ../../{PY} -m pytest -q tests 2>&1 | tail -n 5")
-say("maspsx tests with the fix:", o.strip().replace("\n", " | "))
-rc, o, e = run("find src -name '*.c' -exec touch {} + && make check 2>&1 | grep -E 'make check:|error|differ' | tail -n 8")
-say(f"make check with the fix: rc={rc}", o.strip().replace("\n", " | "))
-MASPSX_INIT.write_text(orig)
-say("done")
+PART = os.environ.get("TG_PART", "1")
+if PART == "1":
+    asm_census()
+    reproducers("pinned")
+    f246("pinned")
+    f107("pinned")
+    expand_li_on(True)
+    f107("aspsx-2.34", maspsx_extra=("--aspsx-version=2.34",))
+    expand_li_on(False)
+    expand_li_cost()
+    orig = MASPSX_INIT.read_text()
+    assert OLD_FIX in orig, "fix anchor not found"
+    MASPSX_INIT.write_text(orig.replace(OLD_FIX, NEW_FIX))
+    reproducers("fixed")
+    f246("fixed")
+    rc, o, e = run(f"cd tools/maspsx && ../../{PY} -m pytest -q tests 2>&1 | tail -n 5")
+    say("maspsx tests with the fix:", o.strip().replace("\n", " | "))
+    rc, o, e = run("find src -name '*.c' -exec touch {} + && make check 2>&1 | grep -E 'make check:|error|differ' | tail -n 8")
+    say(f"make check with the fix: rc={rc}", o.strip().replace("\n", " | "))
+    MASPSX_INIT.write_text(orig)
+    say("done")
+
+
+def words(obj, func):
+    """The function's instruction words; a jal keeps its opcode only (its target is a relocation)."""
+    rc, o, e = run(f"mipsel-linux-gnu-objdump -d -z {obj}")
+    out, on = [], False
+    for l in o.splitlines():
+        m = re.match(r"^[0-9a-f]+ <([^>]+)>:$", l)
+        if m and not re.match(r"^(LM\d+|\$L|\.L)", m.group(1)):
+            on = m.group(1) == func
+        m = re.match(r"^\s*[0-9a-f]+:\s+([0-9a-f]{8})\s", l)
+        if on and m:
+            w = int(m.group(1), 16)
+            out.append(w & 0xFC000000 if w >> 26 == 3 else w)
+    while out and out[-1] == 0:
+        out.pop()
+    return out
+
+
+def f107_words():
+    target = words("expected/us/main/src/main/game_8002D004.c.o", FUNC107)
+    for ver in ("2.56", "2.34"):
+        for name in ("endptr-memmap", "endptr-memmap-ori-asm"):
+            sub_body(F107_SRC, FUNC107, F107[name][1], F107[name][0])
+            comp = comp_for(F107_SRC)
+            cpp, cc1, maspsx, asm = configure.cc_stages(comp, comp["g"], (configure.NON_MATCHING_DEFINE,))
+            obj = TMP / "w.o"
+            rc, o, e = run(" | ".join(shlex.join(s) for s in (
+                [*cpp, F107_SRC], cc1, [*maspsx, f"--aspsx-version={ver}"], [*asm, "-o", str(obj)])))
+            restore(F107_SRC)
+            ours = words(obj, FUNC107)
+            off = [i * 4 for i, (x, y) in enumerate(zip(target, ours)) if x != y]
+            say(f"F107 words {name} aspsx {ver}: rc={rc} {len(ours)}/{len(target)} words, {len(off)} differ at", [hex(x) for x in off])
+
+
+def fix_impact():
+    """Every NON_MATCHING body in the tree through the pinned and the fixed maspsx: the functions whose output differs."""
+    from concurrent.futures import ThreadPoolExecutor
+    fixed = TMP / "maspsx-fixed"
+    run(f"cp -r tools/maspsx {fixed}")
+    f = fixed / "maspsx/__init__.py"
+    assert OLD_FIX in f.read_text()
+    f.write_text(f.read_text().replace(OLD_FIX, NEW_FIX))
+    files = [str(x) for d in ("src/main", "src/ovl") for x in sorted(pathlib.Path(d).rglob("*.c"))]
+
+    def one(src):
+        comp = comp_for(src)
+        comp = {k: v for k, v in comp.items() if k != "absolute_externs"}
+        cpp, cc1, maspsx, _ = configure.cc_stages(comp, comp["g"], (configure.NON_MATCHING_DEFINE,))
+        rc, s1, e = run(" | ".join(shlex.join(s) for s in ([*cpp, src], cc1)))
+        if rc:
+            return src, None, e.strip()[-120:]
+        alt = [x.replace("tools/maspsx/maspsx.py", str(fixed / "maspsx.py")) for x in maspsx]
+        r1, a, e1 = run(shlex.join(maspsx), inp=s1)
+        r2, b, e2 = run(shlex.join(alt), inp=s1)
+        if r1 or r2:
+            return src, None, (e1 + e2).strip()[-120:]
+        names = re.findall(r"^\s*\.ent\s+(\w+)", s1, re.M)
+        if insns(a.splitlines()) == insns(b.splitlines()):
+            return src, [], len(names)
+        return src, [n for n in names if insns(func_lines(a, n)) != insns(func_lines(b, n))], len(names)
+
+    with ThreadPoolExecutor(8) as ex:
+        res = list(ex.map(one, files))
+    say(f"fix impact: {len(res)} files, {sum(r[2] for r in res if r[1] is not None)} compiled functions, "
+        f"{sum(r[1] is None for r in res)} files failed")
+    for src, names, info in res:
+        if names is None:
+            say("   failed:", src, info)
+        elif names:
+            say("   changed:", src, names)
+
+
+if PART == "2":
+    f107_words()
+    fix_impact()
+    orig = MASPSX_INIT.read_text()
+    MASPSX_INIT.write_text(orig.replace(OLD_FIX, NEW_FIX))
+    rc, o, e = run(f"{PY} tools/diff.py Shl_append_beam_segments --nonmatching --by-name --context 0 2>&1 | tail -n 20")
+    for l in o.splitlines():
+        say("  F246 fixed |", l)
+if PART == "fix":  # leaves the candidate fix in the clone, for a permuter run
+    orig = MASPSX_INIT.read_text()
+    assert OLD_FIX in orig
+    MASPSX_INIT.write_text(orig.replace(OLD_FIX, NEW_FIX))
+    say("fix applied")
 # tg-script-end
 ```
