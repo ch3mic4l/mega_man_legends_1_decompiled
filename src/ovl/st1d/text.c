@@ -245,9 +245,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
 extern u32 Subcity_damage_phase_handlers[];
 
 /* Applies damage and dispatches the state handler, then updates the linked object and effects. */
-/* FAKEMATCH(ps1-split, edited body): the eight bytes at +0x54 (rot_x, f56, rot_z, f5A) copy to the linked object as one
-   unaligned block (lwl/lwr/swl/swr) through PS1_COPY_BYTES8_HALVES; a cast eight-byte view was refused ([P4]/[P5]),
-   ruling OF1-Q1 (b), user 2026-12-02. Functest: st1d_St1d_step_damage_dispatch. */
+/* FAKEMATCH(ps1-split, edited body): the eight bytes at +0x54 (rot_x, f56, rot_z, f5A) copy to the linked object as one unaligned block (lwl/lwr/swl/swr) through PS1_COPY_BYTES8_HALVES; a cast eight-byte view was refused ([P4]/[P5]), ruling OF1-Q1 (b), user 2026-12-02. Functest: st1d_St1d_step_damage_dispatch. */
 void St1d_step_damage_dispatch(StgRec *rec) {
     St1dFx3E0 *fx = &rec->st1dFx;
     s32 damage;
