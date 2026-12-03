@@ -1,6 +1,7 @@
 """Snapshot boundaries and routing, using invented code and a fake scheduler only."""
 import json
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import sys
@@ -74,6 +75,46 @@ def test_publish_is_exact_code_only_and_never_overwrites(tmp_path):
     cs.install(result, checkout, REV, digest)
     assert all((checkout / p).read_bytes() == b for p, b in files.items())
     assert not any((checkout / n).exists() for n in ('disks', 'extract', 'assets'))
+
+
+def test_publisher_reuses_a_read_only_lock_from_another_worker(tmp_path):
+    source = tmp_path / 'source'
+    tree(source)
+    snapshots = tmp_path / 'snapshots'
+    snapshots.mkdir()
+    lock = snapshots / '.publish.lock'
+    lock.write_text('')
+    lock.chmod(0o444)
+    result = cs.publish(source, REV, snapshots)
+    assert cs.verify(result, REV)[0]['rev'] == REV
+    assert lock.stat().st_mode & 0o222 == 0
+
+
+@pytest.mark.parametrize('tampered', [False, True])
+def test_concurrent_producer_reuses_only_a_verified_complete_snapshot(tmp_path, monkeypatch, tampered):
+    source = tmp_path / 'source'
+    tree(source)
+    snapshots = tmp_path / 'snapshots'
+    snapshots.mkdir()
+    rename = Path.rename
+    published = []
+
+    def competitor(temporary, destination):
+        shutil.copytree(temporary, destination)
+        if tampered:
+            (destination / 'asm/us/main/code.s').write_text('tampered winner')
+        published.append((destination / 'manifest.json').stat().st_mtime_ns)
+        return rename(temporary, destination)
+
+    monkeypatch.setattr(Path, 'rename', competitor)
+    if tampered:
+        with pytest.raises(ValueError, match='hash mismatch'):
+            cs.publish(source, REV, snapshots)
+    else:
+        assert cs.publish(source, REV, snapshots) == snapshots / REV
+        assert cs.verify(snapshots / REV, REV)[0]['rev'] == REV
+    assert (snapshots / REV / 'manifest.json').stat().st_mtime_ns == published[0]
+    assert list(snapshots.iterdir()) == [snapshots / REV]
 
 
 @pytest.mark.parametrize('changed', ['asm/us/main/code.s', 'manifest.json', 'SHA256SUMS', 'extract/raw'])

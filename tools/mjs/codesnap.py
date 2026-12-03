@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Publish and verify revision-pinned code outputs; never stage disc resources."""
 import argparse
-import fcntl
+import errno
 import hashlib
 import json
 import os
@@ -127,46 +127,51 @@ def publish(checkout, rev, base=None):
     checkout = Path(checkout)
     destination = snapshot(rev, base)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with (destination.parent / '.publish.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        if destination.exists():
-            verify(destination, rev)
-            return destination
-        temporary = Path(tempfile.mkdtemp(prefix='.' + rev + '-', dir=destination.parent))
+    if destination.exists():
+        verify(destination, rev)
+        return destination
+    temporary = Path(tempfile.mkdtemp(prefix='.' + rev + '-', dir=destination.parent))
+    try:
+        files = {}
+        total = 0
+        for prefix in ('asm/us', 'expected/split', 'expected/us', 'build/us'):
+            source = checkout / prefix
+            for parent, dirs, names in os.walk(source, followlinks=False):
+                if Path(parent).is_symlink() or any((Path(parent) / d).is_symlink() for d in dirs):
+                    raise ValueError('codesnap: linked generated directory')
+                for name in sorted(names):
+                    path = Path(parent) / name
+                    relative = path.relative_to(checkout).as_posix()
+                    if not allowed(relative):
+                        continue  # raw EXEs, overlay BINs, rebuilt archives/discs are deliberately excluded
+                    if not stat.S_ISREG(path.lstat().st_mode) or path.stat().st_size > MAX_FILE:
+                        raise ValueError('codesnap: non-regular/oversized code: ' + relative)
+                    data = path.read_bytes()
+                    validate(relative, data)
+                    total += len(data)
+                    if total > LIMIT:
+                        raise ValueError('codesnap: snapshot exceeds input-folder limit')
+                    target = temporary / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(data)
+                    files[relative] = sha256(data)
+        manifest = json.dumps({'format': FORMAT, 'rev': rev, 'files': files}, sort_keys=True, indent=2) + '\n'
+        (temporary / 'manifest.json').write_text(manifest)
+        sums = {**files, 'manifest.json': sha256(manifest.encode())}
+        (temporary / 'SHA256SUMS').write_text(''.join(f'{v}  {k}\n' for k, v in sorted(sums.items())))
+        verify(temporary, rev)
+        os.chmod(temporary, 0o755)
         try:
-            files = {}
-            total = 0
-            for prefix in ('asm/us', 'expected/split', 'expected/us', 'build/us'):
-                source = checkout / prefix
-                for parent, dirs, names in os.walk(source, followlinks=False):
-                    if Path(parent).is_symlink() or any((Path(parent) / d).is_symlink() for d in dirs):
-                        raise ValueError('codesnap: linked generated directory')
-                    for name in sorted(names):
-                        path = Path(parent) / name
-                        relative = path.relative_to(checkout).as_posix()
-                        if not allowed(relative):
-                            continue  # raw EXEs, overlay BINs, rebuilt archives/discs are deliberately excluded
-                        if not stat.S_ISREG(path.lstat().st_mode) or path.stat().st_size > MAX_FILE:
-                            raise ValueError('codesnap: non-regular/oversized code: ' + relative)
-                        data = path.read_bytes()
-                        validate(relative, data)
-                        total += len(data)
-                        if total > LIMIT:
-                            raise ValueError('codesnap: snapshot exceeds input-folder limit')
-                        target = temporary / relative
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_bytes(data)
-                        files[relative] = sha256(data)
-            manifest = json.dumps({'format': FORMAT, 'rev': rev, 'files': files}, sort_keys=True, indent=2) + '\n'
-            (temporary / 'manifest.json').write_text(manifest)
-            sums = {**files, 'manifest.json': sha256(manifest.encode())}
-            (temporary / 'SHA256SUMS').write_text(''.join(f'{v}  {k}\n' for k, v in sorted(sums.items())))
-            verify(temporary, rev)
-            os.chmod(temporary, 0o755)
             temporary.rename(destination)
-        finally:
-            if temporary.exists():
-                shutil.rmtree(temporary)
+        except OSError as error:
+            if error.errno not in (errno.EEXIST, errno.ENOTEMPTY):
+                raise
+            # Another producer atomically published this nonempty revision.
+            # It may use a different mapped UID; no shared writable lock is needed.
+            verify(destination, rev)
+    finally:
+        if temporary.exists():
+            shutil.rmtree(temporary)
     return destination
 
 
