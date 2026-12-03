@@ -43,11 +43,12 @@ The raw `/* PS1-layout */` byte stores became `StgFxSpray`, a typed view of the 
 Gap at the start: case 0's stores were reordered (`0x100 -> f30` moved up, the `D_80111D60/64` saves moved down) and case 3's player
 load was hoisted; the size was 740 vs 744 B.
 
-Cause: the camera block was addressed as twelve separate globals (`D_800A395A..D_800A39D8`), the player fields as `D_800B5334` and
-`D_800B526D`. Two distinct symbols never conflict in gcc 2.7.2's `memrefs_conflict_p`, so the scheduler was free to move stores
-past each other that, as fields of one block, it keeps in order (the same base with offsets is compared by offset, and the
-target's order follows). As `Camera_work` fields (the existing `CameraWork` type) and `player->f184` / `player->fBD`, the order of
-the original falls out, once `f30 = 0x100` sits after the third target word (C order of the original).
+Cause, inferred from gcc 2.7.2's `sched.c` and consistent with every measured form (the dumps were not read pair by pair): the FUNCTIONAL
+body addressed the camera block as twelve separate scalar globals and two player bytes as `D_800B5334` / `D_800B526D`. `true_dependence` and
+`anti_dependence` hold that a varying-address reference inside a struct (`obj->f180[0].vy`, `player->f00`) never conflicts with a scalar at a
+fixed address, so the scheduler could move those loads across the global stores. Written as fields of `Camera_work` and of `PL_WORK`
+the stores are struct references too, the exemption no longer applies, and the order of the original is kept. What was left was
+statement order: `f30 = 0x100` comes after the third target word.
 
 | Form | Lines | Size |
 |---|---:|---|
