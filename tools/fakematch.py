@@ -51,7 +51,8 @@ one-element pad `x[1]` may become the scalar `y`, its `->x[0]` uses `y`).
 A `symbol-view` marker (user ruling 2026-12-02, FP7-Q1) is held to its conditions in both modes (`symbol_view_problems`): its text
 names the word's own symbol and the neighbour's typed access (`D_800C1C30 reached as D_800C1C24[0].round`), both symbols have a
 known address in the unit's scope and no asm label, the access lands on the word with the word's own declared type, and the
-function's body uses the view and never the word's own symbol.
+function's body uses the view and never the word's own symbol (one named exception, `SYMBOL_VIEW_BESIDE`: main Map_draw_tiles,
+whose marker says `beside its own symbol`).
 It also checks the functest rule:
 every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
 without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
@@ -1074,6 +1075,11 @@ def spelled_address(name):
 # symbol-view (iv): the marker text names both symbols, `<the word's own symbol> read as <neighbour symbol><typed access>` (`reached as` when
 # the function also stores through the view): `D_800C1C30 reached as D_800C1C24[0].round`.
 SYMBOL_VIEW_NOTE_RE = re.compile(r"(?<![\w.\]>])([A-Za-z_]\w*)\s+(?:read|reached)\s+as\s+([A-Za-z_]\w*)((?:\[\w+\]|\.[A-Za-z_]\w*)+)")
+# (iii)'s one exception: the ruling's question names main Map_draw_tiles, whose original forms the yaw's address twice in one
+# block (two expressions for one halfword are the only C that gives it), so it also reads the word by its own symbol. Its
+# marker says so; the mix on any other function is a finding.
+SYMBOL_VIEW_BESIDE = {"Map_draw_tiles"}
+SYMBOL_VIEW_BESIDE_NOTE = "beside its own symbol"
 ASM_LABEL = r"(?:__asm__|__asm|asm)\s*\("
 
 
@@ -1117,7 +1123,7 @@ def symbol_view_problems(text, addresses, include_dir=None):
     (iv) the marker names both symbols (SYMBOL_VIEW_NOTE_RE); (i) both have one known address, the view's below the word's (the
     same address is an alias), and no declaration of the file binds either by an asm label (FM8-R R1 stays refused); (ii) the view
     is a typed access of its declared record or array, no cast, that lands on the word's address with the word's own declared
-    type; (iii) the function's body uses the view and never names the word's own symbol."""
+    type; (iii) the function's body uses the view and never names the word's own symbol (SYMBOL_VIEW_BESIDE's exception)."""
     import devicelint
     marks = [(line, name, note) for line, name, classes, note in markers(text) if name and SYMBOL_VIEW in classes]
     if not marks:
@@ -1168,8 +1174,16 @@ def symbol_view_problems(text, addresses, include_dir=None):
         if not re.search(spelled, body):
             say(f"the function never uses `{view}{access}`")
             continue
-        if re.search(rf"\b{word}\b", body):
-            say(f"the function also names `{word}`: the word is reached only through the view")
+        beside = SYMBOL_VIEW_BESIDE_NOTE in " ".join(note.split())
+        mixed = bool(re.search(rf"\b{word}\b", body))
+        if beside and func not in SYMBOL_VIEW_BESIDE:
+            say(f"`{SYMBOL_VIEW_BESIDE_NOTE}` is ruled for {', '.join(sorted(SYMBOL_VIEW_BESIDE))} only: here the word is reached "
+                "only through the view")
+        elif mixed and not beside:
+            say(f"the function also names `{word}`: the word is reached only through the view"
+                + (f" (or the marker says `{SYMBOL_VIEW_BESIDE_NOTE}`)" if func in SYMBOL_VIEW_BESIDE else ""))
+        elif beside and not mixed:
+            say(f"the marker says `{SYMBOL_VIEW_BESIDE_NOTE}` but the function never names `{word}`")
     return out
 
 

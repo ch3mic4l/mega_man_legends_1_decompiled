@@ -2459,6 +2459,26 @@ def test_symbol_view_a_second_name_of_the_words_own_address_is_an_alias():
     assert len(found) == 1 and "does not start before `D_80100030`" in found[0], found
 
 
+def test_symbol_view_beside_its_own_symbol_is_map_draw_tiles_alone():
+    # (iii)'s one exception (the ruling's F027): the yaw read by its own symbol and, once, as the angle record's second halfword
+    decls = "extern s16 D_80100010[], D_80100012[];\n"
+    mark = "/* FAKEMATCH(symbol-view): D_80100012 read as D_80100010[1] beside its own symbol (ruling FP7-Q1 2026-12-02) */\n"
+    body = "s32 Map_draw_tiles(void) {\n    s32 yaw = D_80100012[0];\n    return yaw + D_80100010[1];\n}\n"
+    assert _sv(decls + mark + body) == []
+    # without the words in the marker the mix is the plain (iii) finding, and the message names the exception
+    plain = _sv(decls + mark.replace(" beside its own symbol", "") + body)
+    assert len(plain) == 1 and "the function also names `D_80100012`" in plain[0] and "beside its own symbol" in plain[0], plain
+    # the words on a function that reads the word only through the view
+    unused = _sv(decls + mark + body.replace("D_80100012[0]", "D_80100010[1]"))
+    assert len(unused) == 1 and "but the function never names `D_80100012`" in unused[0], unused
+    # any other function: the exception is not a second form of the class
+    other = _sv(decls + mark + body.replace("Map_draw_tiles", "func_A"))
+    assert len(other) == 1 and "is ruled for Map_draw_tiles only" in other[0], other
+    # and it lifts nothing else: the view must still land on the word
+    off = _sv(decls + mark.replace("D_80100010[1]", "D_80100010[2]") + body.replace("D_80100010[1]", "D_80100010[2]"))
+    assert len(off) == 1 and "must land on the word" in off[0], off
+
+
 def test_symbol_view_never_stands_with_an_excluded_form(tmp_path):
     # an excluded class beside it in the marker, and an excluded UB form in the marked body
     both = SV_TEXT.replace("FAKEMATCH(symbol-view)", "FAKEMATCH(symbol-view, overlap)")
