@@ -19,9 +19,9 @@
  * hand; compiled by `make pc-check` (the overlay is not part of `make nonmatching-check`, main only); the title-rung RAM compare (M7)
  * is pending. */
 
-extern u32 D_80100C88[], D_80100CC8[], D_80100CCC[], D_80100CD0[], D_80100CD4[], D_80100D58[];
-extern u32 D_80100D5C[], D_80100D88[], D_80100DA4[], D_80100EF8[], St01_title_entry_handlers[], St01_title_sprite_handlers[], St01_title_picture_handlers[];
-extern u32 D_80100DA8[], D_80100E20[]; /* 40-byte and 8-byte records, passed on by address */
+extern u32 St01_pool_20_handler_rows[], St01_pool_40_handler_rows[], St01_pool_60_handlers[], St01_effect_kind_handlers[], St01_pool_C0_handlers[], St01_pool_E0_handlers[];
+extern u32 St01_entry_backdrop_lists[], St01_entry_spawn_lists[], St01_entry_scratchpad50_words[], St01_entry_environment_indices[], St01_title_entry_handlers[], St01_title_sprite_handlers[], St01_title_picture_handlers[];
+extern u32 St01_entry_environment_records[], St01_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
 extern u32 St01_title_spawn_record[], St01_title_camera_commands[], St01_title_scene_cues[];
 extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
 extern TitleCtl D_800989F8;
@@ -56,14 +56,14 @@ void St01_start_scene_script(TitleCtl *);
 void Stg_run_row_handler(TitleCtl *);
 void St01_draw_title_strip(StgRec *, s32, s32, u32);
 
-/* Stores the addresses of D_80100C88, D_80100CC8, D_80100CCC, D_80100CD0, D_80100CD4 and D_80100D58, in that order, into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
+/* Stores the addresses of St01_pool_20_handler_rows, St01_pool_40_handler_rows, St01_pool_60_handlers, St01_effect_kind_handlers, St01_pool_C0_handlers and St01_pool_E0_handlers, in that order, into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80100C88);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80100CC8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80100CCC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80100CD0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_80100CD4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80100D58);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St01_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St01_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St01_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St01_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St01_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St01_pool_E0_handlers);
 }
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
@@ -76,7 +76,7 @@ void Stg_entry_setup(void) {
     s32 x, y, w, h;
     u32 *extra;
     s32 entry;
-    Backdrop_load_layers(PS1_P(void, D_80100D5C[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(void, St01_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -90,12 +90,12 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     off = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80100DA4[D_800C1B61[0]];
+    extra = &St01_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(void, D_80100D88[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(void, St01_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_80100E20[D_80100EF8[entry] * 2], (u8 *)&D_80100DA8[entry * 10]);
+    Scene_apply_environment((u8 *)&St01_environment_blocks[St01_entry_environment_indices[entry] * 2], (u8 *)&St01_entry_environment_records[entry * 10]);
     Map_overlay_select_stage_row(0);
 }
 
@@ -318,7 +318,7 @@ void Stg_title_sprite_update(ObjHdr *h) {
     func_800322A8((StgRec *)h, 0, 0);
 }
 
-/* An object-loop handler (D_80100CD4[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (St01_pool_C0_handlers[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void St01_dispatch_title_picture(ObjHdr *h) {
     PS1_FN(StgFn, St01_title_picture_handlers[((StgRec *)h)->f08])((StgRec *)h);
 }
