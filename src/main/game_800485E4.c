@@ -7849,31 +7849,31 @@ extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
 /* A MojiCmdFn (opcode 0xE9): the number entry. Byte +1 of the command is the cell count; the digits are byte +2 of the 3-byte cells
  * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to D_800987E0, capped at D_80098AF4 (or the Zenny
  * D_800C1B2C when Game_zenny_cannot_pay refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c (m7-mojicmd1: 162 -> 47 differing lines, by name 151 -> 32, docs/hard/hard-m7-mojicmd1.md). */
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c. Byte-identical in the normal link (m7-mojicmd1fix1, from astrafar6's
+ * 36-line form; docs/hard/hard-m7-mojicmd1.md), but only through the marked cursor shift, so not promoted. */
 s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     u16 i;
     s32 ret;
     s32 lim;
     u8 cur;
+    u32 cur_hi;
 
     if (!(slot->flags & 0x1000000)) {
-        u8 n;
-
         slot->flags |= 0x1000000;
         slot->hBC = 0;
         slot->h86 = 0;
-        n = MOJI_SCRIPT_CMD(slot)->arg[0];
+        slot->b72 = MOJI_SCRIPT_CMD(slot)->arg[0];
+        slot->b73 = 0; /* before b71 and cnt: the target's lw 0x6C follows the flags OR only in this order (m7-mojicmd1fix1 permuter) */
         slot->b71 = 4;
         slot->cnt = 5;
-        slot->b73 = 0;
-        slot->b72 = n;
         D_800986E8 = 0x60;
         D_800986EC = 2;
         for (i = 0; i < (s8)slot->b72; i++)
             MOJI_ENTRY_CELL(slot, i)->glyph = Moji_digit_glyphs[0];
     }
     ret = 0;
-    do { cur = slot->b71; } while (0); /* scheduling device (as Moji_cmd_CE_name_entry's): the cursor load stays here */
+    cur = slot->b71;
+    cur_hi = (u32)cur << 24; /* codegen device, no ruling admits it ([P5]): the target keeps the cursor byte shifted up (sll 24) for the left arm's zero test; (u8)cur, (s8)cur and switch tests give andi 0xff (m7-mojicmd1fix1) */
     slot->flags |= 0x10000000;
     if (slot->cnt <= 0) {
         if (slot->pad.h.hBA & 0x4000) {
@@ -7900,7 +7900,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
                 slot->b71 = slot->b72 - 2;
             }
         } else if (slot->pad.h.hBA & 0x80) {
-            if (cur != 0)
+            if (cur_hi != 0)
                 slot->b71 = cur - 1;
             Sound_queue_command(0x83, 1, 0);
             for (i = 0; i < 10 && MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph != Moji_digit_glyphs[i]; i++)
@@ -7910,7 +7910,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
             slot->hBC = 0;
             slot->h86++;
             Sound_queue_command(0x81, 1, 0);
-        } else if ((slot->pad.w & 0x100010) == 0x10) {
+        } else if ((slot->pad.h.hB8 & 0x10) && !(slot->pad.h.hBA & 0x10)) {
             if (slot->hBC >= 0xD) {
                 slot->hBC = 0xC;
                 slot->h86++;
@@ -7922,7 +7922,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
             slot->hBC = 0;
             slot->h86--;
             Sound_queue_command(0x81, 1, 0);
-        } else if ((slot->pad.w & 0x400040) == 0x40) {
+        } else if ((slot->pad.h.hB8 & 0x40) && !(slot->pad.h.hBA & 0x40)) {
             if (slot->hBC >= 0xD) {
                 slot->hBC = 0xC;
                 slot->h86--;
