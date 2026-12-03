@@ -512,8 +512,8 @@ typedef struct {
     Vec16 target; s32 f98, f9C, fA0; u8 padA4[0x3C]; u32 fE0; /* fE0: the followed object's address (PS1_P) */
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
-/* The camera block, and D_8009A478, the copy that Camera_run_queued_command's commands 3 and 4 save it to and restore it from (0x120 bytes up to
- * D_8009A598; only those 0xE4 are used). The byte-offset users below are PS1-layout and address the block through &Camera_work. */
+/* The camera block, and D_8009A478, the copy that Camera_run_queued_command's commands 3 and 4 save it to and restore it from (0xE4 bytes;
+ * the 16-word table D_8009A55C follows it). The byte-offset users below are PS1-layout and address the block through &Camera_work. */
 extern CameraWork Camera_work, D_8009A478;
 
 extern s32 D_80098668, D_8009866C, D_80098694;
@@ -522,13 +522,13 @@ void Camera_replace_queued_command(s32 command_address);
 extern s32 D_80098670, D_80098674, D_8009867C, D_80098680, D_80098698;
 extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44;
 extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
-extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
+extern s32 D_8009A55C[16]; /* the 16 words after the saved copy D_8009A478: cleared below, no reader known */
 extern u8 D_80097D58[];
 void Camera_distances_reset(void);
 
 /* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
  * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
- * clears the 16-word table ending at D_8009A598, sets the tuning words and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
+ * clears the 16-word table D_8009A55C, sets the tuning words and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
  * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset).
  * Independent assembly model and mutant checks: src/pc/functest/Camera_scene_reset.c. */
 /* FAKEMATCH(ps1-split, edited body): the byte fields at +4..+7 and +8..+0xB are each cleared with one word store through PS1_SET_BYTE_QUAD_WORD before the byte stores (R1, user 2026-11-19); the table clear stands ahead of the tuning words, which are written in address order ([M7]); functest Camera_scene_reset */
@@ -591,7 +591,7 @@ void Camera_scene_reset(void) {
     D_80098694 = 0;
     D_80097D28 = 0;
     for (i = 0; i < 16; i++) {
-        (&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0; /* PS1-layout: the table's 16 words end with the one at D_8009A598 */
+        (&PS1_RAM_REF(s32, D_8009A55C[15]) - 15)[i] = 0; /* the former D_8009A598 is element 15; the plain array clear is the next commit */
     }
     D_80098698 = 0;
     D_80097D2C = 0x200;
