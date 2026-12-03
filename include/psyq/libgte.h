@@ -53,6 +53,16 @@ static inline void ps1_set_matrix_rot_words_(MATRIX *mat, u32 w0, u32 w1, u32 w2
     mat->m[2][1] = (s16)(u16)(w3 >> 16);
     ps1_set_matrix_pad_word_(mat, w4);
 }
+/* The PC arm of include/ps1ops.h's PS1_GET_BYTES_SVECTOR: the SVECTOR held in eight bytes of a byte array, each halfword from
+ * its two bytes in the PS1's little-endian order (vx at +0, vy +2, vz +4, pad +6: the public layout above). */
+static inline SVECTOR ps1_get_bytes_svector_(const u8 *p) {
+    SVECTOR v;
+    v.vx = (s16)(u16)((u32)p[0] | (u32)p[1] << 8);
+    v.vy = (s16)(u16)((u32)p[2] | (u32)p[3] << 8);
+    v.vz = (s16)(u16)((u32)p[4] | (u32)p[5] << 8);
+    v.pad = (s16)(u16)((u32)p[6] | (u32)p[7] << 8);
+    return v;
+}
 #endif
 
 /* a colour with its code byte */
