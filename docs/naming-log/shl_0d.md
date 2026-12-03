@@ -8,3 +8,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 ## m7-namepass12 r1
 - `Shl_probe_beam_path` uses `Shl0d_beam_probe_vector`. Each segment probe passes this vector with its two endpoint positions.
+
+## m7-shllogoname1 r1
+
+Nine SHL overlays install a 12-byte object at record +0x78. The map wall probe reads this field as the actor's six collision bounds. Each overlay has its own `ShlNN_collision_bounds` symbol. The SHL08 declaration spans the following speed scales, but the initializer only takes its address. The bounds end at +0x0C in the linked overlay.
+
+SHL0C selects one of eight `Shl0c_contact_radii` for both registrations made by `Shl_update_player_effect_contact`. Their common callee scales that radius down by four for the near-object record.

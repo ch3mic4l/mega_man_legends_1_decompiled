@@ -16,3 +16,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_08 D_800D90F0` | `Shl08_impact_variants` | data | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): The impact helper writes the selected byte from this table to effect f0D. |
 | `shl_08 D_800D90D8` | `Shl08_speed_scales` | data | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): D_800B56E6 selects a value from this table that multiplies each shot velocity component. |
 | `shl_08 D_800D90F8` | `Shl08_trail_colours` | data | Behaviour (m7-solsw92 r1): Five colours in this table supply successive shaded-line endpoints along the four-segment trail. |
+
+### m7-shllogoname1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_08 D_800D90CC` | `Shl08_collision_bounds` | data | `Shl08_initialize_homing_shot` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. The next linked object starts at +0x0C. The overlay takes only the address of its wider declaration. |

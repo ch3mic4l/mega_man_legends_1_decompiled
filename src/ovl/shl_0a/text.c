@@ -17,7 +17,7 @@ void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
 
 s32 func_8001A050(s32 id, StgPos *pos);
 void Shl_update_shell_contact(StgRec *shell);
-extern u8 D_800D8F04[0xC];
+extern u8 Shl0a_collision_bounds[0xC];
 extern u16 Shl_shell_widths[8];
 extern s32 D_800D8F20[8];
 
@@ -41,7 +41,7 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     Nearobj_mask_clear(shell->f0D);
     shell->fC4 = 0;
     *(s32 *)((u8 *)shell + 0xC8) = 0; /* PS1-layout */
-    shell->f78 = PS1_A(D_800D8F04);
+    shell->f78 = PS1_A(Shl0a_collision_bounds);
     direction.vx = Camera_get_shot_pitch() - 0x80;
     direction.vy = shell->f64 & 0xFFF;
     direction.vz = 0;

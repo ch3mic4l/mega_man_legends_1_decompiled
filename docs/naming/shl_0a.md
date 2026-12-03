@@ -28,3 +28,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `shl_0a 0x800D8F40` | `Shl0a_shell_frame_uv` (was `D_800D8F40`) | data | `Shl_update_ballistic_shell` at `src/ovl/shl_0a/text.c:167`. The low three frame-counter bits select a pair copied to display_pos.u and display_pos.v. |
+
+### m7-shllogoname1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_0a D_800D8F04` | `Shl0a_collision_bounds` | data | `Shl_initialize_ballistic_shell` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
