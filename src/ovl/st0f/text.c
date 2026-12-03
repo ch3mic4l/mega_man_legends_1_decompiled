@@ -135,13 +135,13 @@ void St0f_spawn_list_early_set_FF_4D24_0(s32 *h) {
 /* Slot 1 of the area list table St0f_area_0_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D24_1(s32 *record) {}
 
-extern u8 D_80105848[];
+extern u8 St0f_area_0_entry_2_spawn_list[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105848 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St0f_area_0_entry_2_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4D24_2(s32 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80105848);
+        Scene_spawn_list(St0f_area_0_entry_2_spawn_list);
         obj->f04 = 0xFF;
     }
 }
@@ -175,13 +175,13 @@ void St0f_spawn_list_early_set_E1_4D34_0(s32 *h) {
 /* Slot 1 of the area list table St0f_area_1_entry_handlers returns without spawning a list. */
 void St0f_idle_area_entry_4D34_1(s32 *record) {}
 
-extern u8 D_80105850[];
+extern u8 St0f_area_1_entry_2_spawn_list[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105850 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St0f_area_1_entry_2_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4D34_2(s32 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80105850);
+        Scene_spawn_list(St0f_area_1_entry_2_spawn_list);
         obj->f04 = 0xFF;
     }
 }
@@ -535,25 +535,25 @@ void St0f_spawn_list_early_set_FF_4DC4_3(s32 *h) {
 }
 
 u8 *Scene_spawn_preserving_slot(u8 *);
-extern u8 D_80106104[];
+extern u8 St0f_flags_27_207_spawn_record[];
 
 /* Area 0 of the flag table St0f_flag_1FF_clear_entry_handlers (Stg_area_handler_run), a Stg_flag_1FF_set variant: with the byte D_800989FC clear,
- * scene flags 0x27 and 0x207 set and 0x545 clear it spawns the object of D_80106104 (Scene_spawn_preserving_slot). It always sets 0x1FF
+ * scene flags 0x27 and 0x207 set and 0x545 clear it spawns the object of St0f_flags_27_207_spawn_record (Scene_spawn_preserving_slot). It always sets 0x1FF
  * and returns 0. */
 s32 St0f_flag_1FF_set_with_flags_27_207_spawn(s32 *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x27) != 0) && (Sce_flag_test(0x207) != 0) && (Sce_flag_test(0x545) == 0)) {
-        Scene_spawn_preserving_slot(D_80106104);
+        Scene_spawn_preserving_slot(St0f_flags_27_207_spawn_record);
     }
     func_8001DA8C(0x1FF);
     return 0;
 }
 
 extern u8 D_80106144[];
-extern u8 D_80106118[];
+extern u8 St0f_entry_transition_extra_spawn_record[];
 
 /* Step of the entry-transition handler with the state byte f04: state 1 does nothing (returns 1). State 0 with the byte D_800C1B62 >= 2 spawns the object of D_80106144 (Scene_spawn_preserving_slot),
  * advances the state and, by scene flags 0x212/0x214, either sets the flag bit 0x40 of PL_WORK.fBD (Player_work + 0xBD) and the object's byte 3 to 2, or (flags 0x209, 0x211, 0x545) spawns
- * the object of D_80106118; returns 1. Any other state, or D_800C1B62 < 2, resets the state, sets scene flag 0x1FF and returns 0. */
+ * the object of St0f_entry_transition_extra_spawn_record; returns 1. Any other state, or D_800C1B62 < 2, resets the state, sets scene flag 0x1FF and returns 0. */
 s32 Stg_step_city_hall_entry_transition(s32 *h) {
     StgRec *rec = (StgRec *)h; /* called through St0f_flag_1FF_clear_entry_handlers with the controller block */
     u8 *obj;
@@ -572,7 +572,7 @@ s32 Stg_step_city_hall_entry_transition(s32 *h) {
             obj[3] = 2; /* PS1-layout */
             return 1;
         } else if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0 && Sce_flag_test(0x545) != 0) {
-            Scene_spawn_preserving_slot(D_80106118);
+            Scene_spawn_preserving_slot(St0f_entry_transition_extra_spawn_record);
         }
     }
     return 1;

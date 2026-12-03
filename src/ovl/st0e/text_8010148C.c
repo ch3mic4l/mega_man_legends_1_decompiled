@@ -2266,10 +2266,10 @@ void St0e_clamp_actor_to_floor(StgRec *rec) {
     }
 }
 
-/* D_80110504 decrements; func_80031824(record_bytes). */
+/* St0e_child_spawn_count decrements; func_80031824(record_bytes). */
 void St0e_free_spawned_child_actor(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
-    D_80110504--;
+    St0e_child_spawn_count--;
     func_80031824(record_bytes);
 }
 
@@ -3825,11 +3825,11 @@ void St0e_apply_burst_actor_damage(StgRec *rec) {
                 fx->f38 = rec->pos;
             }
             Stage_pickup_drop_first(rec, &rec->pos);
-            if (D_80110504 < 8) {
+            if (St0e_child_spawn_count < 8) {
                 do {
                     St0e_spawn_child_at_pos(rec);
-                    D_80110504 = D_80110504 + 1;
-                } while (D_80110504 < 8);
+                    St0e_child_spawn_count = St0e_child_spawn_count + 1;
+                } while (St0e_child_spawn_count < 8);
             }
             Stg_spawn_cardon_scattered_bursts(rec);
             Stg_spawn_cardon_scattered_bursts(rec);
@@ -3847,14 +3847,14 @@ void St0e_apply_burst_actor_damage(StgRec *rec) {
 void St0e_step_cardon_proximity_bursts(StgRec *rec) {
     u32 delay;
 
-    if (((u32)rec->f80 <= 0x22550FU) && (D_80110504 < 8U)) {
+    if (((u32)rec->f80 <= 0x22550FU) && (St0e_child_spawn_count < 8U)) {
         delay = *(u16 *)&rec->fF0;
         if (delay == 0) {
-            *(u16 *)&rec->fF0 = D_80110514[rand() & 7];
+            *(u16 *)&rec->fF0 = St0e_proximity_burst_delays[rand() & 7];
             func_8001A050(0x157, &((StgMove *)rec)->pos);
             St0e_spawn_child_at_pos(rec);
             Stg_spawn_cardon_scattered_bursts(rec);
-            D_80110504 += 1;
+            St0e_child_spawn_count += 1;
             return;
         }
         *(u16 *)&rec->fF0 = delay - 1;
