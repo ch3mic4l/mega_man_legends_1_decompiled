@@ -6340,7 +6340,7 @@ extern u16 Moji_price_table[]; /* per index: a price */
 /* A MojiCmdFn (opcodes 0xB8, 0xBE): lists the entries of list D_80098850 into Moji_list_items (count Moji_list_count) by their scene-flag
  * "seen"/"known" bits (both set when flag 0x2EE is set, else seen and not known), plus list 1's extra entries; then steps the parse
  * position by the count as Moji_cmd_B5_jump_2cond does. Returns 1.
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_B8_answer_list_build.c. */
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_B8_answer_list_build.c (m7-mojicmd1: 64 -> 49 differing lines, docs/hard/hard-m7-mojicmd1.md). */
 #ifdef NON_MATCHING
 s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     u32 first = D_80097F64[D_80098850];
@@ -6390,7 +6390,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
             if ((*PS1_P(u8, known + (i >> 3)) & *PS1_P(u8, seen + (i >> 3)) & (0x80 >> (i & 7))) == 0) { /* PS1-layout */
                 continue;
             }
-            if (D_80098850 == 1) {
+            if (D_80098850 >= 1 && D_80098850 <= 1) { /* == 1, written so that cc1 does not keep the 1 in a register for the loop */
                 Moji_list_items[Moji_list_count] = i;
                 old = Moji_list_count;
                 Moji_list_count = old + 1;
