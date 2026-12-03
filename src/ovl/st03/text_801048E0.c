@@ -91,7 +91,7 @@ extern SVECTOR D_80100108;
 /* Set the player's starting pose, wait for the scene cue, then
  * turn toward the target and start the scripted walk. */
 void Stg_step_forest_approach_player(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)rec; /* the handler table D_80116790 passes the record; this one is the player's work */
+    PL_WORK *player = (PL_WORK *)rec; /* the handler table St03_cue_player_handlers passes the record; this one is the player's work */
     u8 *scene = D_800C4C48;
     SVECTOR target;
     s32 turn;
@@ -140,12 +140,12 @@ void Stg_step_forest_approach_player(StgRec *rec) {
     }
 }
 
-extern u32 D_80116790[];
+extern u32 St03_cue_player_handlers[];
 
-/* Calls the handler D_80116790[f0C](rec), then func_80030150 on the words at +0x428 and +0x438,
+/* Calls the handler St03_cue_player_handlers[f0C](rec), then func_80030150 on the words at +0x428 and +0x438,
  * and again on the word at +0x1C and pos. */
 void Stg_cue_player_run(StgRec *rec) {
-    PS1_FN(StgFn, D_80116790[rec->f0C])(rec);
+    PS1_FN(StgFn, St03_cue_player_handlers[rec->f0C])(rec);
     func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
@@ -1923,7 +1923,7 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-extern u32 D_801168CC[];
+extern u32 St03_near_actor_draw_parameters[];
 extern u32 St03_near_actor_mode_handlers[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *);
@@ -1937,7 +1937,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St03_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_801168CC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St03_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1946,7 +1946,7 @@ void Stg_near_actor_step(StgRec *actor) {
     StgSub *sub;
     u32 *shape;
 
-    shape = D_801168CC + actor->f02 * 3;
+    shape = St03_near_actor_draw_parameters + actor->f02 * 3;
     sub = &actor->sub;
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         move = (StgMove *)actor;
@@ -2068,21 +2068,21 @@ void Stg_near_mode1_begin(StgRec *rec) {
     rec->state++;
 }
 
-extern u8 D_80116F14[][16];
-extern u8 D_80116ED4[];
+extern u8 St03_near_mode1_delays[][16];
+extern u8 St03_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80116F34[];
+extern u8 St03_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * Picks s = D_80116ED4[(f0D & 0x30) + (rand() & 0xF)]. Case 0 sets fAC = Stg_near_walk_anim(f02) and
- * f44 = Stg_near_move_speed(rec, 1) (row D_80116F14[0]); case 1 sets fAC = Stg_near_stand_anim(f02) (row
- * D_80116F14[1]); otherwise, when tail f16 equals (s16) tail f1E, s = 0xFF; else sets fAC =
+ * Picks s = St03_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)]. Case 0 sets fAC = Stg_near_walk_anim(f02) and
+ * f44 = Stg_near_move_speed(rec, 1) (row St03_near_mode1_delays[0]); case 1 sets fAC = Stg_near_stand_anim(f02) (row
+ * St03_near_mode1_delays[1]); otherwise, when tail f16 equals (s16) tail f1E, s = 0xFF; else sets fAC =
  * Stg_near_walk_anim(f02), f64 from tail fA (plus 0x800, mod 0x1000, when tail f14 is 0) and row
- * D_80116F34. Then always sets tail f8 = row[rand() & 0xF] and, unless s is 0xFF, adds s + 1 to
+ * St03_near_mode1_turn_delays. Then always sets tail f8 = row[rand() & 0xF] and, unless s is 0xFF, adds s + 1 to
  * state. */
 void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
-    u8 *row = D_80116F14[0];
-    u8 *idx = D_80116ED4 + ((u8)rec->f0D & 0x30);
+    u8 *row = St03_near_mode1_delays[0];
+    u8 *idx = St03_near_mode1_action_choices + ((u8)rec->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -2095,7 +2095,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        row = D_80116F14[1];
+        row = St03_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -2105,7 +2105,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_80116F34;
+        row = St03_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -2498,7 +2498,7 @@ void Stg_wander_init(StgRec *rec) {
     rec->state++;
 }
 
-extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
+extern u8 St03_wander_action_choices[], St03_wander_kind_2A_action_choices[], St03_wander_fast_walk_choices[], St03_wander_kind_2A_fast_walk_choices[], D_80116FFC[];
 
 /* The tail at 0x348 of the record as Stg_wander_pick sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
  * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
@@ -2530,12 +2530,12 @@ void Stg_wander_pick(StgRec *enemy) {
     u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
-        row = D_80116FCC;
-        away = D_80116FEC;
+        row = St03_wander_kind_2A_action_choices;
+        away = St03_wander_kind_2A_fast_walk_choices;
         pause_row = D_80116FFC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_80116FBC;
-        away = D_80116FDC;
+        row = St03_wander_action_choices;
+        away = St03_wander_fast_walk_choices;
         pause_row = D_80116FFC;
     }
     action = row[rand() & 0xF];
