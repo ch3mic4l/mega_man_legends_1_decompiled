@@ -176,6 +176,8 @@ LOOP = """    do {{
 F107 = {
     "endptr-memmap": ("", "    u8 *rec;\n    s32 n;\n\n    n = 4;\n    rec = (u8 *)MEMMAP_PTR(JOINTREC_A_END);\n"
                       + LOOP.format() + "    n = 16;\n    rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END);\n" + LOOP.format()),
+    "endptr-memmap-recfirst": ("", "    u8 *rec;\n    s32 n;\n\n    rec = (u8 *)MEMMAP_PTR(JOINTREC_A_END);\n    n = 4;\n"
+                      + LOOP.format() + "    rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END);\n    n = 16;\n" + LOOP.format()),
     "endptr-symbol": ("extern u8 D_800C4B00[];\nextern u8 D_800A4708[];\n",
                       "    u8 *rec;\n    s32 n;\n\n    n = 4;\n    rec = D_800C4B00;\n"
                       + LOOP.format() + "    n = 16;\n    rec = D_800A4708;\n" + LOOP.format()),
@@ -196,6 +198,10 @@ def f107(tag, maspsx_extra=()):
     for name, (pre, body) in F107.items():
         sub_body(F107_SRC, FUNC107, body, pre)
         say(f"[{tag}] F107 {name}:", diffline(FUNC107))
+        if name.startswith("endptr-memmap"):
+            rc, o, e = run(f"{PY} tools/diff.py {FUNC107} --nonmatching --by-name --context 0 2>&1 | tail -n 40")
+            for l in o.splitlines():
+                say("      |", l)
         s1, s2 = cc1_and_maspsx(F107_SRC, maspsx_extra=maspsx_extra)
         say(f"[{tag}]     cc1   :", " ; ".join(li_lines(s1)))
         say(f"[{tag}]     maspsx:", " ; ".join(li_lines(s2)))
@@ -224,9 +230,11 @@ def objfuncs(obj):
     funcs, cur = {}, None
     for l in o.splitlines():
         m = re.match(r"^[0-9a-f]+ <([^>]+)>:$", l)
-        if m:
+        if m and not re.match(r"^(LM\d+|\$L\d+|\.L)", m.group(1)):
             cur = m.group(1)
             funcs[cur] = []
+        elif m:
+            continue
         elif cur and l.strip():
             funcs[cur].append(re.sub(r"^\s*[0-9a-f]+:\s*", "", l))
     return funcs
@@ -313,7 +321,7 @@ reproducers("fixed")
 f246("fixed")
 rc, o, e = run(f"cd tools/maspsx && ../../{PY} -m pytest -q tests 2>&1 | tail -n 5")
 say("maspsx tests with the fix:", o.strip().replace("\n", " | "))
-rc, o, e = run("find src -name '*.c' -exec touch {} + && make check 2>&1 | tail -n 8")
+rc, o, e = run("find src -name '*.c' -exec touch {} + && make check 2>&1 | grep -E 'make check:|error|differ' | tail -n 8")
 say(f"make check with the fix: rc={rc}", o.strip().replace("\n", " | "))
 MASPSX_INIT.write_text(orig)
 say("done")
