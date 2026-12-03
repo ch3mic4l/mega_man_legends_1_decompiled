@@ -1509,7 +1509,7 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
  * at each test, the deltas as s16 or the cell and tile declared at the top: no change). m7-bigcodegen3b: typed cell, chain, box and part records
  * bring the linked comparison from 138 to 128 differing lines (score 2835 to 2660) and from 1824 to the expected 1820 B.
  * m7-mapcoll1: the shared records of include/mapcoll.h, the count declared before pass and moved, the countdown entry (k = n; if (k-- != 0)), cell and tile at function
- * scope and tile reused for the result: 126 -> 107 differing lines (score 2650 -> 2220, 1,824 of 1,820 B; tools/diff.py --nonmatching --by-name). */
+ * scope and tile reused for the result, the dominant-axis test nested as Contact_push_out's: 126 -> 105 differing lines (score 2650 -> 2210, 1,824 of 1,820 B; tools/diff.py --nonmatching --by-name). */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (Map_cells_around_point lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
@@ -1702,8 +1702,12 @@ pass_end:
         return 0;
     }
     /* the dominant axis */
-    if (B6_ABS(dx) > B6_ABS(dz) && B6_ABS(dx) > B6_ABS(dy)) {
-        tile = dx > 0 ? 1 : 2;
+    if (B6_ABS(dx) > B6_ABS(dz)) {
+        if (B6_ABS(dx) > B6_ABS(dy)) {
+            tile = dx > 0 ? 1 : 2;
+        } else {
+            tile = dy > 0 ? 5 : 6;
+        }
     } else if (B6_ABS(dz) > B6_ABS(dy)) {
         tile = dz > 0 ? 3 : 4;
     } else {
