@@ -6729,14 +6729,14 @@ Linked figure: 22/565, 228/228 B.
 +++ crb-scalar-aliases/src/main/game_80017618.c
 @@ -2276,2 +2276,4 @@
  void Cd_sync_cb(u8 intr, u8 *result);
-+extern u8 Cd_read_loc_s __asm__("Cd_read_loc");
++extern u8 D_80098814_s __asm__("D_80098814");
 +extern u8 D_80098A98_s __asm__("D_80098A98");
  void Cd_read_buffer_start(s32 arg0, u8 *arg1);
 @@ -3081,4 +3083,4 @@
      CdReadyCallback(Cd_ready_cb_buffer);
--    Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
+-    Cd_control_b_retry(2, D_80098814, D_80098A98);
 -    Cd_control_b_retry(6, NULL, D_80098A98);
-+    Cd_control_b_retry(2, &Cd_read_loc_s, &D_80098A98_s);
++    Cd_control_b_retry(2, &D_80098814_s, &D_80098A98_s);
 +    Cd_control_b_retry(6, NULL, &D_80098A98_s);
  }
 ```
@@ -6913,14 +6913,14 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
      D_800AD158[0] = 0xF;
@@ -6941,14 +6941,14 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
      D_800AD158[0] = 0xF;
@@ -6969,14 +6969,14 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
      D_800AD158[0] = 0xF;
@@ -6997,14 +6997,14 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
      D_800AD158[0] = 0xF;
@@ -7044,15 +7044,15 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 -    D_800AD158[0] = 0xF;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
 +    D_800AD158[0] = vf;
@@ -7075,15 +7075,15 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 -    D_800AD158[0] = 0xF;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
 +    D_800AD158[0] = vf;
@@ -7106,15 +7106,15 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 -    D_800AD158[0] = 0xF;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
 +    D_800AD158[0] = vf;
@@ -7137,15 +7137,15 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 -    D_800AD158[0] = 0xF;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
 +    D_800AD158[0] = vf;
@@ -7168,20 +7168,20 @@ Linked figure: 38/950, 436/436 B.
      SsSetTickMode(1);
 +    v7f = 0x7F;
 +    vf = 0xF;
-     Sound_queue_tail = PS1_A(Sound_command_queue);
+     Sound_queue_tail = PS1_A(D_800BE4F8);
 @@ -1536,9 +1540,9 @@
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 -    D_800AD158[0] = 0xF;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
 +    D_800AD158[0] = vf;
@@ -7204,8 +7204,8 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
 -    D_800AD158[0] = 0xF;
@@ -7213,8 +7213,8 @@ Linked figure: 38/950, 436/436 B.
 +    vf = 0xF;
 +    D_800AD144[0] = v7f;
 +    D_800AD146 = v7f;
-+    Sound_sequence_fade[0] = v7f;
-+    Sound_source_fade = v7f;
++    D_800AD152[0] = v7f;
++    D_800AD150 = v7f;
 +    D_800AD14E[0] = v7f;
 +    D_800AD14C[0] = v7f;
 +    D_800AD158[0] = vf;
@@ -7232,11 +7232,11 @@ Linked figure: 38/950, 436/436 B.
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
 -    D_800AD146 = 0x7F;
--    Sound_sequence_fade[0] = 0x7F;
--    Sound_source_fade = 0x7F;
+-    D_800AD152[0] = 0x7F;
+-    D_800AD150 = 0x7F;
 -    D_800AD14E[0] = 0x7F;
 -    D_800AD14C[0] = 0x7F;
-+    D_800AD144[0] = D_800AD146 = Sound_sequence_fade[0] = Sound_source_fade = D_800AD14E[0] = D_800AD14C[0] = 0x7F;
++    D_800AD144[0] = D_800AD146 = D_800AD152[0] = D_800AD150 = D_800AD14E[0] = D_800AD14C[0] = 0x7F;
      D_800AD158[0] = 0xF;
 ```
 
@@ -10017,15 +10017,15 @@ Linked figure: 47/2253, 316/324 B.
 +    QueueRec *q;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        q = &Shadow_queue[n];
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        q = &D_800ACE00[n];
 +        q->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -107,3 +109,3 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
+-        D_800ACE02[n * 6] = h;
 +        q->f2 = h;
-         Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+         D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 ```
 
 ### c8cc-index-n6-top
@@ -10040,25 +10040,25 @@ Linked figure: 67/2631, 308/324 B.
 +    u32 idx = n * 6;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        ((u16 *)Shadow_queue)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        ((u16 *)D_800ACE00)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -107,11 +108,11 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        Shadow_queue_ground_y[idx] = h;
-+        Shadow_queue_z[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        D_800ACE02[idx] = h;
++        D_800ACE04[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-+        Shadow_queue_radius_bits[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-         cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
-+        Shadow_queue_angle_spread[idx] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
++        D_800ACE08[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+         cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
++        D_800ACE06[idx] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
-+        Shadow_queue_drop_height[idx] = h - w16;
+         D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
++        D_800ACE0A[idx] = h - w16;
      }
 ```
 
@@ -10074,26 +10074,26 @@ Linked figure: 66/2525, 304/324 B.
 +    s32 idx;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
 +        idx = n * 6;
-+        ((u16 *)Shadow_queue)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        ((u16 *)D_800ACE00)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -107,11 +109,11 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        Shadow_queue_ground_y[idx] = h;
-+        Shadow_queue_z[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        D_800ACE02[idx] = h;
++        D_800ACE04[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-+        Shadow_queue_radius_bits[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-         cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
-+        Shadow_queue_angle_spread[idx] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
++        D_800ACE08[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+         cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
++        D_800ACE06[idx] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
-+        Shadow_queue_drop_height[idx] = h - w16;
+         D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
++        D_800ACE0A[idx] = h - w16;
      }
 ```
 
@@ -10106,25 +10106,25 @@ Linked figure: 61/2137, 312/324 B.
 +++ c8cc-typed-all/src/main/game_8002C794.c
 @@ -95,3 +95,3 @@
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        Shadow_queue[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        D_800ACE00[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -107,11 +107,11 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        Shadow_queue[n].f2 = h;
-+        Shadow_queue[n].f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        D_800ACE00[n].f2 = h;
++        D_800ACE00[n].f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-+        Shadow_queue[n].f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-         cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
-+        Shadow_queue[n].f6 = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
++        D_800ACE00[n].f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+         cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
++        D_800ACE00[n].f6 = (w56 & 0xFFF) | ((div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
-+        Shadow_queue[n].fA = h - w16;
+         D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
++        D_800ACE00[n].fA = h - w16;
      }
 ```
 
@@ -10140,25 +10140,25 @@ Linked figure: 65/3121, 268/324 B.
 +    QueueRec *q;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        q = &Shadow_queue[n];
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        q = &D_800ACE00[n];
 +        q->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -107,11 +109,11 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        q->f2 = h;
 +        q->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
 +        q->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-         cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+         cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
 +        q->f6 = (w56 & 0xFFF) | ((div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
+         D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
 +        q->fA = h - w16;
      }
 ```
@@ -10175,26 +10175,26 @@ Linked figure: 66/2525, 304/324 B.
 +    u32 idx;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
 +        idx = n * 6;
-+        ((u16 *)Shadow_queue)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        ((u16 *)D_800ACE00)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -107,11 +109,11 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        Shadow_queue_ground_y[idx] = h;
-+        Shadow_queue_z[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        D_800ACE02[idx] = h;
++        D_800ACE04[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-+        Shadow_queue_radius_bits[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-         cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
-+        Shadow_queue_angle_spread[idx] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
++        D_800ACE08[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+         cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
++        D_800ACE06[idx] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
-+        Shadow_queue_drop_height[idx] = h - w16;
+         D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
++        D_800ACE0A[idx] = h - w16;
      }
 ```
 
@@ -10214,27 +10214,27 @@ Linked figure: 64/2625, 300/312 B.
 +    u32 idx = n * 6;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        ((u16 *)Shadow_queue)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        ((u16 *)D_800ACE00)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -65,4 +66,4 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        Shadow_queue_ground_y[idx] = h;
-+        Shadow_queue_z[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        D_800ACE02[idx] = h;
++        D_800ACE04[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
 @@ -71,8 +72,8 @@
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-+        Shadow_queue_radius_bits[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-         cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
-+        Shadow_queue_angle_spread[idx] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
++        D_800ACE08[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+         cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
++        D_800ACE06[idx] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
-+        Shadow_queue_drop_height[idx] = h - w16;
+         D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
++        D_800ACE0A[idx] = h - w16;
      }
 ```
 
@@ -10250,28 +10250,28 @@ Linked figure: 65/2390, 296/312 B.
 +    s32 idx;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
 +        idx = n * 6;
-+        ((u16 *)Shadow_queue)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        ((u16 *)D_800ACE00)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -65,4 +67,4 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        Shadow_queue_ground_y[idx] = h;
-+        Shadow_queue_z[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        D_800ACE02[idx] = h;
++        D_800ACE04[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
 @@ -71,8 +73,8 @@
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-+        Shadow_queue_radius_bits[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-         cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
-+        Shadow_queue_angle_spread[idx] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
++        D_800ACE08[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+         cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
++        D_800ACE06[idx] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
-+        Shadow_queue_drop_height[idx] = h - w16;
+         D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
++        D_800ACE0A[idx] = h - w16;
      }
 ```
 
@@ -10284,8 +10284,8 @@ Linked figure: 64/2170, 304/312 B.
 +++ sqa-typed-first/src/main/game_8002C794.c
 @@ -59,3 +59,3 @@
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        Shadow_queue[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        D_800ACE00[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 ```
 
@@ -10298,14 +10298,14 @@ Linked figure: 64/2170, 304/312 B.
 +++ sqa-typed-two/src/main/game_8002C794.c
 @@ -59,3 +59,3 @@
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        Shadow_queue[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        D_800ACE00[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -65,3 +65,3 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
-+        Shadow_queue[n].f2 = h;
-         Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
++        D_800ACE00[n].f2 = h;
+         D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 ```
 
 ### sqa-typed-all
@@ -10317,27 +10317,27 @@ Linked figure: 64/2170, 304/312 B.
 +++ sqa-typed-all/src/main/game_8002C794.c
 @@ -59,3 +59,3 @@
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        Shadow_queue[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        D_800ACE00[n].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -65,4 +65,4 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        Shadow_queue[n].f2 = h;
-+        Shadow_queue[n].f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        D_800ACE00[n].f2 = h;
++        D_800ACE00[n].f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
 @@ -71,8 +71,8 @@
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-+        Shadow_queue[n].f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-         cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
-+        Shadow_queue[n].f6 = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
++        D_800ACE00[n].f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+         cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
++        D_800ACE00[n].f6 = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
-+        Shadow_queue[n].fA = h - w16;
+         D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
++        D_800ACE00[n].fA = h - w16;
      }
 ```
 
@@ -10353,15 +10353,15 @@ Linked figure: 51/2001, 308/312 B.
 +    QueueRec *q;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        q = &Shadow_queue[n];
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        q = &D_800ACE00[n];
 +        q->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -65,3 +67,3 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
+-        D_800ACE02[n * 6] = h;
 +        q->f2 = h;
-         Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+         D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 ```
 
 ### sqa-index-n6
@@ -10376,28 +10376,28 @@ Linked figure: 65/2390, 296/312 B.
 +    u32 idx;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
 +        idx = n * 6;
-+        ((u16 *)Shadow_queue)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        ((u16 *)D_800ACE00)[idx] = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
 @@ -65,4 +67,4 @@
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-+        Shadow_queue_ground_y[idx] = h;
-+        Shadow_queue_z[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
++        D_800ACE02[idx] = h;
++        D_800ACE04[idx] = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
 @@ -71,8 +73,8 @@
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-+        Shadow_queue_radius_bits[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-         cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
-+        Shadow_queue_angle_spread[idx] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
++        D_800ACE08[idx] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+         cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
++        D_800ACE06[idx] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
          w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-         Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
-+        Shadow_queue_drop_height[idx] = h - w16;
+         D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
++        D_800ACE0A[idx] = h - w16;
      }
 ```
 

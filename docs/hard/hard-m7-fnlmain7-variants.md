@@ -4765,11 +4765,11 @@ Linked comparison: 28/1288, 232/228. Normal ELF: 1/58 words, 232/228 B, differs.
      s32 lba;
 
 @@ -10,5 +11,5 @@
-     Cd_read_next_lba = lba;
-     CdIntToPos(lba, Cd_read_loc);
--    Cd_read_dest = PS1_A(dest);
-+    Cd_read_dest = dest_addr;
-     Cd_read_bytes_left = Cd_file_table[file].size;
+     D_80098A7C = lba;
+     CdIntToPos(lba, D_80098814);
+-    D_800987A4 = PS1_A(dest);
++    D_800987A4 = dest_addr;
+     D_8009881C = Cd_file_table[file].size;
      CdReadyCallback(Cd_ready_cb_buffer);
 ```
 
@@ -4789,15 +4789,15 @@ Linked comparison: 37/2409, 228/228. Normal ELF: 19/57 words, 228/228 B, differs
 
 -    lba = Cd_file_table[file].lba;
 +    lba = entry->lba;
-     Cd_callback_status = 1;
+     D_800988C0 = 1;
      D_80098B42 = 7;
 @@ -11,5 +12,5 @@
-     CdIntToPos(lba, Cd_read_loc);
-     Cd_read_dest = PS1_A(dest);
--    Cd_read_bytes_left = Cd_file_table[file].size;
-+    Cd_read_bytes_left = entry->size;
+     CdIntToPos(lba, D_80098814);
+     D_800987A4 = PS1_A(dest);
+-    D_8009881C = Cd_file_table[file].size;
++    D_8009881C = entry->size;
      CdReadyCallback(Cd_ready_cb_buffer);
-     Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
+     Cd_control_b_retry(2, D_80098814, D_80098A98);
 ```
 
 ### entry-position-result
@@ -4811,28 +4811,28 @@ Linked comparison: 37/2409, 228/228. Normal ELF: 19/57 words, 228/228 B, differs
 +++ entry-position-result/src/main/game_80017618.c
 @@ -1,6 +1,9 @@
  void Cd_read_buffer_start(s32 file, u8 *dest) {
-+    u8 *position = Cd_read_loc;
++    u8 *position = D_80098814;
 +    CdFileEntry *entry = &Cd_file_table[file];
 +    u8 *result;
      s32 lba;
 
 -    lba = Cd_file_table[file].lba;
 +    lba = entry->lba;
-     Cd_callback_status = 1;
+     D_800988C0 = 1;
      D_80098B42 = 7;
 @@ -9,9 +12,10 @@
-     Cd_drive_paused = 0;
-     Cd_read_next_lba = lba;
--    CdIntToPos(lba, Cd_read_loc);
+     D_80098964 = 0;
+     D_80098A7C = lba;
+-    CdIntToPos(lba, D_80098814);
 +    CdIntToPos(lba, position);
-     Cd_read_dest = PS1_A(dest);
--    Cd_read_bytes_left = Cd_file_table[file].size;
-+    Cd_read_bytes_left = entry->size;
+     D_800987A4 = PS1_A(dest);
+-    D_8009881C = Cd_file_table[file].size;
++    D_8009881C = entry->size;
      CdReadyCallback(Cd_ready_cb_buffer);
--    Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
+-    Cd_control_b_retry(2, D_80098814, D_80098A98);
 -    Cd_control_b_retry(6, NULL, D_80098A98);
 +    result = D_80098A98;
-+    Cd_control_b_retry(2, Cd_read_loc, result);
++    Cd_control_b_retry(2, D_80098814, result);
 +    Cd_control_b_retry(6, NULL, result);
  }
 ```
@@ -4848,16 +4848,16 @@ Linked comparison: 28/1288, 232/228. Normal ELF: 1/58 words, 232/228 B, differs.
 +++ position-first/src/main/game_80017618.c
 @@ -1,3 +1,4 @@
  void Cd_read_buffer_start(s32 file, u8 *dest) {
-+    u8 *position = Cd_read_loc;
++    u8 *position = D_80098814;
      s32 lba;
 
 @@ -9,5 +10,5 @@
-     Cd_drive_paused = 0;
-     Cd_read_next_lba = lba;
--    CdIntToPos(lba, Cd_read_loc);
+     D_80098964 = 0;
+     D_80098A7C = lba;
+-    CdIntToPos(lba, D_80098814);
 +    CdIntToPos(lba, position);
-     Cd_read_dest = PS1_A(dest);
-     Cd_read_bytes_left = Cd_file_table[file].size;
+     D_800987A4 = PS1_A(dest);
+     D_8009881C = Cd_file_table[file].size;
 ```
 
 ### size-after-callback
@@ -4870,14 +4870,14 @@ Linked comparison: 30/1403, 236/228. Normal ELF: 2/59 words, 236/228 B, differs.
 --- BASE/src/main/game_80017618.c
 +++ size-after-callback/src/main/game_80017618.c
 @@ -10,6 +10,7 @@
-     Cd_read_next_lba = lba;
-     CdIntToPos(lba, Cd_read_loc);
+     D_80098A7C = lba;
+     CdIntToPos(lba, D_80098814);
 +    lba = Cd_file_table[file].size;
-     Cd_read_dest = PS1_A(dest);
--    Cd_read_bytes_left = Cd_file_table[file].size;
-+    Cd_read_bytes_left = lba;
+     D_800987A4 = PS1_A(dest);
+-    D_8009881C = Cd_file_table[file].size;
++    D_8009881C = lba;
      CdReadyCallback(Cd_ready_cb_buffer);
-     Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
+     Cd_control_b_retry(2, D_80098814, D_80098A98);
 ```
 
 ## Stage_pickup_spray
@@ -5758,7 +5758,7 @@ Linked comparison: 37/3680, 116/152. Normal ELF: 0/38 words, 116/152 B, differs.
 --- BASE/src/main/game_80017618.c
 +++ byte-copy/src/main/game_80017618.c
 @@ -2,13 +2,16 @@
-     u32 mask = Cd_image_marked_pages;
+     u32 mask = D_80098868;
      u8 *page = D_800AD168;
 -    s32 i;
 -
@@ -5777,7 +5777,7 @@ Linked comparison: 37/3680, 116/152. Normal ELF: 0/38 words, 116/152 B, differs.
          mask >>= 1;
 -    }
 +    } while (page != D_800AD168 + 0x4000);
-     Cd_image_marked_pages = 0;
+     D_80098868 = 0;
  }
 ```
 
@@ -5791,7 +5791,7 @@ Linked comparison: 39/1435, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
 --- BASE/src/main/game_80017618.c
 +++ last-block/src/main/game_80017618.c
 @@ -2,13 +2,29 @@
-     u32 mask = Cd_image_marked_pages;
+     u32 mask = D_80098868;
      u8 *page = D_800AD168;
 -    s32 i;
 -
@@ -5823,7 +5823,7 @@ Linked comparison: 39/1435, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
          mask >>= 1;
 -    }
 +    } while (page != D_800AD168 + 0x4000);
-     Cd_image_marked_pages = 0;
+     D_80098868 = 0;
  }
 ```
 
@@ -5837,7 +5837,7 @@ Linked comparison: 39/1440, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
 --- BASE/src/main/game_80017618.c
 +++ registered/src/main/game_80017618.c
 @@ -2,13 +2,30 @@
-     u32 mask = Cd_image_marked_pages;
+     u32 mask = D_80098868;
      u8 *page = D_800AD168;
 -    s32 i;
 -
@@ -5870,7 +5870,7 @@ Linked comparison: 39/1440, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
          mask >>= 1;
 -    }
 +    } while (page != D_800AD168 + 0x4000);
-     Cd_image_marked_pages = 0;
+     D_80098868 = 0;
  }
 ```
 
@@ -7179,24 +7179,24 @@ Linked comparison: 62/2136, 328/324. Normal ELF: 2/82 words, 328/324 B, differs.
 +++ height-copy/src/main/game_8002C794.c
 @@ -1,4 +1,5 @@
  void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = Shadow_queue_count_view[0];
+-    u32 n = D_800987D8_view[0];
 +    u16 actor_height;
-+    u32 n = Shadow_queue_count;
++    u32 n = D_800987D8;
      s32 h, cnt;
      u32 w56, w16;
 @@ -21,8 +22,9 @@
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
-         Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
--        cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+         D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+-        cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        Shadow_queue_count_view[0] = cnt + 1;
-+        cnt = Shadow_queue_count;
-+        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((u32)(div64 >> 6) << 12);
+-        D_800987D8_view[0] = cnt + 1;
++        cnt = D_800987D8;
++        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
-+        Shadow_queue_count = cnt + 1;
-         Shadow_queue_drop_height[n * 6] = h - w16;
++        D_800987D8 = cnt + 1;
+         D_800ACE0A[n * 6] = h - w16;
      }
 ```
 
@@ -7211,39 +7211,39 @@ Linked comparison: 68/3495, 296/324. Normal ELF: 8/81 words, 296/324 B, differs.
 +++ slot-count-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = Shadow_queue_count_view[0];
+-    u32 n = D_800987D8_view[0];
 +    u16 actor_height;
-+    u32 n = Shadow_queue_count;
++    u32 n = D_800987D8;
      s32 h, cnt;
      u32 w56, w16;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &Shadow_queue[n];
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &D_800ACE00[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -17,13 +19,15 @@
              }
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
--        cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+-        cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
+-        D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-+        cnt = Shadow_queue_count;
++        cnt = D_800987D8;
 +        slot->f6 = (w56 & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
 +        cnt = (s32)((u32)cnt + 1);
-+        __builtin_memcpy(&Shadow_queue_count, &cnt, sizeof cnt);
++        __builtin_memcpy(&D_800987D8, &cnt, sizeof cnt);
 +        slot->fA = h - w16;
      }
  }
@@ -7260,38 +7260,38 @@ Linked comparison: 69/3150, 288/324. Normal ELF: 8/81 words, 288/324 B, differs.
 +++ slot-height-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = Shadow_queue_count_view[0];
+-    u32 n = D_800987D8_view[0];
 +    u16 actor_height;
-+    u32 n = Shadow_queue_count;
++    u32 n = D_800987D8;
      s32 h, cnt;
      u32 w56, w16;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &Shadow_queue[n];
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &D_800ACE00[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -17,13 +19,14 @@
              }
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
--        cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
+-        cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
+-        D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
-+        cnt = Shadow_queue_count;
++        cnt = D_800987D8;
 +        slot->f6 = (w56 & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
-+        Shadow_queue_count = cnt + 1;
++        D_800987D8 = cnt + 1;
 +        slot->fA = h - w16;
      }
  }
@@ -7476,24 +7476,24 @@ Linked comparison: 66/2146, 320/312. Normal ELF: 1/80 words, 320/312 B, differs.
 +++ height-copy/src/main/game_8002C794.c
 @@ -1,4 +1,5 @@
  void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = Shadow_queue_count_view[0];
+-    u32 n = D_800987D8_view[0];
 +    u16 actor_height;
-+    u32 n = Shadow_queue_count;
++    u32 n = D_800987D8;
      s32 h, cnt;
      u32 w56, w116, w16;
 @@ -18,8 +19,9 @@
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
-         Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
--        cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+         D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+-        cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        Shadow_queue_count_view[0] = cnt + 1;
-+        cnt = Shadow_queue_count;
-+        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((u32)(div64 >> 6) << 12);
+-        D_800987D8_view[0] = cnt + 1;
++        cnt = D_800987D8;
++        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
-+        Shadow_queue_count = cnt + 1;
-         Shadow_queue_drop_height[n * 6] = h - w16;
++        D_800987D8 = cnt + 1;
+         D_800ACE0A[n * 6] = h - w16;
      }
 ```
 
@@ -7508,42 +7508,42 @@ Linked comparison: 69/3505, 284/312. Normal ELF: 4/78 words, 284/312 B, differs.
 +++ slot-count-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = Shadow_queue_count_view[0];
+-    u32 n = D_800987D8_view[0];
 +    u16 actor_height;
-+    u32 n = Shadow_queue_count;
++    u32 n = D_800987D8;
      s32 h, cnt;
      u32 w56, w116, w16;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &Shadow_queue[n];
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &D_800ACE00[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -11,16 +13,18 @@
              h = func_80048E6C(actor);
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
           * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
--        cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+-        cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
+-        D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-+        cnt = Shadow_queue_count;
++        cnt = D_800987D8;
 +        slot->f6 = ((w56 - w116) & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
 +        cnt = (s32)((u32)cnt + 1);
-+        __builtin_memcpy(&Shadow_queue_count, &cnt, sizeof cnt);
++        __builtin_memcpy(&D_800987D8, &cnt, sizeof cnt);
 +        slot->fA = h - w16;
      }
  }
@@ -7560,41 +7560,41 @@ Linked comparison: 71/3170, 276/312. Normal ELF: 4/78 words, 276/312 B, differs.
 +++ slot-height-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
--    u32 n = Shadow_queue_count_view[0];
+-    u32 n = D_800987D8_view[0];
 +    u16 actor_height;
-+    u32 n = Shadow_queue_count;
++    u32 n = D_800987D8;
      s32 h, cnt;
      u32 w56, w116, w16;
 
      if (n < 0x40) {
--        ((u16 *)Shadow_queue)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
-+        QueueRec *slot = &Shadow_queue[n];
+-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
++        QueueRec *slot = &D_800ACE00[n];
 +        slot->f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
          if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
              h = *(s16 *)(actor + 0x16); /* PS1-layout */
 @@ -11,16 +13,17 @@
              h = func_80048E6C(actor);
          }
--        Shadow_queue_ground_y[n * 6] = h;
--        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+-        D_800ACE02[n * 6] = h;
+-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
 +        slot->f2 = h;
 +        slot->f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
          /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
           * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
          w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
          w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
--        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
--        cnt = Shadow_queue_count_view[0];
--        Shadow_queue_angle_spread[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
+-        cnt = D_800987D8_view[0];
+-        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
 -        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
--        Shadow_queue_count_view[0] = cnt + 1;
--        Shadow_queue_drop_height[n * 6] = h - w16;
+-        D_800987D8_view[0] = cnt + 1;
+-        D_800ACE0A[n * 6] = h - w16;
 +        slot->f8 = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
-+        cnt = Shadow_queue_count;
++        cnt = D_800987D8;
 +        slot->f6 = ((w56 - w116) & 0xFFF) | ((u32)(div64 >> 6) << 12);
 +        __builtin_memcpy(&actor_height, actor + 0x16, sizeof actor_height);
 +        w16 = actor_height; /* PS1-layout */
-+        Shadow_queue_count = cnt + 1;
++        D_800987D8 = cnt + 1;
 +        slot->fA = h - w16;
      }
  }
@@ -8060,7 +8060,7 @@ Linked comparison: 69/3566, 332/324. Normal ELF: 1/83 words, 332/324 B, differs.
 --- BASE/src/main/game_800155A4.c
 +++ advance-before-link/src/main/game_800155A4.c
 @@ -17,6 +17,7 @@
-     bar->y3 = 0x78 - Screen_curtain_gap;
+     bar->y3 = 0x78 - D_800C1B18;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    prim_addr += 0x28;
      AddPrim(&disp_buf->ot1, bar);
@@ -8069,7 +8069,7 @@ Linked comparison: 69/3566, 332/324. Normal ELF: 1/83 words, 332/324 B, differs.
 
      setlen(bar, 5);
 @@ -33,6 +34,7 @@
-     bar->y1 = Screen_curtain_gap + 0x77;
+     bar->y1 = D_800C1B18 + 0x77;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    prim_addr += 0x28;
      AddPrim(&disp_buf->ot1, bar);
@@ -8096,11 +8096,11 @@ Linked comparison: 72/3801, 308/324. Normal ELF: 3/81 words, 308/324 B, differs.
      setlen(bar, 5);
 @@ -13,10 +14,12 @@
      bar->x3 = 0x140;
-     bar->y2 = 0x78 - Screen_curtain_gap;
-+    edge = 0x78 - Screen_curtain_gap;
+     bar->y2 = 0x78 - D_800C1B18;
++    edge = 0x78 - D_800C1B18;
      setRGB0(bar, 0, 0, 0);
      setSemiTrans(bar, 0);
--    bar->y3 = 0x78 - Screen_curtain_gap;
+-    bar->y3 = 0x78 - D_800C1B18;
 +    bar->y3 = edge;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    prim_addr += 0x28;
@@ -8111,14 +8111,14 @@ Linked comparison: 72/3801, 308/324. Normal ELF: 3/81 words, 308/324 B, differs.
      setlen(bar, 5);
 @@ -25,4 +28,5 @@
      bar->x1 = 0x140;
-     bar->y0 = Screen_curtain_gap + 0x77;
-+    edge = Screen_curtain_gap + 0x77;
+     bar->y0 = D_800C1B18 + 0x77;
++    edge = D_800C1B18 + 0x77;
      setSemiTrans(bar, 0);
      bar->x2 = 0;
 @@ -31,8 +35,9 @@
      bar->y3 = 0xF0;
      setRGB0(bar, 0, 0, 0);
--    bar->y1 = Screen_curtain_gap + 0x77;
+-    bar->y1 = D_800C1B18 + 0x77;
 +    bar->y1 = edge;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
 +    prim_addr += 0x28;
@@ -8146,24 +8146,24 @@ Linked comparison: 72/4261, 304/324. Normal ELF: 3/81 words, 304/324 B, differs.
      setlen(bar, 5);
 @@ -13,7 +14,8 @@
      bar->x3 = 0x140;
-     bar->y2 = 0x78 - Screen_curtain_gap;
-+    edge = 0x78 - Screen_curtain_gap;
+     bar->y2 = 0x78 - D_800C1B18;
++    edge = 0x78 - D_800C1B18;
      setRGB0(bar, 0, 0, 0);
      setSemiTrans(bar, 0);
--    bar->y3 = 0x78 - Screen_curtain_gap;
+-    bar->y3 = 0x78 - D_800C1B18;
 +    bar->y3 = edge;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
      AddPrim(&disp_buf->ot1, bar);
 @@ -25,4 +27,5 @@
      bar->x1 = 0x140;
-     bar->y0 = Screen_curtain_gap + 0x77;
-+    edge = Screen_curtain_gap + 0x77;
+     bar->y0 = D_800C1B18 + 0x77;
++    edge = D_800C1B18 + 0x77;
      setSemiTrans(bar, 0);
      bar->x2 = 0;
 @@ -31,5 +34,5 @@
      bar->y3 = 0xF0;
      setRGB0(bar, 0, 0, 0);
--    bar->y1 = Screen_curtain_gap + 0x77;
+-    bar->y1 = D_800C1B18 + 0x77;
 +    bar->y1 = edge;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
      AddPrim(&disp_buf->ot1, bar);
@@ -8189,10 +8189,10 @@ Linked comparison: 74/5408, 264/324. Normal ELF: 2/81 words, 264/324 B, differs.
 -    bar->y1 = 0;
 -    bar->x2 = 0;
 -    bar->x3 = 0x140;
--    bar->y2 = 0x78 - Screen_curtain_gap;
+-    bar->y2 = 0x78 - D_800C1B18;
 -    setRGB0(bar, 0, 0, 0);
 -    setSemiTrans(bar, 0);
--    bar->y3 = 0x78 - Screen_curtain_gap;
+-    bar->y3 = 0x78 - D_800C1B18;
 -    disp_buf = PS1_P(BarDB, D_80098934[0]);
 -    AddPrim(&disp_buf->ot1, bar);
 -    bar = PS1_P(POLY_F4, prim_addr + 0x28); /* the packets are 0x28 bytes apart whatever their size */
@@ -8201,14 +8201,14 @@ Linked comparison: 74/5408, 264/324. Normal ELF: 2/81 words, 264/324 B, differs.
 -    setcode(bar, 0x28);
 -    bar->x0 = 0;
 -    bar->x1 = 0x140;
--    bar->y0 = Screen_curtain_gap + 0x77;
+-    bar->y0 = D_800C1B18 + 0x77;
 -    setSemiTrans(bar, 0);
 -    bar->x2 = 0;
 -    bar->y2 = 0xF0;
 -    bar->x3 = 0x140;
 -    bar->y3 = 0xF0;
 -    setRGB0(bar, 0, 0, 0);
--    bar->y1 = Screen_curtain_gap + 0x77;
+-    bar->y1 = D_800C1B18 + 0x77;
 -    disp_buf = PS1_P(BarDB, D_80098934[0]);
 -    AddPrim(&disp_buf->ot1, bar);
 -
@@ -8222,12 +8222,12 @@ Linked comparison: 74/5408, 264/324. Normal ELF: 2/81 words, 264/324 B, differs.
 +        bar->x1 = bar->x3 = 0x140;
 +        if (lower) {
 +            bar->y2 = bar->y3 = 0xf0;
-+            bar->y0 = Screen_curtain_gap + 0x77;
-+            bar->y1 = Screen_curtain_gap + 0x77;
++            bar->y0 = D_800C1B18 + 0x77;
++            bar->y1 = D_800C1B18 + 0x77;
 +        } else {
 +            bar->y0 = bar->y1 = 0;
-+            bar->y2 = 0x78 - Screen_curtain_gap;
-+            bar->y3 = 0x78 - Screen_curtain_gap;
++            bar->y2 = 0x78 - D_800C1B18;
++            bar->y3 = 0x78 - D_800C1B18;
 +        }
 +        setRGB0(bar, 0, 0, 0);
 +        setSemiTrans(bar, 0);
@@ -8550,27 +8550,27 @@ Linked comparison: 92/3888, 780/696. Normal ELF: 22/195 words, 780/696 B, differ
 @@ -3,4 +3,7 @@
      u32 dot2;
      s16 hi;
-+    VECTOR *first = &Math_steer_world_a;
-+    VECTOR *second = &Math_steer_world_b;
++    VECTOR *first = &D_8009860C;
++    VECTOR *second = &D_8009861C;
 +    VECTOR *selected;
 
      if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
 @@ -32,9 +35,11 @@
-     Math_steer_matrix.m[1][0] = Math_steer_cross_cdc.vy;
-     Math_steer_matrix.m[2][0] = Math_steer_cross_cdc.vz;
--    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, &Math_steer_world_a);
--    dot1 = (u32)dir->vx * (u32)Math_steer_world_a.vx + (u32)dir->vy * (u32)Math_steer_world_a.vy + (u32)dir->vz * (u32)Math_steer_world_a.vz;
--    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, &Math_steer_world_b);
--    dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
--    VectorNormalS((s32)dot2 < (s32)dot1 ? &Math_steer_world_a : &Math_steer_world_b, &Math_steer_local_a);
-+    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, first);
+     D_8009857C.m[1][0] = D_8009864C.vy;
+     D_8009857C.m[2][0] = D_8009864C.vz;
+-    ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
+-    dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
+-    ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
+-    dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
+-    VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
++    ApplyMatrix(&D_8009857C, &D_800985FC, first);
 +    dot1 = (u32)dir->vx * (u32)first->vx + (u32)dir->vy * (u32)first->vy + (u32)dir->vz * (u32)first->vz;
-+    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, second);
++    ApplyMatrix(&D_8009857C, &D_80098604, second);
 +    dot2 = (u32)dir->vx * (u32)second->vx + (u32)dir->vy * (u32)second->vy + (u32)dir->vz * (u32)second->vz;
 +    selected = first;
 +    if ((s32)dot2 >= (s32)dot1) selected = second;
-+    VectorNormalS(selected, &Math_steer_local_a);
-     *out = Math_steer_local_a;
++    VectorNormalS(selected, &D_800985FC);
+     *out = D_800985FC;
      return out;
 ```
 
@@ -8586,8 +8586,8 @@ Linked comparison: 106/5604, 736/696. Normal ELF: 10/184 words, 736/696 B, diffe
 @@ -3,9 +3,10 @@
      u32 dot2;
      s16 hi;
-+    VECTOR *first = &Math_steer_world_a;
-+    VECTOR *second = &Math_steer_world_b;
++    VECTOR *first = &D_8009860C;
++    VECTOR *second = &D_8009861C;
 +    VECTOR *selected;
 
 -    if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
@@ -8596,25 +8596,25 @@ Linked comparison: 106/5604, 736/696. Normal ELF: 10/184 words, 736/696 B, diffe
 -    }
 +    SVECTOR *result = dir;
 +    if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) < b) {
-     Math_steer_matrix.m[0][2] = cur->vx;
-     Math_steer_matrix.m[1][2] = cur->vy;
+     D_8009857C.m[0][2] = cur->vx;
+     D_8009857C.m[1][2] = cur->vy;
 @@ -32,10 +33,14 @@
-     Math_steer_matrix.m[1][0] = Math_steer_cross_cdc.vy;
-     Math_steer_matrix.m[2][0] = Math_steer_cross_cdc.vz;
--    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, &Math_steer_world_a);
--    dot1 = (u32)dir->vx * (u32)Math_steer_world_a.vx + (u32)dir->vy * (u32)Math_steer_world_a.vy + (u32)dir->vz * (u32)Math_steer_world_a.vz;
--    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, &Math_steer_world_b);
--    dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
--    VectorNormalS((s32)dot2 < (s32)dot1 ? &Math_steer_world_a : &Math_steer_world_b, &Math_steer_local_a);
--    *out = Math_steer_local_a;
-+    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_a, first);
+     D_8009857C.m[1][0] = D_8009864C.vy;
+     D_8009857C.m[2][0] = D_8009864C.vz;
+-    ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
+-    dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
+-    ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
+-    dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
+-    VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
+-    *out = D_800985FC;
++    ApplyMatrix(&D_8009857C, &D_800985FC, first);
 +    dot1 = (u32)dir->vx * (u32)first->vx + (u32)dir->vy * (u32)first->vy + (u32)dir->vz * (u32)first->vz;
-+    ApplyMatrix(&Math_steer_matrix, &Math_steer_local_b, second);
++    ApplyMatrix(&D_8009857C, &D_80098604, second);
 +    dot2 = (u32)dir->vx * (u32)second->vx + (u32)dir->vy * (u32)second->vy + (u32)dir->vz * (u32)second->vz;
 +    selected = first;
 +    if ((s32)dot2 >= (s32)dot1) selected = second;
-+    VectorNormalS(selected, &Math_steer_local_a);
-+    result = &Math_steer_local_a;
++    VectorNormalS(selected, &D_800985FC);
++    result = &D_800985FC;
 +    }
 +    *out = *result;
      return out;
@@ -8639,13 +8639,13 @@ Linked comparison: 118/5237, 736/696. Normal ELF: 6/184 words, 736/696 B, differ
 -    }
 +    SVECTOR *result = dir;
 +    if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) < b) {
-     Math_steer_matrix.m[0][2] = cur->vx;
-     Math_steer_matrix.m[1][2] = cur->vy;
+     D_8009857C.m[0][2] = cur->vx;
+     D_8009857C.m[1][2] = cur->vy;
 @@ -37,5 +35,7 @@
-     dot2 = (u32)dir->vx * (u32)Math_steer_world_b.vx + (u32)dir->vy * (u32)Math_steer_world_b.vy + (u32)dir->vz * (u32)Math_steer_world_b.vz;
-     VectorNormalS((s32)dot2 < (s32)dot1 ? &Math_steer_world_a : &Math_steer_world_b, &Math_steer_local_a);
--    *out = Math_steer_local_a;
-+    result = &Math_steer_local_a;
+     dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
+     VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
+-    *out = D_800985FC;
++    result = &D_800985FC;
 +    }
 +    *out = *result;
      return out;
@@ -10094,13 +10094,13 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 --- BASE/src/main/game_80017618.c
 +++ both-indices/src/main/game_80017618.c
 @@ -44,6 +44,6 @@
-         while (Cd_ring_flags[Cd_ring_read_slot] == 1) {
+         while (Cd_ring_flags[D_800987A8] == 1) {
              w = D_800C5604;
 -            q = w + 2;
 -            r = w + 7;
 +
 +
-             switch (Cd_chunk_substate) {
+             switch (D_800989C8) {
              case 0:
 @@ -60,19 +60,19 @@
                  switch (type) {
@@ -10132,7 +10132,7 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 +                    w[9] = rec[10];
 +                    w[13] = 0;
 +                    w[12] = 0;
-                     rect = &Cd_image_rect;
+                     rect = &D_8009BE48;
                      if (v != -1) {
 @@ -103,10 +103,10 @@
                      break;
@@ -10149,8 +10149,8 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 +                    w[5] = rec[6];
 +                    w[13] = 0;
 +                    w[12] = 0;
-                     Cd_image_rect.w = 0x20;
-                     Cd_image_rect.h = 0x20;
+                     D_8009BE48.w = 0x20;
+                     D_8009BE48.h = 0x20;
 @@ -144,17 +144,17 @@
                      goto next;
                  case 5:
@@ -10179,12 +10179,12 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
                      }
 @@ -233,12 +233,12 @@
              case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
-                 rect = &Cd_image_rect;
+                 rect = &D_8009BE48;
 -                rect->x = q[0] + ((u32)q[10] << 5);
--                Cd_image_rect.y = q[1] + ((u32)q[11] << 5);
+-                D_8009BE48.y = q[1] + ((u32)q[11] << 5);
 +                rect->x = w[2] + ((u32)w[12] << 5);
-+                Cd_image_rect.y = w[3] + ((u32)w[13] << 5);
-                 LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
++                D_8009BE48.y = w[3] + ((u32)w[13] << 5);
+                 LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
 -                q[10] += 1;
 -                if (q[10] == q[2]) {
 -                    q[10] = 0;
@@ -10195,7 +10195,7 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 +                    w[12] = 0;
 +                    w[13] += 1;
 +                    if (w[13] == w[5]) {
-                         Cd_chunk_substate = 0;
+                         D_800989C8 = 0;
                      }
 @@ -246,20 +246,20 @@
                  break;
@@ -10206,29 +10206,29 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 +                if (*(u8 *)&w[7] == 0) {
 +                    w[1] -= 1;
 +                    if (w[1] == 0) {
-                         Cd_chunk_substate = 0;
+                         D_800989C8 = 0;
                      }
 -                } else if (r[-2] >= 0x800) {
--                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, r[-1]), 0x40);
+-                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
 +                } else if (w[5] >= 0x800) {
-+                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[6]), 0x40);
++                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[6]), 0x40);
                      PC_HOOK(cpu_sector_copy);
 -                    r[-1] += 0x800;
 -                    r[-2] -= 0x800;
 -                } else if (r[-2] != 0) {
--                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, r[-1]), r[-2] / 4);
+-                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
 -                    r[-2] = 0;
 -                    D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
 +                    w[6] += 0x800;
 +                    w[5] -= 0x800;
 +                } else if (w[5] != 0) {
-+                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, w[6]), w[5] / 4);
++                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, w[6]), w[5] / 4);
 +                    w[5] = 0;
 +                    D_800C1CC8[w[2]].v = SsVabOpenHeadSticky(PS1_P(u8, w[2] * 0x1820 + VAB_AREA), w[2], w[4]);
                  } else {
--                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
-+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
-                         Cd_chunk_substate = 0;
+-                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
++                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
+                         D_800989C8 = 0;
                      }
 ```
 
@@ -10246,7 +10246,7 @@ Linked comparison: 330/3344, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
              q = w + 2;
 -            r = w + 7;
 +
-             switch (Cd_chunk_substate) {
+             switch (D_800989C8) {
              case 0:
 @@ -246,20 +246,20 @@
                  break;
@@ -10257,29 +10257,29 @@ Linked comparison: 330/3344, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 +                if (*(u8 *)&w[7] == 0) {
 +                    w[1] -= 1;
 +                    if (w[1] == 0) {
-                         Cd_chunk_substate = 0;
+                         D_800989C8 = 0;
                      }
 -                } else if (r[-2] >= 0x800) {
--                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, r[-1]), 0x40);
+-                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
 +                } else if (w[5] >= 0x800) {
-+                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[6]), 0x40);
++                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[6]), 0x40);
                      PC_HOOK(cpu_sector_copy);
 -                    r[-1] += 0x800;
 -                    r[-2] -= 0x800;
 -                } else if (r[-2] != 0) {
--                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, r[-1]), r[-2] / 4);
+-                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
 -                    r[-2] = 0;
 -                    D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
 +                    w[6] += 0x800;
 +                    w[5] -= 0x800;
 +                } else if (w[5] != 0) {
-+                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[Cd_ring_read_slot].data), PS1_P(s32, w[6]), w[5] / 4);
++                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, w[6]), w[5] / 4);
 +                    w[5] = 0;
 +                    D_800C1CC8[w[2]].v = SsVabOpenHeadSticky(PS1_P(u8, w[2] * 0x1820 + VAB_AREA), w[2], w[4]);
                  } else {
--                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
-+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[Cd_ring_read_slot].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
-                         Cd_chunk_substate = 0;
+-                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
++                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
+                         D_800989C8 = 0;
                      }
 ```
 
@@ -10293,12 +10293,12 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 --- BASE/src/main/game_80017618.c
 +++ indexed-params/src/main/game_80017618.c
 @@ -44,5 +44,5 @@
-         while (Cd_ring_flags[Cd_ring_read_slot] == 1) {
+         while (Cd_ring_flags[D_800987A8] == 1) {
              w = D_800C5604;
 -            q = w + 2;
 +
              r = w + 7;
-             switch (Cd_chunk_substate) {
+             switch (D_800989C8) {
 @@ -60,19 +60,19 @@
                  switch (type) {
                  case 0:
@@ -10329,7 +10329,7 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 +                    w[9] = rec[10];
 +                    w[13] = 0;
 +                    w[12] = 0;
-                     rect = &Cd_image_rect;
+                     rect = &D_8009BE48;
                      if (v != -1) {
 @@ -103,10 +103,10 @@
                      break;
@@ -10346,8 +10346,8 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 +                    w[5] = rec[6];
 +                    w[13] = 0;
 +                    w[12] = 0;
-                     Cd_image_rect.w = 0x20;
-                     Cd_image_rect.h = 0x20;
+                     D_8009BE48.w = 0x20;
+                     D_8009BE48.h = 0x20;
 @@ -144,17 +144,17 @@
                      goto next;
                  case 5:
@@ -10376,12 +10376,12 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
                      }
 @@ -233,12 +233,12 @@
              case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
-                 rect = &Cd_image_rect;
+                 rect = &D_8009BE48;
 -                rect->x = q[0] + ((u32)q[10] << 5);
--                Cd_image_rect.y = q[1] + ((u32)q[11] << 5);
+-                D_8009BE48.y = q[1] + ((u32)q[11] << 5);
 +                rect->x = w[2] + ((u32)w[12] << 5);
-+                Cd_image_rect.y = w[3] + ((u32)w[13] << 5);
-                 LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
++                D_8009BE48.y = w[3] + ((u32)w[13] << 5);
+                 LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
 -                q[10] += 1;
 -                if (q[10] == q[2]) {
 -                    q[10] = 0;
@@ -10392,7 +10392,7 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 +                    w[12] = 0;
 +                    w[13] += 1;
 +                    if (w[13] == w[5]) {
-                         Cd_chunk_substate = 0;
+                         D_800989C8 = 0;
                      }
 ```
 
