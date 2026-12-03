@@ -4,7 +4,6 @@ No game tree is archived. Only the imported package and its one-function
 target, explicit Python source trees, compiler and native dependency closure
 are copied. Runtime downloads and environment-specific tool paths are absent.
 """
-import hashlib
 import io
 import json
 import os
@@ -184,13 +183,9 @@ def submit(root, prepared, spec):
     staged = Path(tempfile.mkdtemp(prefix='permuter-' + digest + '-', dir=cache))
     for name in ('source.tar', 'entry.sh', 'entry.py', 'manifest.json', 'SHA256SUMS'):
         shutil.copyfile(prepared / name, staged / name)
-    digest_state = hashlib.sha256()
-    for name in ('tools/mjs/Containerfile', 'requirements.txt', 'tools/mjs/entry.sh'):
-        digest_state.update(name.encode() + b'\0' + (Path(root) / name).read_bytes())
-    image = 'localhost/mml-job:' + digest_state.hexdigest()[:16]
     options = portable.options(['-d', '-c', str(spec['cores']), '-m', spec['search_mem'], '-t', str(spec['seconds'] + 120),
                                 '-n', 'mml-permute-portable', '--key', f'mml-pm-{spec["rev"]}-{spec["token"]}-search'])
-    reply = subprocess.run(['mjs', 'run', '--image', image, '--portable', *options, '--input', str(staged), '--',
+    reply = subprocess.run(['mjs', 'run', '--portable', *options, '--input', str(staged), '--',
                             'sh', staged.name + '/entry.sh', staged.name, digest, 'permuter'],
                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     print(reply.stdout, end='', flush=True)

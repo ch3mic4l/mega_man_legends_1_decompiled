@@ -172,10 +172,6 @@ def test_native_tools_are_relocated_with_their_loader_and_libraries(tmp_path, mo
 def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatch, inside_mjs):
     staged = tmp_path / 'prepared'
     stage(staged)
-    for name in ('tools/mjs/Containerfile', 'requirements.txt', 'tools/mjs/entry.sh'):
-        path = tmp_path / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text('invented image identity')
     monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'scratch'))
     if inside_mjs:
         monkeypatch.setenv('MJS_NODE', 'invented-house')
@@ -187,6 +183,7 @@ def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatc
     job, name = pp.submit(tmp_path, staged, request())
     args, = calls
     assert job == '261202-145000-abcdef' and '--portable' in args and '--when' not in args
+    assert '--image' not in args and '--home-only' not in args
     assert [args[args.index(flag) + 1] for flag in ('-c', '-m', '-t')] == ['2', '1G', '121']
     inputs = Path(args[args.index('--input') + 1])
     assert inputs.name == name and inputs.is_dir()

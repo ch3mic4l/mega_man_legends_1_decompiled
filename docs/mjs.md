@@ -299,6 +299,9 @@ with IA32 execution, Python >=3.10, shell/bash, realpath and the Python standard
 library. Nothing is downloaded at runtime. Missing/unbundleable requirements
 fail as `MJS GAP: portable permuter needs X`. No `/opt`, `/mjs` share, checkout,
 disc file or network service is read by the portable worker.
+The search submits plain `--portable` with its input, without `--image` or
+`--home-only`; its bundled tools do not require the MML image. Jobs that need
+that image or `/mjs/repos` use the plain container route instead.
 
 Before searching, the portable worker checks the base score and compiled `.text`
 plus relocation disassembly fingerprint against preparation. It samples the
