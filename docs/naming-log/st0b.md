@@ -655,6 +655,12 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8011B634` -> `St0b_sprite_drop_states` (role `sprite_drop_states`; identifier-only).
 - `D_8011BC74` -> `St0b_colour_pulse_source_handlers` (role `colour_pulse_source_handlers`; identifier-only).
 
+## m7-opusform1 r1
+
+- `Stg_update_multi_part_actor` (promoted FAKEMATCH(parked-const)): naming pass. Name, comment and locals kept; the one new
+  local is `value` (the colour 0x4210 for the parts loop, then the mode byte `f09` for its toggle test; named for both roles,
+  the marker says why one local holds both). No global or field renamed: the typed arguments use existing fields (`state`,
+  `f0B`, `pos`, `fix`).
 ## m7-namepass28 r1
 
 Stage naming group B round 3 (st08-st11), data first: 70 data names, identifier-only, rows in `docs/naming/<unit>.md` under
@@ -673,9 +679,3 @@ Evidence, by kind:
 Not named: families with a copy outside st08-st11 (leaper st09/st0e/st13, `Stg_vram_strip_scroll` st09/st14,
 `Stg_shootable_object_*` st09/st00, and the rest): proposals for m7-xfamname1 in the task report; record interiors (`D_8011B4BC`..
 homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_RODATA` scale vectors), and the namepass25 skips.
-## m7-opusform1 r1
-
-- `Stg_update_multi_part_actor` (promoted FAKEMATCH(parked-const)): naming pass. Name, comment and locals kept; the one new
-  local is `value` (the colour 0x4210 for the parts loop, then the mode byte `f09` for its toggle test; named for both roles,
-  the marker says why one local holds both). No global or field renamed: the typed arguments use existing fields (`state`,
-  `f0B`, `pos`, `fix`).

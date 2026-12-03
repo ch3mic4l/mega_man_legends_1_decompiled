@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import install
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/orch"))
 import mergetests as mt  # noqa: E402
@@ -169,6 +171,7 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Mergetests test")
     git(r, "config", "user.email", "mergetests@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
     shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
@@ -224,7 +227,7 @@ def test_a_failing_selected_test_aborts_the_merge(repo):
     res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
     assert res.returncode == 1, res.stdout + res.stderr
     last = res.stdout.strip().splitlines()[-1]
-    assert last.startswith("CHECK FAILED (pytest: tests/test_value.py::test_value ) in lane (merge aborted, nothing committed"), last
+    assert last.startswith("CHECK FAILED (pytest: tests/test_value.py::test_value) in lane (nothing merged; MJS "), last
     assert args.read_text().split()[-1] == "tests/test_value.py"
     assert git(r, "rev-parse", "HEAD") == head and not (r / ".git/MERGE_HEAD").exists()
     assert git(r, "status", "--porcelain") == "" and (r / "include/value.h").read_text() == "#define VALUE 1\n"
