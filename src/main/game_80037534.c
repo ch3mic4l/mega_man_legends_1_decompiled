@@ -519,10 +519,6 @@ extern CameraWork Camera_work, D_8009A478;
 extern s32 D_80098668, D_8009866C, D_80098694;
 extern s32 D_80097D28, D_80097D2C, D_80097D48;
 void Camera_replace_queued_command(s32 command_address);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-/* m7-mainfix1: 86 differing lines, 628/588 B; independent assembly model
- * and mutant checks in src/pc/functest/Camera_scene_reset.c. */
 extern s32 D_80098670, D_80098674, D_8009867C, D_80098680, D_80098698;
 extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44;
 extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
@@ -530,58 +526,57 @@ extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here 
 extern u8 D_80097D58[];
 void Camera_distances_reset(void);
 
-#define CAMW(off) (*(s32 *)((u8 *)&Camera_work + (off))) /* PS1-layout */
-
 /* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
  * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
- * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
- * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset). */
+ * clears the 16-word table ending at D_8009A598, sets the tuning words and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
+ * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset).
+ * Independent assembly model and mutant checks: src/pc/functest/Camera_scene_reset.c. */
+/* FAKEMATCH(ps1-split, edited body): the byte fields at +4..+7 and +8..+0xB are each cleared with one word store through PS1_SET_BYTE_QUAD_WORD before the byte stores (R1, user 2026-11-19); the table clear stands ahead of the tuning words, which are written in address order ([M7]); functest Camera_scene_reset */
 void Camera_scene_reset(void) {
     CameraWork *cam = &Camera_work;
-    u8 *b = (u8 *)cam;
     s32 x, y, z;
     s32 i;
 
-    Memory_range_zero(b, b + 0xE0);
-    b[0] = 1;
+    Memory_range_zero(cam, &cam->fE0);
+    cam->f00 = 1;
     x = D_800B51C4[0];
     y = D_800B51C6[0];
     z = D_800B51C8[0];
-    CAMW(0x3C) = 0x200;
-    CAMW(0x24) = 0x200;
-    CAMW(0xC) = 0x200;
-    CAMW(0x44) = 0x30;
-    CAMW(0x2C) = 0x30;
-    CAMW(0x14) = 0x30;
-    CAMW(0x5C) = 0x96;
-    b[1] = 0;
-    b[2] = 0;
-    b[3] = 0;
-    CAMW(4) = 0;
-    CAMW(8) = 0;
-    CAMW(0x18) = 0;
-    CAMW(0x20) = 0;
-    CAMW(0x1C) = 0;
-    CAMW(0x40) = 0;
-    CAMW(0x28) = 0;
-    CAMW(0x10) = 0;
+    cam->distance = 0x200;
+    cam->f24 = 0x200;
+    cam->followDistance = 0x200;
+    cam->f44 = 0x30;
+    cam->f2C = 0x30;
+    cam->cameraDistance = 0x30;
+    cam->height = 0x96;
+    cam->mode = 0;
+    cam->f02 = 0;
+    cam->f03 = 0;
+    PS1_SET_BYTE_QUAD_WORD(cam->f04, cam->follow_state, cam->lock, cam->f07, 0);
+    PS1_SET_BYTE_QUAD_WORD(cam->state, cam->transition, cam->ticks, cam->f0B, 0);
+    cam->f18 = 0;
+    cam->f20 = 0;
+    cam->f1C = 0;
+    cam->goal = 0;
+    cam->yaw = 0;
+    cam->heading = 0;
     cam->fE0 = 0;
-    CAMW(0x88) = x;
-    CAMW(0x68) = x;
-    CAMW(0x48) = x;
-    CAMW(0x98) = x;
-    CAMW(0x8C) = y;
-    CAMW(0x6C) = y;
-    CAMW(0x4C) = y;
-    CAMW(0x9C) = y;
-    CAMW(0x90) = z;
-    CAMW(0x70) = z;
-    CAMW(0x50) = z;
-    CAMW(0xA0) = z;
-    b[5] = 0;
-    b[6] = 0;
-    b[7] = 0;
-    b[4] = 1;
+    cam->target.w[0] = x;
+    cam->position.w[0] = x;
+    cam->home.w[0] = x;
+    cam->f98 = x;
+    cam->target.w[1] = y;
+    cam->position.w[1] = y;
+    cam->home.w[1] = y;
+    cam->f9C = y;
+    cam->target.w[2] = z;
+    cam->position.w[2] = z;
+    cam->home.w[2] = z;
+    cam->fA0 = z;
+    cam->follow_state = 0;
+    cam->lock = 0;
+    cam->f07 = 0;
+    cam->f04 = 1;
     cam->ticks = -1;
     D_80098668 = 0;
     D_8009866C = 0;
@@ -598,7 +593,10 @@ void Camera_scene_reset(void) {
     for (i = 0; i < 16; i++) {
         (&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0;
     }
+    D_80098698 = 0;
+    D_80097D2C = 0x200;
     D_80097D30 = 0x30;
+    D_80097D34 = 0x200;
     D_80097D38 = 0x300;
     D_80097D3C = 0xA;
     D_80097D40 = 0x14;
@@ -606,18 +604,11 @@ void Camera_scene_reset(void) {
     D_80097D48 = 0x3C;
     Camera_distance_blend_active = 1;
     Camera_distance_blend_frames = 1;
-    D_80098698 = 0;
-    D_80097D2C = 0x200;
-    D_80097D34 = 0x200;
     Camera_distance_blend_target = 0x4B0;
     Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
     Camera_replace_queued_command(PS1_A(D_80097D58));
     Camera_distances_reset();
 }
-#undef CAMW
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_reset);
-#endif
 
 /* Native equivalence fixture retained: src/pc/functest/Camera_scene_step.c. */
 extern s16 D_800B5264[], D_800B5206[];
