@@ -58,7 +58,13 @@ def test_portable_submission_has_no_home_data(submitted, tmp_path, monkeypatch):
                         '--', *runner.portable.GTE_COMMAND]) == 0
     args = submitted[0]
     assert '--portable' in args and '--home-only' not in args
-    assert not any('/mjs' in str(arg) or '/opt/' in str(arg) or '..' in str(arg) for arg in args)
+    # --input is a submitting-host path, copied by MJS before the worker runs.
+    # A host scratch directory may contain "mjs" without requiring shared data.
+    worker_args = [arg for i, arg in enumerate(args)
+                   if i == 0 or args[i - 1] != '--input']
+    assert args[args.index('--input') + 1] == str(bundle)
+    assert not any('/mjs' in str(arg) or '/opt/' in str(arg) or '..' in str(arg)
+                   for arg in worker_args)
     # The actual named entry, not just its argv, has no shared-data references.
     entry = (ROOT / 'tools/mjs/portable_entry.sh').read_text()
     assert '/mjs' not in entry and '/opt/' not in entry
