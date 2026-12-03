@@ -13,7 +13,7 @@ one line is address drift from B8's smaller size). The table below and the secti
 
 | Row | Function | Lines before → after | Forms | Result |
 |---|---|---|---:|---|
-| F090 | `Moji_cmd_E9_number_entry` | 151 → 32 (1,824/1,828 B) | 46 | nearer body committed (611780f9d1) |
+| F090 | `Moji_cmd_E9_number_entry` | 151 → 32 (1,824/1,828 B); fix round: linked MATCH (1,828 B) | 46 + 57 | byte-identical FUNCTIONAL body (782bf1d396), not promoted ([P5] device) |
 | F088 | `Moji_cmd_CE_name_entry` | 41 → 21 (1,312/1,316 B) | 45 | nearer body committed (af8ad78af5) |
 | F086 | `Moji_cmd_B8_answer_list_build` | 64 → 49 (920/928 B) | 42 | nearer body committed (0c906e8cc0) |
 | F085 | `Moji_run_windows` | 43 → 28 (1,976/1,980 B) | 38 | nearer body committed (2eaa0c0b7e) |
@@ -38,7 +38,7 @@ reads, as it has no new body.
 
 ## F090 Moji_cmd_E9_number_entry (151 → 32)
 
-Seeded from astrafar6's prose (its 36-line control shifted a byte by 24 to test it for zero; not used). In order of gain:
+Seeded from astrafar6's prose (its 36-line control shifted a byte by 24 to test it for zero; not used here; the fix round below rebuilt it). In order of gain:
 - The sum in two statements (`D_800987E0 *= 10; D_800987E0 += glyph - '0'`): 150 → 67. The biggest step.
 - The pad tests under one `if (slot->cnt <= 0) { ... } else { slot->cnt--; }`, `ret = 0` just before the cursor load, the blink step
   without a `step` local, the set-up's count through a local `n`, the 0x4000 and 0x1000 arms' order (sound, flag clear, `ret = 1`): 67 → 41.
@@ -49,6 +49,53 @@ Seeded from astrafar6's prose (its 36-line control shifted a byte by 24 to test 
 Left: the target loads the cursor with `lbu` and keeps `sll 24` of it early; this cc1 folds every source form of that shift back into a
 byte test. The set-up's `lw 0x6C` position and the delay slots around the 0x20 and 0x1000 arms differ; the rest is register naming.
 astrafar6 already ran the permuter on this row (MJS `261202-101314-aedbd8`, 11,910 iterations, no exact form); none ran here.
+
+### Fix round m7-mojicmd1fix1 (2026-12-03): astrafar6's seed rebuilt, normal-link MATCH
+
+The review's P2 asked for astrafar6's two F090 forms. Its scratch was gone, but its session log kept both bodies verbatim (the
+`F090-keygate-copied` and `F090-keypos-calib_direct` bodies, read back with `sed`), so nothing was rebuilt from prose. Measured in MJS
+at BASE `76d810e295` with a scratch harness (each form spliced into the `NON_MATCHING` arm; "linked" = the arm switched on in the
+normal build, `ninja`, `tools/diff.py Moji_cmd_E9_number_entry` by address; "edits" = aligned 32-bit word edits of the linked function
+against the matching build; functest = `make pc` + `build/pc/pc_functest --only Moji_cmd_E9_number_entry`):
+
+| Form | Linked | Edits | Size | Functest | MJS |
+|---|---|---:|---|---|---|
+| mojicmd1's committed body (control) | 32 lines | 45 | 1,824/1,828 | PASS (6,051 checks) | `261203-074100-b4da3b` |
+| astrafar6 38-line (`keygate:copied`) | 4 lines | 4 | 1,828/1,828 | PASS (6,051 checks) | `261203-070359-09b558` |
+| astrafar6 36-line (`keypos:calib_direct`) | 2 lines | 2 | 1,828/1,828 | PASS (6,051 checks) | `261203-070359-09b558` |
+
+The two forms differ only in the cursor: the 38-line form loads `s8 cur` with a `u8 raw` copy and tests it through a one-case
+`switch (cur)`, decrementing `raw`; the 36-line form loads `u8 cur`, keeps `old = (u32)cur << 24` and tests `if (old != 0)`, decrementing
+`cur`. Both share the rest: the set-up writes `hBC`, `h86`, `b72` (from the script byte +1), `b71`, `cnt`, `b73`; `ret = 0` before the cursor
+load; the delay through a `delay` local; the sum as `(u32)D_800987E0 * 10u` plus the digit. The 38-line form's four edits are the set-up's
+`lw 0x6C` before the flags `or` (target: `or`, `lw`, `sw`) and the cursor pair (target `sll a2,a1,24` kept for the zero test and
+`addiu v0,a1,-1` from the raw byte). The 36-line form leaves only the set-up swap.
+
+Retry from the 36-line form, ported to `include/mojislot.h`'s view (`MOJI_SCRIPT_CMD`, `MOJI_ENTRY_CELL`: same 2 lines), 57 forms in
+four batches plus one permuter search:
+- Set-up order, 10 forms on both seeds (b01, `261203-074100-b4da3b`): the flags through a local or a pointer, `b72` through a pointer or
+  `n` local, `=` instead of `|=`, chained zeroes, `w6C + 1`, the view: all keep the swap (2 / 4 edits); `or` after the zeroes, `b72`
+  first or last: 1,832 B.
+- Cursor without the shift (b01, b02 `261203-083803-dbca8b`): `(u8)cur != 0` and `(s8)cur != 0` give 3 lines (`andi a2,a1,0xff` for
+  `sll a2,a1,24`); a one-case `switch (cur)` on a `u8` 3; `s8`/`s32` copies, the shift inline, a `u32` or `s32` cursor with a `(s8)`
+  test: 1,824 B (41 to 47 edits); `slot->b71 != 0` 14 edits; `(s8)` copy computed early 10.
+- More set-up (b02): `goto` past the block, the mask in a local, `== 0` test, `n` local: 2 edits; `b72` after the globals or `ret = 0`
+  first: 1,824 B.
+- Permuter (`261203-083803-dbca8b`, `tools/permute.sh Moji_cmd_E9_number_entry --time 30m --stop-on-zero -j 8` on the view-ported
+  36-line form, 71,238 iterations, 1,600 compile errors): best score 20 from 80, by `ret` as `unsigned long` and the `b73` store moved
+  before `b71`.
+- b03 (`261203-092347-36e995`): `b73` first alone gives the linked MATCH (0 edits, 1,828 B), with or without `u32 ret`. The other two
+  orders of `b71`/`cnt`/`b73` keep 2 or 4 edits. On that base the device-free cursor tests stay off: `(u8)cur` / `(s8)cur` 1,824 B
+  (45 edits), the `switch` 1 line (`andi` for `sll`).
+- b04 (`261203-101906-caf4ca`): astrafar6's leftover casts back to the committed spellings (the sum `*= 10; +=`, `-D_80098AF4`,
+  `w6C += 2`, the delay without a local, `cur = slot->b71`): each and all together keep the MATCH. A `s32` cursor with a `(s8)` test: 1,824 B.
+
+Committed (782bf1d396): that last form, still under `#ifdef NON_MATCHING`. Its only device is the cursor shift, `cur_hi = (u32)cur << 24`
+tested `!= 0`, marked in the source: it is not an allowed FAKEMATCH class ([P3]) and no ruling admits it ([P5], "device-unruled
+codegen-only tricks"), so the function is not promoted. The `b73` store order is plain C. The `sll 24` of an `lbu` with no `sra`
+suggests the original sign-extended the cursor byte and tested the result for zero, but this cc1 turns every such form tried here into
+`andi`. Promotion as MATCHING (the cursor test justified by that `sll` evidence, as the 2026-10-24 narrow-counter ruling did for
+sign-extension shift pairs) or FAKEMATCH needs a user ruling.
 
 ## F088 Moji_cmd_CE_name_entry (41 → 21)
 
@@ -96,4 +143,4 @@ pointers (the last derived from the first) with no stack frame; every C form her
 
 ## Not done
 
-- No permuter runs: no row came within about 10 lines (the nearest is F088 at 21).
+- No permuter runs in m7-mojicmd1: no row came within about 10 lines (the nearest is F088 at 21). The fix round ran one on F090 (above).
