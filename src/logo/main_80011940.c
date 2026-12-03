@@ -13,7 +13,7 @@ extern u8 Logo_cd_result[8];
 extern u8 D_80059C74;
 extern s32 Logo_frame_parity;
 extern s32 Logo_last_frame;
-extern s32 D_80059BA4;
+extern s32 Logo_movie_stop_flag;
 extern s32 Logo_strip_wait_for_first_sector;
 extern u32 Logo_strip_write_addr;
 extern s32 Logo_strip_write_idx;
@@ -45,7 +45,7 @@ void Logo_movie_read_start(s32 file) {
     Logo_cd_errors = 0;
     Logo_cd_idle = 0;
     Logo_strip_wait_for_first_sector = 0;
-    D_80059BA4 = 0;
+    Logo_movie_stop_flag = 0;
     Logo_frame_parity = 0;
     Logo_strip_write_idx = 0;
     Logo_strip_write_addr = LOGO_STRIP_BUF;

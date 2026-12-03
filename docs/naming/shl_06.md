@@ -38,3 +38,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `shl_06 0x800D8CB8` | `Shl06_shot_launch_nop` (was `func_800D8CB8`) | func | Behaviour: Shl06_launch_shot passes the shot and its rotation matrix to this empty hook before registering collision. |
+
+### m7-shllogoname1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_06 D_800D9090` | `Shl06_collision_bounds` | data | `Shl06_launch_shot` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |

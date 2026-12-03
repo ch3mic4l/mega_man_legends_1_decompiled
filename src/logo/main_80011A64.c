@@ -343,10 +343,10 @@ extern u8 Logo_launch_image_data[];
 extern char Logo_exec_path[];
 extern LogoPoly Logo_launch_sprites[2];
 extern LogoDrMode Logo_launch_draw_modes[2];
-extern LogoDrMode D_80059B4C;
+extern LogoDrMode Logo_launch_draw_mode1;
 
 /* Scene 3, the last: step 0 sets the display up and loads the two small images (the CLUT at (0, 0xF1) and the 0x24 x 0x20 patch at (0x280, 0x100))
- * and builds the two sprite packets and draw-mode packets (Logo_launch_sprites, Logo_launch_draw_modes, D_80059B4C); step 1 waits a frame; step 2 shuts the pad
+ * and builds the two sprite packets and draw-mode packets (Logo_launch_sprites, Logo_launch_draw_modes, Logo_launch_draw_mode1); step 1 waits a frame; step 2 shuts the pad
  * and sound down and starts the main executable with LoadExec (path string Logo_exec_path, stack 0x801FFF00). Every frame it adds the sprite and the
  * draw mode of the current buffer to the ordering table. */
 void Logo_scene_launch(void) {
@@ -393,7 +393,7 @@ void Logo_scene_launch(void) {
         Logo_launch_sprites[1].v0 = 0;
         Logo_launch_sprites[0].v0 = 0;
         SetDrawMode(&Logo_launch_draw_modes[0], 0, 0, 0x1A, NULL);
-        SetDrawMode(&D_80059B4C, 0, 0, 0x1A, NULL);
+        SetDrawMode(&Logo_launch_draw_mode1, 0, 0, 0x1A, NULL);
         Logo_scene_step += 1;
         break;
     case 1:

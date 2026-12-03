@@ -1410,6 +1410,7 @@ Moji_list_items = 0x800BE2F8;
 Moji_stop_slot = 0x80053AA4; // type:func
 Hud_work = 0x800BBD78;
 Camera_work = 0x800A3958;
+D_8009A55C = 0x8009A55C; // size:0x40 // 16 words after the saved camera copy D_8009A478, cleared by Camera_scene_reset, no reader known
 Camera_blend_ticks = 0x800A3962;
 Camera_yaw = 0x800A3968;
 Stage_request = 0x800C3558;

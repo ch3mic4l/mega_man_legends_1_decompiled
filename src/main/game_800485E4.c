@@ -4026,11 +4026,13 @@ void Contact_run_queue(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_test_object.c (pc_functest: recording doubles for the six callees that are asm or in another
- * unit, a model of the asm in its order, literal rows, boundary and random calls, flawed models and mutants). Not matched: 64 differing lines, 1568 B as the original (score 929; it was
- * 222 lines, 1328 B, score 15349, with the axis test a called helper). Measured in place: the three axis tests written out (HIT_AXIS: the limit computed before |a|, its `?:` on
+ * unit, a model of the asm in its order, literal rows, boundary and random calls, flawed models and mutants). Not matched: 46 differing lines, 1568 B as the original (score 334,
+ * m7-fablepass8; 66 lines, score 939 before it; 222 lines, 1328 B, score 15349, with the axis test a called helper). Measured in place: the three axis tests written out (HIT_AXIS: the limit computed before |a|, its `?:` on
  * >= 0, the abs on < 0), the two position vectors copied as VECTOR blocks, the locals declared in the original's stack order (rot_matrix, cur, sav, gaps, object_pos, object_prev, rel, move, zero, rot), the
- * record addresses passed as PS1_A of the pointers (one register for both), the release's two height arms sharing one store. Residue: the original's frame is 0xF8 bytes with 16
- * unused bytes at 0xC0..0xCF (ours 0xF0, 8), which moves every saved-register slot, and a0/v1 swapped in the hold block. */
+ * record addresses passed as PS1_A of the pointers (one register for both), the release's height written in each arm (`+=` in the first, the sum through the word local in the
+ * second: 66 -> 58 lines with the next item alone, 46 with both), the hold's two bytes stored before its word (+0x74, +0x76, +0xC0). Residue: the original's frame is 0xF8 bytes
+ * with 16 unused bytes at 0xC0..0xCF (ours 0xF0, 8), which moves every saved-register slot, and the order of the three parameter copies in the prologue
+ * (docs/hard/hard-m7-fablepass8.md). */
 /* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
  * whether the target (at its 16.16 position +0x1C..) touches the object. Without a contact (0): a target that is held (+0x76 set by this object, +0xC0 = obj2) is released by moving it
  * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through Math_rotate_point_about_pivot; the result is 0x4000. With a
@@ -4058,7 +4060,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
     s32 gap[3], object_pos[4], object_prev[4], rel[3];
     VECTOR move, zero;
     SVECTOR rot;
-    s32 new_height; /* the new height halfword of the release */
+    s32 new_height; /* the new height of the release with no mode byte, as a word */
     u32 vec;
     s32 mode = *(s8 *)(target_rec + 0x74); /* PS1-layout */
     u32 flip;
@@ -4102,11 +4104,11 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
         *(u16 *)(target_rec + 0x44) = *(u16 *)(target_rec + 0x44) + move.vx; /* PS1-layout */
         *(u16 *)(target_rec + 0x48) = *(u16 *)(target_rec + 0x48) + move.vz; /* PS1-layout */
         if (*(s8 *)(target_rec + 0x74) != 0) { /* PS1-layout */
-            new_height = move.vy + *(u16 *)(target_rec + 0x46); /* PS1-layout */
+            *(u16 *)(target_rec + 0x46) += move.vy; /* PS1-layout */
         } else {
-            new_height = *(u16 *)(target_rec + 0x46) - 0x200 + move.vy; /* PS1-layout */
+            new_height = *(u16 *)(target_rec + 0x46) + (move.vy - 0x200); /* PS1-layout */
+            *(u16 *)(target_rec + 0x46) = new_height; /* PS1-layout */
         }
-        *(u16 *)(target_rec + 0x46) = new_height; /* PS1-layout */
         *(s8 *)(target_rec + 0x76) = 0; /* PS1-layout */
         *(u32 *)(target_rec + 0xC0) = 0; /* PS1-layout */
         return 0x4000;
@@ -4132,8 +4134,8 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
         }
         if (*(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF6)) == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) != 0) {
             target_rec[0x74] = SPAD8(0xF6); /* PS1-layout: the saved mode byte, 0 here */
-            *(u32 *)(target_rec + 0xC0) = obj2; /* PS1-layout */
             target_rec[0x76] = SPAD8(0xF7); /* PS1-layout */
+            *(u32 *)(target_rec + 0xC0) = obj2; /* PS1-layout */
         }
     } else if (result < 0) {
         return 0;
