@@ -1993,7 +1993,6 @@ void Sound_command_start_sequence(u8 *request) {
 extern u8 D_80098AD1[]; /* the SeqSlot table's b1 byte at its own linker label */
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
-extern u8 Sound_control[];
 
 /* Queued sound command kind 1. Look up the bank and SEP, respect the
  * player's priority, then replace its sequence using SsSepOpen and SsSepPlay.
@@ -3245,7 +3244,6 @@ void Cd_set_mode(u8 mode) {
     }
 }
 
-extern u8 Sound_control[];
 extern u8 Sound_cd_mix_left_to_left;
 extern u8 Sound_cd_mix_left_to_right;
 extern u8 Sound_cd_mix_right_to_right;

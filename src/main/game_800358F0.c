@@ -565,7 +565,7 @@ void Nearobj_list_add(u32 id, u32 addr) {
     s32 off;
     u32 i;
 
-    if (b[0] == (id & 0xFF) || Nearobj_list_id1[0] == (id & 0xFF) || Nearobj_list_id2[0] == (id & 0xFF) || Nearobj_list_id3[0] == (id & 0xFF)) {
+    if (b[0] == (id & 0xFF) || Nearobj_list_id1[0] == (id & 0xFF) || Nearobj_list_id2[0] == (id & 0xFF) || Nearobj_list_id3[0] == (id & 0xFF)) { /* PS1-layout: b is Nearobj_list_id0 (entry 0, byte +6); the other three ids are its siblings 0x14 apart */
         return;
     }
     if ((u32)Nearobj_list_count >= 4) {
