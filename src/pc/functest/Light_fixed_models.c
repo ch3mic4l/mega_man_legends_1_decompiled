@@ -3,7 +3,7 @@
  *
  *   1. SetBackColor(Light_back_colour_r, Light_back_colour_g, Light_back_colour_b): three whole words, passed as they are;
  *   2. SetLightMatrix(&m): m is a 0x20-byte frame record on the stack, nine halfwords at its offsets 0x10 to 0x20 in row order, loaded unsigned (lhu) from the halfwords
- *      D_80098870, D_80098872, D_80098874, D_80098878, D_8009887A, D_8009887C, D_80098880, D_80098882, D_80098884 (the halfwords at 0x98876 and 0x9887E are skipped);
+ *      Light0_dir_x, Light0_dir_y, Light0_dir_z, Light1_dir_x, Light1_dir_y, Light1_dir_z, Light2_dir_x, Light2_dir_y, Light2_dir_z (the halfwords at 0x98876 and 0x9887E are skipped);
  *   3. SetColorMatrix(&m): the same nine places, each the unsigned BYTE (lbu) shifted left by 4: row 0 = Light0_colour_r, Light1_colour_r, Light2_colour_r; row 1 = Light0_colour_g,
  *      Light1_colour_g, Light2_colour_g; row 2 = Light0_colour_b, Light1_colour_b, Light2_colour_b;
  *   4. six times, for the word w at 0x801F6048 + 4*k (k = 0..5, in this order): the header address a = w & 0xFFFFFF (a KUSEG address: the top byte of the word is dropped);
