@@ -310,7 +310,7 @@ def doc_citing(lane, log):
 
 def test_list_inputs_stages_evidence_cited_by_a_changed_doc(lane, monkeypatch, tmp_path, capfd):
     proof = lane["tree"] / ".team/doc-proof.log"
-    proof.write_text("S 1 life=3\nend 1 life=3\n")
+    proof.write_text("S pass=1 life=3\nend pass=1 life=3\n")
     doc_citing(lane, ".team/doc-proof.log")
     monkeypatch.delenv("MML_FARM", raising=False)
     listed = set(rp.list_inputs(lane["report"], lane["brief"], lane["tree"]))
