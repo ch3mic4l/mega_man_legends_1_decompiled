@@ -82,3 +82,5 @@ At entry 0, areas 2–5 share one spawn list and areas 6–7 share another. Area
 The six remaining descriptor and record pairs belong to entries 2 and 3 of areas 8, 9 and 10.
 
 City Hall entries 0 through 3 each have one initial spawn. Their trigger lists contain 3, 1, 2 and 2 active records, respectively. The sentinel occupies the last complete record in all eight arrays.
+
+Twelve class-0x20 actor kinds share a single subtype entry for `Stg_near_actor_run`. Kinds 0x13 and 0x26 also dispatch other subtypes. The class-0x20 row for kind 0x1D and the class-0x40 row for kind 0x06 each contain one null pointer.

@@ -22,7 +22,7 @@ typedef struct {
 } St0eTitleEntry;
 PS1_LAYOUT(St0eTitleEntry, 8);
 
-/* Class-40 kind 5, subtype 6: St0e_pool_40_handler_rows[5] -> D_8010F4E8[6] ->
+/* Class-40 kind 5, subtype 6: St0e_pool_40_handler_rows[5] -> St0e_pool_40_kind_05_subhandlers[6] ->
  * Stg_title_controller_run -> St0e_title_controller_phases. Actor_step_pool_40 provides a
  * 0x5A4-byte slot. The cursor initializer writes all eight script members.
  * The common fields retain their generic layout; this kind has 24 brightness entries at +0x180 and a script at +0x500. */
@@ -652,7 +652,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
 }
 
 /* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls St0e_actor_slot_handlers[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0).
- * Entry of the kind table D_8010F4D8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+ * Entry of the kind table St0e_pool_20_kind_35_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s32 w1C;
