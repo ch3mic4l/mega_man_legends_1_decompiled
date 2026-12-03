@@ -296,6 +296,19 @@ NUMBER_WORDS = ("zero one two three four five six seven eight nine ten eleven tw
 FORMS = re.compile(r"\b(\d+|" + "|".join(NUMBER_WORDS) + r")\s+(?:[a-z-]+\s+){0,2}?(?:forms?|variants?|trials?|candidates?)\b",
                    re.I)
 EXHAUSTED = (2, 25, 5)          # passes, minutes, forms (m7-backlogplan3: two passes, each >= 25 min and >= 5 forms)
+# Minutes that are no active form work (m7-censustool2fix1): a column labelled queue/wait/wall/run/runtime/elapsed, or a table
+# whose prose before it says its minutes include queued/running job time (`Minutes approximate elapsed row work including
+# queued and running farm time`, docs/hard/hard-m7-astrapass9.md).
+NOT_ACTIVE = re.compile(r"\b(?:queue\w*|queuing|wait\w*|wall|runs?|running|run-?time|elapsed)\b", re.I)
+NOT_ACTIVE_PROSE = re.compile(
+    r"\b(?:minutes?|times?)\b[^.]*?\binclud\w*\b(?:(?!\bexclud\w*\b|\bnot\b|\bwithout\b)[^.])*?"
+    r"\b(?:queue\w*|queuing|wait\w*|running|run[ -]?time|wall|elapsed)\b"
+    r"|\bminutes?\s+(?:are|is|approximate|measure|count)\s+(?:\w+\s+){0,2}?(?:wall|elapsed|queue\w*)\b", re.I)
+
+
+def active_minutes_header(h):
+    """True when header cell H is a minutes column of active form work (no clock span, no queue/wall/runtime label)."""
+    return bool(MINUTES.search(h)) and not CLOCK.search(MINUTES.sub("", h)) and not NOT_ACTIVE.search(h)
 
 
 def pass_label(path):
@@ -315,18 +328,27 @@ def effort_rows(path, text, matcher):
     that cell (`25 + permuter` is 25); a row without one is no pass. Forms: the first count column (`Trials`, `Forms`) with a
     number, else the largest `N forms`/`variants`/`trials`/`candidates` in the row's later cells, the number in digits or words
     and up to two words before the noun (`about 55 forms`, `(11 forms, best 4)`, `Twelve forms`, `24 scratch trials`), else
-    None (shown `?f`; such a pass never counts toward `exhausted`)."""
-    out, lines, mcol, ccols = [], text.splitlines(), None, []
+    None (shown `?f`; such a pass never counts toward `exhausted`). Only active form-work minutes count: a minutes column
+    labelled queue/wait/wall/run/runtime/elapsed, or any table whose prose since the last heading or table says its minutes
+    include queued/running/elapsed time (`NOT_ACTIVE_PROSE`), gives no row (m7-censustool2fix1)."""
+    out, lines, mcol, ccols, prose = [], text.splitlines(), None, [], []
     for ln, line in enumerate(lines, 1):
         cells = split_row(line)
         if not cells:
+            if line.lstrip().startswith("#"):
+                prose = []
+            elif line.strip():
+                prose.append(line)
             continue
         nxt = split_row(lines[ln]) if ln < len(lines) else None
         if nxt and all(re.fullmatch(r":?-+:?", c) for c in nxt):
-            mcol = next((i for i, h in enumerate(cells) if i and MINUTES.search(h) and not CLOCK.search(MINUTES.sub("", h))),
-                        None)
+            mcol = None
+            if not NOT_ACTIVE_PROSE.search(" ".join(prose)):
+                mcol = next((i for i, h in enumerate(cells) if i and active_minutes_header(h)), None)
+            prose = []
             ccols = [i for i, h in enumerate(cells) if i and i != mcol and COUNT.search(h)]
             continue
+        prose = []
         if mcol is None or mcol >= len(cells) or not FID.search(cells[0]):
             continue
         minutes = lead_int(cells[mcol])
@@ -566,7 +588,7 @@ def ticked_names(para):
 def prose_holds(text, stems, own, matcher):
     """{key: line} of the rows a brief names in its `## Why` and `## Do` prose (m7-censustool2): an F-id counts only when the
     same paragraph (a list item is its own), and within it the same sentence (split after `.` or `;`), also names that row's
-    function in backticks (`F101 main `Camera_build_eye` 63 -> 6`), and only in a clause `kept_clauses` keeps (not `held
+    function in backticks (`F101 main `Camera_build_eye` 63 -> 6`), both the F-id and the name in clauses `kept_clauses` keeps (not `held
     by`, `not yours`, another task's name). A bare F-id (`fablepass5's F233 method`), or a backticked name with no F-id of its
     own in its sentence (`Stg_watch_update` cited as context), is no hold. LINE: the brief line of the F-id."""
     others = sorted((x for x in stems if x != own and TASKLIKE.fullmatch(x)), key=len, reverse=True)
@@ -582,9 +604,10 @@ def prose_holds(text, stems, own, matcher):
         for start, para in paragraphs(body, first):
             pairs = set()
             for sent in re.split(r"(?<=[.;])\s+", para):
-                ticked = ticked_names(sent)
+                kept = " ".join(kept_clauses(sent, other))     # both halves from kept text (m7-censustool2fix1)
+                ticked = ticked_names(kept)
                 if ticked:
-                    pairs |= {(f, n) for f in FID.findall(" ".join(kept_clauses(sent, other))) for n in ticked}
+                    pairs |= {(f, n) for f in FID.findall(kept) for n in ticked}
             for k, fid in matcher.ids.items():
                 if (fid, k.split(":", 1)[1]) in pairs:
                     ln = next((i for i in range(start, start + para.count("\n") + 1)

@@ -381,6 +381,56 @@ def test_synthetic_effort_and_exhausted(repo):
     assert fnlcensus.effort_text({r["id"]: r for r in rows}["F004"]["effort"]) == "passa 30m/12f"
 
 
+ASTRA9 = ROOT / "docs/hard/hard-m7-astrapass9.md"
+ASTRA9_KEYS = {"main/game_800203A8:Model_draw_jointed_pools": "F048", "st05/text_8011A194:Stg_route_choose_move_state": "F147",
+               "st05/text_8011A194:Stg_hit_spin_step": "F152"}
+
+
+@pytest.mark.skipif(not ASTRA9.exists(), reason="needs docs/hard/hard-m7-astrapass9.md")
+def test_effort_astrapass9_queue_minutes_section():
+    """m7-censustool2fix1 finding 1: the fix-round table's prose says its minutes include queued and running farm time, so
+    F048/F147/F152 keep their active 3/3/2 minutes, not 35/34/31."""
+    m = fnlcensus.Matcher(list(ASTRA9_KEYS), ASTRA9_KEYS)
+    got = {ASTRA9_KEYS[k]: mins for k, _, mins, _ in fnlcensus.effort_rows(str(ASTRA9), ASTRA9.read_text(), m)}
+    assert got == {"F048": 3, "F147": 3, "F152": 2}
+
+
+def test_effort_rejects_queue_and_wall_minutes():
+    m = fnlcensus.Matcher(["main/u:Fa", "main/u:Fb"], {"main/u:Fa": "F001", "main/u:Fb": "F002"})
+    labelled = ("| ID | Function | Queue minutes | Forms |\n|---|---|---|---|\n| F001 | `Fa` | 40 | 12 |\n\n"
+                "| ID | Function | Wall minutes | Trials |\n|---|---|---|---|\n| F002 | `Fb` | 40 | 12 |\n")
+    assert fnlcensus.effort_rows("docs/hard/hard-m7-q.md", labelled, m) == []
+    prose = ("## Fix round\n\nTimes are approximate minutes of row work, including each farm client's queue and run time.\n\n"
+             "| ID | Function | Minutes | Forms |\n|---|---|---|---|\n| F001 | `Fa` | 40 | 12 |\n\n"
+             "Active trial minutes only.\n\n| ID | Function | Minutes | Forms |\n|---|---|---|---|\n| F002 | `Fb` | 30 | 7 |\n")
+    assert fnlcensus.effort_rows("docs/hard/hard-m7-q.md", prose, m) == [("main/u:Fb", "q", 30, 7)]
+
+
+def test_queue_minutes_never_reach_exhausted(repo):
+    """An explicit `Queue minutes` table with a qualifying forms count is no pass toward the exhaustion floor."""
+    write(repo, "docs/hard/hard-m7-passa.md",
+          "| Row | Function | Minutes | Forms |\n|---|---|---|---|\n| F004 | `Stg_copy_like` | 30 | 12 |\n")
+    write(repo, "docs/hard/hard-m7-passq.md",
+          "| Row | Function | Queue minutes | Forms |\n|---|---|---|---|\n| F004 | `Stg_copy_like` | 60 | 31 |\n")
+    commit(repo, "passes", "2026-11-04T00:00:00")
+    _, rows, _, _ = fnlcensus.census("master", root=repo)
+    f004 = {r["id"]: r for r in rows}["F004"]
+    assert fnlcensus.effort_text(f004["effort"]) == "passa 30m/12f" and not f004["exhausted"]
+
+
+def test_prose_holds_name_from_excluded_clause(repo, tmp_path):
+    """m7-censustool2fix1 finding 2: a backticked name in a dropped clause cannot pair with an F-id in a kept one."""
+    brief = tmp_path / "x5-task.md"
+    brief.write_text("# Task x5\n\n## Why\nF002 is a context reference (`Flipped` is held by x9).\n\n"
+                     "F001 main `Real_after_helper` is this pass's row.\n")
+    tasks = [{"id": "mml-x5-r1", "state": "queued", "role": "code", "brief": str(brief)},
+             {"id": "mml-x9-r1", "state": "done", "role": "code", "brief": str(brief)}]
+    _, rows, _, _ = fnlcensus.census("master", holds=True, lanes=[], root=repo, tasks=tasks)
+    by = {r["key"]: r for r in rows}
+    assert by["main/game_80012345:Flipped"]["holds"] == []
+    assert by["main/game_80012345:Real_after_helper"]["holds"] == ["task-why:x5-r1"]       # positive control
+
+
 def test_resolve_lanes(repo, monkeypatch):
     monkeypatch.setattr(fnlcensus, "DEFAULT_LANES", ("laneB", "laneGone"))
     sha_b = git(repo, "rev-parse", "laneB").strip()
