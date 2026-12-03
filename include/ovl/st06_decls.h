@@ -253,7 +253,7 @@ extern u32 St06_near_mode7_step_handlers[];
 extern u32 St06_near_mode8_step_handlers[];
 extern u32 St06_moving_interaction_actor_handlers_a[];
 extern u32 St06_facing_talker_handlers_a[];
-extern u32 D_80125164[];
+extern u32 St06_actor_motion_snapshot_handlers[];
 extern u32 St06_actor_slot_handlers[];
 extern u32 St06_npc_rise_away_handlers[];
 extern u32 D_80125184[];

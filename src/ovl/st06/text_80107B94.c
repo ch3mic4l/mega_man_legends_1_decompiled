@@ -2389,10 +2389,10 @@ void Stg_talker_turn_back_release_513C(StgRec *r) {
     func_80032488(r);
 }
 
-/* Calls the handler D_80125164[f3] with the record. */
+/* Calls the handler St06_actor_motion_snapshot_handlers[f3] with the record. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx_rec = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80125164[fx_rec->f3])(fx_rec);
+    PS1_FN(StgFxFn, St06_actor_motion_snapshot_handlers[fx_rec->f3])(fx_rec);
 }
 
 void Table_lookup_entry_alt(u8 *, u8 *);
