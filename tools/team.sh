@@ -14,8 +14,14 @@
 # the main grid): the left column is mml-coder5 (the ~/MML1-swfix worktree) over mml-coder4 (the ~/MML1-lane4 worktree), the
 # right column mml-reviewer4 over mml-reviewer5, all splits 0.5. A missing member leaves its partner alone in the column
 # (no coder5: coder4 takes its place; neither coder nor no reviewer: the tab is made for whoever is left). The tab is
-# reused when it exists (its old lane-5 panes are closed and recreated like every worker; a pane of it that is not ours
-# is left alone), made when it does not. Every lane-5 failure (coder4's too) is a WARN: the main team comes up without it.
+# reused when it exists (a pane of it that is not ours is left alone), made when it does not.
+# HEAL, NOT REBUILD (m7-teamheal1, after 2026-12-02 15:46): a live worker is never closed. Each run first surveys the roles
+# (heal_survey): one whose agent holds its name is kept wherever its pane is (its record follows it); one whose recorded pane
+# runs an agent that lost its Herdr name is renamed back; only the missing ones are rebuilt, each split off its live partner
+# (a lane's coder and reviewer, lane 5's column mate; Herdr splits only right and down, so the order can come out flipped and
+# the layout uneven), and the grid is then not equalised. Nothing missing: "team intact", nothing changes. MML_TEAM_REBUILD=1
+# keeps the old behaviour: every worker of the run is closed and recreated. A Codex start blocked by its update dialog
+# gets Esc (skip this time) and one wait for readiness (skip_codex_update_dialog). Every lane-5 failure (coder4's too) is a WARN: the main team comes up without it.
 # No-op unless HERDR_ENV=1, MML_ROLE is unset (i.e. we ARE the orchestrator) and MML_TEAM != 0.
 # MML_CODER2=0 leaves coder2 out; MML_CODER2_DIR is its worktree (default $HOME/MML1-decomp).
 # MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
@@ -23,7 +29,8 @@
 # MML_CODER5=0 leaves coder5 out; MML_CODER5_DIR is its worktree (default $HOME/MML1-swfix); MML_CODER5_MODEL its model (default claude-opus-5-5).
 # MML_CODER6=0 leaves coder6 out; MML_CODER6_DIR is its worktree (default $HOME/MML1-lane6); MML_CODER6_MODEL its model (default claude-opus-5-5).
 # MML_REVIEWER2=0 / MML_REVIEWER3=0 / MML_REVIEWER4=0 / MML_REVIEWER5=0 / MML_REVIEWER6=0 leave reviewer2 .. reviewer6 out (started like
-# the reviewer, but their failure is not fatal). Lane 6 (coder6 | reviewer6) has the tab "MML Lane 6", built like lane 5's. Every worker pane is closed and recreated fresh on each run.
+# the reviewer, but their failure is not fatal). Lane 6 (coder6 | reviewer6) has the tab "MML Lane 6", built like lane 5's. Only missing
+# workers are built (HEAL above); MML_TEAM_REBUILD=1 closes and recreates every worker pane.
 # MML_CODER_DIR is mml-coder's worktree (default $HOME/MML1-farmhits, branch farmhits: Servbot does not dispatch to mml-coder in our own
 # checkout); missing or unusable, mml-coder starts in our directory as before.
 # Each coder and reviewer starts with the agent, model, effort and flags its pane has under the ACTIVE profile of
@@ -420,33 +427,19 @@ lane5_wanted=0
 lane6_wanted=0
 [[ "$coder6_enabled" == "1" || "$reviewer6_enabled" == "1" ]] && lane6_wanted=1
 
-# A live team is left alone (2026-11-15: the hook fired again and again in a running orchestrator session, and every rebuild
-# closed panes whose coders were mid-task). Intact = every role of the twelve that is part of this run (Step 1b: mml-coder
-# and mml-reviewer always; the others unless MML_CODERn=0 / MML_REVIEWERn=0 or a worktree check left them out) has a
-# STATE_FILE record and is a live agent of that name in the recorded pane. A role left out is never built (add_lane,
-# close_names, build_lane5/6 and start_extra_coder all test its *_enabled flag), so its missing pane does not count
-# (m7-teamintact1: the user closed reviewer3 and reviewer4 on 2026-11-26). MML_TEAM_REBUILD=1 forces the close-and-recreate.
+# Which roles are part of this run (Step 1b) decides which roles the live-team survey (heal_survey, below run_herdr) checks:
+# a role left out is never built, so its missing pane never counts (m7-teamintact1: the user closed reviewer3 and reviewer4
+# on 2026-11-26).
 TEAM_ROLES=(coder coder2 coder3 coder4 coder5 coder6 reviewer reviewer2 reviewer3 reviewer4 reviewer5 reviewer6)
 role_in_run() {  # ROLE (a TEAM_ROLES key): succeeds when Step 1b made it part of this run
   local flag="${1}_enabled"
   [[ "$1" == "coder" || "$1" == "reviewer" || "${!flag:-0}" == "1" ]]
 }
-team_intact() {
-  [[ -s "$STATE_FILE" ]] || return 1
-  local r role pane _term out
-  for r in "${TEAM_ROLES[@]}"; do
-    role_in_run "$r" || continue
-    role="$TEAM_PREFIX-$r"
-    read -r _ pane _term < <(awk -v n="$role" '$1 == n' "$STATE_FILE" | tail -1) || return 1
-    [[ -n "${pane:-}" ]] || return 1
-    out="$(herdr agent get "$role" 2>/dev/null)" || return 1
-    [[ "$(jq -r '.result.agent.pane_id // empty' <<<"$out" 2>/dev/null)" == "$pane" ]] || return 1
-  done
+title_of() {  # KEY -> the pane's session title (coder -> "MML Coder", reviewer3 -> "MML Reviewer 3")
+  local base="MML Coder" n="${1#coder}"
+  if [[ "$1" == reviewer* ]]; then base="MML Reviewer"; n="${1#reviewer}"; fi
+  printf '%s' "$base${n:+ $n}"
 }
-if [[ "${MML_TEAM_REBUILD:-0}" != "1" ]] && team_intact; then
-  log "team intact (every pane in $STATE_FILE is live with its agent); not rebuilding (MML_TEAM_REBUILD=1 forces it)"
-  exit 0
-fi
 created_pane_ids=()
 setup_ok=0
 
@@ -498,7 +491,7 @@ read_agent_state() {
 #                   agent_not_found), `@unnamed` (an agent without a name), `@any` (any of these or any name; only for
 #                   our own pane, whose name we do not choose), or an agent name that must match exactly.
 #   VERB ARGS       close | prompt TEXT... | rename NAME-or---clear | start NAME ARGS... | split ARGS... |
-#                   resize ARGS... | tab-create ARGS...: the pane id is put in by the function (`pane close P`,
+#                   resize ARGS... | keys KEY... (`pane send-keys P KEY...`) | tab-create ARGS...: the pane id is put in by the function (`pane close P`,
 #                   `agent prompt P TEXT`, `agent start NAME --pane P ARGS`, `pane split --pane P ARGS`, ...), never the
 #                   caller's text. `tab-create` is addressed to our own pane (it proves we are in a real pane of the
 #                   workspace OWN_WS, read at the start of lane 5's build) and makes a tab there: `tab create --workspace
@@ -562,7 +555,7 @@ hw_gate() {
     log "${label:-herdr_write}: no usable pane/terminal/agent identity ('$pane' '$term' '$want'); $HW_NOTHING"
     return "$HW_REFUSED"
   fi
-  case "$verb" in close|prompt|rename|start|split|resize|check|tab-create) ;; *) log "$label: unknown write verb '$verb'"; return "$HW_REFUSED" ;; esac
+  case "$verb" in close|prompt|rename|start|split|resize|keys|check|tab-create) ;; *) log "$label: unknown write verb '$verb'"; return "$HW_REFUSED" ;; esac
   if [[ "$verb" == "tab-create" && ( "$pane" != "${HERDR_PANE_ID:-}" || -z "${OWN_WS:-}" ) ]]; then
     log "$label: a tab is made through our own pane and a known workspace only; $HW_NOTHING"
     return "$HW_REFUSED"
@@ -648,6 +641,7 @@ herdr_write() {
     start) local name="${1:-}"; shift || true; herdr agent start "$name" --pane "$pane" "$@" || rc=$? ;;
     split) herdr pane split --pane "$pane" "$@" || rc=$? ;;
     resize) herdr pane resize --pane "$pane" "$@" || rc=$? ;;
+    keys) herdr pane send-keys "$pane" "$@" || rc=$? ;;
     tab-create) herdr tab create --workspace "$OWN_WS" "$@" || rc=$? ;;
   esac
   return "$rc"
@@ -710,6 +704,142 @@ run_herdr() {
   return "$ec"
 }
 
+# ---- The live-team survey and the heal (m7-teamheal1) -------------------------------------------------------------------
+# A live worker is never closed unless MML_TEAM_REBUILD=1 (2026-12-02 15:46: one nameless pane, mml-coder4's, made the old
+# all-or-nothing check close every worker and kill four tasks mid-run). Each role of this run (role_in_run) is surveyed:
+#   live       an agent holds its name (one holder): kept wherever its pane is; a record naming another pane is updated
+#   renamed    nobody holds its name, but its recorded pane (same terminal) hosts an agent with NO name and a title that is
+#              not another worker's (a pane whose relaunch lost the Herdr name): renamed back (`agent rename PANE NAME`,
+#              through herdr_write, as session_cycle.py's restore_name does) and kept
+#   missing    nobody holds its name and its recorded pane is gone, a bare shell, another agent's, or never recorded: rebuilt
+#   left alone anything unclear (several holders, an unusable pane list or agent read, a nameless agent with another
+#              worker's title, a rename that did not stick): a WARN; neither kept as live nor rebuilt, its record kept
+# No role missing: "team intact" (records updated when a role moved or was renamed), nothing else changes. Otherwise the run
+# heals: Steps 2-6 below close, build, start and brief only the missing roles; a rebuilt member is split off its live partner
+# (heal_partners: a lane's coder and reviewer, lane 5's column mate) and the grid is not equalised (an uneven layout is the
+# price of not touching live panes). An agent list that cannot be read stops the run with nothing changed.
+declare -A HEAL_KEEP_PANE=() HEAL_KEEP_TERM=() HEAL_SKIP=() heal_why=()
+HEAL_MODE=0
+heal_missing=()
+heal_changed=()
+heal_left_alone() { [[ -n "${HEAL_KEEP_PANE[$1]:-}" || -n "${HEAL_SKIP[$1]:-}" ]]; }
+# heal_record_of NAME: HR_PANE / HR_TERM from NAME's last STATE_FILE record ("" when it has none).
+heal_record_of() {
+  HR_PANE="" HR_TERM=""
+  [[ -s "$STATE_FILE" ]] || return 0
+  read -r _ HR_PANE HR_TERM _ < <(awk -v n="$1" '$1 == n' "$STATE_FILE" | tail -1) || true
+}
+# heal_title_fits KEY TITLE: TITLE does not belong to another worker (a worker title must be KEY's own; any other title,
+# such as the task summary Claude Code shows, does not object).
+heal_title_fits() {
+  local want
+  want="$(title_of "$1")"
+  is_worker_identity "" "$2" || return 0
+  [[ "$2" == "$want" || "$2" == "$want | "* ]]
+}
+heal_skip() {  # NAME WHY
+  HEAL_SKIP[$1]=1
+  log "WARN: heal: $1: $2; leaving it alone (neither kept as live nor rebuilt this run; its record is kept)"
+}
+heal_survey() {
+  local list panes_json="" r name holders n pane term live_term rc
+  list="$(run_herdr herdr agent list | strict_list agents)" || return 1
+  panes_json="$(herdr pane list 2>/dev/null | strict_list panes)" || panes_json=""
+  for r in "${TEAM_ROLES[@]}"; do
+    role_in_run "$r" || continue
+    name="$TEAM_PREFIX-$r"
+    heal_record_of "$name"
+    holders="$(printf '%s' "$list" | jq -c --arg n "$name" '[.[] | select(.name == $n)]')"
+    n="$(printf '%s' "$holders" | jq 'length')"
+    if [[ "$n" -gt 1 ]]; then
+      heal_skip "$name" "more than one agent holds the name ($holders)"
+      continue
+    fi
+    if [[ "$n" -eq 1 ]]; then
+      pane="$(printf '%s' "$holders" | jq -r '.[0].pane_id')"
+      term="$(printf '%s' "$holders" | jq -r '.[0].terminal_id')"
+      HEAL_KEEP_PANE[$name]="$pane" HEAL_KEEP_TERM[$name]="$term"
+      if [[ "$pane" != "$HR_PANE" || "$term" != "$HR_TERM" ]]; then
+        log "heal: $name is live in pane $pane (terminal $term; recorded: ${HR_PANE:-no record}); keeping it and recording that pane"
+        heal_changed+=("$name (record now pane $pane)")
+      fi
+      continue
+    fi
+    if [[ -z "$HR_PANE" || -z "$HR_TERM" ]]; then
+      heal_missing+=("$name"); heal_why[$name]="no agent holds the name and it has no record"
+      continue
+    fi
+    if [[ -z "$panes_json" ]]; then
+      heal_skip "$name" "nobody holds the name and the pane list is unusable, so its recorded pane $HR_PANE cannot be checked"
+      continue
+    fi
+    live_term="$(printf '%s' "$panes_json" | jq -r --arg p "$HR_PANE" '[.[] | select(.pane_id == $p) | .terminal_id] | if length == 1 then .[0] else "" end')"
+    if [[ "$live_term" != "$HR_TERM" ]]; then
+      heal_missing+=("$name"); heal_why[$name]="no agent holds the name and its recorded pane $HR_PANE is gone"
+      continue
+    fi
+    if ! read_agent_state "$HR_PANE"; then
+      heal_skip "$name" "nobody holds the name and the agent read of its recorded pane $HR_PANE failed or is unusable"
+      continue
+    fi
+    case "$AS_STATE" in
+      @none)
+        heal_missing+=("$name"); heal_why[$name]="its recorded pane $HR_PANE hosts no agent (a bare shell)"
+        ;;
+      @unnamed)
+        if ! heal_title_fits "$r" "$AS_TITLE"; then
+          heal_skip "$name" "its recorded pane $HR_PANE hosts an agent with no name titled \"$AS_TITLE\", another worker's title"
+          continue
+        fi
+        log "heal: $name's recorded pane $HR_PANE hosts a live agent that lost its name (titled \"$AS_TITLE\"); renaming it back"
+        rc=0
+        herdr_write "$HR_PANE" "$HR_TERM" "@unnamed" "heal rename $name" rename "$name" >/dev/null 2>&1 || rc=$?
+        if [[ "$rc" -eq 0 ]] && read_agent_state "$HR_PANE" && [[ "$AS_STATE" == "$name" ]]; then
+          HEAL_KEEP_PANE[$name]="$HR_PANE" HEAL_KEEP_TERM[$name]="$HR_TERM"
+          heal_changed+=("$name (renamed back in pane $HR_PANE)")
+          log "heal: $name renamed back in pane $HR_PANE"
+        else
+          heal_skip "$name" "the rename of the nameless agent in pane $HR_PANE failed or did not stick (exit $rc, now '${AS_STATE:-?}')"
+        fi
+        ;;
+      *)
+        heal_missing+=("$name"); heal_why[$name]="its recorded pane $HR_PANE now hosts another agent ('$AS_STATE'), left alone"
+        ;;
+    esac
+  done
+}
+# heal_write_records: STATE_FILE with every kept role's record naming its live pane (other lines unchanged).
+heal_write_records() {
+  local tmp name
+  tmp="$(mktemp)"
+  awk -v keep=" ${!HEAL_KEEP_PANE[*]} " 'index(keep, " " $1 " ") == 0' "$STATE_FILE" 2>/dev/null > "$tmp" || true
+  for name in $(printf '%s\n' "${!HEAL_KEEP_PANE[@]}" | sort); do
+    printf '%s %s %s\n' "$name" "${HEAL_KEEP_PANE[$name]}" "${HEAL_KEEP_TERM[$name]}" >> "$tmp"
+  done
+  cat "$tmp" > "$STATE_FILE"
+  rm -f "$tmp"
+}
+if [[ "${MML_TEAM_REBUILD:-0}" == "1" ]]; then
+  log "MML_TEAM_REBUILD=1: closing and recreating every worker of this run"
+else
+  if ! heal_survey; then
+    log "FAILED: the agent list is unusable, so which roles are live cannot be told; changing nothing"
+    exit 1
+  fi
+  if [[ "${#heal_missing[@]}" -eq 0 ]]; then
+    if [[ "${#heal_changed[@]}" -gt 0 ]]; then
+      heal_write_records
+      log "team intact after healing: ${heal_changed[*]}; not rebuilding (MML_TEAM_REBUILD=1 forces it)"
+    else
+      log "team intact (every role of this run is live with its agent); not rebuilding (MML_TEAM_REBUILD=1 forces it)"
+    fi
+    exit 0
+  fi
+  HEAL_MODE=1
+  for name in "${heal_missing[@]}"; do log "heal: rebuilding $name: ${heal_why[$name]}"; done
+  log "healing the team: rebuilding only ${heal_missing[*]}; leaving the live roles alone (${!HEAL_KEEP_PANE[*]})"
+fi
+
 log "team setup starting (pane=${HERDR_PANE_ID:-<unset>} cwd=$CWD)"
 
 # Step 1: rename our own pane to mml-orchestrator. The agent may not be registered yet if we were
@@ -749,11 +879,6 @@ ROLE_KEYS=(coder coder2 coder3 coder4 coder5 coder6 reviewer reviewer2 reviewer3
 TEAM_PROFILES="${MML_TEAM_PROFILES:-$CWD/config/team-profiles.yaml}"
 TEAM_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEAM_PYTHON="${MML_TEAM_PYTHON:-$TEAM_TOOLS_DIR/../.venv/bin/python}"
-title_of() {  # KEY -> the pane's session title (coder -> "MML Coder", reviewer3 -> "MML Reviewer 3")
-  local base="MML Coder" n="${1#coder}"
-  if [[ "$1" == reviewer* ]]; then base="MML Reviewer"; n="${1#reviewer}"; fi
-  printf '%s' "$base${n:+ $n}"
-}
 set_start() {  # KEY KIND ARGS...
   local -n ss_args="pargs_$1"
   printf -v "pkind_$1" '%s' "$2"
@@ -814,7 +939,8 @@ fi
 start_kind() { local v="pkind_$1"; printf '%s' "${!v}"; }
 log "model profile: $team_profile ($(for key in "${ROLE_KEYS[@]}"; do printf '%s=%s ' "$key" "$(start_kind "$key")"; done))"
 
-# Step 2: close any live coder / coder2 / coder3 / coder4 / coder5 / reviewer .. reviewer5 panes so the team restarts fresh.
+# Step 2: close any live coder / coder2 / coder3 / coder4 / coder5 / reviewer .. reviewer5 panes so the team restarts fresh
+# (MML_TEAM_REBUILD=1; a heal leaves every live role, and every role the survey left alone, untouched: heal_left_alone).
 # The optional workers only when they are part of this run: a disabled or workless one is the user's own pane to
 # leave alone. The main workers fail closed (a pane that cannot be proven or closed stops the run); lane 5's four do not: a
 # lane-5 pane that cannot be cleared safely is a WARN, it and its record are kept, and lane 5 is not rebuilt this run
@@ -884,6 +1010,10 @@ list_json="$(run_herdr herdr agent list)" || die "herdr agent list"
 # the whole list must parse (strict_list): a half-read registry is not a basis for closing anything
 agents_json="$(printf '%s' "$list_json" | strict_list agents)" || die "herdr agent list: unusable answer; closing nothing"
 for name in "${close_names[@]}"; do
+  if heal_left_alone "$name"; then
+    log "leaving the live $name alone (heal: only missing roles are rebuilt)"
+    continue
+  fi
   if is_tab_lane_name "$name" && ! lane_wanted_for "$name"; then
     log "leaving any existing $name alone ($(lane_label_for "$name") is not rebuilt this run)"
     continue
@@ -944,6 +1074,17 @@ if [[ -s "$STATE_FILE" ]]; then
     fi
     [[ -n "${closed_pane_ids[$old_pane_id]:-}" ]] && continue
     [[ "$old_pane_id" == "${HERDR_PANE_ID:-}" ]] && continue
+    # heal: a live role's record is replaced by its live pane below (an old pane it moved away from is left alone, never
+    # closed); a role the survey left alone keeps its record as it is
+    if [[ -n "${HEAL_KEEP_PANE[$old_role]:-}" ]]; then
+      [[ "$old_pane_id" == "${HEAL_KEEP_PANE[$old_role]}" ]] \
+        || log "heal: leaving $old_role's old pane $old_pane_id alone ($old_role is live in pane ${HEAL_KEEP_PANE[$old_role]})"
+      continue
+    fi
+    if [[ -n "${HEAL_SKIP[$old_role]:-}" ]]; then
+      kept_records+=("$old_role $old_pane_id $old_terminal_id")
+      continue
+    fi
     if [[ -z "$live_panes_json" ]]; then
       kept_records+=("$old_role $old_pane_id $old_terminal_id")
       # an enabled lane-5 record kept for want of an inventory is an unresolved old pane: lane 5 is not rebuilt beside it
@@ -1007,6 +1148,35 @@ fi
 # Truncate now: step 3 below appends this run's own panes fresh as it creates them.
 : > "$STATE_FILE"
 for rec in "${kept_records[@]}"; do printf '%s\n' "$rec" >> "$STATE_FILE"; done
+for name in $(printf '%s\n' "${!HEAL_KEEP_PANE[@]}" | sort); do
+  printf '%s %s %s\n' "$name" "${HEAL_KEEP_PANE[$name]}" "${HEAL_KEEP_TERM[$name]}" >> "$STATE_FILE"
+done
+# heal: a role that is live or left alone is neither built nor started nor briefed this run (its *_enabled switch goes off;
+# mml-coder and mml-reviewer, which have none, through coder_build / reviewer_build), and a lane is rebuilt only for its
+# missing members
+coder_build=1
+reviewer_build=1
+heal_main_keep=0
+heal_lane5_keep=0
+heal_lane6_keep=0
+if [[ "$HEAL_MODE" == "1" ]]; then
+  if heal_left_alone "$CODER_NAME"; then coder_build=0; fi
+  if heal_left_alone "$REVIEWER_NAME"; then reviewer_build=0; fi
+  for r in coder2 coder3 coder4 coder5 coder6 reviewer2 reviewer3 reviewer4 reviewer5 reviewer6; do
+    if heal_left_alone "$TEAM_PREFIX-$r"; then printf -v "${r}_enabled" '%s' 0; fi
+  done
+  lane5_wanted=0
+  if [[ "$coder4_enabled" == "1" || "$coder5_enabled" == "1" || "$reviewer4_enabled" == "1" || "$reviewer5_enabled" == "1" ]]; then lane5_wanted=1; fi
+  lane6_wanted=0
+  if [[ "$coder6_enabled" == "1" || "$reviewer6_enabled" == "1" ]]; then lane6_wanted=1; fi
+  for name in "${!HEAL_KEEP_PANE[@]}"; do
+    case "$name" in
+      "$CODER_NAME"|"$CODER2_NAME"|"$CODER3_NAME"|"$REVIEWER_NAME"|"$REVIEWER2_NAME"|"$REVIEWER3_NAME") heal_main_keep=1 ;;
+      "$CODER6_NAME"|"$REVIEWER6_NAME") heal_lane6_keep=1 ;;
+      *) heal_lane5_keep=1 ;;
+    esac
+  done
+fi
 
 # Step 2c: the retired mml-automater (tools/session_cycle.py replaced it). A pane still named so, or titled
 # exactly "MML Automater" (a Herdr restart can restore the title but not the name), is never closed, moved or
@@ -1171,7 +1341,7 @@ add_lane() {
   if [[ -n "$top" ]]; then lane_top+=("$top"); lane_bot+=("$bot"); fi
   return 0
 }
-add_lane coder 1 "$CODER_NAME" "$CODER_DIR" reviewer 1 "$REVIEWER_NAME"
+add_lane coder "$coder_build" "$CODER_NAME" "$CODER_DIR" reviewer "$reviewer_build" "$REVIEWER_NAME"
 add_lane coder2 "$coder2_enabled" "$CODER2_NAME" "$CODER2_DIR" reviewer2 "$reviewer2_enabled" "$REVIEWER2_NAME"
 add_lane coder3 "$coder3_enabled" "$CODER3_NAME" "$CODER3_DIR" reviewer3 "$reviewer3_enabled" "$REVIEWER3_NAME"
 n_workers=${#w_label[@]}
@@ -1207,7 +1377,7 @@ record_worker_pane() {
 # An optional 8th and 9th argument name the tab and the workspace the target must be in (lane 5: its tab); the split's own final
 # read of the target then checks them too (HW_WANT_TAB / HW_WANT_WS).
 new_worker_pane() {
-  local label="$1" role="$2" target="$3" direction="$4" ratio="$5" dir="$6" env_role="$7" want_tab="${8:-}" want_ws="${9:-}" json rec want="@none" rc=0
+  local label="$1" role="$2" target="$3" direction="$4" ratio="$5" dir="$6" env_role="$7" want_tab="${8:-}" want_ws="${9:-}" json rec want="${NWP_WANT:-@none}" rc=0
   [[ "$target" == "${HERDR_PANE_ID:-}" ]] && want="@any"
   log "splitting pane $direction of $target for $label"
   HW_WANT_TAB="$want_tab" HW_WANT_WS="$want_ws"
@@ -1233,24 +1403,112 @@ make_worker() {
   w_term[$1]="$new_terminal"
 }
 
-# The columns first, as a chain of right splits: the first lane's top splits the orchestrator's pane (which keeps
-# 1 of the C+1 columns), each next column's top splits the previous column's top (which keeps 1 of the columns
-# left, itself included); then the second pane of each two-pane column goes under its top, half and half.
-for ((col = 0; col < n_cols; col++)); do
-  if [[ "$col" -eq 0 ]]; then
-    make_worker "${lane_top[0]}" "$HERDR_PANE_ID" right "$(share_of_first $((n_cols + 1)))"
-  else
-    make_worker "${lane_top[$col]}" "${w_pane[${lane_top[$((col - 1))]}]}" right "$(share_of_first $((n_cols - col + 1)))"
-  fi
-done
-for ((col = 0; col < n_cols; col++)); do
-  [[ -n "${lane_bot[$col]}" ]] || continue
-  make_worker "${lane_bot[$col]}" "${w_pane[${lane_top[$col]}]}" down 0.5
-done
-tops=()   # the top pane of each worker column, in column order
-for ((col = 0; col < n_cols; col++)); do tops+=("${w_pane[${lane_top[$col]}]}"); done
-tops_json="$(printf '%s\n' "${tops[@]}" | jq -R . | jq -sc .)"
+# heal (HEAL_MODE): a missing member is split off a live partner, never off a pane the survey left alone. heal_partners NAME
+# prints the candidates, best first, as "PARTNER DIRECTION" (Herdr splits only right and down, so a top member whose
+# partner below is live goes under it): its lane partner (lane 5: its column mate first), then (main grid) any other main-grid
+# member for a column of its own, then our own pane. A candidate is usable when it is live (HEAL_KEEP_PANE: the split must
+# find that agent on it) or was made this run (heal_new_pane: no agent yet).
+declare -A heal_new_pane=() heal_new_term=()
+heal_partners() {
+  local main=("$CODER_NAME" "$CODER2_NAME" "$CODER3_NAME" "$REVIEWER_NAME" "$REVIEWER2_NAME" "$REVIEWER3_NAME") m
+  case "$1" in
+    "$CODER_NAME") echo "$REVIEWER_NAME down" ;;
+    "$REVIEWER_NAME") echo "$CODER_NAME down" ;;
+    "$CODER2_NAME") echo "$REVIEWER2_NAME down" ;;
+    "$REVIEWER2_NAME") echo "$CODER2_NAME down" ;;
+    "$CODER3_NAME") echo "$REVIEWER3_NAME down" ;;
+    "$REVIEWER3_NAME") echo "$CODER3_NAME down" ;;
+    "$CODER4_NAME") printf '%s\n' "$CODER5_NAME down" "$REVIEWER5_NAME right" "$REVIEWER4_NAME right"; return 0 ;;
+    "$CODER5_NAME") printf '%s\n' "$CODER4_NAME down" "$REVIEWER4_NAME right" "$REVIEWER5_NAME right"; return 0 ;;
+    "$REVIEWER4_NAME") printf '%s\n' "$REVIEWER5_NAME down" "$CODER5_NAME right" "$CODER4_NAME right"; return 0 ;;
+    "$REVIEWER5_NAME") printf '%s\n' "$REVIEWER4_NAME down" "$CODER4_NAME right" "$CODER5_NAME right"; return 0 ;;
+    "$CODER6_NAME") echo "$REVIEWER6_NAME right"; return 0 ;;
+    "$REVIEWER6_NAME") echo "$CODER6_NAME right"; return 0 ;;
+  esac
+  for m in "${main[@]}"; do [[ "$m" == "$1" ]] || echo "$m right"; done
+  echo "@own right"
+}
+# heal_spec NAME: sets l5_dir / l5_env (the new pane's directory and MML_ROLE) for any worker.
+heal_spec() {
+  case "$1" in
+    "$CODER_NAME") l5_dir="$CODER_DIR"; l5_env=coder ;;
+    "$CODER2_NAME") l5_dir="$CODER2_DIR"; l5_env=coder ;;
+    "$CODER3_NAME") l5_dir="$CODER3_DIR"; l5_env=coder ;;
+    "$CODER4_NAME") l5_dir="$CODER4_DIR"; l5_env=coder ;;
+    "$CODER5_NAME") l5_dir="$CODER5_DIR"; l5_env=coder ;;
+    "$CODER6_NAME") l5_dir="$CODER6_DIR"; l5_env=coder ;;
+    *) l5_dir="$CWD"; l5_env=reviewer ;;
+  esac
+}
+# heal_place NAME: splits a pane for NAME off its first usable partner (heal_partners) and records it (heal_new_pane).
+heal_place() {
+  local name="$1" partner dir target want
+  while read -r partner dir; do
+    if [[ "$partner" == "@own" ]]; then
+      target="$HERDR_PANE_ID" want="@any"
+    elif [[ -n "${HEAL_KEEP_PANE[$partner]:-}" ]]; then
+      target="${HEAL_KEEP_PANE[$partner]}" want="$partner"
+      pane_term["$target"]="${HEAL_KEEP_TERM[$partner]}"
+    elif [[ -n "${heal_new_pane[$partner]:-}" ]]; then
+      target="${heal_new_pane[$partner]}" want="@none"
+    else
+      continue
+    fi
+    heal_spec "$name"
+    log "heal: placing $name $dir of ${partner/#@own/our own pane}'s pane $target"
+    NWP_WANT="$want" new_worker_pane "$name" "$name" "$target" "$dir" 0.5 "$l5_dir" "$l5_env"
+    heal_new_pane[$name]="$new_pane" heal_new_term[$name]="$new_terminal"
+    return 0
+  done < <(heal_partners "$name")
+  die "heal: no live or new pane to place $name beside"
+}
+# heal_lane NAME...: places each member of a tab lane that is still to be built (lane_role_enabled), in order.
+heal_lane() {
+  local name
+  for name in "$@"; do
+    if lane_role_enabled "$name"; then heal_place "$name"; fi
+  done
+}
+heal_lane5() { heal_lane "$CODER5_NAME" "$CODER4_NAME" "$REVIEWER4_NAME" "$REVIEWER5_NAME"; }
+heal_lane6() { heal_lane "$CODER6_NAME" "$REVIEWER6_NAME"; }
 
+# role -> pane / terminal (empty for a worker that is not part of this run)
+coder_pane="" coder2_pane="" coder3_pane=""
+coder_terminal="" coder2_terminal="" coder3_terminal=""
+reviewer_pane="" reviewer_terminal="" reviewer2_pane="" reviewer2_terminal="" reviewer3_pane="" reviewer3_terminal=""
+if [[ "$heal_main_keep" == "1" ]]; then
+  # heal: the main grid has live members: each missing one is split off its partner, coders first (a reviewer then finds
+  # its new coder); the grid is not equalised (its live panes are not ours to resize)
+  for ((i = 0; i < n_workers; i++)); do
+    if [[ "${w_env[$i]}" == "coder" ]]; then heal_place "${w_name[$i]}"; fi
+  done
+  for ((i = 0; i < n_workers; i++)); do
+    if [[ "${w_env[$i]}" == "reviewer" ]]; then heal_place "${w_name[$i]}"; fi
+  done
+  for ((i = 0; i < n_workers; i++)); do
+    w_pane[$i]="${heal_new_pane[${w_name[$i]}]}"
+    w_term[$i]="${heal_new_term[${w_name[$i]}]}"
+  done
+else
+  # The columns first, as a chain of right splits: the first lane's top splits the orchestrator's pane (which keeps
+  # 1 of the C+1 columns), each next column's top splits the previous column's top (which keeps 1 of the columns
+  # left, itself included); then the second pane of each two-pane column goes under its top, half and half.
+  for ((col = 0; col < n_cols; col++)); do
+    if [[ "$col" -eq 0 ]]; then
+      make_worker "${lane_top[0]}" "$HERDR_PANE_ID" right "$(share_of_first $((n_cols + 1)))"
+    else
+      make_worker "${lane_top[$col]}" "${w_pane[${lane_top[$((col - 1))]}]}" right "$(share_of_first $((n_cols - col + 1)))"
+    fi
+  done
+  for ((col = 0; col < n_cols; col++)); do
+    [[ -n "${lane_bot[$col]}" ]] || continue
+    make_worker "${lane_bot[$col]}" "${w_pane[${lane_top[$col]}]}" down 0.5
+  done
+  tops=()   # the top pane of each worker column, in column order
+  for ((col = 0; col < n_cols; col++)); do tops+=("${w_pane[${lane_top[$col]}]}"); done
+  tops_json="$(printf '%s\n' "${tops[@]}" | jq -R . | jq -sc .)"
+
+fi
 # role -> pane / terminal (empty for a worker that is not part of this run)
 coder_pane="" coder2_pane="" coder3_pane=""
 coder_terminal="" coder2_terminal="" coder3_terminal=""
@@ -1266,7 +1524,9 @@ for ((i = 0; i < n_workers; i++)); do
   esac
 done
 
-equalise_layout "" "$HERDR_PANE_ID" "$HERDR_PANE_ID" "$tops_json" "$n_cols" "$HERDR_PANE_ID" "${w_pane[@]}"
+if [[ "$heal_main_keep" != "1" && "$n_cols" -gt 0 ]]; then
+  equalise_layout "" "$HERDR_PANE_ID" "$HERDR_PANE_ID" "$tops_json" "$n_cols" "$HERDR_PANE_ID" "${w_pane[@]}"
+fi
 
 # Step 3b: lane 5, in a tab of its own in our workspace (labelled LANE5_TAB_LABEL): coder5 over coder4 on the left,
 # reviewer4 over reviewer5 on the right, all splits 0.5 (user 2026-10-23: coder4 is below coder5, not in the main grid). The tab is found by its label (a tab that is not ours is never
@@ -1503,8 +1763,13 @@ run_tab_lane() {
     done
   fi
 }
-if [[ "$lane5_wanted" == "1" ]]; then run_tab_lane 5 build_lane5; fi
-if [[ "$lane6_wanted" == "1" ]]; then run_tab_lane 6 build_lane6; fi
+# heal: a tab lane with live members gets only its missing ones, split off a live partner (heal_lane5 / heal_lane6)
+if [[ "$lane5_wanted" == "1" ]]; then
+  if [[ "$heal_lane5_keep" == "1" ]]; then run_tab_lane 5 heal_lane5; else run_tab_lane 5 build_lane5; fi
+fi
+if [[ "$lane6_wanted" == "1" ]]; then
+  if [[ "$heal_lane6_keep" == "1" ]]; then run_tab_lane 6 heal_lane6; else run_tab_lane 6 build_lane6; fi
+fi
 
 # forget_worker_pane PANE: the pane is gone (or was never ours to keep): out of the failure trap's list, the terminal map and the
 # state file, so no later run or cleanup looks for it.
@@ -1637,6 +1902,48 @@ clear_stale_reviewer_name() {
   esac
 }
 
+# A Codex start that Herdr answers with agent_not_ready ("blocked during startup") because Codex shows its update dialog
+# ("Update available ... 1. Update now / 2. Skip / 3. Skip until next version"; 2026-12-02 15:46: coder3, reviewer5 and
+# reviewer6). skip_codex_update_dialog reads the selected worker's pane; only when it shows that dialog it sends Esc (skip
+# this time) through herdr_write and waits, once, for the agent to be idle (CODEX_READY_TIMEOUT_MS), then requires the agent on
+# the pane to carry rv_name (an agent without a name is named so, through herdr_write). Never "Update now" (that runs
+# `npm install -g`, a system change the user makes) and never "Skip until next version" (the user's call). Anything else (no
+# dialog, a failed read, send or wait, another agent) returns 1: the caller's usual failure path (a WARN for a non-fatal worker).
+CODEX_READY_TIMEOUT_MS="${MML_TEAM_CODEX_READY_MS:-60000}"
+codex_update_dialog_shown() {  # PANE
+  local text
+  text="$(herdr pane read "$1" --source visible --lines 80 2>/dev/null)" || return 1
+  grep -qi 'update available' <<< "$text" && grep -qi 'skip until next version' <<< "$text"
+}
+skip_codex_update_dialog() {
+  [[ "$(start_kind "$rv_key")" == "codex" ]] || return 1
+  if ! codex_update_dialog_shown "$rv_pane"; then
+    log "${rv_name}: blocked during startup, and pane $rv_pane does not show the Codex update dialog; not touching it"
+    return 1
+  fi
+  log "${rv_name}: Codex shows its update dialog in pane $rv_pane; sending Esc (skip this time; never 'Update now', never 'Skip until next version')"
+  herdr_write "$rv_pane" "$rv_terminal" "@none|@unnamed|$rv_name" "skip update dialog $rv_name" keys esc >/dev/null 2>&1 || {
+    log "WARN: ${rv_name}: could not send Esc to pane $rv_pane"
+    return 1
+  }
+  if ! herdr agent wait "$rv_pane" --until idle --timeout "$CODEX_READY_TIMEOUT_MS" >/dev/null 2>&1; then
+    log "WARN: ${rv_name}: not idle within ${CODEX_READY_TIMEOUT_MS} ms after the Esc"
+    return 1
+  fi
+  read_agent_state "$rv_pane" || return 1
+  case "$AS_STATE" in
+    "$rv_name") ;;
+    @unnamed)
+      herdr_write "$rv_pane" "$rv_terminal" "@unnamed" "name $rv_name" rename "$rv_name" >/dev/null 2>&1 || {
+        log "WARN: ${rv_name}: ready after the Esc but could not be named"
+        return 1
+      }
+      ;;
+    *) log "WARN: ${rv_name}: after the Esc pane $rv_pane hosts '$AS_STATE'"; return 1 ;;
+  esac
+  log "${rv_name}: update dialog skipped; ready"
+}
+
 # Bounded, narrow-retry wrapper around start_reviewer_agent(): retries up to
 # REVIEWER_START_ATTEMPTS total attempts, but only when the failure is agent_not_running (a Codex
 # self-update) or agent_name_taken held by our own reviewer pane (its stale registration, cleared
@@ -1654,6 +1961,9 @@ ensure_reviewer_started() {
     fi
     err="$(cat "$err_file")"
     rm -f "$err_file"
+    if [[ "$(error_code "$err")" == "agent_not_ready" ]] && skip_codex_update_dialog; then
+      return 0
+    fi
     if is_agent_not_running_error "$err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]]; then
       log "${rv_name} process exited before it could start (likely a Codex self-update); retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
       continue
@@ -1846,9 +2156,12 @@ start_coder_agent() {
   run_herdr herdr_write "$2" "$3" "@none" "start $1" start "$1" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- "${sc_args[@]}" >/dev/null \
     || die "herdr agent start $1"
 }
-log "starting ${CODER_NAME} agent"
-start_coder_agent "$CODER_NAME" "$coder_pane" "$coder_terminal" coder
-log "${CODER_NAME} ready"
+# (heal: mml-coder / mml-reviewer are started and briefed only when this run built their pane)
+if [[ -n "$coder_pane" ]]; then
+  log "starting ${CODER_NAME} agent"
+  start_coder_agent "$CODER_NAME" "$coder_pane" "$coder_terminal" coder
+  log "${CODER_NAME} ready"
+fi
 
 # coder2 .. coder6 (and reviewer2 .. reviewer6, below) are the workers whose failure is not fatal: the team is usable
 # without them, so a failed start or brief is a WARN (their panes are recorded in STATE_FILE, the next run closes
@@ -1896,17 +2209,19 @@ if [[ -n "$coder6_pane" ]]; then
 fi
 
 select_reviewer 1
-bring_up_reviewer
+if [[ -n "$reviewer_pane" ]]; then bring_up_reviewer; fi
 
 # Step 6: brief the workers.
-log "sending brief to ${CODER_NAME}"
-# mml-coder in a worktree of its own (CODER_DIR) reads the orchestrator checkout's copy by absolute path, like the extra coders.
-coder_team_md=docs/team.md
-[[ "$CODER_DIR" == "$CWD" ]] || coder_team_md="$CWD/docs/team.md"
-run_herdr herdr_write "$coder_pane" "$coder_terminal" "$CODER_NAME" "brief $CODER_NAME" prompt "Read $coder_team_md, section 'Coder brief', and follow it; reply 'ready'." \
-  --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null \
-  || die "herdr agent prompt "$CODER_NAME" (brief)"
-log "${CODER_NAME} briefed"
+if [[ -n "$coder_pane" ]]; then
+  log "sending brief to ${CODER_NAME}"
+  # mml-coder in a worktree of its own (CODER_DIR) reads the orchestrator checkout's copy by absolute path, like the extra coders.
+  coder_team_md=docs/team.md
+  [[ "$CODER_DIR" == "$CWD" ]] || coder_team_md="$CWD/docs/team.md"
+  run_herdr herdr_write "$coder_pane" "$coder_terminal" "$CODER_NAME" "brief $CODER_NAME" prompt "Read $coder_team_md, section 'Coder brief', and follow it; reply 'ready'." \
+    --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null \
+    || die "herdr agent prompt "$CODER_NAME" (brief)"
+  log "${CODER_NAME} briefed"
+fi
 
 # The worktree's own docs/team.md may be older than ours (the branch is rebased now and then), so the extra coders are
 # pointed at the orchestrator checkout's copy by absolute path; each one's "Coder N brief" section has the rules that
@@ -1927,8 +2242,10 @@ if [[ "$coder4_ready" == "1" ]]; then brief_extra_coder 4 "$CODER4_NAME" "$coder
 if [[ "$coder5_ready" == "1" ]]; then brief_extra_coder 5 "$CODER5_NAME" "$coder5_pane" "$coder5_terminal"; fi
 if [[ "$coder6_ready" == "1" ]]; then brief_extra_coder 6 "$CODER6_NAME" "$coder6_pane" "$coder6_terminal"; fi
 
-brief_reviewer
-log "${REVIEWER_NAME} briefed"
+if [[ -n "$reviewer_pane" ]]; then
+  brief_reviewer
+  log "${REVIEWER_NAME} briefed"
+fi
 
 # reviewer2 .. reviewer6: started, renamed and briefed like the reviewer (the same retries), but the team is usable
 # without them, so a failure is a WARN. Each runs in a subshell: the helpers' die() then ends only that subshell
@@ -1981,4 +2298,9 @@ if [[ -n "${HERDR_PANE_ID:-}" ]]; then
 fi
 
 setup_ok=1
+# heal: a pane this run did not build shows the live pane the role kept
+for key in coder coder2 coder3 coder4 reviewer reviewer2 reviewer3 coder5 reviewer4 reviewer5 coder6 reviewer6; do
+  v="${key}_pane"
+  if [[ -z "${!v}" && -n "${HEAL_KEEP_PANE[$TEAM_PREFIX-$key]:-}" ]]; then printf -v "$v" '%s' "${HEAL_KEEP_PANE[$TEAM_PREFIX-$key]} (live, kept)"; fi
+done
 log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} coder4=${coder4_pane:-<none>} reviewer=$reviewer_pane reviewer2=${reviewer2_pane:-<none>} reviewer3=${reviewer3_pane:-<none>} coder5=${coder5_pane:-<none>} reviewer4=${reviewer4_pane:-<none>} reviewer5=${reviewer5_pane:-<none>} coder6=${coder6_pane:-<none>} reviewer6=${reviewer6_pane:-<none>}"
