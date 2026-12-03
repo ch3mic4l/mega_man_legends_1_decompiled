@@ -10,6 +10,7 @@ from pathlib import Path
 
 from tip_test import launch
 import portable
+import submit as mjs_submit
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -66,8 +67,8 @@ def submit_map(rev, command, items, *, cpus=8, memory='12G', timeout=14400, key=
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), '--map', rev,
             '-d', '-c', str(cpus), '-m', memory, '-t', str(timeout),
             '-n', 'mml-' + name, '--key', key, '--', *command, ':::', *items]
-    # Identical command/key can be reissued by the caller after an ambiguous reply.
-    p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+    # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
+    p = mjs_submit.submit(args, key)
     # Map job lines contain large batch payloads; keep identities, not payloads, in the client log.
     for line in p.stdout.splitlines():
         print(line.split()[0] if re.match(r'^' + JOB + r'\s', line) else line, flush=True)

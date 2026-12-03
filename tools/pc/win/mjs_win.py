@@ -1,4 +1,6 @@
 """Submit a native Windows batch step, stage its files, and collect its outputs."""
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -67,12 +69,30 @@ def prune_scripts(scratch, keep, now=None):
     now = time.time() if now is None else now
     removed = []
     for entry in scratch.iterdir():
-        if (not re.fullmatch(r'[0-9a-f]{64}', entry.name) or entry.is_symlink()
-                or not entry.is_dir() or now - entry.stat().st_mtime <= keep):
+        if not re.fullmatch(r'[0-9a-f]{64}', entry.name):
             continue
+        try:
+            if entry.is_symlink() or not entry.is_dir() or now - entry.stat().st_mtime <= keep:
+                continue
+        except FileNotFoundError:
+            continue  # Removed by a pruner that did not take script_lock.
         shutil.rmtree(entry, ignore_errors=True)
         removed.append(entry.name)
     return removed
+
+
+@contextlib.contextmanager
+def script_lock(scratch):
+    """Hold the lock that serializes the prune and the script publication of every step() under SCRATCH.
+
+    Without it one caller could delete a folder another is publishing into
+    (or about to submit from), or stat a folder another pruner just removed."""
+    with open(scratch / '.lock', 'a') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
 
 
 def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory='1G', limit='10m', rerun=False):
@@ -81,7 +101,6 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     inputs, outputs = inputs or {}, outputs or {}
     scratch = Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'winmjs1'
     scratch.mkdir(parents=True, exist_ok=True)
-    prune_scripts(scratch, SCRIPT_KEEP_S)
     submit = ['mjs', 'run', '-d', '--os', 'windows', '-c', '1', '-m', memory, '-t', limit,
               '-n', 'mml-win-' + label]
     metadata = []
@@ -123,17 +142,21 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     key = f'mml-win-{label}-{digest}'
     # MJS compares absolute input paths on a repeated key. Publish a complete
     # script at a stable path, including when two callers submit concurrently.
+    # The lock is held from the prune until MJS has taken the script, so no
+    # pruner can remove the folder in between.
     script_dir = scratch / digest
-    script_dir.mkdir(exist_ok=True)
     script = script_dir / 'win-step.cmd'
-    with tempfile.NamedTemporaryFile(dir=script_dir, delete=False) as f:
-        f.write(content)
-    os.replace(f.name, script)
     submit += ['--key', key]
     submit += ['--input', str(script), '--', 'win-step.cmd']
-    print('$ ' + shlex.join(submit), flush=True)
-    asked = time.time()
-    submitted = subprocess.run(submit, capture_output=True, text=True)
+    with script_lock(scratch):
+        prune_scripts(scratch, SCRIPT_KEEP_S)
+        script_dir.mkdir(exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=script_dir, delete=False) as f:
+            f.write(content)
+        os.replace(f.name, script)
+        print('$ ' + shlex.join(submit), flush=True)
+        asked = time.time()
+        submitted = subprocess.run(submit, capture_output=True, text=True)
     job = submitted.stdout.strip()
     if submitted.returncode or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{3,63}', job):
         raise SetupError(f'MJS submit failed: {submitted.stderr.strip()} {job}')

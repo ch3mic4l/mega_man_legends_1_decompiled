@@ -1,6 +1,6 @@
 # Second FUNCTIONAL permuter sweep
 
-Inventory at `5449220e2a51b6f2d409f812b6a2c592ba39b3be`. The scratch ledger and ranked pool are `~/.cache/mml-tmp/permsweep2/ledger.tsv` and `pool.txt`. Linked differences and standalone permuter scores use different scales. A blank score means the search has yet to run.
+Inventory at `5449220e2a51b6f2d409f812b6a2c592ba39b3be`. The scratch ledger and ranked pool are `~/.cache/mml-tmp/permsweep2/ledger.tsv` and `pool.txt`. Linked differences and standalone permuter scores use different scales. The retained TSV now records the F169 ruling and the F170 and F210 seed sources shown below. A blank score means the search has yet to run.
 
 The orchestrator closed this sweep on December 1 after job `j2921` completed four 25-minute local searches. All four exited 0. None reached score 0. The ledger covers 223 BASE functions: 82 exclusions and 141 pool rows. Of those 141, four were searched, four have compiled seeds ready for MJS, and 133 were deferred at closeout.
 

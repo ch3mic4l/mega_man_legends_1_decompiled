@@ -23,9 +23,9 @@ void st19__St19_step_group_0B_actor_cues(ObjHdr *);
 void __real_st19__Stg_start_first_script_cursor_b(void *, St19ScriptCur *, s32);
 void __real_st19__Stg_start_second_script_cursor_b(void *, St19ScriptCur *, s32);
 void __real_st19__Stg_step_model_row_script_pair_2A_40(StgRec *, St19ScriptCur *);
-extern u32 D_8011A378[], D_8011A308[]; /* the initialisers' tables, in the synthetic RAM */
-#define TABA 0x11A378u        /* D_8011A378, the first script's table */
-#define TABB 0x11A308u        /* D_8011A308, the second script's */
+extern u32 St19_first_script_cursor_scripts_b[], St19_second_script_cursor_scripts_b[]; /* the initialisers' tables, in the synthetic RAM */
+#define TABA 0x11A378u        /* St19_first_script_cursor_scripts_b, the first script's table */
+#define TABB 0x11A308u        /* St19_second_script_cursor_scripts_b, the second script's */
 #define NTABA 12
 /* the stepper's sound ids (first, second script) and Math_pack_divmod_scaled's constant arguments */
 static const u32 SNDK[5] = {0x110010, 0x130012, 0x2A, 0x40, 6};
@@ -271,7 +271,7 @@ void functest_st19_St19_step_group_0B_actor_cues(void) {
         FT_CHECK(hits[f][k] >= 2);
     }
     FT_CHECK(init_hits >= 20); FT_CHECK(none_hits >= 20);
-    FT_CHECK((u8 *)D_8011A378 == ps1ram + TABA); FT_CHECK((u8 *)D_8011A308 == ps1ram + TABB);
+    FT_CHECK((u8 *)St19_first_script_cursor_scripts_b == ps1ram + TABA); FT_CHECK((u8 *)St19_second_script_cursor_scripts_b == ps1ram + TABB);
     real_cases(); real_explicit();
     FT_CHECK(ft_gen_hook == NULL);
     memcpy(ps1ram, save, PS1_RAM_SIZE); memcpy(g_scratch, saved_scratch, sizeof saved_scratch); free(save);
