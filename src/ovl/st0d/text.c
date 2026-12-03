@@ -2188,8 +2188,8 @@ void St0d_step_model_row_script_7E(StgRec *rec, StgInitA *sub) {
 
 extern u32 St0d_bob_variant_frame_updates[];
 /* ObjCallR handler (objhdr.h): no result. */
-    /* PS1-layout: the second argument is the record's bytes from +0xCC on */
 void Stg_variant_dispatch(ObjHdr *h) {
+    /* PS1-layout: the second argument is the record's bytes from +0xCC on */
     PS1_FN(StgFn2, St0d_bob_variant_frame_updates[((StgRec *)h)->f03])((StgRec *)h, (s32 *)((u8 *)(StgRec *)h + 0xCC));
 }
 
