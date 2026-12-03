@@ -399,3 +399,7 @@ St09_link_step_saved_fixed_position = 0x8011E958;
 St09_child_side_offsets = 0x8011DE2C;
 St09_variant_actor_modes = 0x8011E00C;
 St09_entry_environment_indices = 0x8011DC90;
+St09_ground_offset_actor_mode_handlers = 0x8011DEBC;
+St09_husband_scene_mode_handlers = 0x8011DF40;
+St09_pacing_object_handlers = 0x8011E304;
+St09_pacing_object_mode_handlers = 0x8011E310;

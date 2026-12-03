@@ -56,7 +56,7 @@ void Stg_spawn_queue_run_slot(s8 arg0);
 void St09_defer_record_3C0_free_3A48(u8 *arg0);
 extern u8 St09_turn_choice_weights[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
-extern u32 D_8011DEBC[];
+extern u32 St09_ground_offset_actor_mode_handlers[];
 extern u8 D_8011E948[];
 extern u8 D_8011E949[];
 s32 func_8003648C(void *, u8 *);
@@ -93,7 +93,7 @@ PS1_LAYOUT(Stg09Tail, 0x48); /* 0x46 bytes seen, padded to the word */
 
 /* Per-frame update; the sub-record at +0x348 holds the flags. Mask 0x100 with func_8003648C (+0x36C, rec) != 0 sets
  * mask 0x10, else it is cleared. Mask 0x02 calls St09_damage_take_with_stun; masks 0x40 and 0x80 move f09 to 5 or 7. Then the
- * handler D_8011DEBC[f09] runs; mask 0x01 picks the next f09. fA and the D_8011E949 entry count down; with mask 0x200,
+ * handler St09_ground_offset_actor_mode_handlers[f09] runs; mask 0x01 picks the next f09. fA and the D_8011E949 entry count down; with mask 0x200,
  * f108 alternates 5 (with f15E = 0x1F) and 6. */
 void St09_mode_actor_run(StgRec *r) {
     Stg09Tail *s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
@@ -121,7 +121,7 @@ void St09_mode_actor_run(StgRec *r) {
         }
         s->flags &= 0xFF7F;
     }
-    PS1_FN(StgFn, D_8011DEBC[r->f09])(r);
+    PS1_FN(StgFn, St09_ground_offset_actor_mode_handlers[r->f09])(r);
     if (s->flags & 1) {
         switch (r->f09) {
         case 0:
@@ -186,7 +186,7 @@ void St09_defer_record_3C0_free_5D20(StgRec *rec) {
 extern s16 D_8011DEF0[];
 extern s8 D_8011DEF8[];
 
-/* Mode 0 of D_8011DEBC (St09_mode_actor_run): the actor sinks below the ground (+Y is down): two sounds, a table-driven bob, three
+/* Mode 0 of St09_ground_offset_actor_mode_handlers (St09_mode_actor_run): the actor sinks below the ground (+Y is down): two sounds, a table-driven bob, three
  * frames of pos.y += 0x11, then pos.y = the ground height + 0x32 and sub flags |= 1 (done). In full, on the sub-record at
  * +0x348 (countdown in its f4): State 0: fAC = 0xB, countdown 0xB, sub flags mask 8 cleared, sound 0xBC at pos. State 1: counts down, then state 2 with countdown 4, the word at sub +0x38 = 0x1000, sub flags |= 0x20. State 2: pos.y += D_8011DEF8[count], the sub word +0x38 = D_8011DEF0[count]; at the end state 3, countdown 3, sound 0xBB. State 3: pos.y += 0x11 per frame, the sub word +0x38 -= 0x555; at the end state 4, f108 = 4, the sub word +0x38 = 1, countdown 0. State 4: when the countdown is negative, pos.y = func_80048E6C + 0x32, sub f44 = -0x32, sub flags |= 1. f20 is rebuilt from pos.y after each change. */
 void St09_step_actor_sink_below_ground(StgRec *r) {
@@ -248,7 +248,7 @@ void St09_step_actor_sink_below_ground(StgRec *r) {
 extern s16 D_8011DEFC[];
 extern s8 D_8011DF04[];
 
-/* Mode 1 of D_8011DEBC (St09_mode_actor_run): the actor rises back out of the ground (pos.y -= 0x11 for three frames,
+/* Mode 1 of St09_ground_offset_actor_mode_handlers (St09_mode_actor_run): the actor rises back out of the ground (pos.y -= 0x11 for three frames,
  * negative Y is up), a table-driven bob, turns toward the player for 0xB frames, stands on the ground and ends (sub flags |= 1) after
  * 0x3C frames or on mask 0x10. In full, on the sub-record at +0x348: State 0: the sub flags = (flags & 0xFFF7) | 0x400; waits while D_8011E949[f0D * 2] is 0 and f80 > 0x20000; then state 1, f108 = 5, countdown 3, flags |= 0x100, Chase_reset on the area at sub +0x24, sound 0xBB. State 1: pos.y -= 0x11 per frame, the sub word +0x38 += 0x555; then state 2, f108 = 6, countdown 4, the word +0x38 = 0x1000. State 2: pos.y += D_8011DF04[count], the word +0x38 = D_8011DEFC[count]; then state 3 (countdown 5, waits). State 3 ends in state 4: countdown 0xB, fAC = 0, sound 0xBC, flags = (flags | 8) & 0xFBDF. State 4: f56 turned toward the player with func_80031BEC (step 0x80); then state 5, pos.y = func_80048E6C, countdown 0x3C. State 5: when the countdown is negative or flags mask 0x10 is set, flags = (flags | 1) & 0xFEFF. */
 void St09_step_actor_rise_and_face_player(StgRec *r) {
@@ -501,7 +501,7 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
     }
 }
 
-/* Actor state 6 in D_8011DEBC. Starts a forward hop and adjusts the vertical
+/* Actor state 6 in St09_ground_offset_actor_mode_handlers. Starts a forward hop and adjusts the vertical
  * step from the countdown. On the 0x1000 collision response, switches to
  * animation 7 and waits five ticks before marking the state complete. */
 void Stg_step_actor_hop(StgRec *actor) {
@@ -1167,10 +1167,10 @@ void St09_init_group_actor(StgRec *actor) {
     St09_three_mode_actor_run(actor);
 }
 
-extern u32 D_8011DF40[];
+extern u32 St09_husband_scene_mode_handlers[];
 void func_8001DA8C(u32 n);
 
-/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls D_8011DF40[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls func_8001DA8C(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, func_8002C8CC (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
+/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls St09_husband_scene_mode_handlers[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls func_8001DA8C(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, func_8002C8CC (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
 void St09_three_mode_actor_run(StgRec *r) {
     Stg09Tail *s;
 
@@ -1180,7 +1180,7 @@ void St09_three_mode_actor_run(StgRec *r) {
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     r->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt, rand());
-    PS1_FN(StgFn, D_8011DF40[r->f09])(r); /* f09 read again: one cached local gives 30 differing lines, 580 -> 584 B (formlint) */
+    PS1_FN(StgFn, St09_husband_scene_mode_handlers[r->f09])(r); /* f09 read again: one cached local gives 30 differing lines, 580 -> 584 B (formlint) */
     s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
     if (s->flags & 1) {
         switch (r->f09) {

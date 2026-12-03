@@ -218,3 +218,6 @@ St11_turning_actor_handlers = 0x8010A41C;
 St11_turning_actor_mode_handlers = 0x8010A428;
 St11_shooter_handlers = 0x8010A444;
 St11_shooter_mode_handlers = 0x8010A450;
+St11_hold_marker_set_flags = 0x8010E1E0;
+St11_hold_marker_stage_rows = 0x8010E1F0;
+St11_hold_marker_message_ids = 0x8010E220;

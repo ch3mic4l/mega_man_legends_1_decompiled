@@ -331,3 +331,6 @@ St10_turning_actor_handlers = 0x801146A4;
 St10_turning_actor_mode_handlers = 0x801146B0;
 St10_shooter_handlers = 0x801146CC;
 St10_shooter_mode_handlers = 0x801146D8;
+St10_hold_marker_set_flags = 0x80114A10;
+St10_hold_marker_stage_rows = 0x80114A20;
+St10_hold_marker_message_ids = 0x80114A50;

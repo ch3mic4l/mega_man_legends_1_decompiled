@@ -279,3 +279,6 @@ St0c_turning_actor_handlers = 0x8010D674;
 St0c_turning_actor_mode_handlers = 0x8010D680;
 St0c_shooter_handlers = 0x8010D69C;
 St0c_shooter_mode_handlers = 0x8010D6A8;
+St0c_hold_marker_set_flags = 0x8010D8B0;
+St0c_hold_marker_stage_rows = 0x8010D8C0;
+St0c_hold_marker_message_ids = 0x8010D8F0;

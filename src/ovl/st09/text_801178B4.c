@@ -133,9 +133,9 @@ extern u32 St09_child_actor_handlers[];
 void Stg_child_actor_run(ObjHdr *h);
 void St09_defer_record_10C_free_49F0(StgRec *h);
 void St09_idle_jumping_child_0(StgRec *arg0);
-extern u32 D_8011E304[];
+extern u32 St09_pacing_object_handlers[];
 void St09_step_mode_handler(ObjHdr *h);
-extern u32 D_8011E310[];
+extern u32 St09_pacing_object_mode_handlers[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
