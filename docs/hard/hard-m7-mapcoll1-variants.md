@@ -278,4 +278,3 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     return best;
 }
 ```
-

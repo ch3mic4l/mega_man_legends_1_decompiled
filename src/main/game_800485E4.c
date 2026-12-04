@@ -4325,7 +4325,7 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
                 box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
                 box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
                 box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
-                part = PS1_P(MapPart, *(u32 *)(ent + 8));
+                part = PS1_P(MapPart, *(u32 *)(ent + 8)); /* PS1-layout */
                 type = part->type;
                 res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
                 if (res == 0) {
@@ -4333,7 +4333,7 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
                     ent += 0x10;
                     continue;
                 }
-                cnt = *(s32 *)(ent + 0xC);
+                cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
                 do {
                     if (!((part->flags & (mode ^ 0x8000)) & 0x8000)) {
                         box[4] = SPAD16(0xE2) + part->y0;
