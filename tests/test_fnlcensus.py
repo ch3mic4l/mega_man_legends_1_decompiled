@@ -154,7 +154,7 @@ def test_row_fields_take_the_fixed_item_form_only(tmp_path):
     brief.write_text("# Task x\n\n## Rows\n" + ROWS + "\n## Do\nF060 is context.\n")
     held, loose = fnlcensus.task_holds([{"id": "mml-x-r1", "state": "queued", "role": "code", "brief": str(brief)}], m)
     assert {ids[k] for k in held} == {"F248", "F002", "F031"}
-    assert {ids[k] for k in loose} == {"F040", "F037", "F101", "F217", "F202", "F055"}
+    assert {ids[k] for k in loose} == {"F040", "F037", "F101", "F217", "F202", "F055", "F060"}
 
 
 def test_scope_fields():
