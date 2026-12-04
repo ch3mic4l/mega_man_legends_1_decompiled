@@ -44,21 +44,23 @@ at `8de53609c7`) is in the last column. The time is the wall time each row had i
 
 Figures are differing lines from `tools/diff.py FUNC --nonmatching --by-name`, from the BASE body each row was committed at (MJS
 scratch jobs f1-f56, 2026-12-03 and 2026-12-04). By-name figures count every shifted address (5 points a line), so a low score with
-only such lines is a match. Active minutes are this round's own form work per row from the time log; approximate, and they leave out
-the time the MJS jobs took. No row reached 25 minutes: five rows matched, three match except for one refused copy, and
+only such lines is a match. Active minutes are this round's form work per row, summed from the time log's clock stamps without the time
+the MJS jobs took (a span shared by rows is split evenly). The stamps have minute resolution, so each cell gives the sum of the
+spans and the sum with one more minute per span. The first version of this table gave higher single figures (72 minutes in all)
+that the log does not support; the spans add up to 42. By the spans, no row reached 25 minutes: five rows matched, three match except for one refused copy, and
 `Map_trigger_lookup` stopped at a refused call form.
 
 | Row | Function | Active minutes | Forms | Forms tried (differing lines) | Result |
 |---|---|---:|---:|---|---|
-| F074 | `Map_collide_move` | 17 | 309 | Declaration, grid and register-pressure forms 105 -> 57 -> 37 (score 1400 -> 220, registers only); cell loop with `goto` 33; early exits 18; both tests in one condition: 15, all address shifts. | **MATCHING** (`e7e1864d82`). |
-| F076 | `Map_edge_move` | 7 | 25 | Edge delta in a local 52; y per arm 37; tail forms 32 and lower. | **MATCHING** (`a1edeb3bd9`). |
-| F078 | `Map_clip_diamond` | 9 | 91 | Work fields by address 87 -> 51 -> 3 with the midpoints written out. | **MATCHING** (`d6f7f4e9d2`). |
-| F079 | `Map_clip_octagon` | 7 | 131 | Same steps 138 -> 80 -> 25; placement of the clamp. | **MATCHING** (`2ee2615ba8`). |
-| F084 | `Contact_push_out` | 8 | 54 | Point through one pointer 77 -> 33 -> 28; three F1 boundaries matched (FAKEMATCH, since replaced); a refused box steps on where it fails: match. | **MATCHING** (`878a4f10a9`), no device. |
-| F067 | `func_80048EA4` | 7 | 73 | Snapshot forms 64 -> 50; direct copy with typed chain and early exits: 3 lines, shifts. | Committed at 50; **byte-identical with the direct copy** (MC-Q1). |
-| F070 | `Map_probe_ceiling` | 7 | 80 | Scratchpad halfwords read through a struct member 55 -> 29; stepped height 16; early exits: 4 lines, shifts. | Committed at 38; **byte-identical with the direct copy** (MC-Q1). |
-| F071 | `Map_wall_probe` | 4 | 54 | Direct copy 59; early exits for boxes 41; also for parts: 12 lines, shifts. | Committed at 49; **byte-identical with the direct copy** (MC-Q1). |
-| F082 | `Map_trigger_lookup` | 6 | 60 | Declaration forms 43; F1 boundaries 35; early exits 14 (1144 vs 1140 B, score 715). | Committed at 14. The rest is the box test's one-argument call (refused) and one store's delay slot. |
+| F074 | `Map_collide_move` | 7.1–33.3 | 309 | Declaration, grid and register-pressure forms 105 -> 57 -> 37 (score 1400 -> 220, registers only); cell loop with `goto` 33; early exits 18; both tests in one condition: 15, all address shifts. | **MATCHING** (`e7e1864d82`). |
+| F076 | `Map_edge_move` | 5.2–12.4 | 25 | Edge delta in a local 52; y per arm 37; tail forms 32 and lower. | **MATCHING** (`a1edeb3bd9`). |
+| F078 | `Map_clip_diamond` | 7.3–15.0 | 91 | Work fields by address 87 -> 51 -> 3 with the midpoints written out. | **MATCHING** (`d6f7f4e9d2`). |
+| F079 | `Map_clip_octagon` | 4.3–14.0 | 131 | Same steps 138 -> 80 -> 25; placement of the clamp. | **MATCHING** (`2ee2615ba8`). |
+| F084 | `Contact_push_out` | 6.0–15.3 | 54 | Point through one pointer 77 -> 33 -> 28; three F1 boundaries matched (FAKEMATCH, since replaced); a refused box steps on where it fails: match. | **MATCHING** (`878a4f10a9`), no device. |
+| F067 | `func_80048EA4` | 3.7–14.7 | 77 | Snapshot forms 64 -> 50; direct copy with typed chain and early exits: 3 lines, shifts. | Committed at 50; **byte-identical with the direct copy** (MC-Q1). |
+| F070 | `Map_probe_ceiling` | 2.5–15.9 | 84 | Scratchpad halfwords read through a struct member 55 -> 29; stepped height 16; early exits: 4 lines, shifts. | Committed at 38; **byte-identical with the direct copy** (MC-Q1). |
+| F071 | `Map_wall_probe` | 1.4–8.9 | 58 | Direct copy 59; early exits for boxes 41; also for parts: 12 lines, shifts. | Committed at 49; **byte-identical with the direct copy** (MC-Q1). |
+| F082 | `Map_trigger_lookup` | 4.5–13.4 | 77 | Declaration forms 43; F1 boundaries 35; early exits 14 (1144 vs 1140 B, score 715); the angle in a local, read before the identity's first word 11 (score 595); the copy's address in a local that the call also gets 26 (a2, not a1), 62, 13. | Committed at 11. **Byte-identical with the one-argument call** (MC-Q2; measured only). |
 
 ### Question MC-Q1: the probe point's direct copy
 
@@ -68,6 +70,17 @@ overlaps, the asm loads both words before it stores, which the macro `PS1_COPY_O
 on both sides: the PS1 assignment, memmove on PC. The ruling admits that macro for `func_80049C54` only. **Question for the user:**
 may the macro also be used for these three functions? The three bodies in `hard-m7-mapcoll1-variants.md` are byte-identical apart
 from that copy, and one line each would make them promotable. The `Map_probe_trigger_part` snapshot (hard-m7-retry31a) is the same case.
+
+Read as two unaligned words (defined under overlap, no macro), the point copy does not match: cc1 compiles a packed `u32` to byte
+loads (66, 71 and 58 lines) and a packed 32-bit bitfield to plain `lw` (19, 21 and 27). Only the block move gives the original's
+`lwl`/`lwr` pairs, so more forms of these three rows cannot settle the question.
+
+### Question MC-Q2: the trigger lookup's one-argument call
+
+`Map_trigger_lookup` calls the box test with the box alone; a1 keeps the address 0x1F8000C0 the point copy left there. With the call
+through a one-parameter function type and nothing else changed, the committed body is byte-identical (7 lines, all address shifts;
+job f58, 2026-12-04). That call is the refused `incompatible-call` form ([P5]), and the committed body passes the address as the second argument
+instead. A local that holds the address for both the copy and the call does not help: cc1 splits its load and puts it in a2.
 
 ## Notes for later passes
 
