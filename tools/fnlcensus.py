@@ -463,8 +463,8 @@ def source_line(text, key, matcher):
 
 def task_holds(tasks, matcher, why=None):
     """({key: [hold]}, {key: [unparsed mention]}) from the live code tasks' briefs. A hold comes from the `## Rows` items alone
-    (`row_fields`). Any other row the section names, or, in a brief with no such item, any row its title, `## Rows`, `## Why`
-    or `## Do` text names, is an unparsed mention. WHY (a dict) gets {(key, label): brief:line}."""
+    (`row_fields`). Any other row the title, `## Rows`, `## Why` or `## Do` names is an unparsed mention. WHY (a dict) gets
+    {(key, label): brief:line}."""
     out, unparsed = {}, {}
     for t in tasks:
         if t.get("state") not in LIVE_STATES or t.get("role") != "code" or not t.get("brief"):
@@ -475,7 +475,7 @@ def task_holds(tasks, matcher, why=None):
             continue
         rows = section(text, "Rows") or ""
         held = row_fields(rows, matcher)
-        prose = rows if held else "\n".join([text.partition("\n")[0], rows, section(text, "Why") or "", section(text, "Do") or ""])
+        prose = "\n".join([text.partition("\n")[0], rows, section(text, "Why") or "", section(text, "Do") or ""])
         tid = t["id"].removeprefix("mml-")
         for keys, label, into in ((held, "task:" + tid, out), (matcher.keys_in(prose) - held, "unparsed:task:" + tid, unparsed)):
             for k in keys:

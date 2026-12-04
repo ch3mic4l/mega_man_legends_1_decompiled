@@ -279,7 +279,8 @@ def test_synthetic_holds(repo, tmp_path):
     sha, rows, helpers, notes = fnlcensus.census("master", holds=True, lanes=["laneB"], root=repo, tasks=tasks)
     by = {r["id"]: (r["holds"], r["unparsed"], fnlcensus.state_of(r)) for r in rows}
     assert by["F001"] == (["task:x2-r1"], [], "held")
-    assert by["F004"] == (["promoted:laneB"], ["unparsed:task:x3-r1"], "held")          # a title names it: not a hold
+    # a title (x3) and `## Do` text beside a `## Rows` item (x2) name it: no hold
+    assert by["F004"] == (["promoted:laneB"], ["unparsed:task:x2-r1", "unparsed:task:x3-r1"], "held")
     assert by["F005"] == (["claim:laneB"], ["unparsed:task:x3-r1"], "held")
     assert by["F003"] == ([], ["unparsed:task:x3-r1"], "excluded R4")
     assert notes == []                      # a task's queue lane that names no ref is skipped silently (censustool2)
@@ -346,6 +347,20 @@ def test_prose_names_are_unparsed_never_holds(repo, tmp_path):
     assert by["F001"]["unparsed"] == by["F002"]["unparsed"] == ["unparsed:task:x5-r1"]
     assert by["F001"]["why"] == ["x5-task.md:6"] and fnlcensus.state_of(by["F001"]) == "unparsed"
     assert "/ 3 open / 0 held / 1 unparsed / 2 open not held;" in fnlcensus.summary(sha, rows, helpers, True)
+
+
+def test_a_rows_item_hides_no_prose_mention(repo, tmp_path):
+    """m7-retrotool19 review #2: F001 in `## Rows` is held, F004 in `## Do` prose stays unparsed (row and summary)."""
+    brief = tmp_path / "x6-task.md"
+    brief.write_text("# Task x6\n\n## Rows\n1. F001 `src/main/game_80012345.c` `Real_after_helper`\n\n"
+                     "## Do\nF002 and F004 need another attempt; F001 first.\n")
+    tasks = [{"id": "mml-x6-r1", "state": "queued", "role": "code", "brief": str(brief)}]
+    sha, rows, helpers, _ = fnlcensus.census("master", holds=True, lanes=[], root=repo, tasks=tasks)
+    by = {r["id"]: r for r in rows}
+    assert by["F001"]["holds"] == ["task:x6-r1"] and by["F001"]["unparsed"] == []
+    assert by["F002"]["unparsed"] == by["F004"]["unparsed"] == ["unparsed:task:x6-r1"]
+    assert fnlcensus.state_of(by["F004"]) == "unparsed" and by["F004"]["why"] == ["x6-task.md:7"]
+    assert "/ 3 open / 1 held / 1 unparsed / 1 open not held;" in fnlcensus.summary(sha, rows, helpers, True)
 
 
 def test_synthetic_effort_and_exhausted(repo):
