@@ -861,9 +861,6 @@ void St04_step_face_player_message(StgRec *obj) {
     StgSub64 *tail = (StgSub64 *)&obj->sub;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
-    u32 player_flags;
-    u32 saved_camera_f02;
-    u32 saved_camera_f03;
 
     switch (obj->state) {
     case 0:
@@ -871,21 +868,18 @@ void St04_step_face_player_message(StgRec *obj) {
         obj->anim_id = 1;
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         if (turn < 0) {
-            turn = 0u - (u32)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         } else {
             turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
         tail->f3E = 0;
-        saved_camera_f02 = Camera_work.f02;
+        D_80111D60 = Camera_work.f02;
         Camera_work.f02 = 0x10;
-        player_flags = player->f00;
-        saved_camera_f03 = Camera_work.f03;
+        player->f00 &= 0xFD;
+        D_80111D64 = Camera_work.f03;
         Camera_work.f03 = 0xF0;
-        player->f00 = player_flags & 0xFD;
         Camera_work.f78.w[0] = obj->f180[0].vx;
-        D_80111D60 = saved_camera_f02;
-        D_80111D64 = saved_camera_f03;
         Camera_work.f78.w[1] = obj->f180[0].vy;
         Camera_work.f78.w[2] = obj->f180[0].vz;
         Camera_work.f30 = 0x100;
@@ -897,7 +891,7 @@ void St04_step_face_player_message(StgRec *obj) {
             Camera_work.f02 = Camera_work.f02 - 1;
         }
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + (u32)turn) & 0xFFF;
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (Camera_work.f02 == 1) {
                 obj->state = 2;
