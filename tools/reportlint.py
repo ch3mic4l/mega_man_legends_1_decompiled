@@ -198,6 +198,8 @@ STATUS_RE = re.compile(r"^STATUS: (DONE|BLOCKED)$")
 TESTED_RE = re.compile(r"^Tested:\s*`?([0-9a-f]{7,40})`?\b")
 RESULTS_RE = re.compile(r"([\w./~-]*release-check/[\w.-]+)(?:/results\.json)?")
 COUNT_RE = re.compile(r"release[- ]check[^\n]{0,60}?\b(\d+)/(\d+)\b", re.I)
+# m7-reportcarry1: a step replaced by another one, when the same line says what superseded it; the rest of the line is still read
+AS_WRITTEN_RE = re.compile(r"\bnot done as written\b(?=.*\b(?:superseded|replaced)\b)", re.I)
 UNDONE_RE = re.compile(r"\b(?:not|never|nothing) (?:\w+ ){0,2}?(?:done|reached|cleared|won|attempted|achieved|earned|destroyed|finished|completed|played)\b"
                        r"|\bunfinished\b|\bno attempt\b|\bnot attempted\b|\bnothing new\b", re.I)
 TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
@@ -3739,7 +3741,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         if status and status.group(1) == "DONE":
             box, used = BOX_RE.search(brief), elapsed_hours(lines)
             for line, x in summary_lines(lines):
-                m = UNDONE_RE.search(x)
+                m = UNDONE_RE.search(AS_WRITTEN_RE.sub("", x))
                 if m:
                     left = f"; {used:.1f} h of the brief's {box.group(1)} h time box were used" if box and used is not None and used < float(box.group(1)) - 0.3 else ""
                     out.append(("D1", line, f'`STATUS: DONE`, but the summary says "{x.strip()[:110]}"{left}. Inside the time box, keep going; '
@@ -3747,7 +3749,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                     break
     elif status and status.group(1) == "DONE":
         for line, x in summary_lines(lines):
-            if UNDONE_RE.search(x):
+            if UNDONE_RE.search(AS_WRITTEN_RE.sub("", x)):
                 out.append(("D1", line, f'`STATUS: DONE`, but the summary says "{x.strip()[:110]}". Check the item is named as not done, '
                             "with its best result and lever (BLOCKED only if the task cannot go on)"))
                 break

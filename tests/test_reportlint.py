@@ -494,6 +494,18 @@ def test_checks_the_brief_names(tree):
                                                                                  "tools/branchclash.py"]
 
 
+def test_d1_not_done_as_written_and_superseded(tree):
+    """m7-reportcarry1: the m7-namepass32fix1 report's line; the step was replaced, not left open."""
+    head = git(tree, "rev-parse", "HEAD")
+    line = ("Not done as written: the old report's lines 190 and 215 were not edited, because the file is in `~/MML1/.team` and the "
+            "brief forbids touching that tree. They are superseded below.")
+    d1 = lambda x: [f for f in rp.lint(report(tree, head, summary=x), None, tree) if f[0] == "D1"]  # noqa: E731
+    assert d1(line) == []
+    assert len(d1("Not done as written: street 3 is still open.")) == 1
+    assert len(d1(line + " Street 3 not cleared.")) == 1
+    assert len(d1("Not done: the old report's lines. They are superseded below.")) == 1
+
+
 def test_done_with_an_undone_item_and_the_time_box(tree):
     head = git(tree, "rev-parse", "HEAD")
     evidence(tree, "run-abc", head)
