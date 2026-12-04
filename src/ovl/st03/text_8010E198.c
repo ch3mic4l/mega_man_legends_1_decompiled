@@ -84,7 +84,7 @@ void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
 void Stg_dispatch_f04_c(StgRec *obj);
 void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
-extern u32 D_80116790[];
+extern u32 St03_cue_player_handlers[];
 void Stg_cue_player_run(StgRec *rec);
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
@@ -127,10 +127,10 @@ void Stg_idle_anim_wait(StgRec *rec);
 extern u32 St03_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *obj);
 void Stg_near_mode1_begin(StgRec *rec);
-extern u8 D_80116F14[][16];
-extern u8 D_80116ED4[];
+extern u8 St03_near_mode1_delays[][16];
+extern u8 St03_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80116F34[];
+extern u8 St03_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *rec);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *rec);
@@ -253,7 +253,7 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 void Stg_actor_init_on_floor(StgRec *rec);
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 
-/* The talk object's step, the only f08 state (D_80117168[0]) of the object a class-0x20 kind-57 row runs. On f09: the set-up,
+/* The talk object's step, the only f08 state (St03_talk_object_state_handlers[0]) of the object a class-0x20 kind-57 row runs. On f09: the set-up,
  * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (func_80063BC8), the camera
  * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
  * test when f00 bit 0 or 1 is set. Twin: st1b Stg_talk_object_step. */

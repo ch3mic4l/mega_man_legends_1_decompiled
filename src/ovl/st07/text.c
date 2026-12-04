@@ -138,13 +138,13 @@ void Title_play_stage_sound(TitleCtl *c) {
     }
 }
 
-extern u32 D_80105B80[];
+extern u32 St07_title_intro_state_handlers[];
 
 /* Run the handler the controller's state byte selects (called with the controller still in a0, as the original leaves it). */
-/* Proposed Title_dispatch_state. Dispatches D_80105B80 by the controller state. */
+/* Proposed Title_dispatch_state. Dispatches St07_title_intro_state_handlers by the controller state. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(TitleCtl *c) {
-    PS1_FN(TitleFn, D_80105B80[c->state])(c);
+    PS1_FN(TitleFn, St07_title_intro_state_handlers[c->state])(c);
 }
 
 extern u8 D_80105B8C[], D_80105DD0[], D_80105E1C[], D_80105E2C[], D_801060D4[];
@@ -163,7 +163,7 @@ void Scene_reset_script_counters(void);
 s32 Cd_is_reading(void);
 void Cd_enqueue_4_id(u32);
 
-/* A title controller handler (entry 0 of D_80105B80, called by Stg_dispatch_f04), on the sub-state at +5: 0 sets the scripts and the eight
+/* A title controller handler (entry 0 of St07_title_intro_state_handlers, called by Stg_dispatch_f04), on the sub-state at +5: 0 sets the scripts and the eight
  * title records up and asks for the CD (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it
  * for 30 frames (sound 2 at frame 10), then installs the next scripts and goes to state 1. Every frame ends with the START bit of
  * D_800C0C2A turning on bit 0 of +0xA. */
@@ -274,7 +274,7 @@ void Fog_first_setup(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Camera_reset_to_player(void);
 
-/* D_80105B80[2] waits for the fade, stops CD playback and clears the title flags
+/* St07_title_intro_state_handlers[2] waits for the fade, stops CD playback and clears the title flags
  * before reopening the thread on Title_run_task (D_80013420 in the linked call). */
 void Title_handoff_game_task(TitleCtl *title) {
     /* Widening to u32 or s32 changes 14 lines and shrinks the function from 264 B to 256 B. */
@@ -1662,13 +1662,13 @@ void St07_dispatch_optional_animated_actor(ObjHdr *hdr) {
     PS1_FN(StgFn, St07_optional_animated_actor_handlers[obj->f08])(obj);
 }
 
-extern u32 D_801066D0[];
+extern u32 St07_actor_motion_snapshot_handlers[];
 
 /* An actor slot's handler (D_80105338 entry 10, reached from main's first object loop through ObjCall): run the handler the
- * record's byte at +3 selects from the table D_801066D0 (StgFn, on the slot viewed as a StgRec). */
-/* Proposed Stg_dispatch_actor_kind. Dispatches D_801066D0 by f03 on a main object-loop callback. */
+ * record's byte at +3 selects from the table St07_actor_motion_snapshot_handlers (StgFn, on the slot viewed as a StgRec). */
+/* Proposed Stg_dispatch_actor_kind. Dispatches St07_actor_motion_snapshot_handlers by f03 on a main object-loop callback. */
 void Stg_dispatch_subtype(ObjHdr *h) {
-    PS1_FN(StgFn, D_801066D0[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St07_actor_motion_snapshot_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
 
 void func_8002F9C4(u8 *, u8 *);

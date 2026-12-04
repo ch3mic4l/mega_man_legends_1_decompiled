@@ -149,10 +149,10 @@ available for cache measurements, never writable job outputs.
 
 ### Submit timeout
 
-`tools/mjs/run.py` publishes the revision and every pinned submodule to `/mjs/repos` before it submits; on a busy share that
-alone can take several minutes. The project's scripted submitters (tip tests `tools/mjs/tip_test.py`, function-test and
-other maps through `tools/mjs/suite.py` `submit_map`, and `tools/permute_farm.py`) therefore call `run.py` through one
-shared helper, `tools/mjs/submit.py` (m7-submitwait1): each try may take `MML_MJS_SUBMIT_TIMEOUT` seconds (default 1200).
+`tools/mjs/run.py` publishes the revision and every pinned submodule to `/mjs/repos` before it submits. On a busy share that
+alone can take several minutes. Tip tests in `tools/mjs/tip_test.py`, automerge and gate checks in `tools/orch/mjs_job.py`,
+function-test and other maps through `submit_map` in `tools/mjs/suite.py`, and permuter jobs in `tools/permute_farm.py`
+all call `run.py` through `tools/mjs/submit.py` (m7-submitwait1). Each try may take `MML_MJS_SUBMIT_TIMEOUT` seconds (default 1200).
 A try that times out is reissued ONCE with the identical arguments and `--key`: MJS de-duplicates by key (an identical
 `mjs run` or `mjs map` with a recent key returns the existing job or group, `mjs/db.py` `submit`/`submit_group`), so the
 retry either reads back the job the first try queued or submits it. A second timeout is an error naming the key (retain

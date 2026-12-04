@@ -234,3 +234,7 @@ St02_sequence_c_triggers = 0x80107868;
 St02_sequence_d_triggers = 0x801078D0;
 St02_sequence_c_trigger_cursor = 0x8010A620;
 St02_sequence_d_trigger_cursor = 0x8010A624;
+St02_scene_anim_10_11_state_handlers = 0x801076FC;
+St02_scene_anim_1A_state_handlers = 0x80107710;
+St02_scene_anim_02_04_state_handlers = 0x80107994;
+St02_sequence_ab_actor_mode_handlers = 0x80107720;
