@@ -2,10 +2,11 @@
 """Machine-wide slots for the heavy local test phase (m7-localload1; docs/commands.md).
 
 The parallel `pc_functest` phase (tools/pc/functest_par.py's pool: `make pc-test`, `make pc-san-test`, servbot tip tests, ci_local steps,
-functest_farm's local fallback) takes one of N slots before it starts any child, so at most N such runs share this machine at once
+functest_farm's explicit or inside-MJS backend) takes one of N slots before it starts any child, so at most N such runs share this machine at once
 (32 cores, each run at -j16). A slot is an exclusive `flock` on `slot-K.lock` under `~/.cache/mml-tmp/localslots/` ($MML_TMPDIR moves the
 root, $MML_LOCAL_SLOT_DIR the folder itself); the kernel drops the lock when its holder dies, so there is no stale state. Next to each lock,
 `slot-K.info` names the holder (pid, cwd, command) for the waiting line.
+Heavy suites run in MJS; these slots do not authorize automatic local fallback.
 
   $MML_LOCAL_SLOTS   N slots (default 2); 0 = no gate.
   $MML_LOCAL_SLOT_HOLDER  set by a holder for its children: a nested caller whose ancestor holds a slot takes none (one slot per run).
