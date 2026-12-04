@@ -1,7 +1,7 @@
 # m7-pcplay28 (docs/pc-playthrough.md, row 38, P22): from the FORGED card release-check's card-woods-boss-604, a press script for
 # pc_game --press-file with --card1 NAME --card1-scratch. route-woods_exit_license's presses to 15500 (City Hall area 4 after the Mayor's
 # license scene 0x1A: chapter 1, pending 2), then tools/pc/doorroute.py walk along the door tables (st06 D_80122208, st05 D_8012E1F4,
-# st04 D_8010AC4C): City Hall area 4 door 0 to the plaza (stage 6 area 0) at 16376 (its install at 16364 makes the pending chapter 2
+# st04 St04_entry_scratchpad50_words): City Hall area 4 door 0 to the plaza (stage 6 area 0) at 16376 (its install at 16364 makes the pending chapter 2
 # current), its door 2 to Downtown (stage 5) at 17498, Downtown door 0 to the Market (stage 4) at 18620, the Market's north gate
 # (door 0) to the Forest (stage 3 area 2) at 18968, playable from 19111. No message on the way. Then L1 34 + 4 + 6 passes (the turn ramps 4 units a pass to 72)
 # turn the player from yaw 0 to 2136 at (6144, -1, 24576): lane3's forged seg_forest_chapter2_card pose. Card: saved at pass 19300.

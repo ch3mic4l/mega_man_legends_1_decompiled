@@ -32,31 +32,31 @@ void func_800318D8(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-extern u8 D_8010A570[];
-extern u8 D_8010A6F0[];
-extern u8 D_8010A6F4[];
-extern u8 D_8010A7A8[];
-extern u8 D_8010A7AC[];
-extern u8 D_8010A808[];
-/* Stores the addresses of D_8010A570, D_8010A6F0, D_8010A6F4, D_8010A7A8, D_8010A7AC and D_8010A808 in the six
+extern u8 St04_pool_20_handler_rows[];
+extern u8 St04_pool_40_handler_rows[];
+extern u8 St04_pool_60_handlers[];
+extern u8 St04_effect_kind_handlers[];
+extern u8 St04_pool_C0_handlers[];
+extern u8 St04_pool_E0_handlers[];
+/* Stores the addresses of St04_pool_20_handler_rows, St04_pool_40_handler_rows, St04_pool_60_handlers, St04_effect_kind_handlers, St04_pool_C0_handlers and St04_pool_E0_handlers in the six
  * scratchpad words at offsets 0x58 to 0x6C (in that order). */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010A570);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010A6F0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010A6F4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010A7A8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010A7AC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010A808);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St04_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St04_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St04_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St04_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St04_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St04_pool_E0_handlers);
 }
 
-extern u32 D_8010A8C8[], D_8010AA84[], D_8010AC4C[], D_8010AD9C[];
-extern u8 D_8010AC64[], D_8010AD54[];
+extern u32 St04_entry_backdrop_lists[], St04_entry_spawn_lists[], St04_entry_scratchpad50_words[], St04_entry_environment_indices[];
+extern u8 St04_entry_environment_records[], St04_environment_blocks[];
 extern u8 D_8010AAA2, D_8010AABB;
 extern s8 D_800C356D;
 extern s8 D_800C1B62[];
 void St04_setup_area_locks(void);
 
-/* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from D_8010A8C8, the entry's rectangle
+/* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from St04_entry_backdrop_lists, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, the player's byte f44E cleared; entry 0 also
  * sets D_8010AABB (1 when flag 6 is set and flag 0x2C is clear, else 0) and D_8010AAA2 (3 below scene D_800C1B62 = 7, else 0x1B). Then the spawn list (func_8002EA50), the block and
  * record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St04_setup_area_locks. */
@@ -66,7 +66,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, D_8010A8C8[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St04_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -96,10 +96,10 @@ void Stg_entry_setup(void) {
         }
     }
     pl->f44E = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010AC4C[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_8010AA84[D_800C1B61[0]]), D_800C356D);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St04_entry_scratchpad50_words[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, St04_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&D_8010AD54[D_8010AD9C[rec] * 8], &D_8010AC64[rec * 40]);
+    Scene_apply_environment(&St04_environment_blocks[St04_entry_environment_indices[rec] * 8], &St04_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     St04_setup_area_locks();
 }
@@ -129,22 +129,22 @@ void St04_setup_area_locks(void) {
 }
 
 extern s8 D_800C1B61[];
-extern u32 D_8010AEEC[];
-extern u32 D_8010AF2C[];
+extern u32 St04_area_handler_rows[];
+extern u32 St04_flag_1FF_clear_entry_handlers[];
 extern u8 D_800989F8[];
 
-/* The handlers of D_8010AF2C return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
+/* The handlers of St04_flag_1FF_clear_entry_handlers return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
 typedef s32 StgFnR(StgRec *);
 
-/* When Sce_flag_test(0x1FF) == 0: calls the handler D_8010AF2C[(s8)D_800C1B61] with D_800989F8. Then, tested again
+/* When Sce_flag_test(0x1FF) == 0: calls the handler St04_flag_1FF_clear_entry_handlers[(s8)D_800C1B61] with D_800989F8. Then, tested again
  * afterwards, when Sce_flag_test(0x1FF) != 0: calls the handler at index (s8)D_800C1B61 of the table
- * D_8010AEEC[D_800C1B62[0]] with D_800989F8. */
+ * St04_area_handler_rows[D_800C1B62[0]] with D_800989F8. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
-        PS1_FN(StgFnR, D_8010AF2C[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+        PS1_FN(StgFnR, St04_flag_1FF_clear_entry_handlers[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_8010AEEC[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, St04_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
     }
 }
 
@@ -292,7 +292,7 @@ void Stg_area_spawn_list_18_once(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xb), then sets f04 to 0xFF. Slot 3 of the area step table D_8010ADB4. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xb), then sets f04 to 0xFF. Slot 3 of the area step table St04_chapter_0_area_handlers. */
 void St04_spawn_actor_list_0B_ADB4_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xb);
@@ -300,7 +300,7 @@ void St04_spawn_actor_list_0B_ADB4_3(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. Slot 4 of the area step table D_8010ADB4. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. Slot 4 of the area step table St04_chapter_0_area_handlers. */
 void St04_spawn_actor_list_0C_ADB4_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xc);
@@ -308,7 +308,7 @@ void St04_spawn_actor_list_0C_ADB4_4(StgRec *obj) {
     }
 }
 
-/* Area 5 handler of the Apple Market area table D_8010ADB4 (D_8010AEEC[0]): on its first step (f04 = 0) spawns list
+/* Area 5 handler of the Apple Market area table St04_chapter_0_area_handlers (St04_area_handler_rows[0]): on its first step (f04 = 0) spawns list
  * 0x2F through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2F(StgRec *area) {
     if (area->f04 == 0) {
@@ -317,7 +317,7 @@ void St04_spawn_area_list_2F(StgRec *area) {
     }
 }
 
-/* Area 0 handler of the Apple Market area table D_8010ADCC (D_8010AEEC[1]): on its first step (f04 = 0) spawns list
+/* Area 0 handler of the Apple Market area table St04_chapter_1_area_handlers (St04_area_handler_rows[1]): on its first step (f04 = 0) spawns list
  * 0x8 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_08(StgRec *area) {
     if (area->f04 == 0) {
@@ -326,7 +326,7 @@ void St04_spawn_area_list_08(StgRec *area) {
     }
 }
 
-/* Area 1 handler of the Apple Market area table D_8010ADCC (D_8010AEEC[1]): on its first step (f04 = 0) spawns list
+/* Area 1 handler of the Apple Market area table St04_chapter_1_area_handlers (St04_area_handler_rows[1]): on its first step (f04 = 0) spawns list
  * 0xD through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_0D(StgRec *area) {
     if (area->f04 == 0) {
@@ -336,7 +336,7 @@ void St04_spawn_area_list_0D(StgRec *area) {
 }
 
 /* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
- * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: D_8010ADCC slot 2. */
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: St04_chapter_1_area_handlers slot 2. */
 void Stg_area_step_mark_done(StgRec *obj) {
     if (obj->f04 == 0) {
         obj->f04 = 0xFF;
@@ -351,7 +351,7 @@ void Stg_area_spawn_list_20_once(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. Slot 4 of the area step table D_8010ADCC. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. Slot 4 of the area step table St04_chapter_1_area_handlers. */
 void St04_spawn_actor_list_0C_ADCC_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xc);
@@ -359,7 +359,7 @@ void St04_spawn_actor_list_0C_ADCC_4(StgRec *obj) {
     }
 }
 
-/* Area 0 handler of the Apple Market area table D_8010ADE4 (D_8010AEEC[2]): on its first step (f04 = 0) spawns list
+/* Area 0 handler of the Apple Market area table St04_chapter_2_area_handlers (St04_area_handler_rows[2]): on its first step (f04 = 0) spawns list
  * 0x9 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_09(StgRec *area) {
     if (area->f04 == 0) {
@@ -368,7 +368,7 @@ void St04_spawn_area_list_09(StgRec *area) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. Slot 1 of the area step table D_8010ADE4. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. Slot 1 of the area step table St04_chapter_2_area_handlers. */
 void St04_spawn_actor_list_0E_ADE4_1(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xe);
@@ -376,7 +376,7 @@ void St04_spawn_actor_list_0E_ADE4_1(StgRec *obj) {
     }
 }
 
-/* Area step: slot 2 of the area table D_8010ADE4. On its first step (f04 = 0) spawns list 0x19 through
+/* Area step: slot 2 of the area table St04_chapter_2_area_handlers. On its first step (f04 = 0) spawns list 0x19 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_19_4FC4_2`, st04 `St04_spawn_actor_list_19_ADFC_2`. */
 void St04_spawn_actor_list_19_ADE4_2(StgRec *obj) {
@@ -386,7 +386,7 @@ void St04_spawn_actor_list_19_ADE4_2(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. Slot 3 of the area step table D_8010ADE4. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. Slot 3 of the area step table St04_chapter_2_area_handlers. */
 void St04_spawn_actor_list_10_ADE4_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x10);
@@ -394,7 +394,7 @@ void St04_spawn_actor_list_10_ADE4_3(StgRec *obj) {
     }
 }
 
-/* Area step: slot 4 of the area table D_8010ADE4. On its first step (f04 = 0) spawns list 0x13 through
+/* Area step: slot 4 of the area table St04_chapter_2_area_handlers. On its first step (f04 = 0) spawns list 0x13 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_13_4FE8_1`, st04 `St04_spawn_actor_list_13_ADFC_4`. */
 void St04_spawn_actor_list_13_ADE4_4(StgRec *obj) {
@@ -404,7 +404,7 @@ void St04_spawn_actor_list_13_ADE4_4(StgRec *obj) {
     }
 }
 
-/* Area step: slot 5 of the area table D_8010ADE4. On its first step (f04 = 0) spawns list 0x30 through
+/* Area step: slot 5 of the area table St04_chapter_2_area_handlers. On its first step (f04 = 0) spawns list 0x30 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_30_ADFC_5`. */
 void St04_spawn_actor_list_30_ADE4_5(StgRec *obj) {
@@ -414,7 +414,7 @@ void St04_spawn_actor_list_30_ADE4_5(StgRec *obj) {
     }
 }
 
-/* Area 0 handler of the Apple Market area table D_8010ADFC (D_8010AEEC[3]): on its first step (f04 = 0) spawns list 9
+/* Area 0 handler of the Apple Market area table St04_chapter_3_area_handlers (St04_area_handler_rows[3]): on its first step (f04 = 0) spawns list 9
  * through Stg_spawn_list_by_index, then advances to step 1 (not 0xFF), where it does nothing more. */
 void St04_spawn_area_list_09_to_step_1(StgRec *area) {
     if (area->f04 == 0) {
@@ -423,7 +423,7 @@ void St04_spawn_area_list_09_to_step_1(StgRec *area) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. Slot 1 of the area step table D_8010ADFC. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. Slot 1 of the area step table St04_chapter_3_area_handlers. */
 void St04_spawn_actor_list_0E_ADFC_1(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xe);
@@ -431,7 +431,7 @@ void St04_spawn_actor_list_0E_ADFC_1(StgRec *obj) {
     }
 }
 
-/* Area step: slot 2 of the area table D_8010ADFC. On its first step (f04 = 0) spawns list 0x19 through
+/* Area step: slot 2 of the area table St04_chapter_3_area_handlers. On its first step (f04 = 0) spawns list 0x19 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_19_4FC4_2`, st04 `St04_spawn_actor_list_19_ADE4_2`. */
 void St04_spawn_actor_list_19_ADFC_2(StgRec *obj) {
@@ -441,7 +441,7 @@ void St04_spawn_actor_list_19_ADFC_2(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. Slot 3 of the area step table D_8010ADFC. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. Slot 3 of the area step table St04_chapter_3_area_handlers. */
 void St04_spawn_actor_list_10_ADFC_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x10);
@@ -449,7 +449,7 @@ void St04_spawn_actor_list_10_ADFC_3(StgRec *obj) {
     }
 }
 
-/* Area step: slot 4 of the area table D_8010ADFC. On its first step (f04 = 0) spawns list 0x13 through
+/* Area step: slot 4 of the area table St04_chapter_3_area_handlers. On its first step (f04 = 0) spawns list 0x13 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_13_4FE8_1`, st04 `St04_spawn_actor_list_13_ADE4_4`. */
 void St04_spawn_actor_list_13_ADFC_4(StgRec *obj) {
@@ -459,7 +459,7 @@ void St04_spawn_actor_list_13_ADFC_4(StgRec *obj) {
     }
 }
 
-/* Area step: slot 5 of the area table D_8010ADFC. On its first step (f04 = 0) spawns list 0x30 through
+/* Area step: slot 5 of the area table St04_chapter_3_area_handlers. On its first step (f04 = 0) spawns list 0x30 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_30_ADE4_5`. */
 void St04_spawn_actor_list_30_ADFC_5(StgRec *obj) {
@@ -469,7 +469,7 @@ void St04_spawn_actor_list_30_ADFC_5(StgRec *obj) {
     }
 }
 
-/* Area step: slot 0 of the area table D_8010AE14. On its first step (f04 = 0) spawns list 0x0A through
+/* Area step: slot 0 of the area table St04_chapter_4_area_handlers. On its first step (f04 = 0) spawns list 0x0A through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_0A_AE2C_0`. */
 void St04_spawn_actor_list_0A_AE14_0(StgRec *obj) {
@@ -479,7 +479,7 @@ void St04_spawn_actor_list_0A_AE14_0(StgRec *obj) {
     }
 }
 
-/* Area step: slot 1 of the area table D_8010AE14. On its first step (f04 = 0) spawns lists 0x0F and 0x37 through
+/* Area step: slot 1 of the area table St04_chapter_4_area_handlers. On its first step (f04 = 0) spawns lists 0x0F and 0x37 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF. Same family (2 copies, 76 B): St04_spawn_actor_list_0F_37_AE2C_1. */
 void St04_spawn_actor_list_0F_37_AE14_1(StgRec *obj) {
     if (obj->f04 == 0) {
@@ -497,7 +497,7 @@ void St04_spawn_actor_list_1A_AE14_2(StgRec *obj) {
     }
 }
 
-/* Area step: slot 3 of the area table D_8010AE14. On its first step (f04 = 0) spawns list 0x11 through
+/* Area step: slot 3 of the area table St04_chapter_4_area_handlers. On its first step (f04 = 0) spawns list 0x11 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_11_AE2C_3`. */
 void St04_spawn_actor_list_11_AE14_3(StgRec *obj) {
@@ -507,7 +507,7 @@ void St04_spawn_actor_list_11_AE14_3(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. Slot 4 of the area step table D_8010AE14. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. Slot 4 of the area step table St04_chapter_4_area_handlers. */
 void St04_spawn_actor_list_14_AE14_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x14);
@@ -515,7 +515,7 @@ void St04_spawn_actor_list_14_AE14_4(StgRec *obj) {
     }
 }
 
-/* Area step: slot 5 of the area table D_8010AE14. On its first step (f04 = 0) spawns list 0x31 through
+/* Area step: slot 5 of the area table St04_chapter_4_area_handlers. On its first step (f04 = 0) spawns list 0x31 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_31_AE2C_5`. */
 void St04_spawn_actor_list_31_AE14_5(StgRec *obj) {
@@ -525,7 +525,7 @@ void St04_spawn_actor_list_31_AE14_5(StgRec *obj) {
     }
 }
 
-/* Area step: slot 0 of the area table D_8010AE2C. On its first step (f04 = 0) spawns list 0x0A through
+/* Area step: slot 0 of the area table St04_chapter_5_area_handlers. On its first step (f04 = 0) spawns list 0x0A through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_0A_AE14_0`. */
 void St04_spawn_actor_list_0A_AE2C_0(StgRec *obj) {
@@ -535,7 +535,7 @@ void St04_spawn_actor_list_0A_AE2C_0(StgRec *obj) {
     }
 }
 
-/* Area step: slot 1 of the area table D_8010AE2C. On its first step (f04 = 0) spawns lists 0x0F and 0x37 through
+/* Area step: slot 1 of the area table St04_chapter_5_area_handlers. On its first step (f04 = 0) spawns lists 0x0F and 0x37 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF. Same family (2 copies, 76 B): St04_spawn_actor_list_0F_37_AE14_1. */
 void St04_spawn_actor_list_0F_37_AE2C_1(StgRec *obj) {
     if (obj->f04 == 0) {
@@ -553,7 +553,7 @@ void St04_spawn_actor_list_1A_AE2C_2(StgRec *obj) {
     }
 }
 
-/* Area step: slot 3 of the area table D_8010AE2C. On its first step (f04 = 0) spawns list 0x11 through
+/* Area step: slot 3 of the area table St04_chapter_5_area_handlers. On its first step (f04 = 0) spawns list 0x11 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_11_AE14_3`. */
 void St04_spawn_actor_list_11_AE2C_3(StgRec *obj) {
@@ -563,7 +563,7 @@ void St04_spawn_actor_list_11_AE2C_3(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. Slot 4 of the area step table D_8010AE2C. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. Slot 4 of the area step table St04_chapter_5_area_handlers. */
 void St04_spawn_actor_list_14_AE2C_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x14);
@@ -571,7 +571,7 @@ void St04_spawn_actor_list_14_AE2C_4(StgRec *obj) {
     }
 }
 
-/* Area step: slot 5 of the area table D_8010AE2C. On its first step (f04 = 0) spawns list 0x31 through
+/* Area step: slot 5 of the area table St04_chapter_5_area_handlers. On its first step (f04 = 0) spawns list 0x31 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_31_AE14_5`. */
 void St04_spawn_actor_list_31_AE2C_5(StgRec *obj) {
@@ -589,7 +589,7 @@ void St04_spawn_actor_list_15_AE44_0(StgRec *obj) {
     }
 }
 
-/* Area step: slot 1 of the area table D_8010AE44. On its first step (f04 = 0) spawns list 0x17 through
+/* Area step: slot 1 of the area table St04_chapter_6_area_handlers. On its first step (f04 = 0) spawns list 0x17 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_17_4FC4_0`, st04 `St04_spawn_actor_list_17_AE5C_1`. */
 void St04_spawn_actor_list_17_AE44_1(StgRec *obj) {
@@ -615,7 +615,7 @@ void St04_spawn_actor_list_12_AE44_3(StgRec *obj) {
     }
 }
 
-/* Area step: slot 4 of the area table D_8010AE44. On its first step (f04 = 0) spawns list 0x16 through
+/* Area step: slot 4 of the area table St04_chapter_6_area_handlers. On its first step (f04 = 0) spawns list 0x16 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_16_4F58_0`, st04 `St04_spawn_actor_list_16_AE5C_4`. */
 void St04_spawn_actor_list_16_AE44_4(StgRec *obj) {
@@ -625,7 +625,7 @@ void St04_spawn_actor_list_16_AE44_4(StgRec *obj) {
     }
 }
 
-/* Area step: slot 5 of the area table D_8010AE44. On its first step (f04 = 0) spawns list 0x32 through
+/* Area step: slot 5 of the area table St04_chapter_6_area_handlers. On its first step (f04 = 0) spawns list 0x32 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_32_AE5C_5`. */
 void St04_spawn_actor_list_32_AE44_5(StgRec *obj) {
@@ -643,7 +643,7 @@ void St04_spawn_actor_list_15_AE5C_0(StgRec *obj) {
     }
 }
 
-/* Area step: slot 1 of the area table D_8010AE5C. On its first step (f04 = 0) spawns list 0x17 through
+/* Area step: slot 1 of the area table St04_chapter_7_area_handlers. On its first step (f04 = 0) spawns list 0x17 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_17_4FC4_0`, st04 `St04_spawn_actor_list_17_AE44_1`. */
 void St04_spawn_actor_list_17_AE5C_1(StgRec *obj) {
@@ -669,7 +669,7 @@ void St04_spawn_actor_list_12_AE5C_3(StgRec *obj) {
     }
 }
 
-/* Area step: slot 4 of the area table D_8010AE5C. On its first step (f04 = 0) spawns list 0x16 through
+/* Area step: slot 4 of the area table St04_chapter_7_area_handlers. On its first step (f04 = 0) spawns list 0x16 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_16_4F58_0`, st04 `St04_spawn_actor_list_16_AE44_4`. */
 void St04_spawn_actor_list_16_AE5C_4(StgRec *obj) {
@@ -679,7 +679,7 @@ void St04_spawn_actor_list_16_AE5C_4(StgRec *obj) {
     }
 }
 
-/* Area step: slot 5 of the area table D_8010AE5C. On its first step (f04 = 0) spawns list 0x32 through
+/* Area step: slot 5 of the area table St04_chapter_7_area_handlers. On its first step (f04 = 0) spawns list 0x32 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_32_AE44_5`. */
 void St04_spawn_actor_list_32_AE5C_5(StgRec *obj) {
@@ -691,7 +691,7 @@ void St04_spawn_actor_list_32_AE5C_5(StgRec *obj) {
 
 void func_8001DA8C(u32 n);
 
-/* Area 0 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+/* Area 0 handler of the Apple Market area table St04_chapter_8_area_handlers (St04_area_handler_rows[8]): on its first step (f04 = 0) spawns list
  * 0x1D through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_spawn_queue_run_slot).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *area) {
@@ -704,7 +704,7 @@ void St04_spawn_area_list_1D_and_run_slot_3(StgRec *area) {
     }
 }
 
-/* Area step: slot 1 of the area table D_8010AE74. On its first step (f04 = 0) spawns list 0x23 through
+/* Area step: slot 1 of the area table St04_chapter_8_area_handlers. On its first step (f04 = 0) spawns list 0x23 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_23_509C_1`, st03 `St03_spawn_actor_list_23_5078_1`. */
 void St04_spawn_actor_list_23_AE74_1(StgRec *obj) {
@@ -714,7 +714,7 @@ void St04_spawn_actor_list_23_AE74_1(StgRec *obj) {
     }
 }
 
-/* Area 2 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+/* Area 2 handler of the Apple Market area table St04_chapter_8_area_handlers (St04_area_handler_rows[8]): on its first step (f04 = 0) spawns list
  * 0x26 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_26(StgRec *area) {
     if (area->f04 == 0) {
@@ -723,7 +723,7 @@ void St04_spawn_area_list_26(StgRec *area) {
     }
 }
 
-/* Area 3 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+/* Area 3 handler of the Apple Market area table St04_chapter_8_area_handlers (St04_area_handler_rows[8]): on its first step (f04 = 0) spawns list
  * 0x29 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_29(StgRec *area) {
     if (area->f04 == 0) {
@@ -732,7 +732,7 @@ void St04_spawn_area_list_29(StgRec *area) {
     }
 }
 
-/* Area 4 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+/* Area 4 handler of the Apple Market area table St04_chapter_8_area_handlers (St04_area_handler_rows[8]): on its first step (f04 = 0) spawns list
  * 0x2C through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2C(StgRec *area) {
     if (area->f04 == 0) {
@@ -741,7 +741,7 @@ void St04_spawn_area_list_2C(StgRec *area) {
     }
 }
 
-/* Area 5 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+/* Area 5 handler of the Apple Market area table St04_chapter_8_area_handlers (St04_area_handler_rows[8]): on its first step (f04 = 0) spawns list
  * 0x33 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_33(StgRec *area) {
     if (area->f04 == 0) {
@@ -750,7 +750,7 @@ void St04_spawn_area_list_33(StgRec *area) {
     }
 }
 
-/* Area 0 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+/* Area 0 handler of the Apple Market area table St04_chapter_9_area_handlers (St04_area_handler_rows[9]): on its first step (f04 = 0) spawns list
  * 0x1E through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_spawn_queue_run_slot).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1E_and_run_slot_3(StgRec *area) {
@@ -763,7 +763,7 @@ void St04_spawn_area_list_1E_and_run_slot_3(StgRec *area) {
     }
 }
 
-/* Area step: slot 1 of the area table D_8010AE8C. On its first step (f04 = 0) spawns list 0x24 through
+/* Area step: slot 1 of the area table St04_chapter_9_area_handlers. On its first step (f04 = 0) spawns list 0x24 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
  * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_24_5078_2`, st03 `St03_spawn_actor_list_24_509C_2`. */
 void St04_spawn_actor_list_24_AE8C_1(StgRec *obj) {
@@ -773,7 +773,7 @@ void St04_spawn_actor_list_24_AE8C_1(StgRec *obj) {
     }
 }
 
-/* Area 2 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+/* Area 2 handler of the Apple Market area table St04_chapter_9_area_handlers (St04_area_handler_rows[9]): on its first step (f04 = 0) spawns list
  * 0x27 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_27(StgRec *area) {
     if (area->f04 == 0) {
@@ -782,7 +782,7 @@ void St04_spawn_area_list_27(StgRec *area) {
     }
 }
 
-/* Area 3 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+/* Area 3 handler of the Apple Market area table St04_chapter_9_area_handlers (St04_area_handler_rows[9]): on its first step (f04 = 0) spawns list
  * 0x2A through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2A(StgRec *area) {
     if (area->f04 == 0) {
@@ -791,7 +791,7 @@ void St04_spawn_area_list_2A(StgRec *area) {
     }
 }
 
-/* Area 4 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+/* Area 4 handler of the Apple Market area table St04_chapter_9_area_handlers (St04_area_handler_rows[9]): on its first step (f04 = 0) spawns list
  * 0x2D through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2D(StgRec *area) {
     if (area->f04 == 0) {
@@ -800,7 +800,7 @@ void St04_spawn_area_list_2D(StgRec *area) {
     }
 }
 
-/* Area 5 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+/* Area 5 handler of the Apple Market area table St04_chapter_9_area_handlers (St04_area_handler_rows[9]): on its first step (f04 = 0) spawns list
  * 0x34 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_34(StgRec *area) {
     if (area->f04 == 0) {
@@ -809,7 +809,7 @@ void St04_spawn_area_list_34(StgRec *area) {
     }
 }
 
-/* Area 0 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+/* Area 0 handler of the Apple Market area table St04_chapter_10_area_handlers (St04_area_handler_rows[10]): on its first step (f04 = 0) spawns list
  * 0x1F through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_spawn_queue_run_slot).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1F_and_run_slot_3(StgRec *area) {
@@ -822,7 +822,7 @@ void St04_spawn_area_list_1F_and_run_slot_3(StgRec *area) {
     }
 }
 
-/* Area 1 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+/* Area 1 handler of the Apple Market area table St04_chapter_10_area_handlers (St04_area_handler_rows[10]): on its first step (f04 = 0) spawns list
  * 0x25 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_25(StgRec *area) {
     if (area->f04 == 0) {
@@ -831,7 +831,7 @@ void St04_spawn_area_list_25(StgRec *area) {
     }
 }
 
-/* Area 2 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+/* Area 2 handler of the Apple Market area table St04_chapter_10_area_handlers (St04_area_handler_rows[10]): on its first step (f04 = 0) spawns list
  * 0x28 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_28(StgRec *area) {
     if (area->f04 == 0) {
@@ -840,7 +840,7 @@ void St04_spawn_area_list_28(StgRec *area) {
     }
 }
 
-/* Area 3 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+/* Area 3 handler of the Apple Market area table St04_chapter_10_area_handlers (St04_area_handler_rows[10]): on its first step (f04 = 0) spawns list
  * 0x2B through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2B(StgRec *area) {
     if (area->f04 == 0) {
@@ -849,7 +849,7 @@ void St04_spawn_area_list_2B(StgRec *area) {
     }
 }
 
-/* Area 4 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+/* Area 4 handler of the Apple Market area table St04_chapter_10_area_handlers (St04_area_handler_rows[10]): on its first step (f04 = 0) spawns list
  * 0x2E through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2E(StgRec *area) {
     if (area->f04 == 0) {
@@ -858,7 +858,7 @@ void St04_spawn_area_list_2E(StgRec *area) {
     }
 }
 
-/* Area 5 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+/* Area 5 handler of the Apple Market area table St04_chapter_10_area_handlers (St04_area_handler_rows[10]): on its first step (f04 = 0) spawns list
  * 0x35 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_35(StgRec *area) {
     if (area->f04 == 0) {
@@ -867,7 +867,7 @@ void St04_spawn_area_list_35(StgRec *area) {
     }
 }
 
-/* Area 0 handler of the Apple Market area table D_8010AEBC (D_8010AEEC[11]): on its first step (f04 = 0) spawns list 0x38
+/* Area 0 handler of the Apple Market area table St04_chapter_11_area_handlers (St04_area_handler_rows[11]): on its first step (f04 = 0) spawns list 0x38
  * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_38(StgRec *area) {
     if (area->f04 == 0) {
@@ -876,7 +876,7 @@ void St04_spawn_area_list_38(StgRec *area) {
     }
 }
 
-/* Area 1 handler of the Apple Market area table D_8010AEBC (D_8010AEEC[11]): on its first step (f04 = 0) spawns list 0x39
+/* Area 1 handler of the Apple Market area table St04_chapter_11_area_handlers (St04_area_handler_rows[11]): on its first step (f04 = 0) spawns list 0x39
  * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_39(StgRec *area) {
     if (area->f04 == 0) {
@@ -885,7 +885,7 @@ void St04_spawn_area_list_39(StgRec *area) {
     }
 }
 
-/* Area 0 handler of the Apple Market flag table D_8010AF2C, whose other areas are Stg_flag_1FF_set. With scene flag 0x235
+/* Area 0 handler of the Apple Market flag table St04_flag_1FF_clear_entry_handlers, whose other areas are Stg_flag_1FF_set. With scene flag 0x235
  * set it first sets flags 0x7E2 to 0x7E7 (func_8001DA8C); it always sets flag 0x1FF and returns 0. */
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *area) {
     if (Sce_flag_test(0x235U) != 0) {
@@ -906,12 +906,12 @@ s32 Stg_flag_1FF_set(StgRec *h) {
     return 0;
 }
 
-extern u32 D_8010AFC0[];
+extern u32 St04_player_message_scene_phases[];
 
-/* Runs the handler of a stage record: calls the function that the table D_8010AFC0 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St04_player_message_scene_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_8010AFC0[obj->f04])(obj);
+    PS1_FN(StgFn, St04_player_message_scene_phases[obj->f04])(obj);
 }
 
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
@@ -1027,22 +1027,22 @@ void Stg_step_camera_and_scene_scripts(void) {
     Scene_step_script_record();
 }
 
-extern StgEnt8 D_8010C010[];
-extern s32 D_8010AFBC;
+extern StgEnt8 St04_spawn_lists[];
+extern s32 St04_spawned_slot_mask;
 u8 *Scene_spawn_record(u8 *arg0);
-extern u32 D_80111D98[];
+extern u32 St04_spawned_slot_actors[];
 extern u32 Scene_slot_actors[];
-/* Sets D_8010AFBC to 0. With e = &D_8010C010[(s8)list_index], when e->f0 != 0 loops e->f0 times over the 20-byte entries
+/* Sets St04_spawned_slot_mask to 0. With e = &St04_spawn_lists[(s8)list_index], when e->f0 != 0 loops e->f0 times over the 20-byte entries
  * at e->f4: for each one reads its first byte idx, calls Scene_spawn_record on the entry, copies Scene_slot_actors[idx] into
- * D_80111D98[idx], clears mask 0x20 in byte 6 of that record, and ORs (0x80000000 >> idx) into D_8010AFBC. */
+ * St04_spawned_slot_actors[idx], clears mask 0x20 in byte 6 of that record, and ORs (0x80000000 >> idx) into St04_spawned_slot_mask. */
 void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
-    StgEnt8 *e = &D_8010C010[(s8)list_index];
+    StgEnt8 *e = &St04_spawn_lists[(s8)list_index];
     /* NEEDED (formlint): local `i`: s16 -> s32: 41 differing lines, size 240 -> 224 B. */
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 idx;
     u32 rec;
-    D_8010AFBC = 0;
+    St04_spawned_slot_mask = 0;
     i = 0;
     if (e->f0 != 0) {
         do {
@@ -1050,24 +1050,24 @@ void Stg_spawn_list_by_index(s32 list_index) {
             idx = *p;
             Scene_spawn_record(p);
             i++;
-            rec = D_80111D98[idx] = Scene_slot_actors[idx];
+            rec = St04_spawned_slot_actors[idx] = Scene_slot_actors[idx];
             PS1_P(u8, rec)[6] &= 0xDF;
-            D_8010AFBC |= (1u << 31) >> idx;
+            St04_spawned_slot_mask |= (1u << 31) >> idx;
         } while ((u32)i < e->f0);
     }
 }
 
 s32 Pool_class_of_id(u32 arg0);
 
-/* Runs the queued stage objects: each set bit of the queue mask (D_8010AFBC, bit 31 first) names a record in D_80111D98; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
+/* Runs the queued stage objects: each set bit of the queue mask (St04_spawned_slot_mask, bit 31 first) names a record in St04_spawned_slot_actors; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
 void Stg_run_queued_obj_handlers(void) {
     s32 i = 0;
 
-    if (D_8010AFBC != 0) {
+    if (St04_spawned_slot_mask != 0) {
         do {
-            if (D_8010AFBC & ((1u << 31) >> i)) {
+            if (St04_spawned_slot_mask & ((1u << 31) >> i)) {
                 /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-                u8 *p = PS1_P(u8, D_80111D98[i]);
+                u8 *p = PS1_P(u8, St04_spawned_slot_actors[i]);
 
                 switch (Pool_class_of_id(p[1])) { /* PS1-layout */
                 case 0x20:
@@ -1079,26 +1079,26 @@ void Stg_run_queued_obj_handlers(void) {
                     PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
                     break;
                 }
-                D_8010AFBC &= ~((1u << 31) >> i);
+                St04_spawned_slot_mask &= ~((1u << 31) >> i);
             }
             i++;
-        } while (D_8010AFBC != 0);
+        } while (St04_spawned_slot_mask != 0);
     }
 }
 
-extern s32 D_8010AFBC;
-extern u32 D_80111D98[];
+extern s32 St04_spawned_slot_mask;
+extern u32 St04_spawned_slot_actors[];
 
-/* When D_8010AFBC has the mask (0x80000000 >> (s8)slot) set: takes the record D_80111D98[(s8)slot] and calls
+/* When St04_spawned_slot_mask has the mask (0x80000000 >> (s8)slot) set: takes the record St04_spawned_slot_actors[(s8)slot] and calls
  * Pool_class_of_id on its byte at +1; if the result is 0x20 or 0x60, sets the record's f08 to 2 and calls the handler
  * found through the scratchpad table at 0x58 indexed by f02 and then f04, passing the record. Then clears that
- * mask from D_8010AFBC. */
+ * mask from St04_spawned_slot_mask. */
 void Stg_spawn_queue_run_slot(s8 slot) {
     StgRec *obj;
     s32 kind_flags;
 
-    if (D_8010AFBC & ((1U << 31) >> (s8) slot)) {
-        obj = PS1_P(StgRec, D_80111D98[(s8) slot]);
+    if (St04_spawned_slot_mask & ((1U << 31) >> (s8) slot)) {
+        obj = PS1_P(StgRec, St04_spawned_slot_actors[(s8) slot]);
         /* PS1-layout: record views use the explicit byte offsets below. */
         kind_flags = Pool_class_of_id(*(u8 *)((u8 *)obj + 1));
         if ((kind_flags == 0x20) || (kind_flags == 0x60)) {
@@ -1109,7 +1109,7 @@ void Stg_spawn_queue_run_slot(s8 slot) {
                 PS1_FN(ObjCall, t2[obj->f04])((ObjHdr *)obj); /* the table is main's, called with the record's ObjHdr */
             }
         }
-        D_8010AFBC &= ~((1U << 31) >> slot);
+        St04_spawned_slot_mask &= ~((1U << 31) >> slot);
     }
 }
 
@@ -1203,7 +1203,7 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-extern u32 D_8010C1E0[][3];
+extern u32 St04_near_actor_draw_parameters[][3];
 extern u32 St04_near_actor_mode_handlers[];
 void Stg_near_selected_mode_set(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
@@ -1216,7 +1216,7 @@ s32 func_80048E6C(u8 *);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St04_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_8010C1E0[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St04_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B. */
 void Stg_near_actor_step(StgRec *actor) {
@@ -1225,7 +1225,7 @@ void Stg_near_actor_step(StgRec *actor) {
     u8 anim; /* u32 or s32: 2 differing lines */
     s32 ground_y;
 
-    shape = D_8010C1E0[actor->f02];
+    shape = St04_near_actor_draw_parameters[actor->f02];
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         actor->prev_anim_id = actor->anim_id;
         ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
@@ -1347,20 +1347,20 @@ void Stg_near_mode1_begin(StgRec *obj) {
     obj->state++;
 }
 
-extern u8 D_8010C828[][16];
-extern u8 D_8010C7E8[];
+extern u8 St04_near_mode1_delays[][16];
+extern u8 St04_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010C848[];
+extern u8 St04_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * Picks s = D_8010C7E8[(f0D & 0x30) + (rand() & 0xF)] and switches on it. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
- * Stg_near_move_speed(obj, 1). Case 1: fAC = Stg_near_stand_anim(f02) and selects the row D_8010C828[1]. Otherwise: if f35E
+ * Picks s = St04_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)] and switches on it. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
+ * Stg_near_move_speed(obj, 1). Case 1: fAC = Stg_near_stand_anim(f02) and selects the row St04_near_mode1_delays[1]. Otherwise: if f35E
  * == (s16)f366 sets s = 0xFF; else fAC = Stg_near_walk_anim(f02), f64 = f352 if f35C != 0 else (f352 + 0x800) & 0xFFF,
- * and selects the row D_8010C848. Then always sets f350 to a random byte of the selected row (default
- * D_8010C828[0]); when s != 0xFF sets state = state + 1 + s. */
+ * and selects the row St04_near_mode1_turn_delays. Then always sets f350 to a random byte of the selected row (default
+ * St04_near_mode1_delays[0]); when s != 0xFF sets state = state + 1 + s. */
 void Stg_near_mode1_pick(StgRec *obj) {
     StgSubTail *t;
-    u8 *row = D_8010C828[0];
-    u8 *idx = D_8010C7E8 + ((u8)obj->f0D & 0x30);
+    u8 *row = St04_near_mode1_delays[0];
+    u8 *idx = St04_near_mode1_action_choices + ((u8)obj->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -1373,7 +1373,7 @@ void Stg_near_mode1_pick(StgRec *obj) {
         break;
     case 1:
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        row = D_8010C828[1];
+        row = St04_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -1383,7 +1383,7 @@ void Stg_near_mode1_pick(StgRec *obj) {
         obj->anim_id = Stg_near_walk_anim(obj->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         obj->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_8010C848;
+        row = St04_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -1572,8 +1572,8 @@ void Stg_near_mode2_begin(StgRec *obj) {
     obj->state = state;
 }
 
-extern u8 D_8010C884[][16];
-extern u8 D_8010C874[];
+extern u8 St04_near_mode2_delays[][16];
+extern u8 St04_near_mode2_action_choices[];
 /* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
 typedef struct {
     u8 pad0[8];
@@ -1586,15 +1586,15 @@ typedef struct {
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
- * Chooses a state action from D_8010C874, updating the actor's animation and turn target.
+ * Chooses a state action from St04_near_mode2_action_choices, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
- * A second random draw from the selected D_8010C884 row sets the countdown.
+ * A second random draw from the selected St04_near_mode2_delays row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void Stg_near_mode2_pick(StgRec *rec) {
     StgChoiceTail *tail;
-    u8 *countdowns = D_8010C884[0];
-    s32 action = D_8010C874[rand() & 0xF];
+    u8 *countdowns = St04_near_mode2_delays[0];
+    s32 action = St04_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
@@ -1611,16 +1611,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->vel_x = Stg_near_move_speed(rec, 1);
             rec->anim_id = Stg_near_walk_anim(rec->f02);
         }
-        countdowns = D_8010C884[0];
+        countdowns = St04_near_mode2_delays[0];
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        countdowns = D_8010C884[1];
+        countdowns = St04_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        countdowns = D_8010C884[2];
+        countdowns = St04_near_mode2_delays[2];
         tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
@@ -1780,11 +1780,11 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-extern u8 D_8010C8E0[];
-extern u8 D_8010C900[];
-extern u8 D_8010C8D0[];
-extern u8 D_8010C8F0[];
-extern u8 D_8010C910[];
+extern u8 St04_wander_kind_2A_action_choices[];
+extern u8 St04_wander_kind_2A_fast_walk_choices[];
+extern u8 St04_wander_action_choices[];
+extern u8 St04_wander_fast_walk_choices[];
+extern u8 St04_wander_delays[];
 /* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
  * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
  * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
@@ -1801,13 +1801,13 @@ void Stg_wander_pick(StgRec *enemy) {
     u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
-        row = D_8010C8E0;
-        away = D_8010C900;
-        pause_row = D_8010C910; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = St04_wander_kind_2A_action_choices;
+        away = St04_wander_kind_2A_fast_walk_choices;
+        pause_row = St04_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_8010C8D0;
-        away = D_8010C8F0;
-        pause_row = D_8010C910;
+        row = St04_wander_action_choices;
+        away = St04_wander_fast_walk_choices;
+        pause_row = St04_wander_delays;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -2701,15 +2701,15 @@ void St04_step_walk_to_scene_mark(StgRec *obj) {
     }
 }
 
-extern u32 D_8010C984[];
+extern u32 St04_talk_npc_subtype_handlers[];
 
-/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010C984[f03](h), calls func_8002C8CC(h,
+/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_talk_npc_subtype_handlers[f03](h), calls func_8002C8CC(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
 void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_8010C984[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St04_talk_npc_subtype_handlers[((StgRec *)h)->f03])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
     }
@@ -3095,15 +3095,15 @@ s32 Stg_watcher_clear_player_selection(s32 record_address) {
     return 1;
 }
 
-extern u32 D_8010C9CC[];
+extern u32 St04_north_gate_actor_subtype_handlers[];
 
-/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010C9CC[f03](h), calls func_8002C8CC(h,
+/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_north_gate_actor_subtype_handlers[f03](h), calls func_8002C8CC(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
 void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_8010C9CC[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St04_north_gate_actor_subtype_handlers[((StgRec *)h)->f03])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
     }
@@ -3288,15 +3288,15 @@ void St04_init_north_gate_actor(StgRec *obj) {
     obj->f09 = 0;
 }
 
-extern u32 D_8010CA2C[];
+extern u32 St04_north_gate_camera_subtype_handlers[];
 
-/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010CA2C[f03](h), calls func_8002C8CC(h,
+/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_north_gate_camera_subtype_handlers[f03](h), calls func_8002C8CC(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
 void Stg_kind_dispatch_frame_update_c(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_8010CA2C[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St04_north_gate_camera_subtype_handlers[((StgRec *)h)->f03])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
     }
