@@ -116,7 +116,7 @@ def test_build_expected_emits_a_split_edge_and_one_assemble_edge_per_c_object():
     assert names == ["main/game"] + [f"main/{a}" for a in (
         "game_80014AC0", "game_800155A4", "game_80017618", "game_8001F23C", "game_8001FE38", "game_800203A8", "actor_anim", "game_80037534", "game_8003BE40",
         "game_800426F8", "game_80043F34", "game_80047318", "game_800485E4", "game_8005ECE0", "game_8006259C", "game_80064060", "game_envelope",
-        "game_80013FB8", "game_80014394", "game_8001DD88", "game_8001DDE4", "game_8002037C", "game_8002C794", "game_8002D004", "pool_alloc", "game_80031618", "nearobj_table", "game_8003450C", "game_8003545C", "game_800358F0", "game_8003B5B4", "game_8003B8B0", "game_80063058", "game_80063BA8")]
+        "game_80013FB8", "game_80014394", "game_8001DD88", "game_8001DDE4", "game_8002037C", "game_8002C794", "game_8002D004", "model_jointed_unflagged", "game_8002E3D0", "pool_alloc", "game_80031618", "nearobj_table", "game_8003450C", "game_8003545C", "game_800358F0", "game_8003B5B4", "game_8003B8B0", "game_80063058", "game_80063BA8")]
     assert units[0]["target"] == "expected/us/main/src/main/game.c.o"
     split = next(l for l in text.splitlines() if l.startswith("build expected/split/main/.splat-stamp"))
     assert "expected/split/main/asm/game.s" in split and "expected/split/main/asm/game_envelope.s" in split
@@ -142,14 +142,14 @@ def test_generated_objdiff_json_covers_every_c_object_of_the_build():
     ninja = (ROOT / "build.ninja").read_text().replace("$\n", "")
     if "build/us/ovl/st00.bin" not in ninja:
         return  # configured for a subset
-    # logo x3 (main, plus main_80011940 and main_80011A64 cut out for func_80011940's own opt), main x35 (the 13 of T8 plus the files cut out later: game_80013FB8, game_80014394, pool_alloc, game_80031618, nearobj_table, game_8003450C, game_8003545C, game_800358F0, game_8005ECE0, game_8006259C, game_80063058, game_80063BA8, game_8003B5B4, game_8003B8B0, game_8002C794, game_8002D004, game_8002037C, game_800203A8, game_8001FE38), and one per C file of the 44 overlays (text.c, plus text_<vram>.c per
+    # logo x3 (main, plus main_80011940 and main_80011A64 cut out for func_80011940's own opt), main x37 (the 13 of T8 plus the files cut out later: game_80013FB8, game_80014394, pool_alloc, game_80031618, nearobj_table, game_8003450C, game_8003545C, game_800358F0, game_8005ECE0, game_8006259C, game_80063058, game_80063BA8, game_8003B5B4, game_8003B8B0, game_8002C794, game_8002D004, model_jointed_unflagged, game_8002E3D0, game_8002037C, game_800203A8, game_8001FE38), and one per C file of the 44 overlays (text.c, plus text_<vram>.c per
     # jump-table translation unit: tools/gen_ovl_yaml.py, docs/rodata.md "Overlays")
     ovl_files = {}
     for u in gen.load_units():
         y = yaml.safe_load(gen.splat_yaml_path("us", u["id"]).read_text())
         ovl_files[u["kind"]] = ovl_files.get(u["kind"], 0) + sum(1 for s in y["segments"] if isinstance(s, dict)
                                                                  for sub in s["subsegments"] if sub[1] == "c")
-    assert len(cfg["units"]) == 38 + sum(ovl_files.values())
+    assert len(cfg["units"]) == 40 + sum(ovl_files.values())
     for u in cfg["units"]:
         assert u["base_path"].replace("build/", "expected/", 1) == u["target_path"]
         assert (ROOT / u["metadata"]["source_path"]).is_file()

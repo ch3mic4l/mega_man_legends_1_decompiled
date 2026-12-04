@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic vectors, residuals and limits; the expected steps are worked out by hand from the asm. */
 /* Test of main `Bearing_step_pitch` (src/main/game_80031618.c, MATCHING; the pitch step, proposed `Bearing_step_pitch`), written for
  * m7-mainname15fix r1, where its two compares were rewritten on u32 (`(u32)(s32)lim << 1`, `(u32)(s32)step << 1`, extentlint).
- * The asm: d = (Math_pitch_between_positions(a, b) - base) & 0xFFF (the elevation, game_8002D004.c, called for real here: the test fixes a and b,
+ * The asm: d = (Math_pitch_between_positions(a, b) - base) & 0xFFF (the elevation, game_8002E3D0.c, called for real here: the test fixes a and b,
  * reads the elevation E once and picks base = E - d for each residual d); step = lim; d < 0x800 and d < (lim << 1) as an unsigned
  * word (sltu: a negative lim gives a huge bound): step = d; else d >= 0x800 and 0x1000 - d < (step << 1) unsigned: step = 0x1000 - d;
  * d < 0x801 returns step sign-extended from a halfword, else -step sign-extended from a halfword. Every residual at and around

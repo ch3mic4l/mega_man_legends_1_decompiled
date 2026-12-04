@@ -118,6 +118,8 @@ units:
       src/main/game_80043F34.c: {absolute_externs: [D_80098844]}
       # Effect_take_sprite_primitive and Effect_take_line_primitive (the effect-queue appenders) load and store the scalar queue count D_800988FC by lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-11 (twenty-third, user approval 2026-11-11 small Q2 under Q35), docs/compiler.md.
       src/main/game_8002D004.c: {absolute_externs: [D_800988FC]}
+      # Model_draw_jointed_pools_unflagged and Model_draw_jointed_unflagged load small constants by `ori r, $zero, n` and one byte table by `lui/ori $at`, which only an aspsx below 2.50 does; no other function of the game has either: D1 amendment 2026-12-03 (thirtieth, user TG1-Q1 (b)), docs/compiler.md.
+      src/main/model_jointed_unflagged.c: {aspsx: "2.34"}
       # Load_read_stream_halfword loads and stores the stream address by lui/%lo (user approval 2026-11-10, Q35; see docs/compiler.md).
       src/main/game_8001DD88.c: {absolute_externs: [D_80098B60]}
       # Debug_draw_text accesses the debug cursor and queue end by lui/%lo (user Q35; see docs/compiler.md).

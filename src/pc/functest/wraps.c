@@ -151,7 +151,7 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
     __real_Player_start_hit_effect(vec, found, rec, index, side);
 }
 
-/* FUNCTEST_DOUBLES builds a separate copy of Bearing_between_svec in game_8002D004.c. This strong definition takes its place in pc_functest. */
+/* FUNCTEST_DOUBLES builds a separate copy of Bearing_between_svec in game_8002E3D0.c. This strong definition takes its place in pc_functest. */
 FtBearing *ft_hook_Bearing_between_svec;
 s32 __real_Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 

@@ -163,7 +163,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
-# Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in game_800203A8.c, Bearing_between_svec and Bearing_between_vec in game_8002D004.c).
+# Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in game_800203A8.c, Bearing_between_svec and Bearing_between_vec in game_8002E3D0.c).
 FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_off", "real"),("src/main/game_800155A4.c", "Player_place_at_spawn", "real"), ("src/main/game_800485E4.c", "Moji_write_number", "real"),
     ("src/main/game.c", "Game_buf_reset", "real"),
     ("src/main/game_8003B8B0.c", "Stage_reset_tagged_counter", "real"),
@@ -187,7 +187,7 @@ FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_of
                     ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
 
     ("src/main/game_800203A8.c", "Tile_split_quad", "real"),
-                    ("src/main/game_8002D004.c", "Pool_shift_dual_positions", "real"), ("src/main/game_8002D004.c", "Pool_shift_selected_position", "real"), ("src/main/game_8002D004.c", "Pool_shift_short_position", "real"),
+                    ("src/main/game_8002E3D0.c", "Pool_shift_dual_positions", "real"), ("src/main/game_8002E3D0.c", "Pool_shift_selected_position", "real"), ("src/main/game_8002E3D0.c", "Pool_shift_short_position", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
                     ("src/main/game_80017618.c", "Sound_voice_can_start", "real"),
                     ("src/main/game_80017618.c", "Sound_voice_start", "real"),
@@ -202,7 +202,7 @@ FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_of
                     ("src/main/game_800155A4.c", "Actor_step_pool_10", "real"),
                     ("src/main/game_800155A4.c", "Effect_step_main_pool", "real"),
                     ("src/main/game_800155A4.c", "Stack_restore_scratchpad", "real"),
-                    ("src/main/game_8002C794.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/game_800203A8.c", "Debug_text_format_number"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "Map_scan_columns", "real"), ("src/main/game_800203A8.c", "Map_scan_rows", "real"), ("src/main/game_800203A8.c", "Map_draw_queued_tiles", "real"), ("src/main/game_800203A8.c", "Mesh_draw_indexed_colours", "real"), ("src/main/game_800203A8.c", "Mesh_draw_sequential_colours", "real"), ("src/main/game_800203A8.c", "Model_draw_jointed_block", "real"), ("src/main/game_8002D004.c", "Bearing_between_svec", "real"), ("src/main/game_8002D004.c", "Model_block_draw", "real"), ("src/main/game_8002D004.c", "Bearing_between_vec", "real"), ("src/main/game_8002D004.c", "Model_draw_jointed_unflagged", "real"),
+                    ("src/main/game_8002C794.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/game_800203A8.c", "Debug_text_format_number"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "Map_scan_columns", "real"), ("src/main/game_800203A8.c", "Map_scan_rows", "real"), ("src/main/game_800203A8.c", "Map_draw_queued_tiles", "real"), ("src/main/game_800203A8.c", "Mesh_draw_indexed_colours", "real"), ("src/main/game_800203A8.c", "Mesh_draw_sequential_colours", "real"), ("src/main/game_800203A8.c", "Model_draw_jointed_block", "real"), ("src/main/game_8002E3D0.c", "Bearing_between_svec", "real"), ("src/main/game_8002E3D0.c", "Model_block_draw", "real"), ("src/main/game_8002E3D0.c", "Bearing_between_vec", "real"), ("src/main/model_jointed_unflagged.c", "Model_draw_jointed_unflagged", "real"),
                     ("src/main/actor_anim.c", "Math_steer_direction", "real"), ("src/main/game_8003545C.c", "Player_start_hit_effect", "real"), ("src/main/game_8003545C.c", "Nearobj_slot_take", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "Stage_idx_push_break_cell", "real"), ("src/main/game_80037534.c", "Stage_idx_break_record", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "Camera_set_shake_from_distance", "real"),
                     # the camera aim: Scene_view_draw (cross-object) and Camera_scene_step (its own unit; src/pc/functest/Camera_scene_step.c) replace it through ft_hook_Camera_build_orbit_matrix
                     ("src/main/game_80037534.c", "Camera_build_orbit_matrix", "real"),
@@ -305,7 +305,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
                         "func_80031F84",
                         # the five asm callees of Actor_action_aim_target (src/pc/functest/Actor_action_aim_target.c; one hook, ft_hook_Actor_action_aim_target; Actor_manual_aim_requested and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
-                        # Math_bearing_between_positions and Math_pitch_between_positions are in game_8002D004.c, Camera_set_aim_pitch in game_80037534.c
+                        # Math_bearing_between_positions and Math_pitch_between_positions are in game_8002E3D0.c, Camera_set_aim_pitch in game_80037534.c
                         "Camera_set_aim_pitch", "Math_bearing_between_positions", "Math_pitch_between_positions",
                         # Scene_view_draw itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_Support_draw_frame.c)
                         "Scene_view_draw",

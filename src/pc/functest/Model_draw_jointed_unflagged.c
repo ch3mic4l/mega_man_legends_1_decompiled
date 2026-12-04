@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, depth thresholds and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Model_draw_jointed_unflagged` (src/main/game_8002D004.c, 1,252 bytes, a handwritten GTE function: the jointed model drawer of the 0x560-byte records
+/* Equivalence test of the FUNCTIONAL `Model_draw_jointed_unflagged` (src/main/model_jointed_unflagged.c, 1,252 bytes, a handwritten GTE function: the jointed model drawer of the 0x560-byte records
  * Model_draw_jointed_pools_unflagged walks, m7-lane6big12). The asm is Model_draw_jointed_unflagged.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the
  * scratchpad byte, halfword or word at n); it is Model_draw_jointed's (that test, Model_draw_jointed.c, is the template) without the record's flag byte and with its own offsets:
  *
