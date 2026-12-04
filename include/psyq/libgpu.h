@@ -99,6 +99,20 @@ static inline void ps1_set_tag_word_(P_TAG *tag, u32 word) {
 #define addPrimLen(ot, p, _len) (PSX_TAG_WORD(p) = ((u32)(_len) << PSX_TAG_LEN_SHIFT) | PSX_TAG_WORD(ot), PSX_TAG_WORD(ot) = PSX_LINK(p))
 #define addPrimsLen(ot, p0, p1, _len) \
     (PSX_TAG_WORD(p1) = ((u32)(_len) << PSX_TAG_LEN_SHIFT) | PSX_TAG_WORD(ot), PSX_TAG_WORD(ot) = PSX_LINK(p0))
+/* addPrimLen for a FAKEMATCH(ps1-split) body (the "wide-store" form, R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02): `ot` a `u32 *`
+ * slot, `p` a typed packet whose first member is `u32 tag`. PS1: the two word stores of addPrimLen, the casts only here. PC: the same
+ * two stores through the slot and the declared tag member.
+ * ps1-split macros: PS1_ADD_PRIM_LEN */
+#ifdef VERSION_PC
+static inline void ps1_add_prim_len_(u32 *ot, u32 *tag, u32 link, u32 len) {
+    *tag = (len << PSX_TAG_LEN_SHIFT) | *ot;
+    *ot = link;
+}
+#define PS1_ADD_PRIM_LEN(ot, p, _len) ps1_add_prim_len_((ot), &(p)->tag, PSX_LINK(p), (u32)(_len))
+#else
+#define PS1_ADD_PRIM_LEN(ot, p, _len) \
+    (*(u32 *)(p) = ((u32)(_len) << PSX_TAG_LEN_SHIFT) | *(u32 *)(ot), *(u32 *)(ot) = PSX_LINK(p))
+#endif
 /* the whole-word form of setlen + catPrim: p0's tag word becomes p1's link with the length in the top byte (one store) */
 #define catPrimLen(p0, p1, _len) (PSX_TAG_WORD(p0) = PSX_LINK(p1) | ((u32)(_len) << PSX_TAG_LEN_SHIFT))
 

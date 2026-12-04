@@ -494,6 +494,18 @@ def test_checks_the_brief_names(tree):
                                                                                  "tools/branchclash.py"]
 
 
+def test_d1_not_done_as_written_and_superseded(tree):
+    """m7-reportcarry1: the m7-namepass32fix1 report's line; the step was replaced, not left open."""
+    head = git(tree, "rev-parse", "HEAD")
+    line = ("Not done as written: the old report's lines 190 and 215 were not edited, because the file is in `~/MML1/.team` and the "
+            "brief forbids touching that tree. They are superseded below.")
+    d1 = lambda x: [f for f in rp.lint(report(tree, head, summary=x), None, tree) if f[0] == "D1"]  # noqa: E731
+    assert d1(line) == []
+    assert len(d1("Not done as written: street 3 is still open.")) == 1
+    assert len(d1(line + " Street 3 not cleared.")) == 1
+    assert len(d1("Not done: the old report's lines. They are superseded below.")) == 1
+
+
 def test_done_with_an_undone_item_and_the_time_box(tree):
     head = git(tree, "rev-parse", "HEAD")
     evidence(tree, "run-abc", head)
@@ -881,6 +893,21 @@ def test_m1_a_sym_commit_a_merge_brought_in_is_not_the_lanes(tree):
     git(tree, "merge", "-q", "--no-ff", "-m", "Merge other", "other")
     head = git(tree, "rev-parse", "HEAD")
     assert head != head0 and m1(tree, head, "") == []
+
+
+def test_m1_the_advisory_evidence_block_is_not_the_verdict_block(ntree):
+    """m7-reportcarry1: the m7-namepass29fix1 report pasted the plain run and then the --evidence run; M1 read the second as the verdict."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    plain, advisory = real_preflight(ntree, base, head), evid(base, head)
+    both = f"```\n{plain}```\n\nnamepreflight `--evidence`, exit 0:\n\n```\n{advisory}```\n"
+    assert m1(ntree, head, both) == []
+    assert m1(ntree, head, f"```\n{advisory}```\n\n```\n{plain}```\n") == []
+    # the plain run's own faults still fire, and the advisory block alone is no verdict
+    assert any("has no complete last line" in x for _, x in m1(ntree, head, both.replace("namepreflight: OK (", "namepreflight: (", 1)
+                                                               .replace("namepreflight: UNRELEASED", "namepreflight: (", 1)))
+    found = m1(ntree, head, f"```\n{advisory}```\n")
+    assert len(found) == 1 and "pastes no tools/namepreflight.py result" in found[0][1]
 
 
 def test_m1_an_empty_or_placeholder_paste_is_a_finding(ntree):
@@ -1415,6 +1442,23 @@ def test_harden7fix_e2_each_lane_entry_and_coverage(ntree, refs, bad):
     assert e_rules(ntree, tip, good(base, tip, refs=table), brief=OPEN_BRIEF) == []
     found = e_rules(ntree, tip, good(base, tip, refs=table.replace("`15b85cceaf`", "(not read)")), brief=OPEN_BRIEF)
     assert [r for r, _ in found] == ["E2"] and "lane3 without a sha" in found[0][1], found
+
+
+def test_e2_an_explicitly_empty_ref_set(ntree):
+    """m7-reportcarry1: the m7-retrotool18fix1 report's run read no lane branch (an MJS clone has none) and its range renames nothing."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    none = ("- namepreflight lane refs: none. The MJS job checks out one committed revision, so the run read no lane branches "
+            "(its header says `lane ,`).\n")
+    empty = evid(base, tip, renames=0, table=False, counts="no claim rows").replace("(lane swfix,", "(lane ,")
+    assert e_rules(ntree, tip, good(base, tip, evidence=empty, refs=none)) == []
+    # still findings: no statement, a run that renames something, a run that had a lane, an open lane the brief lists, another run's refs
+    for refs, ev, brief in (("", empty, NAMING_BRIEF), (none, evid(base, tip), NAMING_BRIEF),
+                            (none, empty.replace("(lane ,", "(lane swfix,"), NAMING_BRIEF), (none, empty, OPEN_BRIEF),
+                            ("- lane refs: none (earlier run).\n", empty, NAMING_BRIEF),
+                            ("- lane refs: none of them were kept\n", empty, NAMING_BRIEF)):
+        found = e_rules(ntree, tip, good(base, tip, evidence=ev, refs=refs), brief=brief)
+        assert "E2" in [r for r, _ in found], (refs, found)
 
 
 def test_agykind1_the_neon_lane_is_a_lane_name(ntree):
@@ -3826,162 +3870,143 @@ def test_x1_a_claimed_range_passes_and_an_edit_after_the_release_fails(ntree):
     assert found and all("already released at the parent (an edit after the release commit)" in x[2] for x in found)
 
 
-def test_x1_a_later_tasks_commit_is_left_out_as_info(ntree):
+def x1_commit(tree, subject, path=None, row=None):
+    """One commit with SUBJECT that edits PATH and/or appends the claims ROW."""
+    if path:
+        (tree / path).write_text((tree / path).read_text() + "int x;\n" if (tree / path).exists() else "int x;\n")
+    if row:
+        (tree / "docs/claims.md").write_text((tree / "docs/claims.md").read_text() + row + "\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", subject)
+    return git(tree, "rev-parse", "HEAD")
+
+
+def test_x1_a_mixed_task_range_is_judged_by_each_commits_own_task(ntree):
+    # the subjects of the m7-of3arg1fix1 review range (34 false findings against the reporting task's rows)
     base = git(ntree, "rev-parse", "HEAD")
-    (ntree / "src/main/other.c").write_text("int x;\n")
-    git(ntree, "add", "-A")
-    git(ntree, "commit", "-qm", "[main] m7-other r2: another task's file")
-    tip = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] m7-fp6split2: claim (live)", row="| decomp | m7-fp6split2 r1: `src/main/other.c` | live |")
+    x1_commit(ntree, "[main] m7-fp6split2: Player_draw_prepare takes PL_WORK *", "src/main/other.c")
+    tip = x1_commit(ntree, "[main] m7-fp6split2 r1: Effect_draw_queued_squares one-line marker", "src/main/other.c")
     found, infos = x1c(ntree, base, tip)
-    assert found == [] and any(x.startswith("[X1-info] 1 commit(s) of other tasks left out") for x in infos)
+    assert found == [] and any(x.startswith("[X1-info] 3 commit(s) judged against their own task's claim rows") for x in infos)
+    # the latest claimed attempt is the one a subject without an attempt means
+    x1_commit(ntree, "[docs] m7-fp6split2 r2: claim", row="| decomp | m7-fp6split2 r2: `src/main/more.c` | live |")
+    tip = x1_commit(ntree, "[main] m7-fp6split2: more", "src/main/more.c")
+    assert x1c(ntree, base, tip)[0] == []
 
 
-# mjswire1 r1's shape (m7-mjswire1-r1-review.md:10-21, report line 145): a capped range run with failures, no BASE run, and the
-# failing files carried in a table under "time-box" wording; tests/test_farm_gate.py passed at BASE.
-X2_MJSWIRE1 = """# m7-demo r1 report
-## Summary
-- tooling landed
-### Current-tip range regressions: failed, carried
-
-`make mergetests-range BASE=e141fd5138822a40a5c55c47385d6c48e46c7666` at b1b6492aa0 exited 2. Pytest: **17 failed, 5221 passed**. This is an unresolved regression result, carried under the brief's time-box/C12 rule.
-
-| Carried finding / path | Result and next work |
-|---|---|
-| `tests/test_farm_gate.py` retired-backend assumptions | Eleven Python entry cases failed. Not fixed here. |
-| `tests/test_xa_check.py` image-agreement control | Failed `test_check_image_passes_when_the_program_agrees`. |
-STATUS: DONE
-"""
-
-# mjswire1fix1 r1's shape (m7-mjswire1fix1-r1-review.md:11-33): a BASE run is named (192 at the tip, 136 at BASE), but the 56
-# tip-only tests/test_permute_farm.py failures (BASE: 0 in that file) are carried as "environment-sensitive".
-X2_MJSWIRE1FIX1 = """# m7-demo r1 report
-## Summary
-- MJS comparison: mergetests at the tip 192 failed, 5100 passed; at BASE 136 failed, 5150 passed (MJS 261201-234417-9d4c76).
-## Carried
-- 56 `tests/test_permute_farm.py` failures under MJS are environment-sensitive (MJS_CPUS in the job environment); carried.
-STATUS: DONE
-"""
+def test_x1_another_tasks_unclaimed_edit_and_an_unnamed_commit_still_fire(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] m7-other r2: claim", row="| decomp | m7-other r2: `src/main/other.c` | live |")
+    x1_commit(ntree, "[main] m7-other: a file its row does not hold", "src/main/more.c")
+    x1_commit(ntree, "[main] m7-none r3: no row at all", "src/main/more.c")
+    x1_commit(ntree, "[main] m7-x: the reporting task's own unclaimed edit", "src/main/more.c")
+    tip = x1_commit(ntree, "[tools] a subject that names no task", "src/main/other.c")
+    found = sorted(x[2] for x in x1c(ntree, base, tip)[0])
+    assert len(found) == 4
+    for want in ("src/main/more.c: not in m7-other r2's LIVE row", "src/main/more.c: no row of m7-none r3",
+                 "src/main/more.c: no row of m7-x r1", "src/main/other.c: no row of m7-x r1"):
+        assert sum(want in x for x in found) == 1, want
 
 
-def x2(text, rbase=None):
-    return [(n, m) for r, n, m in rp.carried_failures(text.split("\n"), rbase) if r == "X2"]
+# [X2] reads runs from fixed forms only (m7-retrotool19, retro 2026-12-03 #2); anything else is an `unparsed` note.
+def x2(text, rbase=None, rtip=None):
+    found, notes = rp.carried_failures(text.rstrip("\n").split("\n"), rbase, rtip)
+    return [m for _, _, m in found], [m for _, _, m in notes]
 
 
-def test_x2_mjswire1_shape_no_base_run_and_carried_files():
-    found = x2(X2_MJSWIRE1)
-    assert found[0][0] == 6 and "no BASE run of the same files named" in found[0][1]
-    assert [m.split(" ")[0] for _, m in found[1:]] == ["tests/test_farm_gate.py", "tests/test_xa_check.py"]  # "Not fixed here" is no exemption
+X2_TIP = "pytest tests/test_demo.py: 1 failed, 20 passed at tip\n"
 
 
-def test_x2_mjswire1fix1_shape_a_tip_only_file_called_environment_sensitive():
-    found = x2(X2_MJSWIRE1FIX1)
-    assert len(found) == 1 and found[0][1].startswith("tests/test_permute_farm.py fails at the tip and is carried")
-    assert "no line shows it failing at BASE" in found[0][1]
-    stated = X2_MJSWIRE1FIX1.replace("carried.", "carried; `tests/test_permute_farm.py` passes at BASE (0 failures there).")
-    found = x2(stated)
-    assert len(found) == 1 and "the report has it passing at BASE" in found[0][1]
+def test_x2_review_16_1_mixed_base_summary():
+    assert x2(X2_TIP + "pytest tests/test_demo.py at BASE: 1 failed, 20 passed\n") == ([], [])
+    found, notes = x2(X2_TIP + "pytest tests/test_demo.py at BASE: 21 passed\n")
+    assert len(found) == 1 and "0 at BASE: a tip-only failure" in found[0] and notes == []
 
 
-def test_x2_clean_controls():
-    # the same carried file shown failing at BASE too: no finding
-    same = X2_MJSWIRE1FIX1.replace("carried.", "carried: `tests/test_permute_farm.py` fails at BASE too (56 failed there).")
-    assert x2(same) == []
-    # no failures cited, or a failure the report says was fixed: no finding
-    assert x2("# r\n- pytest tests/test_a.py: 12 passed\n- mergetests: 0 failed\nSTATUS: DONE\n") == []
-    assert x2("# r\n- an earlier pytest run had 3 failed (fixed in abc1234); rerun 12 passed at BASE and at the tip\nSTATUS: DONE\n") == []
-    # a passing file on the line that counts another file's failures is not carried (hardsplit r1's shape); the failing one is
-    line = ("# r\n## Carried (environment)\n- `tests/test_next.py`: 81 passed. Full pytest: 6866 passed, 8 failed at BASE and tip. "
-            "The 8 are all in `tests/test_smoke.py`.\n")
-    # (the full run fails at BASE too, so the BASE state is a failure: no finding; m7-retrotool16fix1 r1, review #1)
-    assert x2(line) == []
-    tip_only = line.replace("8 failed at BASE and tip", "8 failed at the tip; at BASE 6874 passed")
-    assert [m.split(" ")[0] for _, m in x2(tip_only)] == ["tests/test_smoke.py"]
-    # a BASE run named by its sha instead of the word
-    assert x2("# r\n- pytest tests/test_a.py: 2 failed at the tip; 2 failed, 10 passed at 1234567abc too\n", "1234567abcdef") == []
+def test_x2_review_16_2_another_files_base_run():
+    found, notes = x2(X2_TIP + "pytest tests/test_other.py at BASE: 20 passed\n")
+    assert len(found) == 1 and "no BASE run of the same files" in found[0] and notes == []
 
 
-# m7-retrotool16fix1 r1 (review /home/chris/MML1/.team/m7-retrotool16-r1-review.md #1, #2): the review's own probes.
-X2_MIXED = """## Carried environment failure
-pytest tests/test_demo.py: 1 failed, 20 passed at tip
-pytest tests/test_demo.py at BASE: 1 failed, 20 passed
-"""
+def test_x2_review_16fix1_1_and_2_several_runs_on_a_line_are_unparsed():
+    for line in ("pytest tests/test_demo.py: 1 failed, 20 passed at tip, 21 passed at BASE",
+                 "| tests/test_demo.py | tip: 1 failed, 20 passed | BASE: 21 passed |",
+                 "pytest tests/test_demo.py: 1 failed at tip, pytest tests/test_other.py at BASE: 20 passed"):
+        assert x2("## Carried environment failure\n" + line + "\n") == ([], ["unparsed: " + line])
 
 
-def test_x2_mixed_base_summary_is_a_base_failure():
-    # review #1: a BASE run with failures and passes fails at BASE; the same counts at BASE and tip give no finding
-    assert x2(X2_MIXED) == []
-    assert rp._x2_base_state("pytest tests/test_demo.py at BASE: 1 failed, 20 passed") == "fail"
-    assert rp._x2_base_state("pytest tests/test_demo.py at BASE: 20 passed") == "pass"
-    assert rp._x2_base_state("pytest tests/test_demo.py at BASE: 0 failed, 20 passed") == "pass"
-    assert rp._x2_base_state("`tests/test_demo.py` passes at BASE (0 failures there)") == "pass"
-    assert rp._x2_base_state("`tests/test_demo.py` fails at BASE too") == "fail"
-    # a clean BASE (zero failures) of the carried file is still the range's regression
-    clean = X2_MIXED.replace("at BASE: 1 failed, 20 passed", "at BASE: 0 failed, 21 passed")
-    found = x2(clean)
-    assert len(found) == 1 and "the report has it passing at BASE" in found[0][1]
+def test_x2_prose_is_unparsed():
+    for line in ("- 56 `tests/test_permute_farm.py` failures under MJS are environment-sensitive; carried.",
+                 "`make mergetests-range BASE=e141fd5138` exited 2. Pytest: **17 failed, 5221 passed**.",
+                 "- an earlier pytest run had 3 failed (fixed in abc1234)",
+                 "pytest -k demo tests/test_demo.py: 1 failed at tip", "pytest -x tests/test_demo.py: 1 failed at tip",
+                 "pytest tests/test_reportlint.py fails at BASE too"):
+        assert x2(line) == ([], ["unparsed: " + line]), line
 
 
-def test_x2_base_run_must_be_of_the_same_selection():
-    tip = "pytest tests/test_demo.py: 1 failed, 20 passed at tip\n"
-    # review #2: only another file's BASE run: the finding stays
-    found = x2(tip + "pytest tests/test_other.py at BASE: 20 passed\n")
-    assert len(found) == 1 and found[0][0] == 1 and "no BASE run of the same files named" in found[0][1]
-    assert "tests/test_demo.py" in found[0][1]
-    # the same on one line: the BASE clause names its own (other) file
-    assert len(x2("pytest tests/test_demo.py: 1 failed at tip; tests/test_other.py at BASE: 20 passed\n")) == 1
-    # matching file at BASE: cleared (passing or failing there; no carry wording, so no per-file finding)
-    assert x2(tip + "pytest tests/test_demo.py at BASE: 21 passed\n") == []
-    assert x2(tip + "pytest tests/test_demo.py at BASE: 1 failed, 20 passed\n") == []
-    # a BASE run of a superset of the files counts; a whole-suite failure needs a whole-suite BASE run
-    assert x2(tip + "pytest tests/test_demo.py tests/test_other.py at BASE: 1 failed, 40 passed\n") == []
-    assert len(x2("mergetests: 3 failed, 900 passed at the tip\npytest tests/test_other.py at BASE: 20 passed\n")) == 1
-    assert x2("mergetests: 3 failed, 900 passed at the tip\nmergetests at BASE: 3 failed, 900 passed\n") == []
+def test_x2_well_formed_reports_pass():
+    assert x2("# r\n- `pytest tests/test_a.py`: 12 passed in 3.1s (MJS 261204-061552-a11d51)\n- mergetests: 0 failed\nSTATUS: DONE\n") == ([], [])
+    base = "1234567abcdef1234567abcdef1234567abcdef0"
+    assert x2("pytest tests/test_a.py: 2 failed\npytest tests/test_a.py: 2 failed, 9 passed at 1234567abc\n", base) == ([], [])
+    assert x2("make mergetests-range BASE=abc1234: 3 failed, 9 passed at tip\nmake mergetests-range BASE=abc1234 at BASE: 3 failed\n") == ([], [])
+    # the last run listed for a selection counts: a fixed failure is not carried
+    assert x2(X2_TIP + "pytest tests/test_demo.py: 21 passed at tip\n") == ([], [])
+    # a pasted reportlint diagnostic is no run
+    assert x2("- reportlint ack [X2] `1 failure(s) at the tip in tests/test_a.py`: 1 failed at BASE too") == ([], [])
+
+
+def test_x2_checksummary_records():
+    rec = ("- demo-tests: no summary line; its last line `1 failed, 20 passed in 9.49s`%s (exit 1; `timeout 600 nice .venv/bin/python "
+           "-m pytest -q tests/test_demo.py --basetemp /x`; range unrecorded at %s; lane refs: master 1111111111; output `.team/x.txt`)\n")
+    tip, base = rec % ("", "71df8acddc"), rec % (" at BASE", "1234567abc")
+    ends = "1234567abc" + "0" * 30, "71df8acddc" + "0" * 30
+    assert x2(tip + base, *ends) == ([], [])
+    assert len(x2(tip, *ends)[0]) == 1
+    # no label: the recorded revision tells BASE from the tip
+    assert x2(tip + rec % ("", "1234567abc"), *ends) == ([], [])
+    # a label never makes another revision's run the tip's
+    found, notes = x2(tip + (rec % (" at tip", "deadbeef00")).replace("1 failed, 20", "21"), *ends)
+    assert len(found) == 1 and len(notes) == 1
+
+
+def test_x2_review_19_1_another_revision_keeps_the_tip_failure():
+    base, tip, old = "1" * 40, "2" * 40, "3" * 40          # OLD: a historical commit that is neither end
+    fail = X2_TIP + "pytest tests/test_demo.py at BASE: 21 passed\n"
+    for sha in (old, old[:10], "deadbee"):                 # `deadbee` resolves to nothing
+        line = f"pytest tests/test_demo.py at {sha}: 21 passed"
+        for ends in ((base, tip), (None, None)):
+            found, notes = x2(fail + line, *ends)
+            assert len(found) == 1 and "a tip-only failure" in found[0] and notes == ["unparsed: " + line]
+    assert x2(fail + f"pytest tests/test_demo.py at {tip[:10]}: 21 passed", base, tip) == ([], [])
+    # a run that states no revision does not replace the tip's failure either
+    assert len(x2(fail + "pytest tests/test_demo.py: 21 passed", base, tip)[0]) == 1
+
+
+def test_x2_lint_text_passes_the_submitted_tip(tmp_path):
+    g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True,
+                                  capture_output=True, text=True).stdout.strip()
+    g("init", "-q", "-b", "master")
+    shas = []
+    for n in range(3):
+        g("commit", "-q", "--allow-empty", "-m", f"c{n}")
+        shas.append(g("rev-parse", "HEAD"))
+    base, mid, tip = shas
+    text = (f"# r\nReview range: `{base}..{tip}`\npytest tests/test_demo.py at {tip}: 1 failed, 20 passed\n"
+            f"pytest tests/test_demo.py at {base}: 21 passed\n%sSTATUS: DONE\n")
+    count = lambda more: [x[0] for x in rp.lint_text(text % more, None, str(tmp_path))].count("X2")
+    assert count("") == count(f"pytest tests/test_demo.py at {mid}: 21 passed\n") == 1
+    assert count("pytest tests/test_demo.py at deadbee: 21 passed\n") == 1
+    assert count(f"pytest tests/test_demo.py at {tip}: 21 passed\n") == 0
+
+
+def test_x2_wider_base_run():
+    wide = "pytest tests/test_demo.py tests/test_other.py at BASE: %s\n"
+    assert "0 at BASE" in x2(X2_TIP + wide % "40 passed")[0][0]
+    found, notes = x2(X2_TIP + wide % "1 failed, 40 passed")
+    assert found == [] and len(notes) == 1 and "may be theirs" in notes[0]
+    assert x2("pytest tests/test_demo.py::test_a: 1 failed\n" + wide % "40 passed")[0] != []
 
 
 def test_x2_through_lint_text():
-    found = [x for x in rp.lint_text(X2_MJSWIRE1, None, None) if x[0] == "X2"]
-    assert len(found) == 3
-
-
-# m7-retrotool16fix2 r1 (review /home/chris/MML1/.team/m7-retrotool16fix1-r1-review.md #1, #2): each result belongs to its own
-# run (comma-separated runs in one clause, the cells of a table row), with its own revision and its own file selection.
-X2_CARRY = "## Carried environment failure\n"
-
-
-def test_x2_comma_and_table_runs_keep_their_revision():
-    # review #1: the tip's failure beside a clean BASE result is not a BASE failure
-    for line in ("pytest tests/test_demo.py: 1 failed, 20 passed at tip, 21 passed at BASE",
-                 "| tests/test_demo.py | tip: 1 failed, 20 passed | BASE: 21 passed |"):
-        found = x2(X2_CARRY + line + "\n")
-        assert len(found) == 1 and found[0][1].startswith("tests/test_demo.py fails at the tip")
-        assert "the report has it passing at BASE" in found[0][1]
-    # the failure really at BASE too (comma and table forms): no finding; the mixed-summary control stays
-    assert x2(X2_CARRY + "pytest tests/test_demo.py: 1 failed, 20 passed at tip, 1 failed, 20 passed at BASE\n") == []
-    assert x2(X2_CARRY + "| tests/test_demo.py | tip: 1 failed, 20 passed | BASE: 1 failed, 20 passed |\n") == []
-    assert x2(X2_MIXED) == []
-    assert [r for r, _ in rp._x2_runs("pytest tests/test_demo.py: 1 failed, 20 passed at tip, 21 passed at BASE")] == [
-        "pytest tests/test_demo.py: 1 failed, 20 passed at tip", "21 passed at BASE"]
-
-
-def test_x2_comma_and_table_runs_keep_their_selection():
-    # review #2: another file's BASE run in the same clause does not cover the failing file
-    for line in ("pytest tests/test_demo.py: 1 failed at tip, pytest tests/test_other.py at BASE: 20 passed",
-                 "| tests/test_demo.py: 1 failed at tip | tests/test_other.py at BASE: 20 passed |"):
-        found = x2(line + "\n")
-        assert len(found) == 1 and "no BASE run of the same files named" in found[0][1] and "tests/test_demo.py" in found[0][1]
-        # cleared once the BASE run selects the failing file
-        assert x2(line.replace("tests/test_other.py", "tests/test_demo.py") + "\n") == []
-    # a table's file cell labels the result cells after it; a file-less BASE cell takes the row's files
-    runs = rp._x2_runs("| tests/test_demo.py | tip: 1 failed, 20 passed | BASE: 21 passed |")
-    assert runs == [("tests/test_demo.py, tip: 1 failed, 20 passed", frozenset({"tests/test_demo.py"})),
-                    ("BASE: 21 passed", frozenset())]
-    # several files listed before one result stay one run
-    assert rp._x2_runs("pytest tests/test_a.py, tests/test_b.py: 2 failed at tip")[0][1] == frozenset(
-        {"tests/test_a.py", "tests/test_b.py"})
-
-
-def test_x2_failed_list_stays_one_run():
-    # mjswire1fix1's shape: `mergetests: FAILED a, b` lists failing test ids; a bare id after a comma stays in the FAILED run
-    text = (X2_CARRY + "mergetests at the tip: 2 failed, 900 passed; at BASE: 0 failed, 902 passed\n"
-            "mergetests: FAILED tests/test_a.py::t1, tests/test_b.py::t2\n")
-    assert [m.split(" ")[0] for _, m in x2(text)] == ["tests/test_a.py", "tests/test_b.py"]
+    assert [x[0] for x in rp.lint_text("# r\n" + X2_TIP + "STATUS: DONE\n", None, None)].count("X2") == 1
