@@ -2572,3 +2572,105 @@ def f219_selected_index(body):
             s = replace_one(s, a, a.replace(base_index, direct))
         yield "/".join((bank, select, advance, uses)), s
 ```
+
+### F153 returning from the crossed gate
+
+Both signed halfwords feed the product. Only the previous halfword is live through the zero check. These forms return the gate result at the crossing, branch to the shared result, or fall through to it after the scan. They also test whether sampling the next gate's sentinel in a local affects that lifetime. The gate index is independent of its width throughout.
+
+```python
+def f153_cross_result(body):
+    seed = next(s for k, s in f153_gate_axes(body) if k == "shared-size/direct/axis-locals/half-both")
+    start = "        if ((s16)a * b < 0 || (s16)a == 0)\n            break;"
+    tail = seed[seed.index("    if (i != r->f0C)"):seed.rindex("\n}")]
+    for route, guard, finish, order in product(
+        ("break", "inside", "continue", "label"), ("product", "local-product", "split"),
+        ("direct", "next-entry", "next-x", "result-byte"), ("x-first", "current-x-first", "current-z-first", "both-current-first"),
+    ):
+        s = seed
+        result = tail
+        if finish == "next-entry":
+            result = result.replace("if (e[1].x == 0)", "if ((e + 1)->x == 0)")
+        elif finish == "next-x":
+            result = result.replace("if (e[1].x == 0) return 2;", "{ s16 next_x = e[1].x; if (next_x == 0) return 2; }")
+        elif finish == "result-byte":
+            result = result.replace("if (e[1].x == 0) return 2;\n    return 3;",
+                                    "{ u8 result = 2; if (e[1].x != 0) ++result; return result; }")
+        for axis, center in (("x", "xs"), ("z", "(u16)details->z")):
+            if order not in ("both-current-first", "current-" + axis + "-first"):
+                continue
+            aa = "a = " + center + " - (u16)pl->pos2." + axis + ";"
+            bb = "b = " + center + " - (u16)pos->" + axis + ";"
+            s = replace_one(s, aa + "\n            " + bb, bb + "\n            " + aa)
+        prod = "(s16)a * b"
+        if guard == "local-product":
+            s = replace_one(s, "        const GateDetails *details", "        s32 product;\n        const GateDetails *details")
+        prefix = "product = " + prod + ";\n        " if guard == "local-product" else ""
+        value = "product" if guard == "local-product" else prod
+        hit = value + " < 0 || (s16)a == 0"
+        after = "break;" if route == "break" else "goto crossed;"
+        if route == "inside":
+            action = "if (" + hit + ") {\n" + indent(result, "        ") + "\n        }"
+        elif route == "continue":
+            action = "if (" + value + " >= 0 && (s16)a != 0) continue;\n" + indent(result, "    ")
+        elif guard == "split":
+            action = "if (" + value + " < 0) " + after + "\n        if ((s16)a == 0) " + after
+        else:
+            action = "if (" + hit + ") " + after
+        s = replace_one(s, tail, ("crossed:\n" if route == "label" else "") + result if route in ("break", "label") else "")
+        s = replace_one(s, start, "        " + prefix + action)
+        yield "/".join((route, guard, finish, order)), s
+```
+
+### F219 selecting the draw pointer across the timer update
+
+The last difference in the one-line link is the address used for the post-update reads. The two branches store either the incremented count or zero, then converge on the same entry. These forms bind the draw pointer when that storage is selected, immediately after the store, or at the common continuation. A byte-indexed view uses the declared bank directly. A two-byte view uses the stride of each timer entry.
+
+```python
+def f219_after_store(body):
+    seed = next(s for k, s in f219_timer_entries(body) if k == "byte-bank/byte/index/as-member")
+    old = "        phase = &counters[2u * index];"
+    for bank, bind, store, index in product(
+        ("byte", "pair", "record-member"), ("common", "each-before", "each-after", "mixed"),
+        ("direct", "value-local", "increment"), ("index", "byte-copy", "word-copy"),
+    ):
+        s = seed.replace("*(&counters[2u * index])", "counters[2u * index]")
+        if bank == "record-member":
+            s = replace_one(s, "    u8 *counters = dial->pad28;\n", "")
+            addr = "dial->pad28[2u * SLOT]"
+        elif bank == "pair":
+            s = replace_one(s, "    u8 *counters = dial->pad28;", "    u8 (*counters)[2] = (u8 (*)[2])dial->pad28;")
+            addr = "counters[SLOT][0]"
+        else:
+            addr = "counters[2u * SLOT]"
+        pos = s.index("        if (counters[")
+        stop = s.index(old, pos) + len(old)
+        lines = []
+        if index != "index":
+            lines.append(("u8" if index == "byte-copy" else "unsigned") + " slot = index;")
+        entry = addr.replace("SLOT", "index" if index == "index" else "slot")
+        if store == "value-local":
+            lines.append("u8 timer = " + entry + ";")
+        value = "timer" if store == "value-local" else entry
+        pointer = "phase = &" + entry + ";"
+        lines.append("if (" + value + " < 0x80) {")
+        for branch in ("advance", "reset"):
+            if branch == "reset":
+                lines.append("} else {")
+            before = bind == "each-before" or (bind == "mixed" and branch == "advance")
+            if before:
+                lines.append("    " + pointer)
+            if branch == "reset":
+                write = entry + " = 0;"
+            elif store == "increment":
+                write = "++" + entry + ";"
+            else:
+                write = entry + " = " + value + " + 1;"
+            lines.append("    " + write)
+            if bind != "common" and not before:
+                lines.append("    " + pointer)
+        lines.append("}")
+        if bind == "common":
+            lines.append(pointer)
+        s = s[:pos] + "        " + "\n        ".join(lines) + s[stop:]
+        yield "/".join((bank, bind, store, index)), s
+```
