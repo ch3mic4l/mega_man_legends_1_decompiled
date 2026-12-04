@@ -3758,6 +3758,24 @@ def test_explicit_base_run_claim_keeps_its_label(context):
     assert rp.u_exit_claims(f'make check: exit 0 ({context})')[0][1] == 'base'
 
 
+@pytest.mark.parametrize('line,label', [
+    ('`make mergetests-range BASE=abc1234`: exit 1 at BASE (`.team/x.txt`)', 'base'),
+    ('`tools/formlint.py --range BASE`: exit 1 at BASE (`.team/x.txt`)', 'base'),
+    ('`make mergetests-range BASE=abc1234`: exit 0, `git diff BASE HEAD` empty', 'tip'),
+    ('make check (`tools/y.py --range BASE`): PASS at BASE (`x`)', 'base'),
+])
+@pytest.mark.parametrize('claim', ['exit', 'pass'])
+def test_run_claim_preserves_quoted_spans(line, label, claim):
+    if claim == 'exit':
+        line = line.replace('PASS', 'exit 0')
+        claims = rp.u_exit_claims(line)
+    else:
+        line = line.replace('exit 1', 'PASS').replace('exit 0', 'PASS')
+        claims = rp.u_pass_claims(line)
+    assert claims
+    assert all(result[1] == label for result in claims)
+
+
 @pytest.mark.parametrize('outcome', ['cancelled while queued', 'expired in queue', 'queue-wait exit 2 without search'])
 @pytest.mark.parametrize('searched_job', [False, True])
 def test_keepgoing_wall_minutes_for_only_unsearched_jobs(tree, outcome, searched_job):

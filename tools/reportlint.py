@@ -1239,7 +1239,8 @@ U_BASE_RE = re.compile(r"\bBASE\b|\bat base\b")
 
 def u_run_label(near):
     """Range endpoints describe inputs, rather than the revision that ran a check."""
-    near = re.sub(r"(?:`?--range`?\s+`?|\bfrom\s+`?)BASE\b`?|\bBASE=\S+", " ", near)
+    near = re.sub(r"(--range`?\s+`?|\bfrom\s+`?)BASE\b", r"\1", near)
+    near = re.sub(r"\bBASE=", " ", near)
     near = re.sub(r"`[^`\n]*`", " ", near)
     return "base" if U_BASE_RE.search(near) else "tip"
 
