@@ -4949,130 +4949,125 @@ void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
 #define stg_shade(c, rs, gs, bs) \
     (((((c) & 0xFF) * (rs) >> 7) & 0xFF) | (((((c) & 0xFF00) * (gs)) >> 7) & 0xFF00) | (((((c) & 0xFF0000) * (bs)) >> 7) & 0xFF0000))
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/Mesh_draw_indexed_colours.c); the build keeps the asm. A handwritten function (GTE), the family of Mesh_draw_textured (the same head: counts, two record
- * lists, +0xC word, vertex table), called by Stg_model_draw_indexed_colours with the list pointer, the colour table (w30) and the shade word (w2C). */
-#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* The Gouraud-shaded sibling of Mesh_draw_textured: draws a mesh into the ordering table at scratchpad 0x3C from the write pointer at scratchpad 0x70, one POLY_GT3 (0x28 bytes, tag length 9, code 0x34) per triangle
  * record and one POLY_GT4 (0x34 bytes, length 12, code 0x3C) per quad record; no face is culled (NCLIP runs, its result is not read). Each vertex's colour is the word colour_table[vertex index], each channel scaled
  * by a byte of shade (bits 0..7, 8..15, 16..23) and shifted right by 7; the code byte of the first colour word is the top byte of shade | 0x34, and of the quads the top byte of the last triangle's third
  * colour (0 when a triangle was drawn, as the colour has no top byte) or else of shade, | 0x3C. The halfwords of the record go to +0xC (with the high half of the head's +0xC word, bits 5 and 6 cleared,
  * and the fog word at scratchpad 0xE0), +0x18 (with that word's low half in the top), +0x24 and, for a quad, +0x30. */
 void Mesh_draw_indexed_colours(u32 list, s32 colour_table, s32 shade, s32 flags) {
-    u8 *head = PS1_P(u8, list);
-    u32 *ctab = PS1_P(u32, colour_table);
-    u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10)); /* PS1-layout: 8-byte vertex records (SVECTOR), indexed by byte in the loops below */
-    u32 w = *(u32 *)(head + 0xC) & ~0x60u;
-    u32 rs = (u32)shade & 0xFF;
-    u32 gs = ((u32)shade >> 8) & 0xFF;
-    u32 bs = ((u32)shade >> 16) & 0xFF;
-    u32 n = head[0];
-    u16 *rec = PS1_P(u16, *(u32 *)(head + 4));
-    u32 last = (u32)shade;
-    u32 code = ((u32)shade & (0xFFu << 24)) | 0x34000000u;
-    SVECTOR *sv = SPAD(0x100);
-    u32 *slot;
-    u32 *p;
-    u8 *idx;
+    u32 code;
+    s32 nclip;
+    u32 otz;
+    u32 len = 9u << PSX_TAG_LEN_SHIFT;
+    u32 addr_mask = PSX_TAG_ADDR_MASK;
+    SVECTOR *v = (SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 n = PS1_P(MeshList, list)->ntri;
+    MeshFace *face = PS1_P(MeshFace, PS1_P(MeshList, list)->tris);
+    SVECTOR *verts = PS1_P(SVECTOR, PS1_P(MeshList, list)->verts);
+    u32 attr = PS1_P(MeshList, list)->attr & ~0x60;
+    u32 r, g, b;
     u32 i0, i1, i2, i3;
-    s32 mac0; /* in memory: swc2 stores it there */
-    u32 otz;  /* the same */
+    u32 *ot;
 
+    code = (shade & 0xFF000000) | 0x34000000;
+    r = shade & 0xFF;
+    g = ((u32)shade & 0xFF00) >> 8;
+    b = (u32)shade >> 16 & 0xFF;
     gte_lwc2(6, &code, 0);
     while (n != 0) {
-        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        i0 = idx[0]; /* PS1-layout: index byte +0 */
-        i1 = idx[1]; /* PS1-layout: index byte +1 */
-        i2 = idx[2]; /* PS1-layout: index byte +2 */
-        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + i1 * 8);
-        sv[2] = *(SVECTOR *)(vtab + i2 * 8);
-        gte_lwc2(0, sv, 0);
-        gte_lwc2(1, sv, 4);
-        gte_lwc2(2, sv, 8);
-        gte_lwc2(3, sv, 12);
-        gte_lwc2(4, sv, 16);
-        gte_lwc2(5, sv, 20);
+        MeshPacket *p;
+
+        i0 = face->vert[0];
+        i1 = face->vert[1];
+        i2 = face->vert[2];
+        v[0] = verts[i0];
+        v[1] = verts[i1];
+        v[2] = verts[i2];
+        gte_ldv3(v);
         gte_ld_wait();
         gte_rtpt();
+        gte_ld_wait();
         gte_nclip();
-        gte_swc2(24, &mac0, 0);
         n--;
-        p = PS1_P(u32, *(u32 *)SPAD(0x70));
-        *(u32 *)SPAD(0x70) += 0x28;
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x14);
-        gte_swc2(14, p, 0x20);
+        gte_swc2(24, &nclip, 0);
+        p = PS1_P(MeshPacket, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+        gte_swc2_sxy3_at(p, 8, 0x14, 0x20);
         gte_ld_wait();
         gte_avsz3();
         gte_swc2(7, &otz, 0);
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-        addPrimLen(slot, p, 9);
-        p[1] = code | stg_shade(ctab[i0], rs, gs, bs);
-        p[4] = stg_shade(ctab[i1], rs, gs, bs);
-        last = stg_shade(ctab[i2], rs, gs, bs);
-        p[7] = last;
-        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
-        p[6] = (w << 16) | rec[1];
-        p[9] = rec[2];
-        rec += 6;
+        ot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (otz >> 1);
+        p->tag = len | *ot;
+        *ot = PS1_A(p) & addr_mask;
+        shade = PS1_P(u32, colour_table)[i0];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb0 = code | shade;
+        shade = PS1_P(u32, colour_table)[i1];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb1 = shade;
+        shade = PS1_P(u32, colour_table)[i2];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb2 = shade;
+        p->uv0 = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        p->uv1 = (attr << 16) | face->uv[1];
+        p->uv2 = face->uv[2];
+        face++;
     }
-
-    n = head[1];
-    rec = PS1_P(u16, *(u32 *)(head + 8));
-    code = (last & (0xFFu << 24)) | 0x3C000000u;
+    len = 12u << PSX_TAG_LEN_SHIFT;
+    n = PS1_P(MeshList, list)->nquad;
+    face = PS1_P(MeshFace, PS1_P(MeshList, list)->quads);
+    code = (shade & 0xFF000000) | 0x3C000000;
     gte_lwc2(6, &code, 0);
     while (n != 0) {
-        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        i0 = idx[0]; /* PS1-layout: index byte +0 */
-        i1 = idx[1]; /* PS1-layout: index byte +1 */
-        i2 = idx[2]; /* PS1-layout: index byte +2 */
-        i3 = idx[3]; /* PS1-layout: index byte +3 */
-        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + i1 * 8);
-        sv[2] = *(SVECTOR *)(vtab + i2 * 8);
-        sv[3] = *(SVECTOR *)(vtab + i3 * 8);
-        gte_lwc2(0, sv, 0);
-        gte_lwc2(1, sv, 4);
-        gte_lwc2(2, sv, 8);
-        gte_lwc2(3, sv, 12);
-        gte_lwc2(4, sv, 16);
-        gte_lwc2(5, sv, 20);
+        MeshPacket *p;
+
+        i0 = face->vert[0];
+        i1 = face->vert[1];
+        i2 = face->vert[2];
+        i3 = face->vert[3];
+        v[0] = verts[i0];
+        v[1] = verts[i1];
+        v[2] = verts[i2];
+        v[3] = verts[i3];
+        gte_ldv3(v);
         gte_ld_wait();
         gte_rtpt();
+        gte_ld_wait();
         gte_nclip();
-        gte_swc2(24, &mac0, 0);
         n--;
-        p = PS1_P(u32, *(u32 *)SPAD(0x70));
-        *(u32 *)SPAD(0x70) += 0x34;
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x14);
-        gte_swc2(14, p, 0x20);
-        gte_lwc2(0, sv, 24);
-        gte_lwc2(1, sv, 28);
+        gte_swc2(24, &nclip, 0);
+        p = PS1_P(MeshPacket, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x34;
+        gte_swc2_sxy3_at(p, 8, 0x14, 0x20);
+        gte_ldv0(&v[3]);
         gte_ld_wait();
         gte_rtps();
-        gte_swc2(14, p, 0x2C);
+        gte_swc2(14, &p->xy3, 0);
         gte_ld_wait();
         gte_avsz4();
         gte_swc2(7, &otz, 0);
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-        addPrimLen(slot, p, 12);
-        p[1] = code | stg_shade(ctab[i0], rs, gs, bs);
-        p[4] = stg_shade(ctab[i1], rs, gs, bs);
-        p[7] = stg_shade(ctab[i2], rs, gs, bs);
-        p[10] = stg_shade(ctab[i3], rs, gs, bs);
-        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
-        p[6] = (w << 16) | rec[1];
-        p[9] = rec[2];
-        p[12] = rec[3];
-        rec += 6;
+        ot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (otz >> 1);
+        p->tag = len | *ot;
+        *ot = PS1_A(p) & addr_mask;
+        shade = PS1_P(u32, colour_table)[i0];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb0 = code | shade;
+        shade = PS1_P(u32, colour_table)[i1];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb1 = shade;
+        shade = PS1_P(u32, colour_table)[i2];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb2 = shade;
+        shade = PS1_P(u32, colour_table)[i3];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb3 = shade;
+        p->uv0 = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        p->uv1 = (attr << 16) | face->uv[1];
+        p->uv2 = face->uv[2];
+        p->uv3 = face->uv[3];
+        face++;
     }
 }
-#undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_indexed_colours);
-#endif
 
 /* Model draw table slot 6. Select a mesh by depth and load the camera-relative model matrix.
  * Mesh_draw_sequential_colours draws the mesh with shade scales and a colour sequence in primitive order. */
