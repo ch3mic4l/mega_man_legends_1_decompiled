@@ -395,7 +395,7 @@ legacy farm CLI, Windows process or replay. Its table covers these exclusions:
 |---|---|
 | Generic `run.py`, `suite.submit_map`, tip tests and `pc-test[-quick/-san]-mjs` make targets | The normal entry links disc inputs and always runs `make extract`. Tip and full PC suites also use the PS1 main/overlay ELF and generated symbols. |
 | Function binary build / memory retry | Only the build reads disc-derived ELF/symbols. Timeout/lost/137 retries use the old 24G house path and the same verified binary. |
-| Gate pytest shards / general tool pytest | A `class-farm` label does not prove source-only inputs. The entry extracts the disc and workers publish to `/mjs/runs`. A separate source-only tool shard has an MJS GAP: it needs its pinned pytest/Python package closure without `/opt/venv`; no such bundle is proved here. |
+| Gate pytest shards / general tool pytest | A `class-farm` label does not prove source-only inputs. The normal entry extracts the disc. The audited `test_functest_portable.py` shard uses the separate image/input caller below; all other files still need individual input/import/subprocess audits. |
 | Whole `make pc-check` / other PC unit programs | The current checker reads generated `build/pc/syms.ld` when present, the normal entry extracts the disc, and the normal PC build reads main/overlay ELF. Individual syntax or unit shards need their own closure audit. |
 | PC build adapter | PS1 main/overlay ELF and generated linker symbols, plus shared result paths. |
 | Linux and Windows release replay | Disc CHD, cards, game captures and endpoint hashes. Linux needs an outer MJS job; Windows uses the native Windows MJS adapter and cannot use Linux portable routing. |
@@ -409,6 +409,28 @@ ASAN_OPTIONS and UBSAN_OPTIONS travel in the batch payload; workers disable
 address-space limits and reject sanitizer reports even when a child exits zero.
 Only the verified executable is staged. Builds and large retries retain their
 existing routing. A real route proof must still record placement and exit.
+
+Source-only pytest: from the host, run
+`.venv/bin/python tools/mjs/portable_pytest.py REV`. The caller archives committed
+source and submits one image/input job (no portable or home-only flag), using
+the image's `/opt/venv`. Only `tests/test_functest_portable.py` is allowed:
+its real reads are committed image recipe text and invented tmp_path files;
+scheduler and build calls are mocked, and real workers use synthetic binaries.
+MJS 261204-032149-ed6be2 proved 67 tests at 2f45c4986d on chris-compiler.
+The caller prints its retained input directory and job ID; wait with mjswake,
+collect logs, then remove that directory. Other test files are not authorized
+by this proof. This is an image route, not a native portable Python closure.
+
+Suite/tip split carry (farmmore1fix1): the host reused the sanitizer binary
+from home preparation 261204-022608-bad492, and submitted it with committed
+source to image child 261204-032213-b32503. `make -o pc pc-test-quick` failed
+with exit 2 at `build/pc/pc_selftest: No such file or directory` (Error 127).
+A function binary alone is insufficient. The remaining implementation needs
+the complete runtime executable/data closure classified per program, separate
+home preparation outputs, and a host aggregator that binds every child to the
+prepared revision before publishing the suite/tip verdict. Existing suite/tip
+callers retain their home-only monolithic route; this experiment is not a suite
+PASS. Disc-backed CD/XA/data programs must keep their data and execution home.
 
 `suite.py pc-gte-unit`, host-submitted plain `functest_farm.py` batches and permuter searches opt into portability. Sanitizer batches use the image route above. Existing tip/CI jobs use the explicit function-test backend within their own allocation. Generic `submit_map`, outer tip jobs, memory retries and replays retain nonportable routing. The same fixed GTE command may be submitted without
 `--portable` for comparison; that comparison intentionally exercises the old
