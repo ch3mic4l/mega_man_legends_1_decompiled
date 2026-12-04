@@ -1536,7 +1536,7 @@ s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     s32 pass = 0;
     s32 moved = 0;
     s32 cell, tile; /* function scope: tile is reused for the result below (m7-mapcoll1: 121 -> 107 differing lines),
-                     * cell for the ground limits (the asm keeps both in one register; m7-mapcoll1fix1: 105 -> 60 by name) */
+                     * cell for the ground limits (the asm keeps both in one register; m7-mapcoll1fix1: 105 -> 57 by name) */
     s32 dx, dy, dz;
 
     SPAD8(0xFF) = 0;
@@ -1561,10 +1561,11 @@ s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
 retry: /* a pass over the cells; after a hit the corrections move on and the next pass starts */
     if (n != 0) {
-        u32 skip = flag ^ 0x8000;
+        u32 skip;
 
         k = n;
         if (k-- != 0) {
+            skip = flag ^ 0x8000;
     next_cell: /* the cells Map_cells_around_point listed, the last first */
         {
             {
@@ -2527,51 +2528,37 @@ s32 Map_clip_wall_left_bottom(s16 *box, s32 type) {
 /* The box test of the types 0x60..0x6F (no second argument, no sign flip): a diamond. Moves the box by the scratchpad offsets (x0 - 0x126, x1 - 0x124,
  * y0 - 0x12A, y1 - 0x128), cuts its four corners by the distance of the point (halfwords 0xC0, 0xC4) from the middle of the sides, stores the cut box in
  * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
-/* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard/hard-m7-mainretry4.md. */
+/* m7-mapcoll1fix1: 87 -> 51 differing lines (456 vs 448 B): the workspace by its absolute address and abs as two arms, so the point is
+ * read again after each division as the asm does; see docs/hard/hard-m7-mapcoll1.md. */
+#define CLIP_WORK ((MapClipWork *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT)))
+#define CLIP_ABS(x) ((x) < 0 ? -(x) : (x))
 s32 Map_clip_diamond(s16 *box) {
-    MapClipWork *work = MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT));
     typedef struct {s16 x0, x1, y0, y1;} Bounds;
     PS1_LAYOUT(Bounds, 8);
     Bounds *bounds = (Bounds *)box;
-    s16 x0, x1, y0, y1, px, py;
-    s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb;
+    s32 x0, x1, y0, y1;
+    s32 dx, dy, m, cx, cy, xl, xr, yt, yb;
 
-    x0 = bounds->x0;
-    x1 = bounds->x1;
-    y0 = bounds->y0;
-    y1 = bounds->y1;
-    bounds->x0 = x0 = x0 - work->x0;
-    bounds->x1 = x1 = x1 - work->x1;
-    bounds->y0 = y0 = y0 - work->y0;
-    bounds->y1 = y1 = y1 - work->y1;
+    x0 = (bounds->x0 -= CLIP_WORK->x0);
+    x1 = (bounds->x1 -= CLIP_WORK->x1);
+    y0 = (bounds->y0 -= CLIP_WORK->y0);
+    y1 = (bounds->y1 -= CLIP_WORK->y1);
     dy = y1 - y0;
-    py = work->py;
     m = y0 + dy / 2;
-    d = m - py;
-    if (d < 0) {
-        d = -d;
-    }
-    cx = (s32)((u32)d * (u32)(x1 - x0)) / dy;
+    cx = (s32)((u32)CLIP_ABS(m - CLIP_WORK->py) * (u32)(x1 - x0)) / dy;
     dx = x1 - x0;
-    px = work->px;
     m = x0 + dx / 2;
-    d = m - px;
-    if (d < 0) {
-        d = -d;
-    }
-    cy = (s32)((u32)d * (u32)(y1 - y0)) / dx;
-    px = work->px;
+    cy = (s32)((u32)CLIP_ABS(m - CLIP_WORK->px) * (u32)(y1 - y0)) / dx;
     xl = (s32)((u32)x0 + (u32)cx);
     xr = (s32)((u32)x1 - (u32)cx);
-    if (xl < px && px < xr) {
+    if (xl < CLIP_WORK->px && CLIP_WORK->px < xr) {
         yt = (s32)((u32)y0 + (u32)cy);
-        py = work->py;
         yb = (s32)((u32)y1 - (u32)cy);
-        if (yt < py && py < yb) {
-            work->xl = xl;
-            work->xr = xr;
-            work->yt = yt;
-            work->yb = yb;
+        if (yt < CLIP_WORK->py && CLIP_WORK->py < yb) {
+            CLIP_WORK->xl = xl;
+            CLIP_WORK->xr = xr;
+            CLIP_WORK->yt = yt;
+            CLIP_WORK->yb = yb;
             return 1;
         }
     }
@@ -2587,75 +2574,47 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_diamond);
  * the box, cuts the corners by the distance of the point from the middle of the sides scaled by 0x16A1 / 0x1000 (1.4143, the diagonal), then clamps the
  * cut box to the moved box with a 53 / 256 (0.207) inset and stores it in 0xF0, 0xF8, 0xF4, 0xFC (x low: replaced by x0 when below x0; x high and y high: replaced by the
  * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0. */
-typedef struct { u16 x0, x1, y0, y1; } OctagonBox;
-PS1_LAYOUT(OctagonBox, 8);
+/* m7-mapcoll1fix1: 138 -> 55 differing lines (760 vs 764 B), written as Map_clip_diamond is. */
 s32 Map_clip_octagon(s16 *box) {
-    MapClipWork *work = MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT));
-    const OctagonBox *bounds = (const OctagonBox *)box;
     s32 x0, x1, y0, y1;
-    s16 px, py, f;
-    s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb, ix, iy;
+    s16 f;
+    s32 dx, dy, m, cx, cy, xl, xr, yt, yb, ix, iy;
 
-    x0 = bounds->x0;
-    x1 = bounds->x1;
-    y0 = bounds->y0;
-    y1 = bounds->y1;
-    x0 -= work->x0;
-    box[0] = x0;
-    x0 = (s16)x0;
-    x1 -= work->x1;
-    box[1] = x1;
-    x1 = (s16)x1;
-    y0 -= work->y0;
-    box[2] = y0;
-    y0 = (s16)y0;
-    y1 -= work->y1;
-    box[3] = y1;
-    y1 = (s16)y1;
-    px = work->px;
-    if (x0 < px && px < x1) {
-        py = work->py;
-        if (y0 < py && py < y1) {
+    x0 = (box[0] -= CLIP_WORK->x0);
+    x1 = (box[1] -= CLIP_WORK->x1);
+    y0 = (box[2] -= CLIP_WORK->y0);
+    y1 = (box[3] -= CLIP_WORK->y1);
+    if (x0 < CLIP_WORK->px && CLIP_WORK->px < x1) {
+        if (y0 < CLIP_WORK->py && CLIP_WORK->py < y1) {
             dy = y1 - y0;
             m = y0 + dy / 2;
-            d = m - py;
-            if (d < 0) {
-                d = py - m;
-            }
-            cx = (((d * (x1 - x0)) / dy) * 0x16A1) >> 12;
+            cx = (((CLIP_ABS(m - CLIP_WORK->py) * (x1 - x0)) / dy) * 0x16A1) >> 12;
             dx = x1 - x0;
-            px = work->px;
             m = x0 + dx / 2;
-            d = m - px;
-            if (d < 0) {
-                d = px - m;
-            }
-            cy = (((d * (y1 - y0)) / dx) * 0x16A1) >> 12;
-            px = work->px;
+            cy = (((CLIP_ABS(m - CLIP_WORK->px) * (y1 - y0)) / dx) * 0x16A1) >> 12;
             xl = x0 + cx;
             xr = x1 - cx;
-            if (xl < px && px < xr) {
+            if (xl < CLIP_WORK->px && CLIP_WORK->px < xr) {
                 yt = y0 + cy;
-                py = work->py;
                 yb = y1 - cy;
-                if (yt < py && py < yb) {
+                if (yt < CLIP_WORK->py && CLIP_WORK->py < yb) {
                     ix = ((x1 - x0) * 0x35) >> 8;
-                    work->xl = f = xl - ix;
+                    CLIP_WORK->xl = f = xl - ix;
                     if (f < x0) {
-                        work->xl = x0;
+                        CLIP_WORK->xl = x0;
                     }
-                    work->xr = f = xr + ix;
+                    CLIP_WORK->xr = f = xr + ix;
                     if (x1 < f) {
-                        work->xr = x1;
+                        CLIP_WORK->xr = x1;
                     }
                     iy = ((y1 - y0) * 0x35) >> 8;
-                    work->yt = f = yt - iy;
+                    CLIP_WORK->yt = f = yt - iy;
                     if (y0 < f) {
-                        work->yt = y0;
+                        CLIP_WORK->yt = y0;
                     }
-                    work->yb = f = yb + iy;
+                    CLIP_WORK->yb = f = yb + iy;
                     if (y1 < f) {
-                        work->yb = y1;
+                        CLIP_WORK->yb = y1;
                     }
                     return 1;
                 }
