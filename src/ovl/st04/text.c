@@ -1086,9 +1086,6 @@ void Stg_run_queued_obj_handlers(void) {
     }
 }
 
-extern s32 St04_spawned_slot_mask;
-extern u32 St04_spawned_slot_actors[];
-
 /* When St04_spawned_slot_mask has the mask (0x80000000 >> (s8)slot) set: takes the record St04_spawned_slot_actors[(s8)slot] and calls
  * Pool_class_of_id on its byte at +1; if the result is 0x20 or 0x60, sets the record's f08 to 2 and calls the handler
  * found through the scratchpad table at 0x58 indexed by f02 and then f04, passing the record. Then clears that

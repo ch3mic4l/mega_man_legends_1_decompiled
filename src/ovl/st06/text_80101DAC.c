@@ -250,7 +250,7 @@ void Stg_scene_slot_start(s32 entry_idx, s32 src_idx) {
     ent[0] = 1;
     ent[2] = 0;
     ent[3] = 0;
-    *(u32 *)(ent + 4) = St06_scene_slot_handlers[src_idx & 0xFF];
+    *(u32 *)(ent + 4) = St06_scene_slot_handlers[src_idx & 0xFF]; /* PS1-layout */
 }
 
 /* Clears byte 0 of the 12-byte entry entry_idx (low byte) in the table St06_scene_slots. */
