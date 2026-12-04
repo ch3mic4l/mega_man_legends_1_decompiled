@@ -3,7 +3,7 @@
  * calls go to the recording hook of wraps.c (ft_hook_sndmix, FUNCTEST_FIXED_WRAPS), which logs each call in order with its arguments and
  * the word D_80098958 at the time of the call.
  * The expectation comes from the original asm (Sound_mixer_step.s and Sound_step_mix_fade.s of the matching build's split), read instruction by
- * instruction; C = D_800AD140 (the control record), B = the byte D_80098788 (the fade request bits), W = the word D_80098958:
+ * instruction; C = Sound_control (the control record), B = the byte D_80098788 (the fade request bits), W = the word D_80098958:
  *
  *   - four fades, each `Sound_step_mix_fade(mode, &halfword)` (mode bit 0 steps the u16 down by the byte D_80098840, else bit 1 up; clamped at
  *     (s16) <= 0 to 0 and >= 0x7F to 0x7F; 0 returned at a clamp or with no bit set). B is re-read from memory before each step: bits 0..1
@@ -40,7 +40,7 @@
 
 void Sound_mixer_step(void);
 
-#define CTL 0x000AD140u   /* D_800AD140 */
+#define CTL 0x000AD140u   /* Sound_control */
 #define BITS 0x00098788u  /* D_80098788 */
 #define WORD 0x00098958u  /* D_80098958 */
 #define STEP 0x00098840u  /* D_80098840 */
@@ -613,7 +613,7 @@ void functest_Sound_mixer_step(void) {
         }
     }
     /* the reverb word as a KUSEG address (m7-families10): a primitive written through an ordering-table slot past the table (Shadow_draw_queued_quad with a
-     * forged camera) leaves a masked link (the low 21 bits of an address, here 0x001D8190) in D_800AD15C, and the PS1 reads the record through
+     * forged camera) leaves a masked link (the low 21 bits of an address, here 0x001D8190) in Sound_reverb_preset_address, and the PS1 reads the record through
      * KUSEG, which aliases the RAM; the word is compared and copied unchanged, so the model holds the record at REVS + k */
     for (i = 0; i < 40; i++) {
         mx_fill(1);

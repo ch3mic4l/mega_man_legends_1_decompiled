@@ -670,7 +670,7 @@ void Stg_puff_emit_continuous(StgRec *r) {
     }
 }
 
-/* Step of a rising kind-3 trail record (called through the tables st05's D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
+/* Step of a rising kind-3 trail record (called through st05's tables St05_puff_emitters and St05_puff_particles as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
  * position values f1C and f20 (X, Z) each drop by a random 0..7, f1E (Y) drops by 10 plus a random 0..7, so the puff rises (negative Y is up,
  * `docs/naming.md`, "Vertical direction"), the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
  * life counts down. At 0 the record frees itself (func_80031988).

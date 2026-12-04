@@ -295,7 +295,7 @@ extern u32 St0a_homing_orb_handlers[];
 void St0a_dispatch_homing_orb(ObjHdr *arg0);
 void Shadow_queue_at_ground(void *, s32, s32, s32);
 void St0a_register_woods_homing_object_near(StgRec *);
-extern u32 D_801164EC[];
+extern u32 St0a_woods_homing_object_states[];
 void St0a_woods_homing_object_obj_call(ObjHdr *h);
 typedef struct {
     u8 b[8];
@@ -311,7 +311,7 @@ extern u32 St0a_aimed_shot_handlers[];
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
 void Stg_particle_start(StgRec *arg0);
 void St0a_defer_record_48_free_3A48(StgRec *arg0);
-extern u32 D_80116574[];
+extern u32 St0a_particle_handlers[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St0a_sprite_fx_handlers[];
 void St0a_dispatch_sprite_fx(ObjHdr *arg0);
@@ -483,9 +483,9 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
     r->f09--;
 }
 
-extern u32 D_80116594[];
+extern u32 St0a_woods_boss_exit_kinds[];
 
-/* Calls the handler D_80116594[f3] with the record. */
+/* Calls the handler St0a_woods_boss_exit_kinds[f3] with the record. */
 void Stg_dispatch_subtype(ObjHdr *h) {
-    PS1_FN(StgFxFn, D_80116594[((StgFx *)h)->f3])(((StgFx *)h));
+    PS1_FN(StgFxFn, St0a_woods_boss_exit_kinds[((StgFx *)h)->f3])(((StgFx *)h));
 }

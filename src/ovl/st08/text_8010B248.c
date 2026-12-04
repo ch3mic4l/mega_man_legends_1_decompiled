@@ -125,7 +125,7 @@ extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
-extern u32 D_8011330C[];
+extern u32 St08_painter_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 extern u32 St08_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -210,7 +210,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 St08_near_walk_speeds[];
-extern u32 D_80113AAC[];
+extern u32 St08_paired_mover_states[];
 void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
@@ -222,11 +222,11 @@ typedef struct {
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
-extern u32 D_80113AB4[];
+extern u32 St08_react_or_slide_states[];
 void Stg_react_or_slide_run(StgRec *arg0);
-extern u32 D_80113AC4[];
+extern u32 St08_inward_slide_states[];
 void Stg_inward_slide_run(StgRec *arg0);
-extern u32 D_80113ACC[];
+extern u32 St08_scene_mover_run_handlers[];
 void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 St08_actor_slot_handlers[];
@@ -237,7 +237,7 @@ extern u32 St08_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
-extern u32 D_80113AF8[];
+extern u32 St08_introduction_actor_states[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
@@ -259,11 +259,11 @@ StgPoolSlot0 *St08_find_actor_kind_50(void);
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void St08_step_painter_move_and_anim(StgRec *arg0);
-extern u32 D_80113B30[];
+extern u32 St08_painter_mode1_states[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
 void St08_defer_record_3C0_free_857C(StgRec *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_80113B3C[];
+extern u32 St08_painter_handlers[];
 void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void St08_defer_record_3C0_free_88EC(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
@@ -279,7 +279,7 @@ extern u8 D_80113FEC[];
 void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
 void St08_idle_eighth_scale_actor_1(StgRec *h, u32 arg1);
 void St08_defer_record_10C_free_A8F0(StgRec *h, u32 arg1);
-extern u32 D_80113FF8[];
+extern u32 St08_route_and_facing_actor_subtypes[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St08_defer_record_10C_free_AD74(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
@@ -506,7 +506,7 @@ void Stg_route_actor_check_links(StgRec *rec) {
 extern u32 St08_facing_actor_handlers[];
 
 /* Per-frame tail: copies 8 bytes from +0x14 to +0x2C, fix to fix2, f28 to f40 and 8 bytes from +0x54 to +0x5C; calls the handler St08_facing_actor_handlers[f08](rec, f28); builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis; copies 8 bytes from +0x14 to +0xAC. Mask 1 of f00 -> func_80051B68(rec, 1, -1, 0x20000008); mask 2 -> func_8002C8CC(rec, 0x104, 0x200, 1).
- * Kind 1 of the two-entry kind table D_80113FF8 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+ * Kind 1 of the two-entry kind table St08_route_and_facing_actor_subtypes (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *obj) {
     VECTOR scale;
     MATRIX *m;
@@ -818,16 +818,16 @@ void Stg_step_launched_scene_object(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
 }
 
-extern u32 D_801140C0[];
+extern u32 St08_struck_object_handlers[];
 void func_800318D8(u8 *arg0);
 
-/* Frees the record with func_800318D8 when SCENE_STATE_BYTE is 0xB; otherwise calls the handler D_801140C0[f08](rec). */
+/* Frees the record with func_800318D8 when SCENE_STATE_BYTE is 0xB; otherwise calls the handler St08_struck_object_handlers[f08](rec). */
 void Stg_run_scene_object_until_phase_B_b(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
         func_800318D8((u8 *)h);
         return;
     }
-    PS1_FN(StgFn, D_801140C0[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St08_struck_object_handlers[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 /* Copies 8 bytes from +0x14 to +0xAC and builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled on each axis by sc[f0D] (sc = 0x300, 0x240, 0x180). */
@@ -2820,12 +2820,12 @@ void St08_init_static_model_once(StgFx *h) {
     }
 }
 
-extern u32 D_80114224[];
+extern u32 St08_ground_effect_and_static_model_kinds[];
 
-/* Calls the handler D_80114224[f3](fx). */
+/* Calls the handler St08_ground_effect_and_static_model_kinds[f3](fx). */
 void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80114224[fx->f3])(fx);
+    PS1_FN(StgFxFn, St08_ground_effect_and_static_model_kinds[fx->f3])(fx);
 }
 
 extern s8 D_800B51B8;

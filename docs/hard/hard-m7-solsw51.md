@@ -112,7 +112,7 @@ early one-use pointer was used.
 | C8CC entire queue tail in both arms | 68 / 4737 | 424 / 324 |
 
 C794 follow-up keeps its better height-arm form only in scratch. Replacing the
-initial aggregate-to-halfword indexing with the actual `D_800ACE00[n].f0` field
+initial aggregate-to-halfword indexing with the actual `Shadow_queue[n].f0` field
 ties 24 / 920, 312 B. An honest-size experimental count union (s32 value/u16[2])
 also ties, with or without that field access; it does not eliminate the count
 address register. It is not adopted and makes no alias-safety proof. Reusing the

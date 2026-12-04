@@ -1,11 +1,11 @@
 /* Equivalence test of the FUNCTIONAL `Light_fixed_models` (src/main/game_80037534.c): the lit-model walk of the one fixed list. The expectation comes from the original asm, read
  * instruction by instruction (Light_fixed_models.s of the matching build's split). The function calls, in this order and nothing else (it writes no memory of its own):
  *
- *   1. SetBackColor(D_80098900, D_80098904, D_80098908): three whole words, passed as they are;
+ *   1. SetBackColor(Light_back_colour_r, Light_back_colour_g, Light_back_colour_b): three whole words, passed as they are;
  *   2. SetLightMatrix(&m): m is a 0x20-byte frame record on the stack, nine halfwords at its offsets 0x10 to 0x20 in row order, loaded unsigned (lhu) from the halfwords
- *      D_80098870, D_80098872, D_80098874, D_80098878, D_8009887A, D_8009887C, D_80098880, D_80098882, D_80098884 (the halfwords at 0x98876 and 0x9887E are skipped);
- *   3. SetColorMatrix(&m): the same nine places, each the unsigned BYTE (lbu) shifted left by 4: row 0 = D_80098858, D_8009885C, D_80098860; row 1 = D_80098859,
- *      D_8009885D, D_80098861; row 2 = D_8009885A, D_8009885E, D_80098862;
+ *      Light0_dir_x, Light0_dir_y, Light0_dir_z, Light1_dir_x, Light1_dir_y, Light1_dir_z, Light2_dir_x, Light2_dir_y, Light2_dir_z (the halfwords at 0x98876 and 0x9887E are skipped);
+ *   3. SetColorMatrix(&m): the same nine places, each the unsigned BYTE (lbu) shifted left by 4: row 0 = Light0_colour_r, Light1_colour_r, Light2_colour_r; row 1 = Light0_colour_g,
+ *      Light1_colour_g, Light2_colour_g; row 2 = Light0_colour_b, Light1_colour_b, Light2_colour_b;
  *   4. six times, for the word w at 0x801F6048 + 4*k (k = 0..5, in this order): the header address a = w & 0xFFFFFF (a KUSEG address: the top byte of the word is dropped);
  *      the header word h = the word at a; the size byte s = h & 0xFF; c = (h & 0x3F00) >> 7 (twice the count field, an even number up to 126); the items are at
  *      a + s*4 + 4 + 8*i for i = 0, 1, ... while 2*i < c, that is count-field times; Light_bake_item_faces(item address) for each, in order.

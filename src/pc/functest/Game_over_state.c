@@ -27,7 +27,7 @@
 #define REC 0x00140000u   /* the actor record under test */
 #define RECLEN 0x20u
 #define QPTR 0x00098938u  /* Sound_queue_tail: the sound queue's write pointer (a PS1 address) */
-#define QBASE 0x000BE4F8u /* D_800BE4F8: the first 0x14-byte record */
+#define QBASE 0x000BE4F8u /* Sound_command_queue: the first 0x14-byte record */
 #define QSENT 0x000BE6D8u /* D_800BE6D8: the sentinel, 24 records on */
 #define QLEN (QSENT - QBASE)
 #define D70 0x00098A70u   /* Fade_overlay_enable */

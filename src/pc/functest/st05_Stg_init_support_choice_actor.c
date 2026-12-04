@@ -4,15 +4,15 @@
  *
  *   - sets bit 1 of the first byte (before the first call), calls the bank wrapper func_8002F9C4 on the record with its byte +3 (the address, when the byte is not 0, else 0);
  *   - stores the words 0x158 (0x021A021A) and 0x15C (0x21A), the halfword 0x15E (0x4210); the sub-record at +0x348: halfword +0 and word +4 cleared;
- *   - loads the four words at +0x1C..+0x28 and then stores them to D_80137F58 (RAM offset 0x137F58, 16 bytes); loads the two words at +0x14 and +0x18 (the 8-byte position; after those stores)
- *     and stores them at the sub-record's +0xC and +0x10; reads the signed halfword +0x56; calls Position_add_rotated_offset(sub + 0xC, D_80137F58, that angle, 0x100, 0, 0);
- *   - halfword sub +0xA = 0, halfwords +0x6E, +0xB0, +0xB2 = 0x80, word +0x78 = the address of D_80131814, halfwords +0x54, +0x58 = 0, words +0x44, +0x48, +0x10 = 0, +8 = 1, +9 = 0, halfword +0xA = 0 (in the delay
+ *   - loads the four words at +0x1C..+0x28 and then stores them to St05_support_choice_start_fix (RAM offset 0x137F58, 16 bytes); loads the two words at +0x14 and +0x18 (the 8-byte position; after those stores)
+ *     and stores them at the sub-record's +0xC and +0x10; reads the signed halfword +0x56; calls Position_add_rotated_offset(sub + 0xC, St05_support_choice_start_fix, that angle, 0x100, 0, 0);
+ *   - halfword sub +0xA = 0, halfwords +0x6E, +0xB0, +0xB2 = 0x80, word +0x78 = the address of St05_support_choice_collision_bounds, halfwords +0x54, +0x58 = 0, words +0x44, +0x48, +0x10 = 0, +8 = 1, +9 = 0, halfword +0xA = 0 (in the delay
  *     slot of the next call); func_800322A8(record, 0, 0); St05_update_support_choice_actor(record).
  *
  * The four callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`, FTG_F9C4, FTG_22A8, FTG_ST05_6B70, and ft_hook_Position_add_rotated_offset, its own hook; test doubles of pc_functest only):
- * one log record per call (callee, arguments as RAM offsets, a snapshot of the record, of the 16 bytes at D_80137F58 and of the 8 bytes at the position it is given), then the case's scripted
+ * one log record per call (callee, arguments as RAM offsets, a snapshot of the record, of the 16 bytes at St05_support_choice_start_fix and of the 8 bytes at the position it is given), then the case's scripted
  * effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"). The expectation is `model()`, the asm in its order on the whole 2 MiB RAM. The call log (count,
- * order, arguments, snapshots) and the final image must equal the C run's. Records are placed over D_80137F58 at every 4-aligned distance, so that the copies' loads and stores overlap the
+ * order, arguments, snapshots) and the final image must equal the C run's. Records are placed over St05_support_choice_start_fix at every 4-aligned distance, so that the copies' loads and stores overlap the
  * fields they read and write (the loads of a group before its stores; the position loaded after the fixed-point stores). Independent of the model: (1) **literal rows**: the call list, the snapshots and the
  * stores as numbers, the expected complete image = the initial image plus those stores, compared byte for byte with the C's result and the unflawed model's (a shared stray store must be rejected);
  * (2) every byte outside the written ranges is unchanged. Flawed models (the first byte read after the call, the second argument always the address, the position loaded before the fixed-point
@@ -37,8 +37,8 @@ _Static_assert(FT_SAME_TYPE(st05__Stg_init_support_choice_actor, StgFn), "st05__
 
 #define SZ_R 0x380u
 #define MAXCALL 6
-#define FIX 0x00137F58u /* D_80137F58 */
-#define D_14_ADDR (PS1_KSEG0_BASE + 0x131814u) /* D_80131814, the address stored at +0x78 */
+#define FIX 0x00137F58u /* St05_support_choice_start_fix */
+#define D_14_ADDR (PS1_KSEG0_BASE + 0x131814u) /* St05_support_choice_collision_bounds, the address stored at +0x78 */
 /* Keep this private hook kind after all shared kinds as the registry grows. */
 enum { K_FFC4 = FTG_N, NKIND };
 
@@ -615,7 +615,7 @@ static void literal_rows(void) {
         m.st[0].val = 0x00; /* the callee's value stays */
         check_case(&m.cs, &m);
     }
-    /* D_80137F58 over the record's own +0x20..+0x2F (the copy's destination overlaps three of its four source words: the loads come first, so the copy holds the original values) */
+    /* St05_support_choice_start_fix over the record's own +0x20..+0x2F (the copy's destination overlaps three of its four source words: the loads come first, so the copy holds the original values) */
     row(&l, "record just before the fixed-point scratch", FIX - 0x20, 0x10, 0xA5, 0x1234);
     check_case(&l.cs, &l);
 }
@@ -663,7 +663,7 @@ static void sweep(u32 n) {
         check_case(&cs, NULL);
     }
 }
-/* the record over D_80137F58 at every 4-aligned distance: the fixed-point copy lands on the record's own fields (its sources, the sub-record, the cleared words), the position loads see the copy */
+/* the record over St05_support_choice_start_fix at every 4-aligned distance: the fixed-point copy lands on the record's own fields (its sources, the sub-record, the cleared words), the position loads see the copy */
 static void overlap_sweep(void) {
     u32 j;
 
