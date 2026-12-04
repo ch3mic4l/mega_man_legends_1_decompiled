@@ -3731,23 +3731,23 @@ void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts) {
     u32 *p = (u32 *)mesh; /* the words of the mesh's header, then of the packet being drawn */
     MeshTriRec *rec = PS1_KUSEG_P(MeshTriRec, p[1]);
     s32 n = *(u8 *)p;
-    SVECTOR *vt = PS1_KUSEG_P(SVECTOR, *verts);
-    u32 *idx = &rec->idx;
-    u32 w;
+    SVECTOR *vertex = PS1_KUSEG_P(SVECTOR, *verts);
+    u32 *corner_word = &rec->idx;
+    u32 corners;
     u32 rgb0;
     u32 addr_mask, len; /* not const: the asm holds each in its own register through the loop */
     s32 nclip, otz;
 
     p = &rec->prim[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].tag;
-    w = *idx;
-    gte_ldv3p(&vt[w & 0xFF], &vt[(w & 0xFF00) >> 8], &vt[(w & 0xFF0000) >> 16]);
+    corners = *corner_word;
+    gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners & 0xFF0000) >> 16]);
     gte_rtpt_wait();
     addr_mask = PSX_TAG_ADDR_MASK;
     rgb0 = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4));
     len = 7u << PSX_TAG_LEN_SHIFT;
     while (n != 0) {
-        w = *idx;
-        gte_ldv3p(&vt[w & 0xFF], &vt[(w & 0xFF00) >> 8], &vt[(w & 0xFF0000) >> 16]);
+        corners = *corner_word;
+        gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners & 0xFF0000) >> 16]);
         gte_rtpt_wait();
         gte_nclip_wait();
         n--;
@@ -3762,7 +3762,7 @@ void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts) {
             ot[otz - D_80098550] = PS1_A(p) & addr_mask;
             p[1] = rgb0;
         }
-        idx += sizeof(MeshTriRec) / 4;
+        corner_word += sizeof(MeshTriRec) / 4;
         p += sizeof(MeshTriRec) / 4;
     }
 }
