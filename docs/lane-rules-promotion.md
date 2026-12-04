@@ -244,7 +244,9 @@ Shifts, asm and compiler settings:
   is refused (a name with no one typedef in reach, a macro name, plain `char`, whose sign is the compiler's flag). A macro
   name is any name that the C file or a file under `include/` defines with `#define`, wherever it stands: a chain is refused
   when the declared type, a typedef on its way down or a keyword at its end is one, and every chain when a word of a
-  declaration (`extern`, `const`, `typedef`, `struct`, an integer keyword) is one. It reads
+  declaration (`extern`, `const`, `typedef`, `struct`, an integer keyword) is one. A marker is refused as well when one of
+  its own names is a macro name: the word's symbol, the view's symbol or a member of the access (the compiler would read
+  the macro's replacement, a cast or another object, behind the plain spelling). It reads
   the citation in the marked function's file: a comment directly above the view's declaration, or above the definition of
   its record type, that names at least one function of the unit other than the marked one (defined in the file, a
   `type:func` symbol row of the unit's scope, or a default `func_` name). It refuses a missing citation; whether the cited

@@ -2455,6 +2455,16 @@ def test_symbol_view_through_an_array_neighbour_and_through_symbol_rows():
     ("one_symbol", [("D_80100030 reached as D_80100024[0].round (", "the round counter through the rank row D_80100024[0].round (")],
      "the marker must name both symbols"),
     ("same_symbol_twice", [("D_80100030 reached as", "D_80100024 reached as")], "the marker must name both symbols"),
+    # (iv) none of the marker's own names is a macro: the compiler would read the replacement behind the plain spelling (a cast
+    # to another record behind the view's symbol, another word, another member)
+    ("macro_over_the_view_symbol", [("extern s32 D_80100030;", "extern s32 D_80100030;\n#define D_80100024 ((OtherRow *)D_80100024)")],
+     "defines a macro named `D_80100024`"),
+    ("macro_over_the_word_symbol", [("extern s32 D_80100030;", "extern s32 D_80100030;\n#define D_80100030 D_80100034")],
+     "defines a macro named `D_80100030`"),
+    ("macro_over_a_member_of_the_access", [("extern s32 D_80100030;", "extern s32 D_80100030;\n#define round score")],
+     "defines a macro named `round`"),
+    ("macro_over_both_symbols", [("extern s32 D_80100030;", "extern s32 D_80100030;\n#define D_80100024 Rows\n#define D_80100030 Word")],
+     "defines a macro named `D_80100030`, `D_80100024`"),
     # (ii) a typed access that lands on the word with the word's own type
     ("other_member", [("reached as D_80100024[0].round", "reached as D_80100024[0].score")], "must land on the word"),
     ("other_row", [("D_80100024[0].round", "D_80100024[1].round")], "is a s32 at 0x80100040, not the s32 `D_80100030` at 0x80100030"),
@@ -2637,6 +2647,42 @@ def test_symbol_view_a_macro_of_any_header_that_shadows_a_type_of_either_chain_i
     # their keywords): the fixtures resolve against the real include/ as they do against their own typedefs
     assert _sv(text, include_dir=str(ROOT / "include")) == []
     assert _sv(array, funcs=SV_CAM, include_dir=str(ROOT / "include")) == []
+
+
+def test_symbol_view_a_macro_over_one_of_the_markers_own_names_is_refused(tmp_path):
+    # the type chains are not all a macro can change: one named like the word's symbol, the view's symbol or a member of the
+    # access puts its replacement behind the plain spelling the marker and the function show. A macro of any file under include/
+    # counts, as for the types
+    def headers(name, port):                    # one include/ per case: the lint caches a directory's declarations
+        inc = tmp_path / name / "include"
+        (inc / "psyq").mkdir(parents=True)
+        (inc / "common.h").write_text(SV_TYPES)
+        (inc / "port.h").write_text(port)
+        return str(inc)
+    text, array = SV_TEXT.replace(SV_TYPES, ""), SV_ARRAY.replace(SV_TYPES, "")
+    for name, macro, shows in (
+            ("view", "#define D_80100024 ((OtherRow *)D_80100024)\n", "the file or a file under include/ defines a macro named `D_80100024`"),
+            ("word", "#define D_80100030 D_80100034\n", "defines a macro named `D_80100030`"),
+            ("member", "#define round score\n", "defines a macro named `round`"),
+            ("function_like", "#define round(x) ((x) + 1)\n", "defines a macro named `round`"),
+            ("inactive", "#ifdef VERSION_PC\n#  define D_80100024 Rank_rows\n#endif\n", "defines a macro named `D_80100024`")):
+        found = _sv(text, include_dir=headers(name, macro))
+        assert len(found) == 1 and shows in found[0], (name, found)
+    # an array neighbour has no member: its two symbols are the marker's names
+    for name, macro, shows in (("array_view", "#define D_80100010 ((u16 *)D_80100010)\n", "defines a macro named `D_80100010`"),
+                               ("array_word", "#define D_80100012 D_80100014\n", "defines a macro named `D_80100012`")):
+        found = _sv(array, funcs=SV_CAM, include_dir=headers(name, macro))
+        assert len(found) == 1 and shows in found[0], (name, found)
+    # a member of the access that is an array: its name counts, its constant index is no name (`0x1` holds no `x1`)
+    member = text.replace("extern s32 D_80100030", "extern u16 D_8010002A").replace("D_80100030", "D_8010002A").replace(
+        "D_80100024[0].round", "D_80100024[0].f4[0x1]")
+    assert _sv(member, include_dir=headers("index", "#define x1 2\n")) == []
+    found = _sv(member, include_dir=headers("array_member", "#define f4 score\n"))
+    assert len(found) == 1 and "defines a macro named `f4`" in found[0], found
+    # other names change nothing: a longer name that holds one of them, another member of the record, another symbol
+    other = "#define D_80100024_ROWS 4\n#define ROUND 3\n#define round_max 3\n#define score points\n#define D_80100034 D_80100038\n"
+    assert _sv(text, include_dir=headers("other", other)) == []
+    assert _sv(array, funcs=SV_CAM, include_dir=headers("other_array", other)) == []
 
 
 def test_symbol_view_the_citation_stands_at_the_views_declaration_or_at_its_record_type():

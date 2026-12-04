@@ -1151,7 +1151,8 @@ def _symbol_view_access(view, access, tables, bodies):
 # Nothing is taken from a type's name: a name with no typedef in reach, a typedef that two headers define differently (the file's
 # own definition wins), a macro name and plain `char` are not resolved, and the marker is refused. A macro name is one that the C
 # file or any file under include/ defines (`_sv_macro_names`; review m7-fp7symview1fix1 r1): the compiler reads its replacement,
-# not the typedef of the same name, wherever the `#define` stands.
+# not the typedef of the same name, wherever the `#define` stands. The same holds for the marker's own names: a macro named like
+# the word's symbol, the view's symbol or a member of the access refuses the marker (`symbol_view_problems`).
 SV_STORAGE = {"extern", "static", "register", "auto", "const", "volatile"}
 SV_INT_WORDS = {"signed", "unsigned", "char", "short", "int", "long"}
 # The words of a declaration that the readers below take as written or skip: with one of them a macro, no declaration is what it says.
@@ -1420,7 +1421,9 @@ def symbol_view_problems(text, addresses, include_dir=None, functions=None):
     """[(line, function, message)] for the FAKEMATCH(symbol-view) markers of a C file's text (user ruling FP7-Q1, 2026-12-02): one
     word that has its own symbol, reached through the typed view of the real symbol whose object holds it. `addresses(name)` is the
     address set of a symbol of the unit's scope (`scope_symbols`), or None.
-    (iv) the marker names both symbols (SYMBOL_VIEW_NOTE_RE); (i) both have one known address, the view's below the word's (the
+    (iv) the marker names both symbols (SYMBOL_VIEW_NOTE_RE), and none of its own names (the two symbols, the members of the
+    access) is a macro name of the file or of a file under include/ (`_sv_macro_names`);
+    (i) both have one known address, the view's below the word's (the
     same address is an alias), and no declaration of the file binds either by an asm label (FM8-R R1 stays refused); (ii) the view
     is a typed access of its declared record or array, no cast, that lands on the word's address with the word's own declared
     type: the size and the sign of both are read from their declarations and typedef chains (`_sv_declared`, `_sv_access_type`),
@@ -1457,6 +1460,13 @@ def symbol_view_problems(text, addresses, include_dir=None, functions=None):
                 "(`reached as` when the function also stores through the view)")
             continue
         word, view, access = named[0]
+        # A macro named like one of the marker's own names: the compiler reads its replacement where the checks below read the
+        # plain spelling (a cast or another object behind `view[0].member`), so they would not be about the code that is compiled.
+        shadowed = [n for n in dict.fromkeys([word, view] + re.findall(r"(?<!\w)[A-Za-z_]\w*", access)) if n in env[2]]
+        if shadowed:
+            say(f"the file or a file under include/ defines a macro named `{'`, `'.join(shadowed)}`: the compiler reads the macro's "
+                "replacement, not the symbol or member that the marker names (a name that may be a macro is one)")
+            continue
         labelled = [n for n in (word, view)
                     if re.search(r"\b" + n + r"\b\s*(?:\[[^\]]*\]\s*)*" + ASM_LABEL + "|" + ASM_LABEL + r'\s*"' + n + '"', src.code)]
         if labelled:
