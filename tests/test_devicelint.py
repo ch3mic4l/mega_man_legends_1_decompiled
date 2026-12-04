@@ -92,6 +92,10 @@ def test_d2_different_amounts_are_clean():
 @pytest.mark.parametrize("stmt", [
     "pos.x += (rsin((s16)heading) * 0) >> 12;",
     "pos.x += (0 * rsin((s16)heading)) >> 12;",
+    "a->f00 += next() * (0);",
+    "a->f00 += (0) * next();",
+    "a->f00 += next() * ((0x0));",
+    "a->f00 += ((0)) * next();",
     "a->f00 = a->f04 + a->f08 - a->f08;",
     "a->f00 = (a->f04 - step * 4 + step * 4) & 0xFF;",
 ])
@@ -101,6 +105,13 @@ def test_d2_a_term_that_cancels_inside_one_expression(stmt):
 
 @pytest.mark.parametrize("stmt", [
     "pos.x += (rsin((s16)heading) * 10) >> 12;",
+    "a->f00 += next() * (10);",
+    "a->f00 += (10) * next();",
+    "a->f00 += next() * (0 + step);",
+    "a->f00 += rsin(0) * step;",                             # a call's argument
+    "a->f00 += rsin((0)) * step;",
+    "a->f00 += sizeof(0) * step;",
+    "if (0) *p = step;",
     "a->f00 = a->f04 + a->f08 - a->f0A;",
     "a->f00 = rand() - rand();",                             # two values, not one
     "a->f00 = (a->f04 << 2) - (a->f08 << 2);",

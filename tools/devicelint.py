@@ -723,13 +723,29 @@ def _binary_at(toks, i):
     return p in ("]", "++", "--") or bool(re.fullmatch(r"\w+", p) and p not in ("return", "case", "else", "do", "sizeof"))
 
 
+def _zero_factor(toks, i, step):
+    """Whether the factor that starts at toks[i] and runs in direction `step` (1 or -1) is a literal 0, in any number of parentheses."""
+    near, far = ("(", ")") if step > 0 else (")", "(")
+    depth = 0
+    while 0 <= i < len(toks) and toks[i] == near:
+        i, depth = i + step, depth + 1
+    if not (0 <= i < len(toks) and ZERO.fullmatch(toks[i])):
+        return False
+    beyond = toks[i + 1:] if step > 0 else toks[:i][::-1]
+    if not depth:
+        return beyond[:1] != ["."]               # half of a float
+    if beyond[:depth] != [far] * depth:
+        return False
+    first = i - depth                            # leftwards, the outermost `(`: `f(0) * x` and `sizeof(0) * x` are no zero factors
+    return step > 0 or not (_binary_at(toks, first) or toks[first - 1:first] == ["sizeof"])
+
+
 def cancelled_terms(text):
     """Why the terms of the expressions of `text` that contribute nothing do so: a factor of literal 0, a term both added and subtracted in one sum."""
     toks, out = EXPR_TOKEN.findall(text), []
     for i, t in enumerate(toks):
         if t == "*" and _binary_at(toks, i) and (
-                (ZERO.fullmatch(toks[i - 1]) and toks[i - 2:i - 1] != ["."])
-                or (i + 1 < len(toks) and ZERO.fullmatch(toks[i + 1]) and toks[i + 2:i + 3] != ["."])):
+                _zero_factor(toks, i - 1, -1) or _zero_factor(toks, i + 1, 1)):
             out.append("a term is multiplied by literal 0")
 
     def end_sum(terms, stop):
