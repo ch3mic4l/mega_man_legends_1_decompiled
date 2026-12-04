@@ -2125,3 +2125,112 @@ def f226_draw_launch(body):
             second = second.replace("motion->pos.", "position.")
         yield "/".join((location, fields, matrix, alternate)), first + "    } else {\n" + second
 ```
+
+### F219 stride-two timer entries
+
+The two-line link has the correct shade and wave order. Its two additions of the bank address and the byte offset commute their operands. The initializer in this unit writes the first byte of each two-byte entry. These alternatives express the same storage through a slot, a pair of bytes or the byte bank, and try the index as the byte counter observed at the loop head and tail. Each counter sample remains on the original side of the calls.
+
+```python
+def f219_timer_entries(body):
+    seed = next(s for k, s in f219_phase_wave(body) if k == "byte-offset/subtract/mask-first/after-shade")
+    original = "    u8 *counters = dial->pad28;"
+    pointer = "(2u * index + counters)"
+    for entry, counter, offset, write in product(
+        ("phase-slot", "pair", "byte-bank", "whole-bank", "slot-pointers"),
+        ("byte", "word", "signed-word", "half"), ("index", "named", "inline-bytes"),
+        ("through-pointer", "as-member", "read-before"),
+    ):
+        s = seed
+        decl = ""
+        if entry in ("phase-slot", "slot-pointers"):
+            decl = "    typedef struct { u8 value; u8 reserved; } SparkTimer;\n    PS1_LAYOUT(SparkTimer, 2);\n"
+            decl += "    SparkTimer *counters = (SparkTimer *)dial->pad28;"
+            expr = "&counters[NUMBER].value"
+        elif entry == "pair":
+            decl = "    u8 (*counters)[2] = (u8 (*)[2])dial->pad28;"
+            expr = "&counters[NUMBER][0]"
+        elif entry == "whole-bank":
+            decl = "    u8 (*counters)[0x20] = &dial->pad28;"
+            expr = "&(*counters)[2u * NUMBER]"
+        else:
+            decl = original
+            expr = "&counters[2u * NUMBER]"
+        s = replace_one(s, original, decl)
+        n = "index" if counter == "byte" else "(u8)index"
+        if counter != "byte":
+            ty = {"word":"u32", "signed-word":"s32", "half":"u16"}[counter]
+            s = replace_one(s, "    u8 index;", "    " + ty + " index;")
+            s = replace_one(s, "index < 16;", "(u8)index < 16;")
+        before = "        u8 *write_phase = " + pointer + ";"
+        after = "        phase = " + pointer + ";"
+        if offset == "named":
+            numbered = expr.replace("NUMBER", "slot")
+            s = replace_one(s, before, "        unsigned slot = " + n + ";\n        u8 *write_phase = " + numbered + ";")
+            s = replace_one(s, after, "        slot = " + n + ";\n        phase = " + numbered + ";")
+        elif offset == "inline-bytes":
+            numbered = "((u8 *)counters + (" + n + " * 2u))"
+            s = s.replace(pointer, numbered)
+        else:
+            numbered = expr.replace("NUMBER", n)
+            s = s.replace(pointer, numbered)
+        if entry == "slot-pointers":
+            s = s.replace("u8 *write_phase = " + numbered, "SparkTimer *write_phase = (SparkTimer *)(" + numbered + ")")
+            s = s.replace("*write_phase <", "write_phase->value <").replace("*write_phase = *write_phase + 1", "write_phase->value = write_phase->value + 1")
+            s = s.replace("*write_phase = 0", "write_phase->value = 0")
+        value = "write_phase->value" if entry == "slot-pointers" else "*write_phase"
+        if write == "as-member":
+            a = s.index("        if (" + value + " <")
+            b = s.index("\n        }", s.index("else {", a)) + len("\n        }")
+            s = s[:a] + s[a:b].replace(value, "*(" + numbered + ")") + s[b:]
+            line = next(line for line in s.splitlines() if " *write_phase = " in line)
+            s = replace_one(s, line + "\n", "")
+        elif write == "read-before":
+            test = "        if (" + value + " < 0x80) {"
+            s = replace_one(s, test, "        u8 ticks = " + value + ";\n        if (ticks < 0x80) {")
+            s = replace_one(s, value + " = " + value + " + 1", value + " = ticks + 1")
+        yield "/".join((entry, counter, offset, write)), s
+```
+
+### F120 half-distance and pool count
+
+Subtracting two signed 16-bit coordinates and halving the result gives a signed 16-bit value throughout its range. The three inner loops reload the pool count from zero and use the same two distance slots. These forms vary the width of the actual half-distances, reset the count before or after the current pool pointer, and keep the player loop's termination explicit.
+
+```python
+def f120_half_distances(body):
+    seed = next(s for k, s in f120_player_offset(body) if k == "count-top/player/number/fields")
+    header = "for (p = 0; p < 2; ++p, player_offset += sizeof(PL_WORK), distance_offset += 4)"
+    for halves, count, players, test in product(
+        ("words", "halves", "signed-pair", "position-pair", "one-at-a-time"),
+        ("reset-first", "pointer-first", "loop-count"), ("word", "half", "byte", "unsigned"),
+        ("less", "different", "inclusive"),
+    ):
+        s = seed.replace("u32 player_offset = 0, distance_offset = 0;", "u32 player_offset = 0;")
+        ty = {"word":"s32", "half":"s16", "byte":"u8", "unsigned":"u32"}[players]
+        s = replace_one(s, "    s32 p, i;", "    " + ty + " p;\n    s32 i;")
+        guard = {"less":"p < 2", "different":"p != 2", "inclusive":"p <= 1"}[test]
+        s = replace_one(s, header, "for (p = 0; " + guard + "; ++p, player_offset += sizeof(PL_WORK))")
+        dx = "s32 dx = (r->pos.x - at.x) >> 1;"
+        dz = "s32 dz = (r->pos.z - at.z) >> 1;"
+        square = "u32 d = (u32)(dx * dx) + (u32)(dz * dz);"
+        if halves == "halves":
+            s = s.replace(dx, dx.replace("s32", "s16")).replace(dz, dz.replace("s32", "s16"))
+        elif halves in ("signed-pair", "position-pair"):
+            typ = "struct { s16 x, z; }" if halves == "signed-pair" else "StgPos"
+            s = s.replace(dx, typ + " delta;\n                    u32 d;\n                    delta.x = (r->pos.x - at.x) >> 1;")
+            s = s.replace(dz, "delta.z = (r->pos.z - at.z) >> 1;")
+            s = s.replace(square, "d = (u32)(delta.x * delta.x) + (u32)(delta.z * delta.z);")
+        elif halves == "one-at-a-time":
+            s = s.replace(dx, "s32 delta = (r->pos.x - at.x) >> 1;\n                    u32 d = (u32)(delta * delta);")
+            s = s.replace(dz, "delta = (r->pos.z - at.z) >> 1;").replace(square, "d += (u32)(delta * delta);")
+        for n, base in ((16, "first"), (4, "(Pool4 *)D_800C3580"), (32, "(Pool32 *)D_8009CF88")):
+            ty = "Pool" + str(n)
+            old = ty + " *next = " + base + ";\n            for (i = 0; i < " + str(n) + "; )"
+            if count == "reset-first":
+                new = ty + " *next;\n            i = 0;\n            next = " + base + ";\n            while (i < " + str(n) + ")"
+            elif count == "pointer-first":
+                new = ty + " *next = " + base + ";\n            i = 0;\n            while (i < " + str(n) + ")"
+            else:
+                new = ty + " *next;\n            for (i = 0, next = " + base + "; i < " + str(n) + "; )"
+            s = replace_one(s, old, new)
+        yield "/".join((halves, count, players, test)), s
+```
