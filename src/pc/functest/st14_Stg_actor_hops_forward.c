@@ -17,7 +17,7 @@ void st14__Stg_actor_hops_forward(StgRec *);
 void st1a__Stg_actor_hops_forward(StgRec *);
 void st1d__Stg_actor_hops_forward(StgRec *);
 void st09__Stg_actor_hops_forward(StgRec *);
-extern u8 D_80115ADC[], St14_forward_hop_steps[], D_8013161C[], D_80131610[], D_80114C64[], Subcity_forward_hop_steps[];
+extern u8 St14_slow_forward_hop_steps[], St14_forward_hop_steps[], D_8013161C[], D_80131610[], D_80114C64[], Subcity_forward_hop_steps[];
 extern u8 D_8011DE98[], St09_forward_hop_steps[];
 extern u32 D_80098844;
 #define BASE 0x140000u
@@ -128,7 +128,7 @@ void functest_st14_Stg_actor_hops_forward(void) {
     static const u16 f32e[] = {0, 1, 0xFFFF, 0xFFFE};
     static const s32 probes[] = {0, 1, 0x100, 0x1000, 0x1100, 0x1F00, (s32)(1u << 31), -1, 0xEFFF};
     static const s32 deltas[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678};
-    static u8 *const tabs[4][2] = {{D_80115ADC, St14_forward_hop_steps}, {D_8013161C, D_80131610}, {D_80114C64, Subcity_forward_hop_steps},
+    static u8 *const tabs[4][2] = {{St14_slow_forward_hop_steps, St14_forward_hop_steps}, {D_8013161C, D_80131610}, {D_80114C64, Subcity_forward_hop_steps},
                                    {D_8011DE98, St09_forward_hop_steps}};
     static u8 saved[SIZE], tsave[4][0x140], tabsave[0x400], ptsave[0x400], dbsave[0x4000];
     u32 root = D_80098844; unsigned i, s, k;
