@@ -1232,3 +1232,7 @@ Nothing starts from the card. It unblocked the charge flip (CC2-Q1 (b), at 373/3
 admitted MATCHING form under four conditions (callee never reads the register; each caller passes its own named value that its asm
 holds there; one shared prototype; a comment names the evidence): [M43], the reverse of [M7]'s fewer arguments. First use:
 st1a `St1a_init_record_eighth_scale(record, owner)`.
+
+2026-12-03, user 15:0x, F090-Q1 (b) (asked in m7-mojicmd1fix1's report): a byte value tested for zero through `(u32)x << 24` is an
+admitted MATCHING form when the target shows `lbu` + `sll 24` with no `sra` (width evidence, in the spirit of the 2026-10-24
+narrow-counter ruling) and a comment cites the asm: [M44]. First use: main `Moji_cmd_E9_number_entry`.
