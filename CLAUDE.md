@@ -10,7 +10,7 @@ and every swarm worker reads it on each turn): details live in the docs it names
    license; use it for facts only). See `docs/legal.md`. The hooks enforce this; never use `--no-verify`.
 2. **Push only when the user asks.** `origin` is GitHub (`master` tracks `origin/master`); never push on
    your own initiative, and never force-push.
-3. From M3 on, **`make check` must be green before every commit** (byte-identical rebuild).
+3. From M3 on, **`make check` must be green before every commit** (byte-identical rebuild); a docs-only commit (no make-check input; RETRO-Q1, user 2026-12-04) is exempt, the next code commit and the tip are not.
 4. **Stop and ask the user** at decision gates (`docs/PLAN.md`, "Decision gates") and before any `sudo`
    or other system change. The user runs `sudo` commands themselves.
 5. The user's disc image `disks/us/MEGAMAN_LEGENDS.chd` is read-only. Never modify or delete it.
