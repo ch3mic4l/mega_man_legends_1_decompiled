@@ -103,6 +103,9 @@ report's summary (which rule, what blocks it, the choices); name the part as not
   you did not otherwise change is inherited: leave it, list it "inherited, not demoted", do not count it; the lints skip the baseline
   (`config/lint_baseline/`) by themselves ([P20]). A finding your own edit introduced still fails. No rename justifies a demotion.
 
+- [C33] A lint or census takes its facts from a fixed table, a record file or a tool's own output; text it cannot parse prints as
+  `unparsed`, never as a pass, a hold or a figure (retro 2026-12-03 #2).
+
 **Finishing a task** [C23]: no final suite of your own: the orchestrator tests the lane tip (in MJS). Write the report with every check result
 and `Tested: <full sha of HEAD> (make check, make pc-check; local test: lane tip, orchestrator)`; the claim row says `local test: lane tip
 (orchestrator)`; end with `STATUS: DONE`, run `servbot done ID --report PATH`, reply one line and stop.
