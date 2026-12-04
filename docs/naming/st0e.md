@@ -640,3 +640,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0e 0x801105E0` | `St0e_entry_object_ground_probe_vector` (was `D_801105E0`) | data | `Stg_init_entry_object` passes this three-word vector directly to the height probe when it places the player. The linked object spans 12 bytes. (`src/ovl/st0e/text_80109094.c:466,575`, `src/main/game_800485E4.c:398`) |
 | `st0e 0x801106A0` | `St0e_model_effect_subtype_handlers` (was `D_801106A0`) | data | `Stg_dispatch_subtype_b` selects one of four pointers by `f3`. Slot 0 dispatches the eighth-scale actor. Slots 1–3 dispatch the flagged model effect. The linked table spans 16 bytes. (`src/ovl/st0e/text_80109094.c:1445–1448`) |
 | `st0e 0x801106C4` | `St0e_flagged_model_effect_states` (was `D_801106C4`) | data | `St0e_dispatch_flagged_model_effect_state` selects the initializer, frame step or deferred release by `f08`. These three pointers occupy 12 bytes. (`src/ovl/st0e/text_80109094.c:1567–1569`) |
+
+### m7-xfamname2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x801021D4` | `St0e_step_cardon_scene_actor` (proposed for `func_801021D4`) | func | Slot 1 of `St0e_cardon_scene_actor_handlers` selects this per-frame function. Slot 0, `St0e_init_scene_actor`, sets `f08` to 1 and calls the same function for the first frame. The `St0e_` spelling follows the Cardon dispatcher and the singleton found by m7-xfamname1. (`src/ovl/st0e/text_8010148C.c:486,504,518,532`) |

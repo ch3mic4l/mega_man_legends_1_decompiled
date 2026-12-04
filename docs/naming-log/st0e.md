@@ -405,3 +405,7 @@ The flag-tally controller selects an entry-specific spawn list for Cardon or Lak
 The nine model-row sequence numbers follow the slots of `St0e_first_model_row_sequences`. The second cursor shares eight of the sequences and has its own slot order. The watch lists for entries 0, 1 and 2 each contain one watch record and its terminator. Their target arrays contain one, six and thirteen 24-byte records, respectively.
 
 The watch initializer looks up the stage, then the entry. Cardon has three entry pointers. Three actors supply distinct ground-probe vectors. The child’s rising mode draws from four X velocities, and each scattered-burst coordinate draws from eight signed offsets. The remaining rows identify the spin object’s matrix scale and the class-0x60 and model-effect dispatch tables.
+
+## m7-xfamname2 r1
+
+The linked dispatch slot and the initializer’s direct call both resolve to `func_801021D4`. The proposed name is `St0e_step_cardon_scene_actor`. Applying it also requires updating the spelling in the one-argument call allowance and its regression test. Toolcarry6 holds that test under ruling 23.
