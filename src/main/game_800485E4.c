@@ -2539,6 +2539,7 @@ s32 Map_clip_diamond(s16 *box) {
     x1 = (box[1] -= CLIP_WORK->x1);
     y0 = (box[2] -= CLIP_WORK->y0);
     y1 = (box[3] -= CLIP_WORK->y1);
+    /* px and py are reread at every use, as the original does: a local for either changes the code */
     cx = (s32)((u32)CLIP_ABS(y0 + (y1 - y0) / 2 - CLIP_WORK->py) * (u32)(x1 - x0)) / (y1 - y0);
     cy = (s32)((u32)CLIP_ABS(x0 + (x1 - x0) / 2 - CLIP_WORK->px) * (u32)(y1 - y0)) / (x1 - x0);
     if (CLIP_ADD(x0, cx) < CLIP_WORK->px && CLIP_WORK->px < CLIP_SUB(x1, cx)) {
@@ -2567,6 +2568,7 @@ s32 Map_clip_octagon(s16 *box) {
     x1 = (box[1] -= CLIP_WORK->x1);
     y0 = (box[2] -= CLIP_WORK->y0);
     y1 = (box[3] -= CLIP_WORK->y1);
+    /* px and py are reread at every use, as the original does: a local for either changes the code */
     if (x0 < CLIP_WORK->px && CLIP_WORK->px < x1) {
         if (y0 < CLIP_WORK->py && CLIP_WORK->py < y1) {
             cx = (((CLIP_ABS(y0 + (y1 - y0) / 2 - CLIP_WORK->py) * (x1 - x0)) / (y1 - y0)) * 0x16A1) >> 12;
@@ -4337,7 +4339,7 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
         if (*(u32 *)(ent + 8) != 0) {
             do {
                 MapPart *part;
-                u16 type;
+                u32 type;
                 s32 res;
 
                 box[0] = SPAD16(0xE0) + *(u16 *)(ent + 0);
