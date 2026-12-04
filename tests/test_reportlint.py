@@ -3743,7 +3743,9 @@ def test_gate_base_argument_is_not_its_result_revision(tree):
     assert 'U1' not in rules(rp.lint_text(text, 'Checks: `make check`.', tree))
 
 
-@pytest.mark.parametrize('context', ['--range BASE', 'from BASE', 'BASE=abc1234'])
+@pytest.mark.parametrize('context', ['--range BASE', 'from BASE', 'BASE=abc1234',
+                                     '`--range` BASE', '--range `BASE`', '`--range BASE`',
+                                     '`--range` `BASE`'])
 def test_run_claim_range_endpoint_is_not_a_base_run(context):
     for suffix in (f'PASS ({context})', f'{context}: PASS'):
         assert rp.u_pass_claims(f'make check: {suffix}')[0][1] == 'tip'

@@ -60,14 +60,20 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             job = saved['job']
             record = json.loads(call(['mjs', 'status', job, '--json'], capture_output=True,
                                      check=True, timeout=60).stdout)
-            if (record.get('id') != job or record.get('key') != saved['key']
+            if record is None:
+                # MJS prunes old jobs. Their receipts no longer prove a reusable PASS.
+                receipt.unlink()
+                job = ''
+            elif (not isinstance(record, dict) or record.get('id') != job or record.get('key') != saved['key']
                     or record.get('active') or record.get('state') != 'done' or record.get('exit') != 0
                     or saved['rev'] != rev or saved['key'] not in (original_key, original_key + '-retry1')
-                    or (mode == 'gate' and worker_args == ['1'] and not saved['forced_gate'])):
+                    or (mode == 'gate' and worker_args == ['1'] and not saved['forced_gate'])
+                    or (mode != 'gate' and saved.get('worker_args') != worker_args)):
                 raise ValueError('successful receipt does not prove the requested check')
-            print(f'orch-mjs: reused validated PASS for {rev} job {job}', file=log, flush=True)
-            result.write_text(job + '\n')
-            return 0
+            else:
+                print(f'orch-mjs: reused validated PASS for {rev} job {job}', file=log, flush=True)
+                result.write_text(job + '\n')
+                return 0
         times, worker_args = submission_inputs(root, original_key, mode, worker_args)
         if times:
             options += ['-e', 'MML_PYTEST_TIMES=' + times]
@@ -90,7 +96,6 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             if record.get('id') != job or record.get('key') != key:
                 raise ValueError('scheduler record does not match the submission')
             state = record.get('state')
-            terminal = not record.get('active') and state in ('done', 'failed', 'cancelled')
             markers = []
             patch_failed = False
             verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT)(?: (.*))?')
@@ -115,8 +120,10 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                 receipt.parent.mkdir(parents=True, exist_ok=True)
                 temp = receipt.with_suffix('.tmp')
                 temp.write_text(json.dumps({'job': job, 'key': key, 'rev': rev,
-                                            'forced_gate': mode == 'gate' and worker_args == ['1']}))
+                                            'forced_gate': mode == 'gate' and worker_args == ['1'],
+                                            'worker_args': worker_args}))
                 temp.replace(receipt)
+                terminal = True
                 result.write_text(job + '\n')
                 return 0
             if state == 'failed' and len(markers) == 1 and markers[0][0] != 'PASS':
@@ -126,11 +133,14 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     if not files or set(files) - {'docs/claims.md', 'src/pc/functest/functest.h', 'src/pc/functest/main.c'}:
                         raise ValueError('invalid conflict paths in worker verdict')
                     result.write_text('\n'.join([job, *files]) + '\n')
+                    terminal = True
                     return 3
                 result.write_text(f'{job}\n{step}\n')
+                terminal = True
                 return 2 if kind == 'ERROR' else 1
             if state == 'failed' and patch_failed:
                 result.write_text(job + '\nsubmodule update: cannot apply maspsx patches\n')
+                terminal = True
                 return 1
             # A confirmed infrastructure failure gets one new key. A waiter timeout, refusal,
             # normal command failure or cancellation never launches another copy.
@@ -147,7 +157,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
         return 1
     finally:
         # An interrupted waiter, unknown status or lost worker must keep the original
-        # keyed command inputs for reattachment. A confirmed terminal job no longer needs them.
+        # keyed command inputs for reattachment until a worker verdict has been accepted.
         if terminal:
             snapshot.unlink(missing_ok=True)
 

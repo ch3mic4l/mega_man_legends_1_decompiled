@@ -1,10 +1,92 @@
 """Integration checks at the public shell entry points using a synthetic, isolated MJS worker."""
 import subprocess
+import importlib.util
+import io
+import json
+from pathlib import Path
 
 import pytest
 
 from orch_mjs import records
 from test_orch_gate_rev import repo, sh  # noqa: F401  (shared synthetic integration checkout)
+
+
+@pytest.fixture
+def receipt_runner(tmp_path, monkeypatch):
+    """Exercise receipt collection without a real scheduler or build process."""
+    spec = importlib.util.spec_from_file_location('receipt_mjs_job',
+                                                Path(__file__).resolve().parents[1] / 'tools/orch/mjs_job.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.chdir(tmp_path)
+    state = {'jobs': {}, 'submits': 0, 'fail_logs': False, 'commands': []}
+    rev = 'a' * 40
+
+    def call(argv, **kwargs):
+        if argv[:2] == ['mjs', 'status']:
+            return subprocess.CompletedProcess(argv, 0, json.dumps(state['jobs'].get(argv[2])))
+        if argv[:2] == ['mjs', 'logs']:
+            if state['fail_logs']:
+                raise subprocess.TimeoutExpired(argv, 120)
+            kwargs['stdout'].write(f'orch-mjs {rev} PASS\n')
+        elif '--key' in argv:
+            state['submits'] += 1
+            state['commands'].append(argv)
+            key = argv[argv.index('--key') + 1]
+            job = '261203-000000-abcdef'
+            state['jobs'][job] = dict(id=job, key=key, state='done', exit=0)
+            return subprocess.CompletedProcess(argv, 0, job + '\n')
+        return subprocess.CompletedProcess(argv, 0, '')
+
+    monkeypatch.setattr(module, 'call', call)
+
+    def run(mode='gate', args=None):
+        log = io.StringIO()
+        code = module.run(mode, 'example', rev, str(tmp_path), tmp_path / 'result', log,
+                          args if args is not None else ['0'])
+        return code, log.getvalue()
+
+    return tmp_path, state, run
+
+
+def test_merge_receipt_requires_the_exact_demotion_allow_list(receipt_runner):
+    root, state, run = receipt_runner
+    assert run('merge', ['0', 'base', 'tip', 'Foo_bar'])[0] == 0
+    assert run('merge', ['0', 'base', 'tip', 'Foo_bar'])[0] == 0
+    assert state['submits'] == 1
+    receipt, = (root / '.team/orch/mjs-verdicts').glob('*.json')
+    assert json.loads(receipt.read_text())['worker_args'] == ['0', 'base', 'tip', 'Foo_bar']
+    code, log = run('merge', ['0', 'base', 'tip', ''])
+    assert code == 1 and 'reused validated PASS' not in log
+    assert 'does not prove the requested check' in (root / 'result').read_text()
+
+
+def test_log_timeout_keeps_snapshot_until_verdict_is_collected(receipt_runner):
+    root, state, run = receipt_runner
+    times = root / '.team/orch/pytest-times.tsv'
+    times.parent.mkdir(parents=True)
+    times.write_text('tests/test_example.py\t5\n')
+    state['fail_logs'] = True
+    assert run()[0] == 1
+    snapshot, = (root / '.team/orch/mjs-inputs').glob('*.json')
+    original = snapshot.read_bytes()
+    times.write_text('tests/test_example.py\t99\n')
+    # The retried submit must carry the original timing input, even after a terminal status.
+    assert run()[0] == 1 and snapshot.read_bytes() == original
+    state['fail_logs'] = False
+    assert run()[0] == 0
+    assert state['commands'][0] == state['commands'][1] == state['commands'][2]
+    assert not snapshot.exists()
+
+
+def test_pruned_job_receipt_is_discarded_and_submitted_again(receipt_runner):
+    root, state, run = receipt_runner
+    assert run()[0] == 0
+    state['jobs'].clear()
+    code, log = run()
+    assert code == 0 and state['submits'] == 2
+    assert 'reused validated PASS' not in log
+    assert len(list((root / '.team/orch/mjs-verdicts').glob('*.json'))) == 1
 
 
 def lane(root):

@@ -1239,7 +1239,8 @@ U_BASE_RE = re.compile(r"\bBASE\b|\bat base\b")
 
 def u_run_label(near):
     """Range endpoints describe inputs, rather than the revision that ran a check."""
-    near = re.sub(r"(?:--range\s+|\bfrom\s+)`?BASE\b`?|\bBASE=\S+", " ", near)
+    near = re.sub(r"(?:`?--range`?\s+`?|\bfrom\s+`?)BASE\b`?|\bBASE=\S+", " ", near)
+    near = re.sub(r"`[^`\n]*`", " ", near)
     return "base" if U_BASE_RE.search(near) else "tip"
 
 
@@ -1293,7 +1294,7 @@ def u_pass_claims(seg):
         m = U_PASS_RE.search(window)
         if not m or U_NEG_RE.search(window[:m.start()]) or U_FAIL_RE.search(window[:m.start()]):
             continue
-        near = re.sub(r"`[^`\n]*`", " ", seg[b:b + m.end() + 25])
+        near = seg[b:b + m.end() + 25]
         label = u_run_label(near)
         for k in kinds:
             if k != "reportlint":
@@ -1633,7 +1634,7 @@ def u_exit_claims(seg):
         m = K_EXIT_RE.search(window)
         if not m or U_NEG_RE.search(window[:m.start()]):
             continue
-        near = re.sub(r"`[^`\n]*`", " ", seg[a:b + m.end() + 25])
+        near = seg[a:b + m.end() + 25]
         label = u_run_label(near)
         for k in kinds:
             if k != "reportlint":
