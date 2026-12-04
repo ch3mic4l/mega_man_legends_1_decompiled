@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane6 | m7-lane6carry1fix1 r1 (mml-m7-lane6carry1fix1-r1): `docs/claims.md` (own row), `tools/filecut.py`, `tests/test_filecut.py` | live |
 | lane6 | m7-retrotool20 r1 (mml-m7-retrotool20-r1): `docs/claims.md` (own row), `tools/claimslint.py`, `tests/test_claimslint.py`, `.githooks/pre-commit`, `docs/commands.md` (claimslint row only) | released, local test: lane tip (orchestrator) |
 | lane6 | m7-lane6carry1 r1 (mml-m7-lane6carry1-r1): `docs/claims.md` (own row), `tools/filecut.py` (new), `tools/extentlint.py`, `tools/xdeclcheck.py`, `tools/formlint.py` (file-cut inheritance in their ranges), `tests/test_filecut.py` (new), `tests/test_formlint.py` (the cut case), `docs/commands.md` (the three lints' rows) | released, local test: lane tip (orchestrator) |
 | lane8 | m7-lane8carry1 r1 (mml-m7-lane8carry1-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-astrafar3b.md` and `.team/m7-astrafar3b-r1-report.md` (F050 permuter and F050/F081 source references), `config/lint_baseline/fakematch.ovl.st06.yaml` (Stg_near_mode2_pick only), `docs/naming/st02.md`, `docs/naming/st07.md`, `docs/naming/st1c.md` (seven m7-xfamname1 r1 rows), `tools/mjs/submit.py` and `tests/test_mjs_submit.py` (submit stdin) | released, st06 re-key carried under C22, local test: lane tip (orchestrator) |
