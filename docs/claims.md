@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-supgauge1 r1 (mml-m7-supgauge1-r1, branch `decomp`): `docs/claims.md` (own row), `docs/hard/hard-m7-supgauge1.md` (new), `src/ovl/support/text.c` (Support_draw_weapon_gauge and the types it uses), `src/pc/functest/support_Support_draw_weapon_gauge.c`, `docs/naming/support.md`, `docs/naming-log/support.md` (a promoted row's naming pass only) | live |
 | decomp | m7-reportcarry1 r1 (mml-m7-reportcarry1-r1): `docs/claims.md` (own row), `tools/reportlint.py` ([X1], [M1], [E2], [D1]), `tests/test_reportlint.py`, `docs/commands.md` (reportlint rows) | released (X1, M1, E2, D1; U1 is lane3's toolcarry7); local test: lane tip (orchestrator) |
 | decomp | m7-retrotool19fix1 r1 (mml-m7-retrotool19fix1-r1): `docs/claims.md` (own row), `tools/reportlint.py` ([X2] only), `tests/test_reportlint.py` ([X2] tests), `tools/fnlcensus.py`, `tests/test_fnlcensus.py` | released (X2 revisions, fnlcensus prose mentions); local test: lane tip (orchestrator) |
 | decomp | m7-retrotool18fix1 r1 (mml-m7-retrotool18fix1-r1): `docs/claims.md` (own row), `tools/devicelint.py` (D2 zero factor, D20 cast), `tests/test_devicelint.py` | released (D2 zero factor in parentheses, D20 loop counters); local test: lane tip (orchestrator) |
