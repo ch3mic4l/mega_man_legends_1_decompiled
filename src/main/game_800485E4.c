@@ -3527,7 +3527,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
  * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes). m7-lane6big8: the cell's list as its own
  * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
  * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept.
- * m7-mapcoll1fix1: a part its test refuses steps on where it fails (`ent++; continue;`): 14 lines, score 715; what is left is the one-argument call. */
+ * m7-mapcoll1fix1: a part its test refuses steps on where it fails (`ent++; continue;`): 14 lines, score 715; the angle read before the identity's first word: 11 lines,
+ * score 595. What is left is the one-argument call (byte-identical with it, measured only: docs/hard/hard-m7-mapcoll1.md, MC-Q2). */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
  * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
@@ -3546,6 +3547,7 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     MATRIX m;
     u32 *mw = (u32 *)&m; /* PS1-layout: the identity is set a word at a time, as the asm does (the pad halfword after m[2][2] cleared with it) */
     s32 n;
+    s32 ang;
 
     mov = *(SVECTOR *)(rec + 0x14); /* PS1-layout */
     pos = mov;
@@ -3557,8 +3559,9 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     mw[5] = 0;
     mw[6] = 0;
     mw[7] = 0;
+    ang = *(s16 *)(rec + 0x56); /* PS1-layout */
     mw[0] = 0x1000;
-    RotMatrixY(*(s16 *)(rec + 0x56), &m); /* PS1-layout */
+    RotMatrixY(ang, &m);
     fwd.vx = 0;
     fwd.vy = 0;
     fwd.vz = -0x40;
