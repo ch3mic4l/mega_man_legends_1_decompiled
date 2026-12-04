@@ -1140,9 +1140,7 @@ extern u8 St05_route_walk_first_rows[];
 extern u8 St05_route_walk_start_directions[];
 extern u8 St05_route_walk_second_rows[];
 extern u8 St05_paired_actor_collision_bounds[];
-extern u32 St05_paired_companions[];
 extern u32 St05_paired_actors[];
-extern u32 St05_paired_companion_1;
 extern u32 St05_pair_check_frame;
 
 /* Initializes the actor and companion from its kind/mode bits and table rows.
