@@ -136,7 +136,7 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
         # another cache. Embedded options, shell strings and relative paths
         # remain ambiguous, so retain the tree conservatively.
         for arg in "${args[@]}"; do
-          [[ $arg == *"$n/"* || $arg == *"$n" ]] || continue
+          [[ $arg == *"$n/"* || $arg == *"$n "* || $arg == *"$n" ]] || continue
           if [[ $arg != /* || $arg == *[[:space:]]* || $arg == *'='* ]]; then
             mark "$n" "pid $pid command line"
             continue
