@@ -89,7 +89,7 @@ void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
 void Stg_dispatch_f04_c(StgRec *obj);
 void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
-extern u32 D_80116790[];
+extern u32 St03_cue_player_handlers[];
 void Stg_cue_player_run(StgRec *rec);
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
@@ -132,10 +132,10 @@ void Stg_idle_anim_wait(StgRec *rec);
 extern u32 St03_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *obj);
 void Stg_near_mode1_begin(StgRec *rec);
-extern u8 D_80116F14[][16];
-extern u8 D_80116ED4[];
+extern u8 St03_near_mode1_delays[][16];
+extern u8 St03_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80116F34[];
+extern u8 St03_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *rec);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *rec);
@@ -635,9 +635,9 @@ void Stg_walker_pick_turn_rate(StgRec *record, u32 hit_flags) {
     record->f66 = rate;
 }
 
-extern s32 D_8011CAF8[4];
-/* When D_800B5334 equals this record's PS1 address (sel): clears mask 0x02 of the player's f00, sets mask 0x40 of its fBD, D_800B5334 = 0, fills D_8011CAF8 with the
- * halfwords at +0x180, +0x182 (minus 0x20) and +0x184 of the record, calls Camera_move_start_scene_hold(D_8011CAF8, 0x100, Bearing_between_svec(player pos, sel pos) + 0x800, D_800A396C)
+extern s32 St03_walker_selection_camera_target[4];
+/* When D_800B5334 equals this record's PS1 address (sel): clears mask 0x02 of the player's f00, sets mask 0x40 of its fBD, D_800B5334 = 0, fills St03_walker_selection_camera_target with the
+ * halfwords at +0x180, +0x182 (minus 0x20) and +0x184 of the record, calls Camera_move_start_scene_hold(St03_walker_selection_camera_target, 0x100, Bearing_between_svec(player pos, sel pos) + 0x800, D_800A396C)
  * and returns 1; otherwise returns 0. */
 s32 Stg_walker_wait_select(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -649,10 +649,10 @@ s32 Stg_walker_wait_select(StgRec *rec) {
         pl->fBD |= 0x40;
         D_800B5334 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to D_800B5334 as in the original */
-        D_8011CAF8[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
-        D_8011CAF8[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
-        D_8011CAF8[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(D_8011CAF8, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        St03_walker_selection_camera_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        St03_walker_selection_camera_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        St03_walker_selection_camera_target[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        Camera_move_start_scene_hold(St03_walker_selection_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -1001,18 +1001,18 @@ void Stg_step_forest_actor_bounce(StgRec *rec) {
 /* Slot 1 of the forest waypoint actor table St03_forest_waypoint_actor_mode_handlers returns without updating the record. */
 void St03_idle_forest_waypoint_actor_1(StgRec *rec) {}
 
-/* The walk table: 0x10-byte rows from D_80117204, split by field (the original names each column): the target point x, y, z (D_80117204, D_80117206,
- * D_80117208), the walking speed (D_8011720A), the squared arrival distance (D_8011720C) and the turn limit (D_80117210). Rows are indexed by f0C. */
-extern u16 D_80117204[];
-extern u16 D_80117206[];
-extern u16 D_80117208[];
-extern u16 D_8011720A[];
-extern u32 D_8011720C[];
-extern u32 D_80117210[];
+/* The walk table: 0x10-byte rows from St03_forest_waypoint_x, split by field (the original names each column): the target point x, y, z (St03_forest_waypoint_x, St03_forest_waypoint_y,
+ * St03_forest_waypoint_z), the walking speed (St03_forest_waypoint_speeds), the squared arrival distance (St03_forest_waypoint_arrival_distances_sq) and the turn limit (St03_forest_waypoint_turn_limits). Rows are indexed by f0C. */
+extern u16 St03_forest_waypoint_x[];
+extern u16 St03_forest_waypoint_y[];
+extern u16 St03_forest_waypoint_z[];
+extern u16 St03_forest_waypoint_speeds[];
+extern u32 St03_forest_waypoint_arrival_distances_sq[];
+extern u32 St03_forest_waypoint_turn_limits[];
 
-/* State 0: state++, f44 = D_8011720A[f0D * 8] and the halfwords at +0xCA, +0xCC, +0xCE = D_80117204/06/08[f0C * 8] (a target point), then falls into state 1.
- * State 1: f56 = (f56 + func_80031BEC(pos, target, f56, D_80117210[f0C * 4])) & 0xFFF, func_8002FEA4(rec, f44, 0, 0); when the squared x/z distance from pos
- * to the target is below D_8011720C[f0C * 4], state++. States 2 and up do nothing. */
+/* State 0: state++, f44 = St03_forest_waypoint_speeds[f0D * 8] and the halfwords at +0xCA, +0xCC, +0xCE = St03_forest_waypoint_x/y/z[f0C * 8] (a target point), then falls into state 1.
+ * State 1: f56 = (f56 + func_80031BEC(pos, target, f56, St03_forest_waypoint_turn_limits[f0C * 4])) & 0xFFF, func_8002FEA4(rec, f44, 0, 0); when the squared x/z distance from pos
+ * to the target is below St03_forest_waypoint_arrival_distances_sq[f0C * 4], state++. States 2 and up do nothing. */
 void Stg_step_forest_script_waypoint(StgRec *rec) {
     s32 dx;
     s32 dz;
@@ -1026,16 +1026,16 @@ void Stg_step_forest_script_waypoint(StgRec *rec) {
             return;
         }
         rec->state = rec->state + 1;
-        rec->vel_x = D_8011720A[rec->f0D * 8];
-        *(u16 *)((u8 *)rec + 0xCA) = D_80117204[rec->f0C * 8]; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0xCC) = D_80117206[rec->f0C * 8]; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0xCE) = D_80117208[rec->f0C * 8]; /* PS1-layout */
+        rec->vel_x = St03_forest_waypoint_speeds[rec->f0D * 8];
+        *(u16 *)((u8 *)rec + 0xCA) = St03_forest_waypoint_x[rec->f0C * 8]; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0xCC) = St03_forest_waypoint_y[rec->f0C * 8]; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0xCE) = St03_forest_waypoint_z[rec->f0C * 8]; /* PS1-layout */
     }
-    rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xCA), rec->f56, D_80117210[rec->f0C * 4])) & 0xFFF; /* PS1-layout */
+    rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xCA), rec->f56, St03_forest_waypoint_turn_limits[rec->f0C * 4])) & 0xFFF; /* PS1-layout */
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
     dx = ((StgMove *)rec)->pos.x - *(s16 *)((u8 *)rec + 0xCA); /* PS1-layout */
     dz = ((StgMove *)rec)->pos.z - *(s16 *)((u8 *)rec + 0xCE); /* PS1-layout */
-    if ((u32)(dx * dx + dz * dz) < D_8011720C[rec->f0C * 4]) {
+    if ((u32)(dx * dx + dz * dz) < St03_forest_waypoint_arrival_distances_sq[rec->f0C * 4]) {
         rec->state = rec->state + 1;
     }
 }
@@ -1311,19 +1311,19 @@ void Stg_follow_waypoint_route(StgRec *rec) {
     }
 }
 
-extern u32 D_8011734C[];
+extern u32 St03_route_and_standing_actor_handlers[];
 
-/* Calls the handler D_8011734C[f3] with the record. */
+/* Calls the handler St03_route_and_standing_actor_handlers[f3] with the record. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011734C[fx->f3])(fx);
+    PS1_FN(StgFxFn, St03_route_and_standing_actor_handlers[fx->f3])(fx);
 }
 
 extern u32 St03_route_actor_handlers[];
 typedef void StgFnU8(u8 *);
 
-/* An effect handler (D_8011734C entry 2): the slot is viewed as a StgRec.
- * Kind 0 of the two-entry kind table D_8011734C (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+/* An effect handler (St03_route_and_standing_actor_handlers entry 2): the slot is viewed as a StgRec.
+ * Kind 0 of the two-entry kind table St03_route_and_standing_actor_handlers (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
     VECTOR scale;
     MATRIX *mat;

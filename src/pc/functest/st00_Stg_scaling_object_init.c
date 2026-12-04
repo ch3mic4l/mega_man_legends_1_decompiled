@@ -4,7 +4,7 @@
  * independent of the C:
  *   byte +0 |= 6; func_8002F9C4(rec, rec + 3) (the entry lookup, run for real: the entry table at 0x8016C000 holds the one entry class 0x10, byte 1 = 5, byte 2 = the key, which
  *   a hit stores as its word +4 into the word +0x88 of the record); k := the byte +3;
- *   halfwords +0x38, +0x3A, +0x3C := the halfwords at D_8011C940 + 6k, +2, +4; byte +0x0D := 100; word +0x40 := 0x2C808080; the words +0x18, +0x20, +0x28 := 0x1000 and
+ *   halfwords +0x38, +0x3A, +0x3C := the halfwords at St00_scaling_object_point_x + 6k, +2, +4; byte +0x0D := 100; word +0x40 := 0x2C808080; the words +0x18, +0x20, +0x28 := 0x1000 and
  *   +0x1C, +0x24, +0x2C, +0x30, +0x34 := 0; byte +8 := byte +8 + 1 (wraps at 0x100).
  * Every other byte of ps1ram stays as it was (all of it is compared after each call), and the scratchpad is untouched. Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"

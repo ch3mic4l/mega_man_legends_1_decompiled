@@ -161,3 +161,5 @@ St07_expand_fade_emitter_handlers = 0x80106C14;
 St07_expand_fade_step_handlers = 0x80106C1C;
 St07_delayed_emitter_effect_handlers = 0x80106C24;
 St07_bobbing_effect_handlers = 0x80106C30;
+St07_title_intro_state_handlers = 0x80105B80;
+St07_actor_motion_snapshot_handlers = 0x801066D0;

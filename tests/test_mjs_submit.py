@@ -1,14 +1,21 @@
-"""tools/mjs/submit.py: the shared keyed submit timeout and its one same-key retry. Synthetic only: a fake run.py, no MJS."""
+"""Keyed submission, mirror publication and concurrent helpers on a temporary share."""
+from contextlib import contextmanager, ExitStack
+import fcntl
 import json
 import os
 from pathlib import Path
+import select
+import shutil
+import signal
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
+import run as mjs_run  # noqa: E402
 import submit  # noqa: E402
 import suite  # noqa: E402
 import tip_test as tip  # noqa: E402
@@ -56,6 +63,16 @@ def test_one_timeout_retries_with_the_same_key(fake_run, monkeypatch, capsys):
     calls = recorded()
     assert len(calls) == 2 and calls[0] == calls[1] and calls[0][calls[0].index('--key') + 1] == 'k-retry'
     assert 'retrying once with the same key k-retry' in capsys.readouterr().err
+
+
+def test_each_submit_attempt_uses_devnull_for_stdin(monkeypatch):
+    args = ['run.py', '--key', 'k-stdin', '--', 'true']
+    finished = subprocess.CompletedProcess(args, 0, JOB + '\n')
+    run = Mock(side_effect=[subprocess.TimeoutExpired(args, 1), finished])
+    monkeypatch.setattr(submit.subprocess, 'run', run)
+
+    assert submit.submit(args, 'k-stdin', timeout=1) is finished
+    assert [call.kwargs.get('stdin') for call in run.call_args_list] == [subprocess.DEVNULL] * 2
 
 
 def test_two_timeouts_are_an_error_naming_the_key(fake_run, monkeypatch):
@@ -144,3 +161,206 @@ def test_permuter_site_submits_through_the_helper_with_its_key(tmp_path, monkeyp
     assert pf.main(['Synthetic', '--retries', '0', '--time', '60'], root=tmp_path) == 2
     assert len(seen) == 1 and seen[0][0] == seen[0][1] and seen[0][1].startswith('mml-pm-' + 'a' * 40 + '-')
     assert 'retain key ' + seen[0][1] in capsys.readouterr().err
+
+
+@contextmanager
+def lock_helper(share):
+    script = """from pathlib import Path
+import sys
+from submit_lock import submit_lock
+with submit_lock(Path(sys.argv[1])):
+    print('entered', flush=True)
+    sys.stdin.readline()
+"""
+    proc = subprocess.Popen([sys.executable, '-c', script, str(share)], cwd=ROOT / 'tools/mjs',
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        yield proc
+    finally:
+        proc.kill()
+        proc.communicate(timeout=3)
+
+
+def next_line(proc):
+    assert select.select([proc.stdout], [], [], 3)[0], 'timed out waiting for the helper'
+    return proc.stdout.readline().strip()
+
+
+def release(proc):
+    proc.stdin.write('\n')
+    proc.stdin.flush()
+    assert proc.wait(timeout=3) == 0
+
+
+def test_helpers_enter_in_arrival_order(tmp_path):
+    with ExitStack() as helpers:
+        holder = helpers.enter_context(lock_helper(tmp_path))
+        assert next_line(holder) == 'entered'
+        waiters = []
+        for i in range(1, 5):
+            proc = helpers.enter_context(lock_helper(tmp_path))
+            assert next_line(proc) == f'mjs-submit: waiting for the submit lock: {i} ahead'
+            waiters.append(proc)
+
+        # An earlier waiter that is descheduled still owns its place.
+        waiters[0].send_signal(signal.SIGSTOP)
+        os.waitpid(waiters[0].pid, os.WUNTRACED)
+        release(holder)
+        assert not select.select([p.stdout for p in waiters[1:]], [], [], 0.15)[0]
+        waiters[0].send_signal(signal.SIGCONT)
+        for proc in waiters:
+            assert next_line(proc) == 'entered'
+            release(proc)
+    assert not list((tmp_path / '.mml-submit-queue').glob('*.ticket'))
+
+
+def test_dead_waiter_and_dead_holder_release_their_places(tmp_path):
+    with ExitStack() as helpers:
+        holder = helpers.enter_context(lock_helper(tmp_path))
+        assert next_line(holder) == 'entered'
+        abandoned = helpers.enter_context(lock_helper(tmp_path))
+        assert next_line(abandoned).endswith('1 ahead')
+        abandoned.kill()
+        abandoned.wait(timeout=3)
+        next_up = helpers.enter_context(lock_helper(tmp_path))
+        assert next_line(next_up).endswith('1 ahead')
+        last = helpers.enter_context(lock_helper(tmp_path))
+        assert next_line(last).endswith('2 ahead')
+        holder.kill()
+        holder.wait(timeout=3)
+        for proc in (next_up, last):
+            assert next_line(proc) == 'entered'
+            release(proc)
+    assert not list((tmp_path / '.mml-submit-queue').glob('*.ticket'))
+
+
+def test_helper_waits_for_original_mirror_lock(tmp_path):
+    with lock_helper(tmp_path) as proc:
+        assert next_line(proc) == 'entered'
+        with (tmp_path / '.mml-submit.lock').open('a') as old_lock:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(old_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        release(proc)
+    with (tmp_path / '.mml-submit.lock').open('a') as old_lock:
+        fcntl.flock(old_lock, fcntl.LOCK_EX)
+        with lock_helper(tmp_path) as proc:
+            assert next_line(proc) == 'mjs-submit: waiting for the submit lock: 1 ahead'
+            fcntl.flock(old_lock, fcntl.LOCK_UN)
+            assert next_line(proc) == 'entered'
+            release(proc)
+
+
+@pytest.fixture
+def mirror(tmp_path, monkeypatch):
+    source = tmp_path / 'source'
+    target = tmp_path / 'share/mml.git'
+    subprocess.run(['git', 'init', '-q', source], check=True)
+    mjs_run.git('config', 'user.name', 'Mirror Test', cwd=source)
+    mjs_run.git('config', 'user.email', 'test@example.invalid', cwd=source)
+    hooks = source / '.git/hooks'
+    mjs_run.git('config', 'core.hooksPath', hooks, cwd=source)
+    (source / 'tools').mkdir()
+    shutil.copyfile(ROOT / 'tools/check_hygiene.py', source / 'tools/check_hygiene.py')
+    hook = hooks / 'pre-push'
+    hook.write_text('#!/bin/sh\necho push >> .git/pushes\nexec python3 tools/check_hygiene.py --pre-push\n')
+    hook.chmod(0o755)
+    monkeypatch.setattr(mjs_run, 'ROOT', source)
+    return source, target
+
+
+def commit(source, name):
+    mjs_run.git('commit', '--allow-empty', '-qm', name, cwd=source)
+    return mjs_run.git('rev-parse', 'HEAD', cwd=source)
+
+
+def test_mirrored_commit_gets_a_fresh_ref_without_a_push(mirror):
+    source, target = mirror
+    sha = commit(source, 'first')
+    for name in ('one', 'two'):
+        ref = 'refs/mjs/' + name
+        mjs_run.publish(source, target, sha, ref)
+        assert mjs_run.git('rev-parse', '--verify', ref, cwd=target) == sha
+    assert (source / '.git/pushes').read_text().splitlines() == ['push']
+    assert mjs_run.git('config', 'receive.shallowUpdate', cwd=target) == 'true'
+
+
+@pytest.mark.parametrize('advertised', [False, True], ids=['dangling', 'advertised'])
+def test_publication_repairs_a_mirror_missing_a_blob(mirror, advertised):
+    source, target = mirror
+    (source / 'nested').mkdir()
+    (source / 'nested/value.txt').write_text('synthetic mirror data\n')
+    mjs_run.git('add', 'nested/value.txt', cwd=source)
+    sha = commit(source, 'nested blob')
+    blob = mjs_run.git('rev-parse', f'{sha}:nested/value.txt', cwd=source)
+
+    mjs_run.git('init', '--bare', target, cwd=source)
+    shutil.copytree(source / '.git/objects', target / 'objects', dirs_exist_ok=True)
+    (target / 'objects' / blob[:2] / blob[2:]).unlink()
+    assert mjs_run.git('cat-file', '-t', sha, cwd=target) == 'commit'
+    if advertised:
+        mjs_run.git('update-ref', 'refs/mjs/older', sha, cwd=target)
+
+    ref = 'refs/mjs/repaired'
+    mjs_run.publish(source, target, sha, ref)
+    assert (source / '.git/pushes').read_text().splitlines() == ['push']
+    assert mjs_run.git('rev-parse', ref, cwd=target) == sha
+    assert mjs_run.git('show', f'{ref}:nested/value.txt', cwd=target) == 'synthetic mirror data'
+
+
+def test_new_commit_with_forbidden_history_is_refused(mirror):
+    source, target = mirror
+    (source / 'invented.bin').write_text('synthetic fixture')
+    mjs_run.git('add', 'invented.bin', cwd=source)
+    commit(source, 'forbidden extension')
+    mjs_run.git('rm', 'invented.bin', cwd=source)
+    sha = commit(source, 'clean tip')
+    with pytest.raises(subprocess.CalledProcessError):
+        mjs_run.publish(source, target, sha, 'refs/mjs/refused')
+    assert subprocess.run(['git', '-C', target, 'cat-file', '-e', sha]).returncode != 0
+    assert (source / '.git/pushes').read_text().splitlines() == ['push']
+
+
+def test_mirrored_ancestor_still_has_to_pass_the_tip_layout_rule(mirror):
+    source, target = mirror
+    (source / '.team').mkdir()
+    (source / '.team/invented.md').write_text('synthetic fixture')
+    mjs_run.git('add', '-f', '.team/invented.md', cwd=source)
+    ancestor = commit(source, 'historical layout')
+    mjs_run.git('rm', '.team/invented.md', cwd=source)
+    tip = commit(source, 'accepted layout')
+    mjs_run.publish(source, target, tip, 'refs/mjs/accepted')
+    assert mjs_run.git('cat-file', '-t', ancestor, cwd=target) == 'commit'
+    with pytest.raises(subprocess.CalledProcessError):
+        mjs_run.publish(source, target, ancestor, 'refs/mjs/refused')
+    assert mjs_run.git('for-each-ref', '--format=%(refname)', cwd=target) == 'refs/mjs/accepted'
+
+
+def test_submit_pins_submodule_and_releases_lock_before_mjs(mirror, monkeypatch):
+    source, target = mirror
+    (source / 'requirements.txt').write_text('')
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    pin = commit(source, 'dependency')
+    mjs_run.git('clone', '-q', source, source / 'pinned', cwd=source)
+    mjs_run.git('update-index', '--add', '--cacheinfo', f'160000,{pin},pinned', cwd=source)
+    sha = commit(source, 'pin a submodule')
+    git = mjs_run.git
+    monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
+    monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
+    monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
+    real_run = subprocess.run
+
+    def fake_mjs(args, **kwargs):
+        if args[:2] != ['mjs', 'run']:
+            return real_run(args, **kwargs)
+        with (target.parent / '.mml-submit.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert args[-2:] == [sha, 'true']
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(subprocess, 'run', fake_mjs)
+    assert mjs_run.main([sha, '-d', '-c', '1', '-m', '1G', '-t', '1m', '--key', 'synthetic', '--', 'true']) == 0
+    ref = git('for-each-ref', '--format=%(refname)', cwd=target)
+    assert ref.startswith('refs/mjs/')
+    assert git('rev-parse', ref, cwd=target) == sha
+    assert git('rev-parse', ref, cwd=target.parent / 'mml-submodules/pinned.git') == pin

@@ -723,3 +723,6 @@ St06_npc_13_talk_camera_target = 0x8012BA78;
 St06_offset_waypoint_origin = 0x8012BA50;
 St06_orbit_angle = 0x8012BA98;
 St06_texture_u_scroll_ticks = 0x8012BB18;
+St06_actor_motion_snapshot_handlers = 0x80125164;
+St06_homing_shot_states = 0x8012B22C;
+Stg_near_stand_anim = 0x8010BC10; // type:func

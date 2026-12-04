@@ -55,15 +55,24 @@ Unrelated downloads (including BIOS, signature data, Windows tools and external
 symlinks) are excluded from bin. Private game inputs stay on the share and are
 never tracked or put in an image. `--check` does not create anything.
 
-The helper pushes only a fresh `refs/mjs/<uuid>` into `/mjs/repos/mml.git` and
-matching pinned recursive submodule mirrors under `/mjs/repos/mml-submodules/`.
-No developer branches are pushed, and no remote internet access is needed by
-jobs. The entry uses Git file transport and explicitly fetches the submitted SHA;
-it does not walk private incoming-object directories in shared mirrors. Mirrors accept explicit shallow boundaries for pinned nested submodules;
-the submitter does not need to unshallow them from the internet. Initialize the
-submitter's submodules before publishing. A share lock serializes mirror initialization/configuration/publication across
-helpers; it is released before submission or waiting. Private refs are
-retained so queued jobs can still clone; pruning these refs is future work.
+`tools/mjs/run.py` publishes the submitted commit and its recursive submodule pins under a fresh
+`refs/mjs/<uuid>` in `/mjs/repos/mml.git` and the corresponding mirrors under `/mjs/repos/mml-submodules/`.
+Initialize the submitter's submodules first. The helper checks the local pins before entering the queue.
+The entry fetches the submitted SHA over Git file transport. Mirrors accept shallow boundaries for nested
+submodules, and MJS manages the private refs that retain the inputs for queued jobs.
+
+Helpers register tickets in arrival order under `/mjs/repos/.mml-submit-queue/`. Each helper waits for
+every ticket present when it registers and prints `mjs-submit: waiting for the submit lock: N ahead` once
+if it has to wait. The process holds an exclusive file lock on its ticket until publication ends. If it
+exits or is killed, the kernel releases that lock and the next waiter can remove the stale ticket.
+The queue head takes the original `.mml-submit.lock` while it creates, configures and updates the mirrors.
+Older helpers and the standalone report-lint publisher also take that lock directly. The lock is released
+before the call to MJS.
+
+When a mirror already contains the commit, the helper creates the private ref with `git update-ref`,
+skipping the push and its ref advertisement. A project commit that arrived as an ancestor still has to
+pass the pre-push guard's tip-layout rules before it can become a job's tip. A commit missing from the
+mirror goes through a normal push, including the project's full pre-push hygiene check for new history.
 
 ## Reviewer verdict files
 
@@ -140,10 +149,10 @@ available for cache measurements, never writable job outputs.
 
 ### Submit timeout
 
-`tools/mjs/run.py` pushes the revision and every pinned submodule to `/mjs/repos` before it submits; on a busy share that
-alone can take several minutes. The project's scripted submitters (tip tests `tools/mjs/tip_test.py`, function-test and
-other maps through `tools/mjs/suite.py` `submit_map`, and `tools/permute_farm.py`) therefore call `run.py` through one
-shared helper, `tools/mjs/submit.py` (m7-submitwait1): each try may take `MML_MJS_SUBMIT_TIMEOUT` seconds (default 1200).
+`tools/mjs/run.py` publishes the revision and every pinned submodule to `/mjs/repos` before it submits. On a busy share that
+alone can take several minutes. Tip tests in `tools/mjs/tip_test.py`, automerge and gate checks in `tools/orch/mjs_job.py`,
+function-test and other maps through `submit_map` in `tools/mjs/suite.py`, and permuter jobs in `tools/permute_farm.py`
+all call `run.py` through `tools/mjs/submit.py` (m7-submitwait1). Each try may take `MML_MJS_SUBMIT_TIMEOUT` seconds (default 1200).
 A try that times out is reissued ONCE with the identical arguments and `--key`: MJS de-duplicates by key (an identical
 `mjs run` or `mjs map` with a recent key returns the existing job or group, `mjs/db.py` `submit`/`submit_group`), so the
 retry either reads back the job the first try queued or submits it. A second timeout is an error naming the key (retain

@@ -136,4 +136,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1c 0x80102CB0` | `Stg_near_stand_anim` (proposed) | func | `func_80102CB0` returns 1 when the low byte of the kind equals 0x11 and 0 otherwise (`src/ovl/st1c/text.c:1545`). `Stg_idle_wait_start` stores the result in anim_id. The complete 16-byte function has 18 linked copies. Four retain address names in st05, st06, st13 and st1c. The other fourteen already use this spelling. |
+| `st1c 0x80102CB0` | `Stg_near_stand_anim` (was `func_80102CB0`) | func | Applied by m7-xfamname2 r1. The selector returns 1 when the low byte of the kind equals 0x11 and 0 otherwise (`src/ovl/st1c/text.c:1545`). `Stg_idle_wait_start` stores the result in anim_id. All 18 linked copies of the 16-byte function now use this name. |
+
+### m7-xfamname2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80102CB0` | `Stg_near_stand_anim` (was `func_80102CB0`) | func | `Stg_idle_wait_start` selects the standing animation with this 16-byte stage function. It returns 1 when the low byte equals 0x11 and 0 otherwise. (`src/ovl/st1c/text.c:335`, `:1545`) |

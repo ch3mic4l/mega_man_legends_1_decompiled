@@ -700,3 +700,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0b 0x8011B9EC` | `St0b_aim_path_default` (was `D_8011B9EC`) | data | Twin copies in st0b and st0d (m7-namepass28 r1; same function, same statement, both in this group): `Stg_aim_state_start` gives the aim record this 12-byte path-step table when f03 is not 1 at `src/ovl/st0b/text_8010A110.c:4127`; identifier only |
 | `st0b 0x8011BB48` | `St0b_aim_second_path` (was `D_8011BB48`) | data | Twin copies in st0b and st0d (m7-namepass28 r1; same function, same statement, both in this group): `Stg_aim_state_follow_path` switches the aim record to this 12-byte path-step table when the record comes within 0x40 of `aim_second_path_trigger_pos` (f09 0), and a negative next-step byte jumps to its entry `next & 0x7F` at `src/ovl/st0b/text_8010A110.c:4219`; identifier only |
 | `st0b 0x8011BBB8` | `St0b_aim_second_path_trigger_pos` (was `D_8011BBB8`) | data | Twin copies in st0b and st0d (m7-namepass28 r1; same function, same statement, both in this group): `Stg_aim_state_follow_path` measures `Math_horizontal_distance` from the record to this position; under 0x40 (once, f09 0) the aim record moves onto `aim_second_path` at `src/ovl/st0b/text_8010A110.c:4194`; identifier only |
+
+### m7-xfamname2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x8011B610` | `St0b_homing_shot_states` (proposed for `D_8011B610`) | data | `Stg_dispatch_homing_shot_state` indexes three linked handlers by `f08`. Slots 0, 1 and 2 select `Stg_homing_shot_init`, `Stg_homing_shot_step` and `Stg_idle_homing_shot_2`, as in st06 and st10. (`src/ovl/st0b/text_8010A110.c:2592`) |

@@ -126,3 +126,4 @@ Museum_relic_display_keys = 0x801044C4;
 St1c_near_mode4_step_handlers = 0x8010440C;
 St1c_wander_state_handlers = 0x801043A0;
 St1c_entry_scratchpad50_words = 0x80103940;
+Stg_near_stand_anim = 0x80102CB0; // type:func

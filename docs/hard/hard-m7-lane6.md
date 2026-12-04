@@ -349,6 +349,7 @@ separate `addiu -0x560` scheduled after `sw $ra`, which cc1 folds into the const
 **The decision.** (A) a per-block aspsx version for `func_8002DEEC` (2.34, a cut of `game_8002D004.c` like the `-G0` blocks) plus a maspsx
 patch for the negative numeric offset (`tools/maspsx-patches/`, limited to aspsx below 2.50: no other site in the game has such an offset, so
 nothing else moves), which makes it MATCHING; or (B) it stays FUNCTIONAL. `func_8002DE5C` stays asm either way for now.
+**Decided 2026-12-03 (user, TG1-Q1 (b)): (A), for both functions** (m7-oldaspsx1).
 
 **func_8002D50C (closer).** 75 differing lines, score 1,869, 1,176 B against 1,172 B (240 lines, 14,298 before): the inline GTE sequences
 (`gte_ctc2_rt/tr`, `gte_lwc2`, `gte_swc2_mac`), the two branches each loading their own corner words, the tags by `addPrimLen` /
