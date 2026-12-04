@@ -1,11 +1,16 @@
 # Toolchain gaps (m7-toolgap1): F246 maspsx hi/lo spacing, F107 `li` as `ori`
 
 Study only (Claude Opus 5.5, lane6, 2026-12-03). Nothing in `src/`, `include/`, `tools/` or a submodule changed in the branch.
-The experiments edited throwaway MJS clones, the candidate maspsx fix included (script below).
+The maspsx change below is a **textual proposal for a separately authorized task**; the script at the end runs the pinned tools only.
+
+**Outside the brief's scope (m7-toolgap1 r1).** The brief asked for a proposal only, but four jobs applied the candidate change to maspsx in
+throwaway MJS clones: `261203-113922-17d672`, `261203-125740-a70c42`, `261203-144445-9ebfcb` and `261203-144452-498d69`. Their patched results are
+kept here as history, marked "out of scope"; they do not meet the proposal-only rule, and the authorized task must measure again.
+Jobs `261203-105211-b87909`, `261203-113922-17d672` and `261203-125740-a70c42` also edited `configure.py` and `config/compilers.yaml` in their clones, for the 2.34 runs.
 
 | Row | Cause | Lever | Cost | After it |
 |---|---|---|---|---|
-| F246 shl_0d `Shl_append_beam_segments` (776 B) | maspsx leaves out the hi/lo `nop` when a one-instruction load stands between `mflo` and `mult` | a local maspsx patch (`tools/maspsx-patches/0002-*.patch`), then upstream; no flag reaches it | about 6 lines and one test; no other function changes | 4 -> 2 lines (one register choice): **not yet a match** |
+| F246 shl_0d `Shl_append_beam_segments` (776 B) | maspsx leaves out the hi/lo `nop` when a one-instruction load stands between `mflo` and `mult` | a local maspsx patch (`tools/maspsx-patches/0002-*.patch`), then upstream; no flag reaches it | about 6 lines and one test | one register choice stays: **not yet a match** |
 | F107 main `Model_draw_jointed_pools_unflagged` (144 B) | the counters' small `li` is `ori` in the original, `addiu` at aspsx 2.56; the end addresses are not the gap | aspsx 2.34 for this function | refused twice by the user; also needs a file cut, a new per-file key and an [M27] answer | 0 words off |
 
 ## F246: the load case of the hi/lo rule
@@ -29,17 +34,34 @@ Minimal reproducer, as maspsx input (`--aspsx-version=2.56 --expand-div -G0`; th
 
 In C, `r2` in the script gives `mflo $11; lw $2,0($5); mult $7,$3` from cc1 and the same from maspsx.
 
-**Proposed fix** (`NEW_FIX` in the script): a load that does not expand through `$at` is emitted with a `nop` after it. Measured:
+**Proposed change (text only, not applied; for a separately authorized task).** A load that does not expand through `$at` is emitted with a
+`nop` after it, in `_handle_mflo_mfhi`:
 
-- 4 -> 2 lines for both the committed body and `separate-loop-endpoints`; maspsx's own 151 tests pass.
-- `make check` with every C file rebuilt: all 251 files byte-identical.
-- All 226 C files of `src/main` and `src/ovl` with `-DNON_MATCHING` (9,998 functions): only `Shl_append_beam_segments` changes. No other
-  census row waits for this fix.
-- Not covered: a `$gp`-relative load is one instruction too, but `uses_at` counts it as expanding. No such site is known.
+```diff
+                     if op in load_mnemonics:
+-                        # allow for $at handling later in the script
+-                        skip = 0
+-                        break
++                        if no_reorder or uses_at(inst):
++                            # allow for $at handling later in the script
++                            skip = 0
++                            break
++                        # a load with a small numeric offset is one instruction,
++                        # like the small-offset store: ASPSX still spaces the
++                        # mult/div two instructions after mflo/mfhi
++                        res.extend([inst, "nop  # DEBUG: mflo/mfhi with mult/div/rem and 1 load"])
++                        continue
+```
+
+Not covered: a `$gp`-relative load is one instruction too, but `uses_at` counts it as expanding. No such site is known.
+
+**Out-of-scope results (history, from the patched jobs above):** 4 -> 2 lines for both the committed body and `separate-loop-endpoints`; maspsx's
+151 tests passed; `make check` was green with every C file rebuilt; of 9,998 functions built with `-DNON_MATCHING` only
+`Shl_append_beam_segments` changed.
 
 **What is left** is +0x5A0: `ori v0,s0,1; andi v1,v0,0xff` in the target, `ori v1,s0,1; andi v1,v1,0xff` in ours. opusform1 tried 10
-forms. With the fix a permuter can reach 0 for the first time, but 30 minutes on 8 cores (154,056 iterations, from the committed body) found
-nothing better than the start (score 10). The patch alone promotes nothing.
+forms. The change alone promotes nothing. Out of scope, history: a 30-minute permuter run with the patched tool (154,056 iterations, from the
+committed body) found nothing better than the start (score 10).
 
 ## F107: the addresses are reachable, the counters are not
 
@@ -84,16 +106,16 @@ do { rec -= 0x560; n--; if (rec[0] & 2) Model_draw_jointed_unflagged(rec); } whi
 | MJS job | Revision | What |
 |---|---|---|
 | `261203-105211-b87909` | `186d70bdec` | first run; the script stopped at the 2.34 part (its own bug), exit 1 |
-| `261203-113922-17d672` | `35b7597e8b` | asm count, reproducers, F246, F107, the fix |
-| `261203-125740-a70c42` | `c464032b01` | the same with F107's diff lines, the neighbour count and `make check` with the fix |
-| `261203-144445-9ebfcb` | `205aefe125` | F107 word comparison, reach of the fix over all functions |
-| `261203-144452-498d69` | `205aefe125` | permuter on F246 with the fix |
+| `261203-113922-17d672` | `35b7597e8b` | asm count, reproducers, F246, F107; **out of scope:** the patched maspsx |
+| `261203-125740-a70c42` | `c464032b01` | the same with F107's diff lines, the neighbour count; **out of scope:** the patched maspsx and `make check` with it |
+| `261203-144445-9ebfcb` | `205aefe125` | F107 word comparison; **out of scope:** the patched maspsx over all functions |
+| `261203-144452-498d69` | `205aefe125` | **out of scope:** permuter on F246 with the patched maspsx |
 
 ## Experiment script
 
-Extract the lines between the two markers and run them from the repo root after `make check` and `make expected`: `TG_PART=1` (default), `2`, or
-`fix` (only applies the candidate fix, for a permuter run). **Run it in a throwaway clone only:** it edits sources, `configure.py`,
-`config/compilers.yaml` and `tools/maspsx`, and restores files with `git checkout`.
+Extract the lines between the two markers and run them from the repo root after `make check` and `make expected`. It diagnoses with the **pinned**
+maspsx and changes no tool or configuration (2.34 is maspsx's own `--aspsx-version` option). **Run it in a throwaway clone only:** it edits two
+sources and restores them with `git checkout`. The jobs above ran earlier versions, which also held the patched-maspsx steps.
 
 ```python
 # tg-script-begin
@@ -104,7 +126,6 @@ import configure
 TMP = pathlib.Path(os.environ.get("TMPDIR") or ".") / "tg"
 TMP.mkdir(parents=True, exist_ok=True)
 PY = ".venv/bin/python"
-MASPSX_INIT = pathlib.Path("tools/maspsx/maspsx/__init__.py")
 F246_SRC = "src/ovl/shl_0d/text.c"
 F107_SRC = "src/main/game_8002D004.c"
 OP = re.compile(r"^\s*([a-z][a-z0-9.]*)\b")
@@ -291,23 +312,6 @@ def f107(tag, maspsx_extra=()):
         restore(F107_SRC)
 
 
-def expand_li_on(on):
-    configure.FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs"} | ({"maspsx"} if on else set())
-    if on:
-        c = pathlib.Path("configure.py")
-        c.write_text(c.read_text().replace('FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs"}',
-                                           'FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs", "maspsx"}'))
-        y = pathlib.Path("config/compilers.yaml")
-        old = "src/main/game_8002D004.c: {absolute_externs: [D_800988FC]}"
-        assert old in y.read_text()
-        y.write_text(y.read_text().replace(old, "src/main/game_8002D004.c: {absolute_externs: [D_800988FC], "
-                                                "maspsx: {flags: [--expand-div, --aspsx-version=2.34]}}"))
-    else:
-        restore("configure.py", "config/compilers.yaml")
-    rc, o, e = run("make expected 2>&1 | tail -n 2")
-    say(f"make expected after the override toggle ({on}): rc={rc}")
-
-
 def objfuncs(obj):
     rc, o, e = run(f"mipsel-linux-gnu-objdump -d -r --no-show-raw-insn -z {obj}")
     funcs, cur = {}, None
@@ -336,25 +340,6 @@ def expand_li_cost():
     a, b = objs["plain"], objs["aspsx-2.34"]
     changed = sorted(f for f in a if a[f] != b.get(f))
     say(f"aspsx-2.34 cost: {len(changed)} of {len(a)} functions of game_8002D004.c change:", ", ".join(changed))
-
-
-# ---- 3. the candidate maspsx fix ------------------------------------------------------------------
-OLD_FIX = """                    if op in load_mnemonics:
-                        # allow for $at handling later in the script
-                        skip = 0
-                        break
-"""
-NEW_FIX = """                    if op in load_mnemonics:
-                        if no_reorder or uses_at(inst):
-                            # allow for $at handling later in the script
-                            skip = 0
-                            break
-                        # a load with a small numeric offset is one instruction,
-                        # like the small-offset store: ASPSX still spaces the
-                        # mult/div two instructions after mflo/mfhi
-                        res.extend([inst, "nop  # DEBUG: mflo/mfhi with mult/div/rem and 1 load"])
-                        continue
-"""
 
 
 def asm_census():
@@ -387,29 +372,6 @@ def asm_census():
                 k = f"mflo; {mid}; nop; mult"
                 counts[k] = counts.get(k, 0) + 1
     say("asm census:", counts)
-
-
-PART = os.environ.get("TG_PART", "1")
-if PART == "1":
-    asm_census()
-    reproducers("pinned")
-    f246("pinned")
-    f107("pinned")
-    expand_li_on(True)
-    f107("aspsx-2.34", maspsx_extra=("--aspsx-version=2.34",))
-    expand_li_on(False)
-    expand_li_cost()
-    orig = MASPSX_INIT.read_text()
-    assert OLD_FIX in orig, "fix anchor not found"
-    MASPSX_INIT.write_text(orig.replace(OLD_FIX, NEW_FIX))
-    reproducers("fixed")
-    f246("fixed")
-    rc, o, e = run(f"cd tools/maspsx && ../../{PY} -m pytest -q tests 2>&1 | tail -n 5")
-    say("maspsx tests with the fix:", o.strip().replace("\n", " | "))
-    rc, o, e = run("find src -name '*.c' -exec touch {} + && make check 2>&1 | grep -E 'make check:|error|differ' | tail -n 8")
-    say(f"make check with the fix: rc={rc}", o.strip().replace("\n", " | "))
-    MASPSX_INIT.write_text(orig)
-    say("done")
 
 
 def words(obj, func):
@@ -445,56 +407,12 @@ def f107_words():
             say(f"F107 words {name} aspsx {ver}: rc={rc} {len(ours)}/{len(target)} words, {len(off)} differ at", [hex(x) for x in off])
 
 
-def fix_impact():
-    """Every NON_MATCHING body in the tree through the pinned and the fixed maspsx: the functions whose output differs."""
-    from concurrent.futures import ThreadPoolExecutor
-    fixed = TMP / "maspsx-fixed"
-    run(f"cp -r tools/maspsx {fixed}")
-    f = fixed / "maspsx/__init__.py"
-    assert OLD_FIX in f.read_text()
-    f.write_text(f.read_text().replace(OLD_FIX, NEW_FIX))
-    files = [str(x) for d in ("src/main", "src/ovl") for x in sorted(pathlib.Path(d).rglob("*.c"))]
-
-    def one(src):
-        comp = comp_for(src)
-        comp = {k: v for k, v in comp.items() if k != "absolute_externs"}
-        cpp, cc1, maspsx, _ = configure.cc_stages(comp, comp["g"], (configure.NON_MATCHING_DEFINE,))
-        rc, s1, e = run(" | ".join(shlex.join(s) for s in ([*cpp, src], cc1)))
-        if rc:
-            return src, None, e.strip()[-120:]
-        alt = [x.replace("tools/maspsx/maspsx.py", str(fixed / "maspsx.py")) for x in maspsx]
-        r1, a, e1 = run(shlex.join(maspsx), inp=s1)
-        r2, b, e2 = run(shlex.join(alt), inp=s1)
-        if r1 or r2:
-            return src, None, (e1 + e2).strip()[-120:]
-        names = re.findall(r"^\s*\.ent\s+(\w+)", s1, re.M)
-        if insns(a.splitlines()) == insns(b.splitlines()):
-            return src, [], len(names)
-        return src, [n for n in names if insns(func_lines(a, n)) != insns(func_lines(b, n))], len(names)
-
-    with ThreadPoolExecutor(8) as ex:
-        res = list(ex.map(one, files))
-    say(f"fix impact: {len(res)} files, {sum(r[2] for r in res if r[1] is not None)} compiled functions, "
-        f"{sum(r[1] is None for r in res)} files failed")
-    for src, names, info in res:
-        if names is None:
-            say("   failed:", src, info)
-        elif names:
-            say("   changed:", src, names)
-
-
-if PART == "2":
-    f107_words()
-    fix_impact()
-    orig = MASPSX_INIT.read_text()
-    MASPSX_INIT.write_text(orig.replace(OLD_FIX, NEW_FIX))
-    rc, o, e = run(f"{PY} tools/diff.py Shl_append_beam_segments --nonmatching --by-name --context 0 2>&1 | tail -n 20")
-    for l in o.splitlines():
-        say("  F246 fixed |", l)
-if PART == "fix":  # leaves the candidate fix in the clone, for a permuter run
-    orig = MASPSX_INIT.read_text()
-    assert OLD_FIX in orig
-    MASPSX_INIT.write_text(orig.replace(OLD_FIX, NEW_FIX))
-    say("fix applied")
+asm_census()
+reproducers("pinned")
+f246("pinned")
+f107("pinned")
+f107_words()
+expand_li_cost()
+say("done")
 # tg-script-end
 ```
