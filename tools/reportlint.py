@@ -701,6 +701,7 @@ E3_PLACEHOLDER_RE = re.compile(r"^[\s`*_.…?-]*(?:tbd|todo|tba|fixme|xxx|pendin
 
 # m7-harden8 r1 (harden7fix review P2 #3): a lane-refs passage of the reviewed run, or of an earlier one
 E2_CURRENT_RE = re.compile(r"\b(?:this|current|reviewed|final|tip(?:['’]s)?)\s+(?:run|preflight|revision|tip)\b", re.I)
+E2_NONE_RE = re.compile(r"\blane refs?`?\s*:\s*[`*]*none[`*]*\s*(?:[.;,(]|$)", re.I)
 E2_EARLIER_RE = re.compile(r"\b(?:earlier|previous|prior|older|first|old|r\d+(?:['’]s)?)\s+(?:run|attempt|round|preflight)\b|"
                            r"\bbefore the fix\b", re.I)
 
@@ -981,7 +982,12 @@ def naming_evidence(text, lines, brief, tree, rng):
             done |= pd
         own = {blk[0].split("(lane ", 1)[1].split(",")[0].split(")")[0].strip() for _b, _t, blk, _w in blocks if blk}
         need = open_lanes(brief, tree) - own
-        if not done:
+        # m7-reportcarry1: `lane refs: none` is complete when no run had a lane (an MJS clone has no lane branches), nothing was renamed
+        # and the brief lists no open lane
+        ran_none = (not need and not named and own == {""}
+                    and all(x and NP_EVID_END_RE.match(x[-1]) and NP_EVID_END_RE.match(x[-1]).group(1) == "0" for _b, _t, x, _w in blocks)
+                    and any(E2_NONE_RE.search(prose) and not E2_EARLIER_RE.search(prose) for prose, _rows in passages))
+        if not done and not ran_none:
             out.append(("E2", end, "the report does not name the lane refs its namepreflight --evidence run used by branch and "
                         "sha (a line such as `lane refs: lane3 1a2b3c4d5e, lane4 6f7a8b9c0d, ...`, at the revision the "
                         "output was made)" + (" (its `lane refs` lines name none)" if passages else "")))

@@ -1432,6 +1432,23 @@ def test_harden7fix_e2_each_lane_entry_and_coverage(ntree, refs, bad):
     assert [r for r, _ in found] == ["E2"] and "lane3 without a sha" in found[0][1], found
 
 
+def test_e2_an_explicitly_empty_ref_set(ntree):
+    """m7-reportcarry1: the m7-retrotool18fix1 report's run read no lane branch (an MJS clone has none) and its range renames nothing."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    none = ("- namepreflight lane refs: none. The MJS job checks out one committed revision, so the run read no lane branches "
+            "(its header says `lane ,`).\n")
+    empty = evid(base, tip, renames=0, table=False, counts="no claim rows").replace("(lane swfix,", "(lane ,")
+    assert e_rules(ntree, tip, good(base, tip, evidence=empty, refs=none)) == []
+    # still findings: no statement, a run that renames something, a run that had a lane, an open lane the brief lists, another run's refs
+    for refs, ev, brief in (("", empty, NAMING_BRIEF), (none, evid(base, tip), NAMING_BRIEF),
+                            (none, empty.replace("(lane ,", "(lane swfix,"), NAMING_BRIEF), (none, empty, OPEN_BRIEF),
+                            ("- lane refs: none (earlier run).\n", empty, NAMING_BRIEF),
+                            ("- lane refs: none of them were kept\n", empty, NAMING_BRIEF)):
+        found = e_rules(ntree, tip, good(base, tip, evidence=ev, refs=refs), brief=brief)
+        assert "E2" in [r for r, _ in found], (refs, found)
+
+
 def test_agykind1_the_neon_lane_is_a_lane_name(ntree):
     """m7-agykind1 r1: `neon` (the Neon lane's branch) is a lane name even with no local `neon` branch: an entry without a sha
     is flagged, one with its sha passes."""
