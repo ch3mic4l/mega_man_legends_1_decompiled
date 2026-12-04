@@ -1196,3 +1196,225 @@ def f120_slots(body):
             source = source.replace(total[4:], "d += (u32)(dx * dx);")
         yield "/".join((cursor, slot, square, snapshot)), source
 ```
+
+### F226 follow-up on saved and fixed positions
+
+The alternate launch path saves the low 16 bits of Y and Z and later expands signed coordinates into the fixed position. Its two multiplications each read the signed coefficient. These forms vary the lifetime of the saved coordinates in the alternate arm alone. The first arm also tries the existing draw view's color and transform members. The neighboring spinner uses the same view.
+
+```python
+def f226_samples(body):
+    label = "velocity-z/indexed/on-write/at-use"
+    seed = next(s for name, s in f226_launch(body) if name == label)
+    first, second = seed.split("    } else {\n", 1)
+    read_z = "        velocity_z = record->vel_z;\n"
+    clear = "        record->vel_y=0;\n"
+    x_fixed = "        motion->fix.x=(u32)(s32)motion->pos.x<<16;\n"
+    for base, velocity, saved, expanded in product(
+        ("record-fields", "draw-color", "draw-transform"),
+        ("narrow-before", "wide-before", "wide-after"),
+        ("direct", "yz", "xyz", "yz-after-x"), ("direct", "wide-yz", "wide-xyz"),
+    ):
+        a, b = first, second
+        if base != "record-fields":
+            a = replace_one(a, "record->fB4=0x02808080;", "draw->color=0x02808080;")
+        if base == "draw-transform":
+            a = replace_one(a, "    VECTOR scale;", "    St1aTransform *transform;\n    VECTOR scale;")
+            a = replace_one(a, "        draw->transform.words[0]", "        transform = &draw->transform;\n        draw->transform.words[0]")
+            a = a.replace("draw->transform.words", "transform->words").replace("&draw->transform.matrix", "&transform->matrix")
+        if velocity != "narrow-before":
+            b = replace_one(b, "s16 velocity_z;", "s32 velocity_z;")
+        if velocity == "wide-after":
+            b = replace_one(b, read_z + clear, clear + read_z)
+        if saved != "direct":
+            axes = "xyz" if saved == "xyz" else "yz"
+            decl = ", ".join("saved_" + axis for axis in axes)
+            b = "        u16 " + decl + ";\n" + b
+            yz = "        saved_y = motion->pos.y; saved_z = motion->pos.z;\n"
+            site = x_fixed if saved == "yz-after-x" else clear
+            b = replace_one(b, site, site + yz if saved == "yz-after-x" else yz + site)
+            if "x" in axes:
+                b = replace_one(b, x_fixed, x_fixed + "        saved_x = motion->pos.x;\n")
+            for axis in axes:
+                b = replace_one(b, "->fAC." + axis + "=motion->pos." + axis + ";", "->fAC." + axis + "=saved_" + axis + ";")
+        if expanded != "direct":
+            axes = "xyz" if expanded == "wide-xyz" else "yz"
+            b = "        s32 " + ", ".join("pos_" + axis for axis in axes) + ";\n" + b
+            b = replace_one(b, x_fixed, ("        pos_x = motion->pos.x;\n" if "x" in axes else "") + x_fixed +
+                            "        pos_y = motion->pos.y; pos_z = motion->pos.z;\n")
+            for axis in axes:
+                b = replace_one(b, "(u32)(s32)motion->pos." + axis + "<<16", "(u32)pos_" + axis + "<<16")
+        yield "/".join((base, velocity, saved, expanded)), a + "    } else {\n" + b
+```
+
+### F219 follow-up on the second sine and the sprite header
+
+The second sine consumes eight times the counter. The extent uses half the same sample plus 20. The Y coordinate takes a fresh sample after that call. These forms give the angle and extent their own lifetimes, move the local index advance around the Y calculation, and form the header from the three equal color components.
+
+```python
+def f219_lifetimes(body):
+    label = "corners/reindex/late/two-pairs/color-first"
+    seed = next(s for name, s in f219_forms(body) if name == label)
+    sample = "counter_value = *phase;"
+    allocate = "pkt = Effect_take_sprite_primitive();"
+    old_extent = "(u16)((counter_value >> 1) + 0x14)"
+    start = seed.index("        shade &= 0xFF;")
+    end = seed.index("        pkt[7]", start)
+    for sized, advance, color, phases in product(
+        ("dimension-first", "angle-first", "reuse-angle", "narrow-dimension"),
+        ("after-z", "after-y", "after-alloc"), ("channels", "opcode", "color-quad", "uv-first"),
+        ("index", "left-index"),
+    ):
+        s = seed
+        decl = "u32 counter_value, angle;"
+        decl += " u16 size;" if sized == "narrow-dimension" else " u32 size;"
+        calculate = "angle = counter_value << 3;\n        size = (counter_value >> 1) + 20;"
+        if sized == "dimension-first":
+            calculate = "size = (counter_value >> 1) + 20;\n        angle = counter_value << 3;"
+        if sized == "reuse-angle":
+            calculate = "size = (counter_value >> 1) + 20;\n        counter_value <<= 3;"
+            decl = decl.replace(", angle", "")
+        arg = "counter_value" if sized == "reuse-angle" else "angle"
+        uv_l = "u32 left_word = 0x3D480000 | (top << 8) | left;"
+        uv_r = "u32 right_word = 0x2E0000 | (top << 8) | right;"
+        if color == "color-quad":
+            head = ["CVECTOR tint;", "tint.r = tint.g = tint.b = (u8)shade; tint.cd = 0x2E;",
+                    "pkt[3] = left_word;", "pkt[1] = PS1_GET_BYTE_QUAD_WORD(tint.r, tint.g, tint.b, tint.cd);"]
+        else:
+            head = ["u32 brightness = (u8)shade;", "u32 blue = brightness << 16;",
+                    "u32 green = (brightness << 8) | 0x2E000000u;", "u32 material = blue | green | brightness;",
+                    "pkt[3] = left_word;", "pkt[1] = material;"]
+            if color == "opcode":
+                head[1:4] = ["u32 material = (brightness << 8) | 0x2E000000u;",
+                             "material = (brightness << 16) | material;", "material |= brightness;"]
+            elif color == "uv-first":
+                head[-2:] = ["pkt[3] = left_word;", "pkt[5] = right_word;", "pkt[1] = material;"]
+        if color != "uv-first":
+            head.append("pkt[5] = right_word;")
+        packet = "        {\n            " + "\n            ".join([uv_l, uv_r] + head) + "\n        }\n"
+        s = s[:start] + packet + s[end:]
+        s = replace_one(s, "u32 counter_value;", decl)
+        s = replace_one(s, "rsin(counter_value << 3)", "rsin(" + arg + ")")
+        s = replace_one(s, old_extent, "(u16)size")
+        s = replace_one(s, sample, sample + "\n        " + calculate)
+        if advance != "after-z":
+            s = replace_one(s, "        ++index;\n", "")
+            after = allocate if advance == "after-alloc" else "vertex.vy = dial->f1E - (*phase << 2);"
+            s = replace_one(s, after, after + "\n        ++index;")
+        if phases == "left-index":
+            s = s.replace("&counters[2 * index]", "2 * index + counters")
+        yield "/".join((sized, advance, color, phases)), s
+```
+
+### F156 follow-up on the player record in states one and six
+
+The player test in state one receives the record address. Its large member write follows the test. State six increments the mode after the CD call and clears two other bytes after the sound call. Separate locals for the two states let the compiler share or reload the real record and member addresses across those calls.
+
+```python
+def f156_player_uses(body):
+    label = "advance-first/entry-aliases/chain/read-after-call"
+    seed = next(s for name, s in f156_forms(body) if name == label)
+    direct = "((PL_WORK *)D_800B51B0)"
+    before, after = seed.split("    case 6:")
+    decl = "    PL_WORK *player = (PL_WORK *)D_800B51B0;\n"
+    call = "            Cd_enqueue_2(0, 1, 0);"
+    late = "            func_8002EE90(0x56, 0x80);"
+    for entry, exit_view, sample in product(
+        ("case-player", "direct-call", "typed-entry"),
+        ("entry-mode", "post-cd-mode", "field-names", "post-sound-player"),
+        ("compound", "before-fade", "before-halfword"),
+    ):
+        a = replace_one(before, decl, "")
+        if entry == "case-player":
+            a = replace_one(a, "    case 1:\n", "    case 1: {\n        PL_WORK *player = (PL_WORK *)D_800B51B0;\n")
+            a = replace_one(a, "    case 2:", "    }\n    case 2:")
+        else:
+            a = replace_one(a, "(u8 *)player", "D_800B51B0")
+            a = replace_one(a, "player->f448", direct + "->f448")
+            if entry == "typed-entry":
+                a = a.replace("D_800B51B8 = 3;", direct + "->kind = 3;").replace("D_800B51B9 = 0;", direct + "->f09 = 0;")
+        t = after
+        declarations = ["PL_WORK *exit_player;"]
+        before_cd = []
+        after_cd = []
+        after_sound = []
+        initialize = "exit_player = (PL_WORK *)D_800B51B0;"
+        if exit_view == "post-sound-player":
+            after_sound += [initialize]
+            t = replace_one(t, "player->f09++;", "D_800B51B9++;")
+        else:
+            before_cd += [initialize]
+            if exit_view == "field-names":
+                t = replace_one(t, "player->f09++;", "exit_player->f09++;")
+            else:
+                declarations.append("u8 *mode;")
+                dest = before_cd if exit_view == "entry-mode" else after_cd
+                dest.append("mode = &exit_player->f09;")
+                t = replace_one(t, "player->f09++;", "++*mode;")
+        t = t.replace("player->f76", "exit_player->f76").replace("player->f00", "exit_player->f00")
+        if sample != "compound":
+            declarations.append("u8 flags;")
+            site = "D_800C356D = 0;" if sample == "before-fade" else "exit_player->f76 = 0;"
+            t = replace_one(t, site, "flags = exit_player->f00;\n            " + site)
+            t = replace_one(t, "exit_player->f00 &= 0xFC;", "exit_player->f00 = flags & 0xFC;")
+        indent = "            "
+        t = replace_one(t, call, "\n".join(indent + line for line in declarations + before_cd + [call.strip()] + after_cd))
+        if after_sound:
+            t = replace_one(t, late, late + "\n" + indent + after_sound[0])
+        yield "/".join((entry, exit_view, sample)), a + "    case 6:" + t
+```
+
+### F120 follow-up on pool base lifetimes
+
+The first base survives both players in the target. Each pool still has its own stride and record count. These forms keep an explicit first base or all three bases outside the player loop, vary when the next record is saved, and compare the aggregate position read with sampling just the two coordinates that enter the distance.
+
+```python
+def f120_pool_bases(body):
+    outer = "for (p = 0; p < 2; ++p)"
+    cutoff = "if (d > 0x10000000) r->distance[p] = -1;\n                    else r->distance[p] = d << 2;"
+    records = ((16, "D_8009F108"), (4, "D_800C3580"), (32, "D_8009CF88"))
+    for bases, walk, snapshot, store in product(
+        ("first-base", "all-bases", "all-ends"), ("prestep", "poststep", "offset-step"),
+        ("record", "direct-copy", "axis-samples"), ("branches", "value"),
+    ):
+        s = body
+        declarations = []
+        for count, symbol in records:
+            typename = "Pool" + str(count)
+            var = "base" + str(count)
+            init = "(" + typename + " *)" + symbol
+            active = bases != "first-base" or count == 16
+            if active:
+                declarations.append(typename + " *" + var + " = " + init + ";")
+                s = replace_one(s, typename + " *next = " + init, typename + " *next = " + var)
+            start = f"for (i = 0; i < {count}; i++) {{\n                {typename} *r = next++;"
+            if bases == "all-ends":
+                end = "end" + str(count)
+                declarations.append(typename + " *" + end + " = " + var + " + " + str(count) + ";")
+                header = "while (next != " + end + ") {"
+            else:
+                header = "for (i = 0; i < " + str(count) + "; ++i) {"
+            header += "\n                " + typename + " *r = next;"
+            if walk == "prestep":
+                header += "\n                next = r + 1;"
+            elif walk == "offset-step":
+                header += "\n                " + typename + " *following = r + 1;"
+            s = replace_one(s, start, header)
+            if walk != "prestep":
+                index = s.index(header)
+                close = s.index("\n            }\n        }", index)
+                step = "++next;" if walk == "poststep" else "next = following;"
+                s = s[:close] + "\n                " + step + s[close:]
+        s = replace_one(s, "    s32 p, i;", "    " + "\n    ".join(declarations) + "\n    s32 p, i;")
+        s = replace_one(s, outer, "for (p = 0; p < 2; ++p, ++players)")
+        pos = "StgPos at = players[p].pos;"
+        if snapshot == "record":
+            s = replace_one(s, pos, "StgPos at = players->pos;")
+        elif snapshot == "direct-copy":
+            s = replace_one(s, pos, "StgPos at;\n        __builtin_memcpy(&at, &players->pos, sizeof(at));")
+        else:
+            s = replace_one(s, pos, "s32 player_x = players->pos.x, player_z = players->pos.z;")
+            s = s.replace("at.x", "player_x").replace("at.z", "player_z")
+        if store == "value":
+            s = s.replace(cutoff, "if (d > 0x10000000u) d = (u32)-1;\n                    else d <<= 2;\n                    r->distance[p] = d;")
+        yield "/".join((bases, walk, snapshot, store)), s
+```
