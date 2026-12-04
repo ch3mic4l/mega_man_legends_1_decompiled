@@ -120,7 +120,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         tip-only failure is the range's regression, fixed in the range, not carried). Runs are read from two
                         forms only, one run a line: a pasted `tools/checksummary.py summary` line, or
                         `pytest tests/test_a.py at BASE: 1 failed, 20 passed` (`at tip` or the sha likewise, before the colon or
-                        after the counts). Any other line stating a test failure or a BASE count is an `unparsed: <line>` note.
+                        after the counts). A sha must be the review range's BASE or tip. Any other line stating a test failure or a
+                        BASE count, and a run at any other revision, is an `unparsed: <line>` note.
   [A1] exact file set   With --brief: an `Exact files:` / `Files (exact):` / `Acceptance files:` / `Touch only these files:` line
                         lists what the range's own commits may change (paths, `dir/`, globs; docs/claims.md always); others are a
                         finding. An exact line it cannot parse, and a plain `Files:` list the range goes past, are unchecked notes.
@@ -2310,11 +2311,12 @@ def _x2_selection(cmd):
     return frozenset(out or {"pytest"})
 
 
-def _x2_run(x, rbase=None):
-    """(at BASE, selection, failure count) of a report line in one of the two fixed forms, else None."""
+def _x2_run(x, rbase=None, rtip=None):
+    """("BASE" or "tip", selection, failure count, revision stated) of a report line in one of the two fixed forms, else None.
+    A sha counts only as a prefix of RBASE or RTIP (full ids); any other revision is neither run."""
     m = X2_RECORD_RE.fullmatch(x.strip())
     if m:
-        at = [m["label"] or m["rev"]]
+        at = [m["rev"]]                    # the recorded revision, never the label
     else:
         m = X2_LINE_RE.fullmatch(re.sub(r"^\s*[-*]\s+|[`*]", "", x).strip())
         if not m:
@@ -2325,24 +2327,30 @@ def _x2_run(x, rbase=None):
         return None
     rev = at[0] if at else "tip"
     if rev not in ("BASE", "tip", "HEAD"):
-        if not rbase:
-            return None                # a sha, and no BASE to tell it from
-        rev = "BASE" if rbase.startswith(rev) or rev.startswith(rbase) else "tip"
-    return rev == "BASE", sel, sum(int(n) for n in re.findall(r"(\d+) (?:failed|errors?)", m["counts"]))
+        rev = next((name for name, full in (("BASE", rbase), ("tip", rtip)) if full and full.startswith(rev)), None)
+        if not rev:
+            return None
+    return "BASE" if rev == "BASE" else "tip", sel, sum(int(n) for n in re.findall(r"(\d+) (?:failed|errors?)", m["counts"])), bool(at)
 
 
-def carried_failures(lines, rbase=None):
+def carried_failures(lines, rbase=None, rtip=None):
     """[X2] findings and unparsed notes. Facts come from `_x2_run` lines alone (retro 2026-12-03 #2); the last run listed for a
-    revision and selection counts. Another line that states a test failure or a BASE count is a note, no pass and no finding."""
+    revision and selection counts, but one that states no revision never lowers a count. Another line that states a test failure
+    or a BASE count, or a run at a revision that is neither RBASE nor RTIP, is a note, no pass and no finding."""
     tips, bases, out, notes = {}, {}, [], []
     for i, x in enumerate(lines, 1):
         x = diagnostic_cut(x)
-        run = _x2_run(x, rbase)
+        run = _x2_run(x, rbase, rtip)
         if run:
-            (bases if run[0] else tips)[run[1]] = (i, run[2])
+            where, sel, n, stated = run
+            into = bases if where == "BASE" else tips
+            if stated or sel not in into or n >= into[sel][1]:
+                into[sel] = (i, n)
             continue
         rest = X2_ZERO_RE.sub("", x)
-        if X2_FAILED_RE.search(rest) or (X2_SUITE_RE.search(x) and (X2_FAILWORD_RE.search(rest) or X2_BASE_COUNT_RE.search(x))):
+        fixed = X2_RECORD_RE.fullmatch(x.strip()) or X2_LINE_RE.fullmatch(re.sub(r"^\s*[-*]\s+|[`*]", "", x).strip())
+        other_rev = fixed and _x2_selection(fixed["cmd"]) is not None
+        if other_rev or X2_FAILED_RE.search(rest) or (X2_SUITE_RE.search(x) and (X2_FAILWORD_RE.search(rest) or X2_BASE_COUNT_RE.search(x))):
             notes.append(("X2", i, f"unparsed: {x.strip()[:200]}"))
     for sel, (i, n) in sorted(tips.items(), key=lambda t: t[1]):
         if not n:
@@ -3642,7 +3650,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos)
         out += found
         notes += unchecked
-    found, unchecked = carried_failures(lines, rbase)
+    found, unchecked = carried_failures(lines, rbase, rtip or eval_head)
     out += found
     notes += unchecked
     # m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] the obligation table against the brief and the tree

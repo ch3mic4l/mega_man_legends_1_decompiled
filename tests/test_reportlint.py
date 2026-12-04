@@ -3804,8 +3804,8 @@ def test_x1_a_later_tasks_commit_is_left_out_as_info(ntree):
 
 
 # [X2] reads runs from fixed forms only (m7-retrotool19, retro 2026-12-03 #2); anything else is an `unparsed` note.
-def x2(text, rbase=None):
-    found, notes = rp.carried_failures(text.rstrip("\n").split("\n"), rbase)
+def x2(text, rbase=None, rtip=None):
+    found, notes = rp.carried_failures(text.rstrip("\n").split("\n"), rbase, rtip)
     return [m for _, _, m in found], [m for _, _, m in notes]
 
 
@@ -3854,10 +3854,44 @@ def test_x2_checksummary_records():
     rec = ("- demo-tests: no summary line; its last line `1 failed, 20 passed in 9.49s`%s (exit 1; `timeout 600 nice .venv/bin/python "
            "-m pytest -q tests/test_demo.py --basetemp /x`; range unrecorded at %s; lane refs: master 1111111111; output `.team/x.txt`)\n")
     tip, base = rec % ("", "71df8acddc"), rec % (" at BASE", "1234567abc")
-    assert x2(tip + base, "1234567abc" + "0" * 30) == ([], [])
-    assert len(x2(tip, "1234567abc" + "0" * 30)[0]) == 1
+    ends = "1234567abc" + "0" * 30, "71df8acddc" + "0" * 30
+    assert x2(tip + base, *ends) == ([], [])
+    assert len(x2(tip, *ends)[0]) == 1
     # no label: the recorded revision tells BASE from the tip
-    assert x2(tip + rec % ("", "1234567abc"), "1234567abc" + "0" * 30) == ([], [])
+    assert x2(tip + rec % ("", "1234567abc"), *ends) == ([], [])
+    # a label never makes another revision's run the tip's
+    found, notes = x2(tip + (rec % (" at tip", "deadbeef00")).replace("1 failed, 20", "21"), *ends)
+    assert len(found) == 1 and len(notes) == 1
+
+
+def test_x2_review_19_1_another_revision_keeps_the_tip_failure():
+    base, tip, old = "1" * 40, "2" * 40, "3" * 40          # OLD: a historical commit that is neither end
+    fail = X2_TIP + "pytest tests/test_demo.py at BASE: 21 passed\n"
+    for sha in (old, old[:10], "deadbee"):                 # `deadbee` resolves to nothing
+        line = f"pytest tests/test_demo.py at {sha}: 21 passed"
+        for ends in ((base, tip), (None, None)):
+            found, notes = x2(fail + line, *ends)
+            assert len(found) == 1 and "a tip-only failure" in found[0] and notes == ["unparsed: " + line]
+    assert x2(fail + f"pytest tests/test_demo.py at {tip[:10]}: 21 passed", base, tip) == ([], [])
+    # a run that states no revision does not replace the tip's failure either
+    assert len(x2(fail + "pytest tests/test_demo.py: 21 passed", base, tip)[0]) == 1
+
+
+def test_x2_lint_text_passes_the_submitted_tip(tmp_path):
+    g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True,
+                                  capture_output=True, text=True).stdout.strip()
+    g("init", "-q", "-b", "master")
+    shas = []
+    for n in range(3):
+        g("commit", "-q", "--allow-empty", "-m", f"c{n}")
+        shas.append(g("rev-parse", "HEAD"))
+    base, mid, tip = shas
+    text = (f"# r\nReview range: `{base}..{tip}`\npytest tests/test_demo.py at {tip}: 1 failed, 20 passed\n"
+            f"pytest tests/test_demo.py at {base}: 21 passed\n%sSTATUS: DONE\n")
+    count = lambda more: [x[0] for x in rp.lint_text(text % more, None, str(tmp_path))].count("X2")
+    assert count("") == count(f"pytest tests/test_demo.py at {mid}: 21 passed\n") == 1
+    assert count("pytest tests/test_demo.py at deadbee: 21 passed\n") == 1
+    assert count(f"pytest tests/test_demo.py at {tip}: 21 passed\n") == 0
 
 
 def test_x2_wider_base_run():
