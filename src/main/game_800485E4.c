@@ -4306,9 +4306,9 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_push_out.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
  * boundary and random scenes, flawed models and mutants). m7-lane6big6 brought it from 277 differing lines, 1,588 of 1,620 bytes, score 14,073 to 79 lines, 1,620 bytes, score 1,126
  * (tools/diff.py --nonmatching): the retry written as a goto, the motion before the boxes, the part fields read off `part`, |d| written out at each comparison, the adjustment as plain
- * sequential updates. The residue: cc1 keeps the addresses of 0xC4 and 0xC2 in registers in the adjustment too (the asm only 0xC0, 0x100..0x10A and 0x10C..0x110), and hit / mode ^ 0x8000
- * and the entry / part pointers swap registers. Measured and no better: 0xC4/0xC2 read signed, the sums held in locals, mode ^ 0x8000 in a local, hit declared after pass, the part
- * record walked as halfwords (3,021). */
+ * sequential updates. m7-mapcoll1fix1: the parts typed as MapPart, the angles negated in x, y, z
+ * order: 28 lines by name, 1,620 bytes, score 165. The residue: the box cursor's derived pointer, the part count and the part pointer rotate s1 / s2 / s3. Measured and no better:
+ * the retry as a real loop (143), the box cursor typed as MapBox (52). */
 /* The push-out of the contact test (Contact_test_object): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way Map_collide_move does for the floor
  * and the cell boxes, and says in which direction it moved. `object_pos` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
  * matrix of the negated object angles (+0x54..+0x58) about object_pos first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: object_pos to 0xE0.., sav to 0xC8, cur to 0xC0
@@ -4368,7 +4368,7 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
         SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
         if (*(u32 *)(ent + 8) != 0) {
             do {
-                u8 *part; /* PS1-layout: advanced by eight bytes below */
+                MapPart *part;
                 u16 type;
                 s32 res;
 
@@ -4376,26 +4376,24 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
                 box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
                 box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
                 box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
-                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout: the entry's part list at +8 */
-                type = *(u16 *)(part + 4); /* PS1-layout: the part's type at +4 */
+                part = PS1_P(MapPart, *(u32 *)(ent + 8));
+                type = part->type;
                 res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
                 if (res == 0) {
                     hit = 0;
                 } else {
-                    u8 *q = part + 4; /* PS1-layout: the eight-byte part records are walked by byte stride */
                     s32 cnt = *(s32 *)(ent + 0xC);
 
                     do {
-                        if (!((*(u16 *)(q + 2) & (mode ^ 0x8000)) & 0x8000)) {
-                            box[4] = SPAD16(0xE2) + *(u16 *)(part + 0);
-                            box[5] = SPAD16(0xE2) + *(u16 *)(part + 2); /* PS1-layout */
-                            hit = Map_part_collide(box, *(u16 *)q, res);
+                        if (!((part->flags & (mode ^ 0x8000)) & 0x8000)) {
+                            box[4] = SPAD16(0xE2) + part->y0;
+                            box[5] = SPAD16(0xE2) + part->y1;
+                            hit = Map_part_collide(box, part->type, res);
                             if (hit != 0) {
                                 goto adjust;
                             }
                         }
-                        part += 8; /* PS1-layout */
-                        q += 8; /* PS1-layout */
+                        part++;
                     } while (--cnt != 0);
                 }
                 ent += 0x10; /* PS1-layout: the sixteen-byte box entries are walked by byte stride */
@@ -4460,8 +4458,8 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
     }
     if (flag == 0) {
         rot.vx = -(u16)rot.vx;
-        rot.vz = -(u16)rot.vz;
         rot.vy = -(u16)rot.vy;
+        rot.vz = -(u16)rot.vz;
         RotMatrixYXZ(&rot, &m);
         Math_rotate_point_about_pivot(&m, (VECTOR *)cur, (VECTOR *)object_pos);
     }
