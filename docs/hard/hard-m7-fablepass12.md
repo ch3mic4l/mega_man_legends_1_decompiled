@@ -1086,3 +1086,113 @@ def f234_geometry(body):
             s = replace_one(s, color, "high | low")
         yield "/".join((layout, sampled, packet, colors)), s
 ```
+
+### F156 follow-up on the last state
+
+The 18-line link agrees through the scene-script paths. The remaining player accesses in case six use the saved pointer to the byte at player offset nine in the original. The same pointer addresses flags and the halfword at offset 0x76. These trials take each field from its actual `PL_WORK` object, with the independent linker byte used only for its own value. The flags are sampled after the last callback.
+
+```python
+def f156_exit(body):
+    title = "advance-first/entry-aliases/chain/read-after-call"
+    seed = next(source for label, source in f156_forms(body) if label == title)
+    first, final = seed.split("    case 6:")
+    flag = "player->f00 &= 0xFC;"
+    direct = "((PL_WORK *)D_800B51B0)"
+    for view, flags, increment, phase in product(
+        ("global-fields", "case-record", "mode-field", "named-mode", "shared-record"),
+        ("compound", "sample", "late-sample"), ("post", "assign"), ("next", "loaded", "shared"),
+    ):
+        tail = final
+        record = direct if view in ("global-fields", "mode-field", "named-mode") else "player"
+        decl = ""
+        if view == "case-record":
+            decl = "PL_WORK *exit_player = (PL_WORK *)D_800B51B0;"
+            record = "exit_player"
+        mode = record + "->f09"
+        if view == "mode-field":
+            decl = "u8 *mode;"
+            mode = "*mode"
+        if view == "named-mode":
+            mode = "D_800B51B9"
+        tail = replace_one(tail, "player->f09++;",
+                           ("mode = &" + record + "->f09;\n            " if view == "mode-field" else "") +
+                           ("(" + mode + ")++;" if increment == "post" else mode + " = " + mode + " + 1;"))
+        tail = tail.replace("player->f76", record + "->f76")
+        if flags != "compound":
+            decl += "\n            u8 flags;"
+            marker = "D_800C356C = -1;" if flags == "sample" else "D_800C3570 = 2;"
+            tail = replace_one(tail, marker, "flags = " + record + "->f00;\n            " + marker)
+            tail = replace_one(tail, flag, record + "->f00 = flags & 0xFC;")
+        else:
+            tail = replace_one(tail, flag, record + "->f00 &= 0xFC;")
+        if decl.strip():
+            tail = replace_one(tail, "            Cd_enqueue_2(0", "            " + decl.strip() + "\n            Cd_enqueue_2(0")
+        source = first + "    case 6:" + tail
+        if phase != "next":
+            source = replace_one(source, "u32 ticks, next_phase;", "u32 ticks;\n    u8 phase;")
+            source = replace_one(source, "next_phase = rec->f04 + 1;", "phase = rec->f04;")
+            source = replace_one(source, "rec->f04 = next_phase;",
+                                 "goto store_phase;" if phase == "shared" else "rec->f04 = phase + 1;")
+            if phase == "shared":
+                source = replace_one(source, "    advance:\n        rec->f04++;",
+                                     "    advance:\n        phase = rec->f04;\n    store_phase:\n        rec->f04 = phase + 1;")
+        source = source.replace("goto advance;\n        break;\n    case 1:", "goto advance;\n    case 1:")
+        yield "/".join((view, flags, increment, phase)), source
+```
+
+### F120 follow-up on the distance word and pool cursors
+
+The outer loop advances the player number, the byte offset of its record and the offset of its distance word. Each inner loop advances the record pointer before the flag test. The byte-offset forms stay within the two-word distance member. The signed X and Z differences range from −65535 to 65535 before halving, so their separate signed squares fit. The sum uses unsigned arithmetic.
+
+```python
+def f120_slots(body):
+    decl = "PL_WORK *players = (PL_WORK *)D_800B51B0;"
+    outer = "for (p = 0; p < 2; ++p)"
+    slot0 = "StgPos at = players[p].pos;"
+    dx = "s32 dx = (r->pos.x - at.x) >> 1;"
+    dz = "s32 dz = (r->pos.z - at.z) >> 1;"
+    total = "u32 d = (u32)(dx * dx) + (u32)(dz * dz);"
+    for cursor, slot, square, snapshot in product(
+        ("advance", "do", "top-count", "indexed"), ("word", "byte", "member"),
+        ("shared", "axis", "reused"), ("player", "position"),
+    ):
+        source = replace_one(body, decl, "u32 player_offset = 0, distance_offset = 0;\n    StgPos at;")
+        source = replace_one(source, "s32 p, i;", "s32 p, i, dx, dz;\n    u32 d;")
+        source = replace_one(source, outer,
+            "for (p = 0; p < 2; ++p, player_offset += sizeof(PL_WORK), distance_offset += sizeof(u32))")
+        pos = ("((PL_WORK *)(D_800B51B0 + player_offset))->pos" if snapshot == "player" else
+               "*PS1_P(StgPos, PS1_A(D_800B51C4) + player_offset)")
+        source = replace_one(source, slot0, "at = " + pos + ";")
+        for count in (16, 4, 32):
+            head = f"for (i = 0; i < {count}; i++) {{\n                Pool{count} *r = next++;"
+            record = f"Pool{count} *r = next;"
+            if cursor == "do":
+                head2 = "i = 0;\n            do {\n                " + record + "\n                next = r + 1;\n                ++i;"
+            elif cursor == "top-count":
+                head2 = f"for (i = 0; i < {count}; ) {{\n                " + record + "\n                ++i;\n                ++next;"
+            elif cursor == "indexed":
+                head2 = f"for (i = 0; i < {count}; ++i) {{\n                Pool{count} *r = &next[i];"
+            else:
+                head2 = f"for (i = 0; i < {count}; ++i) {{\n                " + record + "\n                next = r + 1;"
+            if slot == "member":
+                head2 = re.sub(r"(Pool\d+ \*r = [^;]+;)", r"\1\n                u32 *output = &r->distance[distance_offset / sizeof(u32)];",
+                               head2, count=1)
+            source = replace_one(source, head, head2)
+            if cursor == "do":
+                pos = source.index(head2)
+                finish = source.index("\n            }\n        }", pos)
+                source = source[:finish] + source[finish:].replace("\n            }\n        }",
+                    f"\n            }} while (i < {count});\n        }}", 1)
+        out = {"word":"r->distance[distance_offset / sizeof(u32)]",
+               "byte":"*(u32 *)((u8 *)r->distance + distance_offset)", "member":"*output"}[slot]
+        source = source.replace("r->distance[p]", out)
+        source = source.replace(dx, dx[4:]).replace(dz, dz[4:]).replace(total, total[4:])
+        if square == "axis":
+            source = source.replace("dz = (r->pos.z - at.z) >> 1;", "d = (u32)(dx * dx);\n                    dz = (r->pos.z - at.z) >> 1;")
+            source = source.replace(total[4:], "d += (u32)(dz * dz);")
+        if square == "reused":
+            source = source.replace("s32 p, i, dx, dz;", "s32 p, i, dx;")
+            source = source.replace("dz = (r->pos.z - at.z) >> 1;", "d = (u32)(dx * dx);\n                    dx = (r->pos.z - at.z) >> 1;")
+            source = source.replace(total[4:], "d += (u32)(dx * dx);")
+        yield "/".join((cursor, slot, square, snapshot)), source
+```
