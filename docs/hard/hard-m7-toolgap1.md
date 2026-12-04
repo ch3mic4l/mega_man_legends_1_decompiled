@@ -1,16 +1,99 @@
 # Toolchain gaps (m7-toolgap1): F246 maspsx hi/lo spacing, F107 `li` as `ori`
 
-Study only (Claude Opus 5.5, lane6, 2026-12-03). No `src/`, `include/`, `tools/` or submodule edit is committed; every
-experiment ran in an MJS job on a committed revision, which edits its own throwaway clone (the script below). Results:
-see "Results" (filled from the job log).
+Study only (Claude Opus 5.5, lane6, 2026-12-03). Nothing in `src/`, `include/`, `tools/` or a submodule changed in the branch.
+The experiments edited throwaway MJS clones, the candidate maspsx fix included (script below).
+
+| Row | Cause | Lever | Cost | After it |
+|---|---|---|---|---|
+| F246 shl_0d `Shl_append_beam_segments` (776 B) | maspsx leaves out the hi/lo `nop` when a one-instruction load stands between `mflo` and `mult` | a local maspsx patch (`tools/maspsx-patches/0002-*.patch`), then upstream; no flag reaches it | about 6 lines and one test; no other function changes | 4 -> 2 lines (one register choice): **not yet a match** |
+| F107 main `Model_draw_jointed_pools_unflagged` (144 B) | the counters' small `li` is `ori` in the original, `addiu` at aspsx 2.56; the end addresses are not the gap | aspsx 2.34 for this function | refused twice by the user; also needs a file cut, a new per-file key and an [M27] answer | 0 words off |
+
+## F246: the load case of the hi/lo rule
+
+Target at +0x5B0 and +0x70C: `mflo a0; lw v0,0x1C(s1); nop; mult`. cc1 gives the same order without the `nop`, and maspsx adds none.
+
+- **Rule.** `MaspsxProcessor._handle_mflo_mfhi`, `maspsx/__init__.py:810-813` at the pin `7686f84` (846-849 with our patch 0001). If
+  the instruction between is a load it gives up ("allow for $at handling later"). The later load code
+  (`_handle_nop_before_next_instruction`) adds a `nop` only if `mult` reads the loaded register, which it does not here.
+- **No flag.** The branch tests no option. `--aspsx-version` below 2.30 turns the whole hi/lo rule off; every unit here uses 2.56.
+- **Evidence for ASPSX's rule.** In the split asm, `mflo/mfhi; load; nop; mult/div` occurs 48 times: `mult` reads the load in 46, and
+  the other 2 are these two sites. Without the `nop` it occurs 0 times. maspsx already spaces a small-offset *store* this way.
+
+Minimal reproducer, as maspsx input (`--aspsx-version=2.56 --expand-div -G0`; the pin prints it unchanged, ASPSX has a `nop` before `mult`):
+
+```
+	mflo	$4
+	lw	$2,28($17)
+	mult	$6,$3
+```
+
+In C, `r2` in the script gives `mflo $11; lw $2,0($5); mult $7,$3` from cc1 and the same from maspsx.
+
+**Proposed fix** (`NEW_FIX` in the script): a load that does not expand through `$at` is emitted with a `nop` after it. Measured:
+
+- 4 -> 2 lines for both the committed body and `separate-loop-endpoints`; maspsx's own 151 tests pass.
+- `make check` with every C file rebuilt: all 251 files byte-identical.
+- All 226 C files of `src/main` and `src/ovl` with `-DNON_MATCHING` (9,998 functions): only `Shl_append_beam_segments` changes. No other
+  census row waits for this fix.
+- Not covered: a `$gp`-relative load is one instruction too, but `uses_at` counts it as expanding. No such site is known.
+
+**What is left** is +0x5A0: `ori v0,s0,1; andi v1,v0,0xff` in the target, `ori v1,s0,1; andi v1,v1,0xff` in ours. opusform1 tried 10
+forms. With the fix a permuter can reach 0 for the first time, but 30 minutes on 8 cores (154,056 iterations, from the committed body) found
+nothing better than the start (score 10). The patch alone promotes nothing.
+
+## F107: the addresses are reachable, the counters are not
+
+The older notes ("cc1 folds to `lui/addiu`", promo3) describe the committed body, where cc1 folds `END - 0x560` into one constant. With an end
+pointer stepped down before the flag test (mainpromo6) cc1 itself writes `li hi; ori lo`, so the pair matches. What is left is `li s1,4` and
+`li s1,16`: **two** words (+0x8, +0x44). `tools/diff.py` shows one, since it prints `ori 0x10` and `addiu 16` alike.
+
+```c
+n = 4;                                        /* li: ori in the original, addiu at 2.56 */
+rec = (u8 *)MEMMAP_PTR(JOINTREC_A_END);
+do { rec -= 0x560; n--; if (rec[0] & 2) Model_draw_jointed_unflagged(rec); } while (n != 0);
+```
+
+| Spelling (end-pointer form unless stated) | Addresses | Words off (jal targets masked) | Refused by |
+|---|---|---|---|
+| committed body, `END - 0x560` | folded, 136 B | 10 lines | nothing: wrong code |
+| `MEMMAP_PTR(JOINTREC_*_END)` | `lui/ori` | 2 | [M27] (user 2026-11-04) if the records are a game variable |
+| a literal `0x800C4B00` | the same constant to cc1 (not built) | - | C5 |
+| `extern u8 D_800C4B00[]` | `la`, so `lui/addiu` | 7 lines | nothing: wrong code (also at 2.34, 6 lines) |
+| `MEMMAP_PTR`, counters by an `ori` asm macro | `lui/ori` | 0 | [M29]: inline asm only for two named functions |
+| `MEMMAP_PTR` at `--aspsx-version=2.34` | `lui/ori` | 0 | `docs/compiler.md` "No older-aspsx setting" (2026-10-25); mainq1 Q2 (2026-11-27) |
+
+- **The lever** is maspsx's `expand_li` (`maspsx.py:40-41`: on below 2.50). Its `--expand-li` option only prints a notice.
+- **Not for the whole file:** at 2.34, 13 of the 62 functions in `game_8002D004.c` change, so the function needs its own file.
+- **Would a ruling be honest?** The asm macro would not: it dictates an instruction the C does not mean. An assembler version would: it
+  claims only how one object was built, and both functions with this trait are adjacent. It still needs the [M27] answer.
+- **New since the 2026-10-25 ruling:** it said a 2.34 cut "would match only `Model_draw_jointed_unflagged`" (F108). F107 is now
+  word-identical under it too. F108 also needs a maspsx patch for its negative offset (`hard-m7-lane6.md`, not remeasured here).
+
+**TG1-Q1:** does that new fact reopen the ruling? (a) Keep both FUNCTIONAL. (b) Allow one aspsx 2.34 file for F107 and F108 (1,396 B), with an
+[M27] exception for the two end addresses. Recommendation: (a), a new per-file setting and an exception for two functions.
+
+## Other rows whose logs name these gaps
+
+- **hi/lo `nop`:** F246 only. **`li` as `ori`:** F107 and F108 only (lane6big13's count).
+- **Numeric `lui/ori` address, another matter:** F043 `Actor_draw_all`, F116 `Nearobj_collide_pairs`, F048 `Model_draw_jointed_pools`,
+  F011 `Cd_flush_marked_image_pages`, `Scene_draw_step`. Read in their logs only; cc1 can write the pair, the address spelling is what [M27] refuses
+  (F011 is hand-written asm).
+
+## Jobs
+
+| MJS job | Revision | What |
+|---|---|---|
+| `261203-105211-b87909` | `186d70bdec` | first run; the script stopped at the 2.34 part (its own bug), exit 1 |
+| `261203-113922-17d672` | `35b7597e8b` | asm count, reproducers, F246, F107, the fix |
+| `261203-125740-a70c42` | `c464032b01` | the same with F107's diff lines, the neighbour count and `make check` with the fix |
+| `261203-144445-9ebfcb` | `205aefe125` | F107 word comparison, reach of the fix over all functions |
+| `261203-144452-498d69` | `205aefe125` | permuter on F246 with the fix |
 
 ## Experiment script
 
-The MJS job extracts the block between the two marker comments and runs it from the repo root after `make check` and
-`make expected`. It edits only the job's clone: the F246 variant source, the F107 variant bodies, one `files:` override
-key (configure + compilers.yaml, so `tools/diff.py --nonmatching` sees `--aspsx-version=2.34`, maspsx's `expand_li`, for
-one file; maspsx's own `--expand-li` flag only prints a notice at 2.56), and a candidate
-maspsx fix (with a full `make check` on it). Every source edit is restored before the next experiment.
+Extract the lines between the two markers and run them from the repo root after `make check` and `make expected`: `TG_PART=1` (default), `2`, or
+`fix` (only applies the candidate fix, for a permuter run). **Run it in a throwaway clone only:** it edits sources, `configure.py`,
+`config/compilers.yaml` and `tools/maspsx`, and restores files with `git checkout`.
 
 ```python
 # tg-script-begin
