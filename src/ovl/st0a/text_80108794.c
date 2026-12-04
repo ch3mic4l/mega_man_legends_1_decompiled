@@ -1637,7 +1637,8 @@ void Stg_shooter_wait_next_shot(StgRec *r) {
 /* Like Stg_launch_from_second_point but from the third point f180[2] and without the Contact_clear_carry_links call: asks func_80031618 for an effect record (kind 5, f2 0x80, f3 0x40, f38 copied
  * from f180[2], handed to Stage_pickup_drop_first with the record and f180); when f03 is 0 it sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies f180[2] to
  * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
-/* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_Stg_launch_from_third_point. The PS1 build is INCLUDE_ASM. */
+/* FUNCTIONAL: 260 B, a byte-identical form. The rotation copied onto itself after the last call is a self-assignment ([M32] refuses it, devicelint D2), so the PS1 build stays INCLUDE_ASM until a ruling
+ * (OF4-Q1, docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st0a_Stg_launch_from_third_point. */
 void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx;
 
@@ -1654,13 +1655,14 @@ void Stg_launch_from_third_point(StgRec *rec) {
         rec->f02 = 0;
         rec->f03 = 1;
         rec->f04 = 1;
-        *(u32 *)((u8 *)rec + 0x8) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f08, rec->f09, rec->state, rec->f0B, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         rec->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
         rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 0x10;
         rec->f24 = (u32)(s32)rec->f180[2].vz << 0x10;
         func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
+        ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* no code on PS1; Stg_launch_from_second_point ends with the same copy */
     } else {
         rec->f08 = 2;
     }

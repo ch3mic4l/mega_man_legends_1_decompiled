@@ -1428,33 +1428,32 @@ void Stg_shooter_wait_next_shot(StgRec *rec) {
 
 /* Hand an effect the third stored point, then initialize or advance the stage record. */
 #ifdef NON_MATCHING
-void Stg_effect_bind_pos(void *, void *);
-/* Copy all four vector halfwords, including pad, into a stage position. */
-static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
-    memcpy(dst, src, sizeof(*dst));
-}
+/* FUNCTIONAL: 260 B, a byte-identical form. The rotation copied onto itself after the last call is a self-assignment ([M32] refuses it, devicelint D2), so the PS1 build stays INCLUDE_ASM until a ruling
+ * (OF4-Q1, docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st0c_Stg_launch_from_third_point. */
 void Stg_launch_from_third_point(StgRec *rec) {
-    StgFx *fx = (StgFx *)func_80031618();
+    StgFx *fx;
 
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x40;
-        Stg_copy_position(&fx->f38, &rec->f180[2]);
-        Stg_effect_bind_pos(rec, &rec->f180);
+        fx->f38 = *(StgPos *)&rec->f180[2]; /* PS1-layout */
+        Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     if (rec->f03 == 0) {
         rec->f00 = 1;
         rec->f02 = 0;
         rec->f03 = 1;
         rec->f04 = 1;
-        PS1_SET_BYTE_QUAD(rec->f08, rec->f09, rec->state, rec->f0B, 0, 0, 0, 0);
-        PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
-        Stg_copy_position(&rec->pos, &rec->f180[2]);
-        rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
-        rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
-        rec->f24 = (u32)(s32)rec->f180[2].vz << 16;
+        STG_SET_BYTE_QUAD(rec->f08, rec->f09, rec->state, rec->f0B, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
+        rec->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
+        rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10;
+        rec->f20 = (u32)(s32)rec->f180[2].vy << 0x10;
+        rec->f24 = (u32)(s32)rec->f180[2].vz << 0x10;
         func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
+        ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* no code on PS1; Stg_launch_from_second_point ends with the same copy */
     } else {
         rec->f08 = 2;
     }
