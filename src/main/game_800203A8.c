@@ -3534,94 +3534,50 @@ void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
         gte_rtpt(); \
     } while (0)
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 49 differing lines, 416 / 436 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t1
- * in the prologue, recomputes &t[1] in the loop and loads the bias again after the tag store; register allocation follows); equivalence test:
- * src/pc/functest/Mesh_draw_gouraud_tris.c. */
-/* the same with the index word's bytes masked in place (m2: the mask of byte 2) */
-#define MESH_RTPT3M(vt, w, m2) \
-    do { \
-        SVECTOR *a_ = (vt) + ((w) & 0xFF); \
-        SVECTOR *b_ = (vt) + (((w) & 0xFF00) >> 8); \
-        SVECTOR *c_ = (vt) + (((w) & (m2)) >> 16); \
-        gte_lwc2(0, a_, 0); \
-        gte_lwc2(1, a_, 4); \
-        gte_lwc2(2, b_, 0); \
-        gte_lwc2(3, b_, 4); \
-        gte_lwc2(4, c_, 0); \
-        gte_lwc2(5, c_, 4); \
-        gte_ld_wait(); \
-        gte_rtpt(); \
-    } while (0)
-
 /* Projects and queues the mesh's Gouraud triangles for the current buffer: the vertex table is the word at *verts (an address of 0 reads low RAM on the
  * console, as the first record's RTPT does for an empty list: `PS1_KUSEG_P` translates that address on the PC). Every record's three vertices go through
  * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
  * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus D_80098550 as the index into `ot`, the length 7 and the
  * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
 void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts) {
-    MeshTriRec *rec = PS1_KUSEG_P(MeshTriRec, mesh->tris);
-    s32 n = mesh->ntri;
-    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    u32 *p = (u32 *)mesh; /* the words of the mesh's header, then of the packet being drawn */
+    MeshTriRec *rec = PS1_KUSEG_P(MeshTriRec, p[1]);
+    s32 n = *(u8 *)p;
     SVECTOR *vt = PS1_KUSEG_P(SVECTOR, *verts);
-    MeshTri *p;
-    u32 col;
+    u32 *idx = &rec->idx;
     u32 w;
-    s32 t[2];
+    u32 rgb0;
+    u32 addr_mask, len; /* not const: the asm holds each in its own register through the loop */
+    s32 nclip, otz;
 
-    w = rec->idx;
-    MESH_RTPT3M(vt, w, 0xFF0000);
-    {
-        /* the masks are named locals, not const (cc1 folds a const local back into its use): the asm holds each in its own register before the loop */
-        u32 addr_mask = PSX_TAG_ADDR_MASK;
-        col = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4));
-        if (n != 0) {
-            u32 tag_len = 7u << PSX_TAG_LEN_SHIFT;
-            u32 byte2_mask = 0xFF0000;
-            u32 fog_mask = 0xFFF8FFFF;
-            u32 *fog = (u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-
-            do {
-                p = &rec->prim[buf];
-                w = rec->idx;
-                { /* MESH_RTPT3M written out: the macro's do-while inside the loop changes cc1's register allocation */
-                    SVECTOR *a_ = vt + (w & 0xFF);
-                    SVECTOR *b_ = vt + ((w & 0xFF00) >> 8);
-                    SVECTOR *c_ = vt + ((w & byte2_mask) >> 16);
-                    gte_lwc2(0, a_, 0);
-                    gte_lwc2(1, a_, 4);
-                    gte_lwc2(2, b_, 0);
-                    gte_lwc2(3, b_, 4);
-                    gte_lwc2(4, c_, 0);
-                    gte_lwc2(5, c_, 4);
-                    gte_ld_wait();
-                    gte_rtpt();
-                }
-                gte_ld_wait();
-                gte_nclip();
-                n--;
-                gte_swc2(24, &t[0], 0);
-                if (t[0] > 0) {
-                    gte_swc2(12, p, 0x08); /* xy0 */
-                    gte_swc2(13, p, 0x10); /* xy1 */
-                    gte_swc2(14, p, 0x18); /* xy2 */
-                    gte_ld_wait();
-                    gte_avsz3();
-                    p->rgb1 = (p->rgb1 & fog_mask) | *fog;
-                    gte_swc2(7, &t[1], 0);
-                    p->tag = tag_len | ot[t[1] - D_80098550];
-                    PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
-                    p->rgb0 = col;
-                }
-                rec++;
-            } while (n != 0);
+    p = &rec->prim[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].tag;
+    w = *idx;
+    gte_ldv3p(&vt[w & 0xFF], &vt[(w & 0xFF00) >> 8], &vt[(w & 0xFF0000) >> 16]);
+    gte_rtpt_wait();
+    addr_mask = PSX_TAG_ADDR_MASK;
+    rgb0 = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4));
+    len = 7u << PSX_TAG_LEN_SHIFT;
+    while (n != 0) {
+        w = *idx;
+        gte_ldv3p(&vt[w & 0xFF], &vt[(w & 0xFF00) >> 8], &vt[(w & 0xFF0000) >> 16]);
+        gte_rtpt_wait();
+        gte_nclip_wait();
+        n--;
+        gte_swc2(24, &nclip, 0);
+        if (nclip > 0) {
+            gte_swc2_sxy3_at(p, 8, 0x10, 0x18);
+            gte_avsz3_wait();
+            p[3] = (p[3] & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            gte_swc2(7, &otz, 0);
+            p[0] = len | ot[otz - D_80098550];
+            PS1_ORDER(); /* the bias is loaded again: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
+            ot[otz - D_80098550] = PS1_A(p) & addr_mask;
+            p[1] = rgb0;
         }
+        idx += sizeof(MeshTriRec) / 4;
+        p += sizeof(MeshTriRec) / 4;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_tris);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 31 differing lines, 464 / 484 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t0
