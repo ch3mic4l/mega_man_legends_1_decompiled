@@ -984,9 +984,11 @@ void Map_draw_queued_tiles(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_draw_queued_tiles);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 29 differing lines, 1844 / 1848 B (the original walks the corner words and reaches back for the flags, a cursor outside its array in C;
+ * docs/hard/hard-m7-tilestudy1fix1.md); equivalence test: src/pc/functest/Tile_faces.c. */
 /* Tile_draw for a tile near the camera: a face of a tile with its own UVs (flags bit 7) goes to Tile_split_quad, which reads it from the scratchpad, links its
  * packets and returns the one that heads the chain. A culled one-sided quad ends the whole list. */
-/* FAKEMATCH(ps1-split, edited body): the tile's words behind the callers' byte pointer (PS1_GET_BYTE_QUAD_WORD), the scratchpad words (PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD) and two locals left unset on a path (PS1_RESIDUE): user 2026-11-19 R1/R2, 2026-12-02 FP6-Q1 (a); functest src/pc/functest/Tile_faces.c. */
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
     extern TileCell D_800BADB0[];
     TileWork *work = (TileWork *)MEMMAP_PTR(SCRATCHPAD(0x130));
@@ -998,7 +1000,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
     u32 len = PS1_GET_BYTE_QUAD_WORD(src[0], src[1], src[2], src[3]);  /* the UV list word, then the packet's length tag */
     u32 mask = PS1_GET_BYTE_QUAD_WORD(src[4], src[5], src[6], src[7]); /* the face list word, then the link address mask */
     u32 n = mask >> 24;
-    u32 *corner = PS1_KUSEG_P(TileFace, mask & PSX_TAG_ADDR_MASK)->corner; /* the face's flags are the word before */
+    TileFace *face = PS1_KUSEG_P(TileFace, mask & PSX_TAG_ADDR_MASK);
     TileUv *uv = PS1_KUSEG_P(TileUv, len & PSX_TAG_ADDR_MASK);
     s32 shift = (len >> 28) + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74));
     s32 x, y, z;
@@ -1017,20 +1019,20 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         tile_cell &= 0xFF;
     }
     mask = PSX_TAG_ADDR_MASK;
-    work->clut = work->attr & 0xFFFF0000; /* the asm reads attr again for each half (one local: 1848 -> 1844 B) */
+    work->clut = work->attr & 0xFFFF0000; /* the asm reads attr again for each half */
     work->page = work->attr << 16;
     x = PS1_SLLV((u32)pos->vx, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     y = PS1_SLLV((u32)pos->vy, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     z = PS1_SLLV((u32)pos->vz, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     while (n != 0) {
-        z1 = corner[0];
+        z1 = face->corner[0];
         work->corner[0].vy = y;
-        word = corner[1];
+        word = face->corner[1];
         z2 = word;
         n--;
         work->corner[1].vy = y;
         work->corner[2].vy = y;
-        z3 = corner[2];
+        z3 = face->corner[2];
         if (flags & 1) {
             work->corner[0].vz = -PS1_SLLV((u32)TILE_CORNER_BYTE(z1, 0), shift);
             work->corner[0].vx = PS1_SLLV((u32)TILE_CORNER_BYTE(z1, 2), shift);
@@ -1078,7 +1080,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         }
         gte_ld_wait();
         gte_nclip();
-        face_flags = corner[-1];
+        face_flags = face->flags;
         gte_swc2(24, &nclip, 0);
         if (nclip <= 0) {
             if (!TILE_FACE_TWO_SIDED(face_flags)) {
@@ -1133,7 +1135,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         gte_dpcs();
         if (!(flags << 24 > 0x7FFFFFFF)) {
             if (flags << 16 > 0x7FFFFFFF) {
-                /* the asm reads the UV words in each arm (one local: 1848 -> 1844 B) */
+                /* the asm reads the UV words in each arm */
                 z2 = uv->first;
                 z3 = uv->last;
                 if (n >= 4) {
@@ -1158,13 +1160,13 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
             if (!TILE_FACE_CHAINED(face_flags)) {
                 head = PS1_A(p);
             }
-            corner += sizeof(TileFace) / 4; /* PS1-layout */
+            face++;
             uv++;
             continue;
         }
         p->uv0 = (z2 & 0xFFFF) | work->clut | work->fog;
         p->uv1 = ((u32)z2 >> 16) | work->page;
-        p->uv2 = z3 & 0xFFFF; /* the mask is in the asm (without it 1848 -> 1844 B) */
+        p->uv2 = z3 & 0xFFFF;
         if (!TILE_FACE_TRI(face_flags)) {
             p->uv3 = (u32)z3 >> 16;
             len = 9u << PSX_TAG_LEN_SHIFT;
@@ -1191,10 +1193,13 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
             head = 0;
         }
     next:
-        corner += sizeof(TileFace) / 4; /* PS1-layout */
+        face++;
         uv++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw_subdivided);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand; the native test src/pc/functest/Tile_split_quad.c (pc_functest: literal rows, the asm as a model, random scenes, controls). */
