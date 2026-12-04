@@ -3,8 +3,8 @@
  * m7-demfunc1): the title object's set-up. The expectation comes from the original asm (func_80101330.s of the matching build's split, 0xB0 bytes), read
  * instruction by instruction:
  *
- *   Camera_init_scene_motion(0, 0, 0); Sce_flag_test(0x641) (byte 0xC8 of Sce_flag, mask 0x40); set: word D_800BC7F0 = &D_8012E4DC, then word +0xA4 = &D_8012E740 (in the
- *   j's delay slot); clear: D_800BC7F0 = &D_8012E60C, +0xA4 = &D_8012E790; then v0 = word D_80138088, word +0x24 = v0, v1 = word D_8013808C (loaded after that
+ *   Camera_init_scene_motion(0, 0, 0); Sce_flag_test(0x641) (byte 0xC8 of Sce_flag, mask 0x40); set: word D_800BC7F0 = &St05_flag_641_set_camera_commands, then word +0xA4 = &St05_flag_641_set_scene_cues (in the
+ *   j's delay slot); clear: D_800BC7F0 = &St05_flag_641_clear_camera_commands, +0xA4 = &St05_flag_641_clear_scene_cues; then v0 = word D_80138088, word +0x24 = v0, v1 = word D_8013808C (loaded after that
  *   store), byte +0xB = 0, byte +0xA = 0, word +0xC = 0, byte +0xA = 1, word +0x28 = v1.
  *
  * Camera_init_scene_motion is a recording double (wraps.h: the generic hook `ft_gen_hook`, FTG_E6C0; test doubles of pc_functest only): one log record per call (its three
@@ -31,10 +31,10 @@ void st05__Title_init_object_tables(StgRec *obj);
 #define G_7F0 0x000BC7F0u   /* D_800BC7F0: the text table pointer */
 #define G_088 0x00138088u   /* D_80138088 */
 #define G_08C 0x0013808Cu   /* D_8013808C */
-#define T_4DC (PS1_KSEG0_BASE + 0x0012E4DCu)  /* &D_8012E4DC (flag set) */
-#define T_740 (PS1_KSEG0_BASE + 0x0012E740u)  /* &D_8012E740 (flag set) */
-#define T_60C (PS1_KSEG0_BASE + 0x0012E60Cu)  /* &D_8012E60C (flag clear) */
-#define T_790 (PS1_KSEG0_BASE + 0x0012E790u)  /* &D_8012E790 (flag clear) */
+#define T_4DC (PS1_KSEG0_BASE + 0x0012E4DCu)  /* &St05_flag_641_set_camera_commands (flag set) */
+#define T_740 (PS1_KSEG0_BASE + 0x0012E740u)  /* &St05_flag_641_set_scene_cues (flag set) */
+#define T_60C (PS1_KSEG0_BASE + 0x0012E60Cu)  /* &St05_flag_641_clear_camera_commands (flag clear) */
+#define T_790 (PS1_KSEG0_BASE + 0x0012E790u)  /* &St05_flag_641_clear_scene_cues (flag clear) */
 #define REC_A 0x001F0000u   /* a record clear of every global */
 
 static u8 base[PS1_RAM_SIZE], expect[PS1_RAM_SIZE], saved[PS1_RAM_SIZE];

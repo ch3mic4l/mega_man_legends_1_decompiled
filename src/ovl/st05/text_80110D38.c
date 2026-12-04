@@ -833,10 +833,10 @@ void Stg_npc_rise_away_step(StgRec *rec) {
 }
 
 extern u32 St05_actor_and_companion_handlers[];
-extern MATRIX D_80137E90, D_80137EB0, D_80137ED0, D_80137EF0, D_80137F10;
+extern MATRIX St05_aim_root_matrix, St05_aim_root_inverse_matrix, St05_aim_part_matrix, St05_aim_root_part_matrix, St05_aim_local_part_matrix;
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-/* Entry of the dispatch table D_8012D95C: the per-frame step of a stage object with the sub-record at +0x328 (St05Rec328) and a companion object. It runs the object's mode
+/* Entry of the dispatch table St05_pool_20_kind_1A_subhandlers: the per-frame step of a stage object with the sub-record at +0x328 (St05Rec328) and a companion object. It runs the object's mode
  * routine St05_actor_and_companion_handlers[f08] (also once ahead of the first frame, when the mode is 0: the set-up St05_init_near_object_with_companion), keeps the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets the colour f15E to 0x4210 (0x7FFF for one frame when bit 1 of f0F was set) and the sub-record's f2 to a random number.
  * With bit 5 of the sub-record's flags the object follows the near-object entry at sub-record +0x34 (its position +0x180 and its heading change). After the mode routine it
@@ -884,12 +884,12 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
             ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vx = work->aim_pitch[work->f48 >> 2];
             ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vy = 0;
             ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vz = 0;
-            RotMatrix((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)), &D_80137E90);
-            TransposeMatrix(&D_80137E90, &D_80137EB0);
-            RotMatrix(&((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48], &D_80137ED0);
-            MulMatrix0(&D_80137E90, &D_80137ED0, &D_80137EF0);
-            MulMatrix0(&D_80137EB0, (MATRIX *)((u8 *)actor + 0x1E8 + work->f48 * 0x20), &D_80137F10); /* PS1-layout */
-            MulMatrix0(&D_80137EF0, &D_80137F10, (MATRIX *)((u8 *)actor + 0x1E8 + work->f48 * 0x20)); /* PS1-layout */
+            RotMatrix((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)), &St05_aim_root_matrix);
+            TransposeMatrix(&St05_aim_root_matrix, &St05_aim_root_inverse_matrix);
+            RotMatrix(&((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48], &St05_aim_part_matrix);
+            MulMatrix0(&St05_aim_root_matrix, &St05_aim_part_matrix, &St05_aim_root_part_matrix);
+            MulMatrix0(&St05_aim_root_inverse_matrix, (MATRIX *)((u8 *)actor + 0x1E8 + work->f48 * 0x20), &St05_aim_local_part_matrix); /* PS1-layout */
+            MulMatrix0(&St05_aim_root_part_matrix, &St05_aim_local_part_matrix, (MATRIX *)((u8 *)actor + 0x1E8 + work->f48 * 0x20)); /* PS1-layout */
         }
     }
     Actor_pose_build_yaw((u8 *)actor);
@@ -912,8 +912,8 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
     work->f14 = 0;
 }
 
-extern u32 D_801313BC[];
-extern s32 D_80138024;
+extern u32 St05_actor_and_companion_collision_bounds[];
+extern s32 St05_shooting_turn_kind;
 /* Initializes the object from its kind and near-object entries, places it on the ground, and
  * selects its mode and animation. If a companion slot is free, gives it the saved position and
  * rotation and links it to the object. */
@@ -963,7 +963,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
-    obj->f78 = PS1_A(D_801313BC);
+    obj->f78 = PS1_A(St05_actor_and_companion_collision_bounds);
     obj->f10 = 0;
     ground = func_80048E6C((u8 *)obj);
     obj->pos.y = ground;
@@ -977,7 +977,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
         kind = obj->f03;
         if (kind == 2) {
             obj->f09 = 3;
-            D_80138024 = kind;
+            St05_shooting_turn_kind = kind;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         } else {
             obj->f09 = 1;

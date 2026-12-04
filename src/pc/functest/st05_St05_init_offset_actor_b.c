@@ -3,7 +3,7 @@
  * promotion is in review): the record set-up. Modelled from the asm, in its order:
  * lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sh 0 at +0x368,
  * sw 0 at +0x36C; the words +0x1C..+0x28 (read after the call) copied to a stack buffer; 8 bytes +0x14..+0x1B copied to +0x374;
- * jal Position_add_rotated_offset(rec + 0x374, the stack buffer, lh +0x56, 0x100, 0, 0); sh 0x80 at +0x6E/+0xB0/+0xB2, sw &D_8013184C at +0x78,
+ * jal Position_add_rotated_offset(rec + 0x374, the stack buffer, lh +0x56, 0x100, 0, 0); sh 0x80 at +0x6E/+0xB0/+0xB2, sw &St05_offset_actor_b_collision_bounds at +0x78,
  * sw 0 at +0x10, sh 0 at +0x54/+0x58, sw 0 at +0x44/+0x48, sb 1 at +8, sb 0 at +9, sh 0 at +0xA; jal func_800322A8(rec, 0, 0);
  * jal St05_offset_actor_frame_update_b(rec). All four callees are recording doubles (order, arguments, the record at each call; Position_add_rotated_offset through
  * its own hook, which copies the 16-byte buffer it is given). func_8002F9C4 rewrites the fields read after it (+0x14..+0x2B, +0x56)
@@ -92,7 +92,7 @@ void functest_st05_St05_init_offset_actor_b(void) {
     u8 *r = ps1ram + REC;
     unsigned i, k, q, n = 0;
     memcpy(saved, r, sizeof saved);
-    s2[3].val = PS1_A(ps1ram + 0x13184Cu); /* &D_8013184C (overlay data lives in ps1ram) */
+    s2[3].val = PS1_A(ps1ram + 0x13184Cu); /* &St05_offset_actor_b_collision_bounds (overlay data lives in ps1ram) */
     ft_hook_Position_add_rotated_offset = h_ffc4;
     for (i = 0; i < 8; i++) for (k = 0; k < 4; k++, n++) {
         ffc4_real = i >= 6;

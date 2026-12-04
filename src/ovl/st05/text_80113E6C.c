@@ -405,10 +405,10 @@ extern u32 St05_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 St05_paired_actor_mode_handlers[];
-extern u32 D_80138078, D_80138080, D_80138020;
-extern u32 D_80138028[], D_801380A0[], D_801380B8[];
-extern u32 D_80137F48, D_80137F4C, D_80137F50, D_80137F54;
-extern u8 D_801317C0[][2], D_801317C8[];
+extern u32 St05_pair_action_on, St05_pair_check_delay, St05_pair_check_frame;
+extern u32 St05_pair_distances_sq[], St05_paired_companions[], St05_paired_actors[];
+extern u32 St05_pair_first_companion, St05_pair_second_companion, St05_pair_first_actor, St05_pair_second_actor;
+extern u8 St05_pair_member_indices[][2], St05_paired_next_modes[];
 void St05_swap_route_descriptors(StgRec *);
 /* The actor's control block at +0x308: flag halfword, first countdown, the query block, second countdown. */
 typedef struct St05Ctrl {
@@ -430,58 +430,58 @@ void Stg_update_paired_actor(StgRec *obj) {
     StgRec *first, *second;
     u32 dx, dz;
     St05Ctrl *ctrl = (St05Ctrl *)((u8 *)obj + 0x308); /* PS1-layout */
-    if (D_80138078 == 0 && D_80138020 != *(u8 *)MEMMAP_PTR(SCRATCHPAD(0))) {
-        if (D_80138080 != 0) {
-            D_80138080--;
+    if (St05_pair_action_on == 0 && St05_pair_check_frame != *(u8 *)MEMMAP_PTR(SCRATCHPAD(0))) {
+        if (St05_pair_check_delay != 0) {
+            St05_pair_check_delay--;
         } else {
             for (pair = 0; pair < 3; pair++) {
-                first = PS1_P(StgRec, D_801380A0[D_801317C0[pair][0]]);
-                D_80137F48 = PS1_A(first);
-                second = PS1_P(StgRec, D_801380A0[D_801317C0[pair][1]]);
-                D_80137F4C = PS1_A(second);
+                first = PS1_P(StgRec, St05_paired_companions[St05_pair_member_indices[pair][0]]);
+                St05_pair_first_companion = PS1_A(first);
+                second = PS1_P(StgRec, St05_paired_companions[St05_pair_member_indices[pair][1]]);
+                St05_pair_second_companion = PS1_A(second);
                 dx = (u32)((s32)first->pos.x - second->pos.x);
                 dz = (u32)((s32)first->pos.z - second->pos.z);
-                D_80138028[pair] = dx * dx + dz * dz;
+                St05_pair_distances_sq[pair] = dx * dx + dz * dz;
             }
             for (pair = 0; pair < 3; pair++) {
-                if (D_80138028[pair] > 0x7FFFFFu) continue;
-                D_80137F48 = D_801380A0[D_801317C0[pair][0]];
-                D_80137F4C = D_801380A0[D_801317C0[pair][1]];
-                D_80137F50 = D_801380B8[D_801317C0[pair][0]];
-                D_80137F54 = D_801380B8[D_801317C0[pair][1]];
-                if (!((PS1_P(StgRec, D_80137F48)->f0F | PS1_P(StgRec, D_80137F4C)->f0F) & 0x40) ||
-                    (PS1_P(StgRec, D_80137F48)->f0E & 0x4C) || (PS1_P(StgRec, D_80137F4C)->f0E & 0x4C)) continue;
-                PS1_P(StgRec, D_80137F48)->f0D = D_801317C0[pair][1];
-                PS1_P(StgRec, D_80137F48)->f0E |= 2;
+                if (St05_pair_distances_sq[pair] > 0x7FFFFFu) continue;
+                St05_pair_first_companion = St05_paired_companions[St05_pair_member_indices[pair][0]];
+                St05_pair_second_companion = St05_paired_companions[St05_pair_member_indices[pair][1]];
+                St05_pair_first_actor = St05_paired_actors[St05_pair_member_indices[pair][0]];
+                St05_pair_second_actor = St05_paired_actors[St05_pair_member_indices[pair][1]];
+                if (!((PS1_P(StgRec, St05_pair_first_companion)->f0F | PS1_P(StgRec, St05_pair_second_companion)->f0F) & 0x40) ||
+                    (PS1_P(StgRec, St05_pair_first_companion)->f0E & 0x4C) || (PS1_P(StgRec, St05_pair_second_companion)->f0E & 0x4C)) continue;
+                PS1_P(StgRec, St05_pair_first_companion)->f0D = St05_pair_member_indices[pair][1];
+                PS1_P(StgRec, St05_pair_first_companion)->f0E |= 2;
                 /* Each arm ends with the partner's state 10 ([M15]): with one shared copy after the if, cc1 2.7.2 keeps a
                  * pointer for the distance table in this loop (1,392 B against the original's 1,388 B). */
-                if (PS1_P(StgRec, D_80137F48)->f0F & 0x40) {
-                    PS1_P(StgRec, D_80137F48)->f0E = (s8)PS1_P(StgRec, D_80137F48)->f0E | 0x80;
-                    PS1_P(StgRec, D_80137F48)->f09 = 8;
-                    PS1_P(StgRec, D_80137F50)->f09 = 10;
+                if (PS1_P(StgRec, St05_pair_first_companion)->f0F & 0x40) {
+                    PS1_P(StgRec, St05_pair_first_companion)->f0E = (s8)PS1_P(StgRec, St05_pair_first_companion)->f0E | 0x80;
+                    PS1_P(StgRec, St05_pair_first_companion)->f09 = 8;
+                    PS1_P(StgRec, St05_pair_first_actor)->f09 = 10;
                 } else {
-                    PS1_P(StgRec, D_80137F48)->f09 = 7;
-                    PS1_P(StgRec, D_80137F50)->f09 = 10;
+                    PS1_P(StgRec, St05_pair_first_companion)->f09 = 7;
+                    PS1_P(StgRec, St05_pair_first_actor)->f09 = 10;
                 }
-                *PS1_P(u16, D_80137F48 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                *PS1_P(u16, D_80137F50 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                PS1_P(StgRec, D_80137F4C)->f0D = D_801317C0[pair][0];
-                PS1_P(StgRec, D_80137F4C)->f0E |= 2;
-                if (PS1_P(StgRec, D_80137F4C)->f0F & 0x40) {
-                    PS1_P(StgRec, D_80137F4C)->f0E = (s8)PS1_P(StgRec, D_80137F4C)->f0E | 0x80;
-                    PS1_P(StgRec, D_80137F4C)->f09 = 8;
-                    PS1_P(StgRec, D_80137F54)->f09 = 10;
+                *PS1_P(u16, St05_pair_first_companion + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, St05_pair_first_actor + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                PS1_P(StgRec, St05_pair_second_companion)->f0D = St05_pair_member_indices[pair][0];
+                PS1_P(StgRec, St05_pair_second_companion)->f0E |= 2;
+                if (PS1_P(StgRec, St05_pair_second_companion)->f0F & 0x40) {
+                    PS1_P(StgRec, St05_pair_second_companion)->f0E = (s8)PS1_P(StgRec, St05_pair_second_companion)->f0E | 0x80;
+                    PS1_P(StgRec, St05_pair_second_companion)->f09 = 8;
+                    PS1_P(StgRec, St05_pair_second_actor)->f09 = 10;
                 } else {
-                    PS1_P(StgRec, D_80137F4C)->f09 = 7;
-                    PS1_P(StgRec, D_80137F54)->f09 = 10;
+                    PS1_P(StgRec, St05_pair_second_companion)->f09 = 7;
+                    PS1_P(StgRec, St05_pair_second_actor)->f09 = 10;
                 }
-                *PS1_P(u16, D_80137F4C + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                *PS1_P(u16, D_80137F54 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                D_80138078 = 1;
+                *PS1_P(u16, St05_pair_second_companion + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, St05_pair_second_actor + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                St05_pair_action_on = 1;
                 break;
             }
         }
-        D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        St05_pair_check_frame = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     }
     if (func_8003648C(ctrl->query, (u8 *)obj)) ctrl->flags |= 0x10;
     else ctrl->flags &= ~0x10;
@@ -490,7 +490,7 @@ void Stg_update_paired_actor(StgRec *obj) {
     PS1_FN(StgFn, St05_paired_actor_mode_handlers[obj->f09])(obj);
     if (ctrl->flags & 1) {
         switch (obj->f09) {
-        case 1: obj->f09 = D_801317C8[obj->f03]; break;
+        case 1: obj->f09 = St05_paired_next_modes[obj->f03]; break;
         case 9:
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
                     (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) St05_swap_route_descriptors(obj);
@@ -582,7 +582,7 @@ void Stg_step_paired_actor_state_b(StgRec *rec) {
     }
 }
 
-extern u32 D_80138094;
+extern u32 St05_paired_throw_object;
 /* Queue release of the actor, then start the companion in mode 2
  * and run its object handler. If the companion has mask 0x40 in
  * f0F, queue release of the extra class-0x60 slot. */
@@ -595,7 +595,7 @@ void St05_step_companion_handoff(StgRec *actor) {
     companion = PS1_P(StgRec, actor->f33C);
     PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[companion->f02]))[companion->f04])((ObjHdr *)companion);
     if (PS1_P(StgRec, actor->f33C)->f0F & 0x40) {
-        func_800318D8(PS1_P(u8, D_80138094));
+        func_800318D8(PS1_P(u8, St05_paired_throw_object));
     }
 }
 
@@ -1581,16 +1581,16 @@ done:
     return 1;
 }
 
-extern u32 D_80138078;
-extern u32 D_80138080;
-extern u32 D_80138020;
-extern u8 D_801317CC[];
-extern s32 D_801317D0[];
+extern u32 St05_pair_action_on;
+extern u32 St05_pair_check_delay;
+extern u32 St05_pair_check_frame;
+extern u8 St05_paired_hud_row_h1A[];
+extern s32 St05_paired_hud_row_words[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 /* The paired actors' hit reaction with a damage counter at +0x35C (the sibling of St05_paired_actor_take_hit, called by Stg_step_paired_actor_state_b, which runs the same state table St05_paired_actor_mode_handlers, while bit 1 of the sub-record's
  * flags is set). The word at +0x31C is the hit it took: the low 24 bits are the damage, bits 27 to 29 say the hit hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of
  * the companion object (+0x33C) and takes the damage off the counter +0x35C; while the counter is above 0, or the companion's byte +0xE has bit 7, the sound is 0xA0. When it is used up the sound is
- * 0xA2, scene flag 0x605 is set and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is set and the globals D_80138078, D_80138080 and D_80138020 are set
+ * 0xA2, scene flag 0x605 is set and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is set and the globals St05_pair_action_on, St05_pair_check_delay and St05_pair_check_frame are set
  * to 0, 8 and the scratchpad byte 0. Either way the colour +0x15E is white (0x7FFF) and bit 1 of the companion's byte +0xF is set. Last, whenever scene flag 0x605 is set the object goes to mode 1,
  * state 5, its and the companion's state and halfword at +9 / +0xA are cleared and Hud_row_take is called (what that does is not known). It always returns 1. */
 s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
@@ -1611,9 +1611,9 @@ s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
                 if (Sce_flag_test(0x610) == 0) {
                     func_80053A08(4, 5);
                     func_8001DA8C(0x610);
-                    D_80138078 = 0;
-                    D_80138080 = 8;
-                    D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+                    St05_pair_action_on = 0;
+                    St05_pair_check_delay = 8;
+                    St05_pair_check_frame = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
                 }
             } else {
                 func_8001A050(0xA0, &obj->pos);
@@ -1633,7 +1633,7 @@ s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
         PS1_P(u8, *(u32 *)(sub + 0x34))[9] = 0; /* PS1-layout */
         *(u16 *)(PS1_P(u8, *(u32 *)(sub + 0x34)) + 0xA) = 0; /* PS1-layout */
         kind = obj->f03;
-        Hud_row_take((u8 *)obj, 0, D_801317CC[kind], 0x60, D_801317D0[kind]);
+        Hud_row_take((u8 *)obj, 0, St05_paired_hud_row_h1A[kind], 0x60, St05_paired_hud_row_words[kind]);
     }
     return 1;
 }
@@ -1664,9 +1664,9 @@ void St05_swap_route_descriptors(StgRec *r) {
 extern u32 St05_leash_obj_handlers[];
 typedef void StgFnW(StgRec *, u32);
 
-/* Per-frame wrapper of the stage object D_8012D99C names (the st03 Stg_leash_obj_run body): keeps last frame's position, fix and turn (pos2, fix2,
+/* Per-frame wrapper of the stage object St05_pool_20_kind_4E_subhandlers names (the st03 Stg_leash_obj_run body): keeps last frame's position, fix and turn (pos2, fix2,
  * rot2), runs the state handler St05_leash_obj_handlers[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
- * The leashed object's per-frame wrapper (entry of D_8012D99C): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+ * The leashed object's per-frame wrapper (entry of St05_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -1814,8 +1814,8 @@ void St05_dispatch_support_choice_actor(ObjHdr *hdr) {
     PS1_FN(StgFn, St05_support_choice_actor_handlers[obj->f08])(obj);
 }
 
-extern StgPos32 D_80137F58[];
-extern u32 D_80131814[];
+extern StgPos32 St05_support_choice_start_fix[];
+extern u32 St05_support_choice_collision_bounds[];
 
 /* The area at 0x348 of the record as Stg_init_support_choice_actor addresses it, through one pointer (PS1-layout: the same bytes as StgRec's sub, f350, f352
  * and f354). */
@@ -1829,10 +1829,10 @@ PS1_LAYOUT(St05SupportArea, 0x14);
 
 /* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
  * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
- * (Position_add_rotated_offset, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step St05_update_support_choice_actor. */
+ * (Position_add_rotated_offset, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = St05_support_choice_collision_bounds, mode 1; then animation 0 and the step St05_update_support_choice_actor. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the fixed-point position is copied to D_80137F58 through a snapshot, since the two overlap partly when the record sits just
- * below D_80137F58 (a partly overlapping struct assignment is undefined). The PS1 compiler keeps the StgPos32 snapshot on the stack:
+/* FUNCTIONAL: the fixed-point position is copied to St05_support_choice_start_fix through a snapshot, since the two overlap partly when the record sits just
+ * below St05_support_choice_start_fix (a partly overlapping struct assignment is undefined). The PS1 compiler keeps the StgPos32 snapshot on the stack:
  * 25 differing lines, 356 B against 324 B; four s32 locals: 17 lines, 336 B (stores through absolute addresses). */
 void Stg_init_support_choice_actor(StgRec *rec) {
     St05SupportArea *support = (St05SupportArea *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -1850,14 +1850,14 @@ void Stg_init_support_choice_actor(StgRec *rec) {
     support->sub.flags = 0;
     STG_SET_HALF_PAIR(support->sub.f4, support->sub.f6, 0, 0);
     fix = ((StgMove *)rec)->fix; /* all four words read before any store, as the asm does */
-    D_80137F58[0] = fix;
+    St05_support_choice_start_fix[0] = fix;
     support->pos = rec->pos; /* read after those stores (in the overlapping placements they reach it) */
-    Position_add_rotated_offset((s16 *)&support->pos, (s32 *)D_80137F58, rec->f56, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&support->pos, (s32 *)St05_support_choice_start_fix, rec->f56, 0x100, 0, 0);
     support->fA = 0;
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
-    rec->f78 = PS1_A(D_80131814);
+    rec->f78 = PS1_A(St05_support_choice_collision_bounds);
     rec->rot_x = 0;
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);

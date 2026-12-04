@@ -9,7 +9,7 @@
  *     that moment] runs with O; the byte is read again afterwards (the handler may change it).
  *   - St05_step_attack_mode_reset: when bit 0 of the halfword S+0 is set after the handler: the byte O+9 = 1, the halfword O+0xA = 0, bit 0 of S+0 cleared.
  *   - St05_step_chase_mode: when bit 0 is set after the handler, by the byte O+9 now (the jump table 0, 1, 2, 3, 4, 5, 6, 7, 8 -> A, B, C, B, C, C, A, D, A; 9 and up -> C): A: c = bit 0 of the byte O+0xE
- *     or bit 8 of S+0 or bit 0 of the byte O+0xF; c: O+9 = 6 and O+0xF &= 0xFE, else O+9 = 0. B: c: O+9 = 3, else 1, and O+0xF &= 0xFE either way. D (7): D_80138078 = 0 and D_80138080 = 0xF0, then
+ *     or bit 8 of S+0 or bit 0 of the byte O+0xF; c: O+9 = 6 and O+0xF &= 0xFE, else O+9 = 0. B: c: O+9 = 3, else 1, and O+0xF &= 0xFE either way. D (7): St05_pair_action_on = 0 and St05_pair_check_delay = 0xF0, then
  *     as A. C: nothing. All: then the halfword O+0xA = 0 and bit 0 of S+0 cleared.
  *   - Both, always: the halfwords S+0xA and S+0x38 count down to 0 (signed, a nonzero one loses 1).
  *
