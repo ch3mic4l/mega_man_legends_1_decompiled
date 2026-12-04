@@ -16,6 +16,7 @@
 #include "actorhelpers.h"
 #include "gamehelpers.h"
 #include "mojislot.h"
+#include "camerawork.h"
 void Stg_spawn_list_by_index(s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -847,30 +848,19 @@ void St04_step_quarter_turn_hit_check(StgRec *obj) {
     }
 }
 
-extern u8 D_800A395A[];
-extern u8 D_800A395B;
 extern u8 D_80111D60;
 extern u8 D_80111D64;
-extern s32 D_800A3964;
-extern s32 D_800A3988;
-extern s32 D_800A398C;
-extern s32 D_800A3990;
-extern s32 D_800A39D0;
-extern s32 D_800A39D4;
-extern s32 D_800A39D8;
-extern s32 D_800A396C;
-extern u8 D_800B526D;
 
-#ifdef NON_MATCHING
-/* Runs a four-state interaction: faces the player, waits for the flag to clear,
- * then restores the saved global values and player flag. Calls the turn and
- * sound helpers and updates the object timer and state. */
+/* Faces the player and holds the camera on the scene for a message. State 0 starts the turn, keeps the camera's f02 and f03 bytes in
+ * D_80111D60 / D_80111D64, sets f02 = 0x10 (a countdown), f03 = 0xF0, the camera target to the object's f180 point, f30 = 0x100,
+ * f34 = the bearing from the player to the object plus a half turn, f38 = cameraDistance, and clears the player's flag bit 0x02.
+ * State 1 turns by f64 a frame until the countdown reaches 1, then sets animation 8 and calls func_80053A08(0, f0D); state 2 waits
+ * for bit 0x08000000 of D_80098A58 to clear; state 3 counts f02 back up to 0x10, then restores the camera bytes, sets
+ * f30 = followDistance, clears the player's f184 and bit 0x80 of fBD, sets the flag bit 0x02 again and sets bits 0x11 of the tail's flags. */
 void St04_step_face_player_message(StgRec *obj) {
+    StgSub64 *tail = (StgSub64 *)&obj->sub;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgSub64 *tail = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
-    u8 saved_a;
-    u8 saved_b;
 
     switch (obj->state) {
     case 0:
@@ -884,29 +874,26 @@ void St04_step_face_player_message(StgRec *obj) {
         }
         obj->f64 = (u32)turn >> 3;
         tail->f3E = 0;
-        saved_a = D_800A395A[0];
-        D_800A395A[0] = 0x10;
-        saved_b = D_800A395B;
-        D_800A395B = 0xF0;
-        player->f00 = player->f00 & 0xFD;
-        D_800A39D0 = obj->f180[0].vx;
-        D_80111D60 = saved_a;
-        D_80111D64 = saved_b;
-        D_800A39D4 = obj->f180[0].vy;
-        D_800A3988 = 0x100;
-        D_800A39D8 = obj->f180[0].vz;
-        D_800A398C = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
-        D_800A3990 = D_800A396C;
+        D_80111D60 = Camera_work.f02;
+        Camera_work.f02 = 0x10;
+        player->f00 &= 0xFD;
+        D_80111D64 = Camera_work.f03;
+        Camera_work.f03 = 0xF0;
+        Camera_work.f78.w[0] = obj->f180[0].vx;
+        Camera_work.f78.w[1] = obj->f180[0].vy;
+        Camera_work.f78.w[2] = obj->f180[0].vz;
+        Camera_work.f30 = 0x100;
+        Camera_work.f34 = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
+        Camera_work.f38 = Camera_work.cameraDistance;
         break;
     case 1:
-        if (D_800A395A[0] != 0) {
-            D_800A395A[0] = D_800A395A[0] - 1;
+        if (Camera_work.f02 != 0) {
+            Camera_work.f02 = Camera_work.f02 - 1;
         }
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
-        obj->f56 = (u16)obj->f56 + turn;
-        obj->f56 &= 0xFFF;
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
-            if (D_800A395A[0] == 1) {
+            if (Camera_work.f02 == 1) {
                 obj->state = 2;
                 obj->anim_id = 8;
                 func_80053A08(0, obj->f0D);
@@ -916,7 +903,7 @@ void St04_step_face_player_message(StgRec *obj) {
         break;
     case 2:
         tail->sub.f4 = tail->sub.f4 - 1;
-        if (tail->sub.f4 < 0) {
+        if (tail->sub.f4 < 0) { /* read again: a cached value changes 3 lines */
             obj->prev_anim_id = 0xFF;
             tail->sub.f4 = 0x78;
         }
@@ -925,23 +912,20 @@ void St04_step_face_player_message(StgRec *obj) {
         }
         break;
     case 3:
-        if (D_800A395A[0] >= 0x10) {
-            D_800B5334 = 0;
-            D_800A395A[0] = D_80111D60;
-            D_800A395B = D_80111D64;
-            D_800A3988 = D_800A3964;
-            D_800B526D &= 0x7F;
+        if (Camera_work.f02 >= 0x10) {
+            player->f184 = 0;
+            Camera_work.f02 = D_80111D60;
+            Camera_work.f03 = D_80111D64;
+            Camera_work.f30 = Camera_work.followDistance;
+            player->fBD &= 0x7F;
             player->f00 |= 2;
             tail->sub.flags |= 0x11;
         } else {
-            D_800A395A[0] = D_800A395A[0] + 1;
+            Camera_work.f02 = Camera_work.f02 + 1;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", St04_step_face_player_message);
-#endif
 
 
 /* Faces the selected waypoint over eight ticks and sets the completion bit. The alternate

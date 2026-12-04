@@ -775,8 +775,8 @@ registers `Weapon_get_slot_hit_value(Player_work, 1) | 0x08000000` (`func_80043E
 geometry. The record's sphere is registered each frame by `Stg_actor_with_children_frame` (`func_800341BC`, radius 0x50, at the copy of f180[1] at
 +0x334), measured 69 above the roof point: A (2560, -454, 2560), B (4096, -646, -813), C (-4610, -966, -2903). The tile map
 (segroute20's `map29.log`) puts each inside a 1024-wide building block, 512 (A), 300 (B, the south side) and 513 (C) from the nearest
-edge, so a shot from the ground must clear the roof edge and still pass within about 80 + the shot's radius (the beam: 0x48 at
-levels 3/3/3/0, `D_800D9268`; length 64 steps of 59, `D_800D9258`) of the sphere.
+edge, so a shot from the ground must clear the roof edge and still pass within about 80 + the shot's radius of the sphere.
+At levels 3/3/3/0 the beam has radius 0x48 (`Shl0d_beam_contact_radii`) and reaches 64 steps of 59 (`Shl0d_beam_step_factors`).
 
 **The aim pitch.** R2 held puts the player in the aim state `Actor_action_aim_target` (camera mode byte `D_800A3960` = 3). With a lock target
 (`D_80097D08`), the pitch +0x108 follows the elevation to it (clamped to +-0x1C0) and the player turns to it. Without one,

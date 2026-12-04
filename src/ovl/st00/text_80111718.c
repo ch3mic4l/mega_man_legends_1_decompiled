@@ -870,12 +870,12 @@ void Stg_tile_trigger_init(StgRec *rec) {
 }
 
 extern u32 D_800BE6D8[];
-extern u8 D_8011C918[];
+extern u8 St00_tile_trigger_sprite_red_levels[];
 
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
- * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is D_8011C918[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
+ * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is St00_tile_trigger_sprite_red_levels[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
  * corner (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The upper half of the
  * word at +0x10 (bytes +0x12 and +0x13) is stack residue in the original, which never writes the corner's fourth halfword; it is 0 on the host. */
 typedef struct {
@@ -913,7 +913,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
         D_800988FC = n + 1;
         PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
         t = rec->f09;
-        x = D_8011C918[t];
+        x = St00_tile_trigger_sprite_red_levels[t];
         rec->f09 = (t + 1) & 0xF;
         p->w4 = x | 0x2E000000;
         corner.vx = 0x4F80;
@@ -1049,18 +1049,18 @@ void Stg_init_or_step_object_e(ObjHdr *h) {
     }
 }
 
-extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
+extern u16 St00_scaling_object_point_x[], St00_scaling_object_point_y[], St00_scaling_object_point_z[];
 
 /* The init of the scaling object (Stg_init_or_step_object_e state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
- * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, pos.z = 0x1000 with pos.w = 0 (one word store on the
+ * St00_scaling_object_point_x (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, pos.z = 0x1000 with pos.w = 0 (one word store on the
  * PS1, PS1_SET_HALF_PAIR), f20 and f28 = 0x1000, f1C, f24 and f2C..f34 cleared, f08 + 1. */
 #ifdef NON_MATCHING
 void Stg_scaling_object_init(StgRec *obj) {
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, &obj->f03);
-    obj->f38.x = D_8011C940[obj->f03 * 3];
-    obj->f38.y = D_8011C942[obj->f03 * 3];
-    obj->f38.z = D_8011C944[obj->f03 * 3];
+    obj->f38.x = St00_scaling_object_point_x[obj->f03 * 3];
+    obj->f38.y = St00_scaling_object_point_y[obj->f03 * 3];
+    obj->f38.z = St00_scaling_object_point_z[obj->f03 * 3];
     obj->f0D = 100;
     obj->f40 = 0x2C808080;
     PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0); /* one word store on the PS1 */
@@ -3684,8 +3684,8 @@ void Stg_colour_pulse_emit_step(StgFx *a) {
     a->f0B++;
 }
 
-extern u32 D_8011CDF0[];
-/* Per-frame step of a short-lived effect record (StgFx; caller unknown, object table): kind f3 0 or 1 moves the word f18 by an amount from D_8011CDF0[f0E] (kind 0: down by
+extern u32 St00_colour_pulse_steps[];
+/* Per-frame step of a short-lived effect record (StgFx; caller unknown, object table): kind f3 0 or 1 moves the word f18 by an amount from St00_colour_pulse_steps[f0E] (kind 0: down by
  * four times it while f0B is below 0x21, up by eight times it from 0x3F on; kind 1: up by eight times it from 0xE1 on); then counts f0B down and advances f08 when it reaches 0. */
 void Stg_colour_pulse_step(u8 *record_bytes) {
     StgFx *fx = (StgFx *)record_bytes;
@@ -3693,14 +3693,14 @@ void Stg_colour_pulse_step(u8 *record_bytes) {
     switch (fx->f3) {
     case 0:
         if (fx->f0B >= 0x3F) {
-            fx->f18 += D_8011CDF0[(s8)fx->f0E] << 3; /* NEEDED: f0E is re-read at each use (a local copy changes the codegen) */
+            fx->f18 += St00_colour_pulse_steps[(s8)fx->f0E] << 3; /* NEEDED: f0E is re-read at each use (a local copy changes the codegen) */
         } else if (fx->f0B < 0x21) {
-            fx->f18 -= D_8011CDF0[(s8)fx->f0E] << 2;
+            fx->f18 -= St00_colour_pulse_steps[(s8)fx->f0E] << 2;
         }
         break;
     case 1:
         if (fx->f0B >= 0xE1) {
-            fx->f18 += D_8011CDF0[(s8)fx->f0E] << 3;
+            fx->f18 += St00_colour_pulse_steps[(s8)fx->f0E] << 3;
         }
         break;
     }
@@ -3953,9 +3953,9 @@ void Stg_fx_parent_sprite_update(StgFx *fx) { /* a St00_fx6_handlers handler, ca
     }
 }
 
-extern s32 D_8011CE30[];
+extern s32 St00_growing_fade_frame_values[];
 /* The stage copy of st16 StgFx_step_growing_fade: grows and fades the sprite.
- * Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table D_8011CE30
+ * Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table St00_growing_fade_frame_values
  * indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by StgFx_child_step_growing_fade and installed as a handler elsewhere. Argument: the effect record. No return value. */
 void StgFx_step_growing_fade(StgFx *fx) {
     fx->f0F++;
@@ -3963,7 +3963,7 @@ void StgFx_step_growing_fade(StgFx *fx) {
         func_80031988((u8 *)fx);
         return;
     }
-    fx->f18 = D_8011CE30[fx->f0F];
+    fx->f18 = St00_growing_fade_frame_values[fx->f0F];
     fx->f24 += 0x10;
     if ((u16)fx->f24 > 0x120) {
         fx->f24 = 0x120;

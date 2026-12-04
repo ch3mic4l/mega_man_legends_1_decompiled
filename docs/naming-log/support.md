@@ -49,3 +49,9 @@ Held after the ordered header/SHL survey: GameWork/SceneRec and TitleCtl/TitleSc
 Restore `PlTail.f4FC` and `PlTail.f4FE` in the shared header, offset assertions, `Projectile_init_homing` and `Buster_levels_rebuild`. These are player-wide Buster levels, not homing-only properties. The rebuild, jev_link raw-grid record and Moji D1 text reader support that wider role; `buster_attack_level` / `buster_range_level` remain held until their exact column mapping is independently proved. Types, offsets, assertions, expressions and FAKEMATCH devices are unchanged. No symbol, prototype, PC entry or fixture spells either withdrawn member identifier.
 
 Correct `Support_model_a_init` to describe both XYZ positions and their 16.16 copies. Expand the `buster_part_order` evidence with all four raw-symbol users; keep the existing identifier, hold `owned_buster_parts` and the raw-symbol/field link for a later coordinated pass. Record `attachment_level` as bank 8 of the per-weapon 8-byte level grid.
+
+## m7-supname1 r1
+
+The weapon-list builder copies forty eight-byte templates, reads the lookup key at offset six of each template and maps the equipped slot to its initial cursor position. The change-weapon cursor and enhancement choices select text by list position. The player-start reader uses four halfword columns for the two position and rotation copies. The linked symbols preserve every interior label and existing declaration.
+
+The view interpolator and weapon cursor share a signed frame count. The weapon menus advance the panel’s X coordinate and the list’s X and Z scale. The enhancement cursor chooses among five columns, records the accepted price and uses a first-frame flag for its text. `Support_wait_text_set_result` copies the pending signed byte into the screen result. The item-development menu waits 60 frames and uses the return value from `Support_develop_items` to select its message.

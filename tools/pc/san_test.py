@@ -72,7 +72,7 @@ FUNCTEST_FACTOR = 4  # the whole parallel pc_functest run may take this many tim
 FUNCTEST_FARM_FACTOR = 32  # on the farm the whole run may take this many (8 h at the default; 4 h before m7-fttimeout4, user 2026-11-19): a busy farm or a queue must not fail it (user 2026-10-24: longer runs are fine)
 FUNCTEST_CHILD_FACTOR = 2   # one sanitized function's own timeout, in per-program timeouts (functest_par's default, 1800 s, at the default --timeout)
 FUNCTEST_FARM_HEADROOM = 1800  # seconds beyond functest_farm's own --deadline (the whole 32x) for its setup (--list, upload) and cleanup (review r1 of m7-fttimeout4)
-FUNCTEST_FALLBACK_FACTOR = 16  # the local fallback (--local-in-window): its caps at most 0.9 x this x the timeout (12960 s), the pre-m7-fttimeout4 policy
+FUNCTEST_FALLBACK_FACTOR = 16  # legacy protocol cap only: 0.9 x this x timeout (12960 s); no automatic local fallback in the MJS CLI
 FUNCTEST_FARM_CHILD_FACTOR = 4  # the same on the farm: 3600 s at the default (m7-fttimeout4, user 2026-11-19: a loaded newfarm node ran Camera_scene_step over 3600 s)
 FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (16); a child peaks at 40-65 MB RSS (docs/pc-port.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
 CUE = "disks/us/MML.cue"
@@ -354,8 +354,8 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
                 "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR))]
-        if local_in_window:     # at any hour, with the farm unreachable or its wait over 30 min, the same functions here (the line says LOCAL),
-            # with the local run's own timeout (2x, 1800 s at the default) and its old cap ceiling, never the farm's raised ones
+        if local_in_window:     # legacy protocol arguments; --local-in-window is not local opt-in in the MJS CLI
+            # Historical cap values are retained here; this branch is not an MJS routing substitute.
             argv += ["--local-in-window", "--local-timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
                      "--local-deadline", str(int(timeout * FUNCTEST_FALLBACK_FACTOR * 0.9))]
     # local: the whole-run cap is functest_par's --deadline, counted from its machine-wide slot (tools/localslot.py) and raised by each rerun's cap
@@ -531,10 +531,9 @@ def main(argv=None):
     ap.add_argument("--gte-count", type=int, default=None, help="vectors of the GTE replay stream (default: all, 60,000)")
     ap.add_argument("--no-disc", action="store_true", help="skip the check programs on the disc image")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: each function twice that, the whole run four times; with --functest-farm each function four times that, the whole run 32 times)")
-    ap.add_argument("--functest-mjs", action="store_true", help="fan out sanitized functions on MJS for a clean committed tree; otherwise run locally")
-    ap.add_argument("--functest-farm", action="store_true", help="run pc_functest's functions on the compute farm (tools/pc/functest_farm.py) instead of here; everything else runs here")
-    ap.add_argument("--functest-local-in-window", action="store_true", help="with --functest-farm: functest_farm.py --local-in-window (at any hour (user 2026-12-01), "
-                    "an unreachable farm or a farm wait over 30 min runs the functions here; the line says LOCAL)")
+    ap.add_argument("--functest-mjs", action="store_true", help="fan out sanitized functions on MJS from clean committed HEAD; dirty/unavailable/custom-binary gaps stop with exit 2 (report it); inside MJS use its backend")
+    ap.add_argument("--functest-farm", action="store_true", help="legacy compatibility path; use --functest-mjs or whole-suite make pc-san-test-mjs; report MJS gaps")
+    ap.add_argument("--functest-local-in-window", action="store_true", help="legacy compatibility arguments with --functest-farm; does not opt into local execution; report MJS gaps")
     ap.add_argument("--functest-jobs", type=int, default=FUNCTEST_JOBS, help="pc_functest children at once (default %(default)s, clamped by functest_par to 1..PC_JOBS)")
     args = ap.parse_args(argv)
     if args.functest_farm:

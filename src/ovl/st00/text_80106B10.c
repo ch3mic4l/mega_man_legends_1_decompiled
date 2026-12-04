@@ -1095,9 +1095,9 @@ typedef struct {
 } St00Patrol;
 PS1_LAYOUT(St00Patrol, 0x3E);
 
-extern s16 D_8011C0B4[4];
+extern s16 St00_arena_player_trigger_box[4];
 extern s16 D_8011C0C0[4];
-extern s16 D_8011C12C[4];
+extern s16 St00_arena_player_bounds[4];
 
 /* Entry 8 of the two-child actor's f09 table: walks forward on the ground (footstep 0xC8) inside its area; the player in
  * the trigger box sends it to f09 0xA (then 9), the player out of the arena to 0, a near player to 0xD and a far one to 0xC
@@ -1116,17 +1116,17 @@ void Stg_walk_in_arena(StgRec *rec) {
         tail->f08 = 0;
         /* fall through */
     case 1:
-        dist_x = player->pos.x - D_8011C0B4[0];
-        dist_z = player->pos.z - D_8011C0B4[1];
-        if (dist_x < (u32)D_8011C0B4[2] && dist_z < (u32)D_8011C0B4[3]) {
+        dist_x = player->pos.x - St00_arena_player_trigger_box[0];
+        dist_z = player->pos.z - St00_arena_player_trigger_box[1];
+        if (dist_x < (u32)St00_arena_player_trigger_box[2] && dist_z < (u32)St00_arena_player_trigger_box[3]) {
             rec->f09 = 0xA;
             rec->f0D = 9;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             return;
         }
-        dist_x = D_800B51C4[0] - D_8011C12C[0];
-        dist_z = D_800B51C8[0] - D_8011C12C[1];
-        if ((u32)D_8011C12C[2] < dist_x || (u32)D_8011C12C[3] < dist_z) {
+        dist_x = D_800B51C4[0] - St00_arena_player_bounds[0];
+        dist_z = D_800B51C8[0] - St00_arena_player_bounds[1];
+        if ((u32)St00_arena_player_bounds[2] < dist_x || (u32)St00_arena_player_bounds[3] < dist_z) {
             rec->f09 = 0;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             /* NEEDED: fAD is read again below; caching it in a local gives 688 B, 21 lines off against 692 B, 0 off */
@@ -1175,7 +1175,7 @@ void Stg_walk_in_arena(StgRec *rec) {
 }
 
 s32 Bearing_in_windows_vec(VECTOR *, s32, s32, VECTOR *, s32, s32);
-extern s16 D_8011C14C[3];
+extern s16 St00_charge_effect_forward_offsets[3];
 
 /* Entry 2 of the two-child actor's f09 table: with animation 2 it runs forward (0x200 a frame) on the ground until its
  * count runs out, a hit or the player is close (done flag); a height step or wall stops it (f09 3, f0D 2), the player in its
@@ -1241,7 +1241,7 @@ void Stg_charge_forward(StgRec *obj) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x42;
-                    func_8002FEA4((u8 *)obj, D_8011C14C[i], 0, 0);
+                    func_8002FEA4((u8 *)obj, St00_charge_effect_forward_offsets[i], 0, 0);
                     fx->f38 = ((StgMove *)obj)->pos;
                     fx->f38.y = func_80048E6C((u8 *)obj);
                     ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
@@ -1280,7 +1280,7 @@ typedef struct {
 PS1_LAYOUT(StgSeqEnt, 0xC);
 extern u8 D_8011C0C8[];
 extern u8 D_8011C0F8[];
-extern s16 D_8011C154[3];
+extern s16 St00_four_point_route_effect_offsets[3];
 /* Entry 9 of the two-child actor's f09 table: walks a four-point route (one of two tables by its heading), turning in
  * each point's rectangle for 0x20 frames and walking on the ground between them; animation cues throw kind 5 effects with
  * sound 0xC2. Sets the done flag after the last point. Also in st09. */
@@ -1344,7 +1344,7 @@ void Stg_follow_four_point_route(StgRec *rec) {
                     fx->f2 = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
-                    func_8002FEA4((u8 *)rec, D_8011C154[i], 0, 0);
+                    func_8002FEA4((u8 *)rec, St00_four_point_route_effect_offsets[i], 0, 0);
                     fx->f38 = ((StgMove *)rec)->pos;
                     fx->f38.y = func_80048E6C((u8 *)rec);
                     ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
@@ -1370,7 +1370,7 @@ step_fall:
                     fx->f2 = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
-                    func_8002FEA4((u8 *)rec, D_8011C154[i], 0, 0);
+                    func_8002FEA4((u8 *)rec, St00_four_point_route_effect_offsets[i], 0, 0);
                     fx->f38 = ((StgMove *)rec)->pos;
                     ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
@@ -1421,8 +1421,8 @@ void Stg_timed_turn_to_player(StgRec *rec) {
     }
 }
 
-extern u16 D_8011C0F0[4];
-extern u16 D_8011C0CC[4];
+extern u16 St00_turn_to_midpoint_alternate_box[4];
+extern u16 St00_turn_to_midpoint_near_box[4];
 /* The same function as st09's Stg_turn_to_box_midpoint (identical asm: tools/families.py). */
 /* Chooses a box midpoint using player position and actor facing.
  * Steps the actor's yaw and sets mask 0x01 of the linked flags on completion. */
@@ -1438,20 +1438,20 @@ void Stg_turn_to_box_midpoint(StgRec *rec) {
         if (rec->f56 > 0x800) {
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
                 goal.vy = 0;
-                goal.vx = D_8011C0F0[0] + ((s16)D_8011C0F0[2] >> 1);
-                goal.vz = D_8011C0F0[1] + ((s16)D_8011C0F0[3] >> 1);
+                goal.vx = St00_turn_to_midpoint_alternate_box[0] + ((s16)St00_turn_to_midpoint_alternate_box[2] >> 1);
+                goal.vz = St00_turn_to_midpoint_alternate_box[1] + ((s16)St00_turn_to_midpoint_alternate_box[3] >> 1);
             } else {
                 goto near_box; /* both branches reach one shared copy of the near-box code */
             }
         } else if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
             goal.vy = 0;
-            goal.vx = D_8011C0F0[0] + ((s16)D_8011C0F0[2] >> 1);
-            goal.vz = D_8011C0F0[1] + ((s16)D_8011C0F0[3] >> 1);
+            goal.vx = St00_turn_to_midpoint_alternate_box[0] + ((s16)St00_turn_to_midpoint_alternate_box[2] >> 1);
+            goal.vz = St00_turn_to_midpoint_alternate_box[1] + ((s16)St00_turn_to_midpoint_alternate_box[3] >> 1);
         } else {
 near_box:
             goal.vy = 0;
-            goal.vx = D_8011C0CC[0] + ((s16)D_8011C0CC[2] >> 1);
-            goal.vz = D_8011C0CC[1] + ((s16)D_8011C0CC[3] >> 1);
+            goal.vx = St00_turn_to_midpoint_near_box[0] + ((s16)St00_turn_to_midpoint_near_box[2] >> 1);
+            goal.vz = St00_turn_to_midpoint_near_box[1] + ((s16)St00_turn_to_midpoint_near_box[3] >> 1);
         }
         rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, &goal, rec->f56, 0x800) / 12;
         fl[2] = 0xC;
@@ -1562,7 +1562,7 @@ typedef struct {
     u32 f38;        /* 0x38, address of an object (a StgRec) */
 } StgSeq4E0;
 PS1_LAYOUT(StgSeq4E0, 0x3C);
-extern u16 D_8011C15C[];
+extern u16 St00_defeat_burst_yaw_offsets[];
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
@@ -1603,13 +1603,13 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
                 effect->f3 = 0x40;
                 saved_pos = actor->pos;
                 saved_fix = ((StgMove *)actor)->fix;
-                actor->f56 = (actor->f56 + D_8011C15C[actor->f0B]) & 0xFFF;
+                actor->f56 = (actor->f56 + St00_defeat_burst_yaw_offsets[actor->f0B]) & 0xFFF;
                 actor->pos = *(StgPos *)&actor->f180[actor->f0B];
                 func_8002FEA4((u8 *)actor, 0xB40, 0, 0);
                 effect->f38 = actor->pos;
                 actor->pos = saved_pos;
                 ((StgMove *)actor)->fix = saved_fix;
-                actor->f56 = (actor->f56 - D_8011C15C[actor->f0B]) & 0xFFF;
+                actor->f56 = (actor->f56 - St00_defeat_burst_yaw_offsets[actor->f0B]) & 0xFFF;
             }
             actor->f0B = actor->f0B + 1;
         }
@@ -1672,7 +1672,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
     }
 }
 
-extern s16 D_8011C168[3];
+extern s16 St00_ground_slam_child_effect_offsets[3];
 /* Entry 6 of the two-child actor's f09 table: a wind-up (animation 0xB, sound 0xBF) that cues both children (f09 3),
  * then the slam: kind 5 effects at points ahead of it, a distance-scaled shake (Camera_set_shake_from_distance) and sound 0xC1, and a
  * timed recovery before the done flag. Also in st09. */
@@ -1726,7 +1726,7 @@ void Stg_ground_slam_with_children(StgRec *rec) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x42;
-                    func_8002FEA4((u8 *)rec, D_8011C168[i], 0, 0);
+                    func_8002FEA4((u8 *)rec, St00_ground_slam_child_effect_offsets[i], 0, 0);
                     fx->f38 = ((StgMove *)rec)->pos;
                     ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
@@ -1755,7 +1755,7 @@ void Stg_ground_slam_with_children(StgRec *rec) {
     }
 }
 
-extern s16 D_8011C170[3];
+extern s16 St00_ground_slam_midpoint_effect_offsets[3];
 /* Entry 13 of the two-child actor's f09 table: the slam of Stg_ground_slam_with_children (effects with f0D 2, its own
  * offset table); at the end a close player gets another slam (f09 3, then 0xD), otherwise it goes to
  * Stg_turn_to_box_midpoint (f09 0xA, f0D 8). Also in st09. */
@@ -1811,7 +1811,7 @@ void Stg_ground_slam_then_midpoint(StgRec *rec) {
                     fx->f2 = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
-                    func_8002FEA4((u8 *)rec, D_8011C170[i], 0, 0);
+                    func_8002FEA4((u8 *)rec, St00_ground_slam_midpoint_effect_offsets[i], 0, 0);
                     fx->f38 = ((StgMove *)rec)->pos;
                     ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;

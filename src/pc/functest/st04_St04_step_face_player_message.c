@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St04_step_face_player_message` of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__St04_step_face_player_message): the asm (744 bytes), step by step.
+/* Equivalence test of `St04_step_face_player_message` (MATCHING, test kept) of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__St04_step_face_player_message): the asm (744 bytes), step by step.
  * R = the record, pl = the player record (0xB51B0), P = byte D_800A395A (a counter), Q = byte D_800A395B. state = byte R+0xA; any state above 3: nothing happens.
  *   - 0: R+0xA = 1, byte R+0xAC = 1; v = func_80031BEC(R+0x14, pl+0x14, (s16)R+0x56, 0x800), called twice: the second call's result is used, negated when the first was negative;
  *     halfword R+0x64 = v >> 3 (logical); halfword R+0x386 = 0; a = P, P = 0x10, b = Q, Q = 0xF0; pl.byte0 &= 0xFD; D_800A39D0 = (s16)R+0x180; D_80111D60 = a; D_80111D64 = b;

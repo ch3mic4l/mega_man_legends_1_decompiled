@@ -23,7 +23,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `shl_0d 0x800D92A8` | `Shl0d_beam_probe_vector` (was `D_800D92A8`) | data | `Shl_probe_beam_path` at `src/ovl/shl_0d/text.c:304`. Each segment probe passes this vector with its two endpoint positions. |
+| `shl_0d 0x800D92A8` | `Shl0d_beam_probe_vector` (was `D_800D92A8`) | data | `Shl_initialize_segmented_beam` stores the address of these six signed halfword bounds at record +0x78, the same field used by the nine `ShlNN_collision_bounds` objects (`src/ovl/shl_0d/text.c:76`). The beam-specific name also identifies the bounds that `Shl_probe_beam_path` passes directly to `func_80049C54` for each pair of segment endpoints (`src/ovl/shl_0d/text.c:304`). |
 
 ### m7-shllogoname1 r1
 
