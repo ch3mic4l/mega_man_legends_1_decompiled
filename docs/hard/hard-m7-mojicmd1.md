@@ -4,7 +4,7 @@ BASE `fc10f0a8c63a822e8de4b80627512194c3a2b722` (Step 0 merge of master). Claude
 about 23:45 PST of form work. Every form was scored in MJS: each batch job (image `localhost/mml-job:0868c6101bb33660`, revision
 `8c44f21047d6e95eee12c4d48ffc2dd11bcdf480`) spliced each candidate body into its function's `#ifdef NON_MATCHING` arm and ran
 `tools/diff.py FUNC --nonmatching --by-name`. "Lines" below are that tool's differing lines, sizes are ours/original. All five
-functions stay FUNCTIONAL; four got a nearer body, one kept its own.
+functions stayed FUNCTIONAL in that task; four got a nearer body, one kept its own. F090 went MATCHING in the fix round (below).
 
 The batch scores were taken with the symbols compared by name (the spliced source leaves the linked ELF stale). The by-address
 figures of `tools/diff.py FUNC --nonmatching` on a fresh build (MJS `261202-234030-96cfa5`, BASE and 0c906e8cc0) are the ones in the
@@ -13,7 +13,7 @@ one line is address drift from B8's smaller size). The table below and the secti
 
 | Row | Function | Lines before → after | Forms | Result |
 |---|---|---|---:|---|
-| F090 | `Moji_cmd_E9_number_entry` | 151 → 32 (1,824/1,828 B); fix round: linked MATCH (1,828 B) | 46 + 57 | byte-identical FUNCTIONAL body (782bf1d396), not promoted ([P5] device) |
+| F090 | `Moji_cmd_E9_number_entry` | 151 → 32 (1,824/1,828 B); fix round: linked MATCH (1,828 B) | 46 + 57 | MATCHING (fbeb634678, [M44], user F090-Q1 (b)) |
 | F088 | `Moji_cmd_CE_name_entry` | 41 → 21 (1,312/1,316 B) | 45 | nearer body committed (af8ad78af5) |
 | F086 | `Moji_cmd_B8_answer_list_build` | 64 → 49 (920/928 B) | 42 | nearer body committed (0c906e8cc0) |
 | F085 | `Moji_run_windows` | 43 → 28 (1,976/1,980 B) | 38 | nearer body committed (2eaa0c0b7e) |
@@ -90,12 +90,10 @@ four batches plus one permuter search:
 - b04 (`261203-101906-caf4ca`): astrafar6's leftover casts back to the committed spellings (the sum `*= 10; +=`, `-D_80098AF4`,
   `w6C += 2`, the delay without a local, `cur = slot->b71`): each and all together keep the MATCH. A `s32` cursor with a `(s8)` test: 1,824 B.
 
-Committed (782bf1d396): that last form, still under `#ifdef NON_MATCHING`. Its only device is the cursor shift, `cur_hi = (u32)cur << 24`
-tested `!= 0`, marked in the source: it is not an allowed FAKEMATCH class ([P3]) and no ruling admits it ([P5], "device-unruled
-codegen-only tricks"), so the function is not promoted. The `b73` store order is plain C. The `sll 24` of an `lbu` with no `sra`
-suggests the original sign-extended the cursor byte and tested the result for zero, but this cc1 turns every such form tried here into
-`andi`. Promotion as MATCHING (the cursor test justified by that `sll` evidence, as the 2026-10-24 narrow-counter ruling did for
-sign-extension shift pairs) or FAKEMATCH needs a user ruling.
+Committed first as the FUNCTIONAL body (782bf1d396): that last form. Its one open point was the cursor shift, `cur_hi = (u32)cur << 24`
+tested `!= 0`, which no ruling admitted then. The user ruled F090-Q1 = (b) on 2026-12-03: the target's `lbu` + `sll 24` with no `sra` is
+width evidence, so the form is MATCHING ([M44]). Promoted in fbeb634678 with the body unchanged and the functest kept. The `b73` store
+order is plain C ([M7]).
 
 ## F088 Moji_cmd_CE_name_entry (41 → 21)
 
