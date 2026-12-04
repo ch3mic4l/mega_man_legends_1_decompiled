@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -56,6 +57,16 @@ def test_one_timeout_retries_with_the_same_key(fake_run, monkeypatch, capsys):
     calls = recorded()
     assert len(calls) == 2 and calls[0] == calls[1] and calls[0][calls[0].index('--key') + 1] == 'k-retry'
     assert 'retrying once with the same key k-retry' in capsys.readouterr().err
+
+
+def test_each_submit_attempt_uses_devnull_for_stdin(monkeypatch):
+    args = ['run.py', '--key', 'k-stdin', '--', 'true']
+    finished = subprocess.CompletedProcess(args, 0, JOB + '\n')
+    run = Mock(side_effect=[subprocess.TimeoutExpired(args, 1), finished])
+    monkeypatch.setattr(submit.subprocess, 'run', run)
+
+    assert submit.submit(args, 'k-stdin', timeout=1) is finished
+    assert [call.kwargs.get('stdin') for call in run.call_args_list] == [subprocess.DEVNULL] * 2
 
 
 def test_two_timeouts_are_an_error_naming_the_key(fake_run, monkeypatch):
