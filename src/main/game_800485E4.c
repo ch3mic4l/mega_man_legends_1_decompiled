@@ -2523,50 +2523,35 @@ s32 Map_clip_wall_left_bottom(s16 *box, s32 type) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_diamond.c (pc_functest: the diamond box test of type nibble 6 on every box position, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
 /* The box test of the types 0x60..0x6F (no second argument, no sign flip): a diamond. Moves the box by the scratchpad offsets (x0 - 0x126, x1 - 0x124,
  * y0 - 0x12A, y1 - 0x128), cuts its four corners by the distance of the point (halfwords 0xC0, 0xC4) from the middle of the sides, stores the cut box in
- * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
-/* m7-mapcoll1fix1: 87 -> 51 differing lines (456 vs 448 B): the workspace by its absolute address and abs as two arms, so the point is
- * read again after each division as the asm does; see docs/hard/hard-m7-mapcoll1.md. */
+ * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0.
+ * The sums wrap in 32 bits, as the original adds them (pc_functest Map_clip_diamond.c covers them). */
 #define CLIP_WORK ((MapClipWork *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT)))
 #define CLIP_ABS(x) ((x) < 0 ? -(x) : (x))
+#define CLIP_ADD(a, b) ((s32)((u32)(a) + (u32)(b)))
+#define CLIP_SUB(a, b) ((s32)((u32)(a) - (u32)(b)))
 s32 Map_clip_diamond(s16 *box) {
-    typedef struct {s16 x0, x1, y0, y1;} Bounds;
-    PS1_LAYOUT(Bounds, 8);
-    Bounds *bounds = (Bounds *)box;
     s32 x0, x1, y0, y1;
-    s32 dx, dy, m, cx, cy, xl, xr, yt, yb;
+    s32 cx, cy;
 
-    x0 = (bounds->x0 -= CLIP_WORK->x0);
-    x1 = (bounds->x1 -= CLIP_WORK->x1);
-    y0 = (bounds->y0 -= CLIP_WORK->y0);
-    y1 = (bounds->y1 -= CLIP_WORK->y1);
-    dy = y1 - y0;
-    m = y0 + dy / 2;
-    cx = (s32)((u32)CLIP_ABS(m - CLIP_WORK->py) * (u32)(x1 - x0)) / dy;
-    dx = x1 - x0;
-    m = x0 + dx / 2;
-    cy = (s32)((u32)CLIP_ABS(m - CLIP_WORK->px) * (u32)(y1 - y0)) / dx;
-    xl = (s32)((u32)x0 + (u32)cx);
-    xr = (s32)((u32)x1 - (u32)cx);
-    if (xl < CLIP_WORK->px && CLIP_WORK->px < xr) {
-        yt = (s32)((u32)y0 + (u32)cy);
-        yb = (s32)((u32)y1 - (u32)cy);
-        if (yt < CLIP_WORK->py && CLIP_WORK->py < yb) {
-            CLIP_WORK->xl = xl;
-            CLIP_WORK->xr = xr;
-            CLIP_WORK->yt = yt;
-            CLIP_WORK->yb = yb;
+    x0 = (box[0] -= CLIP_WORK->x0);
+    x1 = (box[1] -= CLIP_WORK->x1);
+    y0 = (box[2] -= CLIP_WORK->y0);
+    y1 = (box[3] -= CLIP_WORK->y1);
+    cx = (s32)((u32)CLIP_ABS(y0 + (y1 - y0) / 2 - CLIP_WORK->py) * (u32)(x1 - x0)) / (y1 - y0);
+    cy = (s32)((u32)CLIP_ABS(x0 + (x1 - x0) / 2 - CLIP_WORK->px) * (u32)(y1 - y0)) / (x1 - x0);
+    if (CLIP_ADD(x0, cx) < CLIP_WORK->px && CLIP_WORK->px < CLIP_SUB(x1, cx)) {
+        if (CLIP_ADD(y0, cy) < CLIP_WORK->py && CLIP_WORK->py < CLIP_SUB(y1, cy)) {
+            CLIP_WORK->xl = CLIP_ADD(x0, cx);
+            CLIP_WORK->xr = CLIP_SUB(x1, cx);
+            CLIP_WORK->yt = CLIP_ADD(y0, cy);
+            CLIP_WORK->yb = CLIP_SUB(y1, cy);
             return 1;
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_diamond);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_octagon.c (pc_functest: the octagon box test of type nibble 7 on every box position, the scratchpad offsets, the 32-bit products and the 5793 / 53 scalings); the title-rung RAM compare (M7) is pending. */
