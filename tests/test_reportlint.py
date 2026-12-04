@@ -3870,4 +3870,3 @@ def test_x2_wider_base_run():
 
 def test_x2_through_lint_text():
     assert [x[0] for x in rp.lint_text("# r\n" + X2_TIP + "STATUS: DONE\n", None, None)].count("X2") == 1
-
