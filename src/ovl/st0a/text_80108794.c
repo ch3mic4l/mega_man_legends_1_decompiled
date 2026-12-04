@@ -1671,7 +1671,6 @@ void Stg_launch_from_third_point(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_launch_from_third_point);
 #endif
 
-#ifdef NON_MATCHING
 s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
@@ -1680,18 +1679,19 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
+/* FAKEMATCH(D7, edited body): the +0x308 sub-record address is set at the top and used once, for the last store, after the step calls (D7, refused 2026-10-26), as in st11; functest st0a_Stg_track_player_pitch runs every copy. */
 void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
-    /* first and second are the first and second angle arguments of the step calls: target then current in the
-     * first arm, current then the new target in the second (each arm sets both before use) */
-    u16 first, second;
+    /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
+     * the old pitch then the new target in the changed one. */
+    s16 first, second;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
         if ((s16)r->f368 != (s16)r->f328) {
-            first = r->f368 & 0xfff;
             second = r->f328 & 0xfff;
-            if (first < 0x800) {
+            first = r->f368 & 0xfff;
+            if (first >= 0 && first < 0x800) {
                 if (second >= 0x800 && second < 0xfff) {
                     Stg_step_angle_away(r, first, second);
                 } else {
@@ -1699,7 +1699,7 @@ void Stg_track_player_pitch(StgRec *r) {
                 }
             }
             if (first >= 0x800 && first < 0xfff) {
-                if (second < 0x800) {
+                if (second >= 0 && second < 0x800) {
                     Stg_step_angle_away(r, first, second);
                 } else {
                     Stg_step_angle_toward(r, first, second);
@@ -1711,7 +1711,7 @@ void Stg_track_player_pitch(StgRec *r) {
         pl->fC4 = pl->pos;
         second = r->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
         r->f328 = second;
-        if (first < 0x800) {
+        if (first >= 0 && first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
                 Stg_retarget_angle_away(r, first, second);
             } else {
@@ -1719,7 +1719,7 @@ void Stg_track_player_pitch(StgRec *r) {
             }
         }
         if (first >= 0x800 && first < 0xfff) {
-            if (second < 0x800) {
+            if (second >= 0 && second < 0x800) {
                 Stg_retarget_angle_away(r, first, second);
             } else {
                 Stg_retarget_angle_toward(r, first, second);
@@ -1728,9 +1728,6 @@ void Stg_track_player_pitch(StgRec *r) {
     }
     *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_track_player_pitch);
-#endif
 
 /* Writes f328 with current moved 0x20 away from target when their absolute difference
  * is at least 0x21; otherwise writes target. */
