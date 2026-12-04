@@ -151,6 +151,7 @@ def test_code_only_submission_is_revision_loaded_without_home_entry(tmp_path, mo
     tree(tmp_path / 'source')
     cs.publish(tmp_path / 'source', REV, tmp_path / 'snapshots')
     monkeypatch.setattr(cs, 'SNAPSHOTS', tmp_path / 'snapshots')
+    monkeypatch.setattr(cs, 'verify', lambda *a, **k: pytest.fail('host verified snapshot payload'))
     monkeypatch.setattr(runner, 'SHARE', tmp_path / 'repos')
     monkeypatch.setattr(runner, 'git', lambda *a, **kw: REV)
     monkeypatch.setattr(runner, 'submodules', lambda *a: None)
@@ -167,6 +168,23 @@ def test_code_only_submission_is_revision_loaded_without_home_entry(tmp_path, mo
     assert 'code_entry.py' in args[args.index('-c', args.index('--') + 1) + 1]
     assert not any('disks' in word or 'make extract' in word for word in args)
     assert args[-2:] == ['ninja', 'expected']
+
+
+def test_host_metadata_reads_no_payload_but_install_rejects_corruption(tmp_path, monkeypatch):
+    tree(tmp_path / 'source')
+    folder = cs.publish(tmp_path / 'source', REV, tmp_path / 'snapshots')
+    monkeypatch.setattr(cs, 'SNAPSHOTS', tmp_path / 'snapshots')
+    (folder / 'expected/us/main/src/code.c.o').write_bytes(b'corrupt object')
+    original = Path.open
+    def metadata_only(path, *args, **kwargs):
+        assert path.name in ('manifest.json', 'SHA256SUMS'), str(path)
+        return original(path, *args, **kwargs)
+    with monkeypatch.context() as guarded:
+        guarded.setattr(Path, 'open', metadata_only)
+        assert cs.available(REV)
+        _, digest = cs.metadata(folder, REV)
+    with pytest.raises(ValueError, match='hash mismatch'):
+        cs.install(folder, tmp_path / 'checkout', REV, digest)
 
 
 def test_code_only_missing_or_corrupt_snapshot_never_falls_back(tmp_path, monkeypatch):

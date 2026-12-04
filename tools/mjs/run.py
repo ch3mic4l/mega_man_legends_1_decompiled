@@ -159,7 +159,7 @@ def main(argv):
         folder = codesnap.snapshot(sha)
         if not folder.exists():
             raise ValueError(f'code-only snapshot missing for {sha}; produce it in a --home-only job first')
-        _, digest = codesnap.verify(folder, sha)
+        _, digest = codesnap.metadata(folder, sha)
         entry = code_entry.bootstrap(sha, folder, digest, command)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.

@@ -115,11 +115,40 @@ def snapshot(rev, base=None):
     return (SNAPSHOTS if base is None else Path(base)) / rev
 
 
+def metadata(folder, rev):
+    """Host-side metadata only; install verifies the complete payload in the job."""
+    folder = Path(folder)
+    if not REV.fullmatch(rev):
+        raise ValueError('codesnap: expected a full revision')
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError('codesnap: missing snapshot or linked directory')
+    for name in ('manifest.json', 'SHA256SUMS'):
+        path = folder / name
+        if not path.exists():
+            raise ValueError('codesnap: incomplete snapshot: ' + str(folder))
+        if not stat.S_ISREG(path.lstat().st_mode):
+            raise ValueError('codesnap: non-regular metadata: ' + name)
+    raw = (folder / 'manifest.json').read_bytes()
+    manifest = json.loads(raw)
+    if manifest.get('format') != FORMAT or manifest.get('rev') != rev or not isinstance(manifest.get('files'), dict):
+        raise ValueError('codesnap: manifest revision/format mismatch')
+    files = manifest['files']
+    if not files or any(not allowed(name) or not re.fullmatch(r'[0-9a-f]{64}', str(value))
+                        for name, value in files.items()):
+        raise ValueError('codesnap: forbidden manifest entry')
+    sums = (folder / 'SHA256SUMS').read_bytes()
+    expected = ''.join(f'{value}  {name}\n' for name, value in sorted(
+        {**files, 'manifest.json': sha256(raw)}.items())).encode()
+    if sums != expected:
+        raise ValueError('codesnap: invalid SHA256SUMS')
+    return manifest, sha256(sums)
+
+
 def available(rev):
     path = snapshot(rev)
     if not path.exists():
         return False
-    verify(path, rev)  # A damaged snapshot is an error, never an extract fallback.
+    metadata(path, rev)  # Payload verification belongs to install, inside the job.
     return True
 
 

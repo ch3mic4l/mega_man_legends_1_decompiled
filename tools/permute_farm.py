@@ -1208,6 +1208,15 @@ def prepare_start(run, spec, root):
     """The same unit preparation, seed compilation and linked gates on both paths."""
     seed = worker_seed(run, spec)
     pm.build_missing(root, spec['func'], spec['unit'], spec['version'])
+    if os.environ.get('MML_CODE_ONLY'):
+        # Snapshots omit ninja's log: existing objects can still be dirty.
+        # Refresh the comparison before the importer and stale-input gate.
+        unit = pm.diff.resolve(root, spec['func'], spec['unit'])
+        elf = pm.diff.linked_elf_path(root, unit)
+        targets = [unit['target']]
+        if elf is not None:
+            targets.append(Path(elf).relative_to(root).as_posix())
+        subprocess.run(['ninja', f'-j{pm.build_jobs()}', *targets], cwd=root, check=True)
     unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'])
     if seed is not None:
         (directory / 'base.c').write_bytes(seed)

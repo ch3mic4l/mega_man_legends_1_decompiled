@@ -369,6 +369,33 @@ def test_caller_readiness_requires_unit_inputs_not_a_global_build(tmp_path, monk
     assert pf.caller_missing(tmp_path, spec) == 'expected/linked objects missing for main/invented'
 
 
+def test_code_only_refreshes_expected_and_linked_targets_before_import(tmp_path, monkeypatch):
+    monkeypatch.setenv('MML_CODE_ONLY', '1')
+    unit = dict(name='main/invented', target='expected/invented.o')
+    spec = dict(request(), unit=unit['name'])
+    events = []
+    monkeypatch.setattr(pf, 'worker_seed', lambda *a: None)
+    monkeypatch.setattr(pf.pm, 'build_missing', lambda *a: events.append('missing'))
+    monkeypatch.setattr(pf.pm.diff, 'resolve', lambda *a: unit)
+    monkeypatch.setattr(pf.pm.diff, 'linked_elf_path', lambda *a: tmp_path/'build/us/main.elf')
+    monkeypatch.setattr(pf.pm, 'build_jobs', lambda: 2)
+    def ninja(args, **kwargs):
+        assert args == ['ninja', '-j2', 'expected/invented.o', 'build/us/main.elf']
+        assert kwargs == dict(cwd=tmp_path, check=True)
+        events.append('ninja')
+    monkeypatch.setattr(pf.subprocess, 'run', ninja)
+    def prepare(*args):
+        assert events == ['missing', 'ninja']
+        events.append('import')
+        return unit, tmp_path/'package'
+    monkeypatch.setattr(pf.pm, 'prepare', prepare)
+    def score(*args):
+        assert events == ['missing', 'ninja', 'import']
+        return 'linked score'
+    monkeypatch.setattr(pf.pm, 'check_start', score)
+    assert pf.prepare_start(tmp_path/'run', spec, tmp_path)[2] == 'linked score'
+
+
 def test_seed_is_compiled_before_linked_score_and_portable_fingerprint(tmp_path, monkeypatch):
     run = tmp_path / 'run'
     run.mkdir()
