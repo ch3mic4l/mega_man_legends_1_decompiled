@@ -50,13 +50,17 @@ def audit(root):
         if path.suffix not in ('.o', '.elf') or not codesnap.allowed(name):
             continue
         parts = path.parts[len(root.parts) + 2:]
-        unit = parts[1] if parts[0] == 'ovl' else parts[0].split('.')[0]
+        unit = parts[1].split('.')[0] if parts[0] == 'ovl' else parts[0].split('.')[0]
         row = units.setdefault(unit, {'files': 0, 'sections': 0, 'bytes': 0, 'findings': []})
         row['files'] += 1
         with path.open('rb') as stream:
             elf = ELFFile(stream)
             for section in elf.iter_sections():
-                if section['sh_type'] != 'SHT_PROGBITS' or not section.name.startswith(('.data', '.rodata', '.sdata')):
+                # Linked scripts merge data/rodata into unit-named output
+                # sections (for example .st00_text). Scan every PROGBITS
+                # section there so renamed/merged data cannot escape.
+                if section['sh_type'] != 'SHT_PROGBITS' or (path.suffix != '.elf' and not
+                        section.name.startswith(('.data', '.rodata', '.sdata'))):
                     continue
                 data = section.data()
                 row['sections'] += 1

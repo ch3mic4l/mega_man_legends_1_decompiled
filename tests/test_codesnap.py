@@ -65,6 +65,29 @@ def test_embedded_synthetic_tim_is_refused(suffix):
     cs.validate('build/us/main.' + suffix, elf() + struct.pack('<II', 16, 2))
 
 
+def test_audit_scans_merged_linked_sections(tmp_path, monkeypatch):
+    path = tmp_path / 'build/us/ovl/st00.elf'
+    path.parent.mkdir(parents=True)
+    path.write_bytes(elf())
+    tim = struct.pack('<III4H4H', 16, 2, 20, 0, 0, 2, 2, 1, 2, 3, 4)
+
+    class Section(dict):
+        name = '.st00_text'
+
+        def data(self):
+            return tim
+
+    class Linked:
+        def iter_sections(self):
+            return [Section(sh_type='SHT_PROGBITS', sh_offset=52)]
+
+    monkeypatch.setattr(codesnap_audit, 'ELFFile', lambda stream: Linked())
+    row = codesnap_audit.audit(tmp_path)['st00']
+    assert row['bytes'] == len(tim)
+    assert row['findings'] == [dict(offset=0, size=len(tim), kind='TIM',
+        file='build/us/ovl/st00.elf', section='.st00_text', file_offset=52)]
+
+
 def test_explicit_logo_request_explains_home_route():
     with pytest.raises(ValueError, match='--home-only'):
         runner.main([REV, '--code-only', '--', 'ninja', 'build/us/logo.elf'])
