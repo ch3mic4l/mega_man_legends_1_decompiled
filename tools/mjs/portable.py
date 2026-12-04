@@ -1,16 +1,22 @@
-"""Audited source-only MJS kinds. No mirrors, verdicts, submodules or game inputs."""
+"""Audited MJS kinds, including the user's single-function permuter exception."""
 import hashlib
 import io
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shutil
 import subprocess
 import tarfile
+import tempfile
 
 
 GTE_COMMAND = ['sh', 'tools/mjs/portable_gte.sh']
+PERMUTER_COMMAND = ['python3', 'tools/mjs/portable_permuter_entry.py']
 KINDS = {
+    # Dynamic function/tool closure is built by portable_permuter after the
+    # house linked preflight; generic run.py cannot select a function package.
+    'permuter': ('tools/mjs/portable_permuter_entry.py',),
     'pc-gte-unit': (
         'include/gte.h', 'include/common.h', 'include/version.h', 'include/pc_hooks.h',
         'include/include_asm.h', 'include/memmap.h', 'include/ps1ptr.h',
@@ -28,7 +34,7 @@ def command(kind):
     if kind not in KINDS:
         raise ValueError(f'kind {kind!r} is not portable: disc-derived reads or source/tool closure not proved; '
                          'allowed: ' + ', '.join(KINDS))
-    return GTE_COMMAND.copy()
+    return (PERMUTER_COMMAND if kind == 'permuter' else GTE_COMMAND).copy()
 
 
 def validate_archive(data, expected):
@@ -52,8 +58,10 @@ def validate_archive(data, expected):
 
 
 def bundle(root, sha, kind):
-    """Archive only the committed kind's audited closure; immutable content-addressed staging."""
+    """Archive the committed closure in a private, hash-named submission folder."""
     command(kind)
+    if kind == 'permuter':
+        raise ValueError('permuter needs a named one-function package: use tools/permute_farm.py FUNC')
     data = subprocess.check_output(['git', 'archive', '--format=tar', sha, '--', *KINDS[kind]], cwd=root)
     hashes = validate_archive(data, KINDS[kind])
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as archive:
@@ -66,19 +74,13 @@ def bundle(root, sha, kind):
         raise ValueError('portable bundle exceeds the 2 GiB staging limit')
     digest = hashlib.sha256(sums).hexdigest()
     cache = Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'mjs-portable'
-    dest = cache / (kind + '-' + digest)
-    dest.mkdir(parents=True, exist_ok=True)
-    if dest.is_symlink() or any(p.name not in files or not p.is_file() or p.is_symlink() for p in dest.iterdir()):
-        raise ValueError('unlisted or non-regular portable cache input: ' + str(dest))
-    # Never silently replace input bytes already named by a previous submission.
+    cache.mkdir(parents=True, exist_ok=True)
+    prune(cache)
+    # Different jobs must not share a folder whose terminal receipt another
+    # submitter could prune before the new job has copied its inputs.
+    dest = Path(tempfile.mkdtemp(prefix=kind + '-' + digest + '-', dir=cache))
     for name, content in files.items():
-        path = dest / name
-        try:
-            with path.open('xb') as stream:
-                stream.write(content)
-        except FileExistsError:
-            if path.is_symlink() or path.read_bytes() != content:
-                raise ValueError('portable bundle cache differs: ' + str(path))
+        (dest / name).write_bytes(content)
     return dest, digest
 
 
@@ -89,7 +91,7 @@ def options(values):
     flags = {'-d', '--detach', '--portable'}
     pairs = {'-c': 'cpu', '--cpus': 'cpu', '-m': 'memory', '--mem': 'memory',
              '-t': 'time', '--timeout': 'time', '-n': 'name', '--name': 'name',
-             '--key': 'key', '--when': 'when'}
+             '--key': 'key'}
     i = 0
     while i < len(values):
         value = values[i]
@@ -113,10 +115,39 @@ def options(values):
             raise ValueError('invalid portable timeout')
         if field in {'key', 'name'} and not re.fullmatch(r'[A-Za-z0-9_.-]+', arg):
             raise ValueError('invalid portable ' + field)
-        if field == 'when' and arg != 'farm-open':
-            raise ValueError('portable --when must be farm-open')
         result.extend([value, arg])
         i += 2
     if not {'cpu', 'memory', 'time', 'key'} <= seen:
         raise ValueError('portable submits require -c, -m, -t and --key')
     return result
+
+
+def submitted(staged, returncode, output=''):
+    """Acceptance is not staging: retain input and a receipt until a terminal result."""
+    jobs = re.findall(r'^(\d{6}-\d{6}-[0-9a-f]{6})$', output, re.M)
+    if len(jobs) == 1:
+        staged.with_name(staged.name + '.job.json').write_text(json.dumps({'job': jobs[0]}) + '\n')
+    print('mjs-submit: retained input ' + str(staged) + '; prune after its terminal result', flush=True)
+    return returncode
+
+
+def prune(cache):
+    """Next submit sweeps confirmed terminal jobs; unknown/live inputs stay intact."""
+    for receipt in cache.glob('*.job.json'):
+        staged = receipt.with_name(receipt.name.removesuffix('.job.json'))
+        if receipt.is_symlink() or staged.is_symlink() or not staged.is_dir():
+            continue
+        try:
+            job = json.loads(receipt.read_text())['job']
+            if not isinstance(job, str) or not re.fullmatch(r'\d{6}-\d{6}-[0-9a-f]{6}', job):
+                continue
+            status = json.loads(subprocess.check_output(['mjs', 'status', job, '--json'], text=True, timeout=10))
+            if (not isinstance(status, dict) or status.get('id') != job
+                    or status.get('state') not in {'done', 'failed', 'cancelled', 'lost'}):
+                continue
+            shutil.rmtree(staged, ignore_errors=True)
+            if not staged.exists():
+                receipt.unlink(missing_ok=True)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            # A failed query cannot prove the scheduler has finished with input.
+            continue

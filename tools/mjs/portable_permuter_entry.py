@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Stdlib-only verifier/worker for the one-function portable permuter kind."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import tarfile
+import time
+
+CAP = 96 * 1024**2
+FILE_CAP = 48 * 1024**2
+FUNC = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,63}')
+FORBIDDEN = {'disks', 'extract', 'asm', 'assets', 'expected', 'build'}
+DISC_SUFFIXES = {'.bin', '.cue', '.chd', '.iso', '.img', '.exe', '.ram'}
+PACKAGE = {'base.c', 'compile.sh', 'settings.toml', 'target.s', 'target.o'}
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def object_function(data, func):
+    """Prove an ELF32 MIPS REL object has exactly the named function's text.
+
+    Undefined call targets and local labels are fine. A second defined FUNC,
+    another executable section, trailing code, or bulk data is not. Symbol
+    names alone are insufficient: the function must cover all of .text.
+    """
+    try:
+        if data[:7] != b'\x7fELF\x01\x01\x01':
+            raise ValueError('not little-endian ELF32')
+        header = struct.unpack_from('<HHIIIIIHHHHHH', data, 16)
+        typ, machine, _, _, _, shoff, _, _, _, _, entsize, count, namesidx = header
+        if typ != 1 or machine != 8 or entsize != 40 or not 1 <= count <= 256:
+            raise ValueError('not a small MIPS relocatable object')
+        sections = [struct.unpack_from('<IIIIIIIIII', data, shoff + i * 40) for i in range(count)]
+
+        def content(section):
+            start, size = section[4:6]
+            if start + size > len(data):
+                raise ValueError('truncated section')
+            return data[start:start + size]
+
+        def string(table, offset):
+            if not 0 <= offset < len(table):
+                raise ValueError('invalid string offset')
+            return table[offset:table.index(b'\0', offset)].decode('ascii')
+
+        names = content(sections[namesidx])
+        text = [i for i, s in enumerate(sections) if string(names, s[0]) == '.text']
+        if len(text) != 1:
+            raise ValueError('no single .text section')
+        textidx = text[0]
+        for i, section in enumerate(sections):
+            name = string(names, section[0])
+            if section[2] & 4 and section[5] and i != textidx:
+                raise ValueError('extra executable section')
+            if section[2] & 2 and section[5] and i != textidx:
+                # Single-function switch tables only; no unrelated data/BSS.
+                if name not in {'.rodata', '.reginfo', '.MIPS.abiflags', '.pdr'} or section[5] > 65536:
+                    raise ValueError('extra allocated data section')
+        defined = []
+        for section in sections:
+            if section[1] != 2:
+                continue
+            if section[9] != 16:
+                raise ValueError('invalid symbol table')
+            strings = content(sections[section[6]])
+            symbols = content(section)
+            for offset in range(0, len(symbols), 16):
+                name, value, size, info, _, index = struct.unpack_from('<IIIBBH', symbols, offset)
+                if info & 15 == 2 and index != 0:
+                    defined.append((string(strings, name), value, size, index))
+        if len(defined) != 1 or defined[0][0] != func or defined[0][1] != 0 or defined[0][3] != textidx:
+            raise ValueError('object is not exactly one named function')
+        size = defined[0][2]
+        text = content(sections[textidx])
+        # GAS pads a MIPS .text section to 16 bytes after .end/.size. Only
+        # that exact zero-filled alignment tail may lie outside the symbol.
+        padded = (size + 15) & ~15
+        if (not size or size > len(text) or
+                (size != len(text) and (sections[textidx][8] != 16 or len(text) != padded or any(text[size:])))):
+            raise ValueError('object contains text outside the named function')
+    except (IndexError, struct.error, UnicodeError) as error:
+        raise ValueError('invalid one-function ELF object') from error
+
+
+def allowed_path(name):
+    path = PurePosixPath(name)
+    if (not name or path.is_absolute() or '..' in path.parts or '\\' in name
+            or str(path) != name or any(part.lower() in FORBIDDEN for part in path.parts)
+            or path.suffix.lower() in DISC_SUFFIXES):
+        return False
+    if name.startswith('package/'):
+        return len(path.parts) == 2 and path.name in PACKAGE
+    if path.suffix.lower() in {'.o', '.s', '.a'}:
+        return False
+    if name in {'request.json', 'include/macro.inc', 'include/gte_macros.inc', 'tools/extern_absolute.py', 'tools/permute_guard.py',
+                'tools/maspsx/maspsx.py', 'tools/decomp-permuter/permuter.py',
+                'tools/decomp-permuter/default_weights.toml', 'tools/mjs/portable_permuter_entry.py'}:
+        return True
+    if re.fullmatch(r'bin/gcc-[A-Za-z0-9_.-]+/cc1', name):
+        return True
+    if name in {'bin/cpp', 'bin/as', 'bin/objdump', 'native/cpp', 'native/as', 'native/objdump'}:
+        return True
+    if len(path.parts) == 3 and path.parts[:2] == ('native', 'lib'):
+        return bool(re.fullmatch(r'(?:lib[A-Za-z0-9_.+-]+\.so(?:\.[0-9]+)*|ld-linux[A-Za-z0-9_.-]+\.so(?:\.[0-9]+)*)', path.name))
+    trees = ('tools/maspsx/maspsx/', 'tools/maspsx/aspsx/',
+             'tools/decomp-permuter/src/', 'tools/decomp-permuter/perm_pycparser/', 'python/toml/')
+    return (name.endswith('.py') and name.startswith(trees)
+            and not any(p in {'net', 'test', 'tests', '__pycache__'} for p in path.parts))
+
+
+def validate_archive(data, expected, func):
+    """Validate every member and hash before writing/extracting any member."""
+    if not FUNC.fullmatch(func) or len(data) > CAP:
+        raise ValueError('portable permuter function/cap invalid (96 MiB maximum)')
+    if (not isinstance(expected, dict) or len(expected) > 2000
+            or any(not isinstance(v, str) or not re.fullmatch(r'[0-9a-f]{64}', v) for v in expected.values())):
+        raise ValueError('invalid portable permuter file manifest')
+    files = {}
+    total = 0
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as archive:
+        for member in archive:
+            if not allowed_path(member.name):
+                raise ValueError('forbidden portable permuter path: ' + member.name)
+            if not member.isfile() or member.name in files or member.name not in expected:
+                raise ValueError('unlisted, duplicate or non-regular portable permuter member: ' + member.name)
+            total += member.size
+            if not 0 <= member.size <= FILE_CAP or total > CAP:
+                raise ValueError('portable permuter exceeds size cap')
+            body = archive.extractfile(member).read()
+            if sha(body) != expected[member.name]:
+                raise ValueError('portable permuter hash mismatch: ' + member.name)
+            files[member.name] = (body, member.mode)
+    if files.keys() != expected.keys():
+        raise ValueError('portable permuter missing audited files')
+    if not {'package/' + name for name in PACKAGE} <= files.keys():
+        raise ValueError('portable permuter incomplete function package')
+    target = files['package/target.s'][0].decode('utf-8')
+    labels = re.findall(r'^\s*glabel\s+(\w+)\s*$', target, re.M)
+    ends = re.findall(r'^\s*endlabel\s+(\w+)\s*$', target, re.M)
+    if labels != [func] or ends != [func]:
+        raise ValueError('assembly is not exactly the named function')
+    if re.search(r'^\s*\.(?:incbin|ent|globl|global)\b', target, re.M):
+        raise ValueError('unlisted assembly body/directive')
+    if re.findall(r'^\s*\.include\s+(.+)$', target, re.M) != ['"macro.inc"']:
+        raise ValueError('unlisted assembly include')
+    object_function(files['package/target.o'][0], func)
+    return files
+
+
+def fingerprint(objdump, path, env=None):
+    output = subprocess.check_output([str(objdump), '-drz', '-m', 'mips:3000', str(path)], env=env)
+    _, found, text = output.partition(b'Disassembly of section .text:')
+    if not found:
+        raise ValueError('compiler produced no .text disassembly')
+    return sha(text)
+
+
+def verify(staged, digest):
+    """Hash the manifest list, outer files, archive members, and function scope."""
+    if staged.is_symlink() or not staged.is_dir():
+        raise ValueError('invalid staged folder')
+    names = {'entry.sh', 'entry.py', 'source.tar', 'manifest.json', 'SHA256SUMS'}
+    if {p.name for p in staged.iterdir()} != names or any(p.is_symlink() or not p.is_file() for p in staged.iterdir()):
+        raise ValueError('unlisted/non-regular staged input')
+    if sum(p.stat().st_size for p in staged.iterdir()) > CAP:
+        raise ValueError('portable permuter bundle exceeds 96 MiB')
+    sums = (staged / 'SHA256SUMS').read_bytes()
+    if not re.fullmatch(r'[0-9a-f]{64}', digest) or sha(sums) != digest:
+        raise ValueError('manifest-list hash mismatch')
+    expected = {}
+    for line in sums.decode('ascii').splitlines():
+        match = re.fullmatch(r'([0-9a-f]{64})  (entry.sh|entry.py|source.tar|manifest.json)', line)
+        if not match or match[2] in expected:
+            raise ValueError('invalid outer hash list')
+        expected[match[2]] = match[1]
+    if expected.keys() != names - {'SHA256SUMS'}:
+        raise ValueError('incomplete outer hash list')
+    for name, want in expected.items():
+        if sha((staged / name).read_bytes()) != want:
+            raise ValueError('outer hash mismatch: ' + name)
+    manifest = json.loads((staged / 'manifest.json').read_text())
+    if manifest.get('kind') != 'permuter':
+        raise ValueError('wrong portable kind')
+    spec = manifest['request']
+    if not re.fullmatch(r'[0-9a-f]{40}', spec['rev']) or not re.fullmatch(r'[0-9a-f]{16}', spec['token']):
+        raise ValueError('invalid request identity')
+    files = validate_archive((staged / 'source.tar').read_bytes(), manifest['files'], spec['func'])
+    if json.loads(files['request.json'][0]) != spec:
+        raise ValueError('request/manifest mismatch')
+    if not 1 <= spec['cores'] <= 16 or not 1 <= spec['seconds'] <= 21600 or spec['base_score'] <= 0:
+        raise ValueError('invalid portable search bounds')
+    return manifest, files
+
+
+def group_rss(pgid):
+    """Linux process-group RSS sum (conservative: counts shared pages per process)."""
+    total = 0
+    for path in Path('/proc').glob('[0-9]*/stat'):
+        try:
+            fields = path.read_text().rsplit(')', 1)[1].split()
+            if int(fields[2]) == pgid:
+                total += int(fields[21]) * os.sysconf('SC_PAGE_SIZE')
+        except (OSError, ValueError, IndexError):
+            continue
+    return total
+
+
+def search(root, spec, env):
+    cmd = [sys.executable, str(root / 'tools/decomp-permuter/permuter.py'), str(root / 'package'),
+           '--stack-diffs', '--no-ignore-branch-targets']
+    debug = subprocess.run([*cmd, '--debug'], cwd=root, env=env, capture_output=True, text=True)
+    print(debug.stdout, end='', flush=True)
+    scores = re.findall(r'^\[' + re.escape(spec['func']) + r'\] base score = (\d+)$', debug.stdout, re.M)
+    if debug.returncode or scores != [str(spec['base_score'])]:
+        raise ValueError('portable base score differs from linked preparation: ' + debug.stderr[-2000:])
+    if fingerprint(root / 'bin/objdump', root / 'debug_compiled_object.o', env) != spec['base_fingerprint']:
+        raise ValueError('portable compiler output differs from preparation (.text and relocations)')
+    print('mjs-permute: base compiler output and score identical to preparation', flush=True)
+    # The existing Linux guard supervises the entire recorded process group,
+    # including when this worker is killed before its finally block can run.
+    guard = [sys.executable, str(root / 'tools/permute_guard.py'), str(os.getpid()),
+             str(spec['seconds'] + 5), '15', '--', *cmd, '-j', str(spec['cores']), '--stop-on-zero']
+    proc = subprocess.Popen(guard, cwd=root,
+                            env=env, start_new_session=True)
+    peak = 0
+    deadline = time.monotonic() + spec['seconds']
+    try:
+        while proc.poll() is None:
+            peak = max(peak, group_rss(proc.pid))
+            if time.monotonic() >= deadline:
+                proc.send_signal(signal.SIGINT)
+                break
+            time.sleep(0.2)
+        try:
+            rc = proc.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+            raise ValueError('portable permuter did not stop on SIGINT') from None
+        if rc not in (0, -signal.SIGINT):
+            raise ValueError('portable permuter failed: ' + str(rc))
+    finally:
+        if proc.poll() is None:
+            proc.send_signal(signal.SIGINT)
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+    return peak
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    try:
+        if len(args) != 3 or args[2] != 'permuter' or Path(args[0]).name != args[0]:
+            raise ValueError('expected own-folder bundle digest permuter')
+        manifest, files = verify(Path(args[0]), args[1])
+        root = Path('permuter-work').absolute()
+        root.mkdir()  # Fresh folder; never follow or reuse an existing result.
+        for name, (body, mode) in files.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(body)
+            path.chmod(0o755 if mode & 0o111 else 0o644)
+        spec = manifest['request']
+        if sys.version_info < (3, 10) or os.uname().machine != 'x86_64':
+            raise ValueError('MJS GAP: portable permuter needs Python >=3.10 and x86_64 Linux with IA32 execution')
+        for name in ('sh', 'bash', 'realpath'):
+            if not shutil.which(name, path='/usr/bin:/bin'):
+                raise ValueError('MJS GAP: portable permuter needs standard ' + name)
+        env = {k: v for k, v in os.environ.items() if k.startswith('MJS_')}
+        env.update(PATH=str(root / 'bin') + ':/usr/bin:/bin', HOME=str(root / 'home'),
+                   TMPDIR=str(root / 'tmp'), PYTHONPATH=os.pathsep.join([str(root / 'python'), str(root / 'tools/decomp-permuter')]),
+                   PYTHONDONTWRITEBYTECODE='1', PYTHONNOUSERSITE='1', LC_ALL='C')
+        for name in ('home', 'tmp'):
+            (root / name).mkdir()
+        for compiler in manifest.get('compilers', []):
+            if not re.fullmatch(r'bin/gcc-[A-Za-z0-9_.-]+/cc1', compiler):
+                raise ValueError('invalid pinned compiler name')
+            try:
+                subprocess.run([str(root / compiler), '-version'], input=b'', stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, env=env, timeout=5)
+            except OSError as error:
+                raise ValueError('MJS GAP: portable permuter needs executable pinned PS1 compiler (IA32 kernel support)') from error
+        peak = search(root, spec, env)
+        result = root / 'result'
+        result.mkdir()
+        for source in (root / 'package').rglob('*'):
+            rel = source.relative_to(root / 'package')
+            if source.is_symlink() or not source.is_file():
+                continue
+            if str(rel) not in PACKAGE - {'target.s'} and not re.fullmatch(r'output-\d+-\d+/(?:source\.c|score\.txt|diff\.txt)', str(rel)):
+                continue
+            dest = result / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, dest)
+        proof = dict(spec, rc=0, peak_group_rss_bytes=peak)
+        (result / 'result.json').write_text(json.dumps(proof, sort_keys=True) + '\n')
+        (result / 'job.txt').write_text(f"node={os.environ.get('MJS_NODE', '?')} cpus={spec['cores']} rc=0 rev={spec['rev']} base_score={spec['base_score']} peak_group_rss_bytes={peak}\n")
+        print(f"mjs-permute: base score {spec['base_score']}; peak summed group RSS {peak} bytes; result permuter-work/result", flush=True)
+        return 0
+    except (OSError, ValueError, KeyError, TypeError, tarfile.TarError, subprocess.SubprocessError) as error:
+        print('portable permuter: ' + str(error), file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())
