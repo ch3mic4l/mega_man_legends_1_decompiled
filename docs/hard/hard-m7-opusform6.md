@@ -20,7 +20,11 @@ Scratch compiles of the unit compared by symbol name, so 2 lines / score 10 is o
 | Function | Form | Lines | Score |
 |---|---|---:|---:|
 | F112 | committed C before this task | 129 * | 1,248 |
-| F112 | direct stores, `[]` extern, `-G32` or `-G0`; also `x = x & ~bit` | 31 * | 550 |
+| F112 | direct stores, `[]` extern, today's setting | 12 | 455 |
+| F112 | astrafar7's `clean-original-plain` (the player word read through an inline getter) | 10 | 445 |
+| F112 | astrafar7's `clean-shared-bank-plain` (every bank's word read through one inline getter) | 10 | 445 |
+| F112 | `*D_8009888C`, `[9]` (36 bytes) or a 36-byte struct extern, today's setting | 12 | 455 |
+| F112 | direct stores, `[]` extern at `-G0`; also `x = x & ~bit` at `-G32` | 31 * | 550 |
 | F112 | the same with a scalar, absolute extern or `-G0` | **0** | 0 |
 | F112 | one `u8 *` for all pools, scalar | 44 | 275 |
 | F111 | committed C before this task | 64 * | 2,225 |
@@ -30,12 +34,14 @@ Scratch compiles of the unit compared by symbol name, so 2 lines / score 10 is o
 | F111 | `f08` cleared before `f0C` is set | 10 | 370 |
 | F111 | the record cursor a copy of `list` (`while`, `for`, `do`, declared last, `void *`) | 6 | 224 |
 | F111 | `list` itself the cursor, `entry` set in each pass, scalar | **2** | 10 |
-| F111 | the same with the `[]` extern (today's setting) | 40 | 620 |
+| F111 | the same with the `[]` extern, `*D_8009888C`, `[9]` or a 36-byte struct extern (today's setting) | 40 | 620 |
 | F111 | the same, `D_800C1B88` a sized extern at `-G32` | 16 | 280 |
 
 \* These compiles also hold other FUNCTIONAL bodies, whose size shifts local call targets and adds 5-point lines.
 
-astrafar7's `clean-original-plain` and `clean-shared-bank-plain` (10 lines) were never committed and could not be rebuilt; its direct form was. In F111 the
+astrafar7's two 10-line forms were rebuilt from the C in the log of MJS `261203-091303-14f5bb`, with only F112 compiled as C (MJS `261204-123412-6d7307`,
+which also holds their `-da` dumps). The getter is inlined, which puts the symbol back into the first load only. The release's load and store still share one address, which
+the loop pass moves out of the loop. In F111 the
 pose's order explains the `+0x58` base: `rot.z` is the last field set, and the loop pass reduces the player's record address to that field.
 
 A whole-file `-G0` (the file has no `$gp` access, and its neighbours `pool_alloc.c` and `game_80031618.c` are `-G0`) gives the same two bodies; a
