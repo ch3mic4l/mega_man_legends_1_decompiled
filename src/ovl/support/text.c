@@ -1369,7 +1369,7 @@ typedef struct {
 } SupPanel;
 PS1_LAYOUT(SupPanel, 4);
 
-/* FUNCTIONAL: 41 lines differ, all from the address of D_80098934 in a saved register; with a scalar declaration of that word the
+/* FUNCTIONAL: 40 lines differ, all from the address of D_80098934 in a saved register; with a scalar declaration of that word the
  * bytes match (docs/hard/hard-m7-supgauge1.md). Each `bottom` is read before the stores that may lie over the panel's y. */
 void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
     POLY_FT4 *poly;
