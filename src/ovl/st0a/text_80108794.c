@@ -1662,7 +1662,7 @@ void Stg_launch_from_third_point(StgRec *rec) {
         rec->f20 = (u32)(s32)rec->f180[2].vy << 0x10;
         rec->f24 = (u32)(s32)rec->f180[2].vz << 0x10;
         func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
-        ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* no code on PS1; Stg_launch_from_second_point ends with the same copy */
+        ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* no code on PS1 (the same copy in Stg_launch_from_second_point does emit code) */
     } else {
         rec->f08 = 2;
     }
