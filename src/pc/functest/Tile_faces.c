@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic tile records, GTE inputs and scratchpad layouts derived from
- * the two assembly listings. Equivalence test of the FAKEMATCH(ps1-split) `Tile_draw` and
- * `Tile_draw_subdivided` (src/main/game_800203A8.c; FUNCTIONAL until m7-tilestudy1). The oracle
+ * the two assembly listings. Equivalence test of the FUNCTIONAL `Tile_draw` and
+ * the FAKEMATCH(ps1-split) `Tile_draw_subdivided` (src/main/game_800203A8.c). The oracle
  * uses addresses and word stores, independently of the C. It deliberately retains dirty OT tag
  * bytes and SLLV modulo 32. */
 #define LT_OTW 0x800u
