@@ -597,3 +597,35 @@ def test_farmtest_skips_prune_when_locked(world):
     finally:
         p.kill()
         p.wait()
+
+
+@pytest.mark.parametrize("form", ["option", "shell"])
+def test_toolcarry6fix1_embedded_relative_tree_kept(world, form):
+    w = world
+    tree = w.tree()
+    arg = f"--out={tree.name}/build" if form == "option" else f"cd {tree.name} && make"
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", arg], cwd=w.cache)
+    try:
+        assert wait_for(lambda: arg in Path(f"/proc/{p.pid}/cmdline").read_text())
+        r = w.prune()
+        assert tree.is_dir(), r.stdout + r.stderr
+        assert summary(r) == "ci_prune: removed 0, kept 1 in use, 0 recent", r.stdout + r.stderr
+    finally:
+        p.kill()
+        p.wait()
+
+
+def test_toolcarry6fix1_non_dry_failure_has_busy_reason(world):
+    w = world
+    tree = w.tree()
+    fake = w.tmp / "ci_local.sh"
+    fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
+    p = subprocess.Popen(["bash", str(fake)], cwd=w.repo, env=w.env)
+    try:
+        assert wait_for(lambda: "ci_local.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
+        r = w.prune()
+        assert tree.is_dir(), r.stdout + r.stderr
+        assert f"pid {p.pid} ci_local.sh run without a valid pin" in r.stderr, r.stdout + r.stderr
+    finally:
+        p.kill()
+        p.wait()

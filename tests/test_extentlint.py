@@ -567,3 +567,30 @@ def test_an_entry_alias_line_is_not_an_extent_finding():
     assert lint(ENTRY_ALIAS_SRC) == []
     assert lint(ENTRY_ALIAS_SRC, ENTRY_ALIAS_SRC.split("/* the second")[0]) == []
     assert lint(ENTRY_ALIAS_SRC, "", {"f_host", "f_tail"}) == []
+
+
+def test_toolcarry6fix1_in_file_chained_globals(repo):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("extern s32 D_80100000[4];\nextern s32 D_80100004[4];\n")
+    git("commit", "-qam", "distinct names")
+    base = sha()
+    for old in ("D_80100000", "D_80100004"):
+        p.write_text(p.read_text().replace(old, "Scene_shared"))
+        git("commit", "-qam", "name global")
+    rc, out, err = run("--range", base, sha(), cwd=d)
+    assert rc == 1, out + err
+    assert any(line.startswith("LINT ") and "declared 2 times" in line for line in out.splitlines()), out
+
+
+def test_toolcarry6fix1_new_block_scope_prototype(repo):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("void func_80100010();\nvoid caller(void) {\n}\n")
+    git("commit", "-qam", "old file scope declaration")
+    base = sha()
+    p.write_text("void func_80100010();\nvoid caller(void) {\n    extern void func_80100010();\n}\n")
+    git("commit", "-qam", "new block scope declaration")
+    rc, out, err = run("--range", base, sha(), cwd=d)
+    assert rc == 1, out + err
+    assert any(line.startswith("LINT ") and "declared without parameters" in line for line in out.splitlines()), out

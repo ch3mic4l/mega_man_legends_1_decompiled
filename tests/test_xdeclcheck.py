@@ -801,3 +801,39 @@ def test_all_same_line_scope_follows_position(tmp_path, case, def_t):
     assert rc == (0 if compatible else 1), out + err
     if not compatible:
         assert "XDECL-ALL crash [PTRINT] func_80010060 (main):" in out and "src/main/z.c:" in out, out
+
+
+@pytest.mark.parametrize("merged", [False, True])
+def test_toolcarry6fix1_in_file_chained_globals(repo, merged):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("extern s32 D_80100000[4];\nextern s32 D_80100004[4];\n")
+    git("commit", "-qam", "distinct names")
+    base = sha()
+    if merged:
+        git("checkout", "-qb", "integration")
+    for old in ("D_80100000", "D_80100004"):
+        p.write_text(p.read_text().replace(old, "Scene_shared"))
+        git("commit", "-qam", "name global")
+    if merged:
+        git("checkout", "--detach", base)
+        git("merge", "--no-ff", "--no-edit", "integration")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, out + err
+    assert any(line.startswith("LINT ") and "declared 2 times" in line for line in out.splitlines()), out
+
+
+def test_toolcarry6fix1_mid_range_merge_inherits_duplicate(repo):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("extern s32 D_80100000[4];\n" * 2)
+    git("commit", "-qam", "existing duplicate")
+    base = sha()
+    git("checkout", "-qb", "integration")
+    p.write_text(p.read_text().replace("D_80100000", "Scene_counts"))
+    git("commit", "-qam", "name inherited duplicate")
+    git("checkout", "--detach", base)
+    git("merge", "--no-ff", "--no-edit", "integration")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 0, out + err
+    assert "inherited: LINT" in out and "Scene_counts: declared 2 times" in out, out
