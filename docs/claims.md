@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane6 | m7-backlogplan6 r1 (mml-m7-backlogplan6-r1): `docs/claims.md` (own row); planning only, read elsewhere | live |
 | lane6 | m7-lane6carry1fix1 r1 (mml-m7-lane6carry1fix1-r1): `docs/claims.md` (own row), `tools/filecut.py`, `tests/test_filecut.py` | released, local test: lane tip (orchestrator) |
 | lane6 | m7-retrotool20 r1 (mml-m7-retrotool20-r1): `docs/claims.md` (own row), `tools/claimslint.py`, `tests/test_claimslint.py`, `.githooks/pre-commit`, `docs/commands.md` (claimslint row only) | released, local test: lane tip (orchestrator) |
 | lane6 | m7-lane6carry1 r1 (mml-m7-lane6carry1-r1): `docs/claims.md` (own row), `tools/filecut.py` (new), `tools/extentlint.py`, `tools/xdeclcheck.py`, `tools/formlint.py` (file-cut inheritance in their ranges), `tests/test_filecut.py` (new), `tests/test_formlint.py` (the cut case), `docs/commands.md` (the three lints' rows) | released, local test: lane tip (orchestrator) |
