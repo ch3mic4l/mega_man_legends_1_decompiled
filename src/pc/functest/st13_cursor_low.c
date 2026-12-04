@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic cursor records, indices and low-RAM bytes; no game data.
- * st13 Stg_script_cursors_advance advances the byte-string cursor pair D_80118D34 (f4 = D_80118D38, f8 = D_80118D3C, positions fE / f11) every
+ * st13 Stg_script_cursors_advance advances the byte-string cursor pair St13_script_cursor_pair (f4 = St13_script_cursor1_script, f8 = St13_script_cursor2_script, positions fE / f11) every
  * frame of the area-2 console's message. The cursors are 0 until Stg_script_cursor1_select / Stg_script_cursor2_select load them, so the PS1 reads low
  * RAM (KUSEG 0) there; PS1_P made that a NULL read on the PC (SIGSEGV at the console with all three keys, m7-pcplay37). Each case
  * runs the function on 0 cursors (both low-RAM images: zeros and bytes with the 0x7E / 0x7F codes) and on a real string, against a
@@ -10,7 +10,7 @@
 
 void st13__Stg_script_cursors_advance(void);
 
-#define CUR 0x118D34u    /* D_80118D34 & 0x1FFFFF */
+#define CUR 0x118D34u    /* St13_script_cursor_pair & 0x1FFFFF */
 #define PL 0x0B51B0u     /* Player_work */
 #define STR 0x170000u    /* a byte string for the non-zero cursor cases */
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];

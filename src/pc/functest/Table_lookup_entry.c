@@ -1,4 +1,4 @@
-/* Equivalence test of the FAKEMATCH `Table_lookup_entry` (src/main/game_8002D004.c): the entry lookup of an actor record in a table. Title rung of
+/* Equivalence test of the FAKEMATCH `Table_lookup_entry` (src/main/game_8002E3D0.c): the entry lookup of an actor record in a table. Title rung of
  * `build/pc/fncov/default.json`. Its callees Pool_class_of_id (the class of a type byte) and Memory_copy_words (a word copy) are C and run for real. The
  * expectation comes from the original asm, read instruction by instruction (Table_lookup_entry.s of the matching build's split):
  *

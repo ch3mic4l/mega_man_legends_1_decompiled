@@ -1685,12 +1685,12 @@ void St14_boss_step_landing_and_spawn_gate(StgRec *boss) {
     boss->vel_y = (u16) boss->vel_y + (u16) boss->accel_y;
 }
 
-extern s16 D_80115E20[];
-extern u16 D_80115E28[];
+extern s16 St14_countdown_gate_shake_far_distances[];
+extern u16 St14_countdown_gate_timers[];
 
 /* Steps a table-driven effect countdown, then enters the next state when the
- * external gate is clear and fA7 is set. D_80115E20 supplies the signed effect
- * argument; D_80115E28 supplies unsigned timer reloads. Their wider role is unknown. */
+ * external gate is clear and fA7 is set. St14_countdown_gate_shake_far_distances supplies the signed effect
+ * argument; St14_countdown_gate_timers supplies unsigned timer reloads. Their wider role is unknown. */
 void Stg_countdown_gate_step(StgRec *rec) {
     St14Area4E0 *countdown = &((St14BossRec *)rec)->work;
 
@@ -1699,9 +1699,9 @@ void Stg_countdown_gate_step(StgRec *rec) {
         if (count != 0) {
             count = count - 1;
             countdown->count = count;
-            Camera_set_shake_from_distance(0x1E, 0x64, D_80115E20[count], (s16 *)&rec->pos);
+            Camera_set_shake_from_distance(0x1E, 0x64, St14_countdown_gate_shake_far_distances[count], (s16 *)&rec->pos);
         }
-        countdown->timer = D_80115E28[countdown->count];
+        countdown->timer = St14_countdown_gate_timers[countdown->count];
     } else {
         countdown->timer = countdown->timer - 1;
     }
@@ -1850,14 +1850,14 @@ void Stg_throwable_run(ObjHdr *h) {
     func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
 }
 
-extern u16 D_80115E48[];
-extern u16 D_80115E4A[];
-extern u16 D_80115E30[];
-extern u16 D_80115E32[];
+extern u16 St14_launched_mask80_shape_u[];
+extern u16 St14_launched_mask80_shape_v[];
+extern u16 St14_launched_shape_u[];
+extern u16 St14_launched_shape_v[];
 s32 Stg_throwable_hit_bounce(StgRec *arg0);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
- * shape bytes +0x96/+0x97 from the frame table (D_80115E48 with flag 0x80 of byte +3, else D_80115E30), and starts the motion: Stg_throwable_hit_bounce may
+ * shape bytes +0x96/+0x97 from the frame table (St14_launched_mask80_shape_u with flag 0x80 of byte +3, else St14_launched_shape_u), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
  * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
@@ -1888,11 +1888,11 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
-        *((u8 *)rec + 0x96) = D_80115E48[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80115E4A[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St14_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St14_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_80115E30[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80115E32[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St14_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St14_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f74 = 1;
@@ -1975,11 +1975,11 @@ void Stg_throwable_fly(StgRec *rec) {
     rec->f8C = 0x2C808080;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 23 lines (628 -> 604 B) */
-        ((StgEffectMotionRec *)rec)->shape_u = D_80115E48[(s8)rec->f0F * 2];
-        ((StgEffectMotionRec *)rec)->shape_v = D_80115E4A[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_u = St14_launched_mask80_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St14_launched_mask80_shape_v[(s8)rec->f0F * 2];
     } else {
-        ((StgEffectMotionRec *)rec)->shape_u = D_80115E30[(s8)rec->f0F * 2];
-        ((StgEffectMotionRec *)rec)->shape_v = D_80115E32[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_u = St14_launched_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St14_launched_shape_v[(s8)rec->f0F * 2];
     }
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
@@ -2002,8 +2002,8 @@ void Stg_throwable_fly(StgRec *rec) {
 
 /* x, y, z = the halfwords at +0x1E, +0x22, +0x26 (zero-extended). f88 = 0x3D48000E, f8C =
  * 0x2C808080, pos = (x, y, z) and the halfwords at +0x90, +0x92, +0x94 = x, y, z. The bytes at
- * +0x96 and +0x97 = D_80115E48 and D_80115E4A when f03 has mask 0x80, else D_80115E30 and
- * D_80115E32, indexed by (s8)f0F * 2. The halfword at +0x98 = 0x20. fx = func_80031618(), and when
+ * +0x96 and +0x97 = St14_launched_mask80_shape_u and St14_launched_mask80_shape_v when f03 has mask 0x80, else St14_launched_shape_u and
+ * St14_launched_shape_v, indexed by (s8)f0F * 2. The halfword at +0x98 = 0x20. fx = func_80031618(), and when
  * it is not NULL Stg_throwable_set_break_fx(rec, fx). Then f00 = 0 and func_800318D8(rec).
  * Slot 2 of the throwable's handler row St14_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
@@ -2027,11 +2027,11 @@ void Stg_throwable_break(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 20 lines (268 -> 248 B) */
-        *((u8 *)rec + 0x96) = D_80115E48[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80115E4A[(s8)rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St14_launched_mask80_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St14_launched_mask80_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_80115E30[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80115E32[(s8)rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St14_launched_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St14_launched_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     fx = func_80031618();
@@ -2089,11 +2089,11 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
     if (rec->vel_x != 0 || rec->vel_y != 0 || rec->vel_z != 0) {
         if (rec->f03 & 0x80) {
             /* kept as written: reread `rec->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
-            ((StgEffectMotionRec *)rec)->shape_u = D_80115E48[(s8)rec->f0F * 2];
-            ((StgEffectMotionRec *)rec)->shape_v = D_80115E4A[(s8)rec->f0F * 2];
+            ((StgEffectMotionRec *)rec)->shape_u = St14_launched_mask80_shape_u[(s8)rec->f0F * 2];
+            ((StgEffectMotionRec *)rec)->shape_v = St14_launched_mask80_shape_v[(s8)rec->f0F * 2];
         } else {
-            ((StgEffectMotionRec *)rec)->shape_u = D_80115E30[(s8)rec->f0F * 2];
-            ((StgEffectMotionRec *)rec)->shape_v = D_80115E32[(s8)rec->f0F * 2];
+            ((StgEffectMotionRec *)rec)->shape_u = St14_launched_shape_u[(s8)rec->f0F * 2];
+            ((StgEffectMotionRec *)rec)->shape_v = St14_launched_shape_v[(s8)rec->f0F * 2];
         }
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -2131,8 +2131,8 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
 
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0. func_80030150 on (+0x1C,
  * +0x14). The halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z. The fix words at
- * +0x1C are copied to +0x34 and pos to +0x2C. The bytes at +0x96 and +0x97 = D_80115E48 and
- * D_80115E4A when f03 has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. The
+ * +0x1C are copied to +0x34 and pos to +0x2C. The bytes at +0x96 and +0x97 = St14_launched_mask80_shape_u and
+ * St14_launched_mask80_shape_v when f03 has mask 0x80, else St14_launched_shape_u and St14_launched_shape_v, indexed by (s8)f0F * 2. The
  * halfword at +0x98 = 0x20, f00 |= 2.
  * Slot 4 of the throwable's handler row St14_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
@@ -2151,11 +2151,11 @@ void Stg_throwable_draw_still(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
-        *((u8 *)rec + 0x96) = D_80115E48[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80115E4A[(s8)rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St14_launched_mask80_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St14_launched_mask80_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_80115E30[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80115E32[(s8)rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St14_launched_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St14_launched_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f00 |= 2;
@@ -3149,13 +3149,13 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step(rec);
 }
 
-extern u16 D_80116104[]; /* the table of 3 halfwords per entry (start, count, mode): the data is still split in three symbols here, one per column */
+extern u16 St14_anim_palette_bases[]; /* the table of 3 halfwords per entry (start, count, mode): the data is still split in three symbols here, one per column */
 extern u16 St14_anim_palette_counts[];
-extern u16 D_80116108[];
+extern u16 St14_anim_palette_fades[];
 void func_800176DC(void *src, void *dst, s32 blocks);
 
-/* kind = f03 indexes the table of 3 halfwords (start, count, mode: D_80116104, St14_anim_palette_counts,
- * D_80116108). When the mode is nonzero: for i < count, the 5-bit R, G, B channels of the u16 a =
+/* kind = f03 indexes the table of 3 halfwords (start, count, mode: St14_anim_palette_bases, St14_anim_palette_counts,
+ * St14_anim_palette_fades). When the mode is nonzero: for i < count, the 5-bit R, G, B channels of the u16 a =
  * src[i] (src = the address in the word at +0x14) and b = other[i] (the address in the word at
  * +0x18) are blended as ca + ((cb - ca) * f0D) / f0C, and the halfword at D_800AD168 + (start + i)
  * * 2 is stored with the result, ORed with ~0x7FFF (so mask 0x8000 is set in the stored halfword).
@@ -3182,9 +3182,9 @@ void Stg_anim_palette_step(StgRec *rec) {
     s32 kind;
 
     kind = rec->f03;
-    start = D_80116104[kind * 3];
+    start = St14_anim_palette_bases[kind * 3];
     count = St14_anim_palette_counts[kind * 3];
-    if (D_80116108[kind * 3] != 0) {
+    if (St14_anim_palette_fades[kind * 3] != 0) {
         i = 0;
         if (count != 0) {
             do {
@@ -3265,7 +3265,7 @@ typedef struct {
 PS1_LAYOUT(St14ScrollRow, 12);
 typedef struct { u8 pad[0x88]; u32 ot; } St14ScrollDB;
 PS1_LAYOUT(St14ScrollDB, 0x8c);
-extern St14ScrollRow D_801161B0[];
+extern St14ScrollRow St14_vram_strip_scroll_rows[];
 extern u32 D_80098934[];
 
 /* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
@@ -3276,34 +3276,34 @@ void Stg_vram_strip_scroll(StgRec *rec) {
     u32 *ot;
     DR_MOVE *move;
     RECT rect;
-    if (!Sce_flag_test(D_801161B0[row_index].flag)) return;
+    if (!Sce_flag_test(St14_vram_strip_scroll_rows[row_index].flag)) return;
     if ((s8)rec->f0C != 2) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-        rect.x = D_801161B0[row_index].x0; rect.y = D_801161B0[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
-        SetDrawMove(move, &rect, D_801161B0[row_index].x0, D_801161B0[row_index].y0 - 64);
+        rect.x = St14_vram_strip_scroll_rows[row_index].x0; rect.y = St14_vram_strip_scroll_rows[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(move, &rect, St14_vram_strip_scroll_rows[row_index].x0, St14_vram_strip_scroll_rows[row_index].y0 - 64);
         ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-            rect.y = D_801161B0[row_index].y0; rect.h = phase;
-            SetDrawMove(move, &rect, D_801161B0[row_index].x0, D_801161B0[row_index].y0 - phase);
+            rect.y = St14_vram_strip_scroll_rows[row_index].y0; rect.h = phase;
+            SetDrawMove(move, &rect, St14_vram_strip_scroll_rows[row_index].x0, St14_vram_strip_scroll_rows[row_index].y0 - phase);
             ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
     phase >>= 1;
     if ((s8)rec->f0C != 1) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-        rect.x = D_801161B0[row_index].x1; rect.y = D_801161B0[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
-        SetDrawMove(move, &rect, D_801161B0[row_index].x1, D_801161B0[row_index].y1 - 32);
+        rect.x = St14_vram_strip_scroll_rows[row_index].x1; rect.y = St14_vram_strip_scroll_rows[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(move, &rect, St14_vram_strip_scroll_rows[row_index].x1, St14_vram_strip_scroll_rows[row_index].y1 - 32);
         ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-            rect.y = D_801161B0[row_index].y1; rect.h = phase;
-            SetDrawMove(move, &rect, D_801161B0[row_index].x1, D_801161B0[row_index].y1 - phase);
+            rect.y = St14_vram_strip_scroll_rows[row_index].y1; rect.h = phase;
+            SetDrawMove(move, &rect, St14_vram_strip_scroll_rows[row_index].x1, St14_vram_strip_scroll_rows[row_index].y1 - phase);
             ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    if (rec->f0B) rec->state = (rec->state + D_801161B0[row_index].step) & 0x3f;
-    else rec->state = (rec->state - D_801161B0[row_index].step) & 0x3f;
+    if (rec->f0B) rec->state = (rec->state + St14_vram_strip_scroll_rows[row_index].step) & 0x3f;
+    else rec->state = (rec->state - St14_vram_strip_scroll_rows[row_index].step) & 0x3f;
 }
 
 extern u32 St14_lake_message_states[];
@@ -3387,14 +3387,14 @@ void Stg_select_lake_area_message(StgRec *rec) {
 }
 
 extern u32 D_80098A58;
-extern u8 D_80116248[];
-extern u8 D_80116224[];
+extern u8 St14_message_cell_message_ids[];
+extern u8 St14_message_cell_boxes[];
 s32 St14_test_message_cell_box(void *, u8 *);
 
 /* Switch on state, with pl = D_800B51B0. Case 0: when D_80098A58 has no mask 0x08000000: pos.x =
  * pl->pos.x >> 9 and pos.z = pl->pos.z >> 9 (signed shifts of the s16 values); then when f0D == 1,
- * f0D = 0 and state += 1; else when St14_test_message_cell_box(rec, &D_80116224[(s8)f0C * 5]) != 0, state += 1;
- * else f09 = 0, state = 0. Case 1: func_80053A08(4, D_80116248[f0C]); when (0x48 >> f0C) & 1,
+ * f0D = 0 and state += 1; else when St14_test_message_cell_box(rec, &St14_message_cell_boxes[(s8)f0C * 5]) != 0, state += 1;
+ * else f09 = 0, state = 0. Case 1: func_80053A08(4, St14_message_cell_message_ids[f0C]); when (0x48 >> f0C) & 1,
  * pl->fBD |= 0x40; the halfword at D_800C1C84 |= 1 << f0C; state += 1. Case 2: when D_80098A58 has
  * no mask 0x800000: when (0x48 >> f0C) & 1, pl->fBD &= 0xBF; then f09 = 0, state = 0. */
 void St14_step_cell_message(StgRec *rec) {
@@ -3409,7 +3409,7 @@ void St14_step_cell_message(StgRec *rec) {
             if (rec->f0D == 1) {
                 rec->f0D = 0;
                 rec->state = rec->state + 1;
-            } else if (St14_test_message_cell_box(rec, &D_80116224[rec->f0C * 5]) != 0) {
+            } else if (St14_test_message_cell_box(rec, &St14_message_cell_boxes[rec->f0C * 5]) != 0) {
                 rec->state = rec->state + 1;
             } else {
                 rec->f09 = 0;
@@ -3418,7 +3418,7 @@ void St14_step_cell_message(StgRec *rec) {
         }
         break;
     case 1:
-        func_80053A08(4, D_80116248[rec->f0C]);
+        func_80053A08(4, St14_message_cell_message_ids[rec->f0C]);
         if ((0x48 >> rec->f0C) & 1) {
             pl->fBD |= 0x40;
         }
@@ -3446,7 +3446,7 @@ typedef struct {
 } StgCellObj;
 PS1_LAYOUT(StgCellObj, 0x1A);
 
-/* A 5-byte row of the table D_80116224: the box in cells and the entry point it is for (-1: any). */
+/* A 5-byte row of the table St14_message_cell_boxes: the box in cells and the entry point it is for (-1: any). */
 typedef struct {
     u8 x0, z0, w, h;
     s8 entry;
@@ -3474,13 +3474,13 @@ s32 St14_test_message_cell_box(void *record, u8 *row) {
 /* Tests the cell box for the message row selected by the actor. */
 s32 St14_test_message_cell(StgRec *actor) {
     s32 row_index = actor->f0C;
-    return St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0;
+    return St14_test_message_cell_box(actor, &St14_message_cell_boxes[row_index * 5]) != 0;
 }
 
 /* Sets scene flag 0x5E on a cell-box hit when flag 0x41 is set.
  * The return value records whether the flag was set. */
 s32 St14_test_message_cell_set_flag_5E(StgRec *actor) {
-    if (St14_test_message_cell_box(actor, &D_80116224[actor->f0C * 5]) != 0) {
+    if (St14_test_message_cell_box(actor, &St14_message_cell_boxes[actor->f0C * 5]) != 0) {
         if (Sce_flag_test(0x41) != 0) {
             func_8001DA8C(0x5E);
             return 1;
@@ -3494,7 +3494,7 @@ s32 St14_test_message_cell_set_flag_5D(StgRec *actor) {
     s32 matched;
     s32 row_index = actor->f0C;
 
-    if (St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0) {
+    if (St14_test_message_cell_box(actor, &St14_message_cell_boxes[row_index * 5]) != 0) {
         func_8001DA8C(0x5DU);
         matched = 1;
     } else {
@@ -3508,7 +3508,7 @@ s32 St14_test_message_cell_set_flag_6E(StgRec *actor) {
     s32 matched;
     s32 row_index = actor->f0C;
 
-    if (St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0) {
+    if (St14_test_message_cell_box(actor, &St14_message_cell_boxes[row_index * 5]) != 0) {
         func_8001DA8C(0x6EU);
         matched = 1;
     } else {
@@ -3517,10 +3517,10 @@ s32 St14_test_message_cell_set_flag_6E(StgRec *actor) {
     return matched;
 }
 
-/* Returns 1 when St14_test_message_cell_box(rec, &D_80116224[f0C * 5]) != 0 and Sce_flag_test(0x521) == 0;
+/* Returns 1 when St14_test_message_cell_box(rec, &St14_message_cell_boxes[f0C * 5]) != 0 and Sce_flag_test(0x521) == 0;
  * otherwise 0. */
 s32 St14_test_message_cell_flag_521_clear(StgRec *rec) {
-    if (St14_test_message_cell_box(rec, &D_80116224[rec->f0C * 5]) != 0) {
+    if (St14_test_message_cell_box(rec, &St14_message_cell_boxes[rec->f0C * 5]) != 0) {
         if (Sce_flag_test(0x521) == 0) {
             return 1;
         }
