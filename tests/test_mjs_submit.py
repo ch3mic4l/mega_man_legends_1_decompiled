@@ -273,6 +273,29 @@ def test_mirrored_commit_gets_a_fresh_ref_without_a_push(mirror):
     assert mjs_run.git('config', 'receive.shallowUpdate', cwd=target) == 'true'
 
 
+@pytest.mark.parametrize('advertised', [False, True], ids=['dangling', 'advertised'])
+def test_publication_repairs_a_mirror_missing_a_blob(mirror, advertised):
+    source, target = mirror
+    (source / 'nested').mkdir()
+    (source / 'nested/value.txt').write_text('synthetic mirror data\n')
+    mjs_run.git('add', 'nested/value.txt', cwd=source)
+    sha = commit(source, 'nested blob')
+    blob = mjs_run.git('rev-parse', f'{sha}:nested/value.txt', cwd=source)
+
+    mjs_run.git('init', '--bare', target, cwd=source)
+    shutil.copytree(source / '.git/objects', target / 'objects', dirs_exist_ok=True)
+    (target / 'objects' / blob[:2] / blob[2:]).unlink()
+    assert mjs_run.git('cat-file', '-t', sha, cwd=target) == 'commit'
+    if advertised:
+        mjs_run.git('update-ref', 'refs/mjs/older', sha, cwd=target)
+
+    ref = 'refs/mjs/repaired'
+    mjs_run.publish(source, target, sha, ref)
+    assert (source / '.git/pushes').read_text().splitlines() == ['push']
+    assert mjs_run.git('rev-parse', ref, cwd=target) == sha
+    assert mjs_run.git('show', f'{ref}:nested/value.txt', cwd=target) == 'synthetic mirror data'
+
+
 def test_new_commit_with_forbidden_history_is_refused(mirror):
     source, target = mirror
     (source / 'invented.bin').write_text('synthetic fixture')
