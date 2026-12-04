@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 
+# The controller imports the submit helper from the integration checkout. Keep it clean.
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'mjs'))
 from submit import submit
 
