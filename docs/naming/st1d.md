@@ -575,3 +575,14 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x801155EC` | `St1d_interactive_object_ground_probe_vector` (was `D_801155EC`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text_80112BB0.c:189`, `src/main/game_800485E4.c:1425`, `src/main/game_800485E4.c:1429`) |
 | `st1d 0x8011A618` | `St1d_entries_0_to_2_backdrop_layers` (was `D_8011A618`) | data | Entries 0 through 2 select this linked pointer in `Subcity_entry_backdrop_layers`. The backdrop loader reads the layer pointers and initializes occupied layers. (`src/ovl/st1d/text.c:54`, `src/main/game_800203A8.c:1173`) |
 | `st1d 0x8011A658` | `St1d_entries_3_to_5_backdrop_layers` (was `D_8011A658`) | data | Entries 3 through 5 select this linked pointer in `Subcity_entry_backdrop_layers`. The backdrop loader reads the layer pointers and initializes occupied layers. (`src/ovl/st1d/text.c:54`, `src/main/game_800203A8.c:1173`) |
+
+#### Deferred watch-mask names
+
+The st0e rename exposed four extentlint findings in the same indexed spawn-code argument to `STG_EDGE`. These sibling words retain their address spellings.
+
+| Address | Proposed name | Reader |
+|---|---|---|
+| `st1d 0x8011A6C8` | `St1d_watch_previous_pool_40_mask` | The stage watch tests the class-0x40 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/text_801108AC.c:115`, `src/ovl/st1d/text_801108AC.c:195`) |
+| `st1d 0x8011A6CC` | `St1d_watch_previous_pool_20_mask` | The stage watch tests the class-0x20 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/text_801108AC.c:106`, `src/ovl/st1d/text_801108AC.c:194`) |
+| `st1d 0x8011A6D0` | `St1d_watch_previous_pool_60_mask` | The stage watch tests the class-0x60 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/text_801108AC.c:124`, `src/ovl/st1d/text_801108AC.c:196`) |
+| `st1d 0x8011A6D4` | `St1d_watch_previous_pool_E0_mask` | The stage watch tests the class-0xE0 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/text_801108AC.c:133`, `src/ovl/st1d/text_801108AC.c:197`) |
