@@ -1182,12 +1182,11 @@ typedef struct {
 } StgFxSpray;
 PS1_LAYOUT(StgFxSpray, 0x48);
 
-#ifdef NON_MATCHING
 /* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from StgFx_spray_angle_steps, the type from row `row`
  * (max 5) of StgFx_spray_type_rows, speeds from rcos/rsin times StgFx_spray_horizontal_speeds[type], a random colour. Each odds byte (top first) is the chance of one of
  * the five entries D_8009A5A0..D_8009A660 at +0x44. Effect_scale_start calls it with count 3, odds 0x40404040, row 1.
- * FUNCTIONAL: test src/pc/functest/StgFx_spray.c. This body links byte-identical, but only with the parameter copies `from` and `n`, which
- * do nothing except set the prologue's order: question OF5-Q1 (docs/hard/hard-m7-opusform5.md). */
+ * Test: src/pc/functest/StgFx_spray.c. */
+/* FAKEMATCH(param-copy, edited body): full-width parameter copies set the prologue save order; refused in MATCHING by [M14], admitted by user 2026-12-03 OF5-Q1 (b) */
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
     void *from = pos;
     u32 n = count;
@@ -1264,9 +1263,6 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
-#endif
 
 /* Returns the pool class of the actor record's id byte (+1): Pool_class_of_id's class (0 or 0x10 for an id below 0x20, else the top three bits,
  * 0xA0 folded into 0x80), the value func_80036294 switches on to find the record's pool. No caller found in the asm (main or overlays); the local keeps its
