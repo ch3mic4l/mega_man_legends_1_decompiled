@@ -282,7 +282,7 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 31
+    assert len(entries) == 32
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
     assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
@@ -368,7 +368,17 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-opusform1-r1-review.md", e["id"]
         assert e["ruling"].startswith("orchestrator 2026-12-02 14:2x OF1-Q2 (a) ("), e["id"]
-    assert len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) + len(shadow) + len(multipart) == len([e for e in entries if e["tool"] == "fakematch"])
+    # Player_draw_prepare: typed player parameter after its promotion (orchestrator 2026-12-04, FP6SPLIT2-Q1 (a))
+    prepare = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Player_draw_prepare"]
+    assert [e["id"] for e in prepare] == ["fm-main-player-draw-prepare-param"]
+    for e in prepare:
+        commits = e["commits"].split()
+        assert e["rule"] == "fakematch history" and e["file"] == "src/main/game_800203A8.c", e["id"]
+        assert [c[:12] for c in commits] == ["4576c99aac7c", "17bf2ad04ea9", "62647917e2bd"] and all(len(c) == 40 for c in commits), e["id"]
+        assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-fp6split2-r1-review.md", e["id"]
+        assert e["ruling"] == "orchestrator 2026-12-04 FP6SPLIT2-Q1 (a)", e["id"]
+    assert len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) + len(shadow) + len(multipart) + len(prepare) == len([e for e in entries if e["tool"] == "fakematch"])
     # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
     timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
     assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]

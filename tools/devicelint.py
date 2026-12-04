@@ -66,7 +66,8 @@ RULES = [
      "one statement wrapped in `do { S; } while (0)`",
      "scheduling boundary allowed with an F1 FAKEMATCH marker (user 2026-11-18)", None),
     ("D2", "cancelling-ops",
-     "`x++; x--;`, `x += n; x -= n;`, `x = x;` (two neighbouring statements that undo each other)",
+     "`x++; x--;`, `x += n; x -= n;`, `x = x;` (two neighbouring statements that undo each other), and inside one expression a factor of literal 0 "
+     "(`x += (f() * 0) >> 12`) or a term added and subtracted again (`x + n - n`; a term with a call or a side effect is not compared)",
      "scheduling device (compiler.md s7, 2026-10-23)", None),
     ("D3", "volatile-local",
      "`volatile` on a local variable (not a pointer to volatile data): it only keeps a value out of the optimiser's hands",
@@ -166,14 +167,22 @@ RULES = [
      "a promoted body indexes a scalar extern by PS1_A(&x) + i * sizeof(x) inside a dereferenced PS1_P",
      "P5 scalar-extern, fnlstage3 review", None),
     ("D20", "narrow-copy",
-     "an 8/16-bit local copied from a still-live 32-bit local (not a load or a loop counter)",
-     "P3/P-Q1 register-only narrow copy: FAKEMATCH(narrow-latch), 2026-11-29", None),
+     "an 8/16-bit local copied from a still-live 32-bit local, or from a still-live 16-bit one (not a load or a loop counter); and a narrowing cast inside "
+     "arithmetic, which widens the value again: of a still-live wider local (`(s16)wide + 1`), or of a shifted value that already fits (`(s8)(half >> 9) - x`)",
+     "P3/P-Q1 register-only narrow copy: FAKEMATCH(narrow-latch), 2026-11-29; the class covers local copies, not the cast inside an expression "
+     "(m7-opusform3 review 1)",
+     "a cast of a live wider local only: a comment within 2 lines that cites the asm's conversion (`sll`/`sra`, `sign-extend`, `andi`), as D9: a real truncation"),
     ("D21", "array-address-roundtrip",
      "PS1_P(T, PS1_A(array) + index * sizeof(...)) on a declared array",
      "P13 integer round trip on a typed array, fnlstage10 review; not C1", None),
     ("D22", "byte-offset-read",
-     "a dereferenced pointer cast over byte-offset arithmetic on a typed object, including same-width reads",
-     "M39 byte-offset cast read, fablepass3 review; use typed indexing or a registered split accessor", None),
+     "a dereferenced pointer cast over byte-offset arithmetic on a typed object, including same-width reads; and the same cast kept in a pointer local "
+     "that is indexed or dereferenced later (`s16 *p = (s16 *)((u8 *)rec + 0x44); p[0]`; a record view read only through `->` is M12/M32's)",
+     "M39 byte-offset cast read, fablepass3 review; M4 raw cursor, m7-fablepass7 review 1; use typed indexing or a registered split accessor", None),
+    ("D23", "before-array-start",
+     "a pointer formed before the first element of a declared array: `&D_x[0] - N`, `D_x - N`, `&D_x[-N]`, `D_x[-N]` with a literal N > 0 (through "
+     "`PS1_RAM_REF` too); `&D_x[K] - N` with K >= N is inside the array",
+     "undefined in C (P5 bound-overrun, m7-fablepass8 review 1); no reason and no marker class makes it MATCHING", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -687,6 +696,87 @@ def rule_d2(fn, out):
         b = re.fullmatch(LV + r"([-+])=(.+);", n2)
         if a and b and a.group(1) == b.group(1) and a.group(3) == b.group(3) and a.group(2) != b.group(2):
             out.append((fn.line_of(i), fn.name, "D2", f"`{a.group(1)} {a.group(2)}= {a.group(3)}` followed by the inverse: the two cancel"))
+
+
+EXPR_TOKEN = re.compile(r"0[xX][0-9A-Fa-f]+[uUlL]*|\d+[uUlL]*|[A-Za-z_]\w*|->|\+\+|--|<<=|>>=|<<|>>|<=|>=|==|!=|&&|\|\||[-+*/%&|^]=|\S")
+ZERO = re.compile(r"(?:0[xX])?0+[uUlL]*")
+SUM_ENDS = {",", ";", "?", ":", "=", "<", ">", "<=", ">=", "==", "!=", "|", "^", "&&", "||", "<<", ">>", "{", "}", "return", "case",
+            "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="}        # looser than `+`, or no operator: another sum starts after it
+
+
+def _cast_close(toks, i):
+    """Whether the `)` at toks[i] closes a cast: a pointer type or a primitive type alone in its parentheses."""
+    j = i - 1
+    while j >= 0 and re.fullmatch(r"[A-Za-z_]\w*|\*", toks[j]):
+        j -= 1
+    inner = toks[j + 1:i]
+    return bool(j >= 0 and toks[j] == "(" and inner and inner[0] != "*" and (inner[-1] == "*" or inner[-1] in SCALAR_TYPES))
+
+
+def _binary_at(toks, i):
+    """Whether the operator at toks[i] has a left operand."""
+    if not i:
+        return False
+    p = toks[i - 1]
+    if p == ")":
+        return not _cast_close(toks, i - 1)
+    return p in ("]", "++", "--") or bool(re.fullmatch(r"\w+", p) and p not in ("return", "case", "else", "do", "sizeof"))
+
+
+def _zero_factor(toks, i, step):
+    """Whether the factor that starts at toks[i] and runs in direction `step` (1 or -1) is a literal 0, in any number of parentheses."""
+    near, far = ("(", ")") if step > 0 else (")", "(")
+    depth = 0
+    while 0 <= i < len(toks) and toks[i] == near:
+        i, depth = i + step, depth + 1
+    if not (0 <= i < len(toks) and ZERO.fullmatch(toks[i])):
+        return False
+    beyond = toks[i + 1:] if step > 0 else toks[:i][::-1]
+    if not depth:
+        return beyond[:1] != ["."]               # half of a float
+    if beyond[:depth] != [far] * depth:
+        return False
+    first = i - depth                            # leftwards, the outermost `(`: `f(0) * x` and `sizeof(0) * x` are no zero factors
+    return step > 0 or not (_binary_at(toks, first) or toks[first - 1:first] == ["sizeof"])
+
+
+def cancelled_terms(text):
+    """Why the terms of the expressions of `text` that contribute nothing do so: a factor of literal 0, a term both added and subtracted in one sum."""
+    toks, out = EXPR_TOKEN.findall(text), []
+    for i, t in enumerate(toks):
+        if t == "*" and _binary_at(toks, i) and (
+                _zero_factor(toks, i - 1, -1) or _zero_factor(toks, i + 1, 1)):
+            out.append("a term is multiplied by literal 0")
+
+    def end_sum(terms, stop):
+        signs = collections.defaultdict(set)
+        for k, (sign, start) in enumerate(terms):
+            end = terms[k + 1][1] - 1 if k + 1 < len(terms) else stop
+            key = " ".join(toks[start:end])
+            if key and not re.search(r"[\w)\]] \(|\+\+|--|['\"]|(?:^| )[-+*/%&|^<>]*= ", key):
+                signs[key].add(sign)
+        out.extend(f"`{key}` is added and subtracted in one expression" for key, both in signs.items() if len(both) == 2)
+
+    open_sums = [[(1, 0)]]                       # per open bracket: the (sign, first token) of the current sum's terms
+    for i, t in enumerate(toks):
+        if t in ("(", "["):
+            open_sums.append([(1, i + 1)])
+        elif t in (")", "]"):
+            if len(open_sums) > 1:
+                end_sum(open_sums.pop(), i)
+        elif t in ("+", "-") and _binary_at(toks, i):
+            open_sums[-1].append((1 if t == "+" else -1, i + 1))
+        elif t in SUM_ENDS or (t == "&" and _binary_at(toks, i)):
+            end_sum(open_sums[-1], i)
+            open_sums[-1] = [(1, i + 1)]
+    end_sum(open_sums[0], len(toks))
+    return out
+
+
+def rule_d2_terms(fn, out):
+    for i, (s, e, t) in enumerate(fn.stmts):
+        for why in cancelled_terms(t):
+            out.append((fn.line_of(i), fn.name, "D2", why + ": it cancels"))
 
 
 def rule_d3(fn, out):
@@ -3440,17 +3530,67 @@ def rule_d20(fn, out):
                 continue
             source = _unwrap(without_casts(assignment[1]).strip())
             src = locals_.get(source)
-            if src is None or src.addr:
+            if src is None or src.addr or src is lc:        # `step = (s8)step;` truncates in place: no copy
                 continue
             wide = expand((src.type, int(src.is_ptr), int(src.is_arr)), tables[1])
-            if not wide or wide[1:] != (0, 0) or PRIM_SIZE.get(wide[0]) != 4:
-                continue
+            bits = 8 * PRIM_SIZE.get(wide[0], 0) if wide and wide[1:] == (0, 0) else 0
+            if bits not in (16, 32) or (bits == 8 * PRIM_SIZE[shape[0]] and len(set(lc.writes)) > 1):
+                continue                         # a same-width local with several writes selects a value (a minimum), it is no second copy
             # Both values remain live. A later assignment of the source is a new value,
             # and a later assignment of the destination ends this copy's lifetime.
             stop_src = min([j for j in src.writes + src.modifies if j > i] or [len(fn.stmts)])
             stop_dst = min([j for j in lc.writes if j > i] or [len(fn.stmts)])
             if any(i < j < stop_src for j in src.reads) and any(i < j < stop_dst for j in lc.reads):
-                out.append((fn.line_of(i), fn.name, "D20", f"narrow local `{lc.name}` copies still-live 32-bit local `{source}`"))
+                out.append((fn.line_of(i), fn.name, "D20", f"narrow local `{lc.name}` copies still-live {bits}-bit local `{source}`"))
+
+
+NARROW_CAST = re.compile(r"\(\s*(s8|u8|s16|u16|sint8|uint8|sint16|uint16|char|short)\s*\)\s*")
+CAST_MSG = "narrowing cast "                     # the messages of rule_d20_cast: no marker class covers them (lint_source)
+ARITH_BEFORE = re.compile(r"(?:[-+*/%^]|(?<!&)&|(?<!\|)\||<<|>>)\s*$")
+ARITH_AFTER = re.compile(r"\s*(?:[-+*/%^](?![=+-])|&(?![&=])|\|(?![|=])|(?:<<|>>)(?!=))")
+
+
+def rule_d20_cast(fn, out):
+    body, tables, scope = fn.src.lit, file_tables(fn.src), fn_scope(fn)
+    locals_ = {lc.name: lc for lc in fn.locals}
+
+    def scalar(text):
+        """(bits, signed) of a scalar integer lvalue, else None."""
+        shape = chain_shape(text, scope, tables)
+        shape = shape and expand(shape, tables[1])
+        if not shape or shape[1:] != (0, 0) or shape[0] not in PRIM_SIZE:
+            return None
+        return 8 * PRIM_SIZE[shape[0]], not shape[0].startswith("u")
+
+    for m in NARROW_CAST.finditer(body, fn.lo, fn.hi):
+        end = _unary_operand_end(body, m.end())
+        if not end:
+            continue
+        lo, hi = m.start(), end
+        while re.search(r"(?<!\w)\(\s*$", body[fn.lo:lo]) and re.match(r"\s*\)", body[hi:]):
+            lo, hi = body.rindex("(", 0, lo), body.index(")", hi) + 1
+        if not (ARITH_BEFORE.search(body[fn.lo:lo]) or ARITH_AFTER.match(body, hi)):
+            continue                             # the value is stored, passed on or tested at its narrow width
+        to_bits, to_signed = 8 * PRIM_SIZE[m[1]], not m[1].startswith("u")
+        operand = _unwrap(body[m.end():end])
+        shift = re.fullmatch(r"(.+?)\s*>>\s*(\w+)", operand, re.S)
+        if shift:
+            have, by = scalar(shift[1].strip()), c_int(shift[2])
+            counter = locals_.get(_unwrap(shift[1].strip()))
+            if have and by is not None and not (counter and loop_counter(fn, counter)):
+                left = have[0] - by              # the bits the shifted value needs
+                if left <= to_bits - (to_signed and not have[1]) and (to_signed or not have[1]):
+                    out.append((fn.src.line(m.start()), fn.name, "D20", CAST_MSG + f"`({m[1]})({operand})` of a value that already fits, widened again"))
+            continue
+        src, have = locals_.get(operand), scalar(operand)
+        if src is None or src.addr or not have or have[0] <= to_bits or loop_counter(fn, src):
+            continue
+        at = next((i for i, (s, e, t) in enumerate(fn.stmts) if s <= m.start() < e and e - s > 1), None)
+        if at is None:
+            continue
+        stop = min([j for j in src.writes + src.modifies if j > at] or [len(fn.stmts)])
+        if any(at < j < stop for j in src.reads) and not ALLOW_D9.search(fn.near_comment(fn.src.line(m.start()))):
+            out.append((fn.src.line(m.start()), fn.name, "D20", CAST_MSG + f"`({m[1]}){operand}` of a still-live {have[0]}-bit local, widened again"))
 
 
 def rule_d21(fn, out):
@@ -3468,6 +3608,20 @@ def rule_d21(fn, out):
         if shape and shape[2]:
             out.append((fn.src.line(fn.lo + m.start()), fn.name, "D21",
                         f"PS1_P/PS1_A round trip on typed array `{address[1]}`; index the array"))
+
+
+def typed_byte_offset(expr, scope, tables):
+    """Whether `expr`, a pointer cast with its operand, is byte-offset arithmetic (`+ k`, `k +`, `[k]`) on an object that is not itself bytes."""
+    base = re.search(_BYTE_CAST + r"\s*(&?)\s*(\w+(?:\s*(?:->|\.)\s*\w+)*)", expr)
+    if not base:
+        return False
+    # Require offset arithmetic or a byte subscript, not merely a cast of a
+    # byte pointer back to its original type.
+    rest = expr[base.end():]
+    if not (re.match(r"\s*[+\-\[]", rest) or re.match(r"\s*\)\s*\[", rest) or re.search(r"[+]\s*$", expr[:base.start()])):
+        return False
+    shape = chain_shape(base[2], scope, tables)
+    return bool(shape and (base[1] or shape[1] or shape[2]) and shape[0] not in {"u8", "s8", "char", "uint8", "sint8", "void"})
 
 
 def rule_d22(fn, out):
@@ -3493,24 +3647,73 @@ def rule_d22(fn, out):
         if STORE_AFTER.match(body, end):
             continue
         expr = body[start:end]
-        base = re.search(_BYTE_CAST + r"\s*(&?)\s*(\w+(?:\s*(?:->|\.)\s*\w+)*)", expr)
-        if not base:
-            continue
-        # Require offset arithmetic or a byte subscript, not merely a cast of a
-        # byte pointer back to its original type.
-        rest = expr[base.end():]
-        prefix = expr[:base.start()]
-        if not (re.match(r"\s*[+\-\[]", rest) or re.match(r"\s*\)\s*\[", rest)
-                or re.search(r"[+]\s*$", prefix)):
-            continue
-        shape = chain_shape(base[2], scope, tables)
-        if shape and (base[1] or shape[1] or shape[2]) and shape[0] not in {"u8", "s8", "char", "uint8", "sint8", "void"}:
+        if typed_byte_offset(expr, scope, tables):
             out.append((fn.src.line(start), fn.name, "D22", "M39 byte-offset cast read on typed object: "
                         + " ".join(fakematch.pp_tokens(expr))))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18,
-              rule_d20, rule_d21, rule_d22]
+def rule_d22_cursor(fn, out):
+    tables, scope = file_tables(fn.src), fn_scope(fn)
+    for lc in fn.locals:
+        if not lc.is_ptr or lc.is_arr:
+            continue
+        name = r"(?<![\w.])(?<!->)" + re.escape(lc.name) + r"\b"
+        for i in sorted(set(lc.writes)):
+            rhs = lc.init if i == lc.stmt_idx else (re.fullmatch(r"\s*" + re.escape(lc.name) + r"\s*=(?!=)\s*([^;]*);\s*", fn.stmts[i][2], re.S) or ["", ""])[1]
+            expr = _unwrap(rhs or "")
+            if not re.match(_PTR_CAST, expr) or not typed_byte_offset(expr, scope, tables):
+                continue
+            if any(re.search(name + r"\s*\[", fn.stmts[j][2])
+                   or any(_unary_amp(fn.stmts[j][2][:m.start()]) for m in re.finditer(r"\*\s*(?:\+\+|--)?\s*" + name, fn.stmts[j][2]))
+                   for j in lc.reads if j > i):
+                out.append((fn.line_of(i), fn.name, "D22", f"M39 byte-offset cast kept in the cursor `{lc.name}` and accessed through it: "
+                            + " ".join(fakematch.pp_tokens(expr))))
+
+
+RAM_REF = re.compile(r"\bPS1_RAM_REF\s*\([^,()]*,")
+CAST_BEFORE = re.compile(r"\(\s*[A-Za-z_][\w ]*\*+\s*\)\s*$")
+BACK_STEP = re.compile(r"\s*-\s*(0[xX][0-9a-fA-F]+[uUlL]*|\d+[uUlL]*)(?!\s*(?:[\w.*/%]))")
+
+
+def rule_d23(fn, out):
+    # PS1_RAM_REF(T, lv) is the lvalue on the PS1: read it as a plain parenthesis, offsets kept
+    body = RAM_REF.sub(lambda m: "(".rjust(len(m[0])), fn.src.lit[fn.lo:fn.hi])
+    tables, scope = file_tables(fn.src), fn_scope(fn)
+    for m in re.finditer(r"(?<![\w.])(?<!->)[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*(?=\s*[\[)-])", body):
+        shape = chain_shape(m[0], scope, tables)
+        if not shape or not shape[2]:
+            continue                             # not an array object (a pointer or an array parameter may point anywhere inside one)
+        lo, hi, first, addr = m.start(), m.end(), 0, False
+        index = re.match(r"\s*\[([^\[\]]*)\]", body[hi:])
+        if index:
+            text = index[1].strip()
+            if text.startswith("-") and c_int(text[1:]):
+                out.append((fn.src.line(fn.lo + lo), fn.name, "D23", f"`{m[0]}[{text}]` is before the first element of the array `{m[0]}`"))
+                continue
+            first, hi = c_int(text), hi + index.end()
+            if first is None:
+                continue                         # a computed index: it may be large enough
+        while True:
+            before = body[:lo].rstrip()
+            if not addr and before.endswith("&") and not before.endswith("&&") and _unary_amp(before[:-1]):
+                lo, addr = len(before) - 1, True
+            elif re.search(r"(?<!\w)\($", before) and re.match(r"\s*\)", body[hi:]):
+                lo, hi = len(before) - 1, body.index(")", hi) + 1
+            else:
+                break
+        step = BACK_STEP.match(body, hi)
+        cast = CAST_BEFORE.search(before)
+        if not step or (index and not addr) or (cast and first):
+            continue                             # no step back, an element's value, or a step in another unit than the index
+        before = before[:cast.start()].rstrip() if cast else before
+        if not re.search(r"(?:[(\[{},;:?=<>]|&&|\|\||\breturn)$", before):
+            continue                             # part of a larger term (`i + D_x - 1`, `p - D_x - 1`, `*D_x - 1`, `(u32)D_x - 1`)
+        if c_int(step[1].rstrip("uUlL")) > first:
+            out.append((fn.src.line(fn.lo + lo), fn.name, "D23", f"`{' '.join(fn.src.lit[fn.lo + lo:fn.lo + step.end()].split())}` points before the first element of the array `{m[0]}`"))
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d2_terms, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18,
+              rule_d20, rule_d20_cast, rule_d21, rule_d22, rule_d22_cursor, rule_d23]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
@@ -3657,14 +3860,17 @@ def promotion_forms(old, new, include_dir, only=None):
     return out
 
 
+INHERITED_RULES = {"D20", "D21", "D22", "D23"}
+
+
 def inherited_device_hits(old_src, fn, hits):
-    """D20-D22 sites already present in a matching-build predecessor.
+    """D20-D23 sites already present in a matching-build predecessor.
 
     Match complete statements and diagnostic content, with a consistent identifier
     map only when the entire definition is a rename. Counters keep additional
     copies of an inherited statement visible. New promotions have no predecessor.
     """
-    if not any(h[2] in {"D20", "D21", "D22"} for h in hits):
+    if not any(h[2] in INHERITED_RULES for h in hits):
         return hits
     pred = fakematch.predecessor(fn.name, fn.src.text, old_src.text)
     if pred is None or pred[0] not in old_src.funcs:
@@ -3693,12 +3899,12 @@ def inherited_device_hits(old_src, fn, hits):
         return rid, replace(msg), replace(site)
 
     prior = []
-    for rule in (rule_d20, rule_d21, rule_d22):
+    for rule in (rule_d20, rule_d20_cast, rule_d21, rule_d22, rule_d22_cursor, rule_d23):
         rule(before, prior)
     counts = collections.Counter(key(before, h, renames) for h in prior)
     out = []
     for h in hits:
-        k = key(fn, h, {}) if h[2] in {"D20", "D21", "D22"} else None
+        k = key(fn, h, {}) if h[2] in INHERITED_RULES else None
         if k is not None and counts[k]:
             counts[k] -= 1
         else:
@@ -3735,7 +3941,7 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
             # unknown one is a finding, and every other device stays flagged.
             ln, classes = by_func[name]
             ok = fakematch.accepted_rules(classes)
-            hits = [h for h in hits if h[2] not in ok]
+            hits = [h for h in hits if h[2] not in ok or h[3].startswith(CAST_MSG)]
             for c in classes:
                 if c in fakematch.EXCLUDED:
                     hits.append((ln, name, "D17", f"FAKEMATCH({c}) names an excluded class ({fakematch.EXCLUDED[c]}: UB): "
@@ -3776,7 +3982,7 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
 FIX = {
     "D1": "delete the separator; if the match needs it, mark the function `FAKEMATCH(reload-block)`, else keep it FUNCTIONAL",
     "F1": "write S alone, without the `do { } while (0)`; if the match needs the boundary, mark the function `FAKEMATCH(F1)`",
-    "D2": "delete both statements; if the match needs them, keep the function FUNCTIONAL",
+    "D2": "delete the cancelling statements or term (a call whose result is unused stands alone); if the match needs them, keep the function FUNCTIONAL",
     "D3": "drop `volatile`; a hardware register gets a comment naming it (`/* MMIO */`, `/* hardware ... */`); or mark `FAKEMATCH(volatile)`",
     "D4": "write the constant where it is used, or declare the local `const`; read once, a descriptive name or a comment saying what the constant "
           "is (`is the`, `means`) also clears it; or mark `FAKEMATCH(parked-const)`",
@@ -3801,9 +4007,11 @@ FIX = {
     "D17": "name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, \"FAKEMATCH\"); a UB class "
            "keeps the function FUNCTIONAL; a ps1-split body calls only its split macros",
     "D19": "declare the indexed object as an array or a record and access it through its declared type",
-    "D20": "keep a 32-bit local, or declare the admitted register-only device with FAKEMATCH(narrow-latch) and retain its extreme-value tests",
+    "D20": "drop the narrowing cast (no marker class covers it; a live local's real truncation gets a comment citing the asm's `sll`/`sra` or `andi`); for a copy keep a 32-bit local, or declare the admitted register-only device with FAKEMATCH(narrow-latch) and retain its extreme-value tests",
     "D21": "index the typed array directly; no FAKEMATCH class admits this round trip",
     "D22": "use the typed field/index, or move an admitted access into a registered ps1-split accessor; a marker alone never accepts a hand cast",
+    "D23": "declare the array at its real start and index it from there; no FAKEMATCH class admits a pointer before an array (P5), so else keep the "
+           "function FUNCTIONAL",
     "D18": "copy or clear field by field, or keep the function FUNCTIONAL until a ruling allows the builtin",
 }
 
