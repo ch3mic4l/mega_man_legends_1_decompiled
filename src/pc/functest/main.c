@@ -840,6 +840,8 @@ static const struct {
     {"st1a_Stg_actor_init", functest_st1a_Stg_actor_init},
     {"st14_Stg_actor_init", functest_st14_Stg_actor_init},
     {"st0a_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},
+    {"st0c_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},
+    {"st10_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},
     {"st11_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch}, /* the st0a test runs the st0a, st0c, st10 and st11 copies */
     {"st0a_Stg_shooter_fire", functest_st0a_Stg_shooter_fire},
     {"st0a_Stg_turning_actor_fire_burst", functest_st0a_Stg_turning_actor_fire_burst},
