@@ -637,3 +637,254 @@ def f234_forms(body):
 ```
 
 </details>
+
+## F156 · St06 intro
+
+States zero, one and two can converge on the state advance in case four. An advance after an external call always reloads the state, which the callback can change. Case three increments a little-endian unsigned word spanning four header bytes. The player fields at offsets eight and nine have independent linker names in the st06 declarations. Both spawn arguments derive from the same script address.
+
+<details>
+<summary>Source recipes for the intro states</summary>
+
+```python
+def f156_forms(body):
+    word = "*(u32 *)((u8 *)rec + 0xC) /* PS1-layout */"
+    fields = "rec->f0C, rec->f0D, rec->f0E, rec->f0F"
+    tick = word + " += 1;\n        if (" + word + " == 0x20)"
+    skip = "Scene_check_skip_request() && rec->state == 1 && !Fade_timer && !D_80098788"
+    scripts = "Stg_run_row_handler((StgHdlRec *)rec);\n            Camera_step_scene_script();\n            Scene_step_script_record();"
+    case4 = body[body.index("    case 4:"):body.index("    case 5:")]
+    inverted = replace_one(body, "if (Cd_is_reading()) {", "if (!Cd_is_reading()) break;\n        {")
+    yield "historical/inverted-cd", inverted
+    for branch, timer, player, spawn in product(
+        ("independent", "advance", "negative-skip", "return"), ("packed", "copy", "raw"),
+        ("record", "mode-symbols"), ("separate", "shared-address"),
+    ):
+        source = inverted
+        if timer != "raw":
+            source = replace_one(source, "    switch (", "    u32 ticks;\n    switch (")
+            if timer == "packed":
+                source = replace_one(source, word + " = 0", "PS1_SET_BYTE_QUAD_WORD(" + fields + ", 0)")
+                clock = "ticks = PS1_GET_BYTE_QUAD_WORD(" + fields + ") + 1;\n        PS1_SET_BYTE_QUAD_WORD(" + fields + ", ticks);"
+            else:
+                address = "(u8 *)rec + 0xC"
+                store = "__builtin_memcpy(" + address + ", &ticks, sizeof(ticks))"
+                source = replace_one(source, word + " = 0", "ticks = 0; " + store)
+                clock = "__builtin_memcpy(&ticks, " + address + ", sizeof(ticks));\n        ++ticks;\n        " + store + ";"
+            source = replace_one(source, tick, clock + "\n        if (ticks == 0x20)")
+        if player == "mode-symbols":
+            source = source.replace("player->kind = 3;", "D_800B51B8 = 3;")
+            source = source.replace("player->f09", "D_800B51B9")
+        if spawn == "shared-address":
+            source = replace_one(source, "    switch (", "    u8 *spawn;\n    switch (")
+            source = replace_one(source, "            Scene_spawn_record(St06_intro_spawn_records);",
+                                 "            spawn = St06_intro_spawn_records;\n            Scene_spawn_record(spawn);")
+            source = replace_one(source, "PS1_A(St06_intro_spawn_records) + 0x28", "PS1_A(spawn) + 0x28")
+        if branch == "advance":
+            before, after = source.split("    case 3:")
+            before = before.replace("rec->f04++;", "goto advance;")
+            source = before + "    case 3:" + after
+            replacement = ("    case 4:\n        if (rec->f08 != 0xFF) {\n"
+                           "            if (!(" + skip + ")) {\n                " + scripts + "\n                break;\n            }\n"
+                           "            Fade_start_task(10);\n        }\n    advance:\n        rec->f04++;\n        break;\n")
+            source = replace_one(source, case4, replacement)
+        elif branch == "negative-skip":
+            replacement = ("    case 4:\n        if (rec->f08 != 0xFF) {\n"
+                           "            if (!Scene_check_skip_request() || rec->state != 1 || Fade_timer || D_80098788) {\n"
+                           "                " + scripts + "\n                break;\n            }\n"
+                           "            Fade_start_task(10);\n        }\n        rec->f04++;\n        break;\n")
+            source = replace_one(source, case4, replacement)
+        elif branch == "return":
+            source = source.replace("break;", "return;")
+        yield "/".join((branch, timer, player, spawn)), source
+
+    # States 0 and 1 jump to the same advance as the skip branch in state
+    # 4. The three script calls follow that advance in the linked target.
+    for layout, player, skip_shape, phase in product(
+        ("advance-first", "direct-return"), ("fields", "entry-aliases", "entry-and-exit"),
+        ("chain", "individual"), ("inline", "read-after-call"),
+    ):
+        source = inverted
+        before, after = source.split("    case 3:")
+        before = before.replace("rec->f04++;", "goto advance;")
+        source = before + "    case 3:" + after
+        checks = ("            if (!(" + skip + ")) goto scripts;\n" if skip_shape == "chain" else
+                  "            if (!Scene_check_skip_request()) goto scripts;\n"
+                  "            if (rec->state != 1) goto scripts;\n"
+                  "            if (Fade_timer) goto scripts;\n"
+                  "            if (D_80098788) goto scripts;\n")
+        case = ("    case 4:\n        if (rec->f08 != 0xFF) {\n" + checks +
+                "            Fade_start_task(10);\n        }\n    advance:\n"
+                "        rec->f04++;\n        break;\n    scripts:\n        " + scripts + "\n        break;\n")
+        source = replace_one(source, case4, case)
+        if layout == "direct-return":
+            source = source.replace("break;", "return;")
+        source = source.replace(word + " = 0", "PS1_SET_BYTE_QUAD_WORD(" + fields + ", 0)")
+        source = replace_one(source, "    switch (", "    u32 ticks;\n    switch (")
+        source = replace_one(source, tick, "ticks = PS1_GET_BYTE_QUAD_WORD(" + fields + ") + 1;\n"
+                             "        PS1_SET_BYTE_QUAD_WORD(" + fields + ", ticks);\n        if (ticks == 0x20)")
+        if player != "fields":
+            source = source.replace("player->kind = 3;", "D_800B51B8 = 3;")
+            source = source.replace("player->f09 = 0;", "D_800B51B9 = 0;")
+            if player == "entry-and-exit":
+                source = source.replace("player->f09++;", "D_800B51B9++;")
+            source = source.replace("player->f00 ^= 2;", "((PL_WORK *)D_800B51B0)->f00 ^= 2;")
+        if phase == "read-after-call":
+            source = replace_one(source, "    u32 ticks;", "    u32 ticks, next_phase;")
+            old = "        PS1_SET_BYTE_QUAD_WORD(" + fields + ", 0);\n            goto advance;"
+            new = ("        next_phase = rec->f04 + 1;\n            PS1_SET_BYTE_QUAD_WORD(" +
+                   fields + ", 0);\n            rec->f04 = next_phase;")
+            source = replace_one(source, old, new)
+        yield "/".join((layout, player, skip_shape, phase)), source
+```
+
+</details>
+
+## F153 · Timed-trial gate crossing
+
+The gate width is one plus an unsigned byte, in units of 64. Both midpoint calculations stay signed. Each crossing difference wraps to 16 bits before testing its sign. Arriving at the line with a nonzero previous difference does not count as a crossing. The signed gate ordinal only changes on a hit at the expected index.
+
+<details>
+<summary>Source recipes for the gate walk</summary>
+
+```python
+def f153_forms(body):
+    crossing = "if ((s16)a * b < 0 || (s16)a == 0)\n            break;"
+    yield "historical/split-product", replace_one(body, crossing,
+        "if ((s16)a * b < 0) break;\n        if ((s16)a == 0) break;")
+    for walk, band, cross, finish in product(
+        ("record", "indexed", "details", "sample-z"), ("bounds", "distance", "width"),
+        ("product", "signed", "strict-opposite"), ("next", "ordered"),
+    ):
+        source = body
+        if walk == "indexed":
+            source = replace_one(source, "Ent6 *e = ", "Ent6 *e;\n    Ent6 *gates = ")
+            source = replace_one(source, "for (i = 0; ; i++, e++) {", "for (i = 0; ; i++) {\n        e = &gates[i];")
+        elif walk == "details":
+            types = ("    typedef struct { s16 z; u8 sub, flat; } GateDetails;\n"
+                     "    typedef struct { s16 x; GateDetails details; } Gate;\n"
+                     "    PS1_LAYOUT(Gate, 6);\n")
+            source = replace_one(source, "    PL_WORK *pl", types + "    PL_WORK *pl")
+            source = source.replace("Ent6", "Gate")
+            source = replace_one(source, "        xs = e->x;",
+                                 "        const GateDetails *details = &e->details;\n        xs = e->x;")
+            source = source.replace("e->sub", "details->sub").replace("e->flat", "details->flat")
+            source = source.replace("e->z", "details->z")
+        elif walk == "sample-z":
+            source = replace_one(source, "        xs = e->x;", "        s16 z;\n        xs = e->x;")
+            source = source.replace("e->z", "z")
+            source = replace_one(source, "        n = e->sub + 1;", "        z = e->z;\n        n = e->sub + 1;")
+        if band == "width":
+            source = source.replace("n * 64", "n")
+            member = "details->sub" if walk == "details" else "e->sub"
+            source = replace_one(source, "n = " + member + " + 1;", "n = (" + member + " + 1) * 64;")
+        elif band == "distance":
+            for center in ({"record":"e->z", "indexed":"e->z", "details":"details->z", "sample-z":"z"}[walk], "xs"):
+                old = f"{center} + n * 64 < mid || mid < {center} - n * 64"
+                source = replace_one(source, old, f"mid - {center} > n * 64 || {center} - mid > n * 64")
+        if cross == "signed":
+            source = replace_one(source, "s32 n, a, mid;", "s16 a;\n    s32 n, mid;")
+            source = replace_one(source, crossing, "if (a * b < 0 || a == 0) break;")
+        elif cross == "strict-opposite":
+            source = replace_one(source, crossing, "if ((s16)a == 0 || ((s16)a < 0 && b > 0) || ((s16)a > 0 && b < 0)) break;")
+        if finish == "ordered":
+            source = replace_one(source, "return e[1].x != 0 ? 3 : 2;", "if (e[1].x == 0) return 2;\n    return 3;")
+        yield "/".join((walk, band, cross, finish)), source
+```
+
+</details>
+
+## F120 · Actor pool distances
+
+This row was opened last. The three pool sizes and record strides differ. A player snapshot lives through all three walks, and every active player has a separate distance word in each record. A difference of signed halfwords is halved before squaring. Each square fits in a signed word, while the sum requires an unsigned word. A sum equal to the cutoff is retained. The trials keep the flag expression from all three original loops.
+
+<details>
+<summary>Source recipes for the player and pool walks</summary>
+
+```python
+def f120_forms(body):
+    player_decl = "PL_WORK *players = (PL_WORK *)D_800B51B0;"
+    outer = "for (p = 0; p < 2; ++p)"
+    snapshot = "StgPos at = players[p].pos;"
+    cutoff = "if (d > 0x10000000) r->distance[p] = -1;\n                    else r->distance[p] = d << 2;"
+    for walk, player, square, store in product(
+        ("down", "up", "remaining", "index"), ("slot-bytes", "player-pointer", "position-address"),
+        ("sum", "x-square", "magnitude"), ("branches", "in-range", "selected"),
+    ):
+        source = body
+        if player == "slot-bytes":
+            source = replace_one(source, player_decl, "u32 player_offset = 0;")
+            source = replace_one(source, outer, "for (p = 0; p < 2; ++p, player_offset += sizeof(PL_WORK))")
+            source = replace_one(source, snapshot, "StgPos at = ((PL_WORK *)(D_800B51B0 + player_offset))->pos;")
+        elif player == "player-pointer":
+            source = replace_one(source, outer, "for (p = 0; p < 2; ++p, ++players)")
+            source = replace_one(source, snapshot, "StgPos at = players->pos;")
+        else:
+            source = replace_one(source, player_decl, "u32 player_offset = 0;")
+            source = replace_one(source, outer, "for (p = 0; p < 2; ++p, player_offset += sizeof(PL_WORK))")
+            source = replace_one(source, snapshot, "StgPos at = *PS1_P(StgPos, PS1_A(D_800B51C4) + player_offset);")
+        for count in (16, 4, 32):
+            loop = f"for (i = 0; i < {count}; i++)"
+            if walk == "down":
+                source = replace_one(source, loop, f"for (i = {count}; i != 0; --i)")
+            elif walk == "remaining":
+                source = replace_one(source, loop, f"i = {count};\n            while (i-- != 0)")
+            elif walk == "index":
+                source = replace_one(source, f"Pool{count} *r = next++;", f"Pool{count} *r = &next[i];")
+        if square == "x-square":
+            source = source.replace("                    s32 dz =", "                    u32 d = (u32)(dx * dx);\n                    s32 dz =")
+            source = source.replace("u32 d = (u32)(dx * dx) + (u32)(dz * dz);", "d += (u32)(dz * dz);")
+        elif square == "magnitude":
+            source = source.replace("u32 d = (u32)(dx * dx) + (u32)(dz * dz);",
+                                    "u32 d;\n                    dx *= dx; dz *= dz;\n                    d = (u32)dx + (u32)dz;")
+        if store == "in-range":
+            source = source.replace(cutoff, "if (d <= 0x10000000u) r->distance[p] = d << 2;\n                    else r->distance[p] = -1;")
+        elif store == "selected":
+            source = source.replace(cutoff, "r->distance[p] = d > 0x10000000u ? (u32)-1 : d << 2;")
+        yield "/".join((walk, player, square, store)), source
+```
+
+</details>
+
+### F219 follow-up after the 21-line link
+
+The register holding the spark size is live across the second sine in the original. The shade and four texture corners become full packet words after allocation. The trials compute the size from the sample that feeds that sine, keep the final counter read for Y after the call, and move complete, independent packet stores. All candidate packet indices refer to distinct words of the primitive returned by the allocator.
+
+```python
+def f219_packet(body):
+    title = "corners/reindex/late/two-pairs/color-first"
+    seed = next(source for label, source in f219_forms(body) if label == title)
+    first = "pkt[1] = ((u32)shade << 16) | (((u32)shade << 8) | 0x2E000000) | shade;"
+    uleft = "pkt[3] = 0x3D480000 | (top << 8) | left;"
+    uright = "pkt[5] = 0x2E0000 | (top << 8) | right;"
+    extent = "(counter_value >> 1) + 0x14"
+    for dimension, colors, slots, phase_index in product(
+        ("half", "signed-half", "full", "shift"), ("material", "high", "components", "after-uv"),
+        ("uv-color", "color-uv", "staged"), ("index", "offset-first"),
+    ):
+        source = seed
+        ctype = {"half":"u16", "signed-half":"s16", "full":"s32", "shift":"u32"}[dimension]
+        source = replace_one(source, "u32 counter_value;", f"u32 counter_value;\n        {ctype} size;\n        u32 color;")
+        source = replace_one(source, f"(u16)({extent})", "(u16)size")
+        source = replace_one(source, "counter_value = *phase;", "counter_value = *phase;\n        size = " +
+                             ("counter_value >> 1; size += 0x14;" if dimension == "shift" else extent + ";"))
+        if phase_index == "offset-first":
+            source = source.replace("&counters[2 * index]", "2 * index + counters")
+        calculations = {
+            "material": "color = ((u32)shade << 16) | (((u32)shade << 8) | 0x2E000000u) | (u32)shade;",
+            "high": "color = (u32)shade << 16; color |= ((u32)shade << 8) | 0x2E000000u; color |= shade;",
+            "components": "color = 0x2E000000u | ((u32)shade << 8); color = ((u32)shade << 16) | color; color |= shade;",
+            "after-uv": "color = (u32)shade | ((u32)shade << 16) | (((u32)shade << 8) | 0x2E000000u);",
+        }
+        source = replace_one(source, first + "\n        " + uleft + "\n        " + uright, "PACKET_HEAD")
+        instructions = [calculations[colors], uleft, "pkt[1] = color;", uright]
+        if slots == "color-uv":
+            instructions[1:3] = instructions[1:3][::-1]
+        elif slots == "staged":
+            source = replace_one(source, "u32 color;", "u32 color, first_uv, second_uv;")
+            instructions = [calculations[colors], uleft.replace("pkt[3]", "first_uv"), "pkt[3] = first_uv;",
+                            uright.replace("pkt[5]", "second_uv"), "pkt[1] = color;", "pkt[5] = second_uv;"]
+        if colors == "after-uv" and slots == "uv-color":
+            instructions[0:2] = instructions[0:2][::-1]
+        source = replace_one(source, "PACKET_HEAD", "\n        ".join(instructions))
+        yield "/".join((dimension, colors, slots, phase_index)), source
+```
