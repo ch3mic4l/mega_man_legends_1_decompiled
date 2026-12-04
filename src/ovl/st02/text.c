@@ -1769,7 +1769,7 @@ void St02_init_object_anim_10_and_trigger_cursors(StgRec *rec) {
     rec->f08++;
 }
 
-/* A scene step of D_801076FC: starts animation 0x10 (func_800322A8), clears the count f0B that the next step
+/* A scene step of St02_scene_anim_10_11_state_handlers: starts animation 0x10 (func_800322A8), clears the count f0B that the next step
  * (St02_scene_move_y_count_frame_1B) raises to 4, and moves to the next state. */
 void St02_scene_start_animation_10_clear_count(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
@@ -1811,16 +1811,16 @@ void St02_scene_move_y_until_frame_11(StgRec *r) {
     }
 }
 
-/* Slot 4 of the animation 10 table D_801076FC returns without updating the record. */
+/* Slot 4 of the animation 10 table St02_scene_anim_10_11_state_handlers returns without updating the record. */
 void St02_idle_animation_10_4(StgRec *rec) {}
 
-extern u32 D_801076FC[];
+extern u32 St02_scene_anim_10_11_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801076FC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St02_scene_anim_10_11_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *rec) {
-    PS1_FN(StgFn, D_801076FC[rec->state])(rec);
+    PS1_FN(StgFn, St02_scene_anim_10_11_state_handlers[rec->state])(rec);
 }
 
 /* When state is 0: func_800322A8(rec, 0x12, 0) and state += 1. */
@@ -1850,7 +1850,7 @@ void Stg_start_animation_14(StgRec *rec) {
     }
 }
 
-/* Handler D_80107720[4]: while state is 0 starts animation 0x15 (func_800322A8(rec, 0x15, 0)) and steps state, so it
+/* Handler St02_sequence_ab_actor_mode_handlers[4]: while state is 0 starts animation 0x15 (func_800322A8(rec, 0x15, 0)) and steps state, so it
  * runs once. Same family as st1b Stg_scene_start_animation_15_a and _b. */
 void Stg_scene_start_animation_15(StgRec *rec) {
     if (rec->state == 0) {
@@ -1859,7 +1859,7 @@ void Stg_scene_start_animation_15(StgRec *rec) {
     }
 }
 
-/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: D_80107720 slot 5. */
+/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: St02_sequence_ab_actor_mode_handlers slot 5. */
 void Stg_scene_start_animation_16(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x16, 0);
@@ -1920,24 +1920,24 @@ void St02_scene_move_z_until_frame_18(StgRec *rec) {
     }
 }
 
-/* Slot 3 of the animation 1A table D_80107710 returns without updating the record. */
+/* Slot 3 of the animation 1A table St02_scene_anim_1A_state_handlers returns without updating the record. */
 void St02_idle_animation_1A_3(StgRec *rec) {}
 
-extern u32 D_80107710[];
+extern u32 St02_scene_anim_1A_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80107710 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St02_scene_anim_1A_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_b(StgRec *rec) {
-    PS1_FN(StgFn, D_80107710[rec->state])(rec);
+    PS1_FN(StgFn, St02_scene_anim_1A_state_handlers[rec->state])(rec);
 }
 
-extern u32 D_80107720[];
+extern u32 St02_sequence_ab_actor_mode_handlers[];
 
-/* Calls the handler D_80107720[f09] with the record. When f0D == 0: func_80030150(rec + 0x1C, rec + 0x14) and func_80032488(rec). */
+/* Calls the handler St02_sequence_ab_actor_mode_handlers[f09] with the record. When f0D == 0: func_80030150(rec + 0x1C, rec + 0x14) and func_80032488(rec). */
 /* One copy of the family Stg_actor_run_step_and_animate (st1e; st15 and st1b as _a, _b, _c): identical asm (tools/families.py). */
 void Stg_actor_run_step_and_animate(StgRec *rec) {
-    PS1_FN(StgFn, D_80107720[rec->f09])(rec);
+    PS1_FN(StgFn, St02_sequence_ab_actor_mode_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
         func_80032488(rec);
@@ -2167,16 +2167,16 @@ void St02_scene_start_animation_04_at_frame_22(StgRec *rec) {
     }
 }
 
-/* Slot 2 of the animation 02 04 table D_80107994 returns without updating the record. */
+/* Slot 2 of the animation 02 04 table St02_scene_anim_02_04_state_handlers returns without updating the record. */
 void St02_idle_animation_02_04_2(StgRec *rec) {}
 
-extern u32 D_80107994[];
+extern u32 St02_scene_anim_02_04_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80107994 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St02_scene_anim_02_04_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_c(StgRec *rec) {
-    PS1_FN(StgFn, D_80107994[rec->state])(rec);
+    PS1_FN(StgFn, St02_scene_anim_02_04_state_handlers[rec->state])(rec);
 }
 
 /* When the byte at the address in f98 is 0: func_800322A8(rec, 3, 0) and state++. */

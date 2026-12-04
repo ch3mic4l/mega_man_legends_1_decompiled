@@ -88,7 +88,7 @@ void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
 void Stg_dispatch_f04_c(StgRec *obj);
 void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
-extern u32 D_80116790[];
+extern u32 St03_cue_player_handlers[];
 void Stg_cue_player_run(StgRec *rec);
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
@@ -131,10 +131,10 @@ void Stg_idle_anim_wait(StgRec *rec);
 extern u32 St03_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *obj);
 void Stg_near_mode1_begin(StgRec *rec);
-extern u8 D_80116F14[][16];
-extern u8 D_80116ED4[];
+extern u8 St03_near_mode1_delays[][16];
+extern u8 St03_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80116F34[];
+extern u8 St03_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *rec);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *rec);
@@ -269,7 +269,7 @@ void St03_idle_forest_waypoint_actor_1(StgRec *arg0);
 extern u32 St03_route_phase_mode_handlers[];
 void Stg_run_route_phase(StgRec *rec);
 void St03_defer_record_10C_free_0768(StgRec *arg0);
-extern u32 D_8011734C[];
+extern u32 St03_route_and_standing_actor_handlers[];
 void Stg_dispatch_subtype(ObjHdr *h);
 void St03_defer_record_10C_free_1050(u8 *rec);
 void Cd_enqueue_7_id(u32);
@@ -509,7 +509,7 @@ extern u32 St03_facing_actor_handlers[];
 /* Per-frame update: copies the 8 bytes at +0x14 to +0x2C, fix to fix2, f28 to f40 and the 8 bytes at +0x54 to +0x5C, calls the handler St03_facing_actor_handlers[f08] with the record,
  * then RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, copies the 8 bytes at +0x14 to +0xAC; when mask 0x01 of f00 is set calls
  * func_80051B68(rec, 1, -1, 0x20000008), when mask 0x02 is set func_8002C8CC(rec, 0x104, 0x200, 1).
- * Kind 1 of the two-entry kind table D_8011734C (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+ * Kind 1 of the two-entry kind table St03_route_and_standing_actor_handlers (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *rec) {
     VECTOR scale;
     MATRIX *mat;
@@ -1402,14 +1402,14 @@ void Stg_variant_state_dispatch(ObjHdr *h) {
     PS1_FN(StgFn, PS1_P(u32, St03_tile_variant_state_rows[rec->f03])[rec->f08])(rec);
 }
 
-extern u32 D_8011C804[];
+extern u32 St03_tile_variant_node_ids[];
 extern u32 St03_tile_scripts[];
 s32 func_8003AC24(s32);
 
-/* The first-state handler of the St03_tile_variant_state_rows dispatcher's state tables: look up the HED node D_8011C804[f03] names; none: free the slot;
+/* The first-state handler of the St03_tile_variant_state_rows dispatcher's state tables: look up the HED node St03_tile_variant_node_ids[f03] names; none: free the slot;
  * else pick the frame row (0, 3 or 1 by the script number), the first row byte, and advance the state. */
 void Stg_tile_script_init(StgRec *rec) {
-    rec->f20 = func_8003AC24(D_8011C804[rec->f03]);
+    rec->f20 = func_8003AC24(St03_tile_variant_node_ids[rec->f03]);
     if (rec->f20 == 0) {
         func_800319F4((u8 *)rec);
         return;
@@ -1491,11 +1491,11 @@ s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_8011C810[][8];
-extern u8 D_8011C910[];
+extern u8 St03_tile_variant_node_pair_indices[];
 
 /* One tick of a tile script (byte pairs at St03_tile_scripts[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_8011C810
- * into row 0 of pair D_8011C910[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_8011C8D0; also steps 1 and 4 of Stg_tile_script_event_run. */
+ * into row 0 of pair St03_tile_variant_node_pair_indices[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_8011C8D0; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -1504,7 +1504,7 @@ void Stg_tile_script_step(StgRec *rec) {
     /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2 */
     entry = PS1_P(u8, St03_tile_scripts[rec->f0C]) + rec->f0D * 2;
     if (*entry != 0) {
-        Stage_node_pair_read(pair_info, rec->f20, 0, D_8011C910[rec->f03]);
+        Stage_node_pair_read(pair_info, rec->f20, 0, St03_tile_variant_node_pair_indices[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
             entry += 2;
