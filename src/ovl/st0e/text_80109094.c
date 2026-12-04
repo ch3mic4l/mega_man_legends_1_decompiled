@@ -447,10 +447,10 @@ void Stg_spin_object_release(StgRec *rec) {
     } while (i < 7);
 }
 
-/* Calls D_80110604[f3](fx) as a StgFxFn. */
+/* Calls St0e_object_subtype_handlers[f3](fx) as a StgFxFn. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80110604[fx->f3])(fx);
+    PS1_FN(StgFxFn, St0e_object_subtype_handlers[fx->f3])(fx);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St0e_entry_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1047,7 +1047,7 @@ void St0e_dispatch_burst_object_b(StgFx *hdr) {
     PS1_FN(StgFn, St0e_burst_object_handlers[obj->f08])(obj);
 }
 
-/* Subtype 3 of D_80110604, the table Stg_dispatch_subtype calls by an object's subtype byte f3 (0-2 the entry and
+/* Subtype 3 of St0e_object_subtype_handlers, the table Stg_dispatch_subtype calls by an object's subtype byte f3 (0-2 the entry and
  * burst dispatchers, 4 Stg_player_contact_frame_update, 6-7 the hit switch and switch gate): an empty step, so a
  * subtype-3 object does nothing. The same slot and body as st13's copy. */
 void Stg_step_subtype_3_idle(StgFx *unused) {}
@@ -1159,7 +1159,7 @@ void Stg_player_contact_release(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Subtype 5 of D_80110604 (Stg_dispatch_subtype, by f3), between Stg_player_contact_frame_update and
+/* Subtype 5 of St0e_object_subtype_handlers (Stg_dispatch_subtype, by f3), between Stg_player_contact_frame_update and
  * Stg_hit_switch_frame_update: an empty step. The same slot and body as st13's copy. */
 void Stg_step_subtype_5_idle(StgFx *unused) {}
 

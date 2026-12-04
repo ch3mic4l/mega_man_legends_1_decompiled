@@ -130,7 +130,7 @@ extern u8 St0e_scattered_burst_position_offsets[];
 extern u32 St0e_watch_handlers[];
 extern VECTOR St0e_spin_object_scale[];
 extern u32 St0e_spinning_object_handlers[];
-extern u32 D_80110604[];
+extern u32 St0e_object_subtype_handlers[];
 extern u32 St0e_entry_object_handlers[];
 extern u32 St0e_entry_object_phases[];
 extern u32 St0e_burst_object_handlers[];

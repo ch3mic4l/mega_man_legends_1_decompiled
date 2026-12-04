@@ -437,3 +437,4 @@ St0e_flagged_model_saved_vertex_y = 0x80110F42;
 St0e_interactive_object_reach_box = 0x801102B0;
 St0e_entry_object_default_reach_box = 0x801105EC;
 St0e_entry_object_alternate_reach_box = 0x801105F8;
+St0e_object_subtype_handlers = 0x80110604;
