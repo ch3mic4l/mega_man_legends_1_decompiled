@@ -29,7 +29,6 @@
 #include "functest.h"
 
 #include "gte.h"
-#include "plwork.h"
 #include "gte_state.h"
 #include "runtime.h"
 #include "psyq/libgpu.h"
@@ -37,7 +36,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Player_draw_prepare(PL_WORK *pl, u32 *ot);
+s32 Player_draw_prepare(void *player, u32 *ot);
 
 #define PL 0x00124000u
 #define PL_LEN 0x400u
@@ -531,7 +530,7 @@ static void run_checked(const Fx *x, const char *what, int fixture) {
     via_model.ret = model(&pth);
     grab(&via_model);
     put(&before);
-    via_c.ret = Player_draw_prepare((PL_WORK *)(ps1ram + PL), (u32 *)(ps1ram + OT));
+    via_c.ret = Player_draw_prepare(ps1ram + PL, (u32 *)(ps1ram + OT));
     grab(&via_c);
     d = diff_img(&via_c, &via_model);
     ok = d == NULL && via_c.ret == via_model.ret;

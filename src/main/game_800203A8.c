@@ -3392,7 +3392,7 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
-s32 Player_draw_prepare(PL_WORK *pl, u32 *ot);
+s32 Player_draw_prepare(void *player, u32 *ot);
 void Shadow_draw_queue(void);
 void Effect_draw_queued_sprites(void);
 void Actor_draw_pools_10C(void);
@@ -3415,13 +3415,13 @@ void Actor_draw_all(void) {
     }
     pl = (PL_WORK *)D_800B51B0;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (Player_draw_prepare(pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             Player_draw_mesh_parts((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
     pl = (PL_WORK *)D_800B57A4;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (Player_draw_prepare(pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             Player_draw_mesh_parts((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
@@ -3711,7 +3711,8 @@ s32 Player_get_invulnerability_timer(void);
  * and one past it, ot[j - t0] takes the slot's link and the slot links to ot[j - t0 + 1] (the first slot to ot[t1 - t0 - 1], the last to the end of
  * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. */
 /* FAKEMATCH(ps1-split, edited body): scratchpad accesses through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the vertex's pad unset (R2, user 2026-11-19). Functest Player_draw_prepare. */
-s32 Player_draw_prepare(PL_WORK *pl, u32 *ot) {
+s32 Player_draw_prepare(void *player, u32 *ot) {
+    PL_WORK *pl = player;
     SVECTOR vertex;
     s32 depth; /* SZ3 / 4, then the index bias depth - 0x100: the slot the GTE macro stores into is read again after the table stores */
     s32 first, last, end, slot, hit_timer, camo_timer, grey;
