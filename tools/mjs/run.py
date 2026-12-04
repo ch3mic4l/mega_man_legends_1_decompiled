@@ -54,7 +54,7 @@ def submodules(source, rev, prefix, ref):
 # of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
 MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
                     '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
-                    '--input', '--desktop', '--when', '--help')
+                    '--input', '--desktop', '--when', '--home-only', '--help')
 
 
 def mjs_option(spelling):
@@ -135,7 +135,9 @@ def main(argv):
         args = ['mjs', 'run', '--image', image_tag(), *options, '--input', str(staged), '--',
                 'sh', staged.name + '/entry.sh', staged.name, digest, kind]
         print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
-        return subprocess.run(args, cwd=ROOT).returncode
+        result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
+        print(result.stdout or '', end='', flush=True)
+        return portable.submitted(staged, result.returncode, result.stdout or '')
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
     for name in ('requirements.txt',):

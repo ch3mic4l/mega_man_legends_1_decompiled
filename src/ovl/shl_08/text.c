@@ -26,9 +26,9 @@ void Stg_dispatch_and_queue_contact(StgRec *rec) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Shl08_register_collision(StgRec *rec);
-extern u8 D_800D90CC[0x1C];
+extern u8 Shl08_collision_bounds[0x1C];
 
-/* Initialises f78 = the address of D_800D90CC; fC4 and the word at +0xC8 = 0; f00 |= 6; f06 |= 0x20.
+/* Initialises f78 = the address of Shl08_collision_bounds; fC4 and the word at +0xC8 = 0; f00 |= 6; f06 |= 0x20.
  * Builds a rotation matrix at +0x8C with RotMatrixYXZ from angles (Camera_get_shot_pitch() plus a random
  * -8..6, then (f64 & 0xFFF) plus a random -8..6, and 0), sets f44, f46, f48 = ApplyMatrix of (0,
  * 0, -0x1000) through it, then ScaleMatrix(matrix, 0x200 each). Clears f4C, f4E, f50, f7C. pos.x,
@@ -47,7 +47,7 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     MATRIX *matrix;
     s32 pitch;
 
-    rec->f78 = PS1_A(D_800D90CC);
+    rec->f78 = PS1_A(Shl08_collision_bounds);
     rec->fC4 = 0;
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     rec->f00 |= 6;

@@ -24,3 +24,12 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `shl_0d 0x800D92A8` | `Shl0d_beam_probe_vector` (was `D_800D92A8`) | data | `Shl_probe_beam_path` at `src/ovl/shl_0d/text.c:304`. Each segment probe passes this vector with its two endpoint positions. |
+
+### m7-shllogoname1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_0d D_800D9258` | `Shl0d_beam_step_factors` | data | Eight bytes. `Shl_initialize_segmented_beam` copies the selected byte to +0xBF. `Shl_update_beam_transform` multiplies each rotated direction component by this signed factor and shifts right by four to obtain the step between contact segments. |
+| `shl_0d D_800D9260` | `Shl0d_beam_length_scales` | data | Eight bytes. The initializer copies the selected byte to +0xBE. `Shl_update_beam_transform` multiplies this signed scale by the beam level at +0xBD for the Z component of the scale vector. |
+| `shl_0d D_800D9268` | `Shl0d_beam_contact_radii` | data | Eight 32-bit entries. Via record +0xC0, `Shl_append_beam_segments` passes the selected entry as both endpoint radii to `Nearobj_append_pair`. |
+| `shl_0d D_800D9288` | `Shl0d_beam_width_scales` | data | Eight 32-bit entries. Via record +0xC8, `Shl_update_beam_transform` uses the selected entry for both X and Y components of the scale vector. |

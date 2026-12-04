@@ -1,8 +1,8 @@
 #!/bin/bash
-# The gate's Python tests: all classes run on this machine by default (farm retired, user 2026-12-01).
+# MJS GAP: the legacy gate still routes every Python class to its caller by default; report it.
 # Excludes the long orchestration suites and runs the non-san shutdown cases separately.
 # Balanced on .team/orch/pytest-times.tsv, in 4 local shards plus shutdown shard S; needs build/pc first.
-# MML_FARM=1 retains the old tracked-file farm classification and bounded local fallback for explicit use.
+# MML_FARM=1 retains legacy classification and fallback routing; it does not make heavy local work authorized.
 # Usage: gate_pytest.sh LOG; exit 0 when every shard passes. One line per shard: `gate-pytest <shard> (N files): rc R: <pytest's last
 # line>`. A failing shard's whole log is kept as .team/orch/gate-pytest-SHARD-DATE.log, and the shard runs once more where it ran (the
 # farm for farmNN, here for the rest; not `none`): `FLAKY: SHARD IDS failed once, passed on retry` (the gate passes, the flaky test stays
@@ -27,7 +27,7 @@ FARM=${GATE_PYTEST_FARM:-.venv/bin/python tools/orch/gate_pytest_farm.py}
 ls tests/test_*.py | grep -v 'tests/test_team_sh.py\|tests/test_session_cycle.py\|tests/test_pc_shutdown.py' > "$D/all"
 awk -F'\t' '$2=="farm"{print $1}' $C 2>/dev/null | sort > "$D/farmlist"
 grep -Fxf "$D/farmlist" "$D/all" > "$D/farmfiles"; grep -vFxf "$D/farmlist" "$D/all" > "$D/localfiles"
-# Default: every class runs locally. The old farm path is explicitly opt-in.
+# MJS GAP: this multi-step default needs a separate orchestrator routing repair; report it.
 if [[ ${MML_FARM:-} != 1 ]]; then
   cp "$D/all" "$D/localfiles"
   : > "$D/farmfiles"
@@ -90,7 +90,7 @@ farm_part() {
     tail -n 5 "$D/farm.err" >> "$LOG"
     rm -rf "$a" 2>/dev/null || { echo "gate-pytest: farm try $try: cannot clear its rejected results: no verdict" >> "$LOG"; return 1; }
     if why=$(.venv/bin/python tools/local_window.py); then
-      echo "gate-pytest: the farm gave no verdict, $why: the $(wc -l < "$D/farmfiles") farm files run here" >> "$LOG"
+      echo "gate-pytest: MJS GAP: no scheduler verdict, $why: legacy fallback selected for $(wc -l < "$D/farmfiles") files; report it" >> "$LOG"
       { mkdir "$D/fb" && shard "$D/farmfiles" 2 farml && mv "$D/farml"? "$D/fb/" && mv -T "$D/fb" "$D/fallback"; } 2>/dev/null ||
         { echo "gate-pytest: cannot publish the fallback shard lists: no verdict" >> "$LOG"; return 1; }
       for s in "$D/fallback/farml"?; do runlocal "$s" & done; wait   # checked like the local shards below
@@ -137,7 +137,7 @@ rc=0
 if ! cat "$D/shard"[0-9] 2>/dev/null | sort | cmp -s - <(sort "$D/localfiles"); then
   rc=1; echo "gate-pytest: the local shards do not cover the $(wc -l < "$D/localfiles") local files exactly once: no verdict" >> "$LOG"; fi
 # Only published results from a successful coordinator may contribute. A rejected attempt and the
-# exhausted-retry diagnostic have no coverage. The local fallback still needs a verdict for every file.
+# exhausted-retry diagnostic have no coverage. Legacy fallback coverage is still checked pending the MJS routing repair.
 accepted=()
 if [ "$FPRC" != 0 ]; then
   rc=1; echo "gate-pytest: the farm coordinator exited $FPRC: no verdict" >> "$LOG"

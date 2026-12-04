@@ -4,9 +4,9 @@
 The CLI accepts only clean HEAD and at most four shards, publishes per-shard
 revision/list/rc/log/JUnit evidence, and retries timeout/lost/137 once. No farm,
 SSH, archive upload or node copies are used. --plan-only stays read-only except
-for local shard lists. An unavailable scheduler gives no verdict (exit 2); the
-caller may run pytest locally at any hour. The gate shell's default remains
-local pending its own MJS integration. Legacy protocol helpers below are kept
+for local shard lists. An unavailable scheduler gives no verdict (exit 2);
+report the MJS gap. Heavy pytest shards are MJS jobs only. The gate shell's
+legacy routing needs a separate MJS repair. Legacy protocol helpers below are kept
 for synthetic controls, with an explicit legacy_main test entry.
 """
 import argparse
@@ -540,7 +540,8 @@ def mjs_shards(a, shards, root):
         raise ValueError('MJS pytest requires clean HEAD matching --rev')
     allowed_files(a.files, root)
     if not mjs_suite.reachable():
-        raise ValueError('MJS unavailable; run these pytest files locally')
+        raise ValueError('MJS unavailable; pytest shards are MJS jobs only '
+                         '(user 2026-12-01 22:11); report the MJS gap')
     token = secrets.token_hex(8)
     mjs_suite.shared_run(MJS_RUNS / token)
     out = Path(a.out)
