@@ -68,7 +68,8 @@ conditions and its one named exception are in `docs/lane-rules-promotion.md` ("F
     pointer cast outside a registered split accessor"). The parameter typed `StgInitRec *fx`, as main's `Effect_scale_step_fade`
     takes its record: MATCH, `tools/fakematch.py --check` 0 findings, with or without a struct tag and also with a pointer copy.
   Kept: function-scope locals after `level`, the typed parameter, a struct tag for the functest's declaration, one
-  STATIC_ASSERT of the eight word offsets. `StgInitRec`'s members and `StgFx_init_effect` are unchanged. Functest passes on the
+  STATIC_ASSERT of the eight word offsets. The two locals are plain `u32` (`da7f6d281e`): written `u8 turn` and `u16 scale` the body
+  matches too, so `tools/formlint.py` asks for the plain type; the `(u16)` on the scale's read is needed (the original's `lhu`). `StgInitRec`'s members and `StgFx_init_effect` are unchanged. Functest passes on the
   PC arm (12,321 checks). Its dispatcher `StgFx_step_effect` still calls the table through `ObjFn` (`u8 *`), as
   `Effect_scale_draw_step` calls `Effect_scale_step_fade`.
 
