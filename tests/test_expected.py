@@ -160,7 +160,7 @@ def test_generated_objdiff_json_covers_every_c_object_of_the_build():
     by = {}
     for u in cfg["units"]:
         by.setdefault(u["metadata"]["progress_categories"][0], []).append(u)
-    assert {k: len(v) for k, v in by.items()} == {"main": 35, "logo": 3, "ovl-stage": ovl_files["stage"], "ovl-shl": ovl_files["shl"],
+    assert {k: len(v) for k, v in by.items()} == {"main": 37, "logo": 3, "ovl-stage": ovl_files["stage"], "ovl-shl": ovl_files["shl"],
                                                   "ovl-sup": ovl_files["support"]}
 
 
