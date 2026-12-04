@@ -304,11 +304,12 @@ s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return (s16)-step; /* the (s16) cast is needed: without it 6 differing lines (formlint) */
 }
 
-#ifdef NON_MATCHING
 /* Returns the signed step that turns the angle current toward target the short way round (0x1000 units a turn), at most limit
  * either way. All three arguments are used as halfwords. */
-/* FUNCTIONAL: a byte-identical form (112 B). `step = limit` copies a full-width parameter into a halfword local, which [M14] and [P13]
- * refuse, so the PS1 build stays INCLUDE_ASM until a ruling (OF4-Q2, docs/hard/hard-m7-opusform4.md). Functest func_80031D5C. */
+/* `step` is a register-only s16 copy of limit (the asm has no halfword load or store of it): all 209 direct calls, all in the overlays, pass a
+ * sign-extended halfword or byte or the constant 0x40, and no data word holds the function's address, so the value fits (caller table:
+ * docs/hard/hard-m7-opusform4.md, OF4-Q2). The functest covers both s16 extremes and one step outside them. */
+/* FAKEMATCH(narrow-latch): register-only s16 copy of an s32 whose callers pass values that fit s16 (narrow copy refused 2026-11-01; P-Q1, user 2026-11-29; OF4-Q2 (a), user 2026-12-04) */
 s32 func_80031D5C(s32 target, s32 current, s32 limit) {
     s16 step = limit;
     s16 delta;
@@ -330,9 +331,6 @@ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
     }
     return step;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031D5C);
-#endif
 
 /* Tests the bearing from the first VECTOR to the second against two angular windows, with the second centered half a turn back.
  * The unsigned differences wrap modulo 0x1000. Stage shot and contact tests call this helper. */
