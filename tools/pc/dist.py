@@ -83,7 +83,8 @@ First run
   2. The launcher opens. Under Disc, choose your CHD or CUE file. Start becomes
      available when the image is recognised as the US release.
   3. Set display, audio and controls if you like, then select Start. Your
-     settings are saved and the game opens.
+     settings are saved and the game opens. For the game's name and icon in the
+     dock, press "Add to app menu" in the launcher once.
   4. At the title press Return (Start); the arrow keys move, Z is Cross.
      Escape or closing the window quits, F11 toggles fullscreen.
 

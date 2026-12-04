@@ -85,17 +85,21 @@ disc if needed. Headless runs go directly to the game.
 
 GNOME's dock, the app grid and other Wayland desktops name a window after an installed desktop
 entry that matches its app id (`org.mml1.MegaManLegends`); without one they show a generic gear
-icon. Install the entry and its icon into your own `~/.local/share` once (no `sudo`):
+icon. Press **Add to app menu** on the launcher's Disc page once, or run:
 
 ```sh
-make install-desktop
-build/pc/pc_game --launcher
+/path/to/pc_game --install-desktop
 ```
 
-After that, start the game from the app grid (**Mega Man Legends**) or with
-`build/pc/pc_game --launcher`. The entry starts `pc_game` from this checkout, so run it again if
-you move the checkout. GNOME may need the app restarted, and on some setups a log-out, to pick up
-a new icon. `make uninstall-desktop` removes both.
+Both write the entry and its icons into your own `$XDG_DATA_HOME` (default `~/.local/share`), without
+`sudo`; nothing is installed unless you ask. After that, start the game from the app grid
+(**Mega Man Legends**) or as before. The entry starts the `pc_game` that wrote it: if you move that
+program, start it from its new place and press **Update app menu entry**. **Remove from app menu** or
+`pc_game --uninstall-desktop` removes the entry and icons. GNOME may need the app restarted, and on some
+setups a log-out, to pick up a new icon. Windows needs none of this.
+
+In a source checkout `make install-desktop` (and `make uninstall-desktop`) does the same for
+`build/pc/pc_game`.
 
 ## Config and saves
 
