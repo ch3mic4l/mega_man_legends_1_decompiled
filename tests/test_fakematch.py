@@ -2685,6 +2685,86 @@ def test_symbol_view_a_macro_over_one_of_the_markers_own_names_is_refused(tmp_pa
     assert _sv(array, funcs=SV_CAM, include_dir=headers("other_array", other)) == []
 
 
+# review m7-fp7symview1fix2 r1: `#define Round unsigned int` as a header may write it. The first three are the review's own;
+# the project's two preprocessors take every one as that directive (the test below asks both) ...
+SV_DEFINE_SPELLINGS = (
+    ("form_feed_before_the_hash", "\f#define Round unsigned int\n"),
+    ("vertical_tab_after_the_hash", "#\vdefine Round unsigned int\n"),
+    ("form_feed_after_define", "#define\fRound unsigned int\n"),
+    ("vertical_tab_before_the_hash", "\v#define Round unsigned int\n"),
+    ("form_feed_after_the_hash", "#\fdefine Round unsigned int\n"),
+    ("vertical_tab_after_define", "#define\vRound unsigned int\n"),
+    ("every_white_space_at_once", " \f\t\v%:\v \f\tdefine\t\f \vRound unsigned int\n"),
+    ("white_space_between_comments", "/* a */\f/* b */#\v/* c */define/* d */\f/* e */Round unsigned int\n"),
+    ("nul", "\0#\0define\0Round unsigned int\n"),
+    ("lone_cr_line_ends", "typedef int Pad;\r#define Round unsigned int\rtypedef int Pad2;\r"),
+    ("cr_lf_line_ends", "typedef int Pad;\r\n\f#define\vRound unsigned int\r\n"),
+    ("splice_with_white_space_before_the_line_end", "#define \\ \t\nRound unsigned int\n"),
+    ("splice_before_a_lone_cr", "#def\\\rine Round unsigned int\r"),
+    ("byte_order_mark", "\ufeff#define Round unsigned int\n"),
+)
+# ... and none of these, which hold the same words
+SV_NO_DEFINE_SPELLINGS = (
+    ("not_first_on_its_line", "typedef int Pad; \f#define Round unsigned int\n"),
+    ("form_feed_in_a_comment", "/*\n\f#define Round unsigned int\n*/\n"),
+    ("line_comment_spliced_with_white_space", "// a comment \\ \n#define Round unsigned int\n"),
+    ("line_comment_spliced_before_a_lone_cr", "// a comment \\\r#define Round unsigned int\r"),
+)
+
+
+def test_symbol_view_reads_a_define_with_every_white_space_the_preprocessor_takes(tmp_path):
+    # `_sv_macro_names` had a directive pattern of its own that knew spaces and tabs only: a form feed or a vertical tab before
+    # `#`, after it or after `define` hid a header's macro from both refusals. It reads through the file's one directive reader
+    # now (`macro_directives`), which takes a file's lines and white space as the preprocessor does
+    def headers(name, port):                    # one include/ per case: the lint caches a directory's declarations
+        inc = tmp_path / name / "include"
+        (inc / "psyq").mkdir(parents=True)
+        (inc / "common.h").write_text(SV_TYPES + "typedef signed int Round;\n")
+        (inc / "port.h").write_bytes(port.encode("utf-8"))
+        return str(inc)
+
+    def compiled(name, spelling):               # the type of `extern Round Probe;` after the spelling, by both preprocessors
+        path = tmp_path / f"{name}.c"
+        path.write_bytes((spelling + "extern Round Probe;\n").encode("utf-8"))
+        seen = set()
+        for mode, flags in (("ps1", []), ("pc", ["-std=gnu17"])):
+            r = subprocess.run([*fakematch._cpp_cmd(str(tmp_path), mode), *flags, "-P", "-E", str(path)], capture_output=True,
+                               stdin=subprocess.DEVNULL)
+            assert r.returncode == 0, (name, mode, r.stderr)
+            seen.update(re.findall(rb"extern ([A-Za-z ]+) Probe ?;", b" ".join(r.stdout.split())))
+        return seen
+
+    text = SV_TEXT.replace(SV_TYPES, "")
+    word = text.replace("extern s32 D_80100030;", "extern Round D_80100030;")
+    assert _sv(word, include_dir=headers("typedef_alone", "")) == []
+    for name, spelling in SV_DEFINE_SPELLINGS:
+        assert compiled(name, spelling) == {b"unsigned int"}, name
+        assert fakematch._sv_macro_names(spelling) == {"Round"}, name
+        # the review's case: common.h's `typedef signed int Round;`, the word a Round, the macro in another header
+        found = _sv(word, include_dir=headers(name, spelling))
+        assert len(found) == 1 and "cannot resolve the integer type" in found[0], (name, found)
+        # the same reader guards the marker's own names
+        own = spelling.replace("Round unsigned int", "D_80100024 ((OtherRow *)D_80100024)")
+        found = _sv(text, include_dir=headers(name + "_own", own))
+        assert len(found) == 1 and "defines a macro named `D_80100024`" in found[0], (name, found)
+    for name, spelling in SV_NO_DEFINE_SPELLINGS:
+        assert compiled(name, spelling) == {b"Round"}, name
+        assert fakematch._sv_macro_names(spelling) == set(), name
+        assert _sv(word, include_dir=headers(name, spelling)) == [], name
+    # in the C file itself (the lint does not order a `#define` against the declarations), and a name that goes on with a byte
+    # above ASCII (a header is read as Latin-1): its ASCII part counts
+    direct = SV_TYPES + "typedef signed int Round;\n" + word
+    assert _sv(direct) == []
+    found = _sv(direct.replace("extern Round D_80100030;", "extern Round D_80100030;\n\f#\vdefine\fRound unsigned int"))
+    assert len(found) == 1 and "cannot resolve the integer type" in found[0], found
+    assert fakematch._sv_macro_names("#define Round\xe9 unsigned int\n") == {"Round", "Round\xe9"}
+    # the directive reader itself: the same directives, on the lines the preprocessor counts
+    read = fakematch.macro_directives
+    assert read("\ufeff\f#\vdefine\fA 1\r\n#define \\ \r\nB 2\r\n\0#\0undef\0A\r\n") == [(1, "define", "A", ["1"]), (2, "define", "B", ["2"]),
+                                                                                    (4, "undef", "A", [])]
+    assert read("int a;\r#define A 1\r// c \\\r#define B 2\r#define C \\\rA\r") == [(2, "define", "A", ["1"]), (5, "define", "C", ["A"])]
+
+
 def test_symbol_view_the_citation_stands_at_the_views_declaration_or_at_its_record_type():
     # the comment above the view's own declaration instead of above the record's definition
     moved = SV_TEXT.replace(SV_CITE, "").replace("extern RankRow D_80100024[];", SV_CITE + "extern RankRow D_80100024[];")

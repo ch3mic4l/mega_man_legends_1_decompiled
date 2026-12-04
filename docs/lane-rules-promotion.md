@@ -248,7 +248,9 @@ Shifts, asm and compiler settings:
   type from the two declarations and their typedef chains, down to the C keywords: the same size and the same sign, however
   each is spelled (`unsigned int` against `s32` is refused, also through a typedef), and a type it cannot resolve that way
   is refused (a name with no one typedef in reach, a macro name, plain `char`, whose sign is the compiler's flag). A macro
-  name is any name that the C file or a file under `include/` defines with `#define`, wherever it stands: a chain is refused
+  name is any name that the C file or a file under `include/` defines with `#define`, wherever it stands and however the
+  directive is written (the tool's one directive reader takes the lines and the white space the preprocessor takes: a form
+  feed, a vertical tab or a NUL before `#`, after it or after `define`, CR line ends, a splice, a comment): a chain is refused
   when the declared type, a typedef on its way down or a keyword at its end is one, and every chain when a word of a
   declaration (`extern`, `const`, `typedef`, `struct`, an integer keyword) is one. A marker is refused as well when one of
   its own names is a macro name: the word's symbol, the view's symbol or a member of the access (the compiler would read

@@ -541,16 +541,27 @@ def define_directives(text):
 
 
 # a directive's introducer: `#` or its digraph `%:`, after horizontal white space (a form feed or vertical tab too; m7-checkhard3,
-# checkhard1 r1 review 4: both configured preprocessors take `%:define` and a form feed before `#`)
-_HSPACE = r"[ \t\f\v]"
+# checkhard1 r1 review 4: both configured preprocessors take `%:define` and a form feed before `#`). A NUL counts too: GCC's
+# preprocessor skips it as white space, with a warning (m7-fp7symview1fix3).
+_HSPACE = r"[ \t\f\v\0]"
 _DIRECTIVE = re.compile(_HSPACE + r"*(?:#|%:)" + _HSPACE + r"*(define|undef)" + _HSPACE + r"+(\w+)(\([^)]*\))?(.*)$")
+
+
+def _pp_lines(text):
+    """C text with its lines as the project's preprocessors (GCC) first read a file (the cpp manual, "Initial processing";
+    m7-fp7symview1fix3): a UTF-8 byte order mark at the start is skipped, CR LF and a lone CR end a line as LF does, and a
+    backslash still splices its line when white space stands between it and the line's end. The lines keep their numbers.
+    Trigraphs stay as written: both builds preprocess in a GNU mode (`cpp -undef`, `gcc -std=gnu17`), which does not read them."""
+    text = re.sub(r"\r\n?", "\n", text.removeprefix("\ufeff").removeprefix("\xef\xbb\xbf"))
+    return re.sub(r"\\" + _HSPACE + r"+\n", "\\\\\n", text)
 
 
 def macro_directives(text):
     """[(line, "define" | "undef", name, replacement tokens)] of each `#define` and `#undef` directive in C text, in order (read as
-    define_directives reads them; an `#undef` has no tokens)."""
+    define_directives reads them; an `#undef` has no tokens). The one directive reader of this file: the text's lines are the
+    preprocessor's (`_pp_lines`), and every white space it takes stands at a directive's boundaries (`_HSPACE`)."""
     out = []
-    t, lines = _phase3(text)
+    t, lines = _phase3(_pp_lines(text))
     pos = 0
     for logical in t.split("\n"):
         m = _DIRECTIVE.match(logical)
@@ -1162,11 +1173,13 @@ _SV_INCLUDE = {}
 
 
 def _sv_macro_names(text):
-    """The names a C text `#define`s, read as the preprocessor reads them: lines spliced, comments gone, `%:` for `#`, object-like
-    and function-like alike. Every conditional group counts and an `#undef` takes nothing away: a name that may be a macro is one."""
-    import devicelint
-    code = devicelint.scan(re.sub(r"\\\r?\n", "", text))[0]
-    return set(re.findall(r"^[ \t]*(?:#|%:)[ \t]*define[ \t]+([A-Za-z_]\w*)", code, re.M))
+    """The names a C text `#define`s, read by the file's one directive reader (`macro_directives`: the preprocessor's lines,
+    splices and comments, `%:` for `#`, each white space it takes before `#`, after it and after `define`; review
+    m7-fp7symview1fix2 r1), object-like and function-like alike. Every conditional group counts and an `#undef` takes nothing
+    away: a name that may be a macro is one. Of a name that goes on with a character C's own names do not have (a byte above
+    ASCII, read here as a letter), the part before it counts as well."""
+    names = {name for _, kind, name, _ in macro_directives(text) if kind == "define"}
+    return names | {m.group() for m in map(re.compile(r"[A-Za-z_][A-Za-z0-9_]*").match, names) if m}
 
 
 def _sv_c_integer(words):
