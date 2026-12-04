@@ -8,9 +8,10 @@
 /* The records of the map's tile drawing functions (src/main/game_800203A8.c), one layout for all of them. Every address in them is a PS1 address
  * (a u32). Field readers (D = Tile_draw, S = Tile_draw_subdivided; Q = Tile_split_quad reads the same words through its own scratchpad pointers):
  *
- *   TileHeader  clut_page   the CLUT (high half) and texture page (low half) word of a tile with its own UVs (draw flag 0x80): D, S
- *               uv_list     bits 0..23 the address of the TileUv list, bits 28..31 the shift of the corner bytes: D, S
- *               face_list   bits 0..23 the address of the TileFace list, bits 24..31 the number of faces: D, S
+ *   (the tile)  three words, read through the callers' byte pointer (src, at the second one) with PS1_GET_BYTE_QUAD_WORD: D, S
+ *     src - 4   the CLUT (high half) and texture page (low half) word of a tile with its own UVs (draw flag 0x80)
+ *     src + 0   bits 0..23 the address of the TileUv list, bits 28..31 the shift of the corner bytes
+ *     src + 4   bits 0..23 the address of the TileFace list, bits 24..31 the number of faces
  *   TileFace    flags       bits 0..25 the colour word's low bits; TILE_FACE_CHAINED, TILE_FACE_TRI, TILE_FACE_TWO_SIDED: D, S
  *               corner      four corners of three bytes (x, 0, z, signed), read as three words (TILE_CORNER_BYTE): D, S
  *   TileUv      first, last the UV words of corners 0 and 1, and of 2 and 3: D, S
@@ -24,9 +25,6 @@
  *               uv          the two UV words (or the cell bytes): written by D, S, read by Q
  *               corner      the four corners in world space: written by D, S, read by Q
  *               clut, page  the attr word's halves in place for the packet: written and read by D, S; clut also by Q */
-typedef struct {
-    u32 clut_page, uv_list, face_list;
-} TileHeader;
 typedef struct {
     u32 flags;
     u32 corner[3];
@@ -56,7 +54,6 @@ typedef struct {
     SVECTOR corner[4];
     u32 clut, page;
 } TileWork; /* scratchpad 0x130 */
-PS1_LAYOUT(TileHeader, 12);
 PS1_LAYOUT(TileFace, 16);
 PS1_LAYOUT(TileUv, 8);
 PS1_LAYOUT(TileCell, 8);
