@@ -2446,12 +2446,129 @@ def f219_draw_phase(body):
         if "*phase" not in s.replace("u8 *phase;", ""):
             s = replace_one(s, "        u8 *phase;\n", "")
         else:
-            target = next(line for line in s.splitlines() if line.startswith(points[placement].split(" =")[0]))
             init = "        phase = &" + item + ";"
             if select == "entry-pointer":
                 s = replace_one(s, "        u8 *phase;", "        SparkTimer *phase;")
                 init = "        phase = &counters[" + index + "];"
                 s = s.replace("(*phase", "(phase->value").replace("= *phase;", "= phase->value;")
+            target = next(line for line in s.splitlines() if line.startswith(points[placement].split(" =")[0]))
             s = replace_one(s, target, init + "\n" + target)
         yield "/".join((select, slot, sites, str(placement))), s
+```
+
+### F120 player number, player displacement and pool distance slot
+
+The 30-line comparison has the original size. The first inner loop matches from the position copy through its exit. In the two other loops the output slot and next record occupy opposite registers. The target also keeps separate running values for the player number, the byte offset of the player record and the byte offset of the distance. These forms keep those three values explicit and reselect the distance slot before entering each typed pool.
+
+```python
+def f120_pool_slot(body):
+    seed = next(s for k, s in f120_half_distances(body) if k == "words/reset-first/word/different")
+    decl = ("    u32 player_offset = 0;\n    Pool16 *first = (Pool16 *)D_8009F108;\n"
+            "    s32 p;\n    s32 i;")
+    head = "    for (p = 0; p != 2; ++p, player_offset += sizeof(PL_WORK)) {"
+    for setup, slot, end, counter in product(
+        ("player-first", "pool-first", "assigned", "offset-first"),
+        ("number", "byte-offset", "per-pool-number", "per-pool-byte", "per-pool-after-pointer"),
+        ("less", "different", "bottom-less", "outer-while"), ("signed", "unsigned"),
+    ):
+        s = seed
+        n = "s32 p" if counter == "signed" else "u32 p"
+        declarations = {
+            "player-first":[n + " = 0;", "Pool16 *first = (Pool16 *)D_8009F108;", "u32 dist = 0, player_offset = 0;", "s32 i;"],
+            "pool-first":["Pool16 *first = (Pool16 *)D_8009F108;", n + " = 0;", "u32 player_offset = 0, dist = 0;", "s32 i;"],
+            "assigned":[n + ";", "Pool16 *first;", "u32 player_offset, dist;", "s32 i;", "p = 0;", "first = (Pool16 *)D_8009F108;", "dist = 0;", "player_offset = 0;"],
+            "offset-first":["u32 player_offset = 0;", n + " = 0;", "Pool16 *first = (Pool16 *)D_8009F108;", "u32 dist = 0;", "s32 i;"],
+        }[setup]
+        if slot in ("number", "per-pool-number"):
+            declarations = [l.replace("u32 dist = 0, player_offset", "u32 player_offset").replace(", dist = 0", "").replace(", dist;", ";")
+                            for l in declarations if l not in ("u32 dist = 0;", "dist = 0;")]
+        s = replace_one(s, decl, "    " + "\n    ".join(declarations))
+        advance = (["dist += sizeof(u32);"] if slot not in ("number", "per-pool-number") else []) + ["++p;", "player_offset += sizeof(PL_WORK);"]
+        guard = "p != 2" if end == "different" else "p < 2"
+        if end == "bottom-less":
+            s = replace_one(s, head, "    do {")
+            s = replace_one(s, "    }\n}", "        " + "\n        ".join(advance) + "\n    } while (" + guard + ");\n}")
+        elif end == "outer-while":
+            s = replace_one(s, head, "    while (" + guard + ") {")
+            s = replace_one(s, "    }\n}", "        " + "\n        ".join(advance) + "\n    }\n}")
+        else:
+            steps = ", ".join(l[:-1] for l in advance)
+            s = replace_one(s, head, "    for (; " + guard + "; " + steps + ") {")
+        for count, pool in ((16, "first"), (4, "(Pool4 *)D_800C3580"), (32, "(Pool32 *)D_8009CF88")):
+            ty = "Pool" + str(count)
+            a = s.index("            " + ty + " *next;")
+            b = s.index("\n        }", a)
+            segment = s[a:b]
+            arrival = "            i = 0;\n            next = " + pool + ";"
+            if slot.startswith("per-pool"):
+                after = slot == "per-pool-after-pointer"
+                sample = "            selected = " + ("p" if slot == "per-pool-number" else "dist") + ";"
+                new = "            u32 selected;\n            i = 0;\n"
+                lines = [sample, "            next = " + pool + ";"]
+                segment = replace_one(segment, arrival, new + "\n".join(reversed(lines) if after else lines))
+            element = {"number":"p", "per-pool-number":"selected", "byte-offset":"dist / sizeof(u32)",
+                       "per-pool-byte":"selected / sizeof(u32)", "per-pool-after-pointer":"selected / sizeof(u32)"}[slot]
+            segment = segment.replace("r->distance[p]", "r->distance[" + element + "]")
+            s = s[:a] + segment + s[b:]
+        yield "/".join((setup, slot, end, counter)), s
+```
+
+### F219 keeping the selected timer through the height sample
+
+Holding the loop index until height has been read allows three direct member reads at their natural sites. A second family takes a copy of the actual entry number at selection and advances the loop counter independently. The frame phase and texture writes follow the one-line link. The concrete record remains the existing `StgDialRec` and its declared 32-byte bank.
+
+```python
+def f219_selected_index(body):
+    seed = next(s for k, s in f219_timer_entries(body) if k == "byte-bank/byte/index/as-member")
+    pointer = "        phase = &counters[2u * index];"
+    bump = "        ++index;\n"
+    marks = {"before-shade":"        shade = 64;", "before-height":"        vertex.vy =",
+             "after-height":"        pkt = Effect_take_sprite_primitive();", "end":"        pkt[8] = 0;"}
+    for bank, select, advance, uses in product(
+        ("bytes", "record", "pairs"), ("as-needed", "selected-byte", "selected-word", "entry-address"),
+        ("end", "before-height", "after-height", "before-shade", "for"), ("direct", "first-sample", "later-samples"),
+    ):
+        if select == "as-needed" and advance in ("before-shade", "before-height"):
+            continue
+        s = seed
+        if bank == "record":
+            s = replace_one(s, "    u8 *counters = dial->pad28;\n", "")
+            s = s.replace("counters[2u * index]", "dial->pad28[2u * index]")
+        elif bank == "pairs":
+            s = replace_one(s, "    u8 *counters = dial->pad28;", "    u8 (*counters)[2] = (u8 (*)[2])dial->pad28;")
+            s = s.replace("counters[2u * index]", "counters[index][0]")
+        base = {"bytes":"counters[2u * SLOT]", "record":"dial->pad28[2u * SLOT]", "pairs":"counters[SLOT][0]"}[bank]
+        base_index = base.replace("SLOT", "index")
+        s = s.replace("*(&" + base_index + ")", base_index)
+        a = "        phase = &" + base_index + ";"
+        s = replace_one(s, bump, "")
+        if advance == "for":
+            s = replace_one(s, "for (index = 0; index < 16; )", "for (index = 0; index < 16; ++index)")
+        else:
+            marker = next(line for line in s.splitlines() if line.startswith(marks[advance]))
+            lines = marker + "\n" + bump.rstrip() if advance == "end" else bump + marker
+            s = replace_one(s, marker, lines)
+        name = "index"
+        if select.startswith("selected-"):
+            typ = "u8" if select == "selected-byte" else "unsigned"
+            s = replace_one(s, "        u8 *phase;", "        u8 *phase;\n        " + typ + " selected;")
+            name = "selected"
+            s = replace_one(s, a, "        selected = index;\n" + a)
+        direct = base.replace("SLOT", name)
+        if select == "entry-address":
+            # All later direct expressions can use the selected byte through this entry pointer.
+            direct = "phase[0]"
+        for token in ("shade -=", "counter_value =", "vertex.vy ="):
+            line = next(l for l in s.splitlines() if l.strip().startswith(token))
+            first = token == "shade -="
+            if uses == "direct" or (uses == "first-sample") == first:
+                if name == "index" and select != "entry-address" and advance in ("before-height", "before-shade"):
+                    continue
+                s = replace_one(s, line, line.replace("*phase", direct))
+        if "*phase" not in s.replace("u8 *phase;", "") and "phase[0]" not in s:
+            s = replace_one(s, a + "\n", "")
+            s = replace_one(s, "        u8 *phase;\n", "")
+        elif name == "selected":
+            s = replace_one(s, a, a.replace(base_index, direct))
+        yield "/".join((bank, select, advance, uses)), s
 ```
