@@ -1363,160 +1363,129 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_list);
  * Called by Support_draw_weapon_list: five ordinary gauges (highlighted 0, rows 0..4) when the selected weapon is owned, and one highlighted gauge
  * (highlighted 1, row D_801DC29E) when Support_sub_step is 3, Support_sub_step_2 is 5..7 and its value is not 0. */
 #ifdef NON_MATCHING
-/* the same accessors as inline functions, a barrier on each side: this function comes out closer to the original with them than with the macro forms above */
-#undef sup_ld8
-#undef sup_ld16s
-#undef sup_ld16u
-#undef sup_ld32
-#undef sup_st8
-#undef sup_st16
-#undef sup_st32
-static inline s16 sup_ld16s(const s16 *p) {
-    s16 v;
+/* The panel's position, the two halfwords at +0x64 of the state block (SupScreen's x and y). */
+typedef struct {
+    s16 x, y;
+} SupPanel;
+PS1_LAYOUT(SupPanel, 4);
 
-    PS1_ORDER();
-    v = *p;
-    PS1_ORDER();
-    return v;
-}
-static inline u16 sup_ld16u(const u16 *p) {
-    u16 v;
-
-    PS1_ORDER();
-    v = *p;
-    PS1_ORDER();
-    return v;
-}
-static inline u32 sup_ld32(const u32 *p) {
-    u32 v;
-
-    PS1_ORDER();
-    v = *p;
-    PS1_ORDER();
-    return v;
-}
-static inline void sup_st8(u8 *p, u32 v) {
-    PS1_ORDER();
-    *p = v;
-    PS1_ORDER();
-}
-static inline void sup_st16(s16 *p, u32 v) {
-    PS1_ORDER();
-    *p = v;
-    PS1_ORDER();
-}
-static inline void sup_st32(u32 *p, u32 v) {
-    PS1_ORDER();
-    *p = v;
-    PS1_ORDER();
-}
-/* FUNCTIONAL: independent assembly fixture; 196 lines differ (856/892 B), including saved constants and frame size. */
+/* FUNCTIONAL: 40 lines differ, all from the address of D_80098934 in a saved register; with a scalar declaration of that word the
+ * bytes match (docs/hard/hard-m7-supgauge1.md). Each `bottom` is read before the stores that may lie over the panel's y. */
 void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
-    POLY_FT4 *primitive;
-    s32 width, scale;
-    u32 x, y, y2, tag_word, right, display_buffer;
+    POLY_FT4 *poly;
+    u32 next;
 
     if (length == 0xFF) {
-        if (sup_ld16s(&SUPSCR->f0A) == 0 && highlighted == 0) {
-            primitive = sup_prim_new();
-            sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
-            x = sup_ld16u((u16 *)&SUPSCR->x) + 0x4E;
-            SH(primitive, x2, x);
-            SH(primitive, x0, x);
-            x = sup_ld16u((u16 *)&SUPSCR->x) + 0x76;
-            SH(primitive, x3, x);
-            SH(primitive, x1, x);
-            y = sup_ld16u((u16 *)&SUPSCR->y);
-            tag_word = sup_ld32((u32 *)primitive);
-            y = y + (u32)(row_offset + 0x60);
-            SH(primitive, y1, y);
-            SH(primitive, y0, y);
-            y2 = sup_ld16u((u16 *)&SUPSCR->y);
-            SB(primitive, u3, 0x28);
-            SB(primitive, u1, 0x28);
-            SB(primitive, v1, 0xE8);
-            SB(primitive, v0, 0xE8);
-            SB(primitive, v3, 0xF0);
-            SB(primitive, v2, 0xF0);
-            SH(primitive, clut, 0x3D09);
-            SB(primitive, u2, 0);
-            SB(primitive, u0, 0);
-            SH(primitive, tpage, 0xC);
-            y2 = y2 + (u32)(row_offset + 0x60) + 8;
-            SH(primitive, y3, y2);
-            SH(primitive, y2, y2);
-            display_buffer = sup_ld32(&D_80098934[0]);
-            sup_link(primitive, tag_word, SUP_OT(display_buffer));
+        if (SUPSCR->f0A == 0 && highlighted == 0) {
+            u32 top = (u32)row_offset + 0x60;
+
+            {
+                u32 *ot;
+                s32 bottom;
+
+                next = *SUP_POOL;
+                *SUP_POOL = next + sizeof(POLY_FT4);
+                poly = PS1_P(POLY_FT4, next);
+                PS1_ORDER();
+                *(u32 *)poly = 0x09000000;
+                PS1_SET_BYTE_QUAD(poly->r0, poly->g0, poly->b0, poly->code, 0x80, 0x80, 0x80, 0x2C);
+                PS1_ORDER();
+                poly->x0 = poly->x2 = SUPSCR->x + 0x4E;
+                PS1_ORDER();
+                poly->x1 = poly->x3 = SUPSCR->x + 0x76;
+                PS1_ORDER();
+                poly->y0 = poly->y1 = SUPSCR->y + top;
+                PS1_ORDER();
+                bottom = (u16)SUPSCR->y;
+                PS1_ORDER();
+                poly->u0 = poly->u2 = 0;
+                poly->u1 = poly->u3 = 0x28;
+                poly->v0 = poly->v1 = 0xE8;
+                poly->v2 = poly->v3 = 0xF0;
+                poly->clut = 0x3D09;
+                poly->tpage = 0xC;
+                poly->y2 = poly->y3 = bottom + top + 8;
+                PS1_ORDER();
+                ot = SUP_OT(D_80098934[0]);
+                addPrim(ot, poly);
+                PS1_ORDER();
+            }
         }
         length = 0x58;
     }
-    scale = sup_ld16s(&SUPSCR->f0A);
-    scale = scale < 0 ? scale + 16 : 16 - scale;
-    width = (s32)((u32)length * (u32)scale);
-    width = width >= 0 ? width >> 4 : (width + 0xF) >> 4;
-    if (width < 4) {
-        return;
-    }
-    right = (u32)width + 0x36;
-    primitive = sup_prim_new();
-    sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
-    x = sup_ld16u((u16 *)&SUPSCR->x) + 0x36;
-    SH(primitive, x2, x);
-    SH(primitive, x0, x);
-    x = sup_ld16u((u16 *)&SUPSCR->x) + right - 2;
-    SH(primitive, x3, x);
-    SH(primitive, x1, x);
-    y = sup_ld16u((u16 *)&SUPSCR->y);
-    tag_word = sup_ld32((u32 *)primitive);
-    y = y + (u32)(row_offset + 0x60);
-    SH(primitive, y1, y);
-    SH(primitive, y0, y);
-    y2 = sup_ld16u((u16 *)&SUPSCR->y);
-    SB(primitive, u2, 0x88);
-    SB(primitive, u0, 0x88);
-    SB(primitive, u3, 0xB8);
-    SB(primitive, u1, 0xB8);
-    SB(primitive, v1, (u32)highlighted << 3);
-    SB(primitive, v0, (u32)highlighted << 3);
-    SB(primitive, v3, ((u32)highlighted << 3) + 8);
-    SB(primitive, v2, ((u32)highlighted << 3) + 8);
-    display_buffer = sup_ld32(&D_80098934[0]);
-    SH(primitive, clut, 0x3D09);
-    SH(primitive, tpage, 0xC);
-    y2 = y2 + (u32)(row_offset + 0x60) + 8;
-    SH(primitive, y3, y2);
-    SH(primitive, y2, y2);
-    sup_link(primitive, tag_word, SUP_OT(display_buffer));
+    length = (s32)((u32)length * (u32)(SUPSCR->f0A < 0 ? SUPSCR->f0A + 0x10 : 0x10 - SUPSCR->f0A)) / 16;
+    if (length >= 4) {
+        SupPanel *panel = (SupPanel *)&SUPSCR->x;
+        u32 right = (u32)length + 0x36;
+        u32 top = (u32)row_offset + 0x60;
 
-    primitive = sup_prim_new();
-    sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
-    x = sup_ld16u((u16 *)&SUPSCR->x) + right - 2;
-    SH(primitive, x2, x);
-    SH(primitive, x0, x);
-    x = sup_ld16u((u16 *)&SUPSCR->x) + right;
-    SH(primitive, x3, x);
-    SH(primitive, x1, x);
-    y = sup_ld16u((u16 *)&SUPSCR->y);
-    tag_word = sup_ld32((u32 *)primitive);
-    y = y + (u32)(row_offset + 0x60);
-    SH(primitive, y1, y);
-    SH(primitive, y0, y);
-    y2 = sup_ld16u((u16 *)&SUPSCR->y);
-    SB(primitive, u2, 0xB8);
-    SB(primitive, u0, 0xB8);
-    SB(primitive, u3, 0xBA);
-    SB(primitive, u1, 0xBA);
-    SB(primitive, v1, (u32)highlighted << 3);
-    SB(primitive, v0, (u32)highlighted << 3);
-    SB(primitive, v3, ((u32)highlighted << 3) + 8);
-    SB(primitive, v2, ((u32)highlighted << 3) + 8);
-    display_buffer = sup_ld32(&D_80098934[0]);
-    SH(primitive, clut, 0x3D09);
-    SH(primitive, tpage, 0xC);
-    y2 = y2 + (u32)(row_offset + 0x60) + 8;
-    SH(primitive, y3, y2);
-    SH(primitive, y2, y2);
-    sup_link(primitive, tag_word, SUP_OT(display_buffer));
+        /* the bar */
+        {
+            u32 *ot;
+            s32 bottom;
+
+            next = *SUP_POOL;
+            *SUP_POOL = next + sizeof(POLY_FT4);
+            poly = PS1_P(POLY_FT4, next);
+            PS1_ORDER();
+            *(u32 *)poly = 0x09000000;
+            PS1_SET_BYTE_QUAD(poly->r0, poly->g0, poly->b0, poly->code, 0x80, 0x80, 0x80, 0x2C);
+            PS1_ORDER();
+            poly->x0 = poly->x2 = panel->x + 0x36;
+            PS1_ORDER();
+            poly->x1 = poly->x3 = panel->x + right - 2;
+            PS1_ORDER();
+            poly->y0 = poly->y1 = panel->y + top;
+            PS1_ORDER();
+            bottom = (u16)panel->y;
+            PS1_ORDER();
+            poly->u0 = poly->u2 = 0x88;
+            poly->u1 = poly->u3 = 0xB8;
+            poly->v0 = poly->v1 = (u32)highlighted * 8;
+            poly->v2 = poly->v3 = (u32)highlighted * 8 + 8;
+            PS1_ORDER();
+            ot = SUP_OT(D_80098934[0]);
+            PS1_ORDER();
+            poly->clut = 0x3D09;
+            poly->tpage = 0xC;
+            poly->y2 = poly->y3 = bottom + top + 8;
+            addPrim(ot, poly);
+            PS1_ORDER();
+        }
+        /* its end cap */
+        {
+            u32 *ot;
+            s32 bottom;
+
+            next = *SUP_POOL;
+            *SUP_POOL = next + sizeof(POLY_FT4);
+            poly = PS1_P(POLY_FT4, next);
+            PS1_ORDER();
+            *(u32 *)poly = 0x09000000;
+            PS1_SET_BYTE_QUAD(poly->r0, poly->g0, poly->b0, poly->code, 0x80, 0x80, 0x80, 0x2C);
+            PS1_ORDER();
+            poly->x0 = poly->x2 = panel->x + right - 2;
+            PS1_ORDER();
+            poly->x1 = poly->x3 = panel->x + right;
+            PS1_ORDER();
+            poly->y0 = poly->y1 = panel->y + top;
+            PS1_ORDER();
+            bottom = (u16)panel->y;
+            PS1_ORDER();
+            poly->u0 = poly->u2 = 0xB8;
+            poly->u1 = poly->u3 = 0xBA;
+            poly->v0 = poly->v1 = (u32)highlighted * 8;
+            poly->v2 = poly->v3 = (u32)highlighted * 8 + 8;
+            PS1_ORDER();
+            ot = SUP_OT(D_80098934[0]);
+            PS1_ORDER();
+            poly->clut = 0x3D09;
+            poly->tpage = 0xC;
+            poly->y2 = poly->y3 = bottom + top + 8;
+            addPrim(ot, poly);
+            PS1_ORDER();
+        }
+    }
 }
 #else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_gauge);
