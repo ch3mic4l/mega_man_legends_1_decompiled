@@ -170,7 +170,7 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
     Shadow_queue_at_ground(&((StgRec *)h)->f180[0], 0xC0, 0x200, 0);
 }
 
-extern u8 D_80125240[];
+extern u8 St06_timed_motion_actor_collision_bounds[];
 
 /* Clears motion and sets the actor health from its descriptor.
  * Its variant selects the health scale and its flags select the
@@ -200,7 +200,7 @@ void St06_init_timed_motion_actor(StgRec *rec) {
     } else {
         rec->f6E = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 3;
     }
-    rec->f78 = PS1_A(D_80125240);
+    rec->f78 = PS1_A(St06_timed_motion_actor_collision_bounds);
     /* NEEDED (formlint): f6E read once for fB0 and fB2; rereading it at each store: 13 differing lines, size 308 -> 316 B. */
     type_size = rec->f6E;
     rec->fB0 = type_size;

@@ -230,7 +230,7 @@ void Stg_route_actor_check_links(StgRec *rec) {
 extern u32 St06_facing_actor_handlers[];
 
 /* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler St06_facing_actor_handlers[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, func_8002C8CC(r, 0x104, 0x200, 1).
- * Kind 1 of the two-entry kind table D_8012B848 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+ * Kind 1 of the two-entry kind table St06_route_and_facing_actor_subtypes (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgRec *r) {
     VECTOR scale;
     MATRIX *mtx;
@@ -268,7 +268,7 @@ void Stg_facing_actor_run(StgRec *r) {
 
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py). */
 /* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls func_8002F9C4, points f78/f10 at
- * D_8012B8F8/D_8012B904 and starts at f08 3 when f0D is set, else 1.
+ * St06_route_and_facing_collision_bounds/D_8012B904 and starts at f08 3 when f0D is set, else 1.
  * Slot 0 of the facing actor's f08 table St06_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *rec) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
@@ -282,7 +282,7 @@ void Stg_facing_actor_init(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f78 = (s32)PS1_A(D_8012B8F8);
+    rec->f78 = (s32)PS1_A(St06_route_and_facing_collision_bounds);
     rec->f10 = (s32)PS1_A(D_8012B904);
     if (rec->f0D != 0) {
         rec->f08 = 3;
@@ -438,8 +438,8 @@ void Stg_fx_matrix_build(StgFx *fx_rec, s16 scale_val) {
     ScaleMatrix(mtx, &scale);
 }
 
-extern s16 D_8012B91C[];
-extern s16 D_8012B91E[];
+extern s16 St06_kind_29_path_limits[];
+extern s16 St06_kind_29_path_turns[];
 
 /* Initializes the City Hall kind 0x29 actor, then follows its waypoint table. Each nonzero
  * waypoint turn runs for eight ticks. The terminal waypoint releases the actor. */
@@ -469,16 +469,16 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
         if (obj->f0D == 0) {
             s32 heading = obj->f56;
             if (heading == 0x800) {
-                if (obj->pos.z >= D_8012B91C[obj->f0C * 2]) {
+                if (obj->pos.z >= St06_kind_29_path_limits[obj->f0C * 2]) {
                     obj->f0D = 8;
                 }
             } else if (heading == 0x400) {
-                if (D_8012B91C[obj->f0C * 2] >= obj->pos.x) {
+                if (St06_kind_29_path_limits[obj->f0C * 2] >= obj->pos.x) {
                     obj->f0D = 8;
                 }
             }
             if (obj->f0D == 8) {
-                if (D_8012B91E[obj->f0C * 2] == 0) {
+                if (St06_kind_29_path_turns[obj->f0C * 2] == 0) {
                     func_800318D8((u8 *)obj);
                     return;
                 }
@@ -486,7 +486,7 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
             }
         } else {
             s32 waypoint = obj->f0C - 1;
-            obj->f56 += D_8012B91E[waypoint * 2];
+            obj->f56 += St06_kind_29_path_turns[waypoint * 2];
             obj->f0D--;
         }
         func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
@@ -497,13 +497,13 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
     }
 }
 
-/* Calls D_8012B92C[f03](r) when f0D is 0, else D_8012B93C[f03](r).
+/* Calls St06_puff_emitters[f03](r) when f0D is 0, else St06_puff_particles[f03](r).
  * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
 void Stg_puff_fx_step(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        PS1_FN(StgFn, D_8012B92C[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St06_puff_emitters[((StgRec *)h)->f03])((StgRec *)h);
     } else {
-        PS1_FN(StgFn, D_8012B93C[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St06_puff_particles[((StgRec *)h)->f03])((StgRec *)h);
     }
 }
 
@@ -740,20 +740,20 @@ void Stg_puff_particle_burst(StgRec *r) {
     func_80031988((u8 *)r);
 }
 
-/* Calls D_8012B94C[f03](r) when f0D is 0, else D_8012B950[f03](r). The jittered-quad effect's step: the puff step's code
+/* Calls St06_jittered_quad_init_handlers[f03](r) when f0D is 0, else St06_jittered_quad_step_handlers[f03](r). The jittered-quad effect's step: the puff step's code
  * (Stg_puff_fx_step) on one-entry tables, Stg_init_jittered_quad_effect then Stg_step_jittered_quad_effect. */
 void Stg_jittered_quad_fx_step(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        PS1_FN(StgFn, D_8012B94C[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St06_jittered_quad_init_handlers[((StgRec *)h)->f03])((StgRec *)h);
     } else {
-        PS1_FN(StgFn, D_8012B950[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St06_jittered_quad_step_handlers[((StgRec *)h)->f03])((StgRec *)h);
     }
 }
 
 u32 *Effect_take_sprite_primitive(void);
-extern StgPos D_8012B954[6];
-extern s16 D_8012B984[6];
-extern StgPos D_8012BB88[6][16];
+extern StgPos St06_jittered_quad_base_points[6];
+extern s16 St06_jittered_quad_wrap_y[6];
+extern StgPos St06_jittered_quad_points[6][16];
 
 /* Seed the 16 vertically spaced points with x/z jitter when the effect is enabled.
  * Advance to the handler that draws the textured quads from these points. */
@@ -763,17 +763,17 @@ void Stg_init_jittered_quad_effect(StgRec *record) {
 
     if (effect->f0F == 1) {
         for (point = 0; point < 16; point++) {
-            D_8012BB88[*(s8 *)&effect->f0E][point].x = D_8012B954[*(s8 *)&effect->f0E].x - (rand() & 0x7F);
-            D_8012BB88[*(s8 *)&effect->f0E][point].y = D_8012B954[*(s8 *)&effect->f0E].y - point * 0x28;
-            D_8012BB88[*(s8 *)&effect->f0E][point].z = D_8012B954[*(s8 *)&effect->f0E].z - (rand() & 0x7F);
+            St06_jittered_quad_points[*(s8 *)&effect->f0E][point].x = St06_jittered_quad_base_points[*(s8 *)&effect->f0E].x - (rand() & 0x7F);
+            St06_jittered_quad_points[*(s8 *)&effect->f0E][point].y = St06_jittered_quad_base_points[*(s8 *)&effect->f0E].y - point * 0x28;
+            St06_jittered_quad_points[*(s8 *)&effect->f0E][point].z = St06_jittered_quad_base_points[*(s8 *)&effect->f0E].z - (rand() & 0x7F);
         }
         effect->f0D = 1;
     }
 }
 
-/* Effect handler (D_8012B950): while f0F is 1, draws 16 textured quads from the per-effect point table D_8012BB88[f0E] (8-byte points),
+/* Effect handler (St06_jittered_quad_step_handlers): while f0F is 1, draws 16 textured quads from the per-effect point table St06_jittered_quad_points[f0E] (8-byte points),
  * jittering the points by rand() on the way; f09 is the frame counter (its top 3 bits pick how many points shift colour, the low 5 the
- * fade), and every 32nd frame the point that wraps is reset from the base point D_8012B954[f0E] (y from D_8012B984 when f26 is 1).
+ * fade), and every 32nd frame the point that wraps is reset from the base point St06_jittered_quad_base_points[f0E] (y from St06_jittered_quad_wrap_y when f26 is 1).
  * When f09 wraps, f0A toggles. */
 /* Draw and jitter 16 textured quads when enabled, fading through the frame phases.
  * Restore one point at each phase wrap and alternate the two point groups on frame wrap. */
@@ -804,14 +804,14 @@ void Stg_step_jittered_quad_effect(StgRec *record) {
             }
             packet = Effect_take_sprite_primitive();
             if (!(effect->f09 & 1)) {
-                D_8012BB88[*(s8 *)&effect->f0E][point].x -= rand() & 7;
-                D_8012BB88[*(s8 *)&effect->f0E][point].z -= rand() & 3;
+                St06_jittered_quad_points[*(s8 *)&effect->f0E][point].x -= rand() & 7;
+                St06_jittered_quad_points[*(s8 *)&effect->f0E][point].z -= rand() & 3;
             }
-            D_8012BB88[*(s8 *)&effect->f0E][point].y -= rand() & 7;
+            St06_jittered_quad_points[*(s8 *)&effect->f0E][point].y -= rand() & 7;
             packet[1] = 0x2E404040 - shade_index * 0x40404 - (phase_frame / 8) * 0x10101;
-            packet[2] = (u16)D_8012BB88[*(s8 *)&effect->f0E][point].x | ((u32)(s32)D_8012BB88[*(s8 *)&effect->f0E][point].y << 16);
+            packet[2] = (u16)St06_jittered_quad_points[*(s8 *)&effect->f0E][point].x | ((u32)(s32)St06_jittered_quad_points[*(s8 *)&effect->f0E][point].y << 16);
             /* store order packet[1], packet[2], packet[4], packet[6], packet[7], packet[9], packet[3], packet[5], packet[8] kept for the match: in index order 59 lines differ */
-            packet[4] = D_8012BB88[*(s8 *)&effect->f0E][point].z;
+            packet[4] = St06_jittered_quad_points[*(s8 *)&effect->f0E][point].z;
             third_vertex_x = phase_frame / 2 + 0x100;
             packet[6] = shade_index * 16 + third_vertex_x;
             packet[7] = 0x201F;
@@ -821,11 +821,11 @@ void Stg_step_jittered_quad_effect(StgRec *record) {
             packet[8] = 0;
             if (phase_frame == 0x1F) {
                 if (point == wrap_point - 1 || (wrap_point == 0 && point == 15)) {
-                    D_8012BB88[*(s8 *)&effect->f0E][point].x = D_8012B954[*(s8 *)&effect->f0E].x - (rand() & 0x7F);
-                    D_8012BB88[*(s8 *)&effect->f0E][point].y = D_8012B954[*(s8 *)&effect->f0E].y;
-                    D_8012BB88[*(s8 *)&effect->f0E][point].z = D_8012B954[*(s8 *)&effect->f0E].z - (rand() & 0x7F);
+                    St06_jittered_quad_points[*(s8 *)&effect->f0E][point].x = St06_jittered_quad_base_points[*(s8 *)&effect->f0E].x - (rand() & 0x7F);
+                    St06_jittered_quad_points[*(s8 *)&effect->f0E][point].y = St06_jittered_quad_base_points[*(s8 *)&effect->f0E].y;
+                    St06_jittered_quad_points[*(s8 *)&effect->f0E][point].z = St06_jittered_quad_base_points[*(s8 *)&effect->f0E].z - (rand() & 0x7F);
                     if (effect->f26 == 1) {
-                        D_8012BB88[*(s8 *)&effect->f0E][point].y = D_8012B984[*(s8 *)&effect->f0E];
+                        St06_jittered_quad_points[*(s8 *)&effect->f0E][point].y = St06_jittered_quad_wrap_y[*(s8 *)&effect->f0E];
                     }
                 }
             }
