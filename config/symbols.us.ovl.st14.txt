@@ -525,3 +525,4 @@ St14_palette_anim_script_16 = 0x80116058;
 St14_palette_anim_script_18 = 0x80116078;
 St14_palette_anim_script_19 = 0x80116080;
 St14_palette_anim_script_1A = 0x80116090;
+St14_palette_anim_script_17 = 0x80116068;
