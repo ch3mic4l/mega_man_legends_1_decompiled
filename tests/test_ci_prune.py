@@ -14,9 +14,11 @@ from pathlib import Path
 
 import pytest
 
-# Carry 233 remains open: the original failure already ran with module-wide
-# xdist grouping. Remove that ineffective fallback; non-dry runs now expose
-# their busy reason so a recurrence can identify the protecting process.
+# These tests share the process table. Worlds committed in the same second can
+# have identical SHAs and tree names, so another worker's process can protect
+# this worker's tree. Keep the module on one worker with --dist loadgroup.
+# This does NOT close carry 233: its original failure occurred with grouping.
+pytestmark = pytest.mark.xdist_group("ci_prune")
 
 ROOT = Path(__file__).resolve().parent.parent
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
