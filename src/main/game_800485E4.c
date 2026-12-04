@@ -4276,13 +4276,11 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     return result;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_push_out.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
- * boundary and random scenes, flawed models and mutants). m7-lane6big6 brought it from 277 differing lines, 1,588 of 1,620 bytes, score 14,073 to 79 lines, 1,620 bytes, score 1,126
- * (tools/diff.py --nonmatching): the retry written as a goto, the motion before the boxes, the part fields read off `part`, |d| written out at each comparison, the adjustment as plain
- * sequential updates. m7-mapcoll1fix1: the parts typed as MapPart, the angles negated in x, y, z
- * order: 28 lines by name, 1,620 bytes, score 165. The residue: the box cursor's derived pointer, the part count and the part pointer rotate s1 / s2 / s3. Measured and no better:
- * the retry as a real loop (143), the box cursor typed as MapBox (52). */
+#define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
+
 /* The push-out of the contact test (Contact_test_object): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way Map_collide_move does for the floor
  * and the cell boxes, and says in which direction it moved. `object_pos` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
  * matrix of the negated object angles (+0x54..+0x58) about object_pos first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: object_pos to 0xE0.., sav to 0xC8, cur to 0xC0
@@ -4293,11 +4291,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
  * and boxes that do not assign it. With no hit the working position is compared with the starting point: 0 when they are equal, else cur is set to the working position two units back
  * towards it on each axis that differs, and the result is 1..6 for the dominant axis (1 2 x, 3 4 z, 5 6 y: positive 1 3 5, the same rule as Map_collide_move) plus 0x100/0x200 (x), 0x400/0x800
  * (z), 0x1000/0x2000 (y). */
-#define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
-#define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
-#define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
-#define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
-
+/* FAKEMATCH(F1, edited body): one-statement boundaries around the box[1], box[2] and box[3] stores keep the box pointer in s1, ahead of the part count and the part pointer (without them: 28 lines by name, score 165; ruling 2026-11-18); functest Contact_push_out */
 s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     MATRIX m;
     SVECTOR rot;
@@ -4347,9 +4341,15 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
                 s32 res;
 
                 box[0] = SPAD16(0xE0) + *(u16 *)(ent + 0);
-                box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
-                box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
-                box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
+                do {
+                    box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
+                } while (0);
+                do {
+                    box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
+                } while (0);
+                do {
+                    box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
+                } while (0);
                 part = PS1_P(MapPart, *(u32 *)(ent + 8));
                 type = part->type;
                 res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
@@ -4444,9 +4444,6 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
 #undef SPAD16
 #undef SPAD16S
 #undef SPAD8
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_push_out);
-#endif
 
 /* Actor_frame_update actions 1 and 2 carry the actor's live pose with the contact.
  * When the angle mask is set, undo the previous turn and apply the current one
