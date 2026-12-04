@@ -44,6 +44,7 @@ s32 Support_step_screen(void) {
 extern u8 Support_step; /* the step byte of the current screen handler (state block + 1, Support_state_block[1]) */
 extern u16 Game_stage;
 extern u8 D_80098788;
+extern u32 D_80098934; /* the address of the buffer being filled (a scalar: at -G0 each read is its own lui/lw) */
 extern s8 Support_player_start_by_stage[];
 extern s32 Support_view_focus_x, Support_view_focus_y, Support_view_focus_z, Support_view_distance, Support_view_yaw, Support_view_pitch;
 extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE808;
@@ -174,7 +175,7 @@ void Support_draw_frame(void) {
     Support_draw_view();
     Support_draw_models();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-    display = PS1_P(GameDB, D_80098934[0]);
+    display = PS1_P(GameDB, D_80098934);
     addPrims(&display->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1,
              D_800A4D40 + buffer_index * 0x1000);
 }
@@ -1102,7 +1103,7 @@ void Support_draw_weapon_list(void) {
         SH(primitive, tpage, 0xC);
         SH(primitive, y3, gauge_row * 12 + 0x68 + y);
         SH(primitive, y2, gauge_row * 12 + 0x68 + y);
-        display_buffer = sup_ld32(&D_80098934[0]);
+        display_buffer = sup_ld32(&D_80098934);
         sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
     if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
@@ -1153,7 +1154,7 @@ void Support_draw_weapon_list(void) {
         SH(primitive, clut, 0x3D08);
         SB(primitive, v3, tex_coord + 7);
         SB(primitive, v2, tex_coord + 7);
-        display_buffer = sup_ld32(&D_80098934[0]);
+        display_buffer = sup_ld32(&D_80098934);
         SH(primitive, tpage, 0xC);
         sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
@@ -1189,7 +1190,7 @@ void Support_draw_weapon_list(void) {
         SB(primitive, v0, 0);
         SB(primitive, v3, 0x5D);
         SB(primitive, v2, 0x5D);
-        display_buffer = sup_ld32(&D_80098934[0]);
+        display_buffer = sup_ld32(&D_80098934);
         SH(primitive, clut, 0x3D09);
         SH(primitive, tpage, 0xC);
         SH(primitive, y3, y2 + 0x5D);
@@ -1217,7 +1218,7 @@ void Support_draw_weapon_list(void) {
         SB(primitive, u0, 0x80);
         SB(primitive, v3, 0x50);
         SB(primitive, v2, 0x50);
-        display_buffer = sup_ld32(&D_80098934[0]);
+        display_buffer = sup_ld32(&D_80098934);
         SH(primitive, clut, 0x3D09);
         SH(primitive, tpage, 0xC);
         SH(primitive, y3, y2 + 0x50);
@@ -1245,7 +1246,7 @@ void Support_draw_weapon_list(void) {
         SB(primitive, v0, 0x5D);
         SB(primitive, v3, 0x9C);
         SB(primitive, v2, 0x9C);
-        display_buffer = sup_ld32(&D_80098934[0]);
+        display_buffer = sup_ld32(&D_80098934);
         SH(primitive, clut, 0x3D09);
         SH(primitive, tpage, 0xC);
         SH(primitive, y3, y2 + 0x9C);
@@ -1369,8 +1370,8 @@ typedef struct {
 } SupPanel;
 PS1_LAYOUT(SupPanel, 4);
 
-/* FUNCTIONAL: 40 lines differ, all from the address of D_80098934 in a saved register; with a scalar declaration of that word the
- * bytes match (docs/hard/hard-m7-supgauge1.md). Each `bottom` is read before the stores that may lie over the panel's y. */
+/* FUNCTIONAL here; the bytes match since D_80098934 is a scalar (docs/hard/hard-m7-supgauge1.md). Each `bottom` is read before the
+ * stores that may lie over the panel's y. */
 void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
     POLY_FT4 *poly;
     u32 next;
@@ -1406,7 +1407,7 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
                 poly->tpage = 0xC;
                 poly->y2 = poly->y3 = bottom + top + 8;
                 PS1_ORDER();
-                ot = SUP_OT(D_80098934[0]);
+                ot = SUP_OT(D_80098934);
                 addPrim(ot, poly);
                 PS1_ORDER();
             }
@@ -1444,7 +1445,7 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
             poly->v0 = poly->v1 = (u32)highlighted * 8;
             poly->v2 = poly->v3 = (u32)highlighted * 8 + 8;
             PS1_ORDER();
-            ot = SUP_OT(D_80098934[0]);
+            ot = SUP_OT(D_80098934);
             PS1_ORDER();
             poly->clut = 0x3D09;
             poly->tpage = 0xC;
@@ -1477,7 +1478,7 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
             poly->v0 = poly->v1 = (u32)highlighted * 8;
             poly->v2 = poly->v3 = (u32)highlighted * 8 + 8;
             PS1_ORDER();
-            ot = SUP_OT(D_80098934[0]);
+            ot = SUP_OT(D_80098934);
             PS1_ORDER();
             poly->clut = 0x3D09;
             poly->tpage = 0xC;
