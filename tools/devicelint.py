@@ -175,8 +175,9 @@ RULES = [
      "PS1_P(T, PS1_A(array) + index * sizeof(...)) on a declared array",
      "P13 integer round trip on a typed array, fnlstage10 review; not C1", None),
     ("D22", "byte-offset-read",
-     "a dereferenced pointer cast over byte-offset arithmetic on a typed object, including same-width reads",
-     "M39 byte-offset cast read, fablepass3 review; use typed indexing or a registered split accessor", None),
+     "a dereferenced pointer cast over byte-offset arithmetic on a typed object, including same-width reads; and the same cast kept in a pointer local "
+     "that is indexed or dereferenced later (`s16 *p = (s16 *)((u8 *)rec + 0x44); p[0]`; a record view read only through `->` is M12/M32's)",
+     "M39 byte-offset cast read, fablepass3 review; M4 raw cursor, m7-fablepass7 review 1; use typed indexing or a registered split accessor", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -3587,6 +3588,20 @@ def rule_d21(fn, out):
                         f"PS1_P/PS1_A round trip on typed array `{address[1]}`; index the array"))
 
 
+def typed_byte_offset(expr, scope, tables):
+    """Whether `expr`, a pointer cast with its operand, is byte-offset arithmetic (`+ k`, `k +`, `[k]`) on an object that is not itself bytes."""
+    base = re.search(_BYTE_CAST + r"\s*(&?)\s*(\w+(?:\s*(?:->|\.)\s*\w+)*)", expr)
+    if not base:
+        return False
+    # Require offset arithmetic or a byte subscript, not merely a cast of a
+    # byte pointer back to its original type.
+    rest = expr[base.end():]
+    if not (re.match(r"\s*[+\-\[]", rest) or re.match(r"\s*\)\s*\[", rest) or re.search(r"[+]\s*$", expr[:base.start()])):
+        return False
+    shape = chain_shape(base[2], scope, tables)
+    return bool(shape and (base[1] or shape[1] or shape[2]) and shape[0] not in {"u8", "s8", "char", "uint8", "sint8", "void"})
+
+
 def rule_d22(fn, out):
     tables, scope = file_tables(fn.src), fn_scope(fn)
     body = fn.src.lit
@@ -3610,24 +3625,31 @@ def rule_d22(fn, out):
         if STORE_AFTER.match(body, end):
             continue
         expr = body[start:end]
-        base = re.search(_BYTE_CAST + r"\s*(&?)\s*(\w+(?:\s*(?:->|\.)\s*\w+)*)", expr)
-        if not base:
-            continue
-        # Require offset arithmetic or a byte subscript, not merely a cast of a
-        # byte pointer back to its original type.
-        rest = expr[base.end():]
-        prefix = expr[:base.start()]
-        if not (re.match(r"\s*[+\-\[]", rest) or re.match(r"\s*\)\s*\[", rest)
-                or re.search(r"[+]\s*$", prefix)):
-            continue
-        shape = chain_shape(base[2], scope, tables)
-        if shape and (base[1] or shape[1] or shape[2]) and shape[0] not in {"u8", "s8", "char", "uint8", "sint8", "void"}:
+        if typed_byte_offset(expr, scope, tables):
             out.append((fn.src.line(start), fn.name, "D22", "M39 byte-offset cast read on typed object: "
                         + " ".join(fakematch.pp_tokens(expr))))
 
 
+def rule_d22_cursor(fn, out):
+    tables, scope = file_tables(fn.src), fn_scope(fn)
+    for lc in fn.locals:
+        if not lc.is_ptr or lc.is_arr:
+            continue
+        name = r"(?<![\w.])(?<!->)" + re.escape(lc.name) + r"\b"
+        for i in sorted(set(lc.writes)):
+            rhs = lc.init if i == lc.stmt_idx else (re.fullmatch(r"\s*" + re.escape(lc.name) + r"\s*=(?!=)\s*([^;]*);\s*", fn.stmts[i][2], re.S) or ["", ""])[1]
+            expr = _unwrap(rhs or "")
+            if not re.match(_PTR_CAST, expr) or not typed_byte_offset(expr, scope, tables):
+                continue
+            if any(re.search(name + r"\s*\[", fn.stmts[j][2])
+                   or any(_unary_amp(fn.stmts[j][2][:m.start()]) for m in re.finditer(r"\*\s*(?:\+\+|--)?\s*" + name, fn.stmts[j][2]))
+                   for j in lc.reads if j > i):
+                out.append((fn.line_of(i), fn.name, "D22", f"M39 byte-offset cast kept in the cursor `{lc.name}` and accessed through it: "
+                            + " ".join(fakematch.pp_tokens(expr))))
+
+
 FUNC_RULES = [rule_d1, rule_d2, rule_d2_terms, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18,
-              rule_d20, rule_d20_cast, rule_d21, rule_d22]
+              rule_d20, rule_d20_cast, rule_d21, rule_d22, rule_d22_cursor]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
@@ -3810,7 +3832,7 @@ def inherited_device_hits(old_src, fn, hits):
         return rid, replace(msg), replace(site)
 
     prior = []
-    for rule in (rule_d20, rule_d20_cast, rule_d21, rule_d22):
+    for rule in (rule_d20, rule_d20_cast, rule_d21, rule_d22, rule_d22_cursor):
         rule(before, prior)
     counts = collections.Counter(key(before, h, renames) for h in prior)
     out = []
