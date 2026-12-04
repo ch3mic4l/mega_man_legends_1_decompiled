@@ -22,3 +22,6 @@ New macros:
 - **Promote in one commit.** `tools/fakematch.py --check --range` allows no body edit after the promotion, and a later fix of marker and body
   is a finding for good. Run devicelint on the first committed form before counting it as the promotion (here: two open findings on
   `Player_draw_prepare`, from the fixes in `62647917e2` and `17bf2ad04e`).
+- **Cleared finding.** "FAKEMATCH marker and body edited together after promotion in 62647917e2bd" (`Player_draw_prepare`) was cleared by the
+  orchestrator's ruling FP6SPLIT2-Q1 (a) (m7-fp6split2 review, item 1). `config/lint_accepted.yaml` cannot hold it: `tools/fakematch.py` counts
+  `marker_body_history()` findings outside `Accepted.history()`. It stays printed for every range that includes `62647917e2`.
