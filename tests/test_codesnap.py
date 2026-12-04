@@ -199,6 +199,21 @@ def test_tamper_refused_before_install(tmp_path, changed):
     assert not checkout.exists()
 
 
+def test_a_format_1_snapshot_is_refused(tmp_path):
+    # Format 1 allowed LOGO pictures. Keep everything else valid, hashes included.
+    tree(tmp_path / 'source')
+    folder = cs.publish(tmp_path / 'source', REV, tmp_path / 'snapshots')
+    assert cs.metadata(folder, REV) and cs.verify(folder, REV)
+    manifest = json.loads((folder / 'manifest.json').read_text())
+    old = json.dumps(dict(manifest, format=1))
+    (folder / 'manifest.json').write_text(old)
+    (folder / 'SHA256SUMS').write_text(''.join(f'{v}  {k}\n' for k, v in sorted(
+        {**manifest['files'], 'manifest.json': cs.sha256(old.encode())}.items())))
+    for check in (cs.metadata, cs.verify):
+        with pytest.raises(ValueError, match='revision/format mismatch'):
+            check(folder, REV)
+
+
 def test_links_are_refused_in_inputs_and_outputs(tmp_path):
     source = tmp_path / 'source'
     tree(source)

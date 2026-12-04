@@ -320,6 +320,26 @@ def test_permuter_unavailable_reports_mjs_only(pf, tmp_path, monkeypatch, capsys
     assert not pf.MJS_RUNS.exists()
 
 
+@pytest.mark.parametrize('func,unit,route', [('Synthetic', 'logo/game', '--home-only'),
+                                             ('Logo_synthetic', None, '--home-only'),
+                                             ('Synthetic', 'main/game', '--code-only')])
+def test_a_logo_function_is_prepared_at_home_even_with_a_snapshot(pf, tmp_path, monkeypatch, func, unit, route):
+    monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
+    monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
+    monkeypatch.setattr(pf.mjs_suite, 'shared_run', lambda run: run.mkdir(parents=True))
+    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: True)
+    submitted = []
+
+    def submit(args, key):
+        submitted.append(args)
+        return subprocess.CompletedProcess(args, 0, '261201-123456-abcdef\n', '')
+
+    monkeypatch.setattr(pf.mjs_submit, 'submit', submit)
+    assert pf.main([func, '--detach', *(['--unit', unit] if unit else [])], root=tmp_path) == 0
+    args, = submitted
+    assert [a for a in args if a in ('--home-only', '--code-only')] == [route]
+
+
 def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypatch, capsys):
     run=pf.MJS_RUNS / ('pf-'+'a'*16)
     run.mkdir(parents=True)

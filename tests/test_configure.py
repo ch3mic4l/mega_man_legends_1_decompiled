@@ -1389,3 +1389,30 @@ def test_expected_graph_normal_default_is_unchanged_code_only_skips_split(tmp_pa
     assert ': splat_full ' in normal and 'extract/payload' in normal
     assert ': splat_full ' not in code and 'extract/' not in code
     assert 'expected/us/main/src/main/invented.c.o: as_main' in code
+
+
+def test_code_only_graph_omits_logo_and_refuses_it_by_name(tmp_path, monkeypatch, capsys):
+    sys.path.insert(0, str(ROOT / 'tools/mjs'))
+    import codesnap
+    monkeypatch.setattr(codesnap, 'require_checkout', lambda root: 'a' * 40)
+    seen = []
+
+    class Stop(Exception):
+        pass
+
+    def stop(seed, pads, default_tree, names, mode, nonmatching):
+        seen.append(names)
+        raise Stop
+
+    monkeypatch.setattr(configure, 'shift_cli', stop)  # the first use of the selected units
+    with pytest.raises(Stop):
+        configure.main(['--code-only'])
+    with pytest.raises(Stop):
+        configure.main([])
+    assert 'logo' not in seen[0] and 'main' in seen[0]
+    assert set(seen[1]) - set(seen[0]) == {'logo'}
+    for units in (['logo'], ['main', 'logo']):
+        with pytest.raises(SystemExit):
+            configure.main(['--code-only', *(word for u in units for word in ('--unit', u))])
+        assert '--home-only' in capsys.readouterr().err
+    assert len(seen) == 2
