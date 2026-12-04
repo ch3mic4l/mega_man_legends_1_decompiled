@@ -1586,7 +1586,7 @@ def f116_history(body):
         elif history == "first-call":
             s = replace_one(s, "    s16 keep[4];", "    s16 keep[4];\n    int have_history = 0;")
             s = replace_one(s, clear, "")
-            init = "if (!have_history) {\n                    __builtin_memset(keep, 0, sizeof(keep));\n                    have_history = 1;\n                }\n                "
+            init = "if (!have_history) {\n                    keep[0] = keep[1] = keep[2] = keep[3] = 0;\n                    have_history = 1;\n                }\n                "
             s = replace_one(s, call, init + call)
         else:
             s = replace_one(s, clear, "")
@@ -1683,4 +1683,123 @@ def f219_queue_record(body):
         b = s.index(end, a) + len(end)
         s = s[:a] + "        " + "\n        ".join(lines) + s[b:]
         yield "/".join((texture, geometry, tint, extent)), s
+```
+
+### F219 color, texture and phase sampling
+
+The 17-line link has the correct size and matches from the second sine to the packet allocator. The remaining color difference is where the first texture word interrupts the three color channels. These forms compute the color before, during or after the first corner and sample the radius angle on either side of the counter read. The bottom corners, position and size keep their established order.
+
+```python
+def f219_material_order(body):
+    seed = next(s for k, s in f219_lifetimes(body) if k == "narrow-dimension/after-z/channels/index")
+    phase_read = "shade = 0x40 - ((*phase >> 3) << 2);"
+    radius_angle = "((u8)dial->f0E & 0x7F) << 5"
+    left = "left_word = 0x3D480000 | (top << 8) | left;"
+    right = "right_word = 0x2E0000 | (top << 8) | right;"
+    brightness = "brightness = (u8)shade;"
+    blue = "blue = brightness << 16;"
+    green = "green = (brightness << 8) | 0x2E000000u;"
+    combine = "material = blue | green | brightness;"
+    put_l, put_r, put_color = "pkt[3] = left_word;", "pkt[5] = right_word;", "pkt[1] = material;"
+    orders = {
+        "tint": (brightness, blue, green, combine, left, put_l, right, put_color, put_r),
+        "top-row": (brightness, blue, green, combine, left, put_l, right, put_r, put_color),
+        "color-store": (brightness, blue, green, combine, put_color, left, put_l, right, put_r),
+        "between-channels": (brightness, blue, left, green, combine, put_l, right, put_color, put_r),
+        "corners-together": (brightness, blue, green, combine, left, right, put_l, put_color, put_r),
+    }
+    for order, sampling, bank, extent in product(orders,
+        ("expression", "sample-shade", "angle-after-shade", "phase-then-angle", "angle-then-phase"),
+        ("indexed", "record-pairs", "double-index"), ("signed", "unsigned")):
+        s = seed
+        a = s.index("        {\n", s.index("pkt = Effect_take_sprite_primitive();"))
+        b = s.index("        pkt[7]", a)
+        block = ["u32 left_word, right_word, brightness, blue, green, material;"] + list(orders[order])
+        s = s[:a] + "        {\n            " + "\n            ".join(block) + "\n        }\n" + s[b:]
+        if bank == "record-pairs":
+            s = replace_one(s, "u8 *counters = dial->pad28;", "u8 (*phases)[2] = (u8 (*)[2])dial->pad28;")
+            s = s.replace("&counters[2 * index]", "&phases[index][0]")
+        elif bank == "double-index":
+            s = s.replace("&counters[2 * index]", "&counters[index + index]")
+        if extent == "unsigned":
+            s = replace_one(s, "s32 shade, radius;", "u32 shade; s32 radius;")
+        if sampling != "expression":
+            s = replace_one(s, "u32 counter_value, angle;", "u32 counter_value, angle, sample, wave;")
+            sh = "shade = 0x40 - ((sample >> 3) << 2);"
+            wave = "wave = (u8)dial->f0E & 0x7F;"
+            seq = {
+                "sample-shade": ["sample = *phase;", sh],
+                "angle-after-shade": [phase_read, wave],
+                "phase-then-angle": ["sample = *phase;", wave, sh],
+                "angle-then-phase": [wave, "sample = *phase;", sh],
+            }[sampling]
+            s = replace_one(s, phase_read, "\n        ".join(seq))
+            if sampling != "sample-shade":
+                s = replace_one(s, radius_angle, "wave << 5")
+        yield "/".join((order, sampling, bank, extent)), s
+```
+
+### F227 velocity clamp and movement copies
+
+The 21-line draw-record link agrees throughout the impact branch and the final matrix and queue work. The velocity comparison takes the table value on opposite sides depending on the mode. The two copies before it save the old fixed and integer coordinates. These alternatives use those actual values and the fields passed to the scale routine.
+
+```python
+def f227_velocity_clamp(body):
+    label = "after-clamp/actor/sample-at-store/draw"
+    seed = next(s for k, s in f227_draw_record(body) if k == label)
+    mv = "((StgMove *)record)->"
+    flag = "record->f03"
+    velocity = "record->vel_y"
+    indexed = "*PS1_P(s16,PS1_A(D_80133100)+record->f03*2)"
+    first = "    if(record->f03 == 0) { lower="
+    last = "    draw = "
+    copies = mv + "fix2=" + mv + "fix; " + mv + "pos2=" + mv + "pos;"
+    first_x = "    x = PS1_GET_WORD_HI_U16(" + mv + "fix.x);"
+    for clamp, snapshot, y_sample, width in product(
+        ("limit-last", "bounds-first", "table-first", "separate-branches", "choose-limit"),
+        ("direct", "saved-fix", "saved-pos", "saved-both"),
+        ("at-store", "before-x", "after-x"), ("word", "signed-half"),
+    ):
+        s = seed
+        t = "s16" if width == "signed-half" else "s32"
+        s = replace_one(s, "s32 limit, lower, upper;", t + " limit, lower, upper;")
+        a, b = s.index(first), s.index(last)
+        per_mode = {
+            "limit-last": (f"lower={velocity}; upper=D_80133100[0]; limit=upper;",
+                           f"lower={indexed}; upper={velocity}; limit=lower;"),
+            "bounds-first": (f"upper=D_80133100[0]; lower={velocity}; limit=upper;",
+                             f"upper={velocity}; lower={indexed}; limit=lower;"),
+            "table-first": (f"limit=D_80133100[0]; lower={velocity}; upper=limit;",
+                            f"limit={indexed}; upper={velocity}; lower=limit;"),
+            "separate-branches": (f"limit=D_80133100[0]; if ({velocity}<limit) {velocity}=limit;",
+                                  f"limit={indexed}; if (limit<{velocity}) {velocity}=limit;"),
+        }
+        if clamp == "choose-limit":
+            branches = (f"limit = {flag} == 0 ? D_80133100[0] : {indexed};\n"
+                        f"    if ({flag} == 0) {{ lower={velocity}; upper=limit; }}\n"
+                        f"    else {{ lower=limit; upper={velocity}; }}\n")
+        else:
+            zero, moving = per_mode[clamp]
+            branches = f"if ({flag} == 0) {{ {zero} }}\n    else {{ {moving} }}\n"
+        if clamp != "separate-branches":
+            branches += "    if (lower < upper) record->vel_y=limit;\n"
+        s = s[:a] + "    " + branches + s[b:]
+        if snapshot != "direct":
+            use_fix = snapshot in ("saved-fix", "saved-both")
+            use_pos = snapshot in ("saved-pos", "saved-both")
+            capture = (["StgPos32 saved_fix = " + mv + "fix;"] if use_fix else [])
+            capture += (["StgPos saved_pos = " + mv + "pos;"] if use_pos else [])
+            capture += [mv + "fix2=" + ("saved_fix" if use_fix else mv+"fix") + ";",
+                        mv + "pos2=" + ("saved_pos" if use_pos else mv+"pos") + ";"]
+            s = replace_one(s, copies, "{ " + " ".join(capture) + " }")
+        if y_sample != "at-store":
+            sy = "s32 prior_y;"
+            s = replace_one(s, "    u16 x, z;", "    " + sy + "\n    u16 x, z;")
+            val = "prior_y = " + mv + "fix.y;"
+            if y_sample == "before-x":
+                s = replace_one(s, first_x, "    " + val + "\n" + first_x)
+            else:
+                s = replace_one(s, first_x, first_x + " " + val)
+            s = replace_one(s, "fix.y=(u32)" + mv + "fix.y+", "fix.y=(u32)prior_y+")
+        yield "/".join((clamp, snapshot, y_sample, width)), s
 ```
