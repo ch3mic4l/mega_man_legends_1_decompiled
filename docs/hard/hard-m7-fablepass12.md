@@ -1799,7 +1799,8 @@ def f227_velocity_clamp(body):
                 s = replace_one(s, first_x, "    " + val + "\n" + first_x)
             else:
                 s = replace_one(s, first_x, first_x + " " + val)
-            s = replace_one(s, "fix.y=(u32)" + mv + "fix.y+", "fix.y=(u32)prior_y+")
+            position_store = "record->pos.y = " + mv + "fix.y=(u32)"
+            s = replace_one(s, position_store + mv + "fix.y+", position_store + "prior_y+")
         yield "/".join((clamp, snapshot, y_sample, width)), s
 ```
 
@@ -1957,4 +1958,56 @@ def f120_player_offset(body):
             s = s.replace("u32 d = (u32)(dx * dx) + (u32)(dz * dz);",
                           "u32 d;\n                    dx >>= 1; dz >>= 1;\n                    d = (u32)(dx * dx) + (u32)(dz * dz);")
         yield "/".join((walk, player_view, distance, position)), s
+```
+
+### F219 counter bank and first sine
+
+The color-store link matches the last 68 instructions and has the target size. Two address additions reverse their operands. The remaining differences are the independent brightness and wave calculations before the first sine. The surface reads one byte every two bytes in the 32-byte counter bank. The pointer arithmetic below stays within that byte array. The wave phase repeats every 128 ticks.
+
+```python
+def f219_phase_wave(body):
+    seed = next(s for k, s in f219_material_order(body) if k == "color-store/expression/indexed/signed")
+    bank = "    u8 *counters = dial->pad28;\n    u8 index;"
+    ptr = "&counters[2 * index]"
+    phase_read = "shade = 0x40 - ((*phase >> 3) << 2);"
+    radius_angle = "((u8)dial->f0E & 0x7F) << 5"
+    for address, brightness, wave, sample in product(
+        ("byte-offset", "record-offset", "member-address", "index-first", "split-bank"),
+        ("direct", "sample", "subtract", "steps", "masked"),
+        ("mask-first", "shift-first", "byte-period", "double-half"),
+        ("after-shade", "before-shade"),
+    ):
+        s = seed
+        if address == "byte-offset":
+            s = s.replace(ptr, "(2u * index + counters)")
+        elif address == "record-offset":
+            s = replace_one(s, bank, "    u8 index;")
+            s = s.replace(ptr, "((u8 *)dial + (2u * index + STG_OFF(StgDialRec, pad28)))")
+        elif address == "member-address":
+            s = replace_one(s, bank, "    u8 index;")
+            s = s.replace(ptr, "(2u * index + &dial->pad28[0])")
+        elif address == "index-first":
+            s = replace_one(s, bank, "    u8 index = 0;\n    u8 *counters = dial->pad28;")
+            s = replace_one(s, "for (index = 0; index < 16; )", "for (; index < 16; )")
+        else:
+            s = replace_one(s, "    u8 *counters = dial->pad28;", "    u8 *counters;")
+            s = replace_one(s, "    for (index", "    counters = &dial->pad28[0];\n    for (index")
+        s = replace_one(s, "u32 counter_value, angle;", "u32 counter_value, angle, wave_tick;")
+        expression = {
+            "mask-first": "(wave_tick & 0x7Fu) << 5",
+            "shift-first": "(wave_tick << 5) & 0xFE0u",
+            "byte-period": "(wave_tick % 128u) * 32",
+            "double-half": "((u8)(wave_tick * 2u)) << 4",
+        }[wave]
+        shades = {
+            "direct": phase_read,
+            "sample": "counter_value = *phase;\n        shade = 64 - ((counter_value >> 3) << 2);",
+            "subtract": "shade = 64;\n        shade -= (*phase >> 3) * 4;",
+            "steps": "{ u8 steps = *phase >> 3;\n          shade = (16 - steps) * 4; }",
+            "masked": "shade = 64 - ((*phase & 0xF8u) >> 1);",
+        }[brightness]
+        load = "wave_tick = (u8)dial->f0E;"
+        s = replace_one(s, phase_read, "\n        ".join((shades, load) if sample == "after-shade" else (load, shades)))
+        s = replace_one(s, radius_angle, expression)
+        yield "/".join((address, brightness, wave, sample)), s
 ```
