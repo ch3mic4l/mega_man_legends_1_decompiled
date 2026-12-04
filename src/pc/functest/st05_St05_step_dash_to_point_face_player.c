@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table offsets and the constants of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `St05_step_dash_to_point_face_player` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__St05_step_dash_to_point_face_player; m7-card-t9zs): a state handler of a
+/* Equivalence test of `St05_step_dash_to_point_face_player` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__St05_step_dash_to_point_face_player; m7-card-t9zs): a state handler of a
  * stage object (the record R; `st` is the byte +0xA, f0B the byte +0xB, `cnt` the halfword +0x444, `dir` the byte +0x52F). The expectation comes from the original asm (St05_step_dash_to_point_face_player.s of the
  * matching build's split), read instruction by instruction:
  *
