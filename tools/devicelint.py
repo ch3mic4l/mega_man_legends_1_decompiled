@@ -3989,7 +3989,7 @@ FIX = {
     "D17": "name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, \"FAKEMATCH\"); a UB class "
            "keeps the function FUNCTIONAL; a ps1-split body calls only its split macros",
     "D19": "declare the indexed object as an array or a record and access it through its declared type",
-    "D20": "keep a 32-bit local, or declare the admitted register-only device with FAKEMATCH(narrow-latch) and retain its extreme-value tests",
+    "D20": "drop the narrowing cast (no marker class covers it); for a copy keep a 32-bit local, or declare the admitted register-only device with FAKEMATCH(narrow-latch) and retain its extreme-value tests",
     "D21": "index the typed array directly; no FAKEMATCH class admits this round trip",
     "D22": "use the typed field/index, or move an admitted access into a registered ps1-split accessor; a marker alone never accepts a hand cast",
     "D23": "declare the array at its real start and index it from there; no FAKEMATCH class admits a pointer before an array (P5), so else keep the "
