@@ -17,6 +17,8 @@ tests. After the 1.0 tag, the user performs the cutover to `mml1-1.0`; this sett
 **Your task.**
 - [C1] Work only in the worktree and branch the brief names; never touch the configured integration branch, never push; commit per `CLAUDE.md` with `make check`
   green; use only the `servbot` verbs on your own task that the prompt lists; never add, cancel or reprioritise tasks.
+  A commit that changes only documents may skip its own `make check`; the next code commit and the tip must be green (RETRO-Q1, user
+  2026-12-04). A path `covered()` in `tools/reportaudit.py` accepts (`src/`, `include/`, `config/`, the build files) is an input, never a document.
 - [C2] Start with `git merge --no-ff "$(python3 tools/branches.py integration)"`, then run `git submodule update --init --recursive --checkout` before building
   (`make check` green). That merge is your BASE unless the brief says otherwise. Do a review's
   addendum fixes first. Never reset, amend or rebase commits that are parked, in review or merged. A branch with the old single
@@ -146,6 +148,8 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
 - The review file the brief names is your only write. End it with `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then `REVIEW: DONE`.
 - **Verdict (user 2026-11-24, amended user 2026-11-26).** Except for docs-only findings below, `VERDICT: CHANGES REQUESTED` only when a finding is P1, or P2 of class `code`, `rule`, `docs` or `process`. A review whose findings are all P3, or P2 of class `lint`, ends `VERDICT: APPROVE`: list those findings as usual, and the orchestrator carries them into the lane's next brief ("Also first").
 - **Docs-only findings (user 2026-11-26).** A review whose findings are all of class `docs` ends `VERDICT: APPROVE`, with no fix round: the orchestrator carries the findings into the first commit of that lane's next task and tracks them in `.team/orch/carried-findings.md`. A figure or statement that changes a verdict (a tier, a test result, a claim), and anything of class `code` or `rule`, is not docs-only. No Codex review is used for a docs-only fix; the orchestrator checks it with the lints and says so at the merge (see `docs/team.md`, "Reviewer brief").
+- **Docs-only commits (RETRO-Q1, user 2026-12-04).** No finding for a docs-only commit ([C1]) without its own `make check` when a later
+  code commit or the tip is green. A commit that touches a make-check input still needs its own green run: a missing one is a finding.
 - Never edit other files, commit, or run destructive commands.
 
 **Lean reviews.** A review is a reading of the diff plus the lints.
