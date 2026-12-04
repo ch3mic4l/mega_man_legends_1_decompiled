@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-reportcarry1 r1 (mml-m7-reportcarry1-r1): `docs/claims.md` (own row), `tools/reportlint.py` ([X1], [M1], [E2], [D1]), `tests/test_reportlint.py`, `docs/commands.md` (reportlint rows) | live |
 | decomp | m7-retrotool19fix1 r1 (mml-m7-retrotool19fix1-r1): `docs/claims.md` (own row), `tools/reportlint.py` ([X2] only), `tests/test_reportlint.py` ([X2] tests), `tools/fnlcensus.py`, `tests/test_fnlcensus.py` | released (X2 revisions, fnlcensus prose mentions); local test: lane tip (orchestrator) |
 | decomp | m7-retrotool18fix1 r1 (mml-m7-retrotool18fix1-r1): `docs/claims.md` (own row), `tools/devicelint.py` (D2 zero factor, D20 cast), `tests/test_devicelint.py` | released (D2 zero factor in parentheses, D20 loop counters); local test: lane tip (orchestrator) |
 | decomp | m7-retrotool19 r1 (mml-m7-retrotool19-r1): `docs/claims.md` (own row), `tools/reportlint.py` ([X2] only), `tests/test_reportlint.py` ([X2] tests), `tools/fnlcensus.py`, `tests/test_fnlcensus.py`, `docs/lane-rules.md` (one rule line), `docs/commands.md` (reportlint and fnlcensus rows) | released: reportlint X2 and fnlcensus read fixed fields, lane rule [C33]; local test: lane tip (orchestrator) |
