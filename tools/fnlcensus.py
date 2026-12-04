@@ -11,7 +11,8 @@ One row per FUNCTIONAL function at REV (default HEAD), read from git objects onl
   Bdc8_clear`, `static __inline__ Stg_copy_position`): a piece of a FUNCTIONAL body, never a row; skipped with a count (and
   listed with `--md`). Rows come from INCLUDE_ASM, never from the first definition in a block, so a helper standing before its
   function cannot hide it (the m7-backlogplan2 hand census lost 10 rows that way: 209 instead of 219 at `ca63dca0a1`).
-- File cuts: an absent open census key carries its ID only to a unique uncensused open function of the same name.
+- File cuts: an absent census key (including R) carries its ID only to a unique uncensused function of the same name
+  in the same overlay (or main), after its old source no longer defines it or includes its assembly.
   Multiple old keys or new candidates remain uncensused with a reason; `Census origin / reason` prints the old unit.
 - Census ID and disposition: `docs/hard/hard-m7-fnlcensus1.md` "Full inventory coverage" at REV. A row with no census ID is
   counted as `uncensused` (FUNCTIONAL since the census), never dropped.
@@ -27,7 +28,8 @@ with a count in the summary, never a hold, a figure or an open row.
 Effort: per row, each form pass's minutes and form count, from the `docs/hard/hard-m7-*.md` tables with a minutes column, by the
 F-id in the first cell; a task's logs are one pass (`opusform1` and `opusform1-variants`). Minutes: a column labelled active form
 work (`Active min`, `Form minutes`, `Minutes of form work`), never a plain `Minutes`, which some logs use for queue time. Forms: a
-`Forms`/`Trials`/`Variants`/`Attempts` column. Each cell is a plain number (including an explicit ≥ lower bound), else `?` (unparsed). `exhausted`: at least two passes
+`Forms`/`Trials`/`Variants`/`Attempts` column. Each cell is a plain number, else `?` (unparsed). An explicit ≥ lower bound
+is usable only at or above its exhaustion threshold; a smaller bound stays unparsed. `exhausted`: at least two passes
 with >= 25 min and >= 5 forms each (`unparsed` when only a `?` could decide it). Without `--holds` only REV's logs count; with it
 also the logs a lane ref has and REV has not (a pass not merged). The named watchfam1 summary
 applies its explicit additive minutes/forms to every listed F-id as one pass; astrafar8's `Active C form work` gives minutes
@@ -215,22 +217,42 @@ def census_table(text):
     return out
 
 
-def carry_census(rows, table):
-    """Carry an absent open census key only across a unique name-to-name join.
+def census_presence(rev, keys, root=ROOT):
+    """Census keys still defined as C or INCLUDE_ASM in their original source at REV."""
+    paths = {}
+    for key in keys:
+        unit, name = key.split(":", 1)
+        scope = unit.split("/", 1)[0]
+        rel = f"src/{unit}.c" if scope in ("main", "logo") else f"src/ovl/{unit}.c"
+        paths.setdefault(rel, {})[name] = key
+    present = set()
+    for rel, text in read_blobs(rev, sorted(paths), root).items():
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            asm, definition = ASM.match(line), DEF.match(line)
+            name = asm.group(2) if asm else (
+                definition.group(2) if definition and is_definition(lines, i) else None)
+            if name in paths[rel]:
+                present.add(paths[rel][name])
+    return present
+
+
+def carry_census(rows, table, present=()):
+    """Carry an absent census key only across a unique same-scope name join.
 
     Existing census keys always win. Several old IDs or new copies with the same
     name are ambiguous; do not choose one by iteration order.
     """
     joined, origins, reasons = dict(table), {}, {}
     old, new = {}, {}
-    for k, (_, disp) in table.items():
-        if k not in rows and not disp.startswith("R") and k.split(":")[0] != R4_UNIT:
-            old.setdefault(k.split(":", 1)[1], []).append(k)
+    for k in table:
+        if k not in rows and k not in present and k.split(":")[0] != R4_UNIT:
+            old.setdefault((k.split("/", 1)[0], k.split(":", 1)[1]), []).append(k)
     for k in rows:
         if k not in table and k.split(":")[0] != R4_UNIT:
-            new.setdefault(k.split(":", 1)[1], []).append(k)
-    for name, candidates in new.items():
-        previous = old.get(name, [])
+            new.setdefault((k.split("/", 1)[0], k.split(":", 1)[1]), []).append(k)
+    for (scope, name), candidates in new.items():
+        previous = old.get((scope, name), [])
         if len(previous) == len(candidates) == 1:
             k, before = candidates[0], previous[0]
             joined[k] = table[before]
@@ -346,10 +368,16 @@ def pass_label(path):
     return m.group(1) if m else Path(path).stem
 
 
-def number(cells, i):
-    """The number that is the whole of cell I (`30`, `~30 min`), or None (`25 + permuter`, `12 forms, best 4`)."""
+def number(cells, i, minimum=None):
+    """Whole-cell number, or None; a ≥ bound must prove MINIMUM, otherwise it is unparsed."""
     m = NUMBER.fullmatch(cells[i].strip()) if i is not None and i < len(cells) else None
-    return int(m.group(1)) if m else None
+    if not m:
+        return None
+    value = int(m.group(1))
+    # A lower bound below the exhaustion threshold cannot decide that test.
+    if cells[i].strip().startswith("≥") and (minimum is None or value < minimum):
+        return None
+    return value
 
 
 def effort_rows(path, text, matcher):
@@ -382,7 +410,7 @@ def effort_rows(path, text, matcher):
                      sum(map(int, forms.groups())) if forms else None)
                     for k in sorted(matcher.keys_in(cells[0], names=False))]
         elif on and FID.search(cells[0]):
-            out += [(k, pass_label(path), number(cells, mcol), number(cells, ccol))
+            out += [(k, pass_label(path), number(cells, mcol, EXHAUSTED[1]), number(cells, ccol, EXHAUSTED[2]))
                     for k in sorted(matcher.keys_in(cells[0], names=False))]
     return out
 
@@ -647,7 +675,8 @@ def census(rev, holds=False, lanes=None, root=ROOT, tasks=None, tasks_file=None)
     sha = git("rev-parse", "--verify", rev + "^{commit}", root=root).strip()
     rows, helpers = functional_at(sha, root)
     table = census_table(read_blobs(sha, [CENSUS], root).get(CENSUS, ""))
-    table, origins, reasons = carry_census(rows, table)
+    present = census_presence(sha, table.keys() - rows.keys(), root)
+    table, origins, reasons = carry_census(rows, table, present)
     ids = {k: table[k][0] for k in rows if k in table}
     matcher = Matcher(rows, ids)
     passes = newest_pass(sha, matcher, root)
