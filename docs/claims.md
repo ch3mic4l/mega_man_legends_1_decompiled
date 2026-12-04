@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-waitlimit1 r1 (mml-m7-waitlimit1-r1, branch `decomp`): `docs/claims.md` (own row), `tools/orch_wake.py`, `tools/flowreport.py`, `tests/test_orch_wake.py`, `tests/test_flowreport.py`, `docs/commands.md` (orch_wake and flowreport rows) | in progress |
 | decomp | m7-supgauge1 r1 (mml-m7-supgauge1-r1, branch `decomp`): `docs/claims.md` (own row), `docs/hard/hard-m7-supgauge1.md` (new), `src/ovl/support/text.c` (Support_draw_weapon_gauge and the types it uses), `src/pc/functest/support_Support_draw_weapon_gauge.c`, `docs/naming/support.md`, `docs/naming-log/support.md` (a promoted row's naming pass only) | released (F248 kept FUNCTIONAL, 196 → 40 lines; byte-identical with a scalar D_80098934, question in the report); local test: lane tip (orchestrator) |
 | farmhits | m7-plainfam1 r1 (2026-12-04, BASE `77b1f19887`): `docs/hard/hard-m7-plainfam1.md` (new); `Stg_near_mode2_pick` in `src/ovl/st03/text_801048E0.c`, `src/ovl/st0d/text_80104C9C.c`, `src/ovl/st0f/text.c`, `src/ovl/st12/text_801018E8.c`, `src/ovl/st13/text_80104F90.c`, `src/ovl/st1b/text_801022D4.c`, `src/ovl/st1c/text.c`; `Stg_intro_step` in `src/ovl/st03/text_8010EC54.c`, `src/ovl/st12/text_80105994.c`, `src/ovl/st13/text_80110A10.c`, `src/ovl/st1b/text_801079C0.c` | released: no device-free form, no game code changed (`docs/hard/hard-m7-plainfam1.md`); local test: lane tip (orchestrator) |
 
