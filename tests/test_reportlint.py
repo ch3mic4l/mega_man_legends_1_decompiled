@@ -3793,14 +3793,43 @@ def test_x1_a_claimed_range_passes_and_an_edit_after_the_release_fails(ntree):
     assert found and all("already released at the parent (an edit after the release commit)" in x[2] for x in found)
 
 
-def test_x1_a_later_tasks_commit_is_left_out_as_info(ntree):
+def x1_commit(tree, subject, path=None, row=None):
+    """One commit with SUBJECT that edits PATH and/or appends the claims ROW."""
+    if path:
+        (tree / path).write_text((tree / path).read_text() + "int x;\n" if (tree / path).exists() else "int x;\n")
+    if row:
+        (tree / "docs/claims.md").write_text((tree / "docs/claims.md").read_text() + row + "\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", subject)
+    return git(tree, "rev-parse", "HEAD")
+
+
+def test_x1_a_mixed_task_range_is_judged_by_each_commits_own_task(ntree):
+    # the subjects of the m7-of3arg1fix1 review range (34 false findings against the reporting task's rows)
     base = git(ntree, "rev-parse", "HEAD")
-    (ntree / "src/main/other.c").write_text("int x;\n")
-    git(ntree, "add", "-A")
-    git(ntree, "commit", "-qm", "[main] m7-other r2: another task's file")
-    tip = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] m7-fp6split2: claim (live)", row="| decomp | m7-fp6split2 r1: `src/main/other.c` | live |")
+    x1_commit(ntree, "[main] m7-fp6split2: Player_draw_prepare takes PL_WORK *", "src/main/other.c")
+    tip = x1_commit(ntree, "[main] m7-fp6split2 r1: Effect_draw_queued_squares one-line marker", "src/main/other.c")
     found, infos = x1c(ntree, base, tip)
-    assert found == [] and any(x.startswith("[X1-info] 1 commit(s) of other tasks left out") for x in infos)
+    assert found == [] and any(x.startswith("[X1-info] 3 commit(s) judged against their own task's claim rows") for x in infos)
+    # the latest claimed attempt is the one a subject without an attempt means
+    x1_commit(ntree, "[docs] m7-fp6split2 r2: claim", row="| decomp | m7-fp6split2 r2: `src/main/more.c` | live |")
+    tip = x1_commit(ntree, "[main] m7-fp6split2: more", "src/main/more.c")
+    assert x1c(ntree, base, tip)[0] == []
+
+
+def test_x1_another_tasks_unclaimed_edit_and_an_unnamed_commit_still_fire(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] m7-other r2: claim", row="| decomp | m7-other r2: `src/main/other.c` | live |")
+    x1_commit(ntree, "[main] m7-other: a file its row does not hold", "src/main/more.c")
+    x1_commit(ntree, "[main] m7-none r3: no row at all", "src/main/more.c")
+    x1_commit(ntree, "[main] m7-x: the reporting task's own unclaimed edit", "src/main/more.c")
+    tip = x1_commit(ntree, "[tools] a subject that names no task", "src/main/other.c")
+    found = sorted(x[2] for x in x1c(ntree, base, tip)[0])
+    assert len(found) == 4
+    for want in ("src/main/more.c: not in m7-other r2's LIVE row", "src/main/more.c: no row of m7-none r3",
+                 "src/main/more.c: no row of m7-x r1", "src/main/other.c: no row of m7-x r1"):
+        assert sum(want in x for x in found) == 1, want
 
 
 # [X2] reads runs from fixed forms only (m7-retrotool19, retro 2026-12-03 #2); anything else is an `unparsed` note.

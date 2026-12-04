@@ -205,6 +205,7 @@ RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
 TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
+SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
 ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
 NP_HEAD_RE = re.compile(r"^\W*## namepreflight (\S+)\.\.(\S+)")
 NP_TABLE_HEAD = ("file", "rename", "claim row", "lane/task", "disposition")
@@ -2230,11 +2231,30 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
     return out, []
 
 
+def commit_task(tree, sha, subject, own_task):
+    """The task (`m7-NAME rN`) a commit SUBJECT names: the one it starts with after its `[tag]` (`[main] m7-x: ...`, `m7-x r2: ...`),
+    else an attempt named anywhere in it (OWN_TASK when that is one of them), else OWN_TASK. A name without an attempt is OWN_TASK's
+    attempt when it is OWN_TASK's name, else the latest attempt with a row in docs/claims.md at the commit's parent."""
+    m = SUBJECT_TASK_RE.match(subject)
+    if not m:
+        named = [f"{x.group(1)} {x.group(2)}" for x in TASK_ATTEMPT_RE.finditer(subject)]
+        return own_task if own_task in named or not named else named[0]
+    name, attempt = m.groups()
+    if attempt:
+        return f"{name} {attempt}"
+    if name == own_task.split(" ")[0]:
+        return own_task
+    rows = claimslint.table_rows(git(tree, "show", f"{sha}^:{claimslint.CLAIMS}") or "")
+    tasks = [claimslint.own_task(c) for _, x in rows if (c := claimslint.split_cells(x)) and len(c) == 3]
+    return f"{name} r{max((int(t.split(' r')[1]) for t in tasks if t and t.split(' r')[0] == name), default=1)}"
+
+
 def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
-    """[X1] (m7-retrotool16 r1, retro 2026-12-02 #1): claimslint's --range claim coverage over the review range, for the own task
-    (`m7-NAME rN`). Commits whose subject names another task id and not the own one are left out (a later task in a shared
-    worktree, C20a) and listed as info. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md
-    at either end (a synthetic one) is not covered: info only."""
+    """[X1] (m7-retrotool16 r1, retro 2026-12-02 #1): claimslint's --range claim coverage over the review range. Each commit is judged
+    against the claim rows of the task its subject names (`commit_task`; m7-reportcarry1), so a range that holds several tasks'
+    commits (a shared worktree, C20a) is not read against the reporting task's rows; a commit that names no task is the reporting
+    task's. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md at either end (a synthetic one)
+    is not covered: info only."""
     if not own_task or " " not in own_task:
         return [], [("X1", line, "the report's own task attempt (`m7-NAME rN`) is unknown: its claim coverage is unchecked, not a pass")]
     has = lambda rev: subprocess.run(["git", "cat-file", "-e", f"{rev}:{claimslint.CLAIMS}"], cwd=tree,
@@ -2246,19 +2266,20 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
     others = []
 
     def skip(sha, message):
-        subject = message.split("\n", 1)[0]
-        named = {f"{m.group(1)} {m.group(2)}" for m in TASK_ATTEMPT_RE.finditer(subject)}
-        if named and own_task not in named:
-            others.append(f"{sha[:10]} ({', '.join(sorted(named))})")
-            return True
-        return False
+        task = commit_task(tree, sha, message.split("\n", 1)[0], own_task)
+        if task != own_task:
+            others.append((sha, task))
+        return task != own_task
 
     try:
         found, counts = claimslint.range_findings(rbase, rtip, own_task, cwd=tree, skip=skip)
+        for sha, task in others:
+            found += claimslint.range_findings(f"{sha}^", sha, task, cwd=tree)[0]
     except (ValueError, subprocess.CalledProcessError, OSError) as error:
         return [], [("X1", line, f"claim coverage unchecked ({str(error)[:120]}): not a pass")]
     if others and infos is not None:
-        infos.append(f"[X1-info] {len(others)} commit(s) of other tasks left out of the claim coverage: {', '.join(others[:5])}")
+        infos.append(f"[X1-info] {len(others)} commit(s) judged against their own task's claim rows: "
+                     f"{', '.join(f'{sha[:10]} ({task})' for sha, task in others[:5])}")
     out = [("X1", line, f"{x}; claim the path in a commit before the edit and keep the row live until the last commit "
                         "(`tools/claimslint.py --range BASE..TIP --task ID`)") for x in found[:40]]
     if len(found) > 40:
