@@ -16,7 +16,7 @@
  *     3: fA7 == -1: the halfword +0x440 |= 1; any other state: nothing.
  *
  * The callees are **recording doubles** (wraps.h: ft_hook_func_8001A050, ft_hook_func_8002FEA4, ft_hook_st05_8011CF8C, ft_hook_Actor_probe_target_direction, ft_hook_Bearing_between_svec; test doubles of pc_functest only):
- * one log entry per call (the callee, the arguments as RAM offsets, and the state of R at the call: f44, cnt, the halfwords +0x508..+0x50C and the 8 bytes at R + 0x14, so the order of the stores
+ * one log entry per call (the callee, the arguments as RAM offsets, Bearing_between_svec's by value, and the state of R at the call: f44, cnt, the halfwords +0x508..+0x50C and the 8 bytes at R + 0x14, so the order of the stores
  * against the calls is pinned), and the two probes return the test's values. Two layers: a set of literal rows (the stores and calls written by hand from the table above) and a seeded sweep,
  * both against `model()` (the asm's control flow on a shadow copy of the RAM): model == literal == C is required of each row, the C against the model and a whole-RAM compare (no stray store)
  * of each sweep case. Controls: each of the flawed models must fail at least one case (no flaw
@@ -153,8 +153,10 @@ static s32 h_hit(u8 *obj, u8 *pl, s16 *a, s32 *b) {
     ev_add(&c_ev, ps1ram, K_HIT, OFF(obj), OFF(pl), OFF(a), OFF(b));
     return hit_ret;
 }
+/* The PS1 passes the addresses R + 0x14 and PLR + 0x14; the C passes both through PS1_STGPOS_VECTOR_ARG, which on the PC hands over a
+ * copy of the 8 bytes. So the double compares the values and logs the address the PS1 passes when they agree, -1 when they do not. */
 static s32 h_bear(SVECTOR *a, SVECTOR *b) {
-    ev_add(&c_ev, ps1ram, K_BEAR, OFF(a), OFF(b), 0, 0);
+    ev_add(&c_ev, ps1ram, K_BEAR, memcmp(a, ps1ram + R + 0x14, 8) == 0 ? (s32)(R + 0x14) : -1, memcmp(b, ps1ram + PLR + 0x14, 8) == 0 ? (s32)(PLR + 0x14) : -1, 0, 0);
     return bear_ret;
 }
 
