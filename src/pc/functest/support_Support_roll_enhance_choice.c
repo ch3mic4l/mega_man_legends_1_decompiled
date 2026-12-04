@@ -2,15 +2,15 @@
  * because Support_roll_enhance_weapon's test replaces it by a double): the choice step of "Enhance Weapon". The expectation comes from the original asm, read instruction by instruction (Support_roll_enhance_choice.s of the
  * matching build's split and the jump table jtbl_801D8070):
  *
- *   - A = the halfword D_801DC2A4 (lh). A != 0: M = 1 and nothing else of the pad block runs. A == 0: M = 0; P = the pad halfword D_800C0C2A (lhu, read once); P & 0x10: M = 1 and the halfword D_801DC29E (lhu)
- *     minus 1 is stored; P & 0x40: M = 1 and the halfword (lhu, read again) plus 1 is stored. Then C = the signed halfword D_801DC29E: C < 0: the halfword is set to 4; else C >= 5 (signed compare): set to 0.
- *   - The price, always (even when M = 0): S = Support_menu_selection (word), W = the halfword D_801DC0C8[S] (lhu), C = D_801DC29E (lh, fresh), B = the byte D_800B56A4[W * 8 + C]; the halfword at
+ *   - A = the halfword Support_enhance_choice_first_frame (lh). A != 0: M = 1 and nothing else of the pad block runs. A == 0: M = 0; P = the pad halfword D_800C0C2A (lhu, read once); P & 0x10: M = 1 and the halfword Support_enhance_column (lhu)
+ *     minus 1 is stored; P & 0x40: M = 1 and the halfword (lhu, read again) plus 1 is stored. Then C = the signed halfword Support_enhance_column: C < 0: the halfword is set to 4; else C >= 5 (signed compare): set to 0.
+ *   - The price, always (even when M = 0): S = Support_menu_selection (word), W = the halfword D_801DC0C8[S] (lhu), C = Support_enhance_column (lh, fresh), B = the byte D_800B56A4[W * 8 + C]; the halfword at
  *     0x8008D8EC + B * 2 + (C + 5 * S) * 8; the price R = that * 10 (kept in a callee-saved register).
- *   - M != 0: Moji_stop_slot(0); then C = D_801DC29E (lh, read AFTER the call) selects the text entry E (unsigned < 5, else the default): 0 and the default 0x99; 1: the byte D_801DC1E4[Support_menu_selection] (the
- *     word read AFTER the call); 2: 0x9C; 3: 0x9D; 4: the byte D_801DC1F4[Support_menu_selection]; Moji_set_price(R); func_8005382C(0, 0x801E4000, E).
+ *   - M != 0: Moji_stop_slot(0); then C = Support_enhance_column (lh, read AFTER the call) selects the text entry E (unsigned < 5, else the default): 0 and the default 0x99; 1: the byte Support_enhance_column1_text[Support_menu_selection] (the
+ *     word read AFTER the call); 2: 0x9C; 3: 0x9D; 4: the byte Support_enhance_column4_text[Support_menu_selection]; Moji_set_price(R); func_8005382C(0, 0x801E4000, E).
  *   - The pad halfword D_800C0C2A (lhu, read AFTER those calls): bit 0x1000: the halfword Support_list_answer = 2, the byte Support_sub_step_2 (lbu) + 1 stored (both BEFORE the call), Moji_stop_slot(0).
  *   - D_80098A58 (word, read after) & 0x20000 and the pad halfword (read again) & 0x4008: Moji_stop_slot(0); r = Game_zenny_cannot_pay(-R); r != 0: func_8005382C(0, 0x801E4000, 0x85), then Support_list_answer = 1;
- *     r == 0: D_801DC2A0 = R (stored BEFORE the call), func_8005382C(0, 0x801E4000, 0x86), then Support_list_answer = 3; in both Support_model_b_anim_request = 8 (a halfword).
+ *     r == 0: Support_enhance_purchase_price = R (stored BEFORE the call), func_8005382C(0, 0x801E4000, 0x86), then Support_list_answer = 3; in both Support_model_b_anim_request = 8 (a halfword).
  *
  * Two kinds of expectation. (1) `construct()`: the step written out from the description (final image and call kinds, arguments). (2) `asm_model()`: the asm's loads and stores in order on a shadow copy
  * of the RAM (3,000+ cases). The five callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE the pad halfword, the text state word, the column, the position,
@@ -59,7 +59,7 @@ static const struct {
 } WIN[] = {
     {0x001DC200u, 0xB0u}, /* the state block */
     {0x001DC0C0u, 0x40u}, /* D_801DC0C8 (16 entries) */
-    {0x001DC1E0u, 0x30u}, /* D_801DC1E4, D_801DC1F4 */
+    {0x001DC1E0u, 0x30u}, /* Support_enhance_column1_text, Support_enhance_column4_text */
     {0x000B5690u, 0x300u}, /* the weapon byte rows */
     {0x0008D8E0u, 0x900u}, /* the price halfwords */
     {0x000C0C20u, 0x10u},  /* the pad */
