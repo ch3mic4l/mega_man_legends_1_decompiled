@@ -150,6 +150,8 @@ Calls, prototypes, externs:
 - [M6] Refused: a scalar extern for an array object indexed by its address (UB). [M35] `D_80098844` is a scalar `u32` in every unit.
 - [M27] Refused: a game variable reached through a `memmap.h` constant instead of its extern (`memmap.h` is for hardware/system).
   FM8-R R3: a named fault address holding no game variable is outside M27; the PC arm traps or logs (user 2026-11-30 FM8-R).
+  TG1-Q1 (b) (user 2026-12-03): exception for `src/main/model_jointed_unflagged.c` only, three addresses: `JOINTREC_A_END` and
+  `JOINTREC_B_END` (Model_draw_jointed_pools_unflagged), `FOG_FACTOR_TABLE` (Model_draw_jointed_unflagged).
 - [M7] Retyping a shared field is struct work: its own commit, kept only if `make check` stays green with no other function changed.
 
 Word stores, pairs and views (no hand cast; the named macro holds the cast on PS1, plain stores on PC):
@@ -203,6 +205,9 @@ Shifts, asm and compiler settings:
   its narrow width. The retained functest covers the source extremes and both signs for signed copies. F1
   and F2 need their marker and stay out of plain MATCHING. `ps1-varargs`: `(char *)&format + 4` for main `Debug_text_append` on PS1,
   `va_start`/`va_arg` on PC.
+  `param-copy` (user 2026-12-03 OF5-Q1 (b)): full-width local copies of parameters, declared first, each taking its parameter's value
+  unchanged at the parameter's own width and used only in place of the parameter, whose sole codegen effect is the prologue's
+  parameter save order; narrow or changed-value copies stay refused under [M14].
 - [P4] `ps1-split`: the access-width UB forms (`cast-read`, `wide-store`, `f15C-union`, `incompatible-view`, `matrix-padding`,
   `partial-field-store`) and `unset-local` go FAKEMATCH only through a **named split macro** registered in a `ps1-split macros: NAME,
   ...` comment in the record's header or `include/ps1ops.h`, defined twice: PS1 arm (also PERMUTER, M2CTX) the exact access (or the

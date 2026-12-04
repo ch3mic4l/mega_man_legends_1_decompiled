@@ -241,12 +241,12 @@ void Stg_cue_flight_request_2(StgStepHdl *step) {
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 u8 *Scene_spawn_record(u8 *rec);
 extern u32 D_800BC7F0;
-extern u8 D_801036FC[];
-extern u8 D_80103738[];
-extern u8 D_801038C8[];
+extern u8 St16_first_flight_spawn_records[];
+extern u8 St16_first_flight_camera_commands[];
+extern u8 St16_first_flight_scene_cues[];
 
-/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
- * D_801038C8; then three times Scene_spawn_record(rec) with rec starting at D_801036FC and advancing by
+/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the address of St16_first_flight_camera_commands and fA4 = the address of
+ * St16_first_flight_scene_cues; then three times Scene_spawn_record(rec) with rec starting at St16_first_flight_spawn_records and advancing by
  * 0x14 each time. */
 void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
     s32 i;
@@ -254,9 +254,9 @@ void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
 
     Camera_init_scene_motion(0, 0, 0);
     i = 0;
-    rec = D_801036FC;
-    D_800BC7F0 = PS1_A(&D_80103738);
-    h->fA4 = PS1_A(&D_801038C8);
+    rec = St16_first_flight_spawn_records;
+    D_800BC7F0 = PS1_A(&St16_first_flight_camera_commands);
+    h->fA4 = PS1_A(&St16_first_flight_scene_cues);
     do {
         Scene_spawn_record(rec);
         i += 1;
@@ -287,10 +287,10 @@ void func_80042314(u8 *);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B8B;
 extern u8 D_800C4C48[]; /* main's scene record */
-extern s16 D_8010E050;
+extern s16 St16_first_flight_cd_load_pick;
 
 /* Step machine on f04: waits for func_80042238 on the player, picks one of the CD loads 0x20010010..12 by rand()
- * (pick in D_8010E050; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
+ * (pick in St16_first_flight_cd_load_pick; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
  * each frame runs Stg_run_row_handler and the main updates; in state 0xA with Fade_timer clear it fills the D_800C356x
  * request block, clears f00 and calls Cd_enqueue_2(0, 1, 0). */
 void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
@@ -306,9 +306,9 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         return;
     case 1:
         Sound_stop_used_slots();
-        D_8010E050 = (rand() >> 8) & 3;
+        St16_first_flight_cd_load_pick = (rand() >> 8) & 3;
         scene[0xA] = 0;
-        switch (D_8010E050) {
+        switch (St16_first_flight_cd_load_pick) {
         case 0:
             Cd_enqueue_4_id(0x20010010);
             break;
@@ -422,7 +422,7 @@ void St16_cue_request_0A_and_switch_actor_flags(StgStepHdl *step) {
 }
 
 /* The flight link cue table selects this empty callback.
- * D_80103AD4 word 5. */
+ * St16_second_flight_scene_cues word 5. */
 void St16_step_flight_link_cue_01_group_01_idle(StgStepHdl *unused) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
@@ -476,20 +476,20 @@ void Stg_cue_linked_flight_phase_3(StgStepHdl *step) {
     }
 }
 
-extern u8 D_801038F8[];
-extern u8 D_80103934[];
-extern u8 D_80103AD4[];
+extern u8 St16_second_flight_spawn_records[];
+extern u8 St16_second_flight_camera_commands[];
+extern u8 St16_second_flight_scene_cues[];
 
 /* Selects the second flight scene's record and cue tables.
- * Loads the three scene records from D_801038F8. */
+ * Loads the three scene records from St16_second_flight_spawn_records. */
 void Stg_load_second_flight_scene_records(StgStepHdl *scene) {
     s32 index;
     u8 *script_record;
 
     index = 0;
-    script_record = D_801038F8;
-    D_800BC7F0 = PS1_A(D_80103934);
-    scene->fA4 = PS1_A(D_80103AD4);
+    script_record = St16_second_flight_spawn_records;
+    D_800BC7F0 = PS1_A(St16_second_flight_camera_commands);
+    scene->fA4 = PS1_A(St16_second_flight_scene_cues);
     do {
         Scene_spawn_record(script_record);
         index++;

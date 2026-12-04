@@ -1149,89 +1149,114 @@ extern u32 D_8009A600[];
 extern u32 D_8009A630[];
 extern u32 D_8009A660[];
 
-#ifdef NON_MATCHING
+/* A spray particle (kind 5): the 0x48-byte pool slot (func_80031618) as StgFx_spray fills it (PS1-layout). */
+typedef struct {
+    s16 x, y, z;
+    u16 scale; /* 0x3E: the size StgFx_spray_tumble shrinks; the position copy writes it first */
+} StgFxSprayAt;
+PS1_LAYOUT(StgFxSprayAt, 8);
+typedef struct {
+    u8 kind;        /* 0x00 */
+    u8 pool_id;     /* 0x01 */
+    u8 f02;         /* 0x02 */
+    u8 f03;         /* 0x03 */
+    u8 pad04[4];
+    u8 state;       /* 0x08 */
+    u8 variant;     /* 0x09: which of the five entries (0..4) */
+    u8 type;        /* 0x0A */
+    u8 f0B;         /* 0x0B */
+    u16 angle;      /* 0x0C */
+    u16 f0E;        /* 0x0E */
+    u8 pad10[0x1C];
+    u16 vel[3];     /* 0x2C */
+    u16 accel[3];   /* 0x32 */
+    StgFxSprayAt at; /* 0x38 */
+    u32 colour;     /* 0x40 */
+    u32 entry;      /* 0x44: PS1 address of D_8009A5A0 .. D_8009A660 */
+} StgFxSpray;
+PS1_LAYOUT(StgFxSpray, 0x48);
+
 /* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from StgFx_spray_angle_steps, the type from row `row`
  * (max 5) of StgFx_spray_type_rows, speeds from rcos/rsin times StgFx_spray_horizontal_speeds[type], a random colour. Each odds byte (top first) is the chance of one of
  * the five entries D_8009A5A0..D_8009A660 at +0x44. Effect_scale_start calls it with count 3, odds 0x40404040, row 1.
- * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
+ * Test: src/pc/functest/StgFx_spray.c. */
+/* FAKEMATCH(param-copy, edited body): full-width parameter copies set the prologue save order; refused in MATCHING by [M14], admitted by user 2026-12-03 OF5-Q1 (b) */
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
+    void *from = pos;
+    u32 n = count;
     u32 step;
     u32 angle;
     u32 i;
-    u8 *rec;
-    u32 r;
+    StgFxSpray *rec;
+    u32 roll;
     u32 pick;
-    u32 t;
+    u32 odds_sum;
     u32 type;
-    u32 odds_v = odds;
 
-    if (count > 0x10) {
-        count = 0x10;
+    if (n > 0x10) {
+        n = 0x10;
     }
     if (row > 5) {
         row = 5;
     }
-    step = StgFx_spray_angle_steps[count];
+    step = StgFx_spray_angle_steps[n];
     angle = rand() & 0xFFF;
-    for (i = 0; i < count; i++, angle += step) {
-        rec = func_80031618();
+    for (i = 0; i < n; i++, angle += step) {
+        rec = (StgFxSpray *)func_80031618();
         if (rec == NULL) {
             continue;
         }
-        rec[0] = 5; /* PS1-layout */
-        rec[3] = 0; /* PS1-layout */
-        rec[2] = 0x86; /* PS1-layout */
-        pick = rand() & 0xFF;
-        t = odds_v >> 24;
-        if (pick < t) {
-            *(u32 *)(rec + 0x44) = PS1_A(D_8009A5A0); /* PS1-layout */
-            rec[9] = 0; /* PS1-layout */
-        } else if (pick < (t += (odds_v >> 16) & 0xFF)) {
-            *(u32 *)(rec + 0x44) = PS1_A(D_8009A5D0); /* PS1-layout */
-            rec[9] = 1; /* PS1-layout */
-        } else if (pick < (t += (odds_v >> 8) & 0xFF)) {
-            *(u32 *)(rec + 0x44) = PS1_A(D_8009A600); /* PS1-layout */
-            rec[9] = 2; /* PS1-layout */
-        } else if (pick < (t += odds_v & 0xFF)) {
-            *(u32 *)(rec + 0x44) = PS1_A(D_8009A630); /* PS1-layout */
-            rec[9] = 3; /* PS1-layout */
+        rec->kind = 5;
+        rec->f03 = 0;
+        rec->f02 = 0x86;
+        pick = rand() & 0xFF; /* a roll out of 256, against the odds bytes' running sum */
+        odds_sum = odds >> 24;
+        if (pick < odds_sum) {
+            rec->entry = PS1_A(D_8009A5A0);
+            rec->variant = 0;
+        } else if (pick < (odds_sum += (odds >> 16) & 0xFF)) {
+            rec->entry = PS1_A(D_8009A5D0);
+            rec->variant = 1;
+        } else if (pick < (odds_sum += (odds >> 8) & 0xFF)) {
+            rec->entry = PS1_A(D_8009A600);
+            rec->variant = 2;
+        } else if (pick < (odds_sum += odds & 0xFF)) {
+            rec->entry = PS1_A(D_8009A630);
+            rec->variant = 3;
         } else {
-            rec[3] = 1; /* PS1-layout */
-            *(u32 *)(rec + 0x44) = PS1_A(D_8009A660); /* PS1-layout */
-            rec[9] = 4; /* PS1-layout */
+            rec->f03 = 1;
+            rec->entry = PS1_A(D_8009A660);
+            rec->variant = 4;
         }
-        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
-        r = rand();
-        type = StgFx_spray_type_rows[row][r & 0xF];
-        rec[0xA] = type; /* PS1-layout */
-        *(u16 *)(rec + 0x3E) = StgFx_spray_scales[type]; /* PS1-layout */
-        *(u16 *)(rec + 0xC) = r & 0xFFF; /* PS1-layout */
-        *(u16 *)(rec + 0xE) = r >> 4; /* PS1-layout */
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12; /* PS1-layout */
-        *(u16 *)(rec + 0x2E) = D_80097EA8[type] + (r & 3); /* PS1-layout */
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12; /* PS1-layout */
-        *(u16 *)(rec + 0x32) = 0; /* PS1-layout */
-        *(u16 *)(rec + 0x36) = 0; /* PS1-layout */
-        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
+        memcpy(&rec->at, from, 8);
+        roll = rand();
+        type = StgFx_spray_type_rows[row][roll & 0xF];
+        rec->type = type;
+        rec->at.scale = StgFx_spray_scales[type];
+        rec->angle = roll & 0xFFF;
+        rec->f0E = roll >> 4;
+        rec->vel[0] = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] + (roll & 3))) >> 12;
+        rec->vel[1] = D_80097EA8[type] + (roll & 3);
+        rec->vel[2] = (rsin(angle) * (StgFx_spray_horizontal_speeds[type] + (roll & 3))) >> 12;
+        rec->accel[0] = 0;
+        rec->accel[2] = 0;
+        rec->accel[1] = 5;
         switch (rand() & 3) {
         case 0:
-            *(u32 *)(rec + 0x40) = 0x606060; /* PS1-layout */
+            rec->colour = 0x606060;
             break;
         case 1:
-            *(u32 *)(rec + 0x40) = 0x8080; /* PS1-layout */
+            rec->colour = 0x8080;
             break;
         case 2:
-            *(u32 *)(rec + 0x40) = 0x20; /* PS1-layout */
+            rec->colour = 0x20;
             break;
         case 3:
-            *(u32 *)(rec + 0x40) = 0x200000; /* PS1-layout */
+            rec->colour = 0x200000;
             break;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
-#endif
 
 /* Returns the pool class of the actor record's id byte (+1): Pool_class_of_id's class (0 or 0x10 for an id below 0x20, else the top three bits,
  * 0xA0 folded into 0x80), the value func_80036294 switches on to find the record's pool. No caller found in the asm (main or overlays); the local keeps its

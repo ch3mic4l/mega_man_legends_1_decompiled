@@ -261,17 +261,17 @@ void St13_start_entry_script_and_clear_scene_flags(TitleCtl *controller) {
 
 void St13_step_flag_23A_23B_phase_and_spawn_records(void);
 u8 *Scene_spawn_preserving_slot(u8 *);
-extern u8 D_8011738C[];
+extern u8 St13_flag_phase_spawn_records[];
 
 /* When the byte at +4 is 0 and flag 0x238 is set: if flag 0x239 is set, St13_step_flag_23A_23B_phase_and_spawn_records(); otherwise sets flag 0x239
- * (func_8001DA8C) and calls Scene_spawn_preserving_slot(D_8011738C). In every case then sets flag 0x1FF and returns 0. */
+ * (func_8001DA8C) and calls Scene_spawn_preserving_slot(St13_flag_phase_spawn_records). In every case then sets flag 0x1FF and returns 0. */
 s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
         if (Sce_flag_test(0x239) != 0) {
             St13_step_flag_23A_23B_phase_and_spawn_records();
         } else {
             func_8001DA8C(0x239);
-            Scene_spawn_preserving_slot(D_8011738C);
+            Scene_spawn_preserving_slot(St13_flag_phase_spawn_records);
         }
     }
     func_8001DA8C(0x1FF);
@@ -309,14 +309,14 @@ void St13_clear_scene_flags_621_to_63A(void) {
 }
 
 extern u16 D_800C1B72[];
-extern u8 D_801174F8[];
-extern u8 D_801174FC[];
+extern u8 St13_flag_phase_spawn_counts[];
+extern u8 St13_entry_0D_flag_phase_spawn_counts[];
 
 /* sel = Sce_flag_test(0x23B) * 2 | Sce_flag_test(0x23A). Switch on sel: for 0, 1 and 2, when the u16 timer
  * D_800C1B72 has reached 0xB, 0x15 and 0x1F respectively, the timer is reset to 0 after calls on flags 0x23A and
  * 0x23B: func_8001DA8C, Sce_flag_clear (sel 0); Sce_flag_clear, func_8001DA8C (sel 1); func_8001DA8C on both (sel 2).
- * sel 3 does nothing. Then reads the count byte D_801174FC[sel] (when D_800C1B61[0] is 0xD, base 9) or
- * D_801174F8[sel] (base 1) and calls Scene_spawn_preserving_slot(D_8011738C + (base + i) * 0x14) for i = 0 up to that count. */
+ * sel 3 does nothing. Then reads the count byte St13_entry_0D_flag_phase_spawn_counts[sel] (when D_800C1B61[0] is 0xD, base 9) or
+ * St13_flag_phase_spawn_counts[sel] (base 1) and calls Scene_spawn_preserving_slot(St13_flag_phase_spawn_records + (base + i) * 0x14) for i = 0 up to that count. */
 void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     s32 hi;
     s32 sel;
@@ -357,16 +357,16 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     }
     }
     if (D_800C1B61[0] == 0xD) {
-        cnt = D_801174FC + (sel & 0xFF);
+        cnt = St13_entry_0D_flag_phase_spawn_counts + (sel & 0xFF);
         base = 9;
     } else {
-        cnt = D_801174F8 + (sel & 0xFF);
+        cnt = St13_flag_phase_spawn_counts + (sel & 0xFF);
         base = 1;
     }
     i = 0;
     if (*cnt != 0) {
         do {
-            Scene_spawn_preserving_slot(D_8011738C + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            Scene_spawn_preserving_slot(St13_flag_phase_spawn_records + (((base & 0xFF) + (i & 0xFF)) * 0x14));
             i++;
         } while ((i & 0xFF) < *cnt);
     }
@@ -1136,14 +1136,14 @@ void Stg_throwable_run(ObjHdr *h) {
     func_8002C8CC((u8 *)h, 0x3C, 0x200, 0);
 }
 
-extern u16 D_80117564[];
-extern u16 D_80117566[];
-extern u16 D_8011754C[12];
-extern u16 D_8011754E[11];
+extern u16 St13_launched_mask80_shape_u[];
+extern u16 St13_launched_mask80_shape_v[];
+extern u16 St13_launched_shape_u[12];
+extern u16 St13_launched_shape_v[11];
 s32 Stg_throwable_hit_bounce(StgRec *arg0);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
- * shape bytes +0x96/+0x97 from the frame table (D_80117564 with flag 0x80 of byte +3, else D_8011754C), and starts the motion: Stg_throwable_hit_bounce may
+ * shape bytes +0x96/+0x97 from the frame table (St13_launched_mask80_shape_u with flag 0x80 of byte +3, else St13_launched_shape_u), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
  * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
@@ -1174,11 +1174,11 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
-        *((u8 *)rec + 0x96) = D_80117564[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80117566[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_8011754C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_8011754E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f74 = 1;
@@ -1255,11 +1255,11 @@ hit:
     rec->f8C = 0x2C808080;
     /* NEEDED: caching the f0F reads changes 36 lines (628 -> 636 B). */
     if (rec->f03 & 0x80) {
-        *((u8 *)rec + 0x96) = D_80117564[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80117566[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_8011754C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_8011754E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
@@ -1284,8 +1284,8 @@ hit:
 
 
 /* Sets f88 = 0x3D48000E and f8C = 0x2C808080; copies the halfwords at +0x1E, +0x22, +0x26 into pos and into the
- * halfwords at +0x90/+0x92/+0x94. The bytes at +0x96/+0x97 come from D_80117564/D_80117566 when mask 0x80 of f03
- * is set, else from D_8011754C/D_8011754E, indexed by (s8)f0F * 2; the halfword at +0x98 = 0x20. fx =
+ * halfwords at +0x90/+0x92/+0x94. The bytes at +0x96/+0x97 come from St13_launched_mask80_shape_u/St13_launched_mask80_shape_v when mask 0x80 of f03
+ * is set, else from St13_launched_shape_u/St13_launched_shape_v, indexed by (s8)f0F * 2; the halfword at +0x98 = 0x20. fx =
  * func_80031618(); when non-NULL calls Stg_throwable_set_break_fx(rec, fx). Then f00 = 0 and func_800318D8(rec).
  * Slot 2 of the throwable's handler row St13_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
@@ -1307,11 +1307,11 @@ void Stg_throwable_break(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 48 lines (268 -> 276 B) */
-        *((u8 *)rec + 0x96) = D_80117564[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80117566[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_8011754C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_8011754E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     fx = (StgFx *)func_80031618();
@@ -1369,11 +1369,11 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
     if (rec->vel_x != 0 || rec->vel_y != 0 || rec->vel_z != 0) {
         if (rec->f03 & 0x80) {
             /* kept as written: reread `rec->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
-            ((StgEffectMotionRec *)rec)->shape_u = D_80117564[(s8)rec->f0F * 2];
-            ((StgEffectMotionRec *)rec)->shape_v = D_80117566[(s8)rec->f0F * 2];
+            ((StgEffectMotionRec *)rec)->shape_u = St13_launched_mask80_shape_u[(s8)rec->f0F * 2];
+            ((StgEffectMotionRec *)rec)->shape_v = St13_launched_mask80_shape_v[(s8)rec->f0F * 2];
         } else {
-            ((StgEffectMotionRec *)rec)->shape_u = D_8011754C[(s8)rec->f0F * 2];
-            ((StgEffectMotionRec *)rec)->shape_v = D_8011754E[(s8)rec->f0F * 2];
+            ((StgEffectMotionRec *)rec)->shape_u = St13_launched_shape_u[(s8)rec->f0F * 2];
+            ((StgEffectMotionRec *)rec)->shape_v = St13_launched_shape_v[(s8)rec->f0F * 2];
         }
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -1412,7 +1412,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
 
 /* Sets f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0 and pad75[1] = 0, calls func_80030150(&fix, &pos); the
  * halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97
- * come from the D_8011754C or D_80117564 tables as in Stg_throwable_break (by mask 0x80 of f03), the halfword at +0x98 =
+ * come from the St13_launched_shape_u or St13_launched_mask80_shape_u tables as in Stg_throwable_break (by mask 0x80 of f03), the halfword at +0x98 =
  * 0x20, and f00 |= 2.
  * Slot 4 of the throwable's handler row St13_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
@@ -1432,11 +1432,11 @@ void Stg_throwable_draw_still(StgRec *rec) {
     m->pos2 = m->pos;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
-        *((u8 *)rec + 0x96) = D_80117564[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80117566[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_8011754C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_8011754E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f00 |= 2;
@@ -1901,13 +1901,13 @@ void Stg_leaper_init(StgRec *rec) {
 
 void Stg_start_hit_knockback(StgRec *);
 extern u32 St13_leaper_mode_handlers[];
-extern u16 D_801175E0[];
+extern u16 St13_leaper_vertical_offsets[];
 void Stg_leaper_check_wall_and_ground(StgRec *);
 void Stg_leaper_queue_hit_test(StgRec *);
 
 /* Sets pos2 = pos, fix2 = fix, rot2 = rot, fB4 = 0x808080 and pad75[0] = f74; calls Stg_start_hit_knockback(rec) and sets
  * fE8 = func_8003648C(rec+0xD8, rec); calls St13_leaper_mode_handlers[f09](rec). When f08 != 2: copies pos to +0xAC, adds a
- * D_801175E0 entry (index from the post-incremented low byte of fCC, masked 0x1F) to fAE, builds a
+ * St13_leaper_vertical_offsets entry (index from the post-incremented low byte of fCC, masked 0x1F) to fAE, builds a
  * RotMatrixYXZ(&rot, rec+0x8C) and ScaleMatrix(0x200, 0x200, 0x200), calls Stg_leaper_check_wall_and_ground(rec), Stg_leaper_queue_hit_test(rec)
  * unless f09 is 6, and func_8002C8CC(rec, 0x28, 0x200, 0) when mask 0x02 of f00 is set. */
 void Stg_leaper_frame_update(StgRec *rec) {
@@ -1923,7 +1923,7 @@ void Stg_leaper_frame_update(StgRec *rec) {
     PS1_FN(StgFn, St13_leaper_mode_handlers[rec->f09])(rec);
     if (rec->f08 != 2) {
         *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
-        rec->fAE = rec->fAE + D_801175E0[(*(u8 *)&rec->fCC)++];
+        rec->fAE = rec->fAE + St13_leaper_vertical_offsets[(*(u8 *)&rec->fCC)++];
         *(u8 *)&rec->fCC = *(u8 *)&rec->fCC & 0x1F;
         RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, (MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */);
         scale.vx = 0x200;
@@ -1940,10 +1940,10 @@ void Stg_leaper_frame_update(StgRec *rec) {
     }
 }
 
-extern u16 D_80117620[];
+extern u16 St13_leaper_action_durations[];
 
 /* Picks the next action: 14 times in 16 (rand() & 0xF below 0xE) walk (mode 0, f44 = 0x64, f46 = f4E = 0, a random
- * turn side at +0xCD, a duration from D_80117620 at +0xCE); otherwise wait (mode 2, a duration from the same table at
+ * turn side at +0xCD, a duration from St13_leaper_action_durations at +0xCE); otherwise wait (mode 2, a duration from the same table at
  * fD0). Then state 0 and one Stg_leaper_frame_update. Called by the init and at the end of every mode.
  * Copies: st09, st0e, st13 (family 531). */
 void Stg_leaper_pick_action(StgRec *rec) {
@@ -1955,11 +1955,11 @@ void Stg_leaper_pick_action(StgRec *rec) {
         rec->vel_x = 0x64;
         rec->vel_y = 0;
         rec->accel_y = 0;
-        pick_ce = D_80117620[rand() & 7];
+        pick_ce = St13_leaper_action_durations[rand() & 7];
         *(u8 *)((u8 *)rec + 0x9) /* PS1-layout */ = 0;
         *(u16 *)((u8 *)rec + 0xCE) /* PS1-layout */ = pick_ce;
     } else {
-        pick_d0 = D_80117620[rand() & 7];
+        pick_d0 = St13_leaper_action_durations[rand() & 7];
         *(u8 *)((u8 *)rec + 0x9) /* PS1-layout */ = 2;
         *(u16 *)((u8 *)rec + 0xD0) /* PS1-layout */ = pick_d0;
     }
@@ -2628,12 +2628,12 @@ typedef struct {
     s16 f42;         /* 0x42 */
     u8 pad44[4];
 } StgFxSparkInit;
-extern u8 D_80117644[0x10];
-extern u8 D_80117645[];
+extern u8 St13_spark_frame_pairs[0x10];
+extern u8 St13_spark_frame_pairs_second[];
 
 /* Sets f08 = 1, f40 = 0x80, f2E = 0x24, clears f09, f0A, f0B, f2C, f30 and f34, kind |= 2, f42 = f0D, f41 = rand()
  * & 3, f38/f3A/f3C = f1C/f1E/f20. f14 = 0x3D08002E, f18 = 0x2E000000 with f40 in each colour byte, f22/f23 from
- * D_80117644/D_80117645[f41 * 2], f24 = 0x20; calls func_800341BC(rec+0x1C, 0x20, 0, 0xA000, f01, rec+0x30,
+ * St13_spark_frame_pairs/St13_spark_frame_pairs_second[f41 * 2], f24 = 0x20; calls func_800341BC(rec+0x1C, 0x20, 0, 0xA000, f01, rec+0x30,
  * 0x68000010, 0, 0x80). */
 void Stg_fx_spark_init(StgRec *h) {
     StgFxSparkInit *init = (StgFxSparkInit *)h;
@@ -2658,8 +2658,8 @@ void Stg_fx_spark_init(StgRec *h) {
     init->f14 = 0x3D08002E;
     init->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
     /* f41 is read again for f23 (not cached in a local): caching it changes 8 lines and shrinks the function from 308 to 300 bytes */
-    init->f22 = D_80117644[init->f41 * 2];
-    init->f23 = D_80117645[init->f41 * 2];
+    init->f22 = St13_spark_frame_pairs[init->f41 * 2];
+    init->f23 = St13_spark_frame_pairs_second[init->f41 * 2];
     init->f24 = 0x20;
     func_800341BC((u8 *)init + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, init->f01, (u8 *)init + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
 }
@@ -2708,7 +2708,7 @@ PS1_LAYOUT(StgFxSparkTail, 0x1C);
 
 /* When func_80049C54(rec+0x1C, rec+0x1C, D_80117654, f01) is 0 and mask 0x02000000 of f30 is clear: f40 = 0x80
  * when the s16 at +0x2E is >= 6, else that value * 0x10; f18 = 0x2E000000 with f40 in each colour byte; steps the
- * byte at +0x41 (back to 0 at 7) and loads f22/f23 from D_80117644/D_80117645[that * 2]; f24 += 2; moves f1C/f20
+ * byte at +0x41 (back to 0 at 7) and loads f22/f23 from St13_spark_frame_pairs/St13_spark_frame_pairs_second[that * 2]; f24 += 2; moves f1C/f20
  * by rsin/rcos terms and sets f1E from the halfword at +0x3A plus an rsin term (lowered to func_80048EA4's height
  * when that is lower); calls func_800341BC; clears the word at +0x30, decrements the halfword at +0x2E and does
  * f08 += 1 when it reaches 0. Otherwise f08 += 1. */
@@ -2734,8 +2734,8 @@ void Stg_spark_wander_step(StgRec *h) {
         if (t->f19 >= 7) {
             t->f19 = 0;
         }
-        fx->f22 = D_80117644[t->f19 * 2];
-        fx->f23 = D_80117645[t->f19 * 2];
+        fx->f22 = St13_spark_frame_pairs[t->f19 * 2];
+        fx->f23 = St13_spark_frame_pairs_second[t->f19 * 2];
         fx->f24 = fx->f24 + 2;
         t->f1A = t->f1A + 1;
         ang = (t->f0 + ((s32)((u32)rsin((u32)(t->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;

@@ -43,6 +43,15 @@ def test_register_only_height_copy_accepts_marker_and_retains_other_device_check
     assert fakematch.accepted_rules(["narrow-latch", "frame-pad"]) == fakematch.accepted_rules(["frame-pad"]) | {"D20"}
 
 
+def test_param_copy_is_allowed_and_accepts_no_devicelint_rule():
+    text = ("/* FAKEMATCH(param-copy, edited body): parameter copies set the save order (user 2026-12-03 OF5-Q1 (b)) */\n"
+            "void spray(void *pos, u32 count) {}\n")
+    assert not fakematch.marker_problems(text)
+    assert fakematch.marked(text) == {"spray": ["param-copy"]}
+    assert fakematch.edited_marker(text, "spray")
+    assert fakematch.accepted_rules(["param-copy"]) == set()
+
+
 def test_edited_body_is_a_modifier_and_needs_an_allowed_class():
     body = "void f(void) {}\n"
     text = EDITED_MARK + body

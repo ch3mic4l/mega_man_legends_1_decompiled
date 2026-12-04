@@ -93,6 +93,8 @@ ALLOWED = {
     "carry-temp": ("a carry temp across an unrelated store (refused 2026-11-02)", {"D15"}),
     "narrow-latch": ("a register-only s8/u8 0/1 latch (RB1), or a register-only narrow local copy whose value provably fits (P-Q1, 2026-11-29 09:4x); no narrow memory access to the local; test latch transitions or source extremes, including both signs for signed copies", {"D20"}),
     "parked-const": ("a constant parked in a local (refused 2026-11-01)", {"D4"}),
+    "param-copy": ("full-width parameter copies, declared first, whose only codegen effect is the prologue's parameter save order "
+                   "(user 2026-12-03 OF5-Q1 (b))", set()),
     "F354": ("the F354 early table pointer (refused 2026-11-03)", {"D13"}),
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),
     "volatile": ("a forcing `volatile` (refused 2026-11-03)", {"D3"}),

@@ -525,6 +525,19 @@ def test_cc_rule_names_with_opt():
     assert configure.file_settings(comp, "src/main/game_80014AC0.c") == (32, ("-O2",))
 
 
+def test_file_with_its_own_aspsx_gets_its_own_rules(monkeypatch):
+    text, probes = main_edges(monkeypatch, {LOADER: {"aspsx": "2.34"}})
+    flat = text.replace("$\n", "")
+    assert f"build build/us/main/src/main/game_80017618.c.o: cc_main_aspsx_2_34 {LOADER}" in flat
+    assert f"build build/us/gprobe/main/src/main/game_80017618.c.o: cc_main_gprobe_aspsx_2_34 {LOADER}" in flat
+    assert "build build/us/main/src/main/game_80014AC0.c.o: cc_main src/main/game_80014AC0.c" in flat
+    commands = rule_commands(text)
+    for rule, g in (("cc_main", "-G32"), ("cc_main_gprobe", "-G64")):
+        assert "--aspsx-version=2.56" in commands[rule] and "--aspsx-version=2.34" not in commands[rule]
+        own = commands[f"{rule}_aspsx_2_34"]
+        assert "--aspsx-version=2.34" in own and "--aspsx-version=2.56" not in own and g in own
+
+
 GAME = "src/main/game_80014AC0.c"
 
 

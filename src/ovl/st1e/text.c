@@ -14,18 +14,18 @@
 #include "stgmove.h"
 #include "ovl/stgrect.h"
 
-extern u32 D_801098F0;
-extern s16 D_801098F4;
+extern u32 Ending_slot5_pair_12_script_cursor;
+extern s16 Ending_slot5_pair_12_elapsed_ticks;
 
-extern u32 D_801098E8;
-extern s16 D_801098EC;
+extern u32 Ending_slot5_pair_10_script_cursor;
+extern s16 Ending_slot5_pair_10_elapsed_ticks;
 
-extern u32 D_80109908;
-extern s16 D_8010990C;
+extern u32 Ending_slot6_pair_12_script_cursor;
+extern s16 Ending_slot6_pair_12_elapsed_ticks;
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-extern u32 D_80109900;
-extern s16 D_80109904;
+extern u32 Ending_slot6_pair_10_script_cursor;
+extern s16 Ending_slot6_pair_10_elapsed_ticks;
 
 void Ending_init_forward_actor(StgRec *r);
 void Stg_actor_run_step_and_animate(StgRec *);
@@ -54,7 +54,7 @@ void Stg_install_object_tables(void) {
 
 void Stg_clear_entry_word(void);
 extern u32 Ending_entry_backdrop_layers[], Ending_entry_spawn_lists[], St1e_entry_scratchpad50_words[], Ending_entry_environment_block_indices[];
-extern u8 Ending_entry_environment_records[], D_801043A0[];
+extern u8 Ending_entry_environment_records[], St1e_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D;
 void Backdrop_load_layers(u32 *tab);
@@ -94,7 +94,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, Ending_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_801043A0[Ending_entry_environment_block_indices[entry] * 8], &Ending_entry_environment_records[entry * 40]);
+    Scene_apply_environment((u8 *)&St1e_environment_blocks[Ending_entry_environment_block_indices[entry] * 8], &Ending_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     Stg_clear_entry_word();
 }
@@ -1214,19 +1214,19 @@ void Ending_step_actor_pose(ObjHdr *hdr) {
 }
 
 /* The copy of st18 Stg_apply_slot5_vertex_pair_10.
- * Clears the halfword D_801098EC, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
- * the address D_801098E8, 0x2A, 0x33, 6)). */
+ * Clears the halfword Ending_slot5_pair_10_elapsed_ticks, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
+ * the address Ending_slot5_pair_10_script_cursor, 0x2A, 0x33, 6)). */
 void Stg_apply_slot5_vertex_pair_10(StgRec *r) {
-    D_801098EC = 0;
-    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_801098E8), 0x2A, 0x33, 6));
+    Ending_slot5_pair_10_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, Ending_slot5_pair_10_script_cursor), 0x2A, 0x33, 6));
 }
 
 /* The copy of st18 Stg_apply_slot5_vertex_pair_12.
- * Clears the halfword D_801098F4, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
- * the address D_801098F0, 0x2A, 0x33, 6)). */
+ * Clears the halfword Ending_slot5_pair_12_elapsed_ticks, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
+ * the address Ending_slot5_pair_12_script_cursor, 0x2A, 0x33, 6)). */
 void Stg_apply_slot5_vertex_pair_12(StgRec *r) {
-    D_801098F4 = 0;
-    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_801098F0), 0x2A, 0x33, 6));
+    Ending_slot5_pair_12_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, Ending_slot5_pair_12_script_cursor), 0x2A, 0x33, 6));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -1238,38 +1238,38 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, D_801098E8)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, Ending_slot5_pair_10_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_801098E8; /* read-modify-write through the global's address, as the original does (plain `D_801098E8 += ...` is cached) */
+            u32 *cursor_address = &Ending_slot5_pair_10_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot5_pair_10_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_apply_slot5_vertex_pair_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_801098EC; /* through the counter's address, as the original */
+            s16 *counter = &Ending_slot5_pair_10_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_801098E8)[1]) { /* PS1-layout: duration halfword */
-                D_801098E8 += 4;
+            if (count == PS1_P_LOW(s16, Ending_slot5_pair_10_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                Ending_slot5_pair_10_script_cursor += 4;
                 Stg_apply_slot5_vertex_pair_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, D_801098F0)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, Ending_slot5_pair_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_801098F0; /* read-modify-write through the global's address, as the original does (plain `D_801098F0 += ...` is cached) */
+            u32 *cursor_address = &Ending_slot5_pair_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot5_pair_12_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_apply_slot5_vertex_pair_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_801098F4; /* through the counter's address, as the original */
+            s16 *counter = &Ending_slot5_pair_12_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_801098F0)[1]) { /* PS1-layout: duration halfword */
-                D_801098F0 += 4;
+            if (count == PS1_P_LOW(s16, Ending_slot5_pair_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                Ending_slot5_pair_12_script_cursor += 4;
                 Stg_apply_slot5_vertex_pair_12(record);
             }
         }
@@ -1279,7 +1279,7 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 extern u8 D_800C4C48[];
 extern s32 Scene_script_second_selector_frames;
 extern u32 Ending_slot5_pair_10_cue_cursor, Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor, Ending_slot6_pair_12_cue_cursor;
-extern u32 D_80104C54[], Ending_slot5_pair_12_scripts[], Ending_slot6_pair_10_scripts[], Ending_slot6_pair_12_scripts[];
+extern u32 Ending_slot5_pair_10_scripts[], Ending_slot5_pair_12_scripts[], Ending_slot6_pair_10_scripts[], Ending_slot6_pair_12_scripts[];
 
 /* One entry of the two trigger schedules (Ending_slot5_pair_10_cue_cursor and Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor and Ending_slot6_pair_12_cue_cursor point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
  * scene keys a trigger waits for, f4 selects the table word to hand on. */
@@ -1302,13 +1302,13 @@ void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, Ending_slot5_pair_10_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        D_801098E8 = D_80104C54[entry->f4];
+        Ending_slot5_pair_10_script_cursor = Ending_slot5_pair_10_scripts[entry->f4];
         Stg_apply_slot5_vertex_pair_10(rec);
         Ending_slot5_pair_10_cue_cursor += 6;
     }
     entry = PS1_P(SceneEnt, Ending_slot5_pair_12_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_801098F0 = Ending_slot5_pair_12_scripts[entry->f4];
+        Ending_slot5_pair_12_script_cursor = Ending_slot5_pair_12_scripts[entry->f4];
         Stg_apply_slot5_vertex_pair_12(rec);
         Ending_slot5_pair_12_cue_cursor += 6;
     }
@@ -1493,19 +1493,19 @@ void St1e_step_vertex_schedule_actor(ObjHdr *h) {
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_10.
- * Clears the halfword D_80109904, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
- * the address D_80109900, 0x33, 0x37, 5)). */
+ * Clears the halfword Ending_slot6_pair_10_elapsed_ticks, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
+ * the address Ending_slot6_pair_10_script_cursor, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_10(StgRec *r) {
-    D_80109904 = 0;
-    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80109900), 0x33, 0x37, 5));
+    Ending_slot6_pair_10_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, Ending_slot6_pair_10_script_cursor), 0x33, 0x37, 5));
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_12.
- * Clears the halfword D_8010990C, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
- * the address D_80109908, 0x33, 0x37, 5)). */
+ * Clears the halfword Ending_slot6_pair_12_elapsed_ticks, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
+ * the address Ending_slot6_pair_12_script_cursor, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_12(StgRec *r) {
-    D_8010990C = 0;
-    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80109908), 0x33, 0x37, 5));
+    Ending_slot6_pair_12_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, Ending_slot6_pair_12_script_cursor), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -1517,38 +1517,38 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, D_80109900)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, Ending_slot6_pair_10_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_80109900; /* read-modify-write through the global's address, as the original does (plain `D_80109900 += ...` is cached) */
+            u32 *cursor_address = &Ending_slot6_pair_10_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot6_pair_10_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_apply_slot6_vertex_pair_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_80109904; /* through the counter's address, as the original */
+            s16 *counter = &Ending_slot6_pair_10_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_80109900)[1]) { /* PS1-layout: duration halfword */
-                D_80109900 += 4;
+            if (count == PS1_P_LOW(s16, Ending_slot6_pair_10_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                Ending_slot6_pair_10_script_cursor += 4;
                 Stg_apply_slot6_vertex_pair_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, D_80109908)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, Ending_slot6_pair_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_80109908; /* read-modify-write through the global's address, as the original does (plain `D_80109908 += ...` is cached) */
+            u32 *cursor_address = &Ending_slot6_pair_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot6_pair_12_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_apply_slot6_vertex_pair_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_8010990C; /* through the counter's address, as the original */
+            s16 *counter = &Ending_slot6_pair_12_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_80109908)[1]) { /* PS1-layout: duration halfword */
-                D_80109908 += 4;
+            if (count == PS1_P_LOW(s16, Ending_slot6_pair_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                Ending_slot6_pair_12_script_cursor += 4;
                 Stg_apply_slot6_vertex_pair_12(record);
             }
         }
@@ -1564,13 +1564,13 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, Ending_slot6_pair_10_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        D_80109900 = Ending_slot6_pair_10_scripts[entry->f4];
+        Ending_slot6_pair_10_script_cursor = Ending_slot6_pair_10_scripts[entry->f4];
         Stg_apply_slot6_vertex_pair_10(rec);
         Ending_slot6_pair_10_cue_cursor += 6;
     }
     entry = PS1_P(SceneEnt, Ending_slot6_pair_12_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_80109908 = Ending_slot6_pair_12_scripts[entry->f4];
+        Ending_slot6_pair_12_script_cursor = Ending_slot6_pair_12_scripts[entry->f4];
         Stg_apply_slot6_vertex_pair_12(rec);
         Ending_slot6_pair_12_cue_cursor += 6;
     }

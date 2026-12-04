@@ -1,0 +1,119 @@
+#include "common.h"
+#include "ps1ptr.h"
+#include "memmap.h"
+#include "psyq/libgte.h"
+#include "gte.h"
+#include "jointdraw.h"
+
+void Model_draw_jointed_unflagged(u8 *obj);
+
+/* Hands every 0x560-byte record whose flag byte has bit 1 set to Model_draw_jointed_unflagged: 4 records below JOINTREC_A_END, then 16 below
+ * JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The end addresses come from memmap.h: the records are not identified
+ * ([M27] exception for this file, user 2026-12-03 TG1-Q1 (b)). Test: src/pc/functest/Model_draw_jointed_unflagged.c. */
+void Model_draw_jointed_pools_unflagged(void) {
+    u8 *rec;
+    s32 n;
+
+    n = 4;
+    rec = (u8 *)MEMMAP_PTR(JOINTREC_A_END);
+    do {
+        rec -= 0x560; /* PS1-layout: the record stride */
+        n--;
+        if (rec[0] & 2) /* PS1-layout: the record's flag byte */
+            Model_draw_jointed_unflagged(rec);
+    } while (n != 0);
+    n = 16;
+    rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END);
+    do {
+        rec -= 0x560; /* PS1-layout */
+        n--;
+        if (rec[0] & 2) /* PS1-layout: the record's flag byte */
+            Model_draw_jointed_unflagged(rec);
+    } while (n != 0);
+}
+
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+void Model_block_draw(ModelHead *arg0);
+/* The joint offsets of the records Model_draw_jointed_unflagged draws (PS1-layout; the view's extent up to the end of the offsets): one SVECTOR per joint, its
+ * pad halfword the joint's colour. */
+typedef struct {
+    u8 head[0x438];
+    SVECTOR ofs[13];
+} JointOfsB;
+PS1_LAYOUT(JointOfsB, 0x4A0);
+
+/* Draws one 0x560-byte jointed record through Model_block_draw, joint by joint: Model_draw_jointed without the record's flag byte, the mid-to-far
+ * lift or a second matrix base. Draws nothing when the position's depth or screen xy is out of range. The fog table is read through its memmap.h
+ * address: the original's lui/ori load comes only from a numeric address ([M27] exception for this file, user 2026-12-03 TG1-Q1 (b)).
+ * Record offsets: +0x0C position, +0x80 block table address, +0x138 joint matrices, +0x438 JointOfsB.ofs, +0x4F8 joint bytes, +0x55E base colour.
+ * Test: src/pc/functest/Model_draw_jointed_unflagged.c. */
+/* FAKEMATCH(frame-pad, edited body): tv[3..5] are never used: they give the frame's empty slot between tv and sxy, which only functions of another file share (refused 2026-11-07: same-file sibling only) */
+void Model_draw_jointed_unflagged(u8 *obj) {
+    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] unused (the frame-pad device above) */
+    u16 sxy[2];  /* the screen xy of the position */
+    s32 z;       /* its depth, then the joint count */
+    s32 i;
+    s32 col;       /* the base colour (0: each joint has its own) */
+    s32 joint_col;
+
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tv(SPAD(0x30));
+    gte_lwc2(0, obj + 0xC, 0); /* PS1-layout */
+    gte_lwc2(1, obj + 0xC, 4); /* PS1-layout */
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(8, SPAD(0xEC), 0);
+    gte_swc2(14, sxy, 0);
+    gte_mfc2_sz3q(&z);
+    if (*(u16 *)SPAD(6) < z) {
+        return;
+    }
+    if (z < (0x30 >> *(u8 *)SPAD(0x74))) {
+        return;
+    }
+    if ((u16)(sxy[0] + 0x160) > 0x400) {
+        return;
+    }
+    if ((u16)(sxy[1] + 0x88) > 0x400) {
+        return;
+    }
+    *(u32 *)SPAD(0xE0) = ((u8 *)MEMMAP_PTR(FOG_FACTOR_TABLE))[(z / 128) & 0x1F] << 16;
+    /* PS1-layout: obj + 0x80 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
+    if (z >= 0x709) {
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x80)) + 0x78) + 0x14; /* PS1-layout */
+    } else if (z >= 0x2BD) {
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x80)) + 0x74) + 0x14; /* PS1-layout */
+    } else {
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x80)) + 0x70) + 0x14; /* PS1-layout */
+    }
+    col = *(s16 *)(obj + 0x55E); /* PS1-layout */
+    z = *(s8 *)(obj + 0x4F9); /* PS1-layout: the joint count */
+    JOINT_COLOR_WORD(col);
+    JOINT_COLOR_DPCS();
+    for (i = 0; i < z; i++) {
+        if (*(s8 *)(obj + 0x4FB + i * 4) >= 0) { /* PS1-layout */
+            JOINT_TURN(obj + 0x138 + i * 0x20); /* PS1-layout: the joint matrices, 0x20 bytes apart */
+            gte_ctc2_rt(SPAD(0x08));
+            gte_lwc2(0, obj + 0x438 + i * 8, 0); /* PS1-layout */
+            gte_lwc2(1, obj + 0x438 + i * 8, 4); /* PS1-layout */
+            gte_ld_wait();
+            gte_rtv0();
+            gte_swc2_mac(tv);
+            *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
+            *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
+            *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+            gte_ctc2_rt(SPAD(0xC0));
+            gte_ctc2_tr(SPAD(0xC0));
+            if (col == 0) {
+                joint_col = ((JointOfsB *)obj)->ofs[i].pad;
+                JOINT_COLOR_WORD(joint_col);
+                gte_mtc2(8, SCRATCHPAD(0xEC)); /* IR0 = the scratchpad ADDRESS (low half 0xEC), not the word stored there */
+                JOINT_COLOR_DPCS();
+            }
+            /* PS1-layout: the block index times the 0x14-byte head, added to the list's address (in that order: the original's operands) */
+            Model_block_draw(PS1_P(ModelHead, obj[0x4F8 + i * 4] * 20 + *(u32 *)SPAD(0xE8)));
+        }
+    }
+}
+
+#undef SPAD

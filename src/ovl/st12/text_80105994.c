@@ -737,7 +737,7 @@ void Stg_route_actor_init(StgRec *obj) {
 
 void Stg_route_actor_check_links(StgRec *arg0);
 extern u32 St12_route_actor_mode_handlers[];
-extern u8 D_801094A0[];
+extern u8 St12_route_actor_message_ids[];
 /* The same function as st05's Stg_route_actor_step (identical asm: tools/families.py).
  * Slot 1 of the route actor's f08 table St12_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *obj) {
@@ -761,7 +761,7 @@ void Stg_route_actor_step(StgRec *obj) {
     }
     if (pl->f71 < 0) { /* kept as a reread: a cached local changes 11 lines (456 -> 444 bytes) */
         if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, D_801094A0[sub->f26]);
+            func_80053A08(0, St12_route_actor_message_ids[sub->f26]);
             sub->f25 = 1;
             if (sub->f26 != 2) {
                 sub->f26 = sub->f26 + 1;

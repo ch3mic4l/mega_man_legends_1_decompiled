@@ -1,0 +1,65 @@
+# MML1 patch for tools/maspsx, applied by tools/maspsx-patch.sh (from `make setup`).
+#
+# What: a load or store whose numeric offset is below -32768 (cc1 writes a byte table at a fixed
+# address 0x80xxxxxx that way: `lbu $2,-2146693696($4)`), for an aspsx below 2.50 only. ASPSX loads
+# the whole offset like a `li` and then adds the base:
+#     lui $at,hi; ori $at,$at,lo; addu $at,$at,base; lbu $2,0($at)
+# maspsx emitted the 2.56 form (lui $at,%hi; addu $at,base,$at; lbu $2,%lo($at)) at every version.
+# The condition is maspsx's `expand_li` (on below 2.50), so nothing changes at 2.56, where main has
+# two such sites (func_800221E0, func_8002196C). See docs/compiler.md, "maspsx old-aspsx patch".
+#
+# Generated against the pinned mkst/maspsx commit 7686f84 (tools/maspsx) via:
+#   git -C tools/maspsx diff -- maspsx/__init__.py
+# then `sed 's/^ $//'` on the result. It applies with or without 0001 (no shared hunk).
+diff --git a/maspsx/__init__.py b/maspsx/__init__.py
+index b75f6fc..3f0d87d 100644
+--- a/maspsx/__init__.py
++++ b/maspsx/__init__.py
+@@ -268,6 +268,20 @@ def expand_load_immediate(line: str) -> List[str]:
+     return res
+
+
++def expand_negative_offset(op: str, r_dest: str, operand: str, r_source: str):
++    """A load/store whose numeric offset is below -32768, as ASPSX below 2.50 has it:
++    the whole offset by `li $at`, then the base added to it."""
++    return [
++        "# EXPAND_AT START",
++        ".set\tnoat",
++        *expand_load_immediate(f"li\t$at,{operand}"),
++        f"addu\t$at,$at,{r_source}",
++        f"{op}\t{r_dest},0x0($at)",
++        ".set\tat",
++        "# EXPAND_AT END",
++    ]
++
++
+ def expand_move(line: str):
+     line = strip_comments(line)
+     op, *rest = line.split()
+@@ -1046,7 +1060,10 @@ class MaspsxProcessor:
+                 res.extend(extra_nops)
+
+             else:
+-                if r_source and (int(operand, 0) > 32767 or int(operand, 0) < -32768):
++                if r_source and self.expand_li and int(operand, 0) < -32768:
++                    # e.g. lbu	$2,-2146693696($4)
++                    res.extend(expand_negative_offset(op, r_dest, operand, r_source))
++                elif r_source and (int(operand, 0) > 32767 or int(operand, 0) < -32768):
+                     # e.g. lhu	$2,49344($2)
+                     res.extend(
+                         [
+@@ -1114,6 +1131,14 @@ class MaspsxProcessor:
+                     )
+                 else:
+                     res.append(line)
++            elif (
++                r_source
++                and self.expand_li
++                and op != "la"
++                and int(operand, 0) < -32768
++            ):
++                # e.g. sb	$2,-2146693696($4)
++                res.extend(expand_negative_offset(op, r_dest, operand, r_source))
+             elif r_source and (int(operand, 0) > 32767 or int(operand, 0) < -32768):
+                 # e.g. sw	$2,56200($4)
+                 res.extend(

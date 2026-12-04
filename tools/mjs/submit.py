@@ -41,8 +41,8 @@ def submit(args, key, *, cwd=None, timeout=None):
     limit = submit_timeout() if timeout is None else timeout
     for attempt in (1, 2):
         try:
-            return subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                  timeout=limit)
+            return subprocess.run(args, cwd=cwd, stdin=subprocess.DEVNULL, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)
         except subprocess.TimeoutExpired:
             if attempt == 2:
                 raise SubmitTimeout(f'MJS submission timed out twice ({limit:g} s each, {TIMEOUT_ENV}); '
