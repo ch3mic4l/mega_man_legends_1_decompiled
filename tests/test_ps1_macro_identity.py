@@ -435,6 +435,11 @@ SET = [
      "*(u32 *)p = (n << 24) | *(u32 *)ot; *(u32 *)ot = (u32)p & 0xFFFFFF;"),
     ("addPrimLen_const", "void", "void *ot, void *p", "addPrimLen(ot, p, 9);",
      "*(u32 *)p = (9 << 24) | *(u32 *)ot; *(u32 *)ot = (u32)p & 0xFFFFFF;"),
+    # the FAKEMATCH(ps1-split) form of addPrimLen: the PS1 arm is the same two word stores
+    ("PS1_ADD_PRIM_LEN", "void", "u32 *ot, POLY_G4 *p, u32 n", "PS1_ADD_PRIM_LEN(ot, p, n);",
+     "*(u32 *)p = (n << 24) | *ot; *ot = (u32)p & 0xFFFFFF;"),
+    ("PS1_ADD_PRIM_LEN_const", "void", "u32 *ot, POLY_G4 *p", "PS1_ADD_PRIM_LEN(ot, p, 8);",
+     "*(u32 *)p = (8 << 24) | *ot; *ot = (u32)p & 0xFFFFFF;"),
     ("addPrimsLen", "void", "void *ot, void *p0, void *p1, u32 n", "addPrimsLen(ot, p0, p1, n);",
      "*(u32 *)p1 = (n << 24) | *(u32 *)ot; *(u32 *)ot = (u32)p0 & 0xFFFFFF;"),
     ("addPrimsLen_const", "void", "void *ot, void *p0, void *p1", "addPrimsLen(ot, p0, p1, 12);",
