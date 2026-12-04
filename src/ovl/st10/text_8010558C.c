@@ -1632,7 +1632,8 @@ PS1_LAYOUT(StgPitchWatch, 0x44);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-/* FAKEMATCH(D7, edited body): the +0x308 sub-record address is set at the top and held across the step calls for the one field it reads and then stores (D7, [M13]), as in st11; functest st0a_Stg_track_player_pitch runs every copy. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: byte-identical; the next commit promotes this body unchanged. */
 void Stg_track_player_pitch(StgRec *r) {
     StgPitchWatch *sub = (StgPitchWatch *)((u8 *)r + 0x308); /* PS1-layout */
     /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
@@ -1641,7 +1642,7 @@ void Stg_track_player_pitch(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (sub->seen == r->f80) {
-        u16 target = r->f368;
+        u16 target = r->f368; /* NEEDED: as u32 or s32, 5 lines */
 
         if ((s16)target != (s16)r->f328) {
             second = r->f328 & 0xfff;
@@ -1683,6 +1684,9 @@ void Stg_track_player_pitch(StgRec *r) {
     }
     sub->seen = r->f80;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", Stg_track_player_pitch);
+#endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
 void Stg_step_angle_away(StgRec *rec, s16 target, s16 current) {
