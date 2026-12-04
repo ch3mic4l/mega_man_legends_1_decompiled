@@ -15,9 +15,13 @@ Run the built program with no arguments, using its absolute path if you are outs
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
 your settings and open the game. Close the game window or press Escape to quit. F11 toggles
 desktop fullscreen. The taskbar and window switcher list the launcher and the game as
-**Mega Man Legends**, with a blue `MML1` icon (the executable is still `pc_game`). GNOME's dock
+**Mega Man Legends**, with a blue `MML` icon (the executable is still `pc_game`). GNOME's dock
 and app grid (and other desktops on Wayland) take the name and icon from a desktop entry instead;
 see "Dock name and icon" below.
+
+After Start the game reads its first files from the disc and has no picture of its own yet. During
+that time the window shows **Loading...** at the bottom right, in the game's own font (read from your
+disc). It goes away when the game draws its first picture. Later loads look as they do on the PlayStation.
 
 At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
 to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
