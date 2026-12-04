@@ -897,7 +897,7 @@ void St1a_defer_class40_free_78F0(StgRec *arg0);
 void St1a_start_script_track_0_b(StgRec *rec, s32 index);
 void St1a_start_script_track_1_b(void *, s32);
 void MainGate_step_kind_13_script_pair(StgRec *, s32);
-void St1a_init_record_eighth_scale(StgRec *record);
+void St1a_init_record_eighth_scale(StgRec *record, void *owner);
 void St1a_actor_init_with_owner(void *record, void *owner);
 void MainGate_step_kind_13_scene_indexed_mode(void *record, void *owner);
 void MainGate_begin_actor_anim_11_tracks(StgRec *arg0, StgRec *arg1);

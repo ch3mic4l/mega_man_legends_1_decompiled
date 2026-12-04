@@ -227,6 +227,8 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * scratchpad offset `off` (FP6-Q1 (a), user 2026-12-02; the "cast-read" form and its store, R1: the scratchpad has no declared
  * fields, so the access is a cast of its address). PS1: that access through MEMMAP_PTR(SCRATCHPAD(off)), the cast only here. PC: the
  * word's four bytes read or written in the PS1's little-endian order; `off` a word-aligned constant, `word` evaluated once.
+ * PS1_GET_SCRATCH_HALF(off): the halfword twin of the read (one `lhu`), under the same ruling. PC: the two bytes in the same order;
+ * `off` a halfword-aligned constant.
  *
  * PS1_GET_BYTES_SVECTOR(p): the SVECTOR the original copies (lwl/lwr, the struct's 2-byte alignment) out of eight bytes of a
  * declared byte array (FP6-Q1 (a), user 2026-12-02; the "incompatible-view" form, R1: `*(SVECTOR *)&pool[off + 0xAC]`, a slot of
@@ -350,6 +352,10 @@ static inline void ps1_set_bytes_word_(u8 *p, u32 word) {
     ((u32)(ps1_get_bytes_word_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 3) != 0)])))
 #define PS1_SET_SCRATCH_WORD(off, word) \
     (ps1_set_bytes_word_(MEMMAP_PTR(SCRATCHPAD(off)), (u32)(word)), (void)sizeof(char[1 - 2 * (((off) & 3) != 0)]))
+/* ps1-split macros: PS1_GET_SCRATCH_HALF (FP6-Q1 (a), user 2026-12-02) */
+static inline u16 ps1_get_bytes_half_(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
+#define PS1_GET_SCRATCH_HALF(off) \
+    ((u16)(ps1_get_bytes_half_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 1) != 0)])))
 /* the typed helper ps1_get_bytes_svector_ is in include/psyq/libgte.h, beside the SVECTOR layout it reads into */
 #define PS1_GET_BYTES_SVECTOR(p) ps1_get_bytes_svector_(p)
 #define PS1_COPY_OVERLAP(dst, src) \
@@ -388,6 +394,7 @@ typedef struct { u32 w[5]; } Ps1MatrixRotWords_;
 #define PS1_SET_BYTE_BYTE_HALF_WORD(b0, b1, h2, word) (*(u32 *)&(b0) = (u32)(word))
 #define PS1_GET_SCRATCH_WORD(off) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define PS1_SET_SCRATCH_WORD(off, word) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)) = (u32)(word))
+#define PS1_GET_SCRATCH_HALF(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define PS1_GET_BYTES_SVECTOR(p) (*(SVECTOR *)(p))
 #define PS1_COPY_OVERLAP(dst, src) (*(dst) = *(src))
 #endif

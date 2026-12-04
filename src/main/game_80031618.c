@@ -305,32 +305,30 @@ s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the best measured form scored 25 with the result in a3 instead of v1.
- * Returns the signed step from current to target on a 0x1000-unit turn, clamped to limit.
- * Reuses the angle arguments to compute the wrapped delta. The s32 result is sign-extended
- * from a halfword, which callers can store directly. */
+/* Returns the signed step that turns the angle current toward target the short way round (0x1000 units a turn), at most limit
+ * either way. All three arguments are used as halfwords. */
+/* FUNCTIONAL: a byte-identical form (112 B). `step = limit` copies a full-width parameter into a halfword local, which [M14] and [P13]
+ * refuse, so the PS1 build stays INCLUDE_ASM until a ruling (OF4-Q2, docs/hard/hard-m7-opusform4.md). Functest func_80031D5C. */
 s32 func_80031D5C(s32 target, s32 current, s32 limit) {
-    s32 step = limit;
+    s16 step = limit;
+    s16 delta;
 
-    target -= current;
-    current = target;
-    if ((s16)target < 0) {
-        current = target + 0x1000;
+    delta = target - current;
+    if (delta < 0) {
+        delta += 0x1000;
     }
-    target = (s16)current;
-    if (target < 0x800) {
-        if (target < (s16)limit) {
-            step = current;
+    if (delta < 0x800) {
+        if (delta < (s16)limit) {
+            step = delta;
         }
     } else {
-        s32 signed_limit = (s16)limit;
-
-        step = current - 0x1000;
-        if (0x1000 - target >= signed_limit) {
+        if ((s16)limit > 0x1000 - delta) {
+            step = delta - 0x1000;
+        } else {
             step = -limit;
         }
     }
-    return (s16)step;
+    return step;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031D5C);

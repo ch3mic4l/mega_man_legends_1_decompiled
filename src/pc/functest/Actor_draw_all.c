@@ -11,7 +11,7 @@
 #include <stdint.h>
 
 void Actor_draw_all(void);
-s32 __real_Player_draw_prepare(u8 *pl, u32 *ot);
+s32 __real_Player_draw_prepare(void *pl, u32 *ot);
 void __real_Player_draw_mesh_parts(u8 *pl, u32 *ot);
 void __real_Actor_draw_pools_10C(void);
 void __real_Actor_draw_pool_48(void);
@@ -71,7 +71,7 @@ static u32 observe(unsigned kind, u8 *pl, u32 *ot) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) ^= 1;
     return event->value;
 }
-s32 Player_draw_prepare(u8 *pl, u32 *ot) {
+s32 Player_draw_prepare(void *pl, u32 *ot) {
     if (!active) return __real_Player_draw_prepare(pl, ot);
     return (s32)observe(PROJECT, pl, ot);
 }

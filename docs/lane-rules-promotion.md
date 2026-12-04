@@ -145,6 +145,10 @@ Frames:
 Calls, prototypes, externs:
 - [M7] Allowed: fewer arguments through an empty-paren declaration only when the callee provably never reads the missing ones (named in
   the comment). [M16] Refused: arguments to a function that takes none through an unprototyped declaration.
+- [M43] Allowed (user OF3-Q1 (a), 2026-12-02; m7-opusform3): an unused trailing parameter, when (1) the callee's asm never reads
+  that argument register, (2) every caller passes a named value of its own C (its parameter or local) that its asm really holds in
+  that register at the call, (3) there is one shared prototype, and (4) a short comment at the callee names the asm evidence. The
+  reverse of [M7]'s fewer arguments.
 - [M11] Prototypes follow the callers' asm (shared prototype, never a private one in an overlay). [M27] Refused: a parameter narrower
   than the callers pass.
 - [M6] Refused: a scalar extern for an array object indexed by its address (UB). [M35] `D_80098844` is a scalar `u32` in every unit.
@@ -180,6 +184,8 @@ Word stores, pairs and views (no hand cast; the named macro holds the cast on PS
 
 Shifts, asm and compiler settings:
 - [M7] Allowed: a scaled table value `table[i] * K >> S`; `PS1_SLLV(x, n)`; [M9] `PS1_SRAV(x, n)` (`include/ps1ops.h`).
+- [M44] Allowed (user F090-Q1 (b), 2026-12-03; m7-mojicmd1fix1): a byte value tested for zero through a left shift to the top byte
+  (`(u32)x << 24`) when the target shows `lbu` + `sll 24` with no `sra`; the comment cites the asm.
 - [M29] Allowed only for main `func_80017820` and `func_80017860`: a named PS1 asm macro in `include/ps1ops.h` (inline asm under
   `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC); inline asm stays forbidden elsewhere. [M38] `PS1_BREAK(1, 0)` for
   `func_80011C90`'s `break 1,0`.
