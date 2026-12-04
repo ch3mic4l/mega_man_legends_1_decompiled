@@ -1575,7 +1575,7 @@ def f116_history(body):
     compatible = "((D_80097D00[ci] << cj) & 0x80) != 0"
     elapsed = "(VSync(1) - D_800D9BE4[0]) & 0xFFFF"
     for history, objects, classes, timer in product(
-        ("pass", "first-call", "initial-array"), ("xor", "separate-ids", "high-bits", "byte-members"),
+        ("pass", "first-call", "axis-pairs"), ("xor", "separate-ids", "high-bits", "byte-members"),
         ("shift-row", "mask-class", "test-bit"), ("modular", "sample"),
     ):
         s = seed
@@ -1589,8 +1589,7 @@ def f116_history(body):
             init = "if (!have_history) {\n                    keep[0] = keep[1] = keep[2] = keep[3] = 0;\n                    have_history = 1;\n                }\n                "
             s = replace_one(s, call, init + call)
         else:
-            s = replace_one(s, clear, "")
-            s = replace_one(s, "    s16 keep[4];", "    s16 keep[4] = {0};")
+            s = replace_one(s, clear, "    keep[0] = keep[2] = 0;\n    keep[1] = keep[3] = 0;\n")
         l, r, old = left, right, different
         if history == "pass":
             l, r, old = (v.replace("pair[", "pass.indices[") for v in (l, r, old))
@@ -1802,4 +1801,160 @@ def f227_velocity_clamp(body):
                 s = replace_one(s, first_x, first_x + " " + val)
             s = replace_one(s, "fix.y=(u32)" + mv + "fix.y+", "fix.y=(u32)prior_y+")
         yield "/".join((clamp, snapshot, y_sample, width)), s
+```
+
+### F153 gate-axis samples
+
+The signed X sentinel is also the crossing coordinate for a flat-Z gate. The other orientation takes a signed Z for its span but a 16-bit difference for the side of the plane. Both differences narrow before the product. The following forms keep these values distinct and confine the width and midpoint to the branch using them.
+
+```python
+def f153_gate_axes(body):
+    seed = next(s for k, s in f153_projections(body) if k == "counter-first/edges/separate/times")
+    for span, coord, branch, differences in product(
+        ("shared-size", "per-axis-size", "per-axis-width"), ("direct", "signed-axis", "word-axis"),
+        ("axis-locals", "common-mid", "bounds-pair"), ("signed-left", "full-both", "half-both"),
+    ):
+        s = seed
+        if span != "shared-size":
+            s = replace_one(s, "        n = details->sub + 1;\n", "")
+        if differences == "full-both":
+            s = replace_one(s, "s16 b;", "s32 b;")
+            s = replace_one(s, "(s16)a * b", "(s16)a * (s16)b")
+        if differences == "half-both":
+            s = replace_one(s, "s32 n, a, mid;", "s32 n, mid; s16 a;")
+        for axis, center in (("z", "details->z"), ("x", "xs")):
+            sample = f"mid = (pl->pos.{axis} + pl->pos2.{axis}) >> 1;"
+            obs = "details->z" if axis == "z" else "xs"
+            head = []
+            if coord != "direct":
+                head.append(("s16" if coord == "signed-axis" else "s32") + " center = " + obs + ";")
+                center = "center"
+            if branch == "axis-locals":
+                head.append("s32 midpoint;")
+            if branch == "bounds-pair":
+                head.append("s32 low, high;")
+            if span != "shared-size":
+                head.append("s32 width = " + ("(details->sub + 1) * 64;" if span == "per-axis-width" else "details->sub + 1;"))
+            mid = "midpoint" if branch == "axis-locals" else "mid"
+            width = {"shared-size":"n * 64", "per-axis-size":"width * 64", "per-axis-width":"width"}[span]
+            line = sample.replace("mid =", mid + " =")
+            upper, lower = f"{center} + {width}", f"{center} - {width}"
+            if branch == "bounds-pair":
+                head += [line, "low = " + lower + ";", "high = " + upper + ";"]
+                line = ""
+                upper, lower = "high", "low"
+            old = sample + "\n            if (" + obs + " + n * 64 < mid || mid < " + obs + " - n * 64)"
+            head += ([line] if line else []) + [f"if ({upper} < {mid} || {mid} < {lower})"]
+            s = replace_one(s, old, "\n            ".join(head))
+        yield "/".join((span, coord, branch, differences)), s
+```
+
+### F234 sprite texture selector and material
+
+The low and high parts of the material use the same intensity. The selector byte addresses one four-byte texture table entry. Trying the selector at the V write, the extent read or the color calculation preserves the two scene checks after installing the default texture.
+
+```python
+def f234_select_material(body):
+    seed = next(s for k, s in f234_packet(body) if k == "members/before-size/outer/bytes")
+    sel = "    texture_offset = (s8)sprite->f0D * 4;\n"
+    default = "    texture = *PS1_P(u32, PS1_A(D_80138DC8) + texture_offset);\n"
+    old = "    low = shade << 1;\n    high = (shade << 17) | ((shade << 9) | 0x2E000000u);\n    sprite->f18 = high | low;"
+    colors = {
+        "intensity": ["low = shade << 1;", "high = (low << 8) | 0x2E000000u;",
+                      "high = (low << 16) | high;", "sprite->f18 = high | low;"],
+        "channels": ["low = shade << 1;", "high = shade << 17;",
+                     "shade = (shade << 9) | 0x2E000000u;", "sprite->f18 = (high | shade) | low;"],
+        "green-first": ["high = (shade << 9) | 0x2E000000u;", "low = shade << 1;",
+                       "high = (shade << 17) | high;", "sprite->f18 = high | low;"],
+        "single": ["shade <<= 1;", "sprite->f18 = (shade << 16) | ((shade << 8) | 0x2E000000u) | shade;"],
+    }
+    for selector, color, tex, width in product(
+        ("before-v", "before-size", "after-size", "at-color"), colors,
+        ("before-color", "during-color", "after-color"), ("word", "half"),
+    ):
+        s = replace_one(seed, sel, "")
+        s = replace_one(s, default, "")
+        if selector == "at-color":
+            s = replace_one(s, "    shade =", sel + "    shade =")
+        else:
+            token = {"before-v":"    sprite->f23 =", "before-size":"    sprite->f24 =",
+                     "after-size":"    shade ="}[selector]
+            if selector == "after-size":
+                # Preserve the sampled index; scale it when indexing the table.
+                s = replace_one(s, token, "    texture_offset = (s8)sprite->f0D;\n" + token)
+                default_line = default.strip().replace("+ texture_offset)", "+ texture_offset * 4)")
+            else:
+                s = replace_one(s, token, sel + token)
+        if selector != "after-size":
+            default_line = default.strip()
+        lines = colors[color].copy()
+        if tex == "before-color":
+            lines.insert(0, default_line)
+        elif tex == "during-color":
+            lines.insert(len(lines)-1, default_line)
+        else:
+            lines.append(default_line)
+        s = replace_one(s, old, "    " + "\n    ".join(lines))
+        if width == "half":
+            s = replace_one(s, "u32 shade, texture;", "u32 shade; u16 texture;")
+        yield "/".join((selector, color, tex, width)), s
+```
+
+### F120 player offsets and current record
+
+The target starts each inner count at zero, advances the following record before testing the flags and selects one of two distance words. The player position is an eight-byte snapshot. These forms keep the first pool base across the outer loop and give the three inner loops their concrete strides. Each subtraction still halves before squaring.
+
+```python
+def f120_player_offset(body):
+    player = "PL_WORK *players = (PL_WORK *)D_800B51B0;"
+    outer = "for (p = 0; p < 2; ++p)"
+    at = "StgPos at = players[p].pos;"
+    for walk, player_view, distance, position in product(
+        ("count-top", "count-end", "do-count", "while-count"),
+        ("player", "position", "copied-position"),
+        ("number", "offset", "word-pointer"), ("fields", "actor-copy", "difference-pair"),
+    ):
+        decl = "u32 player_offset = 0, distance_offset = 0;\n    Pool16 *first = (Pool16 *)D_8009F108;"
+        s = replace_one(body, player, decl)
+        s = replace_one(s, outer, "for (p = 0; p < 2; ++p, player_offset += sizeof(PL_WORK), distance_offset += 4)")
+        read = "*PS1_P(StgPos, PS1_A(D_800B51C4) + player_offset)"
+        if player_view == "player":
+            read = "((PL_WORK *)(D_800B51B0 + player_offset))->pos"
+        new_at = "StgPos at = " + read + ";"
+        if player_view == "copied-position":
+            new_at = "StgPos at;\n        __builtin_memcpy(&at, PS1_P(u8, PS1_A(D_800B51C4) + player_offset), sizeof(at));"
+        s = replace_one(s, at, new_at)
+        s = replace_one(s, "Pool16 *next = (Pool16 *)D_8009F108;", "Pool16 *next = first;")
+        for count in (16, 4, 32):
+            ty = "Pool" + str(count)
+            head = f"for (i = 0; i < {count}; i++) {{\n                {ty} *r = next++;"
+            arrive = {"count-top":f"for (i = 0; i < {count}; ) {{",
+                      "count-end":f"for (i = 0; i < {count}; ++i) {{",
+                      "do-count":"i = 0;\n            do {",
+                      "while-count":f"i = 0;\n            while (i < {count}) {{"}[walk]
+            contents = [ty + " *r = next;"]
+            if distance == "word-pointer":
+                contents.append("u32 *result = &r->distance[distance_offset / 4];")
+            contents.append("next = r + 1;")
+            if walk != "count-end":
+                contents.append("++i;")
+            contents = arrive + "\n                " + "\n                ".join(contents)
+            s = replace_one(s, head, contents)
+            if walk == "do-count":
+                a = s.index(contents)
+                b = s.index("\n            }\n        }", a)
+                s = s[:b] + s[b:].replace("\n            }", f"\n            }} while (i < {count});", 1)
+        out = {"number":"r->distance[p]", "offset":"r->distance[distance_offset / 4]", "word-pointer":"*result"}[distance]
+        s = s.replace("r->distance[p]", out)
+        dx = "s32 dx = (r->pos.x - at.x) >> 1;"
+        dz = "s32 dz = (r->pos.z - at.z) >> 1;"
+        if position == "actor-copy":
+            s = s.replace(dx, "StgPos object = r->pos;\n                    " + dx.replace("r->pos.x", "object.x"))
+            s = s.replace(dz, dz.replace("r->pos.z", "object.z"))
+        elif position == "difference-pair":
+            s = s.replace(dx, "s32 dx = r->pos.x - at.x;")
+            s = s.replace(dz, "s32 dz = r->pos.z - at.z;")
+            s = s.replace("u32 d = (u32)(dx * dx) + (u32)(dz * dz);",
+                          "u32 d;\n                    dx >>= 1; dz >>= 1;\n                    d = (u32)(dx * dx) + (u32)(dz * dz);")
+        yield "/".join((walk, player_view, distance, position)), s
 ```
