@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM placements, halfwords and words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Start_bar_draw` (src/main/game_8005ECE0.c, 548 bytes, an L2+START cell draw, m7-userpath39): Start_bar_draw(x, y, value, which). The asm is Start_bar_draw.s of the
+/* Equivalence test of `Start_bar_draw` (src/main/game_8005ECE0.c, 548 bytes, an L2+START cell draw, m7-userpath39): Start_bar_draw(x, y, value, which). The asm is Start_bar_draw.s of the
  * matching build's split (the three stack stores below the stack pointer are no data of the game and not modelled). With p = the word at scratchpad +0x70, row = y + 2 * which, col = (8 * which + 0x90) << 8,
  * col2 = (8 * which + 0x95) << 8, in the order of the asm:
  *
