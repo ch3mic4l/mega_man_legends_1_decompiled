@@ -4261,7 +4261,6 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
  * and boxes that do not assign it. With no hit the working position is compared with the starting point: 0 when they are equal, else cur is set to the working position two units back
  * towards it on each axis that differs, and the result is 1..6 for the dominant axis (1 2 x, 3 4 z, 5 6 y: positive 1 3 5, the same rule as Map_collide_move) plus 0x100/0x200 (x), 0x400/0x800
  * (z), 0x1000/0x2000 (y). */
-/* FAKEMATCH(F1, edited body): one-statement boundaries around the box[1], box[2] and box[3] stores keep the box pointer in s1, ahead of the part count and the part pointer (without them: 28 lines by name, score 165; ruling 2026-11-18); functest Contact_push_out */
 s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     MATRIX m;
     SVECTOR rot;
@@ -4308,38 +4307,32 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
             do {
                 MapPart *part;
                 u32 type;
-                s32 res;
+                s32 res, cnt;
 
                 box[0] = SPAD16(0xE0) + *(u16 *)(ent + 0);
-                do {
-                    box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
-                } while (0);
-                do {
-                    box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
-                } while (0);
-                do {
-                    box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
-                } while (0);
+                box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
+                box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
+                box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
                 part = PS1_P(MapPart, *(u32 *)(ent + 8));
                 type = part->type;
                 res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
                 if (res == 0) {
                     hit = 0;
-                } else {
-                    s32 cnt = *(s32 *)(ent + 0xC);
-
-                    do {
-                        if (!((part->flags & (mode ^ 0x8000)) & 0x8000)) {
-                            box[4] = SPAD16(0xE2) + part->y0;
-                            box[5] = SPAD16(0xE2) + part->y1;
-                            hit = Map_part_collide(box, part->type, res);
-                            if (hit != 0) {
-                                goto adjust;
-                            }
-                        }
-                        part++;
-                    } while (--cnt != 0);
+                    ent += 0x10;
+                    continue;
                 }
+                cnt = *(s32 *)(ent + 0xC);
+                do {
+                    if (!((part->flags & (mode ^ 0x8000)) & 0x8000)) {
+                        box[4] = SPAD16(0xE2) + part->y0;
+                        box[5] = SPAD16(0xE2) + part->y1;
+                        hit = Map_part_collide(box, part->type, res);
+                        if (hit != 0) {
+                            goto adjust;
+                        }
+                    }
+                    part++;
+                } while (--cnt != 0);
                 ent += 0x10; /* PS1-layout: the sixteen-byte box entries are walked by byte stride */
             } while (*(u32 *)(ent + 8) != 0);
         }
