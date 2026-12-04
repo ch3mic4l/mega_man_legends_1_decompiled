@@ -1037,191 +1037,147 @@ void func_800318D8(u8 *rec);
 void func_80031988(u8 *rec);
 void Pool_defer_classE0_free(u8 *rec);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002EE90.c (pc_functest: every pool block, the kill and the hand-over, the holders' reference clear, six windows of literal images, 41 mutations of this C caught); the title-rung RAM compare (M7) is pending. */
 void Pool_apply_hold_flags(u8 *slot, s32 flags);
 void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
 void func_800319F4(u8 *rec);
 
-#ifdef NON_MATCHING
-/* Applies hold or removal flags to the pools selected by pool_mask. Each
- * occupancy word is sampled when its bank is entered. Player removal clears
- * the slot bit in the live word. Class 0x80 has two 32-slot banks. Mask
- * bits 5 and 6 select records in either bank by the high bit of their
- * class byte. The title pool keeps its flags at byte 0.
- * PS1-layout: each byte cursor walks records of its pool's fixed stride.
- * FUNCTIONAL. Equivalence test: src/pc/functest/func_8002EE90.c. */
+/* One pool of `count` records of `stride` bytes at base (PS1-layout, each pool is its own RAM array): a record is live when bit 31 - n of the
+ * pool's bit word is set; KILL runs on a live record when flags has bit 7, else Pool_apply_hold_flags does (the hold/release flags). */
+#define POOL_STEP(base, count, stride, bits, KILL)                  \
+    do {                                                            \
+        u8 *rec = (base);                                           \
+        u32 b = (bits);                                             \
+        s32 i;                                                      \
+        for (i = 0; i < (count); i++, rec += (stride)) {            \
+            if ((s32)(b << i) < 0) {                           \
+                if (flags & 0x80) {                                  \
+                    KILL                                            \
+                } else {                                            \
+                    Pool_apply_hold_flags(rec, flags);                       \
+                }                                                   \
+            }                                                       \
+        }                                                           \
+    } while (0)
+
+/* Applies flags to the actor pools picked by pool_mask (bit 0 players, 1 the 16 of D_8009F108, 2 the 4 of D_800C3580, 3 D_800BFB20, 4 D_8009CF88
+ * (whose records are also live while their byte 0 has bit 0 or 1 set), 5 and 6 the two 32-record halves of Pool_class80_records whose byte +2 is >= 0x80
+ * or below, 7 Pool_classC0_records, 8 Pool_classE0_records, 9 the title records D_800BBA90). With flags bit 7 the live records are removed, else they are handed to
+ * Pool_apply_hold_flags; the title records instead get their two flag bits cleared (bit 7) or toggled / set by flags bits 0, 2 and 1, 3. */
 void func_8002EE90(s32 pool_mask, s32 flags) {
-    s32 i;
-    s32 g;
-    u8 *actor;
-    u8 *class40;
-    u8 *child;
-    u8 *flagged;
-    u8 *class80;
-    u8 *classC0;
-    u8 *classE0;
-    u8 *title;
-    u32 occupied;
-
     if (pool_mask & 1) {
-        PL_WORK *cursor = (PL_WORK *)D_800B51B0;
-
-        occupied = D_8009888C[0];
-        for (i = 0; i < 2; ++i, ++cursor) {
-            if ((s32)(occupied << i) < 0) {
-                if (flags & 0x80) {
-                    D_8009888C[0] &= ~((1u << 31) >> i);
-                    cursor->f00 = 0;
-                } else {
-                    Pool_apply_hold_flags((u8 *)cursor, flags);
-                }
-            }
-        }
+        POOL_STEP(D_800B51B0, 2, 0x5F4, D_8009888C[0], {
+            D_8009888C[0] &= ~((1u << 31) >> i);
+            rec[0] = 0;
+        });
     }
     if (pool_mask & 2) {
-        actor = D_8009F108;
-        occupied = D_800987E8[0];
-        for (i = 0; i < 0x10; ++i, actor += 0x3C0) {
-            if ((s32)(occupied << i) < 0) {
-                if (flags & 0x80) {
-                    Contact_clear_carry_links(PS1_A(actor));
-                    func_80031824(actor);
-                } else {
-                    Pool_apply_hold_flags(actor, flags);
-                }
-            }
-        }
+        POOL_STEP(D_8009F108, 0x10, 0x3C0, D_800987E8[0], {
+            Contact_clear_carry_links(PS1_A(rec));
+            func_80031824(rec);
+        });
     }
     if (pool_mask & 4) {
-        class40 = D_800C3580;
-        occupied = D_80098B20[0];
-        for (i = 0; i < 4; ++i, class40 += 0x5A4) {
-            if ((s32)(occupied << i) < 0) {
-                if (flags & 0x80) {
-                    Contact_clear_carry_links(PS1_A(class40));
-                    Pool_defer_class40_free(class40);
-                } else {
-                    Pool_apply_hold_flags(class40, flags);
-                }
-            }
-        }
+        POOL_STEP(D_800C3580, 4, 0x5A4, D_80098B20[0], {
+            Contact_clear_carry_links(PS1_A(rec));
+            Pool_defer_class40_free(rec);
+        });
     }
     if (pool_mask & 8) {
-        child = D_800BFB20;
-        occupied = Pool_child_effect_in_use[0];
-        for (i = 0; i < 0x10; ++i, child += 0x10C) {
-            if ((s32)(occupied << i) < 0) {
-                if (flags & 0x80) {
-                    Contact_clear_carry_links(PS1_A(child));
-                    Pool_defer_child_effect_free(child);
-                } else {
-                    Pool_apply_hold_flags(child, flags);
-                }
-            }
-        }
+        POOL_STEP(D_800BFB20, 0x10, 0x10C, Pool_child_effect_in_use[0], {
+            Contact_clear_carry_links(PS1_A(rec));
+            Pool_defer_child_effect_free(rec);
+        });
     }
     if (pool_mask & 0x10) {
-        flagged = D_8009CF88;
-        occupied = D_800987CC[0];
+        u8 *rec = D_8009CF88;
+        u32 b = D_800987CC[0];
+        s32 i;
 
-        for (i = 0; i < 0x20; i++, flagged += 0x10C) {
-            if (((s32)(occupied << i) < 0) || (flagged[0] & 3)) {
+        for (i = 0; i < 0x20; i++, rec += 0x10C) {
+            if (((s32)(b << i) < 0) || (rec[0] & 3)) {
                 if (flags & 0x80) {
-                    Contact_clear_carry_links(PS1_A(flagged));
-                    func_800318D8(flagged);
+                    Contact_clear_carry_links(PS1_A(rec));
+                    func_800318D8(rec);
                 } else {
-                    Pool_apply_hold_flags(flagged, flags);
+                    Pool_apply_hold_flags(rec, flags);
                 }
             }
         }
     }
     if (pool_mask & 0x20) {
-        class80 = Pool_class80_records;
+        u8 *rec = Pool_class80_records;
+        s32 g, i;
 
-        for (i = 0; i < 2; i++) {
-            occupied = Pool_class80_in_use[i]; /* one occupancy word per bank of 32 records */
+        for (g = 0; g < 2; g++) {
+            u32 b = Pool_class80_in_use[g]; /* one occupancy word per bank of 32 records */
 
-            for (g = 0; g < 0x20; g++, class80 += 0x48) {
-                /* PS1-layout: byte +2 selects the upper class in each 0x48-byte record. */
-                if (((s32)(occupied << g) < 0) && class80[2] >= 0x80) {
+            for (i = 0; i < 0x20; i++, rec += 0x48) {
+                if (((s32)(b << i) < 0) && rec[2] >= 0x80) {
                     if (flags & 0x80) {
-                        func_80031988(class80);
+                        func_80031988(rec);
                     } else {
-                        Pool_apply_hold_flags(class80, flags);
+                        Pool_apply_hold_flags(rec, flags);
                     }
                 }
             }
         }
     }
     if (pool_mask & 0x40) {
-        class80 = Pool_class80_records;
+        u8 *rec = Pool_class80_records;
+        s32 g, i;
 
-        for (i = 0; i < 2; i++) {
-            occupied = Pool_class80_in_use[i];
+        for (g = 0; g < 2; g++) {
+            u32 b = Pool_class80_in_use[g];
 
-            for (g = 0; g < 0x20; g++, class80 += 0x48) {
-                /* PS1-layout: byte +2 selects the lower class in each 0x48-byte record. */
-                if (((s32)(occupied << g) < 0) && class80[2] < 0x80) {
+            for (i = 0; i < 0x20; i++, rec += 0x48) {
+                if (((s32)(b << i) < 0) && rec[2] < 0x80) {
                     if (flags & 0x80) {
-                        func_80031988(class80);
+                        func_80031988(rec);
                     } else {
-                        Pool_apply_hold_flags(class80, flags);
+                        Pool_apply_hold_flags(rec, flags);
                     }
                 }
             }
         }
     }
     if (pool_mask & 0x80) {
-        classC0 = Pool_classC0_records;
-        occupied = Pool_classC0_in_use[0];
-        for (i = 0; i < 0x10; ++i, classC0 += 0x24) {
-            if ((s32)(occupied << i) < 0) {
-                if (flags & 0x80) {
-                    func_800319F4(classC0);
-                } else {
-                    Pool_apply_hold_flags(classC0, flags);
-                }
-            }
-        }
+        POOL_STEP(Pool_classC0_records, 0x10, 0x24, Pool_classC0_in_use[0], { func_800319F4(rec); });
     }
     if (pool_mask & 0x100) {
-        classE0 = Pool_classE0_records;
-        occupied = D_800989CC[0];
-        for (i = 0; i < 0x20; ++i, classE0 += 0x50) {
-            if ((s32)(occupied << i) < 0) {
-                if (flags & 0x80) {
-                    Contact_clear_carry_links(PS1_A(classE0));
-                    Pool_defer_classE0_free(classE0);
-                } else {
-                    Pool_apply_hold_flags(classE0, flags);
-                }
-            }
-        }
+        POOL_STEP(Pool_classE0_records, 0x20, 0x50, D_800989CC[0], {
+            Contact_clear_carry_links(PS1_A(rec));
+            Pool_defer_classE0_free(rec);
+        });
     }
     if (pool_mask & 0x200) {
-        title = D_800BBA90;
+        u8 *rec = D_800BBA90;
+        s32 i;
 
-        for (i = 0; i < 0xB; i++, title += 0x38) {
-            if (title[0] & 3) {
+        for (i = 0; i < 0xB; i++, rec += 0x38) {
+            if (rec[0] & 3) {
                 if (flags & 0x80) {
-                    title[0] = 0;
+                    rec[0] = 0;
                 } else {
                     if (flags & 1) {
-                        title[0] ^= 1;
+                        rec[0] ^= 1;
                     }
                     if (flags & 4) {
-                        title[0] ^= 2;
+                        rec[0] ^= 2;
                     }
                     if (flags & 2) {
-                        title[0] |= 1;
+                        rec[0] |= 1;
                     }
                     if (flags & 8) {
-                        title[0] |= 2;
+                        rec[0] |= 2;
                     }
                 }
             }
         }
     }
 }
+#undef POOL_STEP
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EE90);
 #endif

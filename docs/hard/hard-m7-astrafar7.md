@@ -42,3 +42,5 @@ MJS `261204-001510-69dea6` checked out the claim commit `9154d39b420c4a5ce4e9137
 | `local-player` | Give the player loop its own signed index | 1,304 | 21 | 520 |
 | `mask-per-bank` | Compute the removal flag once on entry to the player bank | 1,304 | 12 | 655 |
 | `paired-slot-tests` | Use the slot mask for membership and put the hold call first | 1,312 | 41 | 2,570 |
+
+The fix keeps F112's pre-promotion FUNCTIONAL body. Lane6's translation-unit split (`02a654c3f0`) moved that body to `src/main/game_8002E3D0.c`. The intermediate direct-store rewrite at `8628a6083b` conflicted with that move. Under [C4], lane7 restored `src/main/game_8002D004.c` to the version shared before the promotion. Its player block clears the bit in the live membership word, then writes zero to `rec[0]`. The 12-line direct-store measurement above belongs to the linked trial at `9154d39b42`.
