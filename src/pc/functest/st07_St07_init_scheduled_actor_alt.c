@@ -2,10 +2,10 @@
  * The st07 scheduled-actor inits St07_init_scheduled_actor_alt and St07_init_scheduled_actor (asm, same
  * shape): F9C4(r, 0), 22A8(r, 0, 0), words +0x158 = 0x02000200 and +0x15C =
  * 0x42100200; then the signed byte D_800C1B62 (read after both calls) == 6
- * picks the table pair stored into two overlay words (80103EDC: D_80108C38 /
- * D_80108C3C = &D_80106B7C twice, else &D_80106B0C / &D_80106B20; 80103460:
- * D_80108C20 / D_80108C24 = &D_8010687C / &D_801068AC, else &D_8010682C /
- * &D_80106844); f08 += 1 (byte) and the handler (Stg_step_scheduled_actor_alt
+ * picks the table pair stored into two overlay words (80103EDC: St07_vertex_track_10_11_trigger_cursor /
+ * St07_vertex_track_12_13_trigger_cursor = &St07_vertex_tracks_10_13_selector_6_triggers twice, else &St07_vertex_track_10_11_default_triggers / &St07_vertex_track_12_13_default_triggers; 80103460:
+ * St07_vertex_track_0F_10_trigger_cursor / St07_vertex_track_11_12_trigger_cursor = &St07_vertex_track_0F_10_selector_6_triggers / &St07_vertex_track_11_12_selector_6_triggers, else &St07_vertex_track_0F_10_default_triggers /
+ * &St07_vertex_track_11_12_default_triggers); f08 += 1 (byte) and the handler (Stg_step_scheduled_actor_alt
  * or Stg_step_scheduled_actor) last, with the record and both words checked. */
 #include "functest.h"
 #include "memmap.h"
