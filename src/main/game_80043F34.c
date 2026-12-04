@@ -235,6 +235,7 @@ extern s16 D_8008A1C8[];  /* kind 1: the bound of f3E */
 extern s16 D_8008A1E8[];  /* kind 2: the bound of f3E */
 extern u8 D_8008A1EA[];   /* kind 2: the step added to f0A */
 
+#ifdef NON_MATCHING
 /* The fade colour word from a level: the grey `level` in all three bytes under the code 2 (a negative level is 0 where the kind clamps it first). */
 static inline u32 Stg_fx_color(s32 level) {
     u32 colour = ((u32)level << 8) | 0x02000000;
@@ -249,7 +250,7 @@ static inline u32 Stg_fx_color(s32 level) {
  * case order (the default first, the end block in kind 2), the rate pair through the one pointer `rate`, the limit and the level in one variable for all kinds (kind 5's is
  * its countdown times 16), each kind's default level in an else branch, the colour word inline, the matrix end in the body (m7-lane6big8, m7-fablepass7, m7-fablepass7fix1,
  * m7-fp7fixa1). */
-/* FAKEMATCH(ps1-split, edited body): the matrix area +0x18..+0x37 is declared as eight words (StgFx_init_effect resets them as words); the original stores the scale as three halfwords on its diagonal (PS1_SET_WORD_HALF, the partial-field-store form) and hands the area to RotMatrixY as a MATRIX (PS1_CALL_MATRIX_WORDS, the incompatible-view form); R1, user 2026-11-19; ruling FP7FIX-Q1 (a), user 2026-12-03. Functest: Stage_fade_step. */
+/* FUNCTIONAL in this commit only (functest src/pc/functest/Stage_fade_step.c): the body is the one the next commit promotes to FAKEMATCH(ps1-split), so that the promotion commit itself holds it (m7-fp7fixa1). */
 void Stage_fade_step(StgInitRec *fx) {
     StgFxRate *rate = &fx->rate; /* the asm keeps the pair's address in its own register through every kind */
     s32 level; /* one variable for every kind's level (the asm keeps it in one register throughout) */
@@ -393,6 +394,9 @@ void Stage_fade_step(StgInitRec *fx) {
     PS1_SET_WORD_HALF(fx->f18, 0, scale); /* m[0][0] */
     PS1_CALL_MATRIX_WORDS(RotMatrixY, (s32)((u8)(turn + 1) << 7), fx->f18, fx->f1C, fx->f20, fx->f24, fx->f28, fx->f2C, fx->f30, fx->f34);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_fade_step);
+#endif
 
 /* Row 1 of StgFx_state_handlers, the stage effect record's per-state handlers (index +9): an empty state.
  * The dispatcher passes the record through ObjFn; nothing is read. */
