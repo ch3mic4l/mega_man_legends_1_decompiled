@@ -5,37 +5,32 @@
 #include "gte.h"
 #include "jointdraw.h"
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_unflagged.c. Hands every 0x560-byte record whose flag byte has bit 1 set to the jointed model drawer
- * Model_draw_jointed_unflagged: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
- * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard/hard-m7-lane4d.md), the only difference. Stays FUNCTIONAL (user 2026-11-27, mainpromo6 Q2):
- * an end pointer decremented before the flag test leaves 1 line, the counter `li` assembled as `ori` where GAS gives `addiu`; with its sibling Model_draw_jointed_pools'
- * lui/ori/addu load, a form no maspsx emits (likely an object built by an older aspsx), so no assembler setting or file split is tried (docs/hard/hard-m7-mainq1.md). */
 void Model_draw_jointed_unflagged(u8 *obj);
+
+/* Hands every 0x560-byte record whose flag byte has bit 1 set to Model_draw_jointed_unflagged: 4 records below JOINTREC_A_END, then 16 below
+ * JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The end addresses come from memmap.h: the records are not identified
+ * ([M27] exception for this file, user 2026-12-03 TG1-Q1 (b)). Test: src/pc/functest/Model_draw_jointed_unflagged.c. */
 void Model_draw_jointed_pools_unflagged(void) {
     u8 *rec;
     s32 n;
 
-    rec = (u8 *)MEMMAP_PTR(JOINTREC_A_END) - 0x560; /* PS1-layout: the record stride */
     n = 4;
+    rec = (u8 *)MEMMAP_PTR(JOINTREC_A_END);
     do {
+        rec -= 0x560; /* PS1-layout: the record stride */
         n--;
         if (rec[0] & 2) /* PS1-layout: the record's flag byte */
             Model_draw_jointed_unflagged(rec);
-        rec -= 0x560; /* PS1-layout */
     } while (n != 0);
-    rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END) - 0x560; /* PS1-layout */
     n = 16;
+    rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END);
     do {
+        rec -= 0x560; /* PS1-layout */
         n--;
         if (rec[0] & 2) /* PS1-layout: the record's flag byte */
             Model_draw_jointed_unflagged(rec);
-        rec -= 0x560; /* PS1-layout */
     } while (n != 0);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/model_jointed_unflagged", Model_draw_jointed_pools_unflagged);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_unflagged.c. 6 differing lines, score 125, 1,248 B against 1,252 B (tools/diff.py --nonmatching;

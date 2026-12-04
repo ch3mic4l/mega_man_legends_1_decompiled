@@ -727,7 +727,7 @@ void functest_Model_draw_jointed_unflagged(void) {
     pc_gte_set_regs(keep_g);
 }
 
-/* Equivalence test of the FUNCTIONAL `Model_draw_jointed_pools_unflagged` (the same unit, 144 bytes; the asm is Model_draw_jointed_pools_unflagged.s of the matching build's split): two backward sweeps over 0x560-byte
+/* Equivalence test of `Model_draw_jointed_pools_unflagged` (MATCHING since m7-oldaspsx1; the same unit, 144 bytes; the asm is Model_draw_jointed_pools_unflagged.s of the matching build's split): two backward sweeps over 0x560-byte
  * records, n = 4 from rec = 0x800C4B00 - 0x560, then n = 16 from rec = 0x800A4708 - 0x560; each step tests the byte rec[0] & 2 (lbu, andi, beqz), then n-- (the delay slot),
  * calls Model_draw_jointed_unflagged(rec) when set, and loops on n != 0 with rec -= 0x560 in the delay slot. The callee is reached through its FUNCTEST_DOUBLES double: the hook logs each record
  * address and writes nothing. Expectations: (1) the call log equals the model's (the records with bit 1 set, sweep A then sweep B, highest first) on literal rows (no flags,
