@@ -93,6 +93,7 @@ do { rec -= 0x560; n--; if (rec[0] & 2) Model_draw_jointed_unflagged(rec); } whi
 
 **TG1-Q1:** does that new fact reopen the ruling? (a) Keep both FUNCTIONAL. (b) Allow one aspsx 2.34 file for F107 and F108 (1,396 B), with an
 [M27] exception for the two end addresses. Recommendation: (a), a new per-file setting and an exception for two functions.
+**Answered: (b)** (user 2026-12-03; m7-oldaspsx1). Both link as MATCH in `src/main/model_jointed_unflagged.c` (aspsx 2.34); `docs/compiler.md`, thirtieth D1 amendment.
 
 ## Other rows whose logs name these gaps
 
