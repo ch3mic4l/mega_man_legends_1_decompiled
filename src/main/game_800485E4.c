@@ -7850,10 +7850,10 @@ extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
  * D_800C1B2C when Game_zenny_cannot_pay refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
  * Test: src/pc/functest/Moji_cmd_E9_number_entry.c. */
 s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
-    u16 i;
+    u16 i; /* the asm masks the counter with andi 0xFFFF at each loop test (as a u32 or s32: 177 to 180 differing lines, 1828 -> 1768 B) */
     s32 ret;
     s32 lim;
-    u8 cur;
+    u8 cur; /* codegen: the asm loads the cursor with lbu; as a u32 or s32 one line differs */
     u32 cur_hi;
 
     if (!(slot->flags & 0x1000000)) {
