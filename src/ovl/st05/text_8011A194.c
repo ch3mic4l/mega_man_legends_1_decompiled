@@ -1291,8 +1291,7 @@ extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own sy
 /* Dashes the landing actor to its goal point, then turns it to face the player (entry 3 of St05_landing_actor_mode_handlers).
  * States: 0 turns to the route heading over 14 frames, 1 moves 0x400 a frame until the count ends and snaps to the point,
  * 2 turns 64 units a frame toward the player, 3 waits for the animation's end and sets flag 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: byte-identical; the next commit promotes this body unchanged. */
+/* FAKEMATCH(ps1-split, edited body): the two positions reach Bearing_between_svec as SVECTOR through PS1_STGPOS_VECTOR_ARG (incompatible-view, R1 2026-11-19); functest st05_St05_step_dash_to_point_face_player kept. */
 void St05_step_dash_to_point_face_player(StgRec *obj) {
     St05RouteState *route = &((St05LandingRec *)obj)->route;
     void *player_object = D_800B51B0; /* typed below without a hand cast, as Stg_route_choose_move_state */
@@ -1378,9 +1377,6 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_dash_to_point_face_player);
-#endif
 
 /* Slot 4 of the downtown attack table St05_landing_actor_mode_handlers returns without updating the record. */
 void St05_idle_downtown_attack_4(StgRec *obj) {}
