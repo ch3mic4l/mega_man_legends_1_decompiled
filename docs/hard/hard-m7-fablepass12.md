@@ -246,9 +246,11 @@ if (((D_80097D00[ci] << cj) & 0x80) != 0 &&
             # D_800A2F4E is the byte-array label at the first flags, not a
             # halfword array extending past the first NearRec.flags member.
             loads = """u16 first_flags, second_flags;
+u32 ci, cj;
 __builtin_memcpy(&first_flags, D_800A2F4E + pair[0] * sizeof(NearRec), sizeof(first_flags));
 __builtin_memcpy(&second_flags, D_800A2F4E + pair[1] * sizeof(NearRec), sizeof(second_flags));
 """
+            inner = inner.replace("u32 ci =", "ci =").replace("u32 cj =", "cj =")
             fields = ["first_flags", "second_flags"]
         elif access == "split-half":
             fields = [f"PS1_GET_BYTES_HALF(D_800A2F4E + {i} * sizeof(NearRec))" for i in names]
