@@ -291,7 +291,7 @@ void Stg_run_state_clear_f35C(ObjHdr *h) {
 
 /* Mode 0 of St06_hopper_handlers (Stg_run_state_clear_f35C runs it): sets up the object st05's throw spawns. Flag bit 1, scale 0x200 and colour 0x4210, the
  * motion and +0x348 group pairs cleared, group flags 0x10E, Chase_init on +0x36C, f37E = 0x12C, f6E/fB0/fB2 from byte 0x18 of the
- * type's D_80098844 entry, f78 = D_80124978. f03 (0..2) picks f09 and starts animation 0; then Stg_actor_shadow_step. Same asm as st05
+ * type's D_80098844 entry, f78 = St06_hopper_collision_bounds. f03 (0..2) picks f09 and starts animation 0; then Stg_actor_shadow_step. Same asm as st05
  * func_8010A860.
  * Slot 0 of the hopping actor's three-entry state table St06_hopper_handlers (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(StgRec *obj) {
@@ -318,7 +318,7 @@ void Stg_hopper_init(StgRec *obj) {
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
-        obj->f78 = PS1_A(D_80124978);
+        obj->f78 = PS1_A(St06_hopper_collision_bounds);
         obj->f6E = entry18;
         obj->fB0 = entry18;
         obj->fB2 = entry18;
@@ -583,7 +583,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
 
 /* Switch on state, then always sets f15E = 0x190C. Case 4: when the word at sub + 0x14 has the mask
  * 0x20000000 clear, spawns up to 4 StgFx (kind 3, via func_80031618) only if sub f4 equals
- * D_80124984[f0B] and the halfword at sub + 0x34 is below 3 (then f0B = (f0B + 1) & 3), and always
+ * St06_hopper_puff_frames[f0B] and the halfword at sub + 0x34 is below 3 (then f0B = (f0B + 1) & 3), and always
  * sets sub f4 = (sub f4 + 1) & 0x3F; when the mask is set, sets f56 from func_80031F84, clears
  * state and f0B and falls into case 0. Case 0: fAC = 4, f44 = 0x100, f46 = -0x300, f4E = 0x80, f0B
  * = 0, f110 = 7, state++, sub f4 = sub f8 = 0, calls func_8001A050(0xA2, pos), then falls into
@@ -607,10 +607,10 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
     switch (rec->state) {
     case 4:
         if (!(*(u32 *)((u8 *)sub + 0x14) & 0x20000000)) { /* PS1-layout */
-            if (sub->f4 == D_80124984[rec->f0B]) {
+            if (sub->f4 == St06_hopper_puff_frames[rec->f0B]) {
                 i = 0; /* set before the test: the original zeroes the counter in the branch's delay slot */
                 if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout: halfword at +0x34 of the tail (record 0x37C) */ /* PS1-layout */
-                    tab = D_80124988; /* a pointer local keeps the base register added after f0B * 4 (a plain D_80124988 + f0B * 4 + i is reassociated) */
+                    tab = St06_hopper_puff_points; /* a pointer local keeps the base register added after f0B * 4 (a plain St06_hopper_puff_points + f0B * 4 + i is reassociated) */
                     off = 0;
                     do {
                         fx = (StgFx *)func_80031618();
@@ -697,7 +697,7 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
 }
 
 /* The steering actor's live and saved motion in kind 0's 0x3C0-byte slots.
- * Scratchpad +0x58 selects D_80121BD8[0][1], then St06_hopper_handlers[1] and St06_shadow_actor_mode_handlers[4]. */
+ * Scratchpad +0x58 selects St06_pool_20_handler_rows[0][1], then St06_hopper_handlers[1] and St06_shadow_actor_mode_handlers[4]. */
 typedef struct {
     STG_REC_HEAD_PREFIX
     u8 f0F;
@@ -767,7 +767,7 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
 }
 
-extern u8 D_80124998[];
+extern u8 St06_hopper_burst_points[];
 
 /* Damage handler of the shadow actor, called by its per-frame step when the sub flags have both bits of mask 0x104;
  * always returns 1. The damage is the low 24 bits of the word at +0x35C. With word mask 0x38000000 it moves f6E to fB2,
@@ -804,9 +804,9 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
                     fx->f3 = 3;
-                    fx->f1C = rec->f180[D_80124998[i]].vx;
-                    fx->f1E = rec->f180[D_80124998[i]].vy - i * 0xC;
-                    fx->f20 = rec->f180[D_80124998[i]].vz;
+                    fx->f1C = rec->f180[St06_hopper_burst_points[i]].vx;
+                    fx->f1E = rec->f180[St06_hopper_burst_points[i]].vy - i * 0xC;
+                    fx->f20 = rec->f180[St06_hopper_burst_points[i]].vz;
                     i++;
                 } while (i < 4);
                 rec->f09 = 3;
@@ -907,14 +907,14 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-extern s32 D_8012499C[];
+extern s32 St06_near_actor_draw_parameters[];
 extern u32 St06_near_actor_mode_handlers[];
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls func_80051B68 when the sub-record's flag 2 is set, runs the
  * mode handler St06_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_8012499C[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St06_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -924,7 +924,7 @@ void Stg_near_actor_step(StgRec *actor) {
     StgMove *move = (StgMove *)actor;
     StgSub *sub = &actor->sub; /* kept in a register: the final flags test goes through this pointer, the first one through actor */
 
-    shape = D_8012499C + actor->f02 * 3;
+    shape = St06_near_actor_draw_parameters + actor->f02 * 3;
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         actor->prev_anim_id = actor->anim_id;
         move->pos2 = move->pos;
@@ -1038,15 +1038,15 @@ void Stg_near_mode1_begin(StgRec *r) {
 }
 
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * With s = D_80124FA4[(f0D & 0x30) + (rand() & 0xF)] (a byte), row = D_80124FE4[0], switches on s.
+ * With s = St06_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)] (a byte), row = St06_near_mode1_delays[0], switches on s.
  * Case 0: fAC = Stg_near_walk_anim(f02), f44 = Stg_near_move_speed(r, 1). Case 1: fAC = Stg_near_stand_anim(f02),
- * row = D_80124FE4[1]. Default: if tail f16 equals (s16) tail f1E, s = 0xFF; else fAC =
+ * row = St06_near_mode1_delays[1]. Default: if tail f16 equals (s16) tail f1E, s = 0xFF; else fAC =
  * Stg_near_walk_anim(f02), f64 = tail fA when tail f14 is nonzero, else (tail fA + 0x800) & 0xFFF, row =
- * D_80125004. Then sets tail f8 to row[rand() & 0xF] and, unless s is 0xFF, adds s + 1 to state. */
+ * St06_near_mode1_turn_delays. Then sets tail f8 to row[rand() & 0xF] and, unless s is 0xFF, adds s + 1 to state. */
 void Stg_near_mode1_pick(StgRec *r) {
     StgSubTail *t;
-    u8 *row = D_80124FE4[0];
-    u8 *idx = D_80124FA4 + ((u8)r->f0D & 0x30);
+    u8 *row = St06_near_mode1_delays[0];
+    u8 *idx = St06_near_mode1_action_choices + ((u8)r->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -1059,7 +1059,7 @@ void Stg_near_mode1_pick(StgRec *r) {
         break;
     case 1:
         r->anim_id = Stg_near_stand_anim(r->f02);
-        row = D_80124FE4[1];
+        row = St06_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -1069,7 +1069,7 @@ void Stg_near_mode1_pick(StgRec *r) {
         r->anim_id = Stg_near_walk_anim(r->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         r->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_80125004;
+        row = St06_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -1467,13 +1467,13 @@ void Stg_wander_pick(StgRec *enemy) {
     u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
-        row = D_8012509C;
-        away = D_801250BC;
-        pause_row = D_801250CC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = St06_wander_kind_2A_action_choices;
+        away = St06_wander_kind_2A_fast_walk_choices;
+        pause_row = St06_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_8012508C;
-        away = D_801250AC;
-        pause_row = D_801250CC;
+        row = St06_wander_action_choices;
+        away = St06_wander_fast_walk_choices;
+        pause_row = St06_wander_delays;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -2249,7 +2249,7 @@ void St06_init_interaction_actor_pose(StgRec *actor) {
 /* When D_800B5334 equals this record: clears D_800B5334, clears the mask 0x02 of the player's f00,
  * ORs the player's fBD with 0x80, calls Camera_move_start_scene_hold with the vector (f180[0] vx,
  * vy - 0x20, vz), 0x100, Bearing_between_svec(player pos, &pos) + 0x800 and D_800A396C, then
- * func_800322A8(rec, 1, 0), sets D_8012BA08 = Bearing_between_svec(&pos, player pos), f08 = 2 and returns.
+ * func_800322A8(rec, 1, 0), sets St06_talker_5130_player_bearing = Bearing_between_svec(&pos, player pos), f08 = 2 and returns.
  * In the other case, when f0D is 0 it calls func_80032488(r) and returns, else it calls
  * func_800322A8(r, f0E, 0) and clears f0D. */
 void Stg_talker_wait_select_5130(StgRec *r) {
@@ -2269,7 +2269,7 @@ void Stg_talker_wait_select_5130(StgRec *r) {
         v[2] = *(s16 *)&r->f180[0].vz;
         Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA08 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
+        St06_talker_5130_player_bearing = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }
@@ -2337,13 +2337,13 @@ void Stg_talker_init_keep_f09_513C(StgRec *rec) {
 }
 
 /* Slot 2 of the talker step table St06_facing_talker_handlers_a (after Stg_talker_wait_select_5130, which stored the bearing to the player
- * in D_8012BA08). Turns f56 toward it by func_80031D5C(D_8012BA08, f56, f64), masked 0xFFF; once the turn's
+ * in St06_talker_5130_player_bearing). Turns f56 toward it by func_80031D5C(St06_talker_5130_player_bearing, f56, f64), masked 0xFFF; once the turn's
  * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_513C); otherwise ticks the animation. Copies: _51A4, _53DC. */
 void Stg_talker_turn_to_player_request_513C(StgRec *rec) {
     s32 delta;
 
-    delta = func_80031D5C((s32)D_8012BA08, (s32)rec->f56, (s32)rec->f64);
+    delta = func_80031D5C((s32)St06_talker_5130_player_bearing, (s32)rec->f56, (s32)rec->f64);
     rec->f56 = (rec->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
@@ -2420,7 +2420,7 @@ void Stg_step_actor_motion_snapshot(StgFx *h) {
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2
  * (8 bytes). Calls the handler St06_actor_slot_handlers[f03] with (r, f28), then, when the mask 0x02 of f00 is
  * set, func_8002C8CC(r, 0xC, 0x200, 0).
- * Entry of the kind table D_80121AF8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+ * Entry of the kind table St06_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m;
@@ -2441,7 +2441,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 }
 
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
- * f78 = D_80125178, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * f78 = St06_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup and st08 Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *r) {
@@ -2455,7 +2455,7 @@ void Stg_talk_npc_setup(StgRec *r) {
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
-    r->f78 = PS1_A(D_80125178);
+    r->f78 = PS1_A(St06_talk_npc_collision_bounds);
     height = func_80048E6C((u8 *)r);
     r->pos.y = height;
     r->f20 = (u32)(s32)(s16)height << 0x10;

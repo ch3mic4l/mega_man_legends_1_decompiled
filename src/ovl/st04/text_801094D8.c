@@ -21,12 +21,12 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8010A570[];
-extern u8 D_8010A6F0[];
-extern u8 D_8010A6F4[];
-extern u8 D_8010A7A8[];
-extern u8 D_8010A7AC[];
-extern u8 D_8010A808[];
+extern u8 St04_pool_20_handler_rows[];
+extern u8 St04_pool_40_handler_rows[];
+extern u8 St04_pool_60_handlers[];
+extern u8 St04_effect_kind_handlers[];
+extern u8 St04_pool_C0_handlers[];
+extern u8 St04_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32 arg0);
 void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
@@ -36,8 +36,8 @@ extern s8 D_800C1B62[];
 extern s32 D_800989FC;
 void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
-extern u32 D_8010AEEC[];
-extern u32 D_8010AF2C[];
+extern u32 St04_area_handler_rows[];
+extern u32 St04_flag_1FF_clear_entry_handlers[];
 extern u8 D_800989F8[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
@@ -109,12 +109,12 @@ void St04_spawn_area_list_38(StgRec *arg0);
 void St04_spawn_area_list_39(StgRec *arg0);
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *h);
 s32 Stg_flag_1FF_set(StgRec *h);
-extern u32 D_8010AFC0[];
+extern u32 St04_player_message_scene_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 Pool_class_of_id(u32 arg0);
-extern s32 D_8010AFBC;
-extern u32 D_80111D98[];
+extern s32 St04_spawned_slot_mask;
+extern u32 St04_spawned_slot_actors[];
 extern u32 St04_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *arg0);
@@ -130,10 +130,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St04_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010C828[][16];
-extern u8 D_8010C7E8[];
+extern u8 St04_near_mode1_delays[][16];
+extern u8 St04_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010C848[];
+extern u8 St04_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -149,8 +149,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St04_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8010C884[][16];
-extern u8 D_8010C874[];
+extern u8 St04_near_mode2_delays[][16];
+extern u8 St04_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -238,7 +238,7 @@ void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 St04_award_a_mode_handlers[];
 void Stg_award_a_state_run(StgRec *arg0);
-extern s16 D_80111CB4[8];
+extern s16 St04_award_a_roll_angles[8];
 
 /* Step handler (a state machine on the byte `state`, cases 0 to 3 fall through to the next) of a turning object: state 0 starts
  * the sound 0x13C at its position unless f0D is 1, and sets the target heading f0F to f0B + 0x10 (one eighth of a turn, 6 bits);
@@ -270,7 +270,7 @@ void Stg_award_a_turn(StgRec *obj) {
             *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
             idx = obj->f0B & 7;
             rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-            RotMatrixZ(D_80111CB4[idx] >> 2, rot);
+            RotMatrixZ(St04_award_a_roll_angles[idx] >> 2, rot);
             RotMatrixY((u32)obj->f0B << 6, rot);
             obj->f0B = (obj->f0B + 1) & 0x3F;
         } else if (obj->state == 2) {
@@ -343,7 +343,7 @@ void Stg_award_a_part_pose(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
-    RotMatrixZ(D_80111CB4[obj->f0B & 7] >> 2, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+    RotMatrixZ(St04_award_a_roll_angles[obj->f0B & 7] >> 2, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
     RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
 }
 
@@ -352,7 +352,7 @@ void Stg_award_a_burst_spawn(StgRec *arg0);
 /* Step of a pickup rising out of its holder (st0d's Stg_award_a_part_move): the holder record is at 0x44. Step 0 starts the 16.16
  * height at 0x48 from f38.y with an upward speed 0x200000 at 0x4C; step 1 lets the holder know (Stg_award_a_burst_spawn) when its
  * f0C word says 0x1001xx; step 2 moves the pickup up under gravity (0x40000 per frame) while spinning it (matrix at 0x18: Z
- * tilt from D_80111CB4 by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
+ * tilt from St04_award_a_roll_angles by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
  * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (Pool_defer_classE0_free). */
 void Stg_award_a_part_move(StgRec *obj) {
     StgRec *holder = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout: the holder record's address at 0x44 */
@@ -411,7 +411,7 @@ void Stg_award_a_part_move(StgRec *obj) {
         *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
-        RotMatrixZ(D_80111CB4[holder->f0B & 7], (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+        RotMatrixZ(St04_award_a_roll_angles[holder->f0B & 7], (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         RotMatrixY((s32)((u32)(s8)obj->f0F << 6), (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         holder->f0B = holder->f0B + 1;
         return;
@@ -634,14 +634,14 @@ void Stg_set_mode_1(StgRec *obj) {
 }
 
 extern u8 D_800987B5;
-extern u8 D_80111CE0[];
+extern u8 St04_request_selections[];
 
-/* When D_800987B0[0] != 0 and D_800987B5 < 0x10: f0C = D_80111CE0[D_800987B5]; if that is non-zero: f08 = 2, f09 = 0, f0F = 0. */
+/* When D_800987B0[0] != 0 and D_800987B5 < 0x10: f0C = St04_request_selections[D_800987B5]; if that is non-zero: f08 = 2, f09 = 0, f0F = 0. */
 void St04_read_request_selection(StgRec *obj) {
     u32 selection;
 
     if ((D_800987B0[0] != 0) && (D_800987B5 < 0x10U)) {
-        selection = D_80111CE0[D_800987B5];
+        selection = St04_request_selections[D_800987B5];
         obj->f0C = selection;
         if (selection != 0) {
             obj->f08 = 2;

@@ -191,7 +191,7 @@ void St06_init_moving_talk_npc(StgRec *r) {
 
 /* When D_800B5334 equals this record's address: D_800B5334 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, builds the vector
  * (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), Camera_move_start_scene_hold(vector, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800,
- * D_800A396C), func_800322A8(record, 1, 0), D_8012BA88 = Bearing_between_svec(pos, Player_work pos), f08 = 2. Else when f0D is 0:
+ * D_800A396C), func_800322A8(record, 1, 0), St06_talker_5418_player_bearing = Bearing_between_svec(pos, Player_work pos), f08 = 2. Else when f0D is 0:
  * func_80032488(record); else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void Stg_talker_wait_select_5418(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -210,7 +210,7 @@ void Stg_talker_wait_select_5418(StgRec *r) {
         v[2] = *(s16 *)&r->f180[0].vz;
         Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA88 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
+        St06_talker_5418_player_bearing = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }
@@ -275,12 +275,12 @@ void St06_init_facing_talk_npc(StgRec *r) {
     r->f08 = r->f08 + 1;
 }
 
-/* t = func_80031D5C(D_8012BA88, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
+/* t = func_80031D5C(St06_talker_5418_player_bearing, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
  * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
 void St06_turn_to_player_then_post_request(StgRec *r) {
     s32 delta;
 
-    delta = func_80031D5C((s32) D_8012BA88, (s32) r->f56, (s32) r->f64);
+    delta = func_80031D5C((s32) St06_talker_5418_player_bearing, (s32) r->f56, (s32) r->f64);
     r->f56 = ((u16) r->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A((u8 *)r + 0x14), 1, 0, (s32) r->f0C); /* PS1-layout: the address of pos (+0x14) passed to func_80063BC8 as a byte pointer */
@@ -323,11 +323,11 @@ void Stg_talker_turn_back_release_5424(StgRec *r) {
     func_80032488(r);
 }
 
-extern u32 D_8012544C[];
+extern u32 St06_grounded_scene_actor_states[];
 
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B. */
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
- * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8012544C[f08], calls func_8002C8CC
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St06_grounded_scene_actor_states[f08], calls func_8002C8CC
  * with 0x30 and 0x200 when f00 bit 1 is set, and after the first frame (state 0, which only sets state to 1) calls
  * func_80032488 each frame. */
 void Stg_state_dispatch_frame_update_a(ObjHdr *obj) {
@@ -336,7 +336,7 @@ void Stg_state_dispatch_frame_update_a(ObjHdr *obj) {
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    PS1_FN(StgFn, D_8012544C[((StgRec *)obj)->f08])((StgRec *)obj);
+    PS1_FN(StgFn, St06_grounded_scene_actor_states[((StgRec *)obj)->f08])((StgRec *)obj);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
