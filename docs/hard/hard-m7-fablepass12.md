@@ -1418,3 +1418,269 @@ def f120_pool_bases(body):
             s = s.replace(cutoff, "if (d > 0x10000000u) d = (u32)-1;\n                    else d <<= 2;\n                    r->distance[p] = d;")
         yield "/".join((bases, walk, snapshot, store)), s
 ```
+
+### F227 follow-up on the motion draw record
+
+The step saves three halfwords starting at 0xAC. The matrix starts four bytes into the same 0x88 draw record. Unlike the spinner in this unit, this effect uses the halfwords after the matrix as a position. These forms take the saved coordinates and matrix from that single view, vary when it becomes live, and test whether the size update can retain the narrowed value until the negative clamp.
+
+```python
+def f227_draw_record(body):
+    label = "sample-xz/draw/branch/chain"
+    seed = next(s for k, s in f227_forms(body) if k == label)
+    view = ("    typedef struct { u32 tag; St1aTransform transform; StgPos saved; u32 color; } MotionDraw;\n"
+            "    PS1_LAYOUT(MotionDraw, 0x30);\n")
+    old = "    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)record + 0x88);"
+    decl = "    MotionDraw *draw;"
+    initialize = "draw = (MotionDraw *)((u8 *)record + 0x88);"
+    fixed = "((StgMove *)record)->fix"
+    first_sample = "    x = PS1_GET_WORD_HI_U16(" + fixed + ".x);"
+    size = "record->f6E=(u16)record->f6E+0x100;"
+    for lifetime, pos, scale, matrix in product(
+        ("entry", "after-clamp", "after-height"), ("position", "actor", "movement"),
+        ("in-record", "sample-at-store", "sample-with-x"), ("draw", "matrix", "transform"),
+    ):
+        s = replace_one(seed, old, view + decl)
+        s = s.replace("((StgChaseShot *)record)->fAC.", "draw->saved.")
+        at = {"entry": "    if (record->f03 == 0)", "after-clamp": first_sample,
+              "after-height": "    draw->saved.x="}[lifetime]
+        s = replace_one(s, at, "    " + initialize + "\n" + at)
+        if pos != "position":
+            s = re.sub(r"(?m)^    StgPos \*position = [^\n]+\n", "", s, count=1)
+            s = s.replace("position->", "record->pos." if pos == "actor" else "((StgMove *)record)->pos.")
+        if scale != "in-record":
+            s = replace_one(s, "    u16 x, z;", "    s16 size;\n    u16 x, z;")
+            site = "    " + size if scale == "sample-at-store" else first_sample
+            s = replace_one(s, site, "    size = (u16)record->f6E + 0x100;\n" + site)
+            s = replace_one(s, size, "record->f6E = size;")
+            s = replace_one(s, "if(record->f6E<0)", "if(size < 0)")
+        if matrix != "draw":
+            ty = "MATRIX" if matrix == "matrix" else "St1aTransform"
+            what = "&draw->transform.matrix" if matrix == "matrix" else "&draw->transform"
+            s = replace_one(s, decl, decl + "\n    " + ty + " *rotation;")
+            start = s.index("    draw->transform.words[0]")
+            tail = s[start:]
+            if matrix == "transform":
+                tail = tail.replace("draw->transform.words", "rotation->words")
+            tail = tail.replace("&draw->transform.matrix", "rotation" if matrix == "matrix" else "&rotation->matrix")
+            s = s[:start] + "    rotation = " + what + ";\n" + tail
+        yield "/".join((lifetime, pos, scale, matrix)), s
+```
+
+### F234 follow-up on the scene reload and sprite packet
+
+The target reloads the scene halfword after its first alternate texture store. In the 36-line form the compiler reuses the earlier scene value. The sprite is a byte-addressed effect record and the scene bytes belong to the complete scene object. These trials express both accesses through their actual storage, scope the orbit intermediates to the orbit calculation, and vary when the texture selector is read relative to the size and shade.
+
+```python
+def f234_packet(body):
+    label = "addresses/separate/after-size/lanes"
+    seed = next(s for k, s in f234_geometry(body) if k == label)
+    pair = "PS1_GET_BYTE_PAIR_HALF(Scene_work.f08, Scene_work.f09)"
+    size = "    sprite->f24 = *PS1_P(s16, PS1_A(D_80138DE8) + (s8)sprite->f0E * 8);"
+    select = "    texture_offset = (s8)sprite->f0D * 4;"
+    alternate = "*PS1_P(u32, PS1_A(D_80138DD8) + (s8)sprite->f0D * 4)"
+    member = "sprite->f26 = "
+    for scene, sampler, scope, store in product(
+        ("members", "object-bytes", "combined-bytes"), ("before-size", "after-size", "after-shade"),
+        ("outer", "orbit-block", "owner-block"), ("member", "copy-half", "bytes"),
+    ):
+        s = replace_one(seed, "    s32 geometry;\n", "")
+        if scene == "object-bytes":
+            s = s.replace(pair, "PS1_GET_BYTES_HALF((const u8 *)&Scene_work + STG_OFF(SceneRec, f08))")
+        elif scene == "combined-bytes":
+            s = s.replace(pair, "((u16)Scene_work.f09 << 8 | Scene_work.f08)")
+        if sampler != "before-size":
+            s = replace_one(s, select + "\n", "")
+            if sampler == "after-size":
+                s = replace_one(s, size, size + "\n" + select)
+            else:
+                texture = "    texture = *PS1_P(u32, PS1_A(D_80138DC8) + texture_offset);"
+                shade = "    shade = sprite->f0B * 3u;"
+                s = replace_one(s, texture + "\n" + shade, shade + "\n" + select + "\n" + texture)
+        if scope == "orbit-block":
+            s = replace_one(s, "    s32 angle;\n    s32 offset;\n", "")
+            s = replace_one(s, "    angle = ratan2", "    {\n    s32 angle, offset;\n    angle = ratan2")
+            s = replace_one(s, "    sprite->f20 += offset;", "    sprite->f20 += offset;\n    }")
+        elif scope == "owner-block":
+            declaration = "    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);"
+            s = replace_one(s, declaration + "\n", "")
+            s = replace_one(s, "    player = PS1_P", "    {\n" + declaration + "\n    player = PS1_P")
+            s = replace_one(s, "    sprite->f20 = owner->f38.z;", "    sprite->f20 = owner->f38.z;\n    }")
+        if store != "member":
+            for expr in ("texture", alternate):
+                if store == "copy-half":
+                    replacement = "{ u16 value = " + expr + "; __builtin_memcpy(&sprite->f26, &value, sizeof(value)); }"
+                else:
+                    replacement = "PS1_SET_BYTES_HALF(record + STG_OFF(StgFx, f26), (u16)(" + expr + "));"
+                s = s.replace(member + expr + ";", replacement)
+        yield "/".join((scene, sampler, scope, store)), s
+```
+
+### F153 follow-up on gate width and axis projections
+
+The signed gate center and the player's midpoint form separate operands for each bound. The crossing test then uses two truncated differences. In the 45-line form the two bounds become distances from the midpoint. The target instead adds and subtracts the same width from the center. These forms preserve the two inclusive comparisons in both orientations, and let the two projection reads begin after the gate passes the width test.
+
+```python
+def f153_projections(body):
+    seed = next(s for k, s in f153_forms(body) if k == "details/distance/product/ordered")
+    player = "    PL_WORK *pl = (PL_WORK *)D_800B51B0;"
+    gates = "    Gate *e = PS1_P(Gate, St05_timed_trial_courses[(s8)r->f0F].list);"
+    pos = "    StgPos *pos = &r->pos;"
+    for begin, bounds, projection, size in product(
+        ("counter-first", "course-first", "after-list"), ("edges", "split", "lower-first"),
+        ("separate", "sampled", "signed-pair"), ("times", "shift", "span"),
+    ):
+        s = replace_one(seed, player + "\n" + gates + "\n" + pos + "\n    s32 i;", {
+            "counter-first": "    s32 i = 0;\n" + gates + "\n" + player + "\n" + pos,
+            "course-first": gates + "\n" + pos + "\n" + player + "\n    s32 i = 0;",
+            "after-list": "    s32 i = 0;\n" + player + "\n" + gates + "\n" + pos,
+        }[begin])
+        s = replace_one(s, "for (i = 0; ; i++, e++)", "for (; ; ++i, ++e)")
+        if projection == "signed-pair":
+            s = replace_one(s, "s32 n, a, mid;", "s32 n, mid; s16 a;")
+        for axis, origin, middle in (("x", "xs", "details->z"), ("z", "(u16)details->z", "xs")):
+            band = "if (mid - " + middle + " > n * 64 || " + middle + " - mid > n * 64)"
+            upper = middle + " + width < mid"
+            lower = "mid < " + middle + " - width"
+            if bounds == "split":
+                test = "if (" + upper + ") continue;\n            if (" + lower + ")"
+            else:
+                tests = (lower, upper) if bounds == "lower-first" else (upper, lower)
+                test = "if (" + " || ".join(tests) + ")"
+            width = {"times": "n * 64", "shift": "(n << 6)", "span": "span"}[size]
+            s = replace_one(s, band, test.replace("width", width))
+            a = "a = " + origin + " - (u16)pl->pos2." + axis + ";"
+            b = "b = " + origin + " - (u16)pos->" + axis + ";"
+            if projection == "sampled":
+                s = replace_one(s, a + "\n            " + b,
+                    "{ u16 previous = pl->pos2." + axis + ", current = pos->" + axis + ";\n"
+                    "              a = " + origin + " - previous; b = " + origin + " - current; }")
+        if size == "span":
+            s = replace_one(s, "    s16 xs;", "    s16 xs;\n    s32 span;")
+            s = replace_one(s, "        n = details->sub + 1;", "        n = details->sub + 1;\n        span = n * 64;")
+        yield "/".join((begin, bounds, projection, size)), s
+```
+
+### F116 follow-up on collision history and object IDs
+
+The two indices and four history halfwords belong to one collision pass. The object comparison consumes the high byte of each link, and the eligibility table has one bit per class. Initializing history at the first eligible collision is equivalent to initializing it before the walk. A separate validity flag is needed in that form because the callee can write either index. The frame timer is sampled after both the early-out test and the pair walk, and each elapsed value wraps to 16 bits.
+
+```python
+def f116_history(body):
+    seed = next(s for k, s in f116_followup(body) if k == "split-half/both-live/for")
+    clear = "    keep[0] = keep[1] = keep[2] = keep[3] = 0;\n"
+    call = "Nearobj_pair_collide(&pair[0], &pair[1], keep);"
+    left = "Nearobj_table[pair[0]].link"
+    right = "Nearobj_table[pair[1]].link"
+    different = "((" + left + " ^ " + right + ") & 0xff000000u) != 0"
+    compatible = "((D_80097D00[ci] << cj) & 0x80) != 0"
+    elapsed = "(VSync(1) - D_800D9BE4[0]) & 0xFFFF"
+    for history, objects, classes, timer in product(
+        ("pass", "first-call", "initial-array"), ("xor", "separate-ids", "high-bits", "byte-members"),
+        ("shift-row", "mask-class", "test-bit"), ("modular", "sample"),
+    ):
+        s = seed
+        if history == "pass":
+            s = replace_one(s, "    u32 pair[2];", "    struct { u32 indices[2]; s16 contact[4]; } pass;")
+            s = replace_one(s, "    s16 keep[4];\n", "")
+            s = s.replace("pair[", "pass.indices[").replace("keep", "pass.contact")
+        elif history == "first-call":
+            s = replace_one(s, "    s16 keep[4];", "    s16 keep[4];\n    int have_history = 0;")
+            s = replace_one(s, clear, "")
+            init = "if (!have_history) {\n                    __builtin_memset(keep, 0, sizeof(keep));\n                    have_history = 1;\n                }\n                "
+            s = replace_one(s, call, init + call)
+        else:
+            s = replace_one(s, clear, "")
+            s = replace_one(s, "    s16 keep[4];", "    s16 keep[4] = {0};")
+        l, r, old = left, right, different
+        if history == "pass":
+            l, r, old = (v.replace("pair[", "pass.indices[") for v in (l, r, old))
+        if objects == "separate-ids":
+            s = replace_one(s, old, "(" + l + " >> 24) != (" + r + " >> 24)")
+        elif objects == "high-bits":
+            s = replace_one(s, old, "((" + l + " ^ " + r + ") >> 24) != 0")
+        elif objects == "byte-members":
+            s = replace_one(s, old, "((const u8 *)&" + l + ")[3] != ((const u8 *)&" + r + ")[3]")
+        if classes == "mask-class":
+            s = replace_one(s, compatible, "(D_80097D00[ci] & (0x80u >> cj)) != 0")
+        elif classes == "test-bit":
+            s = replace_one(s, compatible, "((D_80097D00[ci] >> (7u - cj)) & 1u) != 0")
+        if timer == "modular":
+            s = s.replace(elapsed, "(u16)((u32)VSync(1) - (u32)D_800D9BE4[0])")
+        else:
+            s = replace_one(s, "    u32 n;", "    u32 n, frame;")
+            for stamp in ("D_800D9BF4", "D_800D9BF8"):
+                s = replace_one(s, "    " + stamp + "[0] = " + elapsed + ";",
+                    "    frame = VSync(1);\n    " + stamp + "[0] = (u16)(frame - (u32)D_800D9BE4[0]);")
+        yield "/".join((history, objects, classes, timer)), s
+```
+
+### F219 follow-up on the queued sprite layout
+
+`Effect_take_sprite_primitive` reserves 0x28 bytes. `Stage_pickup_update` fills the same queue with a color, two words of world position, four interleaved texture words and a radius. The following local view models those fields before the renderer projects the sprite. Its word, field and copy forms keep the second position word's residue and leave the queue tag alone.
+
+```python
+def f219_queue_record(body):
+    label = "corners/reindex/late/two-pairs/color-first"
+    seed = next(s for k, s in f219_forms(body) if k == label)
+    layout = """    typedef struct { s16 lo, hi; } PositionPair;
+    typedef struct { u8 u, v; u16 page; } TextureWord;
+    typedef struct {
+        u32 tag; CVECTOR color;
+        PositionPair xy; TextureWord top_left;
+        PositionPair zp; TextureWord top_right;
+        u32 size; TextureWord bottom_left;
+        u32 extra; TextureWord bottom_right;
+    } QueuedSpark;
+    PS1_LAYOUT(QueuedSpark, 0x28);
+"""
+    start = "        pkt[1] = "
+    end = "        pkt[8] = 0;"
+    corners = (
+        ("top_left", "left", "top", "0x3D48"), ("top_right", "right", "top", "0x2E"),
+        ("bottom_left", "left", "bottom", "0"), ("bottom_right", "right", "bottom", "0"),
+    )
+    for texture, geometry, tint, extent in product(
+        ("packet-word", "packet-fields", "copy-tuple"), ("pair-word", "copy-pair", "signed-fields"),
+        ("packed", "components", "color-value"), ("packet", "angle-sample"),
+    ):
+        s = replace_one(seed, "    StgDialRec *dial", layout + "    StgDialRec *dial")
+        s = replace_one(s, "u32 *pkt;", "QueuedSpark *pkt;")
+        s = replace_one(s, "= Effect_take_sprite_primitive();", "= (QueuedSpark *)Effect_take_sprite_primitive();")
+        if tint == "packed":
+            lines = ["PS1_SET_BYTE_QUAD_WORD(pkt->color.r, pkt->color.g, pkt->color.b, pkt->color.cd, "
+                     "((u32)shade << 16) | (((u32)shade << 8) | 0x2E000000u) | shade);"]
+        elif tint == "components":
+            lines = ["pkt->color.r = pkt->color.g = pkt->color.b = shade;", "pkt->color.cd = 0x2E;"]
+        else:
+            lines = ["{ CVECTOR color; color.r = color.g = color.b = shade; color.cd = 0x2E;",
+                     "  pkt->color = color; }"]
+        for field, u, v, page in corners:
+            dst = "pkt->" + field
+            if texture == "packet-word":
+                word = f"((u32){page} << 16) | ((u32){v} << 8) | {u}"
+                lines.append(f"PS1_SET_BYTE_BYTE_HALF_WORD({dst}.u, {dst}.v, {dst}.page, {word});")
+            elif texture == "packet-fields":
+                lines.extend((f"{dst}.u = {u};", f"{dst}.v = {v};", f"{dst}.page = {page};"))
+            else:
+                lines.extend(("{ TextureWord corner;", f"  corner.u = {u}; corner.v = {v}; corner.page = {page};",
+                              f"  {dst} = corner; }}"))
+        for dst, lo, hi in (("xy","vx","vy"), ("zp","vz","pad")):
+            first, second = "pkt->" + dst + ".lo", "pkt->" + dst + ".hi"
+            if geometry == "pair-word":
+                lines.append(f"PS1_SET_HALF_PAIR_WORD({first}, {second}, PS1_GET_HALF_PAIR_WORD(vertex.{lo}, vertex.{hi}));")
+            elif geometry == "copy-pair":
+                src = "(const u8 *)&vertex + STG_OFF(SVECTOR, " + lo + ")"
+                lines.append(f"__builtin_memcpy(&pkt->{dst}, {src}, sizeof(pkt->{dst}));")
+            else:
+                lines.extend((f"{first} = vertex.{lo};", f"{second} = vertex.{hi};"))
+        size = "(u16)((counter_value >> 1) + 0x14)"
+        if extent == "angle-sample":
+            s = replace_one(s, "u32 counter_value;", "u32 counter_value; u16 size;")
+            s = replace_one(s, "counter_value = *phase;", "counter_value = *phase;\n        size = " + size + ";")
+            size = "size"
+        lines.extend(("pkt->size = " + size + ";", "pkt->extra = 0;"))
+        a = s.index(start)
+        b = s.index(end, a) + len(end)
+        s = s[:a] + "        " + "\n        ".join(lines) + s[b:]
+        yield "/".join((texture, geometry, tint, extent)), s
+```
