@@ -227,6 +227,7 @@ one-function permuter exception below:
 |---|---|---|---|
 | `pc-gte-unit` | `sh tools/mjs/portable_gte.sh`; `.venv/bin/python tools/mjs/suite.py pc-gte-unit` submits clean committed HEAD with `--portable` | Fifteen explicit tracked source/header/script files in `portable.KINDS`, archived from REV; standard `/usr/bin` shell, tar, sha256sum, cc and libc headers/libraries. No bundled compiler. | The GTE's 830 hand-derived checks. A zero-initialized test buffer supplies `ps1ram`; the test writes its own eight invented bytes. No game loader, replay arguments, RAM snapshot or normal PC configuration. |
 | Plain function-test batches | `tools/pc/functest_farm.py`; user ruling 2026-12-02 10:3x | Exactly one `pc_functest-plain-<sha256>` executable from the committed repo C; clean hash/revision sidecar checked before staging, hash checked again in the worker. Python runner and its stdlib-only source closure are embedded in the command. No times file or runtime library is staged. | Synthetic PS1-layout inputs; no build, checkout, disc files, image tools or network shares in the portable worker. Plain `--portable` without `--image` or `--home-only`; Python >=3.10 and the binary's libc/libm ABI are required from the worker environment. Farm job `261202-122421-faef40` passed 15,152 checks on 2026-12-02 with Python 3.12.3 and glibc 2.39. |
+| Sanitizer function-test batches | `tools/pc/functest_farm.py --san` | One verified `pc_functest-san-<sha256>` executable, opened from `$MJS_INPUTS`; embedded stdlib runner. | Plain `--image TAG` + `--input`, without `--portable` or `--home-only`. The build's content-tagged image supplies Python and sanitizer runtimes; no disc entry runs. MJS chooses placement. |
 | `permuter` and sweep | `tools/permute.sh FUNC` / `tools/permute_farm.py FUNC`; fixed worker `python3 tools/mjs/portable_permuter_entry.py` | One imported or seeded `base.c` and compiled `base.o`, generated `compile.sh`/`settings.toml`, the named function's `target.s`/`target.o`, its pinned PS1 `cc1`, maspsx/permuter source and pure Python closure, native CPP/as/objdump plus their ELF loader/libraries. SHA-256 lists cover every file and are checked before extraction. | Both objects must define exactly the named function covering `.text` except GAS's zero alignment tail; no other executable section or bulk data. No whole-unit expected object is staged. The host caller always submits a preparation job, preferring a verified code-only snapshot, otherwise the home-only entry. Search is plain `--portable`. |
 
 ```sh
@@ -399,8 +400,9 @@ legacy farm CLI, Windows process or replay. Its table covers these exclusions:
 | PC build adapter | PS1 main/overlay ELF and generated linker symbols, plus shared result paths. |
 | Linux and Windows release replay | Disc CHD, cards, game captures and endpoint hashes. Linux needs an outer MJS job; Windows uses the native Windows MJS adapter and cannot use Linux portable routing. |
 
-Host-submitted `functest_farm.py --san` batches also use binary-only portable
-jobs. They select the build's content-tagged MML image explicitly: Python,
+Host-submitted `functest_farm.py --san` batches use binary-only image jobs
+(`--image TAG` + `--input`, without `--portable` or `--home-only`).
+They select the build's content-tagged MML image explicitly: Python,
 libasan, libubsan, libc and libstdc++ come from that image, with no disc entry
 invoked. The caller checks the image input files against the tested revision.
 ASAN_OPTIONS and UBSAN_OPTIONS travel in the batch payload; workers disable
@@ -408,7 +410,7 @@ address-space limits and reject sanitizer reports even when a child exits zero.
 Only the verified executable is staged. Builds and large retries retain their
 existing routing. A real route proof must still record placement and exit.
 
-`suite.py pc-gte-unit`, host-submitted plain and sanitizer `functest_farm.py` batches and permuter searches opt into portability. Existing tip/CI jobs use the explicit function-test backend within their own allocation. Generic `submit_map`, outer tip jobs, memory retries and replays retain nonportable routing. The same fixed GTE command may be submitted without
+`suite.py pc-gte-unit`, host-submitted plain `functest_farm.py` batches and permuter searches opt into portability. Sanitizer batches use the image route above. Existing tip/CI jobs use the explicit function-test backend within their own allocation. Generic `submit_map`, outer tip jobs, memory retries and replays retain nonportable routing. The same fixed GTE command may be submitted without
 `--portable` for comparison; that comparison intentionally exercises the old
 entry and its disc extraction, while the GTE test itself still reads no disc.
 
@@ -504,9 +506,9 @@ The binary-build worker checks the entry's three tool symlink targets before
 excluding those exact paths in its private clone's Git info/exclude. Other
 untracked or changed inputs still fail the clean-tree check; the pinned maspsx
 patch is checked before and after the build, and the sidecar remains hash-bound.
-Sanitizer batches stay nonportable until native farm `libasan`/`libubsan`
-compatibility is proved. Build logs include `ldd`; portable logs print Python,
-libc, node and executable hash. House PASS does not establish farm ABI support.
+Sanitizer batches use the build's runtime image, without relying on native
+worker `libasan`/`libubsan`. Build logs include `ldd`; batch logs print Python,
+libc, node and executable hash. A PASS establishes only the recorded placement.
 The portable worker embeds the existing `functest_par` runner and its four
 stdlib-only support modules in the command, retaining strict verdict parsing,
 process cleanup and timeout reruns. It uses `python3` on PATH, never an `/opt`

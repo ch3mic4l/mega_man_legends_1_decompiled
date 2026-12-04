@@ -332,7 +332,10 @@ def test_sanitizer_worker_keeps_environment_and_rejects_zero_exit_report(fm, bin
     spec.update(san=True, asan_options='detect_leaks=1', ubsan_options='halt_on_error=1')
     item = base64.urlsafe_b64encode(json.dumps(spec).encode()).decode()
     command = [item if arg == '{}' else arg for arg in fm.portable_command(staged)]
-    p = subprocess.run(command, cwd=staged.parent, capture_output=True, text=True, timeout=15)
+    work = tmp_path / 'worker-cwd'
+    work.mkdir()
+    p = subprocess.run(command, cwd=work, capture_output=True, text=True, timeout=15,
+                       env={**os.environ, 'MJS_INPUTS': str(staged.parent)})
     assert p.returncode == (1 if report else 0), p.stdout + p.stderr
 
 
@@ -348,7 +351,8 @@ def test_sanitizer_submit_pins_build_runtime_image(fm, binary, tmp_path, monkeyp
     fm.submit_portable(REV, staged, [payload()], cpus=2, timeout=30, key='synthetic-san')
     args, = calls
     assert args[args.index('--image') + 1] == fm.mjs_run.image_tag()
-    assert '--portable' in args and '--home-only' not in args
+    assert '--portable' not in args and '--home-only' not in args
+    assert not any(option in args for option in ('--host', '--node', '--when'))
     monkeypatch.setattr(fm.subprocess, 'check_output', lambda *a, **kw: b'wrong image inputs')
     with pytest.raises(ValueError, match='image inputs differ'):
         fm.submit_portable(REV, staged, [payload()], cpus=2, timeout=30, key='synthetic-wrong')

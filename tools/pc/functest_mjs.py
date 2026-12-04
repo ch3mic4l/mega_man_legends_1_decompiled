@@ -205,7 +205,9 @@ def portable_worker(payload, filename):
     import functest_par as fp
     try:
         match = re.fullmatch(r'pc_functest-(plain|san)-([0-9a-f]{64})', filename)
-        binary = Path(filename)
+        # Image jobs receive inputs outside their cwd; native portable jobs
+        # keep the historical cwd fallback.
+        binary = Path(os.environ.get('MJS_INPUTS', '.')) / filename
         if not match or binary.is_symlink() or not binary.is_file():
             raise ValueError('invalid portable binary name')
         if hashlib.sha256(binary.read_bytes()).hexdigest() != match[2]:
@@ -277,7 +279,8 @@ def submit_portable(rev, staged, items, *, cpus, timeout, key):
             if subprocess.check_output(['git', 'show', f'{rev}:{path}'], cwd=ROOT) != (ROOT / path).read_bytes():
                 raise ValueError('sanitizer image inputs differ at revision: ' + path)
         image = ['--image', mjs_run.image_tag()]
-    args = ['mjs', 'map', '--portable', *image, '-d', '-c', str(cpus), '-m', '6G',
+    route = image if image else ['--portable']
+    args = ['mjs', 'map', *route, '-d', '-c', str(cpus), '-m', '6G',
             '-t', str(timeout), '--key', key, '-n', 'mml-functest', '--input', str(staged), '--',
             *portable_command(staged), ':::', *items]
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
