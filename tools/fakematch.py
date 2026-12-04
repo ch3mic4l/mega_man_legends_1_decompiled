@@ -500,7 +500,9 @@ def _phase3(text):
     """C translation phases 2 and 3 over `text`: (chars, lines): each backslash-newline removed with no space put in (a name split
     by a splice is one name), then each comment replaced by one space, string and character literals kept whole (a `//` inside
     "https://..." is no comment; a block comment across lines leaves its directive going on; a `//` comment ending in a backslash
-    takes the next line with it). `lines[i]` is the original line of `chars[i]` (m7-checkhard1, ps1split2fix2 review 1)."""
+    takes the next line with it). `lines[i]` is the original line of `chars[i]` (m7-checkhard1, ps1split2fix2 review 1).
+    A literal that its line does not close runs to the end of that line, as GCC's preprocessor lexes it (one token, with a
+    warning): a `/*` after a lone apostrophe opens no comment (m7-fp7symview1fix3)."""
     chars, lines = [], []
     t, sl = _splice(text)                          # phase 2
     i, n = 0, len(t)
@@ -520,8 +522,8 @@ def _phase3(text):
             i = j
             continue
         m = re.compile(r"""(?:u8|[uUL])?(?:"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)""").match(t, i)
-        if m and m.end() > i and t[m.end() - 1] in "\"'" and (m.start() == 0 or not re.match(r"\w", t[m.start() - 1]) or
-                                                              t[i] in "\"'"):
+        # (the pattern stops only at the closing quote or at the line's end, so a match with no closing quote is the line's rest)
+        if m and (m.start() == 0 or not re.match(r"\w", t[m.start() - 1]) or t[i] in "\"'"):
             for k in range(i, m.end()):
                 chars.append(t[k])
                 lines.append(sl[k])

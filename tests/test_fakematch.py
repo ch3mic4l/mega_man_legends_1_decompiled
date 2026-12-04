@@ -2702,6 +2702,9 @@ SV_DEFINE_SPELLINGS = (
     ("splice_with_white_space_before_the_line_end", "#define \\ \t\nRound unsigned int\n"),
     ("splice_before_a_lone_cr", "#def\\\rine Round unsigned int\r"),
     ("byte_order_mark", "\ufeff#define Round unsigned int\n"),
+    # a literal that its line does not close runs to the end of that line: the `/*` after it opens no comment over the directive
+    ("lone_apostrophe_before_a_comment_opener", "#if 0\ndon't /*\n#endif\n#define Round unsigned int\n/* */\n"),
+    ("lone_double_quote_before_a_comment_opener", "#if 0\nsay \"no /*\n#endif\n#define Round unsigned int\n/* */\n"),
 )
 # ... and none of these, which hold the same words
 SV_NO_DEFINE_SPELLINGS = (
