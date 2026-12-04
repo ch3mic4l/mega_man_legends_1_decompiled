@@ -47,5 +47,5 @@ The marker (the packet of a full-length entry) reads the buffer word after all i
 x is at offset 0 of the panel record, so cc1 keeps its address in a register; y folds to its own `lui`. The marker reaches x at +0x64 of the state block and folds
 both. The pool word is copied to the packet pointer (`next`), which gives the original's `move`.
 
-350 scored builds (some repeat a form under the other declaration): MJS `261204-094114-bf6255`, `261204-094625-6b8672`, batch 3, `261204-100834-f6d9f8`,
+350 scored builds (some repeat a form under the other declaration): MJS `261204-094114-bf6255`, `261204-094625-6b8672`, `261204-100127-6a9aa7`, `261204-100834-f6d9f8`,
 `261204-101233-568a82`, `261204-101921-5adfa7`.
