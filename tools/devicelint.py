@@ -178,6 +178,10 @@ RULES = [
      "a dereferenced pointer cast over byte-offset arithmetic on a typed object, including same-width reads; and the same cast kept in a pointer local "
      "that is indexed or dereferenced later (`s16 *p = (s16 *)((u8 *)rec + 0x44); p[0]`; a record view read only through `->` is M12/M32's)",
      "M39 byte-offset cast read, fablepass3 review; M4 raw cursor, m7-fablepass7 review 1; use typed indexing or a registered split accessor", None),
+    ("D23", "before-array-start",
+     "a pointer formed before the first element of a declared array: `&D_x[0] - N`, `D_x - N`, `&D_x[-N]`, `D_x[-N]` with a literal N > 0 (through "
+     "`PS1_RAM_REF` too); `&D_x[K] - N` with K >= N is inside the array",
+     "undefined in C (P5 bound-overrun, m7-fablepass8 review 1); no reason and no marker class makes it MATCHING", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -3648,8 +3652,50 @@ def rule_d22_cursor(fn, out):
                             + " ".join(fakematch.pp_tokens(expr))))
 
 
+RAM_REF = re.compile(r"\bPS1_RAM_REF\s*\([^,()]*,")
+CAST_BEFORE = re.compile(r"\(\s*[A-Za-z_][\w ]*\*+\s*\)\s*$")
+BACK_STEP = re.compile(r"\s*-\s*(0[xX][0-9a-fA-F]+[uUlL]*|\d+[uUlL]*)(?!\s*(?:[\w.*/%]))")
+
+
+def rule_d23(fn, out):
+    # PS1_RAM_REF(T, lv) is the lvalue on the PS1: read it as a plain parenthesis, offsets kept
+    body = RAM_REF.sub(lambda m: "(".rjust(len(m[0])), fn.src.lit[fn.lo:fn.hi])
+    tables, scope = file_tables(fn.src), fn_scope(fn)
+    for m in re.finditer(r"(?<![\w.])(?<!->)[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*(?=\s*[\[)-])", body):
+        shape = chain_shape(m[0], scope, tables)
+        if not shape or not shape[2]:
+            continue                             # not an array object (a pointer or an array parameter may point anywhere inside one)
+        lo, hi, first, addr = m.start(), m.end(), 0, False
+        index = re.match(r"\s*\[([^\[\]]*)\]", body[hi:])
+        if index:
+            text = index[1].strip()
+            if text.startswith("-") and c_int(text[1:]):
+                out.append((fn.src.line(fn.lo + lo), fn.name, "D23", f"`{m[0]}[{text}]` is before the first element of the array `{m[0]}`"))
+                continue
+            first, hi = c_int(text), hi + index.end()
+            if first is None:
+                continue                         # a computed index: it may be large enough
+        while True:
+            before = body[:lo].rstrip()
+            if not addr and before.endswith("&") and not before.endswith("&&") and _unary_amp(before[:-1]):
+                lo, addr = len(before) - 1, True
+            elif re.search(r"(?<!\w)\($", before) and re.match(r"\s*\)", body[hi:]):
+                lo, hi = len(before) - 1, body.index(")", hi) + 1
+            else:
+                break
+        step = BACK_STEP.match(body, hi)
+        cast = CAST_BEFORE.search(before)
+        if not step or (index and not addr) or (cast and first):
+            continue                             # no step back, an element's value, or a step in another unit than the index
+        before = before[:cast.start()].rstrip() if cast else before
+        if not re.search(r"(?:[(\[{},;:?=<>]|&&|\|\||\breturn)$", before):
+            continue                             # part of a larger term (`i + D_x - 1`, `p - D_x - 1`, `*D_x - 1`, `(u32)D_x - 1`)
+        if c_int(step[1].rstrip("uUlL")) > first:
+            out.append((fn.src.line(fn.lo + lo), fn.name, "D23", f"`{' '.join(body[lo:step.end()].split())}` points before the first element of the array `{m[0]}`"))
+
+
 FUNC_RULES = [rule_d1, rule_d2, rule_d2_terms, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18,
-              rule_d20, rule_d20_cast, rule_d21, rule_d22, rule_d22_cursor]
+              rule_d20, rule_d20_cast, rule_d21, rule_d22, rule_d22_cursor, rule_d23]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
@@ -3796,14 +3842,17 @@ def promotion_forms(old, new, include_dir, only=None):
     return out
 
 
+INHERITED_RULES = {"D20", "D21", "D22", "D23"}
+
+
 def inherited_device_hits(old_src, fn, hits):
-    """D20-D22 sites already present in a matching-build predecessor.
+    """D20-D23 sites already present in a matching-build predecessor.
 
     Match complete statements and diagnostic content, with a consistent identifier
     map only when the entire definition is a rename. Counters keep additional
     copies of an inherited statement visible. New promotions have no predecessor.
     """
-    if not any(h[2] in {"D20", "D21", "D22"} for h in hits):
+    if not any(h[2] in INHERITED_RULES for h in hits):
         return hits
     pred = fakematch.predecessor(fn.name, fn.src.text, old_src.text)
     if pred is None or pred[0] not in old_src.funcs:
@@ -3832,12 +3881,12 @@ def inherited_device_hits(old_src, fn, hits):
         return rid, replace(msg), replace(site)
 
     prior = []
-    for rule in (rule_d20, rule_d20_cast, rule_d21, rule_d22, rule_d22_cursor):
+    for rule in (rule_d20, rule_d20_cast, rule_d21, rule_d22, rule_d22_cursor, rule_d23):
         rule(before, prior)
     counts = collections.Counter(key(before, h, renames) for h in prior)
     out = []
     for h in hits:
-        k = key(fn, h, {}) if h[2] in {"D20", "D21", "D22"} else None
+        k = key(fn, h, {}) if h[2] in INHERITED_RULES else None
         if k is not None and counts[k]:
             counts[k] -= 1
         else:
@@ -3943,6 +3992,8 @@ FIX = {
     "D20": "keep a 32-bit local, or declare the admitted register-only device with FAKEMATCH(narrow-latch) and retain its extreme-value tests",
     "D21": "index the typed array directly; no FAKEMATCH class admits this round trip",
     "D22": "use the typed field/index, or move an admitted access into a registered ps1-split accessor; a marker alone never accepts a hand cast",
+    "D23": "declare the array at its real start and index it from there; no FAKEMATCH class admits a pointer before an array (P5), so else keep the "
+           "function FUNCTIONAL",
     "D18": "copy or clear field by field, or keep the function FUNCTIONAL until a ruling allows the builtin",
 }
 
