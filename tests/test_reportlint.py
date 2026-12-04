@@ -883,6 +883,21 @@ def test_m1_a_sym_commit_a_merge_brought_in_is_not_the_lanes(tree):
     assert head != head0 and m1(tree, head, "") == []
 
 
+def test_m1_the_advisory_evidence_block_is_not_the_verdict_block(ntree):
+    """m7-reportcarry1: the m7-namepass29fix1 report pasted the plain run and then the --evidence run; M1 read the second as the verdict."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    plain, advisory = real_preflight(ntree, base, head), evid(base, head)
+    both = f"```\n{plain}```\n\nnamepreflight `--evidence`, exit 0:\n\n```\n{advisory}```\n"
+    assert m1(ntree, head, both) == []
+    assert m1(ntree, head, f"```\n{advisory}```\n\n```\n{plain}```\n") == []
+    # the plain run's own faults still fire, and the advisory block alone is no verdict
+    assert any("has no complete last line" in x for _, x in m1(ntree, head, both.replace("namepreflight: OK (", "namepreflight: (", 1)
+                                                               .replace("namepreflight: UNRELEASED", "namepreflight: (", 1)))
+    found = m1(ntree, head, f"```\n{advisory}```\n")
+    assert len(found) == 1 and "pastes no tools/namepreflight.py result" in found[0][1]
+
+
 def test_m1_an_empty_or_placeholder_paste_is_a_finding(ntree):
     """m7-orchtool1fix (review P2 #5): the review's probe passed [M1] with the right heading, the table's column headings, an empty
     skipped-files heading and the truncated `namepreflight: OK (`; separate markers anywhere after the heading also counted."""

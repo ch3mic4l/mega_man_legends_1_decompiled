@@ -330,7 +330,8 @@ def rename_evidence(lines, tree, rbase, rtip, rline):
         return []
     what = f"the review range holds {len(sym)} `[sym]` commit(s) ({'; '.join(x[:60] for x in sym[:2])}{'; ...' if len(sym) > 2 else ''})"
     out = []
-    heads = [(i, m) for i, x in enumerate(lines, 1) if (m := NP_HEAD_RE.match(x))]
+    # the --evidence run's block is advisory, never the verdict block (m7-reportcarry1: namepass29fix1 pasted both)
+    heads = [(i, m) for i, x in enumerate(lines, 1) if (m := NP_HEAD_RE.match(x)) and "-- advisory evidence" not in x]
     if not heads:
         out.append(("M1", rline, f"{what} and the report pastes no tools/namepreflight.py result: run `.venv/bin/python "
                     "tools/namepreflight.py BASE..TIP --skipped REPORT` over the review range and paste its heading, table and last line"))
