@@ -154,7 +154,7 @@ def test_code_only_submission_is_revision_loaded_without_home_entry(tmp_path, mo
     monkeypatch.setattr(cs, 'verify', lambda *a, **k: pytest.fail('host verified snapshot payload'))
     monkeypatch.setattr(runner, 'SHARE', tmp_path / 'repos')
     monkeypatch.setattr(runner, 'git', lambda *a, **kw: REV)
-    monkeypatch.setattr(runner, 'submodules', lambda *a: None)
+    monkeypatch.setattr(runner, 'submodules', lambda *a: iter(()))
     monkeypatch.setattr(runner, 'publish', lambda *a: None)
     monkeypatch.setattr(runner.verdicts, 'publish_rev', lambda *a: (None, []))
     monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a, **k: (ROOT / 'requirements.txt').read_bytes())

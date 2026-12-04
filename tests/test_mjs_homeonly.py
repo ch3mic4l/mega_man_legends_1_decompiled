@@ -42,7 +42,7 @@ def submitted(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, 'git', lambda *a: SHA)
     monkeypatch.setattr(runner, 'image_tag', lambda: 'synthetic-image')
     monkeypatch.setattr(runner, 'publish', lambda *a: None)
-    monkeypatch.setattr(runner, 'submodules', lambda *a: None)
+    monkeypatch.setattr(runner, 'submodules', lambda *a: iter(()))
     monkeypatch.setattr(runner.verdicts, 'publish_rev', lambda *a: (None, []))
     monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a, **kw: b'invented pins')
     monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw:
