@@ -460,10 +460,10 @@ void Stg_actor_hops_back(StgRec *rec) {
 }
 
 extern u8 D_80115ADC[];
-extern u8 D_80115AD0[];
+extern u8 St14_forward_hop_steps[];
 s32 func_8004B414(u8 *);
 /* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st14 St14_actor_mode_handlers): five hops forward, as Stg_actor_hops_back but with
- * f44 = 0x10 over the byte table D_80115AD0, or f44 = 8 over D_80115ADC (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
+ * f44 = 0x10 over the byte table St14_forward_hop_steps, or f44 = 8 over D_80115ADC (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
  * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
  * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9.
@@ -490,8 +490,8 @@ void Stg_actor_hops_forward(StgRec *rec) {
             rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xB];
         } else {
             rec->vel_x = 0x10;
-            grp->f3C = PS1_A(D_80115AD0);
-            rec->f32C = D_80115AD0[0];
+            grp->f3C = PS1_A(St14_forward_hop_steps);
+            rec->f32C = St14_forward_hop_steps[0];
         }
         if (rec->f6E <= 0) {
             grp->f00 &= 0xFFFB;

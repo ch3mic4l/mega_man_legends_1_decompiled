@@ -43,6 +43,8 @@
  * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard/hard-m7-lane4g.md) */
 #define JOINTREC_A_END 0x800C4B00
 #define JOINTREC_B_END 0x800A4708
+/* the 32-byte fog-factor table (D_800C0DC0) as a numeric address, for Model_draw_jointed_unflagged only ([M27] exception, user 2026-12-03 TG1-Q1 (b)) */
+#define FOG_FACTOR_TABLE 0x800C0DC0
 
 /* the last word addresses Debug_move_memory_cursor accepts for its cursor: 0x80 bytes below the end of RAM, and the end of the scratchpad's first 0x380 bytes */
 #define PS1_KSEG0_CURSOR_LIMIT 0x801FFF80

@@ -151,7 +151,7 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
     __real_Player_start_hit_effect(vec, found, rec, index, side);
 }
 
-/* FUNCTEST_DOUBLES builds a separate copy of Bearing_between_svec in game_8002D004.c. This strong definition takes its place in pc_functest. */
+/* FUNCTEST_DOUBLES builds a separate copy of Bearing_between_svec in game_8002E3D0.c. This strong definition takes its place in pc_functest. */
 FtBearing *ft_hook_Bearing_between_svec;
 s32 __real_Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
@@ -438,7 +438,7 @@ void Model_draw_jointed_block(void *head) {
     }
 }
 
-/* Model_block_draw is C (FUNCTIONAL) in its caller Model_draw_jointed_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_draw_jointed_block above): this strong definition is what the caller reaches, the recording
+/* Model_block_draw is C (FUNCTIONAL) in game_8002E3D0.c, its caller Model_draw_jointed_unflagged in model_jointed_unflagged.c (a FUNCTEST_DOUBLES entry, as Model_draw_jointed_block above): this strong definition is what the caller reaches, the recording
  * hook of Model_draw_jointed_unflagged's test when it is set, else the production function (the equivalence test of src/pc/functest/Model_block_draw.c) */
 FtModelBlock *ft_hook_Model_block_draw;
 void __real_Model_block_draw(void *head);
@@ -451,7 +451,7 @@ void Model_block_draw(void *head) {
     }
 }
 
-/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller Model_draw_jointed_pools_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
+/* Model_draw_jointed_unflagged is C (FAKEMATCH) in its caller Model_draw_jointed_pools_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
  * hook of Model_draw_jointed_pools_unflagged's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/Model_draw_jointed_unflagged.c) */
 FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 void __real_Model_draw_jointed_unflagged(u8 *obj);

@@ -237,7 +237,7 @@ extern u8 D_800B51B0[];
 #define PL_BASE_FROM_F09(pl, f09_ptr) ((f09_ptr) - 9)
 #endif
 
-/* A per-frame step of the player's record (src/main/game_8002D004.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
+/* A per-frame step of the player's record (src/main/game_8002E3D0.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
 void Player_move_saved_position(PL_WORK *pl, s32 a1, s32 a2, s32 a3);
 
 #endif /* PLWORK_H */

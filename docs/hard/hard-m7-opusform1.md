@@ -21,6 +21,11 @@ allocation or scheduling. The other FUNCTIONAL bodies are unchanged. No live cla
 
 ## Questions for the user
 
+- **OF1-Q1 resolved** (user 2026-12-02 16:5x, (b)): m7-of1split1 registered `PS1_COPY_BYTES8_HALVES` in `include/ps1ops.h`
+  (four adjacent halfwords copied as one eight-byte block; PS1 the block copy, PC four field stores) and promoted F237
+  `St1d_step_damage_dispatch` to FAKEMATCH(ps1-split, edited body) with this file's linked form (no threshold local) and the
+  macro in place of the `CopyAreas` view.
+
 - **OF1-Q1** (F237): the byte-identical form needs an eight-byte copy of `StgRec` +0x54..+0x5B (`rot_x`, `f56`, `rot_z`,
   `f5A`). Options: (a) struct work: give `StgRec` an eight-byte rotation member there (an `SVECTOR`-shaped `rot` whose `vy` is
   today's `f56`; a large rename across every unit that uses `f56`, its own task); (b) admit a registered ps1-split macro that
