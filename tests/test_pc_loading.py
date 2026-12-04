@@ -22,6 +22,7 @@ PROBE = r'''
 #include <stdlib.h>
 #include <string.h>
 
+extern u8 ps1ram[];
 int __real_pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank);
 int __wrap_pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank) {
     return getenv("PROBE_OFF") ? 0 : __real_pc_loading_draw(rgb, w, h, vblank);
