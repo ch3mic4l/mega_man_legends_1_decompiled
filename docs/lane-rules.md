@@ -102,7 +102,6 @@ report's summary (which rule, what blocks it, the choices); name the part as not
   FUNCTIONAL or `INCLUDE_ASM`) only when your brief names it (`Demote:` line, `docs/lane-rules-functions.md`). A lint finding on a function
   you did not otherwise change is inherited: leave it, list it "inherited, not demoted", do not count it; the lints skip the baseline
   (`config/lint_baseline/`) by themselves ([P20]). A finding your own edit introduced still fails. No rename justifies a demotion.
-
 - [C33] A lint or census takes its facts from a fixed table, a record file or a tool's own output; text it cannot parse prints as
   `unparsed`, never as a pass, a hold or a figure (retro 2026-12-03 #2).
 
