@@ -66,7 +66,8 @@ RULES = [
      "one statement wrapped in `do { S; } while (0)`",
      "scheduling boundary allowed with an F1 FAKEMATCH marker (user 2026-11-18)", None),
     ("D2", "cancelling-ops",
-     "`x++; x--;`, `x += n; x -= n;`, `x = x;` (two neighbouring statements that undo each other)",
+     "`x++; x--;`, `x += n; x -= n;`, `x = x;` (two neighbouring statements that undo each other), and inside one expression a factor of literal 0 "
+     "(`x += (f() * 0) >> 12`) or a term added and subtracted again (`x + n - n`; a term with a call or a side effect is not compared)",
      "scheduling device (compiler.md s7, 2026-10-23)", None),
     ("D3", "volatile-local",
      "`volatile` on a local variable (not a pointer to volatile data): it only keeps a value out of the optimiser's hands",
@@ -687,6 +688,71 @@ def rule_d2(fn, out):
         b = re.fullmatch(LV + r"([-+])=(.+);", n2)
         if a and b and a.group(1) == b.group(1) and a.group(3) == b.group(3) and a.group(2) != b.group(2):
             out.append((fn.line_of(i), fn.name, "D2", f"`{a.group(1)} {a.group(2)}= {a.group(3)}` followed by the inverse: the two cancel"))
+
+
+EXPR_TOKEN = re.compile(r"0[xX][0-9A-Fa-f]+[uUlL]*|\d+[uUlL]*|[A-Za-z_]\w*|->|\+\+|--|<<=|>>=|<<|>>|<=|>=|==|!=|&&|\|\||[-+*/%&|^]=|\S")
+ZERO = re.compile(r"(?:0[xX])?0+[uUlL]*")
+SUM_ENDS = {",", ";", "?", ":", "=", "<", ">", "<=", ">=", "==", "!=", "|", "^", "&&", "||", "<<", ">>", "{", "}", "return", "case",
+            "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="}        # looser than `+`, or no operator: another sum starts after it
+
+
+def _cast_close(toks, i):
+    """Whether the `)` at toks[i] closes a cast: a pointer type or a primitive type alone in its parentheses."""
+    j = i - 1
+    while j >= 0 and re.fullmatch(r"[A-Za-z_]\w*|\*", toks[j]):
+        j -= 1
+    inner = toks[j + 1:i]
+    return bool(j >= 0 and toks[j] == "(" and inner and inner[0] != "*" and (inner[-1] == "*" or inner[-1] in SCALAR_TYPES))
+
+
+def _binary_at(toks, i):
+    """Whether the operator at toks[i] has a left operand."""
+    if not i:
+        return False
+    p = toks[i - 1]
+    if p == ")":
+        return not _cast_close(toks, i - 1)
+    return p in ("]", "++", "--") or bool(re.fullmatch(r"\w+", p) and p not in ("return", "case", "else", "do", "sizeof"))
+
+
+def cancelled_terms(text):
+    """Why the terms of the expressions of `text` that contribute nothing do so: a factor of literal 0, a term both added and subtracted in one sum."""
+    toks, out = EXPR_TOKEN.findall(text), []
+    for i, t in enumerate(toks):
+        if t == "*" and _binary_at(toks, i) and (
+                (ZERO.fullmatch(toks[i - 1]) and toks[i - 2:i - 1] != ["."])
+                or (i + 1 < len(toks) and ZERO.fullmatch(toks[i + 1]) and toks[i + 2:i + 3] != ["."])):
+            out.append("a term is multiplied by literal 0")
+
+    def end_sum(terms, stop):
+        signs = collections.defaultdict(set)
+        for k, (sign, start) in enumerate(terms):
+            end = terms[k + 1][1] - 1 if k + 1 < len(terms) else stop
+            key = " ".join(toks[start:end])
+            if key and not re.search(r"[\w)\]] \(|\+\+|--|['\"]|(?:^| )[-+*/%&|^<>]*= ", key):
+                signs[key].add(sign)
+        out.extend(f"`{key}` is added and subtracted in one expression" for key, both in signs.items() if len(both) == 2)
+
+    open_sums = [[(1, 0)]]                       # per open bracket: the (sign, first token) of the current sum's terms
+    for i, t in enumerate(toks):
+        if t in ("(", "["):
+            open_sums.append([(1, i + 1)])
+        elif t in (")", "]"):
+            if len(open_sums) > 1:
+                end_sum(open_sums.pop(), i)
+        elif t in ("+", "-") and _binary_at(toks, i):
+            open_sums[-1].append((1 if t == "+" else -1, i + 1))
+        elif t in SUM_ENDS or (t == "&" and _binary_at(toks, i)):
+            end_sum(open_sums[-1], i)
+            open_sums[-1] = [(1, i + 1)]
+    end_sum(open_sums[0], len(toks))
+    return out
+
+
+def rule_d2_terms(fn, out):
+    for i, (s, e, t) in enumerate(fn.stmts):
+        for why in cancelled_terms(t):
+            out.append((fn.line_of(i), fn.name, "D2", why + ": it cancels"))
 
 
 def rule_d3(fn, out):
@@ -3509,7 +3575,7 @@ def rule_d22(fn, out):
                         + " ".join(fakematch.pp_tokens(expr))))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18,
+FUNC_RULES = [rule_d1, rule_d2, rule_d2_terms, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18,
               rule_d20, rule_d21, rule_d22]
 
 
@@ -3776,7 +3842,7 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
 FIX = {
     "D1": "delete the separator; if the match needs it, mark the function `FAKEMATCH(reload-block)`, else keep it FUNCTIONAL",
     "F1": "write S alone, without the `do { } while (0)`; if the match needs the boundary, mark the function `FAKEMATCH(F1)`",
-    "D2": "delete both statements; if the match needs them, keep the function FUNCTIONAL",
+    "D2": "delete the cancelling statements or term (a call whose result is unused stands alone); if the match needs them, keep the function FUNCTIONAL",
     "D3": "drop `volatile`; a hardware register gets a comment naming it (`/* MMIO */`, `/* hardware ... */`); or mark `FAKEMATCH(volatile)`",
     "D4": "write the constant where it is used, or declare the local `const`; read once, a descriptive name or a comment saying what the constant "
           "is (`is the`, `means`) also clears it; or mark `FAKEMATCH(parked-const)`",

@@ -88,6 +88,32 @@ def test_d2_different_amounts_are_clean():
     assert rules(fn("    a->f00 += 4;\n    a->f00 -= 2;")) == []
 
 
+# Stg_hit_spin_step as first promoted (m7-opusform2 review 1): the calls kept, their results multiplied away.
+@pytest.mark.parametrize("stmt", [
+    "pos.x += (rsin((s16)heading) * 0) >> 12;",
+    "pos.x += (0 * rsin((s16)heading)) >> 12;",
+    "a->f00 = a->f04 + a->f08 - a->f08;",
+    "a->f00 = (a->f04 - step * 4 + step * 4) & 0xFF;",
+])
+def test_d2_a_term_that_cancels_inside_one_expression(stmt):
+    assert "D2" in rules(fn("    StgPos pos = a->pos;\n    " + stmt + "\n    use(&pos);", "void f(StgRec *a, s32 heading, s32 step)"))
+
+
+@pytest.mark.parametrize("stmt", [
+    "pos.x += (rsin((s16)heading) * 10) >> 12;",
+    "a->f00 = a->f04 + a->f08 - a->f0A;",
+    "a->f00 = rand() - rand();",                             # two values, not one
+    "a->f00 = (a->f04 << 2) - (a->f08 << 2);",
+    "a->f00 = a->f04 + step, a->f08 = a->f0A - step;",       # two expressions
+    "a->f00 = (a->f04 + step) * (a->f08 - step);",
+    "a->f00 = a->f04 + step < a->f08 - step;",
+    "a->f00 = table[step + 1] - table[step];",
+    "a->f00 = -step - (s16)-step;",
+])
+def test_d2_terms_that_do_not_cancel_are_clean(stmt):
+    assert "D2" not in rules(fn("    StgPos pos = a->pos;\n    " + stmt + "\n    use(&pos);", "void f(StgRec *a, s32 heading, s32 step)"))
+
+
 # --- D3 volatile locals ---------------------------------------------------------------------------------------
 
 def test_d3_volatile_local():
