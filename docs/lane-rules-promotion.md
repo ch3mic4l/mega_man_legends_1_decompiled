@@ -235,9 +235,12 @@ Shifts, asm and compiler settings:
   words (the "incompatible-view" form at a call): PS1 arm the call with the first word's address as the MATRIX pointer, PC arm a
   MATRIX object filled from the eight words, the call on it and the eight words stored back (typed helpers beside the MATRIX
   layout, `include/psyq/libgte.h`). The caller proves the eight offsets (STATIC_ASSERTs). Admitted for main `Stage_fade_step`
-  (`game_80043F34.c`), FAKEMATCH(ps1-split) with its three diagonal halfword stores through `PS1_SET_WORD_HALF`; `StgInitRec` keeps
+  (`game_80043F34.c`), with its three diagonal halfword stores through `PS1_SET_WORD_HALF`; `StgInitRec` keeps
   its eight words (the retype was option (b), not chosen) and `StgFx_init_effect` is not changed. A hand `(MATRIX *)` cast of a
-  word field or of a byte offset stays refused.
+  word field or of a byte offset stays refused. The ruling covers these two access forms, not the handler's interface: the
+  function is FUNCTIONAL (m7-fp7fixa1fix1, 2026-12-04; FAKEMATCH(ps1-split) in m7-fp7fixa1's range only). Its dispatcher calls it
+  through `ObjFn`, `void(u8 *)`, so it takes `u8 *rec`; a ps1-split body may not hold the conversion of that parameter to the
+  record (a hand cast, D17), and a `StgInitRec *` parameter is [P5]'s `incompatible-call`. Its guarded body keeps both macros.
 - FP7-Q1 (user 2026-12-02, option (b)): `symbol-view`. One word that the unit also names by its own symbol is reached through the
   typed view of the neighbouring real symbol whose object holds it (`D_800C1C24[0].round` for the round counter `D_800C1C30`),
   where cc1 gives the original's code only from the neighbour's address. Conditions: (i) both are real symbols of the unit's
