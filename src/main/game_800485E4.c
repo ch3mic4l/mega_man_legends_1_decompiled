@@ -1502,14 +1502,9 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_collide_move.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (its asm model, bdmodel.h, in the walk's model) behind the real box tests Map_clip_box at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard/hard-m7-lane6.md; m7-lane6big6
- * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
- * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
- * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
- * at each test, the deltas as s16 or the cell and tile declared at the top: no change). m7-bigcodegen3b: typed cell, chain, box and part records
- * bring the linked comparison from 138 to 128 differing lines (score 2835 to 2660) and from 1824 to the expected 1820 B.
- * m7-mapcoll1: the shared records of include/mapcoll.h, the count declared before pass and moved, the countdown entry (k = n; if (k-- != 0)), cell and tile at function
- * scope and tile reused for the result, the dominant-axis test nested as Contact_push_out's: 126 -> 105 differing lines (score 2650 -> 2210, 1,824 of 1,820 B; tools/diff.py --nonmatching --by-name). */
+/* FUNCTIONAL: equivalence checked against the asm by src/pc/functest/Map_collide_move.c. The body has the original's size (1,820 B) and differs in register names only
+ * (37 lines by name, score 220; m7-mapcoll1fix1): cc1 ranks the box cursor below the part pointer and the part count (s1 / s2 / s3), the original above both.
+ * The point is read through `current` without const: cc1 keeps a const read in a register across the calls. */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (Map_cells_around_point lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
@@ -1535,8 +1530,8 @@ s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     s32 n, k;
     s32 pass = 0;
     s32 moved = 0;
-    s32 cell, tile; /* function scope: tile is reused for the result below (m7-mapcoll1: 121 -> 107 differing lines),
-                     * cell for the ground limits (the asm keeps both in one register; m7-mapcoll1fix1: 105 -> 57 by name) */
+    s32 cell, tile; /* function scope: tile is reused for the result below,
+                     * cell for the ground limits (the asm keeps both in one register) */
     s32 dx, dy, dz;
 
     SPAD8(0xFF) = 0;
@@ -1560,114 +1555,99 @@ s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     SPAD16(0xDC) = SPAD16(0xC4) - SPAD16(0xCC);
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
 retry: /* a pass over the cells; after a hit the corrections move on and the next pass starts */
-    if (n != 0) {
-        u32 skip;
+    k = n;
+    while (k-- != 0) {
+        s16 *cell_slot = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
+        SVECTOR *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
+        SVECTOR *target = MEMMAP_PTR(SCRATCHPAD(0xC8));
+        u16 *correction = MEMMAP_PTR(SCRATCHPAD(0xD0));
 
-        k = n;
-        if (k-- != 0) {
-            skip = flag ^ 0x8000;
-    next_cell: /* the cells Map_cells_around_point listed, the last first */
-        {
-            {
-                s16 *cell_slot = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
-                const SVECTOR *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
-                const SVECTOR *target = MEMMAP_PTR(SCRATCHPAD(0xC8));
-                u16 *correction = MEMMAP_PTR(SCRATCHPAD(0xD0));
-
-                correction[0] = current->vx - target->vx;
-                correction[1] = current->vy - target->vy;
-                correction[2] = current->vz - target->vz;
-                cell = *cell_slot;
-                tile = Map_tile_by_index(cell);
-                if (tile <= 0) {
-                    moved = 0;
-                    if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
-                        s32 top = -((tile & 0x1F00) >> 1);
-                        s32 top1 = top - 1; /* kept apart: cc1 folds (top - 1) - h into top - (h + 1) */
-                        s32 y;
-
-                        cell = top1 - SPAD16S(0x12E);
-                        y = SPAD16S(0xC2);
-                        if (cell < y) {
-                            SPAD16(0x106) = 0;
-                            SPAD16(0x108) = 0;
-                            SPAD16(0x10A) = 0;
-                            SPAD16(0xC2) = cell;
-                            moved = 1;
-                            if (SPAD16S(0xD2) > 0) {
-                                SPAD8(0xF6) = 0;
-                            }
-                            goto pass_end;
-                        }
-                        if (tile & 0x6000) {
-                            cell = top - ((tile & 0x6000) >> 13) * 0x180 + 1;
-                            cell -= SPAD16S(0x12C);
-                            if (y < cell) {
-                                SPAD16(0x106) = 0;
-                                SPAD16(0x108) = 0;
-                                SPAD16(0x10A) = 0;
-                                SPAD16(0xC2) = cell;
-                                moved = 1;
-                                goto pass_end;
-                            }
-                        }
+        correction[0] = current->vx - target->vx;
+        correction[1] = current->vy - target->vy;
+        correction[2] = current->vz - target->vz;
+        cell = *cell_slot;
+        tile = Map_tile_by_index(cell);
+        if (tile <= 0) {
+            moved = 0;
+            if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
+                s32 top = -((tile & 0x1F00) >> 1);
+                s32 bottom1;
+                s32 top1 = top - 1; /* kept apart: cc1 folds (top - 1) - h into top - (h + 1) */
+                cell = top1 - SPAD16S(0x12E);
+                if (cell < current->vy) {
+                    SPAD16(0x106) = 0;
+                    SPAD16(0x108) = 0;
+                    SPAD16(0x10A) = 0;
+                    current->vy = cell;
+                    moved = 1;
+                    if (SPAD16S(0xD2) > 0) {
+                        SPAD8(0xF6) = 0;
                     }
-                } else {
-                    MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
-                    MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
-                    MapBox *ent;
-
-                    if (rec->flags & 0xFFF) {
-                        ent = PS1_P(MapBox, chain->primary);
-                    } else {
-                        ent = PS1_P(MapBox, chain->secondary);
-                    }
-                    org[0] = rec->x;
-                    org[1] = rec->y;
-                    org[2] = rec->z;
-                    if (ent->parts != 0) {
-                        do {
-                            MapPart *part;
-                            u32 type;
-                            s32 res;
-
-                            box[0] = org[0] + ent->x0;
-                            box[1] = org[0] + ent->x1;
-                            box[2] = org[2] + ent->z0;
-                            box[3] = org[2] + ent->z1;
-                            part = PS1_P(MapPart, ent->parts);
-                            type = part->type;
-                            if (type >= 0x100) {
-                                moved = 0;
-                            } else {
-                                res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
-                                if (res == 0) {
-                                    moved = 0;
-                                } else {
-                                    s32 cnt = ent->count;
-
-                                    do {
-                                        if (!((part->flags & skip) & 0x8000)) {
-                                            box[4] = org[1] + part->y0;
-                                            box[5] = org[1] + part->y1;
-                                            moved = Map_part_collide(box, part->type, res);
-                                            if (moved != 0) {
-                                                goto adjust;
-                                            }
-                                        }
-                                        part++;
-                                    } while (--cnt != 0);
-                                }
-                            }
-                            ent++;
-                        } while (ent->parts != 0);
+                    goto pass_end;
+                }
+                if (tile & 0x6000) {
+                    bottom1 = top - ((tile & 0x6000) >> 13) * 0x180 + 1; /* kept apart as top1 is */
+                    cell = bottom1 - SPAD16S(0x12C);
+                    if (current->vy < cell) {
+                        SPAD16(0x106) = 0;
+                        SPAD16(0x108) = 0;
+                        SPAD16(0x10A) = 0;
+                        current->vy = cell;
+                        moved = 1;
+                        goto pass_end;
                     }
                 }
             }
-        }
-        if (k-- != 0) {
-            goto next_cell;
-        }
+        } else {
+            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
+            MapBox *ent;
+
+            if (rec->flags & 0xFFF) {
+                ent = PS1_P(MapBox, chain->primary);
+            } else {
+                ent = PS1_P(MapBox, chain->secondary);
+            }
+            org[0] = rec->x;
+            org[1] = rec->y;
+            org[2] = rec->z;
+            if (ent->parts != 0) {
+                do {
+                    MapPart *part;
+                    u32 type;
+                    s32 res;
+
+                    box[0] = org[0] + ent->x0;
+                    box[1] = org[0] + ent->x1;
+                    box[2] = org[2] + ent->z0;
+                    box[3] = org[2] + ent->z1;
+                    part = PS1_P(MapPart, ent->parts);
+                    type = part->type;
+                    if (type >= 0x100) {
+                        moved = 0;
+                    } else {
+                        res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
+                        if (res == 0) {
+                            moved = 0;
+                        } else {
+                            s32 cnt = ent->count;
+
+                            do {
+                                if (!((part->flags & (flag ^ 0x8000)) & 0x8000)) {
+                                    box[4] = org[1] + part->y0;
+                                    box[5] = org[1] + part->y1;
+                                    moved = Map_part_collide(box, part->type, res);
+                                    if (moved != 0) {
+                                        goto adjust;
+                                    }
+                                }
+                                part++;
+                            } while (--cnt != 0);
+                        }
+                    }
+                    ent++;
+                } while (ent->parts != 0);
+            }
         }
     }
 pass_end:
@@ -1699,7 +1679,7 @@ pass_end:
     }
     dx = pos->vx - SPAD16S(0xC0);
     dz = pos->vz - SPAD16S(0xC4);
-    dy = pos->vy - SPAD16S(0xC2);
+    dy = pos->vy - ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy;
     if (dx == 0 && dz == 0 && dy == 0) {
         return 0;
     }
