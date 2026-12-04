@@ -15,7 +15,7 @@ Run the built program with no arguments, using its absolute path if you are outs
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
 your settings and open the game. Close the game window or press Escape to quit. F11 toggles
 desktop fullscreen. The taskbar and window switcher list the launcher and the game as
-**Mega Man Legends**, with a blue `MML1` icon (the executable is still `pc_game`). GNOME's dock
+**Mega Man Legends**, with a blue `MML` icon (the executable is still `pc_game`). GNOME's dock
 and app grid (and other desktops on Wayland) take the name and icon from a desktop entry instead;
 see "Dock name and icon" below.
 
