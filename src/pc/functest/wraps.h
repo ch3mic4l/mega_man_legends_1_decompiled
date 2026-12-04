@@ -127,7 +127,7 @@ extern FtDrawList *ft_hook_Mesh_draw_sequential_colours;
 /* the model block drawer Model_draw_jointed_block, called by Model_draw_jointed in its own unit (Model_draw_jointed.c); NULL outside that test */
 typedef void FtModelBlock(void *head);
 extern FtModelBlock *ft_hook_Model_draw_jointed_block;
-/* the model block drawer Model_block_draw, called by Model_draw_jointed_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
+/* the model block drawer Model_block_draw, called by Model_draw_jointed_unflagged in model_jointed_unflagged.c (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_block_draw;
 /* the jointed model drawer Model_draw_jointed_unflagged, called by Model_draw_jointed_pools_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_draw_jointed_unflagged;

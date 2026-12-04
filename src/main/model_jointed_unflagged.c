@@ -42,15 +42,11 @@ typedef struct {
 } JointOfsB;
 PS1_LAYOUT(JointOfsB, 0x4A0);
 
-/* The jointed model drawer of the 0x560-byte records Model_draw_jointed_pools_unflagged walks (PS1-layout; +0x0C the position vector, +0x80 the address of the
- * table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x138 the joint matrices (0x20 apart), +0x438 each joint's offset
- * vector (8 apart), +0x43E its colour, +0x55E the base colour, +0x4F9 the joint count, +0x4F8 / +0x4FB the model block index and the skip flag
- * of each joint (4 apart)). Model_draw_jointed's body without the record's flag byte (no on-screen bit, no always-draw bypass), with no mid-to-far
- * lift and no second matrix base: projects the position, returns when its depth is outside the scratchpad's limits or its screen xy outside the
- * window, picks the block by depth, then turns each joint through the world matrix into the scratchpad matrix 0xC0 and hands its block to
- * Model_block_draw. A joint's own colour (when the base colour is 0) is mixed with IR0 set to the scratchpad address 0x1F8000EC, as in
- * Model_draw_jointed_st17. The fog table is read through its memmap.h address, not an extern: the original's lui/ori $at load only comes from a
- * numeric address ([M27] exception for this file, user 2026-12-03 TG1-Q1 (b)). Test: src/pc/functest/Model_draw_jointed_unflagged.c. */
+/* Draws one 0x560-byte jointed record through Model_block_draw, joint by joint: Model_draw_jointed without the record's flag byte, the mid-to-far
+ * lift or a second matrix base. Draws nothing when the position's depth or screen xy is out of range. The fog table is read through its memmap.h
+ * address: the original's lui/ori load comes only from a numeric address ([M27] exception for this file, user 2026-12-03 TG1-Q1 (b)).
+ * Record offsets: +0x0C position, +0x80 block table address, +0x138 joint matrices, +0x438 JointOfsB.ofs, +0x4F8 joint bytes, +0x55E base colour.
+ * Test: src/pc/functest/Model_draw_jointed_unflagged.c. */
 /* FAKEMATCH(frame-pad, edited body): tv[3..5] are never used: they give the frame's empty slot between tv and sxy, which only functions of another file share (refused 2026-11-07: same-file sibling only) */
 void Model_draw_jointed_unflagged(u8 *obj) {
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] unused (the frame-pad device above) */
