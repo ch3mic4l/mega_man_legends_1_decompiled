@@ -2674,3 +2674,52 @@ def f219_after_store(body):
         s = s[:pos] + "        " + "\n        ".join(lines) + s[stop:]
         yield "/".join((bank, bind, store, index)), s
 ```
+
+### F219 controls for the byte-identical packet
+
+The byte bank indexed directly through the last read linked at 436/436 bytes, score zero. These controls repeat that link after simplifying the loop and colour expression, folding the rectangle into constants, widening individual values, or removing the redundant-looking casts. The residue and the paired reads use the same R1/R2 macros as the retained st1a textured-panel sibling.
+
+```python
+def f219_plain_controls(body):
+    seed = next(s for k, s in f219_selected_index(body) if k == "bytes/as-needed/end/direct")
+    corners = "u8 left = 0x40, right = 0x5F, bottom = 0x1F; u32 top = 0;"
+    block = seed[seed.index("        {\n            u32 left_word"):seed.index("        pkt[7]")]
+    plain = ("        {\n            u32 brightness = (u8)shade;\n"
+             "            pkt[1] = (brightness << 16) | ((brightness << 8) | 0x2E000000u) | brightness;\n"
+             "        }\n        pkt[3] = 0x3D480000 | (top << 8) | left;\n"
+             "        pkt[5] = 0x2E0000 | (top << 8) | right;\n")
+    for test, packet, loop in product(
+        ("original", "const", "wide-corners", "literals", "word-index", "word-size", "no-size-cast",
+         "no-radius-cast", "no-wave-cast", "narrow-brightness", "combined-shade"),
+        ("packed", "written"), ("for", "bottom"),
+    ):
+        s = seed
+        if packet == "packed":
+            s = replace_one(s, block, plain)
+        if loop == "for":
+            s = replace_one(s, "index < 16; )", "index < 16; ++index)")
+            s = replace_one(s, "        ++index;\n", "")
+        if test == "const":
+            s = replace_one(s, corners, corners.replace("u8 ", "const u8 ").replace("u32 ", "const u32 "))
+        elif test == "wide-corners":
+            s = replace_one(s, corners, corners.replace("u8 ", "u32 "))
+        elif test == "literals":
+            s = replace_one(s, corners, "")
+            for name, value in (("left", "0x40u"), ("right", "0x5Fu"), ("top", "0u"), ("bottom", "0x1Fu")):
+                s = re.sub(r"\b" + name + r"\b", value, s)
+        elif test == "word-index":
+            s = replace_one(s, "u8 index;", "unsigned index;")
+        elif test == "word-size":
+            s = replace_one(s, "u16 size;", "u32 size;")
+        elif test == "no-size-cast":
+            s = replace_one(s, "pkt[6] = (u16)size;", "pkt[6] = size;")
+        elif test == "no-radius-cast":
+            s = replace_one(s, "(u16)radius", "radius")
+        elif test == "no-wave-cast":
+            s = replace_one(s, "(u8)dial->f0E", "dial->f0E")
+        elif test == "narrow-brightness":
+            s = replace_one(s, "(u8)shade", "(shade & 0xFF)")
+        elif test == "combined-shade":
+            s = replace_one(s, "shade = 64;\n        shade -=", "shade = 64 -")
+        yield "/".join((test + "-" + packet, loop)), s
+```
