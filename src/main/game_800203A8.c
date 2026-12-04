@@ -4969,10 +4969,10 @@ void Mesh_draw_indexed_colours(u32 list, s32 colour_table, s32 shade, s32 flags)
     u32 i0, i1, i2, i3;
     u32 *ot;
 
-    code = (shade & 0xFF000000) | 0x34000000;
-    r = shade & 0xFF;
+    code = (shade & (0xFFu << 24)) | 0x34000000;
+    r = shade & 0xFF; /* the mask is in the asm (without it 1 line differs) */
     g = ((u32)shade & 0xFF00) >> 8;
-    b = (u32)shade >> 16 & 0xFF;
+    b = (u32)shade >> 16 & 0xFF; /* the same (3 lines, 1796 -> 1792 B) */
     gte_lwc2(6, &code, 0);
     while (n != 0) {
         MeshPacket *p;
@@ -5016,7 +5016,7 @@ void Mesh_draw_indexed_colours(u32 list, s32 colour_table, s32 shade, s32 flags)
     len = 12u << PSX_TAG_LEN_SHIFT;
     n = PS1_P(MeshList, list)->nquad;
     face = PS1_P(MeshFace, PS1_P(MeshList, list)->quads);
-    code = (shade & 0xFF000000) | 0x3C000000;
+    code = (shade & (0xFFu << 24)) | 0x3C000000;
     gte_lwc2(6, &code, 0);
     while (n != 0) {
         MeshPacket *p;
