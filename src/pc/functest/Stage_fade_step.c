@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table values and grey levels derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stage_fade_step` (src/main/game_80043F34.c): the per-frame step of the stage fade-effect record (the play path's stop after
+/* Equivalence test of the FAKEMATCH `Stage_fade_step` (src/main/game_80043F34.c): the per-frame step of the stage fade-effect record (the play path's stop after
  * StgFx_step_effect, m7-userpath21). The asm is Stage_fade_step.s of the matching build's split. With R the record (a0), c = (s8)R[0xD] * 8 (a byte offset into the
  * three 8-byte-entry tables A = D_8008A1A8, C = D_8008A1C8, E = D_8008A1E8, whose entries hold halfwords at +0, +2, +4 (A) or +0 and a byte at +2 (E)),
  * u = the halfword R+0x44, w = the halfword R+0x46, t = the halfword R+0x3E, the function
@@ -42,7 +42,8 @@
 #include <stdio.h>
 #include <string.h>
 
-void Stage_fade_step(u8 *arg0);
+struct StgInitRec; /* defined in src/main/game_80043F34.c; the test passes its PS1 RAM address */
+void Stage_fade_step(struct StgInitRec *fx);
 
 #define TA 0x8A1A8u /* D_8008A1A8 */
 #define TC 0x8A1C8u /* D_8008A1C8 */
@@ -338,7 +339,7 @@ static int run_both(u32 rec) {
     fm_load(&im_entry);
     if (trap)
         return 1;
-    Stage_fade_step(ps1ram + rec);
+    Stage_fade_step((struct StgInitRec *)(ps1ram + rec));
     fm_save(&im_c);
     fm_load(&im_entry);
     return 0;
