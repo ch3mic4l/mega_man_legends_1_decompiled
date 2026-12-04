@@ -41,6 +41,10 @@ def receipt_runner(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(argv, 0, '')
 
     monkeypatch.setattr(module, 'call', call)
+    # Submission now uses the shared timeout helper instead of module.call.
+    # Keep these receipt controls entirely inside the synthetic scheduler.
+    monkeypatch.setattr(module, 'submit',
+                        lambda argv, key, **kwargs: call(argv, **kwargs))
 
     def run(mode='gate', args=None):
         log = io.StringIO()
