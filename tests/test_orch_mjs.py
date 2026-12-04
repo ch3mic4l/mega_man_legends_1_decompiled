@@ -1,4 +1,6 @@
 """Integration checks at the public shell entry points using a synthetic, isolated MJS worker."""
+import json
+import os
 import subprocess
 
 import pytest
@@ -32,6 +34,49 @@ def test_green_fast_forwards_to_the_exact_checked_merge(repo):
     assert "make check" in cmds and "make pc" in cmds
     assert job["id"] in (root / ".team/orch/merge.log").read_text()
     assert sh(root, "worktree", "list", "--porcelain").count("worktree ") == 1
+
+
+@pytest.mark.parametrize("delayed_replies", [1, 2], ids=["reattach", "submit-timeout"])
+def test_merge_submit_timeout_after_the_scheduler_accepts(repo, tmp_path, delayed_replies):
+    root, run = repo
+    base = sh(root, "rev-parse", "HEAD")
+    tip = lane(root)
+    attempts = tmp_path / "submit-attempts.jsonl"
+    runner = tmp_path / "delayed_submit.py"
+    # Let the fake scheduler accept the job before delaying its reply to the controller.
+    runner.write_text(f"""\
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+reply = subprocess.check_output([sys.executable, {os.environ["MML_ORCH_MJS_RUN"]!r}, *sys.argv[1:]], text=True)
+attempts = Path({str(attempts)!r})
+with attempts.open("a") as stream:
+    print(json.dumps([sys.argv[1:], reply.strip()]), file=stream)
+if len(attempts.read_text().splitlines()) <= {delayed_replies}:
+    time.sleep(3)
+print(reply, end="")
+""")
+    result, cmds = run("mergetip.sh", "lane", tip, "feature",
+                       MML_ORCH_MJS_RUN=str(runner), MML_MJS_SUBMIT_TIMEOUT="1")
+    assert attempts.is_file(), result.stdout + result.stderr
+    (first, first_id), (second, second_id) = [json.loads(line) for line in attempts.read_text().splitlines()]
+    job, = records()
+    key = "mml-merge-lane-" + job["rev"][:12]
+    assert first == second
+    assert first_id == second_id == job["id"]
+    assert first[first.index("--key") + 1] == job["key"] == key
+    if delayed_replies == 1:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert job["state"] == "done" and sh(root, "rev-parse", "HEAD") == job["rev"]
+        assert job["id"] in (root / ".team/orch/merge.log").read_text()
+    else:
+        assert result.returncode == 1 and result.stdout.startswith("CHECK FAILED (")
+        assert f"submission timed out twice (1 s each, MML_MJS_SUBMIT_TIMEOUT); retain key {key}" in result.stdout
+        assert job["state"] == "queued" and not cmds
+        assert sh(root, "rev-parse", "HEAD") == base
 
 
 @pytest.mark.parametrize("script", ["mergetip.sh", "gate.sh"])

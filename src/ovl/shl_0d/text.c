@@ -73,7 +73,7 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     for (i = 0; i < 16; i++) {
         *(s32 *)((u8 *)rec + 0xCC + i * 4) = 0; /* PS1-layout */
     }
-    rec->f78 = PS1_A(Shl0d_beam_probe_vector);
+    rec->f78 = PS1_A(Shl0d_beam_probe_vector); /* Collision bounds also passed directly to each beam segment's map probe. */
     Shl_append_beam_segments(rec);
     func_8001A050(0x136, &rec->pos);
 }

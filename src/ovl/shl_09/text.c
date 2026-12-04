@@ -115,7 +115,8 @@ void Shl09_dispatch_flying_state(StgFx *header) {
     PS1_FN(StgFn, Shl09_flying_states[effect->f08])(effect);
 }
 
-/* Spawns the record: the handler table Shl09_collision_bounds, the child words +0xC4/+0xC8 cleared, flags 6 and 0x20; its rotation (+0x54) is the facing of
+/* Spawning the record stores the address of Shl09_collision_bounds at +0x78, clears the child words +0xC4/+0xC8 and sets flags 6 and 0x20.
+ * Its rotation (+0x54) is the facing of
  * Camera_get_shot_pitch, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
  * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
  * (func_8002F9C4), the near-object entry (Shl09_register_flying_collision), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */

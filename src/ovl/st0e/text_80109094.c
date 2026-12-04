@@ -28,7 +28,7 @@
 #include "stage_id.h"
 extern u8 St0e_watch_spawn_pairs[];
 extern u8 St0e_watch_first_spawn_id;
-extern u32 D_80110544[];
+extern u32 St0e_watch_lists_by_stage[];
 void Stg_watch_update(StgRec *);
 
 /* Game_stage seen as a member of a one-byte record (PS1-layout), as in st09's Stg_watch_init (the same function): a member access is reloaded after the stores below,
@@ -37,7 +37,7 @@ typedef struct { s8 v; } Stage1;
 PS1_LAYOUT(Stage1, 1);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
-/* Init: f00 = 1; bytes 0x1C and 0x1D = -1; the word at pos (+0x14) = D_80110544[Game_stage][D_800C1B61[0]] (a PS1
+/* Init: f00 = 1; bytes 0x1C and 0x1D = -1; the word at pos (+0x14) = St0e_watch_lists_by_stage[Game_stage][D_800C1B61[0]] (a PS1
  * address), the word at +0x18 = 0; St0e_watch_spawn_pairs[0] = -1, St0e_watch_first_spawn_id = 0xFF. Switch on Game_stage: Sce_flag_clear with
  * 0x630 (stage 0), 0x610 (9, 14), 0x620 (19), 0x609 (20), 0x605 (26), 0x604 (29). Then f08 = 1,
  * Stg_watch_update(rec). */
@@ -46,7 +46,7 @@ void Stg_watch_init(StgRec *rec) {
     rec->f00 = 1;
     *((s8 *)rec + 0x1D) = -1;
     *((s8 *)rec + 0x1C) = -1;
-    *(u32 *)&rec->pos = PS1_P(u32, D_80110544[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
+    *(u32 *)&rec->pos = PS1_P(u32, St0e_watch_lists_by_stage[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
     *(s8 *)St0e_watch_spawn_pairs = -1;
     St0e_watch_first_spawn_id = 0xFF;
@@ -412,7 +412,7 @@ void Stg_spin_object_init(StgRec *rec) {
 
 /* On the StgMove view: clears fix.x, fix.z, the words of pos2.x and pos2.z and fix2.x; ang.z += 0x20; sets the
  * word at pos.z and fix.y/fix.w to 0x1000; RotMatrixY(ang.z, matrix at +0x18), then ScaleMatrix(matrix,
- * D_801105C4). */
+ * St0e_spin_object_scale). */
 void Stg_spin_object_turn_step(StgRec *h) {
     StgMove *r = (StgMove *)h;
     MATRIX *mtx;
@@ -428,7 +428,7 @@ void Stg_spin_object_turn_step(StgRec *h) {
     r->fix.y = 0x1000;
     r->fix.w = 0x1000;
     RotMatrixY(r->ang.z, mtx);
-    ScaleMatrix(mtx, D_801105C4);
+    ScaleMatrix(mtx, St0e_spin_object_scale);
 }
 
 /* Pool_defer_classE0_free(rec); when f0D != 0 also Pool_defer_classE0_free on the record whose address is at +0x48. Then for i in
@@ -463,7 +463,7 @@ extern s16 D_800C1CA4[];
 extern s16 D_800C1CA6;
 extern s16 D_800C1CA8;
 extern s16 D_800C1CAA;
-extern s32 D_801105E0[3];
+extern s32 St0e_entry_object_ground_probe_vector[3];
 extern u8 D_801105EC[];
 extern u8 D_801105F8[];
 void Stg_entry_object_step(StgRec *arg0);
@@ -572,7 +572,7 @@ void Stg_init_entry_object(StgRec *rec) {
                 pl->savedRot.y = pl->rot.y;
                 rec->f0E = 8;
                 rec->f09 = 2;
-                *(u32 *)p2c = func_80048EA4(pos, D_801105E0, 0, 0xFFFF);
+                *(u32 *)p2c = func_80048EA4(pos, St0e_entry_object_ground_probe_vector, 0, 0xFFFF);
                 func_8001A050(0x176, (StgPos *)pos);
                 *flag = 1;
             } else {
@@ -1442,10 +1442,10 @@ void Stg_obj_child_release(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Calls D_801106A0[f3](fx) as a StgFxFn. */
+/* Calls St0e_model_effect_subtype_handlers[f3](fx) as a StgFxFn. */
 void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801106A0[fx->f3])(fx);
+    PS1_FN(StgFxFn, St0e_model_effect_subtype_handlers[fx->f3])(fx);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St0e_eighth_scale_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1566,7 +1566,7 @@ void St0e_reset_when_flag_clear(StgRec *rec) {
 /* Dispatch the flagged model effect's init, frame step or release by state byte f08. */
 void St0e_dispatch_flagged_model_effect_state(StgFx *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_801106C4[rec->f08])(rec);
+    PS1_FN(StgFn, St0e_flagged_model_effect_states[rec->f08])(rec);
 }
 extern s32 D_80110698;
 extern StgPos D_80110CF4[4][16];
@@ -1772,8 +1772,8 @@ void St0e_defer_classE0_free_C694(StgRec *rec) {
  * f2C, f30 and f34. When the first flag is clear: counts how many of the three f2C/f30/f34 flags are set; 1 sets
 ^ * set1 (plus, in stage 0x13 with flag 0x4B clear and D_80098A58 mask 0x800000 clear, sets 0x4B, calls
  * func_80053A08(4, 0xE) and f08++), 2 sets set1 and set2, 3 sets set1, set2 and set3. Then stage 0xE calls
- * Stg_row_spawn_walk(rec, D_801107D4[D_800C1B61[0]]) and Pool_defer_classE0_free; stage 0x14 with f09 == 0 calls
- * Stg_row_spawn_walk_all(rec, D_801107E0[D_800C1B61[0]]) and sets f09 = 1. When the first flag is set: Pool_defer_classE0_free(rec). */
+ * Stg_row_spawn_walk(rec, St0e_cardon_flag_tally_spawn_lists[D_800C1B61[0]]) and Pool_defer_classE0_free; stage 0x14 with f09 == 0 calls
+ * Stg_row_spawn_walk_all(rec, St0e_lake_flag_tally_spawn_lists[D_800C1B61[0]]) and sets f09 = 1. When the first flag is set: Pool_defer_classE0_free(rec). */
 void Stg_flag_tally_spawn_rows(ObjHdr *h) {
     u8 n; /* narrow counter: the original masks it with 0xFF */
     s32 table;
@@ -1845,9 +1845,9 @@ call_last:
             func_8001DA8C(last);
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
-            table = D_801107D4[D_800C1B61[0]];
+            table = St0e_cardon_flag_tally_spawn_lists[D_800C1B61[0]];
         } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-            table = D_801107E0[D_800C1B61[0]];
+            table = St0e_lake_flag_tally_spawn_lists[D_800C1B61[0]];
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
             Stg_row_spawn_walk((StgRec *)h, table);
@@ -2317,7 +2317,7 @@ void Stg_spawn_pass(void) {
 }
 
 
-/* Calls D_80110BF0[f08](rec) as a StgFn. When f03 != 0: out = Effect_take_sprite_primitive() and stores into it +4 = the word at
+/* Calls St0e_rising_sprite_effect_states[f08](rec) as a StgFn. When f03 != 0: out = Effect_take_sprite_primitive() and stores into it +4 = the word at
  * rec+0x18, +8 = f1C, +0x10 = f20, +0xC = f34, +0x14 = fix2.y, +0x1C = the low 16 bits and +0x24 = the high 16
  * bits of fix2.z, +0x18 = the u16 at rec+0x24. */
 void Stg_object_step_then_fill_packet(ObjHdr *h) {
@@ -2325,7 +2325,7 @@ void Stg_object_step_then_fill_packet(ObjHdr *h) {
     u32 zw;
     u8 *out;
 
-    PS1_FN(StgFn, D_80110BF0[rec->f08])(rec);
+    PS1_FN(StgFn, St0e_rising_sprite_effect_states[rec->f08])(rec);
     if (rec->f03 != 0) {
         out = (u8 *)Effect_take_sprite_primitive();
         *(s32 *)(out + 4) = *(s32 *)((u8 *)rec + 0x18); /* PS1-layout: a word inside pos */
@@ -2349,7 +2349,7 @@ void Stg_effect_init_lifetime(StgRec *r) {
     r->f08++;
 }
 
-/* State 1 of the effect record's state table D_80110BF0 (the st0b copy's twin): moves the effect by its velocity
+/* State 1 of the effect record's state table St0e_rising_sprite_effect_states (the st0b copy's twin): moves the effect by its velocity
  * each tick (x +0x1C += +0x28; the vertical velocity +0x2A += the acceleration +0x2E, then y +0x1E += it; z +0x20
  * += +0x2C, all halfwords). Once the vertical velocity is no longer negative (it has stopped rising, negative Y is
  * up) f08++ moves on to the fade step. */
@@ -2373,7 +2373,7 @@ void Stg_effect_rise_to_apex(StgRec *r) {
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
  * (st0b's Stg_object_step_then_fill_packet).
  * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py).
- * State 2 of st0e's effect record table D_80110BF0: the copy of st0b's Stg_effect_fade_step. */
+ * State 2 of st0e's effect record table St0e_rising_sprite_effect_states: the copy of st0b's Stg_effect_fade_step. */
 void Stg_effect_fade_step(StgRec *h) {
     u32 ticks;
     u32 level;
@@ -2768,9 +2768,9 @@ void St0e_init_prompt_zone_trigger(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* Calls D_80110C6C[f09](rec) as a StgFn. */
+/* Calls St0e_zone_prompt_phases[f09](rec) as a StgFn. */
 void St0e_dispatch_zone_prompt_phase(StgRec *rec) {
-    PS1_FN(StgFn, D_80110C6C[rec->f09])(rec);
+    PS1_FN(StgFn, St0e_zone_prompt_phases[rec->f09])(rec);
 }
 
 /* func_800319F4(rec). */
@@ -2778,8 +2778,8 @@ void St0e_defer_record_24_free_E880(StgRec *h) {
     u8 *p = (u8 *)h;
     func_800319F4(p);
 }
-extern u32 D_80110C78[];
-extern u32 D_80110CA8[];
+extern u32 St0e_prompt_zone_conditions[];
+extern u32 St0e_prompt_zone_flags[];
 
 typedef s32 St0eCondFn(StgRec *);
 
@@ -2799,7 +2799,7 @@ void St0e_select_prompt_zone(StgRec *trigger) {
     trigger->pos.x = (s32)((u32)(u16)D_800B51C4[0] << 0x10) >> 0x19;
     trigger->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 0x10) >> 0x19;
     for (; slot < 6; slot++) {
-        if (St0e_test_pos_in_zone_box(trigger, (slot * 4) + D_80110C90) != 0) {
+        if (St0e_test_pos_in_zone_box(trigger, (slot * 4) + St0e_prompt_zone_boxes) != 0) {
             trigger->f0C = slot;
             break;
         }
@@ -2810,10 +2810,10 @@ void St0e_select_prompt_zone(StgRec *trigger) {
     if (PS1_SRAV(D_800C1C84, trigger->f0C) & 1) {
         return;
     }
-    if (PS1_FN(St0eCondFn, D_80110C78[trigger->f0C])(trigger) == 0) {
+    if (PS1_FN(St0eCondFn, St0e_prompt_zone_conditions[trigger->f0C])(trigger) == 0) {
         return;
     }
-    if (Sce_flag_test(D_80110CA8[trigger->f0C]) != 0) {
+    if (Sce_flag_test(St0e_prompt_zone_flags[trigger->f0C]) != 0) {
         return;
     }
     /* f0C is reread: Sce_flag_test may change it. SRAV masks the count (PS1_SRAV). */
@@ -2839,7 +2839,7 @@ void St0e_step_zone_dialogue(StgRec *trigger) {
         }
         trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
         trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (St0e_test_pos_in_zone_box(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+        if (St0e_test_pos_in_zone_box(trigger, (trigger->f0C * 4) + St0e_prompt_zone_boxes) != 0) {
             trigger->state++;
             break;
         }
@@ -2847,7 +2847,7 @@ void St0e_step_zone_dialogue(StgRec *trigger) {
         trigger->state = 0;
         break;
     case 1:
-        func_80053A08(0, D_80110CC0[trigger->f0C]);
+        func_80053A08(0, St0e_prompt_zone_message_ids[trigger->f0C]);
         D_800B526D |= 0x40;
         {
             u16 *used_zones = &D_800C1C84;
@@ -2878,7 +2878,7 @@ void St0e_step_zone_notice(StgRec *trigger) {
         }
         trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
         trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (St0e_test_pos_in_zone_box(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+        if (St0e_test_pos_in_zone_box(trigger, (trigger->f0C * 4) + St0e_prompt_zone_boxes) != 0) {
             trigger->state++;
             break;
         }
@@ -2886,7 +2886,7 @@ void St0e_step_zone_notice(StgRec *trigger) {
         trigger->state = 0;
         break;
     case 1:
-        func_80053A08(4, D_80110CC0[trigger->f0C]);
+        func_80053A08(4, St0e_prompt_zone_message_ids[trigger->f0C]);
         {
             u16 *used_zones = &D_800C1C84;
             *used_zones |= (u32) phase << trigger->f0C;
@@ -2905,7 +2905,7 @@ void St0e_step_zone_notice(StgRec *trigger) {
 /* Returns 1 when (u16)((s8)pos.x - (s8)box[0]) < box[2] and (u16)((s8)pos.z - (s8)box[1]) < box[3], else 0 (box =
  * the 4-byte entry ent). */
 s32 St0e_test_pos_in_zone_box(void *obj, void *ent) {
-    /* PS1-layout: ent is a 4-byte entry of the box table D_80110C90 (x, z, width, height) */
+    /* PS1-layout: ent is a 4-byte entry of the box table St0e_prompt_zone_boxes (x, z, width, height) */
     StgRec *r = (StgRec *)obj;
     u8 *box = (u8 *)ent;
     u16 dx = (s8)r->pos.x - (s8)box[0]; /* u16 locals: a wider local changes 13 lines and shrinks the function from 100 to 84 B (the (s8) of a load folds into lb) */
@@ -2932,9 +2932,9 @@ s32 St0e_trigger_unless_flags_604_to_606(StgRec *rec) {
     return 1;
 }
 
-/* The condition of Cardon prompt zones 0-4: St0e_select_prompt_zone calls D_80110C78[zone] and skips the zone on 0;
+/* The condition of Cardon prompt zones 0-4: St0e_select_prompt_zone calls St0e_prompt_zone_conditions[zone] and skips the zone on 0;
  * zone 5 uses St0e_trigger_unless_flags_604_to_606. Returns 1, so these five zones always pass this test (the
- * completed-zone mask and the scene flag of D_80110CA8 still apply). */
+ * completed-zone mask and the scene flag of St0e_prompt_zone_flags still apply). */
 s32 St0e_test_prompt_zone_always(StgRec *rec) {
     return 1;
 }
