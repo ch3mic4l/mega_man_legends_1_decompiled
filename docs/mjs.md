@@ -360,6 +360,8 @@ seed and the returned manifest; repeat collection is supported.
 using `/opt/mml/entry.sh`: that entry links the disc and runs `make extract`.
 The flag applies only to jobs needing the disc image, its audio or graphics;
 code, asm, expected objects, compilers, built code and verdicts may leave home.
+With `--home-only`, a job never leaves the house. Without it, MJS may place
+the job anywhere.
 An audited portable `--kind` refuses `--home-only`; the verified `--code-only`
 snapshot route also remains without it. `--dry-run` prints `home-only=yes/no`.
 The tip, suite, PC build, permuter preparation and function-test house adapters
@@ -368,12 +370,13 @@ inherit the declaration through run.py; portable workers bypass the disc entry.
 Native Windows `mjs_win.step(..., home_only=True)` marks CHD staging and
 later gameplay using that staged disc. `run_remote.py` parity/zip stage the CHD;
 `release_replay.py` stages it in setup and uses it in replay; `win_window.py`
-stages it with game/first-look inputs (including launcher staging), and
+stages it with game/first-look inputs and uses it in every launcher probe, and
 `card_run.py` stages it for save and reuses it for Continue. Binary-only runtime
-and card tests, and launcher probes reusing only an executable, need no flag.
+and card tests need no flag. Launcher probes always declare `home_only=True`,
+including when they reuse the already-staged CHD with no new disc input.
 The built executable's embedded launcher banner is committed project art.
 
-## Portable jobs
+### Portable jobs
 
 Farm job listings expose command lines and `-e` values; pass any secret as a file through `--input`, never on the command line or in `-e`.
 

@@ -50,7 +50,7 @@ def run_game(wdir, frames, vblanks, inputs, rerun=False):
 def run_launcher(wdir, seconds, inputs, rerun=False):
     rc, log = rr.win.step('launcher', wdir, [f'set HOME={wdir}\\home',
                           f'powershell -NoProfile -ExecutionPolicy Bypass -File probe.ps1 {seconds}'],
-                          home_only=bool(inputs), inputs={**inputs, 'probe.ps1': PROBE}, desktop=True, rerun=rerun, memory='2G', limit=f'{seconds + 120}s')
+                          home_only=True, inputs={**inputs, 'probe.ps1': PROBE}, desktop=True, rerun=rerun, memory='2G', limit=f'{seconds + 120}s')
     print('\n'.join(log))
     seen = any('visible=True' in line and 'class=SDL_app' in line for line in log)
     print(f'win_window: launcher window {"SHOWN" if seen else "NOT SEEN"}')
