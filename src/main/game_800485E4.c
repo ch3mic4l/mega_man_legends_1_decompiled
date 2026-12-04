@@ -2632,12 +2632,8 @@ s32 Map_wall_probe_side_z(s16 *arg0);
 void Map_record_move_x(s16 *arg0);
 void Map_record_move_z(s16 *arg0);
 s32 Map_record_move_y(s16 *arg0);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move.c). Listed big stop (1,136 B), user decision 2026-10-06. m7-lane6big6 brought it from
- * 219 differing lines to 92; m7-mainuntried3 to 57 lines, 1,156 of 1,136 bytes, score 933 (tools/diff.py --nonmatching): the cases in the asm's order (z, x, then the y move
- * they share, then both walls), |e| written out at each comparison, and the three e[] differences computed first (z, x, y) as the asm does. The residue: arg0 and the first
- * probe result sit in s2/s1 where the asm has them swapped. m7-mainbig5 shares the repeated x-move tail: still 57 lines, now 1,136/1,136 bytes, score 888.
- * The first z move still has its own tail; sharing that tail worsens the distance to 65 lines (score 1,523). */
+/* The contact move of a position against the probed edges (pc_functest Map_edge_move.c). The moves are written out in each arm, as nested if / else; cc1 joins
+ * the shared x and z tails itself, as the original has them (m7-mapcoll1fix1). */
 s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags);
 s32 Map_wall_probe_step_x(s16 *arg0);
 s32 Map_wall_probe_step_z(s16 *arg0);
@@ -2656,7 +2652,6 @@ s32 Map_wall_has_y_move(s16 *move);
 s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
     s16 edge_delta[3];
     s32 probe_x, probe_z, probe_y;
-    s16 neg; /* -edge_delta[0], computed before the shared x tail as the asm does (m7-mapcoll1fix1: 57 -> 52 by name) */
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) >= 0) {
         edge_delta[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     } else {
@@ -2695,49 +2690,45 @@ s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
             pos[2] += edge_delta[2];
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
             Map_record_move_z(edge_delta);
-            return 0;
+        } else {
+            pos[1] += edge_delta[1];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
+            return Map_record_move_y(edge_delta);
         }
-    } else {
-        if (probe_z != 0) {
-            goto both;
-        }
+    } else if (probe_z == 0) {
         if (probe_y == 0 || ABS(edge_delta[1]) > ABS(edge_delta[0])) {
             pos[0] += edge_delta[0];
-            neg = -(u16)edge_delta[0];
-            goto move_x_tail;
-        }
-    }
-    pos[1] += edge_delta[1];
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
-    return Map_record_move_y(edge_delta);
-both: /* both walls */
-    if (probe_y != 0 && ABS(edge_delta[1]) < (ABS(edge_delta[0]) < ABS(edge_delta[2]) ? ABS(edge_delta[0]) : ABS(edge_delta[2]))) {
-        pos[1] += edge_delta[1];
-        if (!(flags & 2)) {
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)edge_delta[0];
+            Map_record_move_x(edge_delta);
+        } else {
+            pos[1] += edge_delta[1];
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
+            return Map_record_move_y(edge_delta);
         }
-        return Map_record_move_y(edge_delta);
+    } else { /* both walls */
+        if (probe_y != 0 && ABS(edge_delta[1]) < (ABS(edge_delta[0]) < ABS(edge_delta[2]) ? ABS(edge_delta[0]) : ABS(edge_delta[2]))) {
+            pos[1] += edge_delta[1];
+            if (!(flags & 2)) {
+                *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
+            }
+            return Map_record_move_y(edge_delta);
+        }
+        if (ABS(edge_delta[0]) < ABS(edge_delta[2])) {
+            pos[0] += edge_delta[0];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)edge_delta[0];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)edge_delta[0];
+            Map_record_move_x(edge_delta);
+        } else {
+            pos[2] += edge_delta[2];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)edge_delta[2];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
+            Map_record_move_z(edge_delta);
+        }
     }
-    if (ABS(edge_delta[0]) < ABS(edge_delta[2])) {
-        pos[0] += edge_delta[0];
-        neg = -(u16)edge_delta[0];
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = neg;
-move_x_tail:
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = neg;
-        Map_record_move_x(edge_delta);
-        return 0;
-    }
-    pos[2] += edge_delta[2];
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)edge_delta[2];
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
-    Map_record_move_z(edge_delta);
     return 0;
 }
 
 #undef ABS
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_edge_move);
-#endif
 
 /* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of Map_edge_move; the z-axis twin of Map_wall_resolve_xy. */
 s32 Map_wall_probe_side_y(s16 *arg0);
