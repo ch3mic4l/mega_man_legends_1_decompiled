@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool geometry, table contents made up for the test and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `StgFx_spray` (src/main/game_80043F34.c): the spray of spark records around a position. The asm is StgFx_spray.s of the matching
+/* Equivalence test of the FAKEMATCH(param-copy) `StgFx_spray` (src/main/game_80043F34.c): the spray of spark records around a position. The asm is StgFx_spray.s of the matching
  * build's split. With pos (a0, 8 bytes read unaligned), count (a1), odds (a2) and row (a3): a count above 0x10 is 0x10 (sltiu 0x11), a row above 5 is 5 (sltiu 6). In words:
  *
  *   - step = the halfword StgFx_spray_angle_steps[count] (zero-extended), angle = rand() & 0xFFF (called even when count is 0), types = StgFx_spray_type_rows + row * 16.

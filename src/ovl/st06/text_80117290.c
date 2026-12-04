@@ -2031,15 +2031,15 @@ void St06_update_raid_progress_effects(s32 value) {
 }
 
 /* Dispatches the homing shot by its state byte f08.
- * Table D_8012B22C starts with Stg_homing_shot_init.
+ * Table St06_homing_shot_states starts with Stg_homing_shot_init.
  * Each handler receives the same record. */
 void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8012B22C[obj->f08])(obj);
+    PS1_FN(StgFn, St06_homing_shot_states[obj->f08])(obj);
 }
 
 /* Initialises a record from the 0x2C-byte descriptor row f03 of the table at D_8012B0D8: the words at +0xBC and +0xC8, fC0 and fC4 = 0, f00 |= 6, f78 = the row address in D_8012B0E8. sv = ApplyMatrix(the matrix at +0x8C, (0, 0, -0x1000)) normalised by VectorNormal, saved at +0xCC; f6E = the row halfword at D_8012B0DA; f44/f46/f48 = sv * that halfword >> 4; f4C/f4E/f50 = sv * the row halfword at D_8012B0DC >> 4; f02 = the row byte; func_8002F9C4 on the row's second byte. fAC/fAE/fB0 and f1C/f20/f24 (<< 16) from pos, f02 = 0, fix2 = fix, pos2 = pos, the slots at +0xD4, +0xDC, +0xE4 and +0xEC each copy the one before (first from pos), fB4 = 0x808080, f08 += 1, f0B = the row byte at D_8012B0F8; Stg_homing_shot_add_near_entry(r), then the handler D_8012B20C[the row byte at D_8012B0F4](r).
- * Slot 0 of the homing projectile's state table (by f08) D_8012B22C. */
+ * Slot 0 of the homing projectile's state table (by f08) St06_homing_shot_states. */
 void Stg_homing_shot_init(StgRec *r) {
     SVECTOR sv;
     VECTOR dir;
@@ -2109,7 +2109,7 @@ extern u32 D_8012B214[];
 extern u32 D_8012B21C[];
 
 /* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
- * Slot 1 of the homing projectile's state table (by f08) D_8012B22C, after Stg_homing_shot_init. */
+ * Slot 1 of the homing projectile's state table (by f08) St06_homing_shot_states, after Stg_homing_shot_init. */
 void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
@@ -2190,7 +2190,7 @@ done:
 }
 
 /* The homing shot state table selects this empty callback.
- * D_8012B22C word 2. */
+ * St06_homing_shot_states word 2. */
 void Stg_idle_homing_shot_2(StgRec *unused) {}
 
 /* func_8001A050(0x144, pos). */

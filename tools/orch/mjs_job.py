@@ -9,6 +9,11 @@ import subprocess
 import sys
 import tempfile
 
+# The controller imports the submit helper from the integration checkout. Keep it clean.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'mjs'))
+from submit import submit
+
 JOB = r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}'
 WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
 
@@ -82,10 +87,10 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             key = original_key + suffix
             cmd = [interpreter, runner, rev, *options, '--key', key, '--',
                    'bash', 'tools/orch/mjs_checks.sh', mode, rev, *worker_args]
-            submit = call(cmd, cwd=publisher, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
-            print(submit.stdout, file=log, flush=True)
-            ids = re.findall('^(' + JOB + ')$', submit.stdout, re.M)
-            if submit.returncode or len(ids) != 1:
+            reply = submit(cmd, key, cwd=publisher)
+            print(reply.stdout, file=log, flush=True)
+            ids = re.findall('^(' + JOB + ')$', reply.stdout, re.M)
+            if reply.returncode or len(ids) != 1:
                 raise ValueError('submission refused or no unique job ID')
             job, = ids
             print(f'orch-mjs: {key} job {job}', file=log, flush=True)

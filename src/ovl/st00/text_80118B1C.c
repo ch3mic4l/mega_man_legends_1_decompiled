@@ -462,7 +462,7 @@ s32 Map_cell_tile(s16 *);
  * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
 void Stg_tile_trigger_init(StgRec *rec);
 extern u32 D_800BE6D8[];
-extern u8 D_8011C918[];
+extern u8 St00_tile_trigger_sprite_red_levels[];
 void Stg_tile_trigger_wait(StgRec *rec);
 void Stg_init_or_step_object_f(ObjHdr *h);
 void St00_init_spin_angle(StgRec *rec);

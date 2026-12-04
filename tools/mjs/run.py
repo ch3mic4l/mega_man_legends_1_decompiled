@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Publish REV and pinned submodules offline, then submit to MJS (see docs/mjs.md)."""
-import fcntl
 import hashlib
 from pathlib import Path
 import subprocess
@@ -8,6 +7,7 @@ import sys
 import uuid
 
 import portable
+from submit_lock import submit_lock
 import verdicts
 import codesnap
 import code_entry
@@ -29,7 +29,18 @@ def image_tag():
 
 def publish(source, target, sha, ref):
     target.parent.mkdir(parents=True, exist_ok=True)
-    if not target.exists():
+    if target.exists():
+        mirror = ['git', '--git-dir', str(target)]
+        present = subprocess.run([*mirror, 'cat-file', '-e', sha + '^{commit}'], stderr=subprocess.DEVNULL)
+        if present.returncode == 0:
+            if source == ROOT:
+                # Even an already-checked historical object can have a forbidden *tip* layout.
+                # An empty commit range asks the existing guard to check precisely this tree.
+                subprocess.run([sys.executable, ROOT / 'tools/check_hygiene.py', '--pre-push'], cwd=source,
+                               input=f'{sha} {sha} {ref} {sha}\n', text=True, check=True)
+            subprocess.run([*mirror, 'update-ref', ref, sha, ''], check=True)
+            return
+    else:
         subprocess.run(['git', 'init', '--bare', str(target)], check=True, stdout=subprocess.DEVNULL)
     # Some pinned nested submodules are shallow; retain their explicit boundaries.
     subprocess.run(['git', '--git-dir', str(target), 'config', 'receive.shallowUpdate', 'true'], check=True)
@@ -37,7 +48,7 @@ def publish(source, target, sha, ref):
     subprocess.run(['git', '-C', str(source), 'push', str(target), f'{sha}:{ref}'], check=True)
 
 
-def submodules(source, rev, prefix, ref):
+def submodules(source, rev, prefix):
     for line in git('ls-tree', '-r', rev, cwd=source).splitlines():
         metadata, path = line.split('\t', 1)
         mode, kind, sha = metadata.split()
@@ -48,8 +59,8 @@ def submodules(source, rev, prefix, ref):
         if not (checkout / '.git').exists():
             raise ValueError(f'initialize pinned submodule first: {full}')
         git('cat-file', '-e', sha + '^{commit}', cwd=checkout)
-        publish(checkout, SHARE / 'mml-submodules' / (str(full) + '.git'), sha, ref)
-        submodules(checkout, sha, full, ref)
+        yield checkout, SHARE / 'mml-submodules' / (str(full) + '.git'), sha
+        yield from submodules(checkout, sha, full)
 
 
 # The long options of `mjs run` and `mjs map` (identical sets; mjs/cli.py, parser()). MJS's argparse accepts any unique prefix
@@ -167,12 +178,10 @@ def main(argv):
         blob = subprocess.check_output(['git', 'show', f'{sha}:{name}'], cwd=ROOT)
         if blob != (ROOT / name).read_bytes():
             raise ValueError(f'{name} differs at REV; use the helper/image with matching dependency pins')
-    SHARE.mkdir(parents=True, exist_ok=True)
-    # Concurrent helpers share mirror configuration and initial creation.
-    # Release before MJS submission/wait so jobs remain independent.
-    with (SHARE / '.mml-submit.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        submodules(ROOT, sha, Path(), ref)
+    pins = list(submodules(ROOT, sha, Path()))
+    with submit_lock(SHARE):
+        for source, target, pin in pins:
+            publish(source, target, pin, ref)
         publish(ROOT, SHARE / 'mml.git', sha, ref)
     # The reviewer verdict files config/lint_accepted.yaml names (local .team/ files), content-addressed and
     # write-once (verdicts.py); the job checks each by hash. A failed publication leaves the rule failing in the job.

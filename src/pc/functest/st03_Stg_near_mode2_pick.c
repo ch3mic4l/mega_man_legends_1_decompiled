@@ -43,11 +43,11 @@ static long long rng(int kind,long long a,long long b,long long c) {
     return rands++ == 0 ? 0x123 : 0x207;
 }
 static long long idle_helper(int kind,long long a,long long b,long long c) { note(kind,a,b); return c; }
-s32 __real_st05__func_8010FCC8(s32);
+s32 __real_st05__Stg_near_stand_anim(s32);
 static long long st05_idle(int kind,long long a,long long b,long long c) {
     FT_CHECK(kind==FTG_ST05_ANIM && b==0 && c==0);
     note(FTG_IDLE_IDLE,a,0);
-    return __real_st05__func_8010FCC8((s32)a);
+    return __real_st05__Stg_near_stand_anim((s32)a);
 }
 /* st19 helper doubles: 378C returns 0x500 + mode, 374C 0x14C (the byte store keeps 0x4C), 373C 0x13C. */
 static s32 st19_helper(s32 which,StgRec *rec,s32 arg) {
@@ -59,7 +59,7 @@ static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
  * and st1b copies have byte-identical asm, only the relocations differ). The asm's call order per action:
  * 0, f0D&8: rand, speed(rec,2), rand; 0 else: rand, speed(rec,1), walk(f02), rand; 1: rand, idle(f02), rand;
  * 2: rand, walk(f02), rand; 3: rand, rand. Unlogged copies run their helpers for real and log_ records the sequence
- * (st05 has no idle helper of its own: its count-1 copy func_8010FCC8 is recorded as the idle call). `logged` (st19)
+ * (st05 records its Stg_near_stand_anim selector as the idle call). `logged` (st19)
  * swaps in the st19_helper doubles instead (speed = 378C, walk = 374C, idle = 373C): ev records that sequence and
  * log_ only the two rands. run_case restores every hook it installs (generator, idle choice, st05 countdown, st19
  * helper) to the caller's value, never to NULL; run_kept holds sentinels in all four around a run and fails if one

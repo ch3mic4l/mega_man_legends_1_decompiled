@@ -387,3 +387,25 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8011035C` -> `St0e_close_range_states` (role `close_range_states`; identifier-only).
 - `D_80110378` -> `St0e_actor_hop_handlers` (role `actor_hop_handlers`; identifier-only).
 - `D_80110384` -> `St0e_actor_reaction_handlers` (role `actor_reaction_handlers`; identifier-only).
+
+## m7-namepass30 r1
+
+Cardon area slots 0 through 2 share one row. Each of its three entry handlers is `Scene_idle_handler`. [Reader and linked table entries](../naming/st0e.md#m7-namepass30-r1).
+
+Area 3 has its own entry row. Areas 4 through 15 share three handlers that test flag 0x7B0. The cutscene controller advances through three phases and installs a camera command stream and scene cue rows for its skippable phase. Two nine-pointer tables supply the model row sequences. The spawned child, leaper, stacked billboards, hit reaction markers and interaction prompt each select their own state or mode handlers. The leaper also reads a 32-step height table and eight action durations.
+
+The Cardon prompt selects one of three phases and scans six zones. Its box, condition, flag and message tables use the same zone index. The burst controller counts spawned children and picks one of eight delays. Four states control the rising sprite. The prompt fixture saves and restores all six condition pointers.
+
+Cardon entries 0, 1 and 2 have 15, 8 and 25 initial spawns and 4, 6 and 3 triggers, respectively. Each spawn list ends with a 20-byte record whose first byte is −1. Each trigger list ends with a 24-byte record whose first halfword is −1.
+
+The class-0x20 and class-0x40 actor loops select a handler row by kind and index that row by subtype. The six Cardon rows include the title controller at kind 0x05, subtype 6 of class 0x40. Cardon entries 0, 1 and 2 also select separate tile maps of 352, 456 and 408 linked bytes. `Map_view_draw_cells` reads one tile byte per cell.
+
+The flag-tally controller selects an entry-specific spawn list for Cardon or Lake. The first four Lake entries each point to a separate list containing only the terminal record. The tile spawn pass uses a different set of five lists. Each serves every listed entry of one stage and selects spawn rows by tile-node key.
+
+The nine model-row sequence numbers follow the slots of `St0e_first_model_row_sequences`. The second cursor shares eight of the sequences and has its own slot order. The watch lists for entries 0, 1 and 2 each contain one watch record and its terminator. Their target arrays contain one, six and thirteen 24-byte records, respectively.
+
+The watch initializer looks up the stage, then the entry. Cardon has three entry pointers. Three actors supply distinct ground-probe vectors. The child’s rising mode draws from four X velocities, and each scattered-burst coordinate draws from eight signed offsets. The remaining rows identify the spin object’s matrix scale and the class-0x60 and model-effect dispatch tables.
+
+## m7-xfamname2 r1
+
+The linked dispatch slot and the initializer’s direct call both resolve to `func_801021D4`. The proposed name is `St0e_step_cardon_scene_actor`. Applying it also requires updating the spelling in the one-argument call allowance and its regression test. Toolcarry6 holds that test under ruling 23.
