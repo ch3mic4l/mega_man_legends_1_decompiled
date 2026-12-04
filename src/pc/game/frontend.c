@@ -439,11 +439,13 @@ static void on_vblank(u32 vblank) {
             /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
             exit(0);
         }
+        u32 w = area.w, h = area.h;
+
         if (n != 0) {
-            (void)pc_loading_draw(rgb, area.w, area.h, vblank);
+            (void)pc_loading_draw(rgb, &w, &h, vblank);
         }
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
-        if (n == 0 || pc_video_present(f->video, rgb, area.w, area.h, err, sizeof(err)) != 0) {
+        if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
             ps1_fatal("the window: %s", n == 0 ? "the display area does not fit the picture buffer" : err);
         }
     }

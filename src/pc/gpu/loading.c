@@ -64,8 +64,8 @@ int pc_loading_start(const u8 *file, size_t size) {
     return 0;
 }
 
-int pc_loading_draw(u8 *rgb, u32 w, u32 h, u32 vblank) {
-    size_t n, bytes = (size_t)w * h * 3;
+int pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank) {
+    size_t n, bytes = (size_t)*w * *h * 3;
     u32 i, x, y, left, width = 0, dots = vblank / DOT_VBLANKS % DOTS + 1;
 
     if (!text.showing) {
@@ -80,10 +80,10 @@ int pc_loading_draw(u8 *rgb, u32 w, u32 h, u32 vblank) {
     for (i = 0; i < LETTERS + DOTS; i++) {      /* room for every dot, so the word stands still */
         width += text.advance[i < LETTERS ? i : LETTERS];
     }
-    if (w < width + MARGIN || h < CELL + MARGIN) {
-        return 1;
-    }
-    left = w - MARGIN - width;
+    *w = PC_LOADING_W;
+    *h = PC_LOADING_H;
+    memset(rgb, 0, PC_LOADING_W * PC_LOADING_H * 3);
+    left = PC_LOADING_W - MARGIN - width;
     for (i = 0; i < LETTERS + dots; i++) {
         u32 g = i < LETTERS ? i : LETTERS;
 
@@ -92,7 +92,7 @@ int pc_loading_draw(u8 *rgb, u32 w, u32 h, u32 vblank) {
                 u8 t = text.texel[g][y][x];
 
                 if (t != 0) {
-                    memcpy(rgb + ((size_t)(h - MARGIN - CELL + y) * w + left + x) * 3, text.color[t], 3);
+                    memcpy(rgb + ((size_t)(PC_LOADING_H - MARGIN - CELL + y) * PC_LOADING_W + left + x) * 3, text.color[t], 3);
                 }
             }
         }

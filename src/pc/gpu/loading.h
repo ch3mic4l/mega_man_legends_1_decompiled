@@ -18,7 +18,12 @@
 /* Takes the letters and their colours from the file's bytes and starts showing. 0, or -1 when the bytes are not that file: nothing is shown. */
 int pc_loading_start(const u8 *file, size_t size);
 
-/* Once per picture, rgb[w * h * 3]: draws the text (the dots step with `vblank`) and returns 1 while the game has shown only black, else 0. */
-int pc_loading_draw(u8 *rgb, u32 w, u32 h, u32 vblank);
+#define PC_LOADING_W 320
+#define PC_LOADING_H 240
+
+/* Once per picture, rgb[*w * *h * 3] in a buffer of at least a PC_LOADING_W x PC_LOADING_H picture. While the game has shown only black: makes
+ * it a black picture of that size with the text (the power-on mode is narrower, which would put the text away from the window's corner; the
+ * dots step with `vblank`) and returns 1. Else leaves it alone and returns 0. */
+int pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank);
 
 #endif /* PC_GPU_LOADING_H */

@@ -230,12 +230,12 @@ static void test_area(void) {
 
 /* the start-up text (loading.h) from a made-up font file: shown on black pictures only, gone for good after the first other one */
 static void test_loading(void) {
-    static u8 file[PC_LOADING_FONT_SIZE], rgb[256 * 240 * 3], black[256 * 240 * 3];
+    static u8 file[PC_LOADING_FONT_SIZE], rgb[320 * 240 * 3], black[320 * 240 * 3];
     static const u32 head[7] = {3, 0x8000, 17, 0x3C0, 0x100, 2, 8};
-    u32 i, one, three;
+    u32 i, one, three, w = 256, h = 240;
 
     CHECK(pc_loading_start(file, sizeof(file)) != 0);                         /* not the font: nothing is shown */
-    CHECK(pc_loading_draw(rgb, 256, 240, 0) == 0 && memcmp(rgb, black, sizeof(rgb)) == 0);
+    CHECK(pc_loading_draw(rgb, &w, &h, 0) == 0 && memcmp(rgb, black, sizeof(rgb)) == 0);
     memset(file + 0x800, 0x11, sizeof(file) - 0x800);                         /* every texel 1, every colour 0x1111 */
     for (i = 0; i < 7; i++) {
         file[i * 4] = (u8)head[i];
@@ -243,24 +243,24 @@ static void test_loading(void) {
     }
     CHECK(pc_loading_start(file, sizeof(file) - 1) != 0);
     CHECK(pc_loading_start(file, sizeof(file)) == 0);
-    CHECK(pc_loading_draw(rgb, 256, 240, 0) == 1);
+    CHECK(pc_loading_draw(rgb, &w, &h, 0) == 1 && w == 320 && h == 240);          /* the power-on picture is 256 wide */
     for (i = one = 0; i < sizeof(rgb); i += 3) {
         one += rgb[i] != 0;
     }
     CHECK(one == 8 * 12 * 12);                                                /* seven letters and one dot */
-    CHECK(rgb[(216 * 256 + 124) * 3] == 0x8C);                                /* ten cells, 12 pixels from the right and the bottom */
-    CHECK(rgb[(216 * 256 + 123) * 3] == 0 && rgb[(215 * 256 + 124) * 3] == 0);
+    CHECK(rgb[(216 * 320 + 188) * 3] == 0x8C);                                /* ten cells, 12 pixels from the right and the bottom */
+    CHECK(rgb[(216 * 320 + 187) * 3] == 0 && rgb[(215 * 320 + 188) * 3] == 0);
     memset(rgb, 0, sizeof(rgb));
-    CHECK(pc_loading_draw(rgb, 256, 240, 100000 * 60 + 40) == 1);             /* no time limit; three dots */
+    CHECK(pc_loading_draw(rgb, &w, &h, 100000 * 60 + 40) == 1);             /* no time limit; three dots */
     for (i = three = 0; i < sizeof(rgb); i += 3) {
         three += rgb[i] != 0;
     }
     CHECK(three == 10 * 12 * 12);
     memset(rgb, 0, sizeof(rgb));
     rgb[5] = 1;                                                               /* the game's first picture: untouched */
-    CHECK(pc_loading_draw(rgb, 256, 240, 0) == 0 && rgb[5] == 1);
+    CHECK(pc_loading_draw(rgb, &w, &h, 0) == 0 && rgb[5] == 1);
     rgb[5] = 0;
-    CHECK(pc_loading_draw(rgb, 256, 240, 0) == 0 && memcmp(rgb, black, sizeof(rgb)) == 0);     /* a later black picture stays black */
+    CHECK(pc_loading_draw(rgb, &w, &h, 0) == 0 && memcmp(rgb, black, sizeof(rgb)) == 0);     /* a later black picture stays black */
 }
 
 static void fill(u8 *rgb, u32 w, u32 h) {

@@ -22,8 +22,8 @@ PROBE = r'''
 #include <stdlib.h>
 #include <string.h>
 
-int __real_pc_loading_draw(u8 *rgb, u32 w, u32 h, u32 vblank);
-int __wrap_pc_loading_draw(u8 *rgb, u32 w, u32 h, u32 vblank) {
+int __real_pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank);
+int __wrap_pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank) {
     return getenv("PROBE_OFF") ? 0 : __real_pc_loading_draw(rgb, w, h, vblank);
 }
 
@@ -47,8 +47,8 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     (void)v; (void)err; (void)n;
     pc_display_area(&a);
     pc_display_rgb(gpu_soft_vram(), &a, own, sizeof(own));
-    for (i = 0; i < bytes && black; i++) black = own[i] == 0;
-    text = memcmp(own, rgb, bytes) != 0;
+    for (i = 0; i < (size_t)a.w * a.h * 3 && black; i++) black = own[i] == 0;
+    text = a.w != w || a.h != h || memcmp(own, rgb, bytes) != 0;
     crc = pc_png_crc32(crc, (const u8 *)gpu_soft_vram(), 1024 * 512 * 2);
     count++;
     printf("picture %u %ux%u black=%d text=%d\n", count, w, h, black, text);
