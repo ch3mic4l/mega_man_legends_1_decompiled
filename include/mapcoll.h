@@ -9,7 +9,7 @@
  * (Cell / Chain / Box / Part, field names varying). All four are records the game loads from the stage's map file,
  * so every pointer in them is a PS1 address (C1: a u32 followed with PS1_P / PS1_KUSEG_P).
  *
- * Field readers (the nine FUNCTIONAL rows of m7-mapcoll1 and their typed siblings):
+ * Field readers (the nine rows of m7-mapcoll1 and their typed siblings):
  *   MapCell   x, y, z      the cell's origin: func_80048EA4, Map_probe_ceiling, Map_wall_probe, Map_collide_move,
  *                          Map_trigger_lookup, Map_ground_height, Map_probe_trigger_part (copied into a u16 org[3])
  *             flags        bits 0..11 pick the chain's box list (primary when any is set): same readers
