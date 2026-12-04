@@ -81,7 +81,7 @@ void Shl_update_effect_contact(ShlFxRec *rec, s32 flags);
 s32 func_8001A050(s32 id, StgPos *pos);
 extern u8 Shl0b_collision_bounds[0xC];
 
-/* Init of the SHL effect record (its handler 0): clears its near-object mask, sets its piece table Shl0b_collision_bounds,
+/* Handler 0 clears the SHL effect's near-object mask, stores the address of Shl0b_collision_bounds at +0x78 and sets
  * a 240-frame life (+0xCC), the player's byte +0x54C as the colour choice (+0xD0) and the player's value 0xB
  * (+0xD4); builds the matrix +0x8C from the record's yaw +0x64, derives the velocity +0x44..+0x48 (5/2 of the
  * rotated -0x1000 z unit), copies the 16.16 position into the halfword positions (+0x14, +0xAC), sets the saved

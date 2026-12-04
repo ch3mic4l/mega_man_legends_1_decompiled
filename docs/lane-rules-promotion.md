@@ -205,6 +205,9 @@ Shifts, asm and compiler settings:
   its narrow width. The retained functest covers the source extremes and both signs for signed copies. F1
   and F2 need their marker and stay out of plain MATCHING. `ps1-varargs`: `(char *)&format + 4` for main `Debug_text_append` on PS1,
   `va_start`/`va_arg` on PC.
+  `param-copy` (user 2026-12-03 OF5-Q1 (b)): full-width local copies of parameters, declared first, each taking its parameter's value
+  unchanged at the parameter's own width and used only in place of the parameter, whose sole codegen effect is the prologue's
+  parameter save order; narrow or changed-value copies stay refused under [M14].
 - [P4] `ps1-split`: the access-width UB forms (`cast-read`, `wide-store`, `f15C-union`, `incompatible-view`, `matrix-padding`,
   `partial-field-store`) and `unset-local` go FAKEMATCH only through a **named split macro** registered in a `ps1-split macros: NAME,
   ...` comment in the record's header or `include/ps1ops.h`, defined twice: PS1 arm (also PERMUTER, M2CTX) the exact access (or the

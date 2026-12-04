@@ -518,3 +518,4 @@ St13_launched_mask80_shape_u = 0x80117564;
 St13_launched_mask80_shape_v = 0x80117566;
 St13_spark_frame_pairs = 0x80117644;
 St13_spark_frame_pairs_second = 0x80117645;
+Stg_near_stand_anim = 0x8010B7DC; // type:func

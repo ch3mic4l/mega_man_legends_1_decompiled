@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 void st0e__St0e_select_prompt_zone(StgRec *);
-extern u32 D_80110C78[], D_80110CA8[];
+extern u32 St0e_prompt_zone_conditions[], St0e_prompt_zone_flags[];
 #define REC 0x1e0000u
 #define HANDLER 0x1d854u
 static int hit, nbox, gate, flagged, index_after, index_flag, nh, nf;
@@ -20,7 +20,7 @@ static long long box_hook(int k, long long a, long long b, long long c) {
     (void)c;
     FT_CHECK(k == FTG_ST0E_ECB0);
     FT_CHECK((void *)(intptr_t)a == active);
-    FT_CHECK((void *)(intptr_t)b == D_80110C90 + nbox * 4);
+    FT_CHECK((void *)(intptr_t)b == St0e_prompt_zone_boxes + nbox * 4);
     return nbox++ == hit;
 }
 static s32 handler(StgRec *r) {
@@ -31,7 +31,7 @@ static s32 handler(StgRec *r) {
 }
 static s32 flag_hook(u32 n) {
     nf++;
-    FT_CHECK(n == *PS1_P(u32, PS1_A(D_80110CA8) + (u32)(index_after * 4)));
+    FT_CHECK(n == *PS1_P(u32, PS1_A(St0e_prompt_zone_flags) + (u32)(index_after * 4)));
     active->f0C = index_flag;
     return flagged;
 }
@@ -46,8 +46,8 @@ void functest_st0e_St0e_select_prompt_zone(void) {
     FtGenHook *old = ft_gen_hook; FtFlagQuery *oldflag = ft_hook_Sce_flag_test;
     StgRec *r = (StgRec *)(ps1ram + REC); StgRec want;
     int h, g, f, block, bad, n, shift;
-    memcpy(saved, r, sizeof saved); memcpy(save_table, D_80110C78, sizeof save_table);
-    for (n = 0; n < 6; n++) D_80110C78[n] = PS1_KSEG0_BASE + HANDLER;
+    memcpy(saved, r, sizeof saved); memcpy(save_table, St0e_prompt_zone_conditions, sizeof save_table);
+    for (n = 0; n < 6; n++) St0e_prompt_zone_conditions[n] = PS1_KSEG0_BASE + HANDLER;
     ft_gen_hook = box_hook; ft_hook_Sce_flag_test = flag_hook; pc_r4_install(&table); active = r;
     /* SRAV uses the low five bits of every signed-byte callback result. */
     for (shift = -128; shift < 128; shift++)
@@ -76,6 +76,6 @@ void functest_st0e_St0e_select_prompt_zone(void) {
         FT_CHECK(nf == (!bad && h >= 0 && !block && g));
     }
     pc_r4_install(NULL); ft_gen_hook = old; ft_hook_Sce_flag_test = oldflag;
-    memcpy(r, saved, sizeof saved); memcpy(D_80110C78, save_table, sizeof save_table);
+    memcpy(r, saved, sizeof saved); memcpy(St0e_prompt_zone_conditions, save_table, sizeof save_table);
     D_800C1B62[0] = stage; D_800C1C84 = mask; player->pos.x = x; player->pos.z = z;
 }
