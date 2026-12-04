@@ -3576,13 +3576,14 @@ def rule_d20_cast(fn, out):
         shift = re.fullmatch(r"(.+?)\s*>>\s*(\w+)", operand, re.S)
         if shift:
             have, by = scalar(shift[1].strip()), c_int(shift[2])
-            if have and by is not None:
+            counter = locals_.get(_unwrap(shift[1].strip()))
+            if have and by is not None and not (counter and loop_counter(fn, counter)):
                 left = have[0] - by              # the bits the shifted value needs
                 if left <= to_bits - (to_signed and not have[1]) and (to_signed or not have[1]):
                     out.append((fn.src.line(m.start()), fn.name, "D20", CAST_MSG + f"`({m[1]})({operand})` of a value that already fits, widened again"))
             continue
         src, have = locals_.get(operand), scalar(operand)
-        if src is None or src.addr or not have or have[0] <= to_bits:
+        if src is None or src.addr or not have or have[0] <= to_bits or loop_counter(fn, src):
             continue
         at = next((i for i, (s, e, t) in enumerate(fn.stmts) if s <= m.start() < e and e - s > 1), None)
         if at is None:

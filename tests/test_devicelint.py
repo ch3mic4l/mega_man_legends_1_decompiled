@@ -2706,6 +2706,14 @@ def test_d20_narrowing_cast_of_a_live_wider_local():
     assert "D20" in rules(text.replace("a->f04;", "a->f04; /* NEEDED: 4 differing lines */"))
 
 
+@pytest.mark.parametrize("expr", ["(s16)i + 1", "(s16)(i >> 16) + 1"])
+def test_d20_a_cast_of_a_loop_counter_is_clean(expr):
+    head = "void f(s32 *out, s32 n)"
+    text = fn("    s32 i;\n    for (i = 0; i < 10; i++) {\n        out[i] = " + expr + ";\n        use(i);\n    }", head)
+    assert "D20" not in rules(text)
+    assert "D20" in rules(text.replace("for (i = 0; i < 10; i++) {", "i = next();\n    if (n) {"))               # the same cast, no counter
+
+
 def test_d20_a_truncation_in_place_and_a_selected_minimum_are_not_copies():
     assert "D20" not in rules(fn("    s16 step = next();\n    step = (s8)step;\n    a->f00 = step;\n    use(step);"))
     assert "D20" not in rules(fn("    s16 x = next(); s16 y = next(); s16 lo;\n    if (x < y) { lo = x; } else { lo = y; }\n    use(lo);\n    use(x + y);"))
