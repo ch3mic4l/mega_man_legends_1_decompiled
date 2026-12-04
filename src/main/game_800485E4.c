@@ -7840,7 +7840,6 @@ void Moji_draw_E7_call_stock_choice(MojiSlot *slot) {
     slot->draw = Moji_stock_choice_texts[Moji_list_items[answer]];
 }
 
-#ifdef NON_MATCHING
 extern u8 Moji_digit_glyphs[]; /* the digit characters '0'..'9' of the number entry ([]: lui addressing) */
 extern u8 D_800986E8;   /* the blinking colour of the current digit (0x60..0x90) */
 extern u8 D_800986EC;   /* its step (+2 or -2) */
@@ -7849,8 +7848,7 @@ extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
 /* A MojiCmdFn (opcode 0xE9): the number entry. Byte +1 of the command is the cell count; the digits are byte +2 of the 3-byte cells
  * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to D_800987E0, capped at D_80098AF4 (or the Zenny
  * D_800C1B2C when Game_zenny_cannot_pay refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c. Byte-identical in the normal link (m7-mojicmd1fix1, from astrafar6's
- * 36-line form; docs/hard/hard-m7-mojicmd1.md), but only through the marked cursor shift, so not promoted. */
+ * Test: src/pc/functest/Moji_cmd_E9_number_entry.c. */
 s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     u16 i;
     s32 ret;
@@ -7873,7 +7871,9 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     }
     ret = 0;
     cur = slot->b71;
-    cur_hi = (u32)cur << 24; /* codegen device, no ruling admits it ([P5]): the target keeps the cursor byte shifted up (sll 24) for the left arm's zero test; (u8)cur, (s8)cur and switch tests give andi 0xff (m7-mojicmd1fix1) */
+    /* The cursor byte shifted to the top, for the zero test of the cursor-left arm (mask 0x80). The target shows the width:
+     * it loads the byte with lbu and tests the result of a sll 24, with no sra ([M44]). */
+    cur_hi = (u32)cur << 24;
     slot->flags |= 0x10000000;
     if (slot->cnt <= 0) {
         if (slot->pad.h.hBA & 0x4000) {
@@ -7970,9 +7970,6 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     slot->flags |= 0x800000;
     return ret;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_E9_number_entry);
-#endif
 
 /* Picks a script entry using the command's inclusive fade-level range.
  * 0xFF skips the five bytes. Other values select a text entry and
