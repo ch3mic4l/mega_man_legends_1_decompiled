@@ -170,7 +170,8 @@ RULES = [
      "an 8/16-bit local copied from a still-live 32-bit local, or from a still-live 16-bit one (not a load or a loop counter); and a narrowing cast inside "
      "arithmetic, which widens the value again: of a still-live wider local (`(s16)wide + 1`), or of a shifted value that already fits (`(s8)(half >> 9) - x`)",
      "P3/P-Q1 register-only narrow copy: FAKEMATCH(narrow-latch), 2026-11-29; the class covers local copies, not the cast inside an expression "
-     "(m7-opusform3 review 1)", None),
+     "(m7-opusform3 review 1)",
+     "a cast of a live wider local only: a comment within 2 lines that cites the asm's conversion (`sll`/`sra`, `sign-extend`, `andi`), as D9: a real truncation"),
     ("D21", "array-address-roundtrip",
      "PS1_P(T, PS1_A(array) + index * sizeof(...)) on a declared array",
      "P13 integer round trip on a typed array, fnlstage10 review; not C1", None),
@@ -3513,12 +3514,12 @@ def rule_d20(fn, out):
                 continue
             source = _unwrap(without_casts(assignment[1]).strip())
             src = locals_.get(source)
-            if src is None or src.addr:
+            if src is None or src.addr or src is lc:        # `step = (s8)step;` truncates in place: no copy
                 continue
             wide = expand((src.type, int(src.is_ptr), int(src.is_arr)), tables[1])
             bits = 8 * PRIM_SIZE.get(wide[0], 0) if wide and wide[1:] == (0, 0) else 0
-            if bits not in (16, 32):
-                continue
+            if bits not in (16, 32) or (bits == 8 * PRIM_SIZE[shape[0]] and len(set(lc.writes)) > 1):
+                continue                         # a same-width local with several writes selects a value (a minimum), it is no second copy
             # Both values remain live. A later assignment of the source is a new value,
             # and a later assignment of the destination ends this copy's lifetime.
             stop_src = min([j for j in src.writes + src.modifies if j > i] or [len(fn.stmts)])
@@ -3571,7 +3572,7 @@ def rule_d20_cast(fn, out):
         if at is None:
             continue
         stop = min([j for j in src.writes + src.modifies if j > at] or [len(fn.stmts)])
-        if any(at < j < stop for j in src.reads):
+        if any(at < j < stop for j in src.reads) and not ALLOW_D9.search(fn.near_comment(fn.src.line(m.start()))):
             out.append((fn.src.line(m.start()), fn.name, "D20", CAST_MSG + f"`({m[1]}){operand}` of a still-live {have[0]}-bit local, widened again"))
 
 
@@ -3691,7 +3692,7 @@ def rule_d23(fn, out):
         if not re.search(r"(?:[(\[{},;:?=<>]|&&|\|\||\breturn)$", before):
             continue                             # part of a larger term (`i + D_x - 1`, `p - D_x - 1`, `*D_x - 1`, `(u32)D_x - 1`)
         if c_int(step[1].rstrip("uUlL")) > first:
-            out.append((fn.src.line(fn.lo + lo), fn.name, "D23", f"`{' '.join(body[lo:step.end()].split())}` points before the first element of the array `{m[0]}`"))
+            out.append((fn.src.line(fn.lo + lo), fn.name, "D23", f"`{' '.join(fn.src.lit[fn.lo + lo:fn.lo + step.end()].split())}` points before the first element of the array `{m[0]}`"))
 
 
 FUNC_RULES = [rule_d1, rule_d2, rule_d2_terms, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18,
@@ -3989,7 +3990,7 @@ FIX = {
     "D17": "name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, \"FAKEMATCH\"); a UB class "
            "keeps the function FUNCTIONAL; a ps1-split body calls only its split macros",
     "D19": "declare the indexed object as an array or a record and access it through its declared type",
-    "D20": "drop the narrowing cast (no marker class covers it); for a copy keep a 32-bit local, or declare the admitted register-only device with FAKEMATCH(narrow-latch) and retain its extreme-value tests",
+    "D20": "drop the narrowing cast (no marker class covers it; a live local's real truncation gets a comment citing the asm's `sll`/`sra` or `andi`); for a copy keep a 32-bit local, or declare the admitted register-only device with FAKEMATCH(narrow-latch) and retain its extreme-value tests",
     "D21": "index the typed array directly; no FAKEMATCH class admits this round trip",
     "D22": "use the typed field/index, or move an admitted access into a registered ps1-split accessor; a marker alone never accepts a hand cast",
     "D23": "declare the array at its real start and index it from there; no FAKEMATCH class admits a pointer before an array (P5), so else keep the "

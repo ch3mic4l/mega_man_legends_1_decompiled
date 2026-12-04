@@ -2691,6 +2691,13 @@ def test_d20_narrowing_cast_of_a_live_wider_local():
     assert "D20" not in rules(text.replace("(s16)wide + a->f04", "(s16)wide"))                                  # stored at its narrow width
     assert "D20" not in rules(text.replace("(s16)wide + a->f04", "(s16)a->f08 + a->f04"))                       # a narrowing load
     assert "D20" not in rules(text.replace("s32 wide", "s16 wide"))
+    assert "D20" not in rules(text.replace("a->f04;", "a->f04; /* the asm sign-extends it (sll/sra 16) */"))
+    assert "D20" in rules(text.replace("a->f04;", "a->f04; /* NEEDED: 4 differing lines */"))
+
+
+def test_d20_a_truncation_in_place_and_a_selected_minimum_are_not_copies():
+    assert "D20" not in rules(fn("    s16 step = next();\n    step = (s8)step;\n    a->f00 = step;\n    use(step);"))
+    assert "D20" not in rules(fn("    s16 x = next(); s16 y = next(); s16 lo;\n    if (x < y) { lo = x; } else { lo = y; }\n    use(lo);\n    use(x + y);"))
 
 
 # Stage_fade_step (m7-fablepass7 review 1): two scalar members through a halfword cursor.
@@ -2733,7 +2740,7 @@ def test_d23_pointer_before_the_start_of_an_array(expr, bad):
     text = "extern s32 D_8009A598[];\n" + fn("    " + expr + ";", "void f(StgRec *a, s32 *cursor, s32 i)")
     assert ("D23" in rules(text)) == bad
     if bad:
-        assert "D23" in rules("/* FAKEMATCH(D7, ps1-split): other device 2026-11-02 */\n" + text.split("\n", 1)[1].join(["", ""]) + text)
+        assert "D23" in rules(text.replace("void f", "/* FAKEMATCH(D7): other device 2026-11-02 */\nvoid f"))
 
 
 # --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
