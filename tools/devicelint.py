@@ -167,8 +167,10 @@ RULES = [
      "a promoted body indexes a scalar extern by PS1_A(&x) + i * sizeof(x) inside a dereferenced PS1_P",
      "P5 scalar-extern, fnlstage3 review", None),
     ("D20", "narrow-copy",
-     "an 8/16-bit local copied from a still-live 32-bit local (not a load or a loop counter)",
-     "P3/P-Q1 register-only narrow copy: FAKEMATCH(narrow-latch), 2026-11-29", None),
+     "an 8/16-bit local copied from a still-live 32-bit local, or from a still-live 16-bit one (not a load or a loop counter); and a narrowing cast inside "
+     "arithmetic, which widens the value again: of a still-live wider local (`(s16)wide + 1`), or of a shifted value that already fits (`(s8)(half >> 9) - x`)",
+     "P3/P-Q1 register-only narrow copy: FAKEMATCH(narrow-latch), 2026-11-29; the class covers local copies, not the cast inside an expression "
+     "(m7-opusform3 review 1)", None),
     ("D21", "array-address-roundtrip",
      "PS1_P(T, PS1_A(array) + index * sizeof(...)) on a declared array",
      "P13 integer round trip on a typed array, fnlstage10 review; not C1", None),
@@ -3509,14 +3511,63 @@ def rule_d20(fn, out):
             if src is None or src.addr:
                 continue
             wide = expand((src.type, int(src.is_ptr), int(src.is_arr)), tables[1])
-            if not wide or wide[1:] != (0, 0) or PRIM_SIZE.get(wide[0]) != 4:
+            bits = 8 * PRIM_SIZE.get(wide[0], 0) if wide and wide[1:] == (0, 0) else 0
+            if bits not in (16, 32):
                 continue
             # Both values remain live. A later assignment of the source is a new value,
             # and a later assignment of the destination ends this copy's lifetime.
             stop_src = min([j for j in src.writes + src.modifies if j > i] or [len(fn.stmts)])
             stop_dst = min([j for j in lc.writes if j > i] or [len(fn.stmts)])
             if any(i < j < stop_src for j in src.reads) and any(i < j < stop_dst for j in lc.reads):
-                out.append((fn.line_of(i), fn.name, "D20", f"narrow local `{lc.name}` copies still-live 32-bit local `{source}`"))
+                out.append((fn.line_of(i), fn.name, "D20", f"narrow local `{lc.name}` copies still-live {bits}-bit local `{source}`"))
+
+
+NARROW_CAST = re.compile(r"\(\s*(s8|u8|s16|u16|sint8|uint8|sint16|uint16|char|short)\s*\)\s*")
+CAST_MSG = "narrowing cast "                     # the messages of rule_d20_cast: no marker class covers them (lint_source)
+ARITH_BEFORE = re.compile(r"(?:[-+*/%^]|(?<!&)&|(?<!\|)\||<<|>>)\s*$")
+ARITH_AFTER = re.compile(r"\s*(?:[-+*/%^](?![=+-])|&(?![&=])|\|(?![|=])|(?:<<|>>)(?!=))")
+
+
+def rule_d20_cast(fn, out):
+    body, tables, scope = fn.src.lit, file_tables(fn.src), fn_scope(fn)
+    locals_ = {lc.name: lc for lc in fn.locals}
+
+    def scalar(text):
+        """(bits, signed) of a scalar integer lvalue, else None."""
+        shape = chain_shape(text, scope, tables)
+        shape = shape and expand(shape, tables[1])
+        if not shape or shape[1:] != (0, 0) or shape[0] not in PRIM_SIZE:
+            return None
+        return 8 * PRIM_SIZE[shape[0]], not shape[0].startswith("u")
+
+    for m in NARROW_CAST.finditer(body, fn.lo, fn.hi):
+        end = _unary_operand_end(body, m.end())
+        if not end:
+            continue
+        lo, hi = m.start(), end
+        while re.search(r"(?<!\w)\(\s*$", body[fn.lo:lo]) and re.match(r"\s*\)", body[hi:]):
+            lo, hi = body.rindex("(", 0, lo), body.index(")", hi) + 1
+        if not (ARITH_BEFORE.search(body[fn.lo:lo]) or ARITH_AFTER.match(body, hi)):
+            continue                             # the value is stored, passed on or tested at its narrow width
+        to_bits, to_signed = 8 * PRIM_SIZE[m[1]], not m[1].startswith("u")
+        operand = _unwrap(body[m.end():end])
+        shift = re.fullmatch(r"(.+?)\s*>>\s*(\w+)", operand, re.S)
+        if shift:
+            have, by = scalar(shift[1].strip()), c_int(shift[2])
+            if have and by is not None:
+                left = have[0] - by              # the bits the shifted value needs
+                if left <= to_bits - (to_signed and not have[1]) and (to_signed or not have[1]):
+                    out.append((fn.src.line(m.start()), fn.name, "D20", CAST_MSG + f"`({m[1]})({operand})` of a value that already fits, widened again"))
+            continue
+        src, have = locals_.get(operand), scalar(operand)
+        if src is None or src.addr or not have or have[0] <= to_bits:
+            continue
+        at = next((i for i, (s, e, t) in enumerate(fn.stmts) if s <= m.start() < e and e - s > 1), None)
+        if at is None:
+            continue
+        stop = min([j for j in src.writes + src.modifies if j > at] or [len(fn.stmts)])
+        if any(at < j < stop for j in src.reads):
+            out.append((fn.src.line(m.start()), fn.name, "D20", CAST_MSG + f"`({m[1]}){operand}` of a still-live {have[0]}-bit local, widened again"))
 
 
 def rule_d21(fn, out):
@@ -3576,7 +3627,7 @@ def rule_d22(fn, out):
 
 
 FUNC_RULES = [rule_d1, rule_d2, rule_d2_terms, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18,
-              rule_d20, rule_d21, rule_d22]
+              rule_d20, rule_d20_cast, rule_d21, rule_d22]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
@@ -3759,7 +3810,7 @@ def inherited_device_hits(old_src, fn, hits):
         return rid, replace(msg), replace(site)
 
     prior = []
-    for rule in (rule_d20, rule_d21, rule_d22):
+    for rule in (rule_d20, rule_d20_cast, rule_d21, rule_d22):
         rule(before, prior)
     counts = collections.Counter(key(before, h, renames) for h in prior)
     out = []
@@ -3801,7 +3852,7 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
             # unknown one is a finding, and every other device stays flagged.
             ln, classes = by_func[name]
             ok = fakematch.accepted_rules(classes)
-            hits = [h for h in hits if h[2] not in ok]
+            hits = [h for h in hits if h[2] not in ok or h[3].startswith(CAST_MSG)]
             for c in classes:
                 if c in fakematch.EXCLUDED:
                     hits.append((ln, name, "D17", f"FAKEMATCH({c}) names an excluded class ({fakematch.EXCLUDED[c]}: UB): "
