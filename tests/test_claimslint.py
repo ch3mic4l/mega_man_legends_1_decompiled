@@ -533,3 +533,127 @@ def test_claim_patterns_and_covers():
     assert cov("tools/x.py") and cov("tools/a/b/x.py") and not cov("tools/y.py")
     assert claimslint.task_key("mml-m7-demo-r1") == claimslint.task_key("m7-demo r1") == "m7-demo r1"
     assert claimslint.is_live("live") and claimslint.is_live("in progress") and not claimslint.is_live("released: x")
+
+
+# --- --staged-coverage: the same coverage before the commit (m7-retrotool20, retro 2026-12-03 #3) -----------------------------
+# Range's repo on its branch `lane`, whose rows name the lane `lane`; each refused shape is one a cited review found after the commit.
+def stage(w, *paths):
+    for path in paths:
+        p = w.r / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("staged edit\n")
+        g(w.r, "add", path)
+
+
+def coverage(w):
+    return run("--staged-coverage", cwd=w.r)
+
+
+def refused(w, *paths):
+    rc, out, err = coverage(w)
+    lines = err.splitlines()
+    assert rc == 1 and out == "", out + err
+    assert [x.split(": ")[1] for x in lines[:-1]] == list(paths)
+    assert "LIVE row" in lines[-1] and "in its own commit" in lines[-1]
+
+
+def test_staged_edit_before_the_claim_is_refused(tmp_path):      # m7-namepass29: the row was widened after the edits
+    w = Range(tmp_path)
+    w.claim("`docs/claims.md` (own row), `tools/b.py`")
+    stage(w, "tools/a.py")
+    refused(w, "tools/a.py")
+    g(w.r, "reset", "-q")
+    w.claim("`docs/claims.md` (own row), `tools/b.py`, `tools/a.py`")
+    stage(w, "tools/a.py", "tools/b.py")
+    assert coverage(w) == (0, "", "")
+
+
+def test_staged_claim_in_the_same_commit_as_its_edit_is_refused(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/b.py`")
+    row = "| lane | m7-demo r1 (mml-m7-demo-r1): `tools/a.py` | live |\n"
+    (w.r / "docs/claims.md").write_text(HEAD + row)
+    g(w.r, "add", "docs/claims.md")
+    stage(w, "tools/a.py")
+    refused(w, "tools/a.py")
+
+
+@pytest.mark.parametrize("archived", [False, True])
+def test_staged_edit_after_the_release_is_refused(tmp_path, archived):   # m7-opusform3, m7-of1split1
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    w.claim("`tools/a.py`", state="released, local test: lane tip (orchestrator)")
+    if archived:    # the sweep took the lane's last row: the branch is still a lane
+        row, w.rows = w.rows[-1], w.rows[:-1]
+        w.commit("sweep", {"docs/claims.md": None, "docs/claims-archive.md": HEAD + row + "\n"})
+    stage(w, "tools/a.py")
+    refused(w, "tools/a.py")
+
+
+def test_staged_file_missing_from_the_row_is_refused(tmp_path):  # m7-namepass23: src/ovl/st00/** does not hold the fixtures
+    w = Range(tmp_path)
+    w.claim("`src/ovl/st00/**`, `tools/a.py`")
+    stage(w, "src/ovl/st00/x.c", "src/pc/functest/st00_x.c", "tools/a.py")
+    refused(w, "src/pc/functest/st00_x.c")
+
+
+def test_staged_rename_needs_both_sides(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/c.py`")
+    g(w.r, "mv", "tools/a.py", "tools/c.py")
+    refused(w, "tools/a.py")
+
+
+def test_another_lanes_row_does_not_cover(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    stage(w, "tools/other.py")       # lane9's live row
+    refused(w, "tools/other.py")
+
+
+@pytest.mark.parametrize("scope", ["`tools/a.py` (the fix), `src/x/y.c`", "`tools/`, `src/`", "`tools/*.py`, `src/**`"])
+@pytest.mark.parametrize("state", ["live", "running", "active", "parked on the final tests"])
+def test_staged_covered_edits_pass(tmp_path, scope, state):
+    w = Range(tmp_path)
+    w.claim(scope, state=state)
+    stage(w, "tools/a.py", "src/x/y.c")
+    assert coverage(w) == (0, "", "")
+
+
+def test_staged_claim_commit_passes(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`", state="released")
+    stage(w, "docs/claims.md")
+    assert coverage(w) == (0, "", "")
+
+
+def test_staged_coverage_exemptions(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/b.py`")
+    stage(w, "tools/a.py")
+    refused(w, "tools/a.py")
+    for checkout in (["-b", "scratch-try"], ["--detach"]):       # no row names scratch-try
+        g(w.r, "checkout", "-q", *checkout)
+        assert coverage(w) == (0, "", ""), checkout
+    g(w.r, "checkout", "-q", "lane")
+    refused(w, "tools/a.py")
+    g(w.r, "branch", "-q", "-D", "master")
+    g(w.r, "branch", "-q", "-m", "lane", "master")
+    assert coverage(w) == (0, "", "")
+
+
+def test_staged_merge_in_progress_passes(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/b.py`")
+    g(w.r, "checkout", "-q", "master")
+    w.rows = w.rows[:1]
+    w.commit("master's own edit", {"tools/a.py": "master\n"})
+    g(w.r, "checkout", "-q", "lane")
+    g(w.r, "merge", "-q", "--no-ff", "--no-commit", "master")
+    assert g(w.r, "diff", "--cached", "--name-only") == "tools/a.py"
+    assert coverage(w) == (0, "", "")
+
+
+def test_pre_commit_hook_runs_the_coverage_check_after_the_table_check():
+    hook = (ROOT / ".githooks/pre-commit").read_text()
+    assert 0 < hook.index("claimslint.py\" --staged ||") < hook.index("claimslint.py\" --staged-coverage || exit 1")
