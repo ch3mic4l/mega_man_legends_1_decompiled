@@ -312,7 +312,7 @@ s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
 /* FAKEMATCH(narrow-latch): register-only s16 copy of an s32 whose callers pass values that fit s16 (narrow copy refused 2026-11-01; P-Q1, user 2026-11-29; OF4-Q2 (a), user 2026-12-04) */
 s32 func_80031D5C(s32 target, s32 current, s32 limit) {
     s16 step = limit;
-    s16 delta;
+    s16 delta; /* s16 NEEDED: the asm sign-extends the difference; s32 gives 10 differing lines, 96 B (formlint) */
 
     delta = target - current;
     if (delta < 0) {
