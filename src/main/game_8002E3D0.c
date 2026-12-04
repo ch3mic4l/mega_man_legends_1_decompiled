@@ -245,7 +245,7 @@ typedef union {
     u32 word;
 } GameStageMark;
 PS1_LAYOUT(GameStageMark, 4);
-extern GameStageMark D_800C1B88[]; /* outside the gp window: [] */
+extern u8 D_800C1B88[]; /* a GameStageMark */
 
 /* One entry of a stage's spawn list; a flag of -1 ends the list. */
 typedef struct {
@@ -335,7 +335,7 @@ void func_8002EA50(u8 *list, s32 place) {
         switch (entry->type) {
         case 0x00:
             if (place != 0) {
-                PL_WORK *player = (PL_WORK *)D_800B51B0 + 1;
+                PL_WORK *player = (PL_WORK *)D_800B51B0 + 1; /* PS1-layout: the second of the two player records */
 
                 D_8009888C[0] |= (1u << 31) >> entry->h2.b[1];
                 if (entry->h2.b[1] == 0) {
@@ -362,7 +362,8 @@ void func_8002EA50(u8 *list, s32 place) {
             break;
         case 0x60:
             if (entry->h2.b[0] == 0x11 &&
-                (D_800C1B88[0].active == 0 || (s32)(D_800C1B88[0].word << 8) >> 16 != (s16)PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]))) {
+                (((GameStageMark *)D_800C1B88)->active == 0 ||
+                 (s32)(((GameStageMark *)D_800C1B88)->word << 8) >> 16 != (s16)PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]))) {
                 break;
             }
             actor = (SpawnActor *)func_80031518();
