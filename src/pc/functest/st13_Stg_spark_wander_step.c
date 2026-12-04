@@ -3,7 +3,7 @@
  * from the C: jal func_80049C54(rec+0x1C, rec+0x1C, D_80117654, lbu +0x01); nonzero, or lw +0x30 with mask
  * 0x02000000, goes to the tail (lbu/addiu/sb +0x08). Else lh +0x2E (< 6: sll 4, else 0x80) sb +0x40; lbu +0x40 into
  * the three colour bytes of sw +0x18 (0x2E000000); lbu +0x41 + 1, back to 0 at >= 7; +0x22/+0x23 from
- * D_80117644/D_80117645[+0x41 * 2]; +0x24 += 2; +0x42 += 1, rsin((that & 0x3F) << 6) << 8 >> 12 plus lw +0x28 masked
+ * St13_spark_frame_pairs/St13_spark_frame_pairs_second[+0x41 * 2]; +0x24 += 2; +0x42 += 1, rsin((that & 0x3F) << 6) << 8 >> 12 plus lw +0x28 masked
  * 0xFFF; +0x1C += rsin * 40 >> 12; +0x20 += rcos * 40 >> 12; +0x2C = (+0x2C + 0x20) & 0xFFF, +0x1E = lhu +0x3A +
  * rsin(+0x2C) * 80 >> 12; func_80048EA4(the reloaded x, y, z on the stack, D_80117654, 0, +0x01), its result stored
  * at +0x1E when (s16) lower than the reloaded lh +0x1E; func_800341BC(rec+0x1C, lhu +0x24, 0, 0xA000, +0x01,
@@ -23,7 +23,7 @@ s32 rcos(s32 a);
 
 #define SP_REC 0x150000u
 #define SP_LEN 0x48u
-#define SP_TAB 0x117644u  /* D_80117644 / D_80117645 (16 bytes), then D_80117654 */
+#define SP_TAB 0x117644u  /* St13_spark_frame_pairs / St13_spark_frame_pairs_second (16 bytes), then D_80117654 */
 enum { SP_PROBE = 1, SP_HEIGHT, SP_FX };
 typedef struct {
     int kind;

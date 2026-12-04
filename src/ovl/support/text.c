@@ -1522,9 +1522,6 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_gauge);
 #endif
 
-extern s32 Support_enhance_purchase_price;
-extern s16 Support_enhance_choice_first_frame;
-
 /* The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte Support_sub_step_2 (thirteen steps; any
  * other value does nothing). Steps 0, 1, 2, 3 are Support_roll_change_weapon's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after Moji_set_text_param(Support_menu_selection));
  * step 4 starts the text in slot 3 (entry 2), runs Support_roll_enhance_weapon_cursor and Support_weapon_list_frame_2 and takes the halfword Support_list_answer: 1 starts slot 1's entry 0x84, goes to step 5 and clears Support_list_answer and Support_enhance_column and

@@ -248,13 +248,13 @@ s32 func_80042238(u8 *);
 extern u8 D_80098788;
 extern s16 Fade_timer[];
 extern u32 D_800BC7F0;
-extern u8 D_80115094[];
-extern u8 D_801150BC[];
-extern u8 D_8011510C[];
-extern u8 D_80115214[];
-extern u8 D_80115224[];
+extern u8 St14_scene_25_spawn_records[];
+extern u8 St14_scene_25_camera_commands[];
+extern u8 St14_scene_25_second_camera_commands[];
+extern u8 St14_scene_25_scene_cues[];
+extern u8 St14_scene_25_second_scene_cues[];
 
-/* Switch on f05. 0: when func_80042238(Player_work) != 0: Sound_request_mix_fade(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); Scene_spawn_record(D_80115094); Scene_spawn_record(D_80115094 + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++. 2: when Fade_timer[0] is 0: f05++; then Camera_step_scene_script(); Scene_step_script_record(). 3: Cd_enqueue_4_id(0x2001000C); Fade_start_task(1); Camera_step_scene_script(); Scene_step_script_record(); f05++. 4: when Cd_is_reading() != 0 and Fade_timer[0] is 0: Scene_reset_script_counters(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then Camera_step_scene_script(); Scene_step_script_record(). After the switch: when Scene_check_skip_request() != 0: state |= 1. */
+/* Switch on f05. 0: when func_80042238(Player_work) != 0: Sound_request_mix_fade(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(St14_scene_25_camera_commands); fA4 = PS1_A(St14_scene_25_scene_cues); Scene_spawn_record(St14_scene_25_spawn_records); Scene_spawn_record(St14_scene_25_spawn_records + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++. 2: when Fade_timer[0] is 0: f05++; then Camera_step_scene_script(); Scene_step_script_record(). 3: Cd_enqueue_4_id(0x2001000C); Fade_start_task(1); Camera_step_scene_script(); Scene_step_script_record(); f05++. 4: when Cd_is_reading() != 0 and Fade_timer[0] is 0: Scene_reset_script_counters(); D_800BC7F0 = PS1_A(St14_scene_25_second_camera_commands); fA4 = PS1_A(St14_scene_25_second_scene_cues); f05 = 0; state &= 3; f04++; then Camera_step_scene_script(); Scene_step_script_record(). After the switch: when Scene_check_skip_request() != 0: state |= 1. */
 void St14_start_scene_25(StgRec *rec) {
     u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
@@ -273,10 +273,10 @@ void St14_start_scene_25(StgRec *rec) {
             Camera_init_scene_motion(0, 0, 0);
             rec->state = 2;
             STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
-            D_800BC7F0 = PS1_A(D_801150BC);
-            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_80115214); /* PS1-layout */
-            Scene_spawn_record(D_80115094);
-            Scene_spawn_record(D_80115094 + 0x14);
+            D_800BC7F0 = PS1_A(St14_scene_25_camera_commands);
+            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(St14_scene_25_scene_cues); /* PS1-layout */
+            Scene_spawn_record(St14_scene_25_spawn_records);
+            Scene_spawn_record(St14_scene_25_spawn_records + 0x14);
             Camera_step_scene_script();
             Scene_step_script_record();
             rec->f05 = rec->f05 + 1;
@@ -299,9 +299,9 @@ void St14_start_scene_25(StgRec *rec) {
     case 4:
         if ((Cd_is_reading() != 0) && (Fade_timer[0] == 0)) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(D_8011510C);
+            D_800BC7F0 = PS1_A(St14_scene_25_second_camera_commands);
             step = rec->f04 + 1;
-            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_80115224); /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(St14_scene_25_second_scene_cues); /* PS1-layout */
             rec->f05 = 0;
             rec->state = rec->state & 3;
             rec->f04 = step;
@@ -424,7 +424,7 @@ void Stg_cue_linked_actor_phases_1_to_3(StgHdlRec *h) {
     }
 }
 
-/* D_80115224 row 1 (word 3); St14_start_scene_25 installs the row table. This slot returns without changing the record. */
+/* St14_scene_25_second_scene_cues row 1 (word 3); St14_start_scene_25 installs the row table. This slot returns without changing the record. */
 void St14_idle_scene_25_cue_01(StgHdlRec *unused) {}
 
 /* When f10 is 0x1E: on the record at f24: f09 = 4, state = 0. */

@@ -29,10 +29,12 @@ def image_tag():
 
 def publish(source, target, sha, ref):
     target.parent.mkdir(parents=True, exist_ok=True)
+    mirror = ['git', '--git-dir', str(target)]
+    check_objects = [*mirror, 'rev-list', '--objects', '--quiet', sha, '--']
+    incomplete = False
     if target.exists():
-        mirror = ['git', '--git-dir', str(target)]
-        present = subprocess.run([*mirror, 'cat-file', '-e', sha + '^{commit}'], stderr=subprocess.DEVNULL)
-        if present.returncode == 0:
+        # rev-list checks the commit, its trees, blobs and parents up to any shallow boundary.
+        if subprocess.run(check_objects, stderr=subprocess.DEVNULL).returncode == 0:
             if source == ROOT:
                 # Even an already-checked historical object can have a forbidden *tip* layout.
                 # An empty commit range asks the existing guard to check precisely this tree.
@@ -40,12 +42,24 @@ def publish(source, target, sha, ref):
                                input=f'{sha} {sha} {ref} {sha}\n', text=True, check=True)
             subprocess.run([*mirror, 'update-ref', ref, sha, ''], check=True)
             return
+        incomplete = subprocess.run(
+            [*mirror, 'cat-file', '-e', sha + '^{commit}'], stderr=subprocess.DEVNULL
+        ).returncode == 0
     else:
         subprocess.run(['git', 'init', '--bare', str(target)], check=True, stdout=subprocess.DEVNULL)
     # Some pinned nested submodules are shallow; retain their explicit boundaries.
-    subprocess.run(['git', '--git-dir', str(target), 'config', 'receive.shallowUpdate', 'true'], check=True)
+    subprocess.run([*mirror, 'config', 'receive.shallowUpdate', 'true'], check=True)
     # Push only this submission's private ref, never a developer branch.
     subprocess.run(['git', '-C', str(source), 'push', str(target), f'{sha}:{ref}'], check=True)
+    if incomplete and subprocess.run(check_objects, stderr=subprocess.DEVNULL).returncode != 0:
+        # An older ref can advertise the damaged commit, so the hooked push may omit its objects.
+        # Fetch the checked SHA without negotiating or creating another ref.
+        try:
+            subprocess.run([*mirror, 'fetch', '--refetch', '--no-tags', '--no-write-fetch-head', str(source), sha], check=True)
+            subprocess.run(check_objects, check=True)
+        except (OSError, subprocess.CalledProcessError):
+            subprocess.run([*mirror, 'update-ref', '-d', ref, sha], check=True)
+            raise
 
 
 def submodules(source, rev, prefix):

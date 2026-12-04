@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, screen words, depths, slot numbers, colour/texture words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `Model_block_draw` (src/main/game_8002D004.c): draws one model block as flat-shaded textured triangles (7-word POLY_FT3-like, code 0x24)
+/* Equivalence test of the FUNCTIONAL `Model_block_draw` (src/main/game_8002E3D0.c): draws one model block as flat-shaded textured triangles (7-word POLY_FT3-like, code 0x24)
  * and quads (9 words, code 0x2C) from the write pointer at scratchpad 0x70, linked into the ordering table at scratchpad 0x3C at OTZ / 2 of their corners.
  * Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.
  *

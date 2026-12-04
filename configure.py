@@ -233,7 +233,7 @@ def load_units(version):
     return {**cfg["units"], **overlay_units(cfg, version)}
 
 
-FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs"}  # what a unit's `files:` entry may set
+FILE_OVERRIDE_KEYS = {"g", "opt", "absolute_externs", "aspsx"}  # what a unit's `files:` entry may set
 
 
 @functools.cache  # parsing the units' yaml is slow and this runs on every unit_compiler call; splat has run by then
@@ -255,10 +255,10 @@ def compiler_sources(compiler, version="us"):
 def validate_file_overrides(compilers, name, version="us"):
     """Check the `files:` overrides of compilers.yaml unit `name` (the one validation of them; `unit_compiler` runs it
     on every load, so no consumer can skip it). Each entry is {repo-relative C file: {g: N, opt: "<cc1 flags>",
-    absolute_externs: [SYM, ...]}} with at least one of them: N a plain integer (not a bool, a string or null) >= 0,
+    absolute_externs: [SYM, ...], aspsx: "<version>"}} with at least one of them: N a plain integer (not a bool, a string or null) >= 0,
     `opt` a non-empty string of cc1 flags (every word starts with `-`, the `-O` level included), `absolute_externs` a
     non-empty list of distinct C identifiers (symbols whose `.extern` maspsx addresses absolutely, not through $gp:
-    `EXTERN_ABSOLUTE`), and the file must be a C source that a link unit
+    `EXTERN_ABSOLUTE`), `aspsx` a string like "2.34" (maspsx's --aspsx-version), and the file must be a C source that a link unit
     of this compiler builds: a typo, a stale path or a file of another unit would otherwise silently fall back to the
     unit's settings. Exits with a diagnostic naming the unit and the file."""
     files = compilers["units"][name].get("files")
@@ -276,7 +276,7 @@ def validate_file_overrides(compilers, name, version="us"):
                              f"(only {sorted(FILE_OVERRIDE_KEYS)})")
         if not over:
             raise SystemExit(f"{where} file '{path}': the override sets nothing "
-                             f"(expected g: N, opt: \"...\" and/or absolute_externs: [SYM])")
+                             f"(expected g: N, opt: \"...\", absolute_externs: [SYM] and/or aspsx: \"N.NN\")")
         if "g" in over:
             g = over["g"]
             if type(g) is not int or g < 0:  # bool is an int subclass; a string is truthy; both break the pipeline
@@ -293,6 +293,10 @@ def validate_file_overrides(compilers, name, version="us"):
                     or not all(isinstance(s, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", s) for s in syms)):
                 raise SystemExit(f"{where} file '{path}': absolute_externs must be a non-empty list of distinct C "
                                  f"symbols like [D_80098B1C], got {syms!r}")
+        if "aspsx" in over:
+            ver = over["aspsx"]
+            if not isinstance(ver, str) or not re.fullmatch(r"[0-9]+\.[0-9]{2}", ver):  # unquoted, yaml reads a float
+                raise SystemExit(f"{where} file '{path}': aspsx must be a quoted version like \"2.34\", got {ver!r}")
     sources = compiler_sources(name, version)
     for path in files:
         if path not in sources:
@@ -352,18 +356,24 @@ def file_absolute_externs(comp, source):
     return tuple(sorted((comp.get("files") or {}).get(file_key(source), {}).get("absolute_externs", ())))
 
 
+def file_aspsx(comp, source):
+    """The aspsx version maspsx models for a C file: its `aspsx:` override, else the unit's."""
+    return (comp.get("files") or {}).get(file_key(source), {}).get("aspsx", comp["aspsx"])
+
+
 def opt_slug(opt):
     """cc1 flags (a word tuple) as a ninja rule name part: `-O2 -fno-expensive-optimizations` ->
     `o2_fno_expensive_optimizations`."""
     return re.sub(r"[^a-z0-9]+", "_", " ".join(opt).lower()).strip("_")
 
 
-def rule_suffix(comp, g, opt, absx=()):
-    """What a file's settings (`g`, `opt` as a word tuple, `absx` its absolute externs) add to a rule name (`""` when
-    they are the unit's): `_g<N>` for its own -G, then the slug of its own `opt`, then `_abs_<symbols>`. The slug is
-    lossy: `compiler_rules` refuses a collision."""
+def rule_suffix(comp, g, opt, absx=(), aspsx=None):
+    """What a file's settings (`g`, `opt` as a word tuple, `absx` its absolute externs, `aspsx` its aspsx version)
+    add to a rule name (`""` when they are the unit's): `_g<N>` for its own -G, then the slug of its own `opt`, then
+    `_abs_<symbols>`, then `_aspsx_<version>`. The slug is lossy: `compiler_rules` refuses a collision."""
     return "".join([f"_g{g}" if g != comp["g"] else "", f"_{opt_slug(opt)}" if opt != opt_words(comp["opt"]) else "",
-                    f"_abs_{opt_slug(absx)}" if absx else ""])
+                    f"_abs_{opt_slug(absx)}" if absx else "",
+                    f"_aspsx_{opt_slug([aspsx])}" if aspsx not in (None, comp["aspsx"]) else ""])
 
 
 def splat_inputs(splat_yaml):
@@ -608,45 +618,47 @@ def write_shared_rules(n, build_dir=None, shifted=False):
 
 def cc_rule(compiler, comp, source):
     """Name of the ninja compile rule of a C file: the unit's `cc_<compiler>`, or `cc_<compiler>_g<N>` /
-    `cc_<compiler>_<opt slug>` / `cc_<compiler>_abs_<symbols>` (combined) for a file with its own -G, `opt` and/or
-    `absolute_externs` (`files:` in compilers.yaml)."""
-    return f"cc_{compiler}{rule_suffix(comp, *file_settings(comp, source), file_absolute_externs(comp, source))}"
+    `cc_<compiler>_<opt slug>` / `cc_<compiler>_abs_<symbols>` / `cc_<compiler>_aspsx_<version>` (combined) for a file
+    with its own -G, `opt`, `absolute_externs` and/or `aspsx` (`files:` in compilers.yaml)."""
+    return (f"cc_{compiler}"
+            f"{rule_suffix(comp, *file_settings(comp, source), file_absolute_externs(comp, source), file_aspsx(comp, source))}")
 
 
 def probe_rule(compiler, comp, source):
     """The -G tripwire's rule for a provisional file: `cc_<compiler>_gprobe`, with the `opt` slug of a file that has
-    its own `opt` or `absolute_externs` (its probe object is compiled with them too)."""
+    its own `opt`, `absolute_externs` or `aspsx` (its probe object is compiled with them too)."""
     _, opt = file_settings(comp, source)
-    return f"cc_{compiler}_gprobe{rule_suffix(comp, comp['g'], opt, file_absolute_externs(comp, source))}"
+    suffix = rule_suffix(comp, comp["g"], opt, file_absolute_externs(comp, source), file_aspsx(comp, source))
+    return f"cc_{compiler}_gprobe{suffix}"
 
 
 def compiler_rules(compiler, comp):
-    """{rule name: (g, opt words, absolute externs, file)} of the compile rules of a unit beyond its `as_` rule:
-    `cc_<compiler>`, one per distinct (-G, `opt`, `absolute_externs`) of the `files:` overrides, the -G tripwire's
-    `cc_<compiler>_gprobe` (a `g_provisional` unit) and one per distinct (`opt`, `absolute_externs`) of a provisional
+    """{rule name: (g, opt words, absolute externs, aspsx, file)} of the compile rules of a unit beyond its `as_` rule:
+    `cc_<compiler>`, one per distinct (-G, `opt`, `absolute_externs`, `aspsx`) of the `files:` overrides, the -G tripwire's
+    `cc_<compiler>_gprobe` (a `g_provisional` unit) and one per distinct (`opt`, `absolute_externs`, `aspsx`) of a provisional
     file (compiled at `PROBE_G`). Variants are keyed by their parsed
     settings, so `opt`s that differ only in spacing or quoting share a rule. Names with a lossy slug can collide: two
     different settings under one name are a `SystemExit` naming both files (`file` is `<unit>` for the unit's own)."""
     rules = {}
 
-    def add(name, g, opt, absx, file):
-        old = rules.setdefault(name, (g, opt, absx, file))
-        if old[:3] != (g, opt, absx):
-            raise SystemExit(f"config/compilers.yaml: unit '{compiler}': rule {name} would be shared by {old[3]} "
-                             f"(-G{old[0]}, opt {shlex.join(old[1])!r}, absolute {list(old[2])}) and {file} "
-                             f"(-G{g}, opt {shlex.join(opt)!r}, absolute {list(absx)}): "
+    def add(name, g, opt, absx, aspsx, file):
+        old = rules.setdefault(name, (g, opt, absx, aspsx, file))
+        if old[:4] != (g, opt, absx, aspsx):
+            raise SystemExit(f"config/compilers.yaml: unit '{compiler}': rule {name} would be shared by {old[4]} "
+                             f"(-G{old[0]}, opt {shlex.join(old[1])!r}, absolute {list(old[2])}, aspsx {old[3]}) and "
+                             f"{file} (-G{g}, opt {shlex.join(opt)!r}, absolute {list(absx)}, aspsx {aspsx}): "
                              f"their settings differ but their rule names collide; change one `opt`")
 
     base = (comp["g"], opt_words(comp["opt"]))
-    add(f"cc_{compiler}", *base, (), "<unit>")
+    add(f"cc_{compiler}", *base, (), comp["aspsx"], "<unit>")
     if comp.get("g_provisional"):
-        add(f"cc_{compiler}_gprobe", PROBE_G, base[1], (), "<unit>")
+        add(f"cc_{compiler}_gprobe", PROBE_G, base[1], (), comp["aspsx"], "<unit>")
     for src in sorted(comp.get("files") or {}):
         g, opt = file_settings(comp, src)
-        absx = file_absolute_externs(comp, src)
-        add(f"cc_{compiler}{rule_suffix(comp, g, opt, absx)}", g, opt, absx, src)
+        absx, aspsx = file_absolute_externs(comp, src), file_aspsx(comp, src)
+        add(f"cc_{compiler}{rule_suffix(comp, g, opt, absx, aspsx)}", g, opt, absx, aspsx, src)
         if comp.get("g_provisional") and "g" not in comp["files"][src]:
-            add(f"cc_{compiler}_gprobe{rule_suffix(comp, comp['g'], opt, absx)}", PROBE_G, opt, absx, src)
+            add(f"cc_{compiler}_gprobe{rule_suffix(comp, comp['g'], opt, absx, aspsx)}", PROBE_G, opt, absx, aspsx, src)
     return rules
 
 
@@ -654,10 +666,11 @@ def write_compiler_rules(n, compiler, comp, nonmatching=False):
     """Compile/assemble rules for one compilers.yaml unit; they differ in -G (and any override). `nonmatching` (the
     non-matching tree's main): every compile rule defines NON_MATCHING, and each has a twin `<name>_orig` without it, for the
     objects of the same sources the original layout is measured on (`orig_rule`)."""
-    for name, (g, opt, absx, _) in compiler_rules(compiler, comp).items():
+    for name, (g, opt, absx, aspsx, _) in compiler_rules(compiler, comp).items():
         what = " ".join([f"-G{g}" if g != comp["g"] else "", shlex.join(opt) if opt != opt_words(comp["opt"]) else "",
-                         f"abs {','.join(absx)}" if absx else ""]).strip()
-        full = {**comp, "opt": shlex.join(opt), "absolute_externs": list(absx)}
+                         f"abs {','.join(absx)}" if absx else "",
+                         f"aspsx {aspsx}" if aspsx != comp["aspsx"] else ""]).strip()
+        full = {**comp, "opt": shlex.join(opt), "absolute_externs": list(absx), "aspsx": aspsx}
         n.rule(name, command=cc_command(full, g, (NON_MATCHING_DEFINE,) if nonmatching else ()),
                description=f"CC[{compiler}{' ' + what if what else ''}] $in", depfile="$out.d", deps="gcc")
         if nonmatching:

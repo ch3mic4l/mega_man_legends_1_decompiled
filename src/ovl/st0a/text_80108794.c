@@ -1637,7 +1637,8 @@ void Stg_shooter_wait_next_shot(StgRec *r) {
 /* Like Stg_launch_from_second_point but from the third point f180[2] and without the Contact_clear_carry_links call: asks func_80031618 for an effect record (kind 5, f2 0x80, f3 0x40, f38 copied
  * from f180[2], handed to Stage_pickup_drop_first with the record and f180); when f03 is 0 it sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies f180[2] to
  * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
-/* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_Stg_launch_from_third_point. The PS1 build is INCLUDE_ASM. */
+/* FUNCTIONAL: 260 B, a byte-identical form. The rotation copied onto itself after the last call is a self-assignment ([M32] refuses it, devicelint D2), so the PS1 build stays INCLUDE_ASM until a ruling
+ * (OF4-Q1, docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st0a_Stg_launch_from_third_point. */
 void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx;
 
@@ -1654,13 +1655,14 @@ void Stg_launch_from_third_point(StgRec *rec) {
         rec->f02 = 0;
         rec->f03 = 1;
         rec->f04 = 1;
-        *(u32 *)((u8 *)rec + 0x8) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f08, rec->f09, rec->state, rec->f0B, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         rec->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
         rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 0x10;
         rec->f24 = (u32)(s32)rec->f180[2].vz << 0x10;
         func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
+        ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* no code on PS1 (the same copy in Stg_launch_from_second_point does emit code) */
     } else {
         rec->f08 = 2;
     }
@@ -1669,7 +1671,6 @@ void Stg_launch_from_third_point(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_launch_from_third_point);
 #endif
 
-#ifdef NON_MATCHING
 s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
@@ -1678,18 +1679,22 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the promoted form reached the watched word (+0x348) through a one-field view, which [M34] refuses; functest st0a_Stg_track_player_pitch runs every copy. */
 void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
-    /* first and second are the first and second angle arguments of the step calls: target then current in the
-     * first arm, current then the new target in the second (each arm sets both before use) */
-    u16 first, second;
+    /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
+     * the old pitch then the new target in the changed one. */
+    s16 first, second;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
-        if ((s16)r->f368 != (s16)r->f328) {
-            first = r->f368 & 0xfff;
+        u16 target = r->f368; /* NEEDED: as u32 or s32, 5 lines */
+
+        if ((s16)target != (s16)r->f328) {
             second = r->f328 & 0xfff;
-            if (first < 0x800) {
+            first = target & 0xfff;
+            if (first >= 0 && first < 0x800) {
                 if (second >= 0x800 && second < 0xfff) {
                     Stg_step_angle_away(r, first, second);
                 } else {
@@ -1697,7 +1702,7 @@ void Stg_track_player_pitch(StgRec *r) {
                 }
             }
             if (first >= 0x800 && first < 0xfff) {
-                if (second < 0x800) {
+                if (second >= 0 && second < 0x800) {
                     Stg_step_angle_away(r, first, second);
                 } else {
                     Stg_step_angle_toward(r, first, second);
@@ -1709,7 +1714,7 @@ void Stg_track_player_pitch(StgRec *r) {
         pl->fC4 = pl->pos;
         second = r->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
         r->f328 = second;
-        if (first < 0x800) {
+        if (first >= 0 && first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
                 Stg_retarget_angle_away(r, first, second);
             } else {
@@ -1717,7 +1722,7 @@ void Stg_track_player_pitch(StgRec *r) {
             }
         }
         if (first >= 0x800 && first < 0xfff) {
-            if (second < 0x800) {
+            if (second >= 0 && second < 0x800) {
                 Stg_retarget_angle_away(r, first, second);
             } else {
                 Stg_retarget_angle_toward(r, first, second);
