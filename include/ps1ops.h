@@ -233,7 +233,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  *
  * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_MATRIX_ROT_WORDS, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
- * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD, PS1_GET_SCRATCH_HALF, PS1_GET_BYTES_SVECTOR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD, PS1_GET_BYTES_SVECTOR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 typedef struct { u8 b[8]; } Ps1Bytes8_;
 #ifdef VERSION_PC
 #define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) do { (void)sizeof(char[1 - 2 * (sizeof((probe)[0]) != 8)]); (probe)[0].vx = (x); (probe)[0].vy = (y); (probe)[0].vz = (z); } while (0)
@@ -302,6 +302,7 @@ static inline void ps1_set_bytes_word_(u8 *p, u32 word) {
     ((u32)(ps1_get_bytes_word_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 3) != 0)])))
 #define PS1_SET_SCRATCH_WORD(off, word) \
     (ps1_set_bytes_word_(MEMMAP_PTR(SCRATCHPAD(off)), (u32)(word)), (void)sizeof(char[1 - 2 * (((off) & 3) != 0)]))
+/* ps1-split macros: PS1_GET_SCRATCH_HALF (FP6-Q1 (a), user 2026-12-02) */
 static inline u16 ps1_get_bytes_half_(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
 #define PS1_GET_SCRATCH_HALF(off) \
     ((u16)(ps1_get_bytes_half_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 1) != 0)])))
