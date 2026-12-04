@@ -2311,8 +2311,9 @@ def lint_range(args):
             print(f"extentlint --range: {e}", file=sys.stderr)
             return 2
         ROOT_OVERRIDE = tmp
-        import lint_accepted
+        import filecut, lint_accepted
         total, baseline = 0, lint_accepted.Baseline()
+        cuts = filecut.cut_texts(lambda *c: git_out(*c).stdout, a, b)       # a file cut out of another: its moved functions are not new
         head_sha = git_out("rev-parse", "--verify", b + "^{commit}").stdout.strip()
         for p in names:
             if not p.endswith(".c"):
@@ -2322,7 +2323,7 @@ def lint_range(args):
                 continue
             old = git_out("show", f"{a}:{p}", check=False)
             overlay = not (p.startswith("src/") and not p.startswith("src/ovl/"))
-            for h in lint(old.stdout if old.returncode == 0 else "", new.stdout, overlay=overlay, path=p):
+            for h in lint(old.stdout if old.returncode == 0 else cuts.get(p, (None, ""))[1], new.stdout, overlay=overlay, path=p):
                 # the baseline (config/lint_baseline/, user 2026-11-26 "Baseline them"): a hit of master's census on a function whose
                 # body is unchanged or a proven rename (tools/lint_accepted.py) is printed and not counted
                 func = hit_function(new.stdout, h)

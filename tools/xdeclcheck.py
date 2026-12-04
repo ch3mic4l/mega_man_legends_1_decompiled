@@ -251,16 +251,24 @@ def main_range(a, b, baseline=False):
             if f[-1].startswith("src/") and f[-1].endswith(".c"):
                 names.add(f[-1])
 
+        import filecut
+        cuts = filecut.cut_texts(read, a, b)              # a file cut out of another: compared with what it was there
+
         @functools.lru_cache(maxsize=None)
         def old_text(path):
+            if path in cuts:
+                return cuts[path][1]
             try:
                 return read("show", f"{a}:{origins.get(path, moved.get(path, path))}")
             except RuntimeError:
                 return ""                                # a new file: every declaration counts
 
+        def file_steps(path):
+            return (steps.get(cuts[path][0], []) if path in cuts else []) + steps.get(path, [])
+
         @functools.lru_cache(maxsize=None)
         def prior_decls(path):
-            return decls(renamed(old_text(path), steps.get(path, [])))
+            return decls(renamed(old_text(path), file_steps(path)))
 
         bad = inherited_count = 0
         try:
@@ -283,7 +291,7 @@ def main_range(a, b, baseline=False):
                 bad += not inherited and not why
                 print(f"{'inherited: ' if inherited else ''}{p}: {conflict_line(record)}")
             if baseline:
-                prior = declaration_counts(renamed(old, steps.get(p, [])))
+                prior = declaration_counts(renamed(old, file_steps(p)))
                 current = declaration_counts(new)
                 for hit in declaration_lints(old, new, p):
                     name = hit.split(":", 1)[0]
