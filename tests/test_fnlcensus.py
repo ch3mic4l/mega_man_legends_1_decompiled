@@ -439,3 +439,71 @@ def test_cli_why_and_tasks_file(repo, tmp_path, monkeypatch, capsys):
     assert fnlcensus.main(["master", "--holds", "--why", "--tasks", str(saved)]) == 0
     line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("F001\t"))
     assert line.split("\t")[4:] == ["task:x6-r1", "hard-m7-old.md:3 30 -> 20", "-", "-", "x6-task.md:4"]
+
+
+# m7-censustool4: synthetic file cuts and fixed-format effort records.
+def test_file_cut_carries_id_and_prints_origin(repo, monkeypatch, capsys):
+    old = repo / 'src/main/game_80012345.c'
+    old.rename(repo / 'src/main/cut.c')
+    commit(repo, 'cut', '2026-11-05T00:00:00')
+    _, rows, _, _ = fnlcensus.census('master', root=repo)
+    row = next(r for r in rows if r['key'] == 'main/cut:Real_after_helper')
+    assert (row['id'], row['origin']) == ('F001', 'main/game_80012345')
+    # Refused F002 must not follow the cut.
+    assert next(r for r in rows if r['key'] == 'main/cut:Flipped')['id'] == '-'
+    monkeypatch.setattr(fnlcensus.census, '__defaults__', (False, None, repo, None, None))
+    assert fnlcensus.main(['master', '--md']) == 0
+    output = capsys.readouterr().out
+    assert '| Census origin / reason |' in output
+    assert '| F001 | `main/cut:Real_after_helper`' in output
+    assert '| main/game_80012345 |' in output
+
+
+def test_file_cut_ambiguity_and_existing_keys():
+    old = {'main/old:Fa': ('F001', 'S')}
+    rows = {'main/new:Fa': (), 'main/other:Fa': ()}
+    joined, origins, reasons = fnlcensus.carry_census(rows, old)
+    assert joined == old and origins == {}
+    assert set(reasons) == set(rows)
+    assert all('2 uncensused candidates' in v for v in reasons.values())
+    # Two old IDs cannot both migrate to a single new copy.
+    old['main/older:Fa'] = ('F002', 'S')
+    assert '2 missing census keys' in fnlcensus.carry_census({'main/new:Fa': ()}, old)[2]['main/new:Fa']
+    # An extant census key is never an eligible candidate; only the outside copy is.
+    old = {'main/old:Fa': ('F001', 'S'), 'main/existing:Fa': ('F002', 'S')}
+    joined, origins, reasons = fnlcensus.carry_census({'main/new:Fa': (), 'main/existing:Fa': ()}, old)
+    assert joined['main/new:Fa'] == ('F001', 'S') and joined['main/existing:Fa'] == ('F002', 'S')
+    assert origins == {'main/new:Fa': 'main/old'} and not reasons
+    for excluded in ('R; N', 'R'):
+        assert 'main/new:Fa' not in fnlcensus.carry_census({'main/new:Fa': ()}, {'main/old:Fa': ('F001', excluded)})[0]
+    assert 'main/new:Fa' not in fnlcensus.carry_census({'main/new:Fa': ()}, {fnlcensus.R4_UNIT + ':Fa': ('F001', 'S')})[0]
+    assert fnlcensus.R4_UNIT + ':Fa' not in fnlcensus.carry_census({fnlcensus.R4_UNIT + ':Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0]
+
+
+WATCH_IDS = (129, 172, 191, 199, 206, 231, 240)
+
+
+def test_watch_family_effort_fixed_record():
+    keys = {f'st{i}/text:Stg_watch_update': f'F{i:03}' for i in WATCH_IDS}
+    matcher = fnlcensus.Matcher(keys, keys)
+    path = ROOT / 'docs/hard/hard-m7-watchfam1.md'
+    rows = fnlcensus.effort_rows(str(path), path.read_text(), matcher)
+    assert sorted(rows) == [(k, 'watchfam1', 162, 139) for k in sorted(keys)]
+    assert all(fnlcensus.exhausted([('earlier', 25, 5), (label, minutes, forms)]) is True
+               for _, label, minutes, forms in rows)
+    # A copy not named by the log receives no family pass.
+    assert fnlcensus.effort_rows(str(path), path.read_text(), fnlcensus.Matcher(['st99/text:Stg_watch_update'], {})) == []
+    # Unknown syntax stays unknown; a similarly shaped unrelated log gets no exemption.
+    text = path.read_text().replace('about 135 + 27', '135 plus an unknown interval')
+    assert all(m is None and f == 139 for _, _, m, f in fnlcensus.effort_rows(str(path), text, matcher))
+    rows = fnlcensus.effort_rows('hard-m7-unrelated.md', path.read_text(), matcher)
+    assert all(m is None and f is None for _, _, m, f in rows)
+
+
+def test_astrafar8_lower_bounds_without_invented_forms():
+    keys = {'main/a:Nearobj_pair_collide': 'F118', 'support/text:Support_draw_weapon_list': 'F247'}
+    path = ROOT / 'docs/hard/hard-m7-astrafar8.md'
+    rows = fnlcensus.effort_rows(str(path), path.read_text(), fnlcensus.Matcher(keys, keys))
+    assert sorted(rows) == [('main/a:Nearobj_pair_collide', 'astrafar8', 41, None),
+                            ('support/text:Support_draw_weapon_list', 'astrafar8', 44, None)]
+    assert fnlcensus.exhausted([('earlier', 30, 5), rows[1][1:]]) is None

@@ -11,6 +11,8 @@ One row per FUNCTIONAL function at REV (default HEAD), read from git objects onl
   Bdc8_clear`, `static __inline__ Stg_copy_position`): a piece of a FUNCTIONAL body, never a row; skipped with a count (and
   listed with `--md`). Rows come from INCLUDE_ASM, never from the first definition in a block, so a helper standing before its
   function cannot hide it (the m7-backlogplan2 hand census lost 10 rows that way: 209 instead of 219 at `ca63dca0a1`).
+- File cuts: an absent open census key carries its ID only to a unique uncensused open function of the same name.
+  Multiple old keys or new candidates remain uncensused with a reason; `Census origin / reason` prints the old unit.
 - Census ID and disposition: `docs/hard/hard-m7-fnlcensus1.md` "Full inventory coverage" at REV. A row with no census ID is
   counted as `uncensused` (FUNCTIONAL since the census), never dropped.
 - Excluded: disposition `R` (`R`, `R; N`: an exact refused form, FC-Q1) or a `main/game_80017618` row (R4, user 2026-11-30 FM8-R).
@@ -25,9 +27,11 @@ with a count in the summary, never a hold, a figure or an open row.
 Effort: per row, each form pass's minutes and form count, from the `docs/hard/hard-m7-*.md` tables with a minutes column, by the
 F-id in the first cell; a task's logs are one pass (`opusform1` and `opusform1-variants`). Minutes: a column labelled active form
 work (`Active min`, `Form minutes`, `Minutes of form work`), never a plain `Minutes`, which some logs use for queue time. Forms: a
-`Forms`/`Trials`/`Variants`/`Attempts` column. Each cell is a plain number, else `?` (unparsed). `exhausted`: at least two passes
+`Forms`/`Trials`/`Variants`/`Attempts` column. Each cell is a plain number (including an explicit ≥ lower bound), else `?` (unparsed). `exhausted`: at least two passes
 with >= 25 min and >= 5 forms each (`unparsed` when only a `?` could decide it). Without `--holds` only REV's logs count; with it
-also the logs a lane ref has and REV has not (a pass not merged).
+also the logs a lane ref has and REV has not (a pass not merged). The named watchfam1 summary
+applies its explicit additive minutes/forms to every listed F-id as one pass; astrafar8's `Active C form work` gives minutes
+only (its absent form count stays unparsed).
 
 `--holds` (reads Servbot and lane refs; read-only: `servbot ls --json`, or `--tasks FILE`, a saved copy of it, and git
 objects) marks open rows held:
@@ -211,6 +215,33 @@ def census_table(text):
     return out
 
 
+def carry_census(rows, table):
+    """Carry an absent open census key only across a unique name-to-name join.
+
+    Existing census keys always win. Several old IDs or new copies with the same
+    name are ambiguous; do not choose one by iteration order.
+    """
+    joined, origins, reasons = dict(table), {}, {}
+    old, new = {}, {}
+    for k, (_, disp) in table.items():
+        if k not in rows and not disp.startswith("R") and k.split(":")[0] != R4_UNIT:
+            old.setdefault(k.split(":", 1)[1], []).append(k)
+    for k in rows:
+        if k not in table and k.split(":")[0] != R4_UNIT:
+            new.setdefault(k.split(":", 1)[1], []).append(k)
+    for name, candidates in new.items():
+        previous = old.get(name, [])
+        if len(previous) == len(candidates) == 1:
+            k, before = candidates[0], previous[0]
+            joined[k] = table[before]
+            origins[k] = before.split(":", 1)[0]
+        elif previous:
+            for k in candidates:
+                reasons[k] = (f"ambiguous file cut: {len(previous)} missing census keys, "
+                              f"{len(candidates)} uncensused candidates for {name}")
+    return joined, origins, reasons
+
+
 def word(w, text):
     return re.search(r"(?<![\w])" + re.escape(w) + r"(?![\w])", text) is not None
 
@@ -296,12 +327,14 @@ EXHAUSTED = (2, 25, 5)          # passes, minutes, forms (m7-backlogplan3: two p
 NOT_ACTIVE = re.compile(r"\b(?:queue\w*|queuing|wait\w*|wall|runs?|running|run-?time|elapsed)\b", re.I)
 ACTIVE = re.compile(r"\bactive\b|\bform\s+(?:work|min)", re.I)
 COUNT_HEADER = re.compile(r"(?:forms?|trials?|attempts?|variants?)(?: tried)?", re.I)
-NUMBER = re.compile(r"[~≈]?\s*(\d+)(?:\.\d+)?(?:\s*min)?")
+NUMBER = re.compile(r"[~≈≥]?\s*(\d+)(?:\.\d+)?(?:\s*min)?")
 
 
 def minutes_header(h):
     """Header cell H: None (no minutes column, or one labelled queue/wall/run/elapsed), True (labelled active form work:
     `Active min`, `Form minutes`, `Minutes of form work`), False (a plain `Minutes`: the label does not say which minutes)."""
+    if re.fullmatch(r"Active C form work", h, re.I):
+        return True
     if not MINUTES.search(h) or CLOCK.search(MINUTES.sub("", h)) or NOT_ACTIVE.search(h):
         return None
     return bool(ACTIVE.search(h))
@@ -324,6 +357,7 @@ def effort_rows(path, text, matcher):
     cell holds a census F-id. Fixed fields only (retro 2026-12-03 #2): minutes from a column labelled as active form work,
     forms from a `Forms`/`Trials`/`Variants`/`Attempts` column, each cell a plain number; anything else is None (unparsed)."""
     out, lines, on, mcol, ccol = [], text.splitlines(), False, None, None
+    watch = False
     for ln, line in enumerate(lines, 1):
         cells = split_row(line)
         if not cells:
@@ -331,12 +365,23 @@ def effort_rows(path, text, matcher):
             continue
         nxt = split_row(lines[ln]) if ln < len(lines) else None
         if nxt and all(re.fullmatch(r":?-+:?", c) for c in nxt):
+            watch = (Path(path).name == "hard-m7-watchfam1.md" and cells ==
+                     ["Row", "Function", "Lines off before -> best", "Minutes", "What was tried", "Result, and why it stops"])
             kinds = [minutes_header(h) if i else None for i, h in enumerate(cells)]
             on = any(k is not None for k in kinds)
             mcol = kinds.index(True) if True in kinds else None
             ccol = next((i for i, h in enumerate(cells) if i and COUNT_HEADER.fullmatch(h.strip("* "))), None)
             continue
-        if on and FID.search(cells[0]):
+        if watch and len(cells) == 6 and FID.search(cells[0]):
+            # This named log labels these as C trials in its introduction. Only
+            # its fixed additive cells supply effort; prose elsewhere is ignored.
+            minutes = re.fullmatch(r"about (\d+) \+ (\d+)", cells[3])
+            forms = re.match(r"^(\d+) \+ (\d+) forms in \d+ \+ \d+ batches(?:,|\.)", cells[4])
+            out += [(k, pass_label(path),
+                     sum(map(int, minutes.groups())) if minutes else None,
+                     sum(map(int, forms.groups())) if forms else None)
+                    for k in sorted(matcher.keys_in(cells[0], names=False))]
+        elif on and FID.search(cells[0]):
             out += [(k, pass_label(path), number(cells, mcol), number(cells, ccol))
                     for k in sorted(matcher.keys_in(cells[0], names=False))]
     return out
@@ -602,6 +647,7 @@ def census(rev, holds=False, lanes=None, root=ROOT, tasks=None, tasks_file=None)
     sha = git("rev-parse", "--verify", rev + "^{commit}", root=root).strip()
     rows, helpers = functional_at(sha, root)
     table = census_table(read_blobs(sha, [CENSUS], root).get(CENSUS, ""))
+    table, origins, reasons = carry_census(rows, table)
     ids = {k: table[k][0] for k in rows if k in table}
     matcher = Matcher(rows, ids)
     passes = newest_pass(sha, matcher, root)
@@ -611,8 +657,8 @@ def census(rev, holds=False, lanes=None, root=ROOT, tasks=None, tasks_file=None)
         excl = ("R" if disp.startswith("R") else "") + (";R4" if k.split(":")[0] == R4_UNIT else "")
         out.append({"key": k, "id": fid, "disp": disp, "r4": k.split(":")[0] == R4_UNIT,
                     "excluded": excl.lstrip(";"), "newest": passes.get(k, "-"), "holds": [], "unparsed": [],
-                    "why": []})
-    notes, why, lane_list = [], {}, []
+                    "why": [], "origin": origins.get(k, reasons.get(k, "-"))})
+    notes, why, lane_list = [f"fnlcensus: {k}: {v}" for k, v in sorted(reasons.items())], {}, []
     if holds:
         tasks = servbot_tasks(tasks_file) if tasks is None else tasks
         th, tu = task_holds(tasks, matcher, why)
@@ -683,12 +729,12 @@ def main(argv=None):
     for n in notes:
         print(n, file=sys.stderr)
     if a.md:
-        print("| ID | Unit:function | Disposition | State | Holds | Newest form pass | Effort | Exhausted |"
+        print("| ID | Unit:function | Disposition | State | Holds | Newest form pass | Effort | Exhausted | Census origin / reason |"
               + (" Why |" if a.why else ""))
-        print("|---|---|---|---|---|---|---|---|" + ("---|" if a.why else ""))
+        print("|---|---|---|---|---|---|---|---|---|" + ("---|" if a.why else ""))
         for r in rows:
             cells = [r["id"], f"`{r['key']}`", r["disp"], state_of(r), ", ".join(r["holds"] + r["unparsed"]) or "-", r["newest"],
-                     effort_text(r["effort"]), exhausted_text(r["exhausted"])] + ([", ".join(r["why"]) or "-"] if a.why else [])
+                     effort_text(r["effort"]), exhausted_text(r["exhausted"]), r["origin"]] + ([", ".join(r["why"]) or "-"] if a.why else [])
             print("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
         print()
         if helpers:
@@ -697,7 +743,7 @@ def main(argv=None):
     elif not a.summary:
         for r in rows:
             print("\t".join([r["id"], r["key"], r["disp"], state_of(r), ",".join(r["holds"] + r["unparsed"]) or "-", r["newest"],
-                             effort_text(r["effort"]), exhausted_text(r["exhausted"])]
+                             effort_text(r["effort"]), exhausted_text(r["exhausted"]), r["origin"]]
                             + ([",".join(r["why"]) or "-"] if a.why else [])))
     print(summary(sha, rows, helpers, a.holds))
     return 0
