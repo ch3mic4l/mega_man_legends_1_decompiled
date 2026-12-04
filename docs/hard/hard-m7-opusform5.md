@@ -5,12 +5,13 @@ BASE `fb698ead0f` (the merge of master). Coder: Claude Opus 5.5, 2026-12-03, abo
 relocations are compared by symbol; "address-only" lines differ only in the symbol a `%hi/%lo` names, at the same address).
 Trials ran as MJS jobs on a scratch branch that was never merged; cc1 was run with `-da` for the RTL dumps (`.sched`, `.lreg`,
 `.greg`, `.sched2`), and gcc 2.7.2's `sched.c` was read (behaviour only, nothing copied) to name the causes below.
-Both rows promoted to plain MATCHING; no device, no demotion.
+F143 is plain MATCHING. F064 stays FUNCTIONAL with a byte-identical body that needs a ruling (OF5-Q1). It was committed as MATCHING
+in `58b0c5aa85` and taken back in the same task, when the rules on parameter copies were checked. Minutes are estimates.
 
 | Row | Function | Lines off before -> best | Minutes | Forms | Result |
 |---|---|---|---|---|---|
-| F064 | `main/game_80043F34:StgFx_spray` | 12 (4 real: prologue order) -> 0 | ~80 | 12 | **MATCHING** (`58b0c5aa85`, naming `00b87e4f3d`) |
-| F143 | `st04/text_801061D8:St04_step_face_player_message` | 70 (astra best 59) -> 0 | ~130 | 24 | **MATCHING** (`233e3cfefb`; type move `2b67b2d9c3`; formlint follow-ups `572300ef87`; naming `dc140a0133`, `b863c68f94`) |
+| F064 | `main/game_80043F34:StgFx_spray` | 12 (4 real: prologue order) -> 0 | ~80 | 18 | **FUNCTIONAL**, body byte-identical in a form that needs a ruling (OF5-Q1) |
+| F143 | `st04/text_801061D8:St04_step_face_player_message` | 70 (astra best 59) -> 0 | ~130 | 32 | **MATCHING** (`233e3cfefb`, its locals and casts removed afterwards; type move `2b67b2d9c3`; formlint follow-ups `572300ef87`; naming `dc140a0133`, `b863c68f94`) |
 
 ## F064 `StgFx_spray`
 
@@ -33,7 +34,9 @@ and the count copy follows: exactly the target. `odds` is then used directly (th
 | pos + count copies after the other locals (both orders) | 12 | |
 | pos copy only | 18 | |
 | **pos + count copies first** | 8, all address-only | byte-identical modulo layout |
-| the same with the typed slot `StgFxSpray` | 8, all address-only | landed; MATCH in the linked unit |
+| the same with the typed slot `StgFxSpray` | 8, all address-only | MATCH in the linked unit at `58b0c5aa85` |
+| the typed slot without the `pos` copy, without the `n` copy, or with a struct copy (five forms) | 14 each | the prologue order is lost |
+| `StgFxSprayAt *from = pos` with a struct copy, and the `n` copy | 8, all address-only | |
 
 The raw `/* PS1-layout */` byte stores became `StgFxSpray`, a typed view of the 0x48-byte pool slot as this function fills it
 (the sibling handlers read the same offsets as velocity, acceleration, position and scale); the in-struct stores kept the match.
@@ -67,6 +70,13 @@ statement order: `f30 = 0x100` comes after the third target word.
 
 `CameraWork` moved from `src/main/game_80037534.c` to `include/camerawork.h` (type move, own commit) so st04 can use it.
 
-## Not done
+The first landed body carried devices: `player_flags`, read before a store and used after it (a carry temp, refused by [P13]), two more
+saved-byte locals, and `0u - (u32)` / `(u32)turn` casts. None is needed: with `player->f00 &= 0xFD` between the two camera bytes and the
+bytes stored straight to `D_80111D60` / `D_80111D64`, the body matches with no such local and no cast.
 
-Nothing left on either row. The permuter was not needed.
+## Question for the user
+
+- **OF5-Q1: `StgFx_spray`, the parameter copies.** The body is byte-identical with `void *from = pos; u32 n = count;` declared first. They
+  change nothing but the order in which the prologue saves the parameters. `from` could be the typed `StgFxSprayAt *from = pos`;
+  `n` has no other reason. Is a full-width copy of a parameter (a) plain MATCHING, (b) a FAKEMATCH class of its own, or (c) refused?
+  Remaining gap without the copies: 14 lines by name, the prologue order. The permuter was not run.
