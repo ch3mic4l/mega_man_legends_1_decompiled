@@ -721,7 +721,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw_by_depth);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 27 differing lines, 1736 / 1740 B (the original walks the corner words and reaches back for the flags, a cursor outside its array in C;
+/* FUNCTIONAL: 28 differing lines, 1736 / 1740 B (the original walks the corner words and reaches back for the flags, a cursor outside its array in C;
  * docs/hard/hard-m7-tilestudy1fix1.md); equivalence test: src/pc/functest/Tile_faces.c. */
 /* Draws the faces of the tile at src (the layout: include/tiledraw.h) at pos into the write pointer's packets (scratchpad 0x70) and the ordering table
  * (0x3C). flags: bit 0 turns the tile by 90 degrees and bit 1 by 180, bits 2..6 pick the TileCell row, bit 7 takes the tile's own UVs and CLUT, bit 15 the
