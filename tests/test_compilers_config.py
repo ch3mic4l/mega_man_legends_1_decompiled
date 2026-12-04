@@ -146,7 +146,7 @@ def test_file_override_reaches_every_stage_of_the_pipeline():
 
 def test_file_override_may_only_set_g_and_opt():
     bad = {"default": CONFIG["default"], "units": {"main": {**CONFIG["units"]["main"], "files": {LOADER: {"cc1": "x"}}}}}
-    with pytest.raises(SystemExit, match=r"unsupported key\(s\) \['cc1'\] \(only \['absolute_externs', 'g', 'opt'\]\)"):
+    with pytest.raises(SystemExit, match=r"unsupported key\(s\) \['cc1'\] \(only \['absolute_externs', 'aspsx', 'g', 'opt'\]\)"):
         configure.unit_compiler(bad, "main", LOADER)
 
 
@@ -271,3 +271,22 @@ def test_absolute_externs_wrap_maspsx_and_change_nothing_else():
     assert queue["absolute_externs"] == ["D_800988FC"] and queue["g"] == 32
     assert configure.cc_stages(queue, queue["g"])[2][:5] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "D_800988FC", "--"]
     assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), QUEUECNT) == "cc_main_abs_d_800988fc"
+
+
+# --- per-file aspsx (D1 amendment 2026-12-03, thirtieth) ----------------------------------------------------
+
+@pytest.mark.parametrize("ver", [2.34, "2", "", "2.3.4", "2.34 ", None, 234, ["2.34"]])
+def test_file_override_aspsx_must_be_a_quoted_version(ver):
+    with pytest.raises(SystemExit, match=rf"unit 'main' file '{LOADER}': aspsx must be a quoted version"):
+        configure.unit_compiler(with_files({LOADER: {"aspsx": ver}}), "main")
+
+
+def test_a_files_aspsx_reaches_only_maspsx_and_keeps_g_provisional():
+    config = with_files({LOADER: {"aspsx": "2.34"}})
+    over = configure.unit_compiler(config, "main", LOADER)
+    main = configure.unit_compiler(config, "main", "src/main/game_80014AC0.c")
+    assert over["aspsx"] == "2.34" and over["g"] == 32 and over["g_provisional"] is True
+    assert main["aspsx"] == "2.56"
+    a, b = configure.cc_stages(over, over["g"]), configure.cc_stages(main, main["g"])
+    assert (a[0], a[1], a[3]) == (b[0], b[1], b[3])
+    assert [x for x in a[2] if x not in b[2]] == ["--aspsx-version=2.34"]
