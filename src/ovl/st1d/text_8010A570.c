@@ -646,7 +646,7 @@ void Stg_gunner_run(ObjHdr *h) {
     *(u32 *)&raw[0x350] = 0; /* PS1-layout: a word over f350 and f352 */
 }
 
-extern u8 D_80114E20[];
+extern u8 St1d_actor_record_ground_probe_vector[];
 
 typedef struct StgTmr {
     s16 f0; /* the state timer (record +0x1D8) */
@@ -663,7 +663,7 @@ PS1_LAYOUT(StgTmr, 8);
  * +0xF). The byte +0x3B4 gets 0x28 when the high nibble of byte +3 is clear, else 8; the group at +0x348 gets its halfword +0x66 cleared, the word +0x60
  * the ground result of func_8004B414 and the halfword +0x64 the actor's heading (+0x56) turned by half a circle (+0x800, 12 bits). Byte +0x73 comes from byte +0xA of the
  * per-kind record D_80098844[byte +2], the hit points +0x6E / +0xB0 / +0xB2 from its byte +8 shifted left 5; the animation number +0xAC and the state bytes
- * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is D_80114E20 and the colour f15E = 0x4210; Chase_init sets up the group's
+ * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is St1d_actor_record_ground_probe_vector and the colour f15E = 0x4210; Chase_init sets up the group's
  * +0x360 record (7, -0x60) and func_800322A8 starts the animation. What the actor is is not decoded. */
 
 /* Kind 0x57 in the class-0x20 dispatcher: 0x3C0-byte pool slots.
@@ -711,7 +711,7 @@ void Stg_init_actor_record(StgRec *actor) {
     actor->anim_id = 0;
     actor->f08 = 1;
     actor->f15E = 0x4210;
-    actor->f78 = PS1_A(D_80114E20);
+    actor->f78 = PS1_A(St1d_actor_record_ground_probe_vector);
     actor->f09 = 0;
     actor->f74 = 0;
     actor->vel_x = 0x140;
@@ -1488,7 +1488,7 @@ void Stg_actor_variant_run_alt(ObjHdr *h) {
 }
 
 /* Entry 0 of the mode table Subcity_alt_variant_handlers: the same set-up as st1d's Stg_actor_variant_init (bank 0x37, draw words 0x180, f78 =
- * D_80114E38, hit bytes and hit points from the D_80098844 descriptor, byte 8 << 4); f03 0 gives mode 1, speed 0x80, animation 1,
+ * St1d_alt_variant_actor_ground_probe_vector, hit bytes and hit points from the D_80098844 descriptor, byte 8 << 4); f03 0 gives mode 1, speed 0x80, animation 1,
  * else mode 3, speed 0x2D0, animation 0. Clears the damage word +0x350 and runs the mode 1 step Stg_actor_variant_step_alt once. */
 /* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
 void Stg_actor_variant_init_alt(u8 *actor_bytes) {
@@ -1504,7 +1504,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
     func_8002F9C4((u8 *)rec, 0);
     rec->f02 = 0x67;
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0); /* f15E is stored again below: the original stores the word, then the colour */
-    rec->f78 = PS1_A(D_80114E38);
+    rec->f78 = PS1_A(St1d_alt_variant_actor_ground_probe_vector);
     rec->scale_xy = 0x01800180;
     STG_SET_BYTE_QUAD(((StgVariantRec *)rec)->colour_r, ((StgVariantRec *)rec)->colour_g,
                       ((StgVariantRec *)rec)->colour_b, ((StgVariantRec *)rec)->sound_latch, 0, 0, 0, 0);
