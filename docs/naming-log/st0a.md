@@ -232,5 +232,5 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 
 ## m7-opusform4 r1
 
-- `Stg_track_player_pitch` (st0a, st0c, st10; now FAKEMATCH): name kept; `StgPitchWatch.seen` is the copy of `f80` the function
-  compares and stores at record 0x348.
+- `Stg_track_player_pitch` (st0a, st0c, st10; FUNCTIONAL): name kept. The copy of `f80` the function compares and stores is the
+  word at record 0x348; it has no field name.

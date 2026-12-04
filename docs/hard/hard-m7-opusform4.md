@@ -10,7 +10,7 @@ compiled through the unit's own pipeline and compared with that function's targe
 | F095 `Start_bar_draw` (main) | 4 (f1 form) | MATCHING | The first quad's `uv0`, `uv1`, `uv2` stores come after the `clut` store. They share `$v0`, so sched2 floats them up. Earlier sweeps moved only `uv2`. |
 | F108 `Model_draw_jointed_unflagged` (main) | 6 | Not done: lane6's claim m7-oldaspsx1 held it at the start; lane6 promoted it to FAKEMATCH(frame-pad) at aspsx 2.34 (`afc4945cf3`) | |
 | F115 `func_80031D5C` (main) | 7 | **0 lines, held for a ruling** (OF4-Q2 below); FUNCTIONAL, PS1 build unchanged | `s16` locals for the delta and the step (`s32` parameters), and the last test written `(s16)limit > 0x1000 - delta`. About 170 + 150 forms with a full-width `step`: best 7 (the result takes `a2` and `limit` moves to `a3`). |
-| F175/F187/F195 `Stg_track_player_pitch` (st0a, st0c, st10) | 17 | FAKEMATCH(D7), one family commit | `s16` angles tested as `0 <= a && a < 0x800`, and `second` read before `first` in the first branch. D7 is the +0x308 pointer held across the step calls, as in st11. |
+| F175/F187/F195 `Stg_track_player_pitch` (st0a, st0c, st10) | 17 | FUNCTIONAL again (m7-opusform4fix1: the promoted form used a one-field view of +0x348, refused by [M34]) | `s16` angles tested as `0 <= a && a < 0x800`, and `second` read before `first` in the first branch. The +0x308 pointer is held across the step calls, as in st11. |
 
 ## Launch family: forms tried (st0a copy, all at 260 B unless noted)
 

@@ -1676,25 +1676,19 @@ void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
 void Stg_retarget_angle_away(StgRec *, s16, s16);
 void Stg_retarget_angle_toward(StgRec *, s16, s16);
-/* The area at 0x308 of the record as far as Stg_track_player_pitch uses it. */
-typedef struct {
-    u8 pad00[0x40];
-    s32 seen;       /* 0x40 (record 0x348): the watched word f80 at the last update */
-} StgPitchWatch;
-PS1_LAYOUT(StgPitchWatch, 0x44);
-
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-/* FAKEMATCH(D7, edited body): the +0x308 sub-record address is set at the top and held across the step calls for the one field it reads and then stores (D7, [M13]), as in st11; functest st0a_Stg_track_player_pitch runs every copy. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the promoted form reached the watched word (+0x348) through a one-field view, which [M34] refuses; functest st0a_Stg_track_player_pitch runs every copy. */
 void Stg_track_player_pitch(StgRec *r) {
-    StgPitchWatch *sub = (StgPitchWatch *)((u8 *)r + 0x308); /* PS1-layout */
+    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
      * the old pitch then the new target in the changed one. */
     s16 first, second;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (sub->seen == r->f80) {
+    if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
         u16 target = r->f368; /* NEEDED: as u32 or s32, 5 lines */
 
         if ((s16)target != (s16)r->f328) {
@@ -1735,8 +1729,11 @@ void Stg_track_player_pitch(StgRec *r) {
             }
         }
     }
-    sub->seen = r->f80;
+    *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_track_player_pitch);
+#endif
 
 /* Writes f328 with current moved 0x20 away from target when their absolute difference
  * is at least 0x21; otherwise writes target. */
