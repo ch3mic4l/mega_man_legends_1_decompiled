@@ -50,10 +50,10 @@ def plan(tree, rev="HEAD", tasks_file=None):
     head = shared.git(tree, "rev-parse", "--verify", rev + "^{commit}")
     tool = shared.git(ROOT, "rev-parse", "HEAD")
     heads = shared.published_heads(tree)
-    master = heads[shared.reportlint.integration_branch()]
+    integration_tip = heads[shared.reportlint.integration_branch()]
     excluded = {}
     for name, sha in list(heads.items()):
-        result = subprocess.run(["git", "merge-base", "--is-ancestor", sha, master],
+        result = subprocess.run(["git", "merge-base", "--is-ancestor", sha, integration_tip],
                                 cwd=tree, capture_output=True, text=True)
         if result.returncode == 0:
             excluded[name] = heads.pop(name)
@@ -67,7 +67,7 @@ def plan(tree, rev="HEAD", tasks_file=None):
         t.pop("worktree", None)
     branch = shared.git(tree, "branch", "--show-current") or None
     job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch,
-           "heads": heads, "master": master, "excluded": excluded,
+           "heads": heads, "integration_tip": integration_tip, "excluded": excluded,
            "tasks": tasks, "files": [str(p)[1:] for p in inputs],
            "input_hashes": {str(p)[1:]: hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}}
     digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
@@ -148,7 +148,7 @@ def entry(folder):
             "--tasks", str(task_path), "--lanes", lanes]
     print(f"fnlcensus-job: revision={job['head']} tool={job['linter']}", flush=True)
     for name, sha in job.get("excluded", {}).items():
-        print(f"fnlcensus-job: lane {name} {sha} excluded: merged into master ({job['master']})", flush=True)
+        print(f"fnlcensus-job: lane {name} {sha} excluded: merged into integration branch ({job['integration_tip']})", flush=True)
     print("fnlcensus-job: begin", flush=True)
     result = subprocess.run(args, cwd=tree, stdin=subprocess.DEVNULL)
     print(f"fnlcensus-job: exit={result.returncode}", flush=True)

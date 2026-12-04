@@ -125,7 +125,7 @@ def test_merged_lane_excluded_before_publication(repo, monkeypatch):
     spec, _, _ = job.plan(tree, tasks_file=tasks)
     assert spec["heads"] == {}
     assert spec["excluded"] == {"master": sha, "relpath": sha}
-    assert spec["master"] == sha
+    assert spec["integration_tip"] == sha
     published = []
     monkeypatch.setattr(job.shared, "publish", lambda s: published.append(s["heads"].copy()) or "image")
     monkeypatch.setattr(job.subprocess, "check_output", lambda *a, **k: "")
@@ -162,7 +162,7 @@ def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypa
         assert result.returncode == 0, result.stdout + result.stderr
         assert "synthetic census PASS" in result.stdout
         assert "fnlcensus-job: exit=0" in result.stdout
-        assert f"lane master {spec['master']} excluded: merged into master" in result.stdout
+        assert f"lane master {spec['integration_tip']} excluded: merged into integration branch" in result.stdout
 
 
 # Sanitized historical queue contract: live code tasks and their Step 1 rows.
