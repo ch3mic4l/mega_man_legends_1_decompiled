@@ -4,6 +4,8 @@
 Usage:
   claimslint.py            check docs/claims.md in the working tree
   claimslint.py --staged   pre-commit: check the staged docs/claims.md (nothing to do if it is not staged)
+  claimslint.py --staged-coverage
+                           pre-commit: on a lane branch, refuse staged paths no live row of this lane covers (see staged_uncovered)
   claimslint.py FILE       check FILE
   claimslint.py --ours OURS FILE
                            also refuse a row of FILE that is an exact copy of a row OURS already has, or a new row FILE holds
@@ -490,6 +492,49 @@ def git(*args, cwd=None):
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True, cwd=cwd).stdout
 
 
+def live_patterns(rows):
+    """(patterns, spans) that the live rows of ROWS ([(cells, live)]) claim together."""
+    pats, spans = [], []
+    for cells, live in rows:
+        if live:
+            p, sp = claim_patterns(cells[1])
+            pats += p
+            spans += sp
+    return pats, spans
+
+
+def lane_rows(text, lane):
+    """[(cells, live)] for every row of the claims TEXT whose first cell names LANE, a branch: `lane6`, `swfix (mml-coder5)`,
+    `mml-coder4 (lane4)`."""
+    out = []
+    for _, line in table_rows(text):
+        cells = split_cells(line)
+        if cells and len(cells) == 3 and lane in re.findall(r"[\w.-]+", cells[0]):
+            out.append((cells, is_live(cells[2])))
+    return out
+
+
+def staged_uncovered(cwd=None):
+    """(lane, staged paths no live row of the lane covers) for the commit being made (m7-retrotool20, retro 2026-12-03 #3). The rows
+    are read at HEAD, the new commit's parent, as --range reads them: a claim staged together with its edit is refused here because
+    --range would report it later, and the release may share a commit with a last covered edit. docs/claims.md itself is always
+    allowed. (None, []) where nothing is checked: a detached HEAD, the integration branch, a merge in progress, and a branch no row
+    of docs/claims.md or its archive names."""
+    def ask(*args):
+        r = subprocess.run(["git", *args], capture_output=True, text=True, cwd=cwd)
+        return r.stdout if r.returncode == 0 else ""
+
+    lane = ask("symbolic-ref", "-q", "--short", "HEAD").strip()
+    if not lane or lane == integration_branch() or ask("rev-parse", "-q", "--verify", "MERGE_HEAD"):
+        return None, []
+    rows = lane_rows(ask("show", f"HEAD:{CLAIMS}"), lane)
+    if not rows and not lane_rows(ask("show", f"HEAD:{ARCHIVE}"), lane):
+        return None, []
+    pats, spans = live_patterns(rows)
+    staged = git("diff", "--cached", "--no-renames", "--name-only", "-z", cwd=cwd).split("\0")
+    return lane, [x for x in staged if x and x != CLAIMS and not covers(pats, spans, x)]
+
+
 def range_findings(base, tip, tid, cwd=None, skip=None):
     """(findings, counts) of the claim-coverage check: for each first-parent non-merge commit in BASE..TIP (merges, i.e. merges of
     master, are skipped), every path it changes (both sides of a rename) must be covered by a LIVE row of TID's own task in
@@ -516,11 +561,7 @@ def range_findings(base, tip, tid, cwd=None, skip=None):
         shown = subprocess.run(["git", "show", f"{parents[0]}:{CLAIMS}"], capture_output=True, text=True, cwd=cwd)
         rows = own_rows(shown.stdout if shown.returncode == 0 else "", key)
         live = [r for r, ok in rows if ok]
-        pats, spans = [], []
-        for cells in live:
-            p, sp = claim_patterns(cells[1])
-            pats += p
-            spans += sp
+        pats, spans = live_patterns(rows)
         subj = git("log", "-1", "--format=%h %s", c, cwd=cwd).strip()
         for path in paths:
             counts["paths"] += 1
@@ -535,9 +576,12 @@ def range_findings(base, tip, tid, cwd=None, skip=None):
             findings.append(f"{subj[:70]}: {path}: {why}")
     return findings, counts
 
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--staged", action="store_true")
+    ap.add_argument("--staged-coverage", action="store_true", help="pre-commit: the staged paths must be in a live row of this "
+                    "branch's lane (no check on the integration branch, a detached HEAD, a merge or a branch that is no lane)")
     ap.add_argument("--ours", metavar="OURS", help="refuse union copies of rows OURS has (mergetip.sh)")
     ap.add_argument("--stale", action="store_true", help="report the rows of done, merged tasks still not released")
     ap.add_argument("--tasks", metavar="FILE", help="with --stale: `ID STATE` lines instead of `servbot show`")
@@ -551,6 +595,14 @@ def main():
     ap.add_argument("--task", metavar="ID", help="with --range: the task (mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN')")
     ap.add_argument("file", nargs="?", default=CLAIMS)
     args = ap.parse_args()
+    if args.staged_coverage:
+        lane, paths = staged_uncovered()
+        for path in paths:
+            print(f"claimslint: {path}: no live row of {lane} in {CLAIMS} at HEAD covers this staged path", file=sys.stderr)
+        if paths:
+            print(f"claimslint: add each path above to the task's LIVE row in {CLAIMS} and commit that row first, in its own commit; "
+                  "then commit the edit", file=sys.stderr)
+        return 1 if paths else 0
     if args.range or args.task:
         if not (args.range and args.task) or ".." not in args.range:
             print("claimslint: --range BASE..TIP and --task ID go together", file=sys.stderr)
