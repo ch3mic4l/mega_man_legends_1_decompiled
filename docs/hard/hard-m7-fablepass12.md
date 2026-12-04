@@ -795,7 +795,7 @@ def f153_forms(body):
 
 ## F120 · Actor pool distances
 
-This row was opened last. The three pool sizes and record strides differ. A player snapshot lives through all three walks, and every active player has a separate distance word in each record. A difference of signed halfwords is halved before squaring. Each square fits in a signed word, while the sum requires an unsigned word. A sum equal to the cutoff is retained. The trials keep the flag expression from all three original loops.
+This row was opened last. The three pool sizes and record strides differ. A player snapshot lives through all three walks, and each record has a distance word for each of the two player slots. A difference of signed halfwords is halved before squaring. Each square fits in a signed word, while the sum requires an unsigned word. A sum equal to the cutoff is retained. The trials keep the flag expression from all three original loops.
 
 <details>
 <summary>Source recipes for the player and pool walks</summary>
@@ -887,4 +887,202 @@ def f219_packet(body):
             instructions[0:2] = instructions[0:2][::-1]
         source = replace_one(source, "PACKET_HEAD", "\n        ".join(instructions))
         yield "/".join((dimension, colors, slots, phase_index)), source
+```
+
+### F153 follow-up on the two gate cursors
+
+The original advances both its six-byte entry pointer and a second address starting at the entry's Z halfword. The latter supplies Z, the width byte and the direction byte. The address form below steps a PS1 address through that same packed list. The indexed form instead finds the tail from the course's first entry and the gate ordinal. Both keep the X sentinel check ahead of all tail loads. A zero final difference is a hit only when the previous difference was also zero.
+
+```python
+def f153_cursors(body):
+    loop = "for (i = 0; ; i++, e++) {"
+    member = "St05_timed_trial_courses[(s8)r->f0F].list"
+    crossing = "if ((s16)a * b < 0 || (s16)a == 0)\n            break;"
+    types = ("    typedef struct { s16 z; u8 sub, flat; } GateTail;\n"
+             "    typedef struct { s16 x; GateTail tail; } GateRow;\n"
+             "    PS1_LAYOUT(GateRow, 6);\n")
+    for cursor, difference, width, termination in product(
+        ("ps1-tail", "indexed-tail", "ordinal-x", "field-address"),
+        ("signed16", "signed32", "point-pair", "projections"),
+        ("both", "once"), ("break", "hit-label", "saved-result"),
+    ):
+        s = replace_one(body, "    PL_WORK *pl", types + "    PL_WORK *pl")
+        s = s.replace("Ent6", "GateRow")
+        if cursor == "ps1-tail":
+            s = replace_one(s, "    StgPos *pos", "    u32 tail = PS1_A(e) + STG_OFF(GateRow, tail);\n    StgPos *pos")
+            traversal = "for (i = 0; ; ++i, tail += sizeof(*e), ++e) {\n        const GateTail *detail = PS1_P(GateTail, tail);"
+        elif cursor == "indexed-tail":
+            s = replace_one(s, "    StgPos *pos", "    const GateRow *gates = e;\n    StgPos *pos")
+            traversal = "for (i = 0; ; ++i, ++e) {\n        const GateTail *detail = &gates[i].tail;"
+        elif cursor == "ordinal-x":
+            s = replace_one(s, "    StgPos *pos", "    const GateRow *gates = e;\n    StgPos *pos")
+            s = replace_one(s, "xs = e->x;", "xs = gates[i].x;")
+            s = replace_one(s, "e[1].x", "gates[i+1].x")
+            traversal = "for (i = 0; ; ++i, ++e) {\n        const GateTail *detail = &e->tail;"
+        else:
+            s = replace_one(s, "    GateRow *e = PS1_P(GateRow, " + member + ");",
+                            "    u32 entry = " + member + ";\n    GateRow *e;")
+            traversal = ("for (i = 0; ; ++i, entry += sizeof(*e)) {\n"
+                         "        const GateTail *detail = PS1_P(GateTail, entry + STG_OFF(GateRow, tail));\n"
+                         "        e = PS1_P(GateRow, entry);")
+        assignment = re.search(r"const GateTail \*detail = ([^;]+);", traversal)
+        traversal = traversal.replace(assignment[0], "const GateTail *detail;")
+        s = replace_one(s, loop, traversal)
+        s = replace_one(s, "        n = e->sub", "        detail = " + assignment[1] + ";\n        n = e->sub")
+        for field in ("z", "sub", "flat"):
+            s = s.replace("e->" + field, "detail->" + field)
+        if width == "once":
+            s = s.replace("n * 64", "n")
+            s = replace_one(s, "n = detail->sub + 1;", "n = (detail->sub + 1) * 64;")
+        if difference != "signed32":
+            s = replace_one(s, "s32 n, a, mid;", "s32 n, mid;\n    s16 a;")
+        if difference in ("point-pair", "projections"):
+            s = replace_one(s, "    s16 a;", "    s16 a;\n    u16 previous, current;")
+            for axis, value in (("x", "xs"), ("z", "(u16)detail->z")):
+                reads = f"a = {value} - (u16)pl->pos2.{axis};\n            b = {value} - (u16)pos->{axis};"
+                if difference == "point-pair":
+                    values = (f"previous = (u16)pl->pos2.{axis}; current = (u16)pos->{axis};\n"
+                              f"            a = {value} - previous; b = {value} - current;")
+                else:
+                    values = f"previous = (u16)pl->pos2.{axis}; current = (u16)pos->{axis};\n            plane = {value};"
+                s = replace_one(s, reads, values)
+            if difference == "projections":
+                s = replace_one(s, "    s16 a;", "    s16 a, plane;")
+                s = replace_one(s, "        " + crossing, "        a = plane - previous; b = plane - current;\n        " + crossing)
+        if termination == "hit-label":
+            s = replace_one(s, crossing, "if ((s16)a * b < 0) goto hit;\n        if ((s16)a == 0) goto hit;")
+            s = replace_one(s, "    if (i != r->f0C)", "hit:\n    if (i != r->f0C)")
+        elif termination == "saved-result":
+            s = replace_one(s, "    s32 i;", "    s32 i;\n    u8 result;")
+            s = replace_one(s, "return 0;", "{ result = 0; break; }")
+            s = replace_one(s, crossing, "if ((s16)a * b >= 0 && (s16)a != 0) continue;\n"
+                            "        result = 1;\n        if (i == r->f0C) {\n"
+                            "            ++r->f0C; result = e[1].x ? 3 : 2;\n        }\n        break;")
+            s = s[:s.index("    if (i != r->f0C)")] + "    return result;\n}"
+        yield "/".join((cursor, difference, width, termination)), s
+```
+
+### F226 follow-up on the two velocity products
+
+The launch path reads the velocity and acceleration indices separately after the setup callback. The other path reads its coefficient for X, stores that new velocity and reads the coefficient again for Z. Position halfwords for the saved position have a shorter lifetime than the signed coordinates expanded into the fixed-point position. These forms separate those values and leave the two aggregate copies at the end of each arm.
+
+```python
+def f226_launch(body):
+    seed = next(source for label, source in f226_forms(body) if label == "draw/fields/signed/separate")
+    start, alt = seed.split("    } else {\n", 1)
+    X, Z = "record->vel_x", "record->vel_z"
+    first = X + "=(" + X + " * D_801330F4[0])>>8;"
+    last = Z + "=(" + Z + " * D_801330F4[0])>>8;"
+    for tables, capture, multiply, coordinate in product(
+        ("indexed", "two-modes", "unsigned-lookup"), ("on-write", "before-clear", "after-x"),
+        ("expression", "two-products", "pending-z", "velocity-z"),
+        ("at-use", "saved-yz", "saved-xyz"),
+    ):
+        normal, other = start, alt
+        if tables != "unsigned-lookup":
+            if tables == "two-modes":
+                normal = replace_one(normal, "    VECTOR scale;", "    u32 speed_mode, accel_mode;\n    VECTOR scale;")
+                normal = replace_one(normal, "        record->f02=0x32;",
+                                     "        speed_mode = record->f03;\n        record->f02=0x32;\n        accel_mode = record->f03;")
+            for table, variable in (("D_801330F0", "speed_mode"), ("D_801330F8", "accel_mode")):
+                old = "*PS1_P(u16,PS1_A(" + table + ")+record->f03*2)"
+                idx = variable if tables == "two-modes" else "record->f03"
+                normal = replace_one(normal, old, table + "[" + idx + "]")
+        if multiply != "expression":
+            other = "        s32 x_product, z_product;\n" + other
+            other = replace_one(other, first, "x_product = record->vel_x * D_801330F4[0];")
+            other = replace_one(other, "        record->vel_y=0;",
+                                "        record->vel_y=0;\n        record->vel_x = x_product >> 8;")
+            if multiply == "velocity-z":
+                other = "        s16 velocity_z;\n" + other
+                other = replace_one(other, "        record->vel_y=0;", "        velocity_z = record->vel_z;\n        record->vel_y=0;")
+                operand = "velocity_z"
+            else:
+                operand = Z
+            pending = "z_product = " + operand + " * D_801330F4[0];"
+            if multiply in ("pending-z", "velocity-z"):
+                other = replace_one(other, "        record->f78=", "        " + pending + "\n        record->f78=")
+                other = replace_one(other, last, Z + " = z_product >> 8;")
+            else:
+                other = replace_one(other, last, pending + "\n        " + Z + " = z_product >> 8;")
+        if coordinate != "at-use":
+            axes = "yz" if coordinate == "saved-yz" else "xyz"
+            for part in ("normal", "other"):
+                s = normal if part == "normal" else other
+                if part == "normal":
+                    s = replace_one(s, "    VECTOR scale;", "    u16 " + ", ".join("saved_" + a for a in axes) + ";\n    VECTOR scale;")
+                    site = "        record->f6E=0;"
+                else:
+                    s = "        u16 " + ", ".join("saved_" + a for a in axes) + ";\n" + s
+                    site = ("        record->f78=" if capture == "after-x" else
+                            "        record->vel_y=0;" if capture == "before-clear" else
+                            "        record->accel_x=0;")
+                take = " ".join("saved_" + a + " = motion->pos." + a + ";" for a in axes)
+                s = replace_one(s, site, "        " + take + "\n" + site)
+                for a in axes:
+                    s = replace_one(s, "->fAC." + a + "=motion->pos." + a + ";",
+                                    "->fAC." + a + "=saved_" + a + ";")
+                if part == "normal":
+                    normal = s
+                else:
+                    other = s
+        yield "/".join((multiply, tables, capture, coordinate)), normal + "    } else {\n" + other
+```
+
+### F234 follow-up on the orbit and texture tables
+
+The signed selector picks an eight-byte row. Its first three halfwords are the sprite value at 0x24, the orbit radius, and the height adjustment. The fourth halfword is untouched here. The default texture word contributes its low half to the sprite. The two scene checks reread the real adjacent members of `Scene_work` after the first override.
+
+```python
+def f234_geometry(body):
+    title = "separate/texture-and-u/tripled/scene-bytes"
+    seed = next(source for label, source in f234_forms(body) if label == title)
+    scene = "PS1_GET_BYTES_HALF(D_800C4C48 + 8)"
+    member_scene = "PS1_GET_BYTE_PAIR_HALF(Scene_work.f08, Scene_work.f09)"
+    key = "(s8)sprite->f0E * 8"
+    fields = (("s16", "D_80138DEA", "radius"), ("u16", "D_80138DEC", "height"), ("s16", "D_80138DE8", "value"))
+    color = "(shade << 17) | ((shade << 9) | 0x2E000000u) | (shade << 1)"
+    table = "*PS1_P(u32, PS1_A(D_80138DC8) + texture_offset)"
+    types = ("    typedef struct { s16 value, radius; u16 height; s16 unused; } OrbitRow;\n"
+             "    PS1_LAYOUT(OrbitRow, 8);\n")
+    for layout, sampled, packet, colors in product(
+        ("addresses", "typed-each", "typed-after-trig"), ("separate", "y-index", "both-uv"),
+        ("direct", "after-size", "after-color"), ("combined", "lanes", "double-last"),
+    ):
+        s = seed.replace(scene, member_scene)
+        if layout != "addresses":
+            s = replace_one(s, "    StgFx *sprite", types + "    StgFx *sprite")
+            expr = "PS1_P(OrbitRow, PS1_A(D_80138DE8) + " + key + ")"
+            for ctype, name, field in fields:
+                old = f"*PS1_P({ctype}, PS1_A({name}) + {key})"
+                s = s.replace(old, expr + "->" + field)
+            if layout == "typed-after-trig":
+                s = replace_one(s, "    s32 angle;", "    const OrbitRow *orbit;\n    s32 angle;")
+                for call in ("rsin", "rcos"):
+                    s = replace_one(s, f"offset = {call}(angle);", f"offset = {call}(angle);\n    orbit = " + expr + ";")
+                s = s.replace(expr + "->radius", "orbit->radius")
+        if sampled in ("y-index", "both-uv"):
+            s = replace_one(s, "    s32 angle;", "    s32 y_index;\n    s32 angle;")
+            s = replace_one(s, "    sprite->f1C += offset;", "    y_index = " + key + ";\n    sprite->f1C += offset;")
+            idx = s.index("    sprite->f1E -=")
+            end = s.index(";", idx)
+            s = s[:idx] + s[idx:end].replace(key, "y_index") + s[end:]
+        if sampled == "both-uv":
+            s = replace_one(s, "    s32 y_index;", "    s32 y_index, v_offset;")
+            s = replace_one(s, "    sprite->f22 =", "    v_offset = sprite->f0F * 2;\n    sprite->f22 =")
+            s = replace_one(s, "PS1_A(D_80138D6D) + sprite->f0F * 2", "PS1_A(D_80138D6D) + v_offset")
+        if packet != "direct":
+            s = replace_one(s, "    u32 shade;", "    u32 shade, texture;")
+            site = "    shade =" if packet == "after-size" else "    sprite->f18 ="
+            s = replace_one(s, "sprite->f26 = " + table + ";", "sprite->f26 = texture;")
+            s = replace_one(s, site, "    texture = " + table + ";\n" + site)
+        if colors != "combined":
+            s = replace_one(s, "    u16 scene;", "    u32 low, high;\n    u16 scene;")
+            site = "    sprite->f18 ="
+            steps = ("    low = shade << 1;\n    high = (shade << 17) | ((shade << 9) | 0x2E000000u);\n"
+                     if colors == "lanes" else
+                     "    high = (shade << 9) | 0x2E000000u;\n    high |= shade << 17;\n    low = shade + shade;\n")
+            s = replace_one(s, site, steps + site)
+            s = replace_one(s, color, "high | low")
+        yield "/".join((layout, sampled, packet, colors)), s
 ```
