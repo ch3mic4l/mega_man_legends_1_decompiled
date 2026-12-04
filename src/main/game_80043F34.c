@@ -253,8 +253,8 @@ static inline u32 Stg_fx_color(s32 level) {
 void Stage_fade_step(StgInitRec *fx) {
     StgFxRate *rate = &fx->rate; /* the asm keeps the pair's address in its own register through every kind */
     s32 level; /* one variable for every kind's level (the asm keeps it in one register throughout) */
-    u8 turn;   /* the counter f0B before this frame's step */
-    u16 scale; /* the scale f3E, for the matrix diagonal */
+    u32 turn;  /* the counter f0B before this frame's step */
+    u32 scale; /* the scale f3E, for the matrix diagonal */
 
     switch (fx->f03 & 0xF) {
     case 0:
@@ -381,16 +381,16 @@ void Stage_fade_step(StgInitRec *fx) {
     fx->f18 = 0x1000;
     fx->f20 = 0x1000;
     fx->f28 = 0x1000;
-    scale = (u16)fx->f38.w;
+    scale = (u16)fx->f38.w; /* read unsigned (the asm's lhu); only its low halfword is stored below */
     fx->f1C = 0;
     fx->f24 = 0;
     fx->f2C = 0;
     fx->f30 = 0;
     fx->f34 = 0;
     fx->f0B = turn + 1;
-    PS1_SET_WORD_HALF(fx->f28, 0, scale);
-    PS1_SET_WORD_HALF(fx->f20, 0, scale);
-    PS1_SET_WORD_HALF(fx->f18, 0, scale);
+    PS1_SET_WORD_HALF(fx->f28, 0, scale); /* m[2][2]; the three diagonal words are stored to here (one sh each) and named again in the call's word list, never read back */
+    PS1_SET_WORD_HALF(fx->f20, 0, scale); /* m[1][1] */
+    PS1_SET_WORD_HALF(fx->f18, 0, scale); /* m[0][0] */
     PS1_CALL_MATRIX_WORDS(RotMatrixY, (s32)((u8)(turn + 1) << 7), fx->f18, fx->f1C, fx->f20, fx->f24, fx->f28, fx->f2C, fx->f30, fx->f34);
 }
 
