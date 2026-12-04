@@ -142,6 +142,8 @@ def main(argv):
         raise ValueError('portable kind refuses --home-only')
     if code_only and (kind is not None or mode != 'run' or home_options):
         raise ValueError('--code-only requires run, without --kind or --home-only')
+    if code_only and codesnap.needs_home(' '.join(command)):
+        raise ValueError('LOGO contains pictures; use normal preparation with --home-only, without --code-only')
     refused = non_portable(options)
     if refused and kind is None:
         print(f'mjs-submit: {refused} refused: the nonportable path runs /opt/mml/entry.sh, which clones '

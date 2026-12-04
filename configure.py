@@ -1194,6 +1194,10 @@ def main(argv=None):
     units = load_units(args.version)
     compilers = load_yaml("config/compilers.yaml")
     names = select_units(units, args.unit)
+    if args.code_only:
+        if args.unit == 'logo':
+            ap.error('LOGO contains pictures; use the normal --home-only preparation')
+        names = [name for name in names if name != 'logo']
     shift_args, shift_argv = shift_cli(args.shift_seed, args.shift_pads, default_tree, names, args.shift_mode, args.nonmatching)
 
     overlays = [units[u] | {"id": u} for u in names if units[u].get("overlay")]

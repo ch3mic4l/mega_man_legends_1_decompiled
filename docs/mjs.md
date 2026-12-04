@@ -172,7 +172,7 @@ The producer runs the matching build and `expected`, then atomically publishes
 completed snapshot). `manifest.json` records REV and every file's SHA-256;
 `SHA256SUMS` also covers the manifest. The path/type allow-list contains:
 
-* `asm/us/{main,logo,ovl/UNIT}/`: generated text assembly and split stamps;
+* `asm/us/{main,ovl/UNIT}/`: generated text assembly and split stamps;
 * `expected/split/UNIT/asm/` and its stamp: full code disassembly for target preparation;
 * `expected/us/**/*.o`: expected ELF32 MIPS objects;
 * `build/us/**/*.o`, `**/*.elf`, unit linker scripts and generated undefined-symbol lists:
@@ -184,6 +184,27 @@ at 64 MiB and the snapshot at 3 GiB. Raw EXEs/overlay BINs, rebuilt archives/dis
 `disks/`, `extract/`, `assets/`, RAM dumps and captures are excluded. This follows
 the user's 2026-12-02 15:3 ruling: code, assembly, objects, compilers and verdicts
 may leave home; disc images, audio and graphics stay home.
+
+LOGO is excluded from all four prefixes, including `build/us/logo*`: its data
+assembly and ELF objects embed pictures. The code-only graph omits LOGO, and
+explicit LOGO requests are refused with the normal `--home-only` preparation
+instruction. The permuter caller selects that home route for LOGO functions.
+Binary validation rejects structurally valid TIM blocks and VAG/VAB/SEQ magic.
+`tools/mjs/codesnap_audit.py --output FILE` runs in a home-only job after the
+normal build. It scans every allowed main/overlay `.data`, `.rodata` and `.sdata`
+section (objects and ELFs), recording only sizes and offsets. Its documented
+4096-byte smooth-sample heuristic triages headerless 4/8-bit and RGB555 runs;
+it cannot prove absence of arbitrary image/sound encodings. Inspect candidates
+before publishing. The audit also inventories old snapshot directories without
+changing them; pre-fix snapshots must not be used for jobs that may leave home.
+
+Portable inventory: `pc-gte-unit` stages only its fifteen tracked source files;
+plain function batches stage one verified native `pc_functest` and an embedded
+stdlib runner; permuter/search sweeps stage one named function's code/objects
+and the pinned tool closure, with no bulk-data sections. None stages
+`asm/us/logo/**` or `expected/split/logo/**`. Sanitizer batches use one verified
+native binary and their image, without `--portable`; reportlint uses small
+staged `.team` text plus repository mirrors, also without `--portable`.
 
 Plain `pc_functest` binary builds and missing-input permuter preparation prefer
 this route when a valid REV snapshot exists. Otherwise they announce the

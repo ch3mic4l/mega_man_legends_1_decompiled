@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import codesnap as cs
+import codesnap_audit
 import code_entry
 import run as runner
 
@@ -46,6 +47,49 @@ def test_forbidden_paths(name):
     assert not cs.allowed(name)
     with pytest.raises(ValueError, match='forbidden'):
         cs.validate(name, b'invented')
+
+
+@pytest.mark.parametrize('name', ['asm/us/logo/data/data.data.s',
+    'expected/split/logo/asm/data/data.data.s', 'expected/us/logo/code.o',
+    'build/us/logo.elf', 'build/us/logo.ld', 'build/us/logo/asm/data.o'])
+def test_logo_is_excluded_even_when_it_is_code(name):
+    assert not cs.allowed(name)
+
+
+@pytest.mark.parametrize('suffix', ['o', 'elf'])
+def test_embedded_synthetic_tim_is_refused(suffix):
+    # Invent a 2x2 direct-colour image; no original game material.
+    tim = struct.pack('<III4H4H', 16, 2, 20, 0, 0, 2, 2, 1, 2, 3, 4)
+    with pytest.raises(ValueError, match='picture/audio header'):
+        cs.validate('build/us/main.' + suffix, elf() + tim)
+    cs.validate('build/us/main.' + suffix, elf() + struct.pack('<II', 16, 2))
+
+
+def test_explicit_logo_request_explains_home_route():
+    with pytest.raises(ValueError, match='--home-only'):
+        runner.main([REV, '--code-only', '--', 'ninja', 'build/us/logo.elf'])
+
+
+def test_unnamed_logo_function_needs_home(tmp_path):
+    folder = tmp_path / 'src/logo'
+    folder.mkdir(parents=True)
+    (folder / 'code.c').write_text('INCLUDE_ASM("asm/us/logo", func_12345678);')
+    assert cs.needs_home('func_12345678', root=tmp_path)
+    assert cs.needs_home('invented', 'logo/game', root=tmp_path)
+    assert not cs.needs_home('Sce_flag_test', root=tmp_path)
+
+
+def test_headerless_pixel_triage_and_numeric_control():
+    assert not codesnap_audit.pixel_runs(bytes(8192))
+    # Invented smooth 8-bit ramp with 256 colours.
+    hits = codesnap_audit.pixel_runs(bytes(range(256)) * 16)
+    assert any(h['kind'] == '8-bit' and h['size'] == 4096 for h in hits)
+
+
+@pytest.mark.parametrize('magic', [b'VAGp', b'pBAV', b'pQES'])
+def test_synthetic_audio_header_is_refused(magic):
+    with pytest.raises(ValueError, match='picture/audio header'):
+        cs.validate('build/us/main.o', elf() + magic + bytes(32))
 
 
 @pytest.mark.parametrize('name,body', [('build/us/disguised.o', b'CHD archive'),

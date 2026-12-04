@@ -1502,9 +1502,10 @@ def main(argv=None, root=ROOT):
             # compilation, linked preflight, fingerprints and bundling run in
             # the pinned preparation job, which never invokes the scheduler.
             print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)
-            code_only = codesnap.available(rev)
+            logo = codesnap.needs_home(a.func, a.unit, root)
+            code_only = not logo and codesnap.available(rev)
             print('mjs-permute: code-only snapshot preparation' if code_only else
-                  'mjs-permute: home preparation (snapshot missing)', flush=True)
+                  'mjs-permute: home preparation (LOGO pictures or snapshot missing)', flush=True)
             route = '--code-only' if code_only else '--home-only'
             args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,route,'-d','-c',str(a.cores),
                     '-m',a.mem if attempt == 0 else '24G','-t',str(budget),

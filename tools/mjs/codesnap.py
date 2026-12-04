@@ -9,12 +9,13 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOTS = Path('/mjs/runs/mml-codesnap')
-FORMAT = 1
+FORMAT = 2  # v1 permitted LOGO pictures; never reuse those snapshots.
 LIMIT = 3 * 1024 ** 3  # below MJS's 4 GiB input-folder limit
 MAX_FILE = 64 * 1024 ** 2
 REV = re.compile(r'[0-9a-f]{40}')
@@ -22,6 +23,17 @@ REV = re.compile(r'[0-9a-f]{40}')
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def needs_home(function, unit=None, root=ROOT):
+    """Resolve LOGO requests from source text, without building on the caller."""
+    if unit and unit.split('/')[0] == 'logo':
+        return True
+    tokens = set(re.findall(r'[A-Za-z_][A-Za-z_0-9]*', function))
+    if any('logo' in token.lower() for token in tokens):
+        return True
+    return any(tokens & set(re.findall(r'\b(?:func_[0-9A-Fa-f]+|Logo_\w+)\b', path.read_text()))
+               for path in (Path(root) / 'src/logo').rglob('*.c'))
 
 
 def allowed(name):
@@ -33,11 +45,44 @@ def allowed(name):
         return False
     if any(p in ('', '.', '..') for p in path.parts):
         return False
+    # LOGO's data assembly and linked objects contain the embedded TIM pictures.
+    if (name.startswith(('asm/us/logo/', 'expected/split/logo/', 'expected/us/logo/'))
+            or name.startswith(('build/us/logo/', 'build/us/logo.'))):
+        return False
     return bool(re.fullmatch(
-        r'(?:asm/us/(?:main|logo|ovl/[^/]+)/(?:.+\.s|\.splat-stamp)'
+        r'(?:asm/us/(?:main|ovl/[^/]+)/(?:.+\.s|\.splat-stamp)'
         r'|expected/split/[^/]+/(?:asm/.+\.s|\.splat-stamp)'
         r'|expected/us/.+\.o'
         r'|build/us/(?:.+\.(?:o|elf)|(?:ovl/)?[^/]+\.ld|(?:ovl/)?[^/]+\.undefined_(?:funcs|syms)_auto\.txt))', name))
+
+
+def resource_headers(data):
+    """Return offsets/types only. Validate TIM block bounds to avoid opcode hits."""
+    hits = []
+    for match in re.finditer(b'\x10\x00\x00\x00', data):
+        start = match.start()
+        if start + 8 > len(data):
+            continue
+        flags = struct.unpack_from('<I', data, start + 4)[0]
+        if flags not in (0, 1, 2, 3, 8, 9):
+            continue
+        pos = start + 8
+        valid = True
+        for _ in range(2 if flags & 8 else 1):
+            if pos + 12 > len(data):
+                valid = False
+                break
+            size, x, y, w, h = struct.unpack_from('<I4H', data, pos)
+            if not w or not h or size != 12 + w * h * 2 or pos + size > len(data):
+                valid = False
+                break
+            pos += size
+        if valid:
+            hits.append({'offset': start, 'size': pos - start, 'kind': 'TIM'})
+    for magic in (b'VAGp', b'pBAV', b'VABp', b'pQES', b'SEQp'):
+        for match in re.finditer(re.escape(magic), data):
+            hits.append({'offset': match.start(), 'size': len(magic), 'kind': magic.decode('ascii')})
+    return hits
 
 
 def validate(name, data):
@@ -51,6 +96,8 @@ def validate(name, data):
                 or int.from_bytes(data[16:18], 'little') not in (1, 2)
                 or int.from_bytes(data[18:20], 'little') != 8):
             raise ValueError('codesnap: not ELF32 MIPS code: ' + name)
+        if resource_headers(data):
+            raise ValueError('codesnap: picture/audio header in code: ' + name)
     else:
         try:
             content = data.decode('utf-8')
