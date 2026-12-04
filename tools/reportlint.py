@@ -115,13 +115,12 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         --range BASE..TIP --task ID`: exact path, `dir/` prefix, glob or `a` to `b` span; docs/claims.md itself always
                         allowed; master merges skipped). An edit after the release commit, a path never claimed and a path claimed only
                         later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info).
-  [X2] carried failures (m7-retrotool16 r1, retro 2026-12-02 #2) A report citing a mergetests or pytest run with failures names a BASE
-                        run of the same files with its counts; and a test file it carries under time-box, environment, flake or
-                        infrastructure wording is shown failing at BASE too: one that fails at the tip and passes at BASE is the
-                        range's regression, fixed in the range, not carried (mjswire1 r1 `tests/test_farm_gate.py`, mjswire1fix1 r1
-                        56 tip-only `tests/test_permute_farm.py` failures called "environment-sensitive"). The BASE run must cover the
-                        failing run's own file selection (another file's BASE run does not count); a nonzero failure count at BASE is
-                        a BASE failure even beside a `passed` count (m7-retrotool16fix1 r1).
+  [X2] carried failures (m7-retrotool16 r1; fixed fields since m7-retrotool19, retro 2026-12-03 #2) A pytest or mergetests run
+                        with failures at the tip needs a BASE run of the same files, and may not fail more there than at BASE (a
+                        tip-only failure is the range's regression, fixed in the range, not carried). Runs are read from two
+                        forms only, one run a line: a pasted `tools/checksummary.py summary` line, or
+                        `pytest tests/test_a.py at BASE: 1 failed, 20 passed` (`at tip` or the sha likewise, before the colon or
+                        after the counts). Any other line stating a test failure or a BASE count is an `unparsed: <line>` note.
   [A1] exact file set   With --brief: an `Exact files:` / `Files (exact):` / `Acceptance files:` / `Touch only these files:` line
                         lists what the range's own commits may change (paths, `dir/`, globs; docs/claims.md always); others are a
                         finding. An exact line it cannot parse, and a plain `Files:` list the range goes past, are unchecked notes.
@@ -2266,161 +2265,101 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
     return out, []
 
 
-X2_FAIL_RE = re.compile(r"\b([1-9]\d*)\s+(?:failed|failures?|errors?)\b", re.I)
+X2_COUNTS = (r"\d+ (?:failed|passed|skipped|errors?|deselected|xfailed|xpassed|warnings?)"
+             r"(?:, \d+ (?:failed|passed|skipped|errors?|deselected|xfailed|xpassed|warnings?))*(?: in [\d.]+s(?: \([\d:]+\))?)?")
+X2_AT = r"at (?:the )?(BASE|tip|HEAD|[0-9a-f]{7,40})"
+X2_LINE_RE = re.compile(rf"(?P<cmd>\S.*?)(?: {X2_AT})?: (?P<counts>{X2_COUNTS})(?: {X2_AT})?(?: \(MJS [0-9a-f-]+\))?\.?")
+X2_RECORD_RE = re.compile(rf"- [^:`]+: (?:no summary line; its last line )?`=*\s*(?P<counts>{X2_COUNTS})[^`]*`"
+                          r"(?: at (?P<label>BASE|tip)(?: \(by its file name\))?)? "
+                          r"\(exit \w+; `(?P<cmd>[^`]*)`; range \S+ at (?P<rev>[0-9a-f]{7,40})\b.*")
+X2_FLAG_RE = re.compile(r"-[qvs]+|-r\w+|--(?:tb|basetemp|color)=\S+|--no-header")
 X2_SUITE_RE = re.compile(r"mergetests|pytest|tests/test_\w+\.py", re.I)
-X2_BASE_RE = re.compile(r"\bBASE\b|\bbase run\b", re.I)
-X2_COUNT_RE = re.compile(r"\b\d+\s+(?:passed|failed)\b|\b0 failures?\b", re.I)
-X2_DONE_RE = re.compile(r"(?<!not )\bfixed\b|\b(?:superseded|earlier|historical|original tip|before the fix)\b", re.I)
-X2_CARRY_RE = re.compile(r"time[- ]?box|environment|flak(?:e|y|iness)|infrastructure", re.I)
-X2_FILE_RE = re.compile(r"tests/test_\w+\.py")
-X2_FAILWORD_RE = re.compile(r"\bfail|\bred\b", re.I)
-X2_PREEXIST_RE = re.compile(r"pre-?existing", re.I)
-X2_ZERO_FAIL_RE = re.compile(r"\b0\s+(?:failed|failures?|errors?)\b", re.I)
-X2_FAILSTATE_RE = re.compile(r"\b(?:fail(?:s|ed|ing|ures?)?|red)\b|pre-?existing", re.I)
-X2_PASSSTATE_RE = re.compile(r"\bpass(?:es|ed|ing)?\b|\bgreen\b", re.I)
+X2_FAILED_RE = re.compile(r"\b[1-9]\d* (?:failed|failures?|errors?)\b", re.I)
+X2_FAILWORD_RE = re.compile(r"\bfail(?:s|ed|ing|ures?)?\b", re.I)
+X2_ZERO_RE = re.compile(r"\b0 (?:failed|failures?|errors?)\b", re.I)
+X2_BASE_COUNT_RE = re.compile(r"\bBASE\b(?!=).*\b\d+ passed\b|\b\d+ passed\b.*\bBASE\b(?!=)")
 
 
-def _x2_clauses(x):
-    """A table row is one clause; prose splits after `.` or `;`."""
-    return [x] if x.lstrip().startswith("|") else re.split(r"(?<=[.;])\s+", x)
+def _x2_selection(cmd):
+    """The files (or whole suite) a test command runs, as a frozenset; None for a command this does not model (a shell line, `-k`,
+    `-x`, ...), whose selection or failure count would be a guess."""
+    try:
+        words = shlex.split(cmd)
+    except ValueError:
+        return None
+    for name in ("mergetests", "mergetests-range"):
+        if words in ([name], ["make", name]) or (words[:2] == ["make", name] and len(words) == 3 and words[2].startswith("BASE=")):
+            return frozenset({name})
+    if "pytest" in words:
+        i = words.index("pytest")
+        if not re.fullmatch(r"(?:timeout \d+ )?(?:nice )?(?:\S*python3? -m )?", "".join(w + " " for w in words[:i])):
+            return None
+        words = words[i + 1:]
+        if not words:
+            return frozenset({"pytest"})
+    out, value = set(), False
+    for w in words:
+        if value:
+            value = False
+        elif w in ("-p", "-n", "--basetemp"):
+            value = True
+        elif re.fullmatch(r"tests/[\w/]+\.py(?:::\S+)?", w):
+            out.add(w)
+        elif not X2_FLAG_RE.fullmatch(w):
+            return None
+    return frozenset(out or {"pytest"})
 
 
-X2_TIP_RE = re.compile(r"\btip\b|\bHEAD\b")
-X2_RESULT_RE = re.compile(X2_COUNT_RE.pattern + "|" + X2_FAIL_RE.pattern + "|" + X2_FAILSTATE_RE.pattern + "|"
-                          + X2_PASSSTATE_RE.pattern, re.I)
-
-
-def _x2_runs(x):
-    """The runs of one line, each with its own revision (m7-retrotool16fix2 r1, review m7-retrotool16fix1 #1, #2). A table row
-    splits into cells, prose into `.`/`;` clauses; each cell or clause splits at `, `. Segments join into one run until it has a
-    result (a count or a pass/fail word); then a segment starts a new run when it opens with a revision (`BASE: 21 passed`,
-    `at tip: ...`) or names a test command or file with its own result or revision (a bare test id in a `FAILED a, b` list
-    stays in its run), and a revision after the result (`20 passed at tip`) closes its run. Prose
-    runs never cross a clause boundary; table cells do (a file cell labels the result cell after it).
-    Returns [(run text, own files)]."""
-    if x.lstrip().startswith("|"):
-        groups = [[s for cell in x.strip().strip("|").split("|") for s in re.split(r",\s+", cell.strip()) if s.strip()]]
+def _x2_run(x, rbase=None):
+    """(at BASE, selection, failure count) of a report line in one of the two fixed forms, else None."""
+    m = X2_RECORD_RE.fullmatch(x.strip())
+    if m:
+        at = [m["label"] or m["rev"]]
     else:
-        groups = [re.split(r",\s+", c) for c in _x2_clauses(x)]
-    runs = []
-    for segs in groups:
-        cur, closed = None, False
-        for s in segs:
-            tag = [m.start() for r in (X2_BASE_RE, X2_PREEXIST_RE, X2_TIP_RE) for m in r.finditer(s)]
-            res = X2_RESULT_RE.search(s)
-            lead = bool(tag) and (not res or min(tag) < res.start())
-            if cur is None or (X2_RESULT_RE.search(cur[0]) and (closed or lead or (X2_SUITE_RE.search(s) and (tag or res)))):
-                cur, closed = [s], False
-                runs.append(cur)
-            else:
-                cur[0] += ", " + s
-            if tag and not lead:
-                closed = True
-    return [(r[0], frozenset(X2_FILE_RE.findall(r[0]))) for r in runs]
-
-
-def _x2_base_state(c):
-    """'fail', 'pass' or None for one BASE clause. A nonzero failure count wins over any `passed` count beside it (`1 failed,
-    20 passed` at BASE is a BASE failure; m7-retrotool16fix1 r1, review #1); a clean BASE needs zero failures or a passing verdict."""
-    if X2_FAIL_RE.search(c):
-        return "fail"
-    rest = X2_ZERO_FAIL_RE.sub("", c)
-    if X2_FAILSTATE_RE.search(rest):
-        return "fail"
-    if X2_ZERO_FAIL_RE.search(c) or X2_PASSSTATE_RE.search(rest):
-        return "pass"
-    return None
+        m = X2_LINE_RE.fullmatch(re.sub(r"^\s*[-*]\s+|[`*]", "", x).strip())
+        if not m:
+            return None
+        at = [g for g in (m[2], m[4]) if g]
+    sel = _x2_selection(m["cmd"])
+    if sel is None or len(at) > 1:
+        return None
+    rev = at[0] if at else "tip"
+    if rev not in ("BASE", "tip", "HEAD"):
+        if not rbase:
+            return None                # a sha, and no BASE to tell it from
+        rev = "BASE" if rbase.startswith(rev) or rev.startswith(rbase) else "tip"
+    return rev == "BASE", sel, sum(int(n) for n in re.findall(r"(\d+) (?:failed|errors?)", m["counts"]))
 
 
 def carried_failures(lines, rbase=None):
-    """[X2] (m7-retrotool16 r1, retro 2026-12-02 #2): a mergetests/pytest run with failures needs a BASE run of the same files, and
-    a test file carried under time-box / environment / flake / infrastructure wording must be shown failing at BASE too.
-    Lines that call a failure fixed, superseded, earlier or historical are not a cited run. A `BASE=<sha>` command argument is
-    not a BASE run; `at <BASE sha>` counts as `at BASE`. Sections run from one Markdown heading to the next; carry wording
-    anywhere in a section covers its rows; a file counts as failing when its own clause says so (or names no pass on a line that
-    counts failures: `81 passed` beside another file's failures is not one). Advisory like [D1]: settle a wrong one with a `reportlint ack [X2]` line.
-    Selections (m7-retrotool16fix1 r1, review #2): a run's file selection is the `tests/test_*.py` files of its own clause (none = the
-    whole suite); a BASE clause naming no file takes its line's files. A failing run is matched only by a BASE run of the same
-    selection (a superset of its files, or whole suite for whole suite), or by a file-less BASE clause on its own line; a BASE
-    run of another file does not count. The BASE state is read per clause: a nonzero failure count there wins over `passed`.
-    Runs (m7-retrotool16fix2 r1): every "clause" above is one run of `_x2_runs()`, so a comma-separated tip and BASE result, or
-    the cells of a table row, are separate runs with their own revision and their own file selection."""
-    clean = [re.sub(r"\bBASE=`?[0-9a-f]{7,40}`?", "", x) for x in lines]
-    if rbase:
-        clean = [re.sub(rf"\b(?:at|on)\s+`?{rbase[:7]}[0-9a-f]*`?", "at BASE", x) for x in clean]
-    sections, sec, heading = [], 0, {}
-    for x in lines:
-        if x.lstrip().startswith("#"):
-            sec += 1
-            heading[sec] = x
-        sections.append(sec)
-    section_text = {}
-    for i, x in enumerate(clean):
-        section_text.setdefault(sections[i], []).append(x)
-    # every BASE clause: (line index, own files, selection, state, has counts)
-    bases = []
-    for i, x in enumerate(clean):
-        if X2_DONE_RE.search(x) or "reportlint" in x:
+    """[X2] findings and unparsed notes. Facts come from `_x2_run` lines alone (retro 2026-12-03 #2); the last run listed for a
+    revision and selection counts. Another line that states a test failure or a BASE count is a note, no pass and no finding."""
+    tips, bases, out, notes = {}, {}, [], []
+    for i, x in enumerate(lines, 1):
+        x = diagnostic_cut(x)
+        run = _x2_run(x, rbase)
+        if run:
+            (bases if run[0] else tips)[run[1]] = (i, run[2])
             continue
-        for c, own in _x2_runs(x):
-            if not (X2_BASE_RE.search(c) or X2_PREEXIST_RE.search(c)):
-                continue
-            bases.append((i, own, own or frozenset(X2_FILE_RE.findall(x)), _x2_base_state(c),
-                          bool(X2_BASE_RE.search(c) and X2_COUNT_RE.search(c))))
-    fails = []
-    for i, x in enumerate(clean):
-        if X2_DONE_RE.search(x) or "reportlint" in x:
+        rest = X2_ZERO_RE.sub("", x)
+        if X2_FAILED_RE.search(rest) or (X2_SUITE_RE.search(x) and (X2_FAILWORD_RE.search(rest) or X2_BASE_COUNT_RE.search(x))):
+            notes.append(("X2", i, f"unparsed: {x.strip()[:200]}"))
+    for sel, (i, n) in sorted(tips.items(), key=lambda t: t[1]):
+        if not n:
             continue
-        if not (X2_SUITE_RE.search(x) or X2_SUITE_RE.search(heading.get(sections[i], ""))):
+        what = f"{n} failure(s) at the tip in {', '.join(sorted(sel))}"
+        wider = [v for s, v in bases.items() if all(f in s or f.split("::")[0] in s for f in sel)]
+        if not wider:
+            out.append(("X2", i, f"{what} and no BASE run of the same files: run them at BASE with the same command and give its line "
+                                 "(`pytest tests/test_a.py at BASE: 1 failed, 20 passed`)"))
             continue
-        for c, own in _x2_runs(x):
-            m = X2_FAIL_RE.search(c)
-            if m:
-                fails.append((i, m.group(0), own))
-    if not fails:
-        return []
-
-    def covered(i, sel):
-        for j, own, bsel, _state, counted in bases:
-            if not counted:
-                continue
-            if j == i and not own:
-                return True
-            if (sel and sel <= bsel) or (not sel and not bsel):
-                return True
-        return False
-
-    out, missing = [], set()
-    for i, what, sel in fails:
-        if sel in missing or covered(i, sel):
-            continue
-        missing.add(sel)
-        names = ", ".join(sorted(sel)) if sel else "the whole suite"
-        out.append(("X2", i + 1, f"a mergetests/pytest run with failures ({what}; {names}) and no BASE run of the same files named: "
-                    "run them at BASE with the same command and give both counts (a BASE run of other files does not count); a file "
-                    "that fails only at the tip is this range's regression, fixed in the range, not carried"))
-    seen = set()
-    for i, x in enumerate(clean):
-        files = X2_FILE_RE.findall(x)
-        if not files or not (X2_FAILWORD_RE.search(x) or X2_FAIL_RE.search(x)) or X2_DONE_RE.search(x):
-            continue
-        if not (X2_CARRY_RE.search(x) or X2_CARRY_RE.search(" ".join(section_text[sections[i]]))):
-            continue
-        clauses = [c for c, _own in _x2_runs(x)]
-        for f in files:
-            own = [c for c in clauses if f in c]
-            # the file's own clause says it fails, or it says nothing of passing on a line that counts failures
-            if f in seen or not any(X2_FAILWORD_RE.search(c) or X2_FAIL_RE.search(c)
-                                    or (X2_FAIL_RE.search(x) and not re.search(r"\bpass", c, re.I)) for c in own):
-                continue
-            states = [st for _j, _own, bsel, st, _c in bases if f in bsel]
-            if "fail" in states:
-                continue
-            seen.add(f)
-            why = "the report has it passing at BASE" if "pass" in states else "no line shows it failing at BASE"
-            out.append(("X2", i + 1, f"{f} fails at the tip and is carried under time-box/environment/flake wording, but {why}: "
-                        "a tip-only failure is the range's regression; fix it in the range (or show the same failure at BASE)"))
-    return out
+        at_base = bases[sel][1] if sel in bases else min(v[1] for v in wider)
+        if n > at_base:
+            out.append(("X2", i, f"{what}, {at_base} at BASE: a tip-only failure is the range's regression; fix it in the range, "
+                                 "do not carry it"))
+        elif sel not in bases:
+            notes.append(("X2", i, f"{what}: the BASE run covers other files too, so its {at_base} failure(s) may be theirs"))
+    return out, notes
 
 
 def _g2_root(path):
@@ -3703,7 +3642,9 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos)
         out += found
         notes += unchecked
-    out += carried_failures(lines, rbase)
+    found, unchecked = carried_failures(lines, rbase)
+    out += found
+    notes += unchecked
     # m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] the obligation table against the brief and the tree
     o_rows_, o_carried_ = obligation_rows(lines)
     named_tip = rtip or full or (tested[-1][1] if tested else None)
