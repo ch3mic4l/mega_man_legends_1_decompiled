@@ -464,3 +464,176 @@ def f219_forms(body):
 ```
 
 </details>
+
+## F226 and F227 · Scaled motion
+
+The two routines initialize and pass the same five matrix words to the rotation and scale calls. The spinning effect in the same unit already expresses both views with `St1aSpinDraw.transform`. The trials compare it with the shot's named matrix and saved position. On the alternate launch path both signed halfword products fit in a word. The coefficient is read separately for each axis.
+
+The step routine writes the low half of the new fixed Y to the active position before writing the final high half to the active and saved positions. There is no intervening callback. The fixture checks the visible position at the next call. The trials preserve both writes, examine the high-half loads, and keep signed scale validation separate from the unsigned follow limit.
+
+<details>
+<summary>Source recipes for both motion states</summary>
+
+```python
+from itertools import product
+
+
+def scaled_draw(source, view):
+    raw = "(MATRIX *)((u8 *)record+0x8C)"
+    if view == "shot":
+        return source.replace(raw, "&((StgChaseShot *)record)->f8C")
+    if view == "draw":
+        source = replace_one(source, "    VECTOR scale;",
+                             "    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)record + 0x88);\n    VECTOR scale;")
+        for index, field in enumerate(("f8C", "f90", "f94", "f98", "f9C")):
+            source = replace_one(source, f"record->{field}=", f"draw->transform.words[{index}]=")
+        return source.replace(raw, "&draw->transform.matrix")
+    return source
+
+
+def f226_forms(body):
+    x_slot = "*(s16 *)((u8 *)record+0xAC)"
+    alternate = "record->vel_x=(s32)((u32)(s32)record->vel_x*(u32)(s32)D_801330F4[0])>>8;"
+    after_x = replace_one(body, "record->vel_y=0;\n        " + alternate, alternate + "\n        record->vel_y=0;")
+    saved = after_x.replace(x_slot, "((StgChaseShot *)record)->fAC.x")
+    saved = saved.replace("record->fAE=", "((StgChaseShot *)record)->fAC.y=")
+    saved = saved.replace("record->fB0=", "((StgChaseShot *)record)->fAC.z=")
+    yield "historical/alternate-launch", scaled_draw(saved, "shot")
+    for view, clear, velocity, normal in product(
+        ("raw", "shot", "draw"), ("word", "fields"), ("unsigned", "signed", "coefficient"),
+        ("separate", "byte-offset", "saved-mode"),
+    ):
+        source = scaled_draw(saved, view)
+        if clear == "fields":
+            source = source.replace("*(u32 *)((u8 *)record+0xBC)=0",
+                                    "STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0)")
+            source = source.replace("*(u32 *)((u8 *)record+0xC8)=0",
+                                    "STG_SET_HALF_BYTE_BYTE(record->fC8, record->fCA, record->fCB, 0, 0, 0)")
+        if velocity != "unsigned":
+            if velocity == "coefficient":
+                source = replace_one(source, "    } else {\n        record->vel_x",
+                                     "    } else {\n        s32 coefficient = D_801330F4[0];\n        record->vel_x")
+                source = replace_one(source, "        record->vel_z=(s32)",
+                                     "        coefficient = D_801330F4[0];\n        record->vel_z=(s32)")
+            factor = "coefficient" if velocity == "coefficient" else "D_801330F4[0]"
+            for axis in ("x", "z"):
+                source = replace_one(source, f"(s32)((u32)(s32)record->vel_{axis}*(u32)(s32)D_801330F4[0])",
+                                     f"(record->vel_{axis} * {factor})")
+        if normal != "separate":
+            source = replace_one(source, "    VECTOR scale;", "    u32 mode;\n    VECTOR scale;")
+            source = replace_one(source, "        record->f02=0x32;", "        mode = record->f03;\n        record->f02=0x32;")
+            if normal == "byte-offset":
+                source = replace_one(source, "mode = record->f03;", "mode = record->f03 * 2;")
+                source = source.replace("+record->f03*2)", "+mode)")
+            else:
+                source = source.replace("+record->f03*2)", "+mode*2)")
+        yield "/".join((view, clear, velocity, normal)), source
+
+
+def f227_forms(body):
+    fix = "((StgMove *)record)->fix"
+    saved_x = "*(s16 *)((u8 *)record+0xAC)"
+    update = f"{fix}.y=(u32){fix}.y+(u32)(record->vel_y*1024);"
+    old_y = f"position->y=(u32){fix}.y>>16;"
+    size = "record->f6E=(u16)record->f6E+0x100;"
+    seed = replace_one(body, old_y, f"{{ s32 y = {fix}.y; position->y = y >> 16; }}")
+    yield "historical/reload-fixed-height", replace_one(seed, "record->fAE=position->y;", f"record->fAE={fix}.y >> 16;")
+    for height, view, limit_form, magnitude in product(
+        ("word", "halfword", "sample-xz", "sample-xyz"), ("raw", "shot", "draw"),
+        ("branch", "ordered"), ("chain", "after-rotate"),
+    ):
+        source = scaled_draw(body, view)
+        source = replace_one(source, update, "position->y = " + update)
+        source = replace_one(source, "    " + old_y + "\n", "")
+        def high(axis):
+            return (f"(u32){fix}.{axis}>>16" if height == "word"
+                    else f"PS1_GET_WORD_HI_U16({fix}.{axis})")
+        if height.startswith("sample"):
+            source = replace_one(source, "    StgFx *effect;", "    u16 x, z;\n    StgFx *effect;")
+            source = replace_one(source, "    position->y = " + update,
+                                 f"    x = {high('x')}; z = {high('z')};\n    position->y = " + update)
+        for axis in ("x", "z"):
+            source = replace_one(source, f"position->{axis}=(u32){fix}.{axis}>>16",
+                                 f"position->{axis}=" + (axis if height.startswith("sample") else high(axis)))
+        source = replace_one(source, "    record->fAE=position->y;\n    " + size,
+                             "    " + size + "\n    record->fAE=position->y=" + high("y") + ";")
+        if height == "sample-xyz":
+            source = replace_one(source, "    u16 x, z;", "    u16 x, y, z;")
+            source = replace_one(source, "    " + saved_x + "=", f"    y = {high('y')};\n    {saved_x}=")
+            source = replace_one(source, "record->fAE=position->y=" + high("y"), "record->fAE=position->y=y")
+        if view != "raw":
+            for old, axis in ((saved_x, "x"), ("record->fAE", "y"), ("record->fB0", "z")):
+                source = source.replace(old + "=", f"((StgChaseShot *)record)->fAC.{axis}=")
+        if limit_form == "ordered":
+            source = replace_one(source, "follow_limit=D_800C1B6B[0]>=2 ? 0x900u:0x800u;",
+                                 "follow_limit = 0x800;\n        if (D_800C1B6B[0] >= 2) follow_limit = 0x900;")
+        if magnitude == "after-rotate":
+            source = replace_one(source, "scale.vx=scale.vy=scale.vz=record->f6E;",
+                                 "{ s32 magnitude = record->f6E; scale.vy=magnitude; scale.vz=magnitude; scale.vx=magnitude; }")
+        yield "/".join((height, view, limit_form, magnitude)), source
+```
+
+</details>
+
+## F234 · Owner orbit sprite
+
+Each trig call can change the effect's selectors. The signed geometry index is read after each call. The texture selector is needed twice and the two alternate scene checks can observe different halfwords. At full brightness the shade exceeds 255. Each packing below uses bitwise OR for all three channels so overlapping bits never carry into the next channel.
+
+<details>
+<summary>Source recipes for the orbit sprite</summary>
+
+```python
+def f234_forms(body):
+    start = body.index("    if ((u16)(scene -")
+    alternate = "sprite->f26 = *PS1_P(u32, PS1_A(D_80138DD8) + (s8)sprite->f0D * 4);"
+    scene = "*(u16 *)(D_800C4C48 + 8)"
+    seed = body[:start] + f"""    if (scene == 0x1B00) {{
+        {alternate}
+        scene = {scene};
+    }}
+    if (scene == 0x1C00) {{
+        {alternate}
+    }}
+}}"""
+    geometry = "(s8)sprite->f0E * 8"
+    cosine = "offset = rcos(angle);"
+    seed = replace_one(seed, "    u32 shade;", "    s32 geometry;\n    u32 shade;")
+    head, tail = seed.split(cosine)
+    historical = head + cosine + "\n    geometry = " + geometry + ";" + tail.replace(geometry, "geometry")
+    yield "historical/geometry-after-cosine", historical
+    default = "sprite->f26 = *PS1_P(u32, PS1_A(D_80138DC8) + (s8)sprite->f0D * 4);"
+    shade = "0x2E000000u | shade | (shade << 8) | (shade << 16)"
+    for sample, packet, color, scene_read in product(
+        ("cosine", "separate", "each-trig"), ("inline", "saved-texture", "texture-and-u"),
+        ("high-first", "tripled", "partial", "original"), ("scene-bytes", "scene-scalar"),
+    ):
+        source = historical if sample == "cosine" else seed
+        if sample == "each-trig":
+            for call in ("offset = rsin(angle);", cosine):
+                source = replace_one(source, call, call + "\n    geometry = " + geometry + ";")
+            source = source.replace("PS1_A(D_80138DEA) + " + geometry, "PS1_A(D_80138DEA) + geometry")
+            source = source.replace("PS1_A(D_80138DEC) + " + geometry, "PS1_A(D_80138DEC) + geometry")
+        if packet != "inline":
+            source = replace_one(source, "    u16 scene;", "    s32 texture_offset;\n    u16 scene;")
+            source = replace_one(source, "    sprite->f24 =", "    texture_offset = (s8)sprite->f0D * 4;\n    sprite->f24 =")
+            source = replace_one(source, default, default.replace("(s8)sprite->f0D * 4", "texture_offset"))
+            if packet == "texture-and-u":
+                source = replace_one(source, "    s32 texture_offset;", "    s32 texture_offset, uv_offset;")
+                source = replace_one(source, "    sprite->f20 += offset;",
+                                     "    uv_offset = sprite->f0F * 2;\n    sprite->f20 += offset;")
+                source = replace_one(source, "PS1_A(D_80138D6C) + sprite->f0F * 2", "PS1_A(D_80138D6C) + uv_offset")
+        if color == "tripled":
+            source = replace_one(source, "sprite->f0B * 6u;", "sprite->f0B * 3u;")
+            source = replace_one(source, shade, "(shade << 17) | ((shade << 9) | 0x2E000000u) | (shade << 1)")
+        elif color == "partial":
+            source = replace_one(source, "    u32 shade;", "    u32 shade, command;")
+            source = replace_one(source, "    sprite->f18 =", "    command = 0x2E000000u | (shade << 8);\n    sprite->f18 =")
+            source = replace_one(source, shade, "(shade << 16) | command | shade")
+        elif color == "high-first":
+            source = replace_one(source, shade, "(shade << 16) | ((shade << 8) | 0x2E000000u) | shade")
+        if scene_read == "scene-bytes":
+            source = '#include "ps1ops.h"\n' + source.replace(scene, "PS1_GET_BYTES_HALF(D_800C4C48 + 8)")
+        yield "/".join((sample, packet, color, scene_read)), source
+```
+
+</details>
