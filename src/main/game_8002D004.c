@@ -208,10 +208,10 @@ u32 *Effect_take_line_primitive(void) {
     return PS1_P(u32, primitive_address);
 }
 
+extern u8 D_800C0DC0[]; /* a 32-entry byte table: the fog factor by depth */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
  * Supply a defined third vertex. Equivalence test: src/pc/functest/Effect_draw_queued_sprites.c. */
-extern u8 D_800C0DC0[];
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
@@ -353,7 +353,6 @@ void Effect_draw_queued_sprites(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites);
 #endif
 
-extern u8 D_800C0DC0[]; /* a 32-entry byte table: the fog factor by depth */
 extern MATRIX D_80097CD4[];
 typedef struct {
     u32 tag;
@@ -376,9 +375,7 @@ typedef struct {
 /* Consumes and clears the queued square count, projecting each record.
  * Applies depth culling and optional fog, then links visible packets
  * through the scratchpad ordering table and writes their screen corners. */
-/* FAKEMATCH(ps1-split, edited body): the scratchpad accesses and the packet's tag link go through registered split macros, the centre is two word
- * stores over corners[0]'s halfword pairs (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02), and the other two pads stay unset through
- * PS1_RESIDUE (R2, user 2026-11-19). Functest src/pc/functest/Effect_draw_queued_squares.c. */
+/* FAKEMATCH(ps1-split, edited body): scratchpad accesses, the packet's tag link and the centre's two word stores through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); two vertex pads unset (R2, user 2026-11-19). Functest Effect_draw_queued_squares. */
 void Effect_draw_queued_squares(void) {
     VECTOR centre;
     SVECTOR corners[3];
