@@ -1041,18 +1041,14 @@ void Pool_apply_hold_flags(u8 *slot, s32 flags);
 void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
 void func_800319F4(u8 *rec);
 
-static inline void Player_release_slot(PL_WORK *slot, s32 number) {
-    u32 mask = (1u << 31) >> number;
-
-    D_8009888C[0] &= ~mask;
-    slot->f00 = 0;
-}
-
+#ifdef NON_MATCHING
 /* Applies hold or removal flags to the pools selected by pool_mask. Each
- * occupancy word is sampled when its bank is entered. Class 0x80 has two
- * 32-slot banks. Mask bits 5 and 6 select records in either bank by the
- * high bit of their class byte. The title pool keeps its flags at byte 0.
- * PS1-layout: each byte cursor walks records of its pool's fixed stride. */
+ * occupancy word is sampled when its bank is entered. Player removal clears
+ * the slot bit in the live word. Class 0x80 has two 32-slot banks. Mask
+ * bits 5 and 6 select records in either bank by the high bit of their
+ * class byte. The title pool keeps its flags at byte 0.
+ * PS1-layout: each byte cursor walks records of its pool's fixed stride.
+ * FUNCTIONAL. Equivalence test: src/pc/functest/func_8002EE90.c. */
 void func_8002EE90(s32 pool_mask, s32 flags) {
     s32 i;
     s32 g;
@@ -1073,7 +1069,8 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         for (i = 0; i < 2; ++i, ++cursor) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
-                    Player_release_slot(cursor, i);
+                    D_8009888C[0] &= ~((1u << 31) >> i);
+                    cursor->f00 = 0;
                 } else {
                     Pool_apply_hold_flags((u8 *)cursor, flags);
                 }
@@ -1225,6 +1222,9 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EE90);
+#endif
 
 /* Applies the hold flags to a live pool slot. Flags 0x01 and 0x04
  * toggle the two hold bits at +6. Flags 0x02 and 0x08 can set
