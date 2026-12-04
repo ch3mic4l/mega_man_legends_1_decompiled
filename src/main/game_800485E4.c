@@ -1501,10 +1501,6 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
     return hit;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by src/pc/functest/Map_collide_move.c. The body has the original's size (1,820 B) and differs in register names only
- * (37 lines by name, score 220; m7-mapcoll1fix1): cc1 ranks the box cursor below the part pointer and the part count (s1 / s2 / s3), the original above both.
- * The point is read through `current` without const: cc1 keeps a const read in a register across the calls. */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (Map_cells_around_point lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
@@ -1615,7 +1611,7 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                 do {
                     MapPart *part;
                     u32 type;
-                    s32 res;
+                    s32 res, cnt;
 
                     box[0] = org[0] + ent->x0;
                     box[1] = org[0] + ent->x1;
@@ -1623,28 +1619,23 @@ retry: /* a pass over the cells; after a hit the corrections move on and the nex
                     box[3] = org[2] + ent->z1;
                     part = PS1_P(MapPart, ent->parts);
                     type = part->type;
-                    if (type >= 0x100) {
+                    if (type >= 0x100 || (res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type)) == 0) {
                         moved = 0;
-                    } else {
-                        res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
-                        if (res == 0) {
-                            moved = 0;
-                        } else {
-                            s32 cnt = ent->count;
-
-                            do {
-                                if (!((part->flags & (flag ^ 0x8000)) & 0x8000)) {
-                                    box[4] = org[1] + part->y0;
-                                    box[5] = org[1] + part->y1;
-                                    moved = Map_part_collide(box, part->type, res);
-                                    if (moved != 0) {
-                                        goto adjust;
-                                    }
-                                }
-                                part++;
-                            } while (--cnt != 0);
-                        }
+                        ent++;
+                        continue;
                     }
+                    cnt = ent->count;
+                    do {
+                        if (!((part->flags & (flag ^ 0x8000)) & 0x8000)) {
+                            box[4] = org[1] + part->y0;
+                            box[5] = org[1] + part->y1;
+                            moved = Map_part_collide(box, part->type, res);
+                            if (moved != 0) {
+                                goto adjust;
+                            }
+                        }
+                        part++;
+                    } while (--cnt != 0);
                     ent++;
                 } while (ent->parts != 0);
             }
@@ -1711,9 +1702,6 @@ pass_end:
 #undef SPAD16S
 #undef SPAD8
 #undef B6_ABS
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_collide_move);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the literal rows and independent asm model in Map_part_collide.c
