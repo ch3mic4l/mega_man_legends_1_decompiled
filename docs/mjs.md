@@ -776,6 +776,7 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
 - **Gaps.** reportlint's `[M1]` real namepreflight run reads Servbot (`servbot ls --all`), which the job does not have: on a
   report that pastes a namepreflight block it reports the run as not possible (no pass). Servbot job logs (`MML_FARM=1` farm
   rows only) are not staged. `[V1]` logs named in the `docs/**` and `.press` files the review range changed are staged
-  (m7-reportmjs1fix1; read at every revision the lint may evaluate), and one outside `.team/` is refused like any other input.
+  (m7-reportmjs1fix1; read at every revision the lint may evaluate). Absolute host evidence outside `.team/` is omitted and
+  listed unchecked [V1]; other evidence outside `.team/` is refused like any other input.
 - **Servbot's pre-review gate** can call the helper as its command (same arguments plus `--wait`; exit 0 clean, 1 findings,
   2 setup); MJS queue time counts against its timeout.

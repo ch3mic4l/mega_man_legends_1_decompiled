@@ -184,8 +184,10 @@ def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypa
         "t=json.loads(pathlib.Path(a[a.index('--tasks')+1]).read_text())\n"
         "assert pathlib.Path(t[0]['brief']).read_text().startswith('# Task')\n"
         "assert '--holds' in a and '--why' in a and '--md' in a\n"
-        "lane=a[a.index('--lanes')+1].split('=',1)[1]\n"
-        "subprocess.run(['git','rev-parse','--verify',lane],check=True)\n"
+        "lanes=dict(item.split('=',1) for item in a[a.index('--lanes')+1].split(','))\n"
+        "assert set(lanes) == {'master', 'unmerged'}\n"
+        "for lane in lanes.values():\n"
+        " subprocess.run(['git','rev-parse','--verify',lane],check=True)\n"
         "print('synthetic census PASS')\n")
     git(tree, "add", "tools")
     git(tree, "commit", "-qm", "synthetic tool")
