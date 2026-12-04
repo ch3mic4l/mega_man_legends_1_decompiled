@@ -5,13 +5,15 @@ shared one study (one harness, the same GTE and register questions), so the minu
 
 | row | function | recorded best → now | variants compiled (some repeat a form) | result |
 |---|---|---|---|---|
-| F030 | `Tile_draw_subdivided` | 93 → 0 | 18 trial, 49 portable-text | FAKEMATCH(ps1-split) |
-| F029 | `Tile_draw` | 118 → 0 | 42 trial, 43 portable-text | FAKEMATCH(ps1-split) |
-| F045 | `Mesh_draw_gouraud_tris` | 49 (15 recorded) → 0 | 26 trial, 12 portable-text | MATCHING |
+| F030 | `Tile_draw_subdivided` | 93 → 0 | 18 trial, 49 portable-text | FUNCTIONAL again, 29 lines (m7-tilestudy1fix1) |
+| F029 | `Tile_draw` | 118 → 0 | 42 trial, 43 portable-text | FUNCTIONAL again, 28 lines (m7-tilestudy1fix1) |
+| F045 | `Mesh_draw_gouraud_tris` | 49 (15 recorded) → 0 | 26 trial, 12 portable-text | FUNCTIONAL again, 63 lines (m7-tilestudy1fix1) |
 | F053 | `Mesh_draw_indexed_colours` | 180 → 0 | 25 trial, 7 portable-text | MATCHING |
 
 The records are in `include/tiledraw.h` (tile) and `include/meshdraw.h` (mesh), with their readers; the siblings still held (`Tile_split_quad`, `Mesh_draw_textured`,
 `Mesh_draw_sequential_colours`, logs `hard-m7-astrafar3b.md` and `hard-m7-astrafar7.md`) read the same fields through their own pointers.
+
+The three rows marked FUNCTIONAL matched only with cursors that leave their member (review of m7-tilestudy1); the record-cursor forms are in `hard-m7-tilestudy1fix1.md`.
 
 ## What made them match
 
