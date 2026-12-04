@@ -2234,3 +2234,224 @@ def f120_half_distances(body):
             s = replace_one(s, old, new)
         yield "/".join((halves, count, players, test)), s
 ```
+
+### F153 narrowing at the common crossing test
+
+Both orientations feed the same two signed distances to the multiply. The earlier forms computed each distance in the branch. These forms also try carrying the three sampled coordinates, carrying one unfinished distance, or taking both operands through their final signed conversion after the branches join. The previous position is needed again for the zero test.
+
+```python
+def f153_gate_join(body):
+    seed = next(s for k, s in f153_gate_axes(body) if k == "shared-size/direct/axis-locals/half-both")
+    decl = "    s32 n, mid; s16 a;\n    s16 b; /* the asm truncates b to 16 bits (sll/sra 16) before the product */"
+    hit = "if ((s16)a * b < 0 || (s16)a == 0)\n            break;"
+    for carry, load, conversion, multiply in product(
+        ("raw-distances", "axis-samples", "prior-distance", "current-distance", "narrow-in-branches"),
+        ("previous-first", "current-first", "previous-in-place", "current-in-place"),
+        ("previous-first", "current-first", "signed-locals", "half-locals"), ("previous-left", "current-left"),
+    ):
+        s = replace_one(seed, decl, "    s32 n;")
+        where = "        const GateDetails *details = &e->details;"
+        s = replace_one(s, where, where + "\n        s32 previous, current;" +
+                        ("\n        u16 center;" if carry in ("axis-samples", "prior-distance", "current-distance") else ""))
+        for axis, origin in (("x", "xs"), ("z", "(u16)details->z")):
+            past, now = "(u16)pl->pos2." + axis, "(u16)pos->" + axis
+            old = "a = " + origin + " - " + past + ";\n            b = " + origin + " - " + now + ";"
+            common = carry in ("axis-samples", "prior-distance", "current-distance")
+            center = "center" if common else origin
+            lines = (["center = " + origin + ";"] if common else [])
+            assign = []
+            for dest, coord, precomputed in (
+                ("previous", past, carry != "axis-samples" and carry != "current-distance"),
+                ("current", now, carry != "axis-samples" and carry != "prior-distance"),
+            ):
+                if not precomputed:
+                    block = [dest + " = " + coord + ";"]
+                elif load == dest + "-in-place":
+                    block = [dest + " = " + coord + ";", dest + " = " + center + " - " + dest + ";"]
+                else:
+                    expr = center + " - " + coord
+                    block = [dest + " = " + ("(s16)(" + expr + ")" if carry == "narrow-in-branches" else expr) + ";"]
+                assign.append(block)
+            if load == "current-first":
+                assign.reverse()
+            for group in assign:
+                lines.extend(group)
+            s = replace_one(s, old, "\n            ".join(lines))
+        updates = []
+        if carry in ("axis-samples", "current-distance"):
+            updates.append("previous = center - previous;")
+        if carry in ("axis-samples", "prior-distance"):
+            updates.append("current = center - current;")
+        if conversion in ("signed-locals", "half-locals"):
+            ty = "s16" if conversion == "half-locals" else "s32"
+            updates += ["{ " + ty + " a = (s16)previous;", "  " + ty + " b = (s16)current;"]
+            a, b = "a", "b"
+        else:
+            pair = ["previous = (s16)previous;", "current = (s16)current;"]
+            updates += pair if conversion == "previous-first" else pair[::-1]
+            a, b = "previous", "current"
+        factors = (a, b) if multiply == "previous-left" else (b, a)
+        updates += ["if (" + " * ".join(factors) + " < 0 || " + a + " == 0) break;"]
+        if conversion in ("signed-locals", "half-locals"):
+            updates += ["}"]
+        s = replace_one(s, hit, "\n        ".join(updates))
+        yield "/".join((carry, load, conversion, multiply)), s
+```
+
+### F227 updated velocity feeding both clamp paths
+
+The target stores the low half of the velocity sum before testing the mode. In the zero mode the signed sum supplies the lower bound. In the moving mode it supplies the upper bound. These alternatives keep the newly summed velocity separately from its stored halfword, sample the signed value in each branch, and retain the selected table entry for the common clamp store. All preserve the intermediate Y store and the motion draw record.
+
+```python
+def f227_updated_velocity(body):
+    seed = next(s for k, s in f227_velocity_clamp(body) if k == "table-first/direct/before-x/word")
+    vel = "record->vel_y"
+    sum_line = vel + "=(u16)" + vel + "+(u16)record->accel_y;"
+    begin = "    if (record->f03 == 0) { limit=D_80133100[0];"
+    end = "    draw = (MotionDraw"
+    for value, assignment, bound, mode in product(
+        ("signed-word", "unsigned-word", "half", "chain"), ("sum-first", "table-first", "bound-first"),
+        ("signed-bounds", "word-bounds", "half-limit", "local-limit"), ("field", "mode-byte", "signed-index"),
+    ):
+        s = seed
+        ty = {"signed-word": "s32", "unsigned-word": "u32", "half":"s16", "chain":"s16"}[value]
+        decl = {"signed-bounds":"s16 lower, upper; s32 limit;", "word-bounds":"s32 lower, upper, limit;",
+                "half-limit":"s32 lower, upper; s16 limit;", "local-limit":"s32 lower, upper, limit;"}[bound]
+        prefix = decl + " " + ty + " updated;"
+        if mode != "field":
+            prefix += " u8 motion_mode;"
+        s = replace_one(s, "s32 limit, lower, upper;", prefix)
+        value_expr = "(u16)" + vel + "+(u16)record->accel_y"
+        store = ("updated = " + vel + " = " + value_expr + ";" if value == "chain" else
+                 "updated = " + value_expr + "; " + vel + " = updated;")
+        if mode != "field":
+            store += " motion_mode = record->f03;"
+        s = replace_one(s, sum_line, store)
+        a, b = s.index(begin), s.index(end)
+        selector = "record->f03" if mode == "field" else "motion_mode"
+        index = "(s32)" + selector if mode == "signed-index" else selector
+        entry = "*PS1_P(s16,PS1_A(D_80133100)+" + index + "*2)"
+        branches = []
+        for fixed, vdst, tdst in ((True, "lower", "upper"), (False, "upper", "lower")):
+            table = "D_80133100[0]" if fixed else entry
+            sample = vdst + " = (s16)updated;"
+            if bound == "local-limit":
+                lines = ["s16 cap;", sample, "cap = " + table + ";", tdst + " = cap;", "limit = cap;"]
+            elif assignment == "sum-first":
+                lines = [sample, "limit = " + table + ";", tdst + " = limit;"]
+            elif assignment == "table-first":
+                lines = ["limit = " + table + ";", sample, tdst + " = limit;"]
+            else:
+                lines = [sample, tdst + " = " + table + ";", "limit = " + tdst + ";"]
+            branches.append(" ".join(lines))
+        new = ("    if (" + selector + " == 0) { " + branches[0] + " }\n"
+               "    else { " + branches[1] + " }\n    if (lower < upper) " + vel + "=limit;\n")
+        s = s[:a] + new + s[b:]
+        yield "/".join((value, assignment, bound, mode)), s
+```
+
+### F219 phase selection inside the loop
+
+A spark's phase occupies the first of two bytes. The update and draw each select it from the same sixteen-entry bank. The two-line comparison reverses the operands of both address additions. These forms introduce the bank where the sprite is selected, before or after computing the byte displacement. They also try selecting the byte via the array of two-byte entries, or using the actual `pad28` member at both sites. All indexing stays within the record; no integer address conversion is involved.
+
+```python
+def f219_local_bank(body):
+    seed = next(s for k, s in f219_phase_wave(body) if k == "byte-offset/subtract/mask-first/after-shade")
+    head = "    u8 *counters = dial->pad28;\n"
+    loc = "        u8 *write_phase = (2u * index + counters);"
+    second = "        phase = (2u * index + counters);"
+    loop = "    for (index = 0; index < 16; ) {"
+    for layout, when, step, ending in product(
+        ("array-member", "pair-entries", "array-pointer", "byte-base", "bank-at-each-read"),
+        ("slot-first", "bank-first", "split-init"), ("twice", "recompute", "named-slot"),
+        ("for", "while", "do"),
+    ):
+        s = replace_one(seed, head, "")
+        if layout == "pair-entries":
+            bank = "u8 (*bank)[2] = (u8 (*)[2])dial->pad28;"
+            addr = "&bank[slot][0]"
+        elif layout == "array-pointer":
+            bank = "u8 (*bank)[0x20] = &dial->pad28;"
+            addr = "&(*bank)[slot * 2u]"
+        elif layout == "array-member":
+            bank = "StgDialRec *owner = dial;"
+            addr = "&owner->pad28[slot * 2u]"
+        elif layout == "bank-at-each-read":
+            bank = ""
+            addr = "&dial->pad28[slot * 2u]"
+        else:
+            bank = "u8 *bank = dial->pad28;"
+            addr = "bank + slot * 2u"
+        slot = "unsigned slot = index;"
+        if when == "slot-first":
+            lines = [slot, bank]
+        elif when == "bank-first":
+            lines = [bank, slot]
+        else:
+            lines = ["unsigned slot;", bank]
+        lines = [line for line in lines if line]
+        lines.append("u8 *write_phase;")
+        s = replace_one(s, loc, "\n        ".join([lines[0]] + lines[1:]))
+        update = "        if (*write_phase < 0x80) {"
+        before = (["slot = index;"] if when == "split-init" else []) + ["write_phase = " + addr + ";"]
+        s = replace_one(s, update, "        " + "\n        ".join(before) + "\n" + update)
+        if step == "recompute":
+            dest = "phase = " + addr.replace("slot", "((u32)index)") + ";"
+        elif step == "named-slot":
+            dest = "slot = index;\n        phase = " + addr + ";"
+        else:
+            dest = "phase = " + addr + ";"
+        s = replace_one(s, second, "        " + dest)
+        if ending == "while":
+            s = replace_one(s, loop, "    index = 0;\n    while (index < 16) {")
+        if ending == "do":
+            s = replace_one(s, loop, "    index = 0;\n    do {")
+            s = replace_one(s, "    }\n}", "    } while (index < 16);\n}")
+        yield "/".join((layout, when, step, ending)), s
+```
+
+### F219 one-line draw counter follow-up
+
+Directly updating the indexed entry fixed one of the two commuted additions. To test the other, these sources sample the same timer at the brightness, radius and height calculations. They try an indexed read at each site or take the entry address when saving one of those samples. Every post-call sample still reloads the timer.
+
+```python
+def f219_draw_phase(body):
+    seed = next(s for k, s in f219_timer_entries(body) if k == "phase-slot/byte/index/as-member")
+    ptr = "        phase = &counters[index].value;"
+    points = ("        shade = 64;", "        counter_value = *phase;", "        vertex.vx =", "        ++index;")
+    for select, slot, sites, placement in product(
+        ("direct-member", "entry-pointer", "value-pointer", "bank-member"),
+        ("index", "byte-slot", "word-slot"), ("all", "shade", "angle", "height", "shade-height"), (0, 1, 2, 3),
+    ):
+        s = seed
+        index = "index" if slot == "index" else "draw_slot"
+        prefix = []
+        if slot != "index":
+            word = "u8" if slot == "byte-slot" else "unsigned"
+            s = replace_one(s, "        u8 *phase;", "        u8 *phase;\n        " + word + " draw_slot;")
+            prefix.append("draw_slot = index;")
+        item = "counters[" + index + "].value"
+        if select == "bank-member":
+            item = "dial->pad28[2u * " + index + "]"
+        direct = {"shade":"shade -= (" , "angle":"counter_value = ", "height":"vertex.vy = "}
+        # Height is read after the loop index advances, so use the pre-increment index.
+        height = item if slot != "index" else item.replace("index", "(u8)(index - 1)")
+        for use, code in direct.items():
+            line = next(line for line in s.splitlines() if code in line and "*phase" in line)
+            point = {"shade":0, "angle":1, "height":3}[use]
+            if select in ("direct-member", "bank-member") or sites == "all" or use in sites or point < placement:
+                repl = height if use == "height" else item
+                s = replace_one(s, line, line.replace("*phase", repl))
+        s = replace_one(s, ptr, "        " + "\n        ".join(prefix) if prefix else "")
+        if "*phase" not in s.replace("u8 *phase;", ""):
+            s = replace_one(s, "        u8 *phase;\n", "")
+        else:
+            target = next(line for line in s.splitlines() if line.startswith(points[placement].split(" =")[0]))
+            init = "        phase = &" + item + ";"
+            if select == "entry-pointer":
+                s = replace_one(s, "        u8 *phase;", "        SparkTimer *phase;")
+                init = "        phase = &counters[" + index + "];"
+                s = s.replace("(*phase", "(phase->value").replace("= *phase;", "= phase->value;")
+            s = replace_one(s, target, init + "\n" + target)
+        yield "/".join((select, slot, sites, str(placement))), s
+```
