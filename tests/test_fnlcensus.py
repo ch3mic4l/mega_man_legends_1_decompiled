@@ -438,7 +438,7 @@ def test_cli_why_and_tasks_file(repo, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(fnlcensus.census, "__defaults__", (False, None, repo, None, None))
     assert fnlcensus.main(["master", "--holds", "--why", "--tasks", str(saved)]) == 0
     line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("F001\t"))
-    assert line.split("\t")[4:] == ["task:x6-r1", "hard-m7-old.md:3 30 -> 20", "-", "-", "x6-task.md:4"]
+    assert line.split("\t")[4:] == ["task:x6-r1", "hard-m7-old.md:3 30 -> 20", "-", "-", "-", "x6-task.md:4"]
 
 
 # m7-censustool4: synthetic file cuts and fixed-format effort records.
