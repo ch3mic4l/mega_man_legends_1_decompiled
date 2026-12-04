@@ -1297,8 +1297,8 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
     void *player_object = D_800B51B0; /* typed below without a hand cast, as Stg_route_choose_move_state */
     PL_WORK *player = player_object;
     s32 contact;
-    u16 bearing;
-    s16 turn;
+    u16 bearing; /* a 12-bit angle. NEEDED: as u32 or s32, 6 to 11 lines */
+    s16 turn;    /* a 12-bit angle. NEEDED: as s32, 11 lines */
     s32 step;
 
     if (obj->f0B == 0) {
@@ -1318,6 +1318,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
     } else {
         switch (obj->state) {
         case 0:
+            /* NEEDED: the count is read signed (1 line off without the cast); to.w is read again below, as the asm does (51 lines when cached). */
             step = (s16)route->wait;
             obj->f56 = (step * route->to.w + (14 - step) * route->from.w) / 14;
             route->wait++;
@@ -1348,7 +1349,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
                 bearing = (Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(obj->pos), PS1_STGPOS_VECTOR_ARG(player->pos)) + 0x1000) & 0xFFF;
                 if (contact & 1) {
                     route->turn_sign = -1;
-                    turn = ((u16)obj->f56 - (bearing - 0x1000)) & 0xFFF;
+                    turn = (obj->f56 - (bearing - 0x1000)) & 0xFFF;
                 } else {
                     route->turn_sign = 1;
                     turn = (bearing - ((u16)obj->f56 - 0x1000)) & 0xFFF;
@@ -1361,7 +1362,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
             if (route->wait & 1) {
                 St05_spawn_kind3_fx_at_four_points(obj);
             }
-            obj->f56 = ((u16)obj->f56 + route->turn_sign * 64) & 0xFFF;
+            obj->f56 = (obj->f56 + route->turn_sign * 64) & 0xFFF;
             route->wait--;
             if ((s16)route->wait <= 0) {
                 obj->f0B = 0;

@@ -9,8 +9,8 @@ compiled through the unit's own pipeline and compared with that function's targe
 | F149 `St05_step_dash_to_point_face_player` (st05) | 4 | FAKEMATCH(ps1-split) | The turn is masked with `& 0xFFF` in each arm and divided once after the join. The byte-offset casts became `St05RouteState` / `St05LandingRec` fields. |
 | F095 `Start_bar_draw` (main) | 4 (f1 form) | MATCHING | The first quad's `uv0`, `uv1`, `uv2` stores come after the `clut` store. They share `$v0`, so sched2 floats them up. Earlier sweeps moved only `uv2`. |
 | F108 `Model_draw_jointed_unflagged` (main) | 6 | Not done: lane6's live claim m7-oldaspsx1 holds it and has promoted it | |
-| F115 `func_80031D5C` (main) | 7 | MATCHING | `s16` locals for the delta and the step (`s32` parameters), and the last test written `(s16)limit > 0x1000 - delta`. |
-| F175/F187/F195 `Stg_track_player_pitch` (st0a, st0c, st10) | 17 | FAKEMATCH(D7), one family commit | `s16` angles tested as `0 <= a && a < 0x800`, and `second` read before `first` in the first branch. |
+| F115 `func_80031D5C` (main) | 7 | **0 lines, held for a ruling** (OF4-Q2 below); FUNCTIONAL, PS1 build unchanged | `s16` locals for the delta and the step (`s32` parameters), and the last test written `(s16)limit > 0x1000 - delta`. About 170 + 150 forms with a full-width `step`: best 7 (the result takes `a2` and `limit` moves to `a3`). |
+| F175/F187/F195 `Stg_track_player_pitch` (st0a, st0c, st10) | 17 | FAKEMATCH(D7), one family commit | `s16` angles tested as `0 <= a && a < 0x800`, and `second` read before `first` in the first branch. D7 is the +0x308 pointer held across the step calls, as in st11. |
 
 ## Launch family: forms tried (st0a copy, all at 260 B unless noted)
 
@@ -19,6 +19,13 @@ compiled through the unit's own pipeline and compared with that function's targe
 - A scalar self-assignment after the call: 5 (adds code). A whole `rot` or `pos` self-copy in the arm: **0**. The same after the if/else join: 9, 288 B.
 - Cause: cc1 keeps the block copy until after reload, then drops it as a copy of a place onto itself. Until then the record pointer is
   live past the call, so the tail keeps addressing it through `s0`. Without it the tail uses `a0`.
+
+## OF4-Q2 (for the user)
+
+May `func_80031D5C` (112 B) keep `s16 step = limit;`? The return value is a halfword in the original (`sll`/`sra` 16 on the result) and every
+use of `limit` is sign-extended from 16 bits. Against it: [M14] and [P13] refuse narrow copies, and `limit` is a full-width parameter, so
+narrow-latch's "provably fits" (P-Q1) does not hold. devicelint D20 does not look at parameters, so its silence is no clearance.
+If yes: which class? The FUNCTIONAL body already holds the form.
 
 ## OF4-Q1 (for the user)
 

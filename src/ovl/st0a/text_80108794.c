@@ -1695,9 +1695,11 @@ void Stg_track_player_pitch(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (sub->seen == r->f80) {
-        if ((s16)r->f368 != (s16)r->f328) {
+        u16 target = r->f368;
+
+        if ((s16)target != (s16)r->f328) {
             second = r->f328 & 0xfff;
-            first = r->f368 & 0xfff;
+            first = target & 0xfff;
             if (first >= 0 && first < 0x800) {
                 if (second >= 0x800 && second < 0xfff) {
                     Stg_step_angle_away(r, first, second);
