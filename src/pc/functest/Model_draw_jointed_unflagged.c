@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, depth thresholds and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Model_draw_jointed_unflagged` (src/main/model_jointed_unflagged.c, 1,252 bytes, a handwritten GTE function: the jointed model drawer of the 0x560-byte records
+/* Equivalence test of `Model_draw_jointed_unflagged` (FAKEMATCH(frame-pad) since m7-oldaspsx1; src/main/model_jointed_unflagged.c, 1,252 bytes, a handwritten GTE function: the jointed model drawer of the 0x560-byte records
  * Model_draw_jointed_pools_unflagged walks, m7-lane6big12). The asm is Model_draw_jointed_unflagged.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the
  * scratchpad byte, halfword or word at n); it is Model_draw_jointed's (that test, Model_draw_jointed.c, is the template) without the record's flag byte and with its own offsets:
  *
@@ -18,7 +18,7 @@
  *     word of the SIGNED halfword o+0x43E+8i to sp(0xE4), then IR0 = the scratchpad ADDRESS 0x1F8000EC (mtc2 $a3, 8: IR0 takes its low half, 0xEC), then RGBC, DPCS, RGB2 as
  *     above; then Model_block_draw(0x14 * the byte o+0x4F8+4i + sp(0xE8)).
  *
- * The GTE commands run on the PC GTE (src/pc/gte) in both the model and the C; the test compares the register traffic and the memory. Model_block_draw is FUNCTIONAL C in the same unit (a FUNCTEST_DOUBLES entry, so the call is not a --wrap site): this test replaces it by a recording double (wraps.c, ft_hook_Model_block_draw) that saves the argument, the record, the
+ * The GTE commands run on the PC GTE (src/pc/gte) in both the model and the C; the test compares the register traffic and the memory. Model_block_draw is FUNCTIONAL C in game_8002E3D0.c (a FUNCTEST_DOUBLES entry, so the call is not a --wrap site): this test replaces it by a recording double (wraps.c, ft_hook_Model_block_draw) that saves the argument, the record, the
  * scratchpad and all 64 GTE registers at each call, then scrambles the 32 GTE data registers and scratchpad 0x100..0x3FF with values seeded by the case and the call number; the
  * model applies the same scramble at its calls.
  *

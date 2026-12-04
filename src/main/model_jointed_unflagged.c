@@ -32,15 +32,7 @@ void Model_draw_jointed_pools_unflagged(void) {
     } while (n != 0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_unflagged.c. 6 differing lines, score 125, 1,248 B against 1,252 B (tools/diff.py --nonmatching;
- * 29 lines, 645 before gte_swc2_mac and the call's add order). Left: one instruction of the fog-table load. The original reads D_800C0DC0[idx]
- * as `lui $at; ori $at, 0xDC0; addu $at, $at, idx; lbu 0($at)`, an assembler expansion through $at with the low half by ori, which cc1 2.7.2 and
- * maspsx (any --aspsx-version) never emit: the symbol form gives `lui $at, %hi; addu; lbu %lo($at)` (one instruction short), an absolute address
- * the GNU as form `addu $at, idx, $at`. It is the only such load in main, and its caller Model_draw_jointed_pools_unflagged keeps `lui/ori` address pairs that
- * cc1 folds (docs/hard/hard-m7-lane4d.md): most likely this object was assembled by an older aspsx. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-extern u8 D_800C0DC0[]; /* a 32-entry byte table (the fog factor by depth) */
 void Model_block_draw(ModelHead *arg0);
 /* The joint offsets of the records Model_draw_jointed_unflagged draws (PS1-layout; the view's extent up to the end of the offsets): one SVECTOR per joint, its
  * pad halfword the joint's colour. */
@@ -57,9 +49,11 @@ PS1_LAYOUT(JointOfsB, 0x4A0);
  * lift and no second matrix base: projects the position, returns when its depth is outside the scratchpad's limits or its screen xy outside the
  * window, picks the block by depth, then turns each joint through the world matrix into the scratchpad matrix 0xC0 and hands its block to
  * Model_block_draw. A joint's own colour (when the base colour is 0) is mixed with IR0 set to the scratchpad address 0x1F8000EC, as in
- * Model_draw_jointed_st17. */
+ * Model_draw_jointed_st17. The fog table is read through its memmap.h address, not an extern: the original's lui/ori $at load only comes from a
+ * numeric address ([M27] exception for this file, user 2026-12-03 TG1-Q1 (b)). Test: src/pc/functest/Model_draw_jointed_unflagged.c. */
+/* FAKEMATCH(frame-pad, edited body): tv[3..5] are never used: they give the frame's empty slot between tv and sxy, which only functions of another file share (refused 2026-11-07: same-file sibling only) */
 void Model_draw_jointed_unflagged(u8 *obj) {
-    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] unused, as in Model_draw_jointed */
+    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] unused (the frame-pad device above) */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */
     s32 i;
@@ -87,7 +81,7 @@ void Model_draw_jointed_unflagged(u8 *obj) {
     if ((u16)(sxy[1] + 0x88) > 0x400) {
         return;
     }
-    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    *(u32 *)SPAD(0xE0) = ((u8 *)MEMMAP_PTR(FOG_FACTOR_TABLE))[(z / 128) & 0x1F] << 16;
     /* PS1-layout: obj + 0x80 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
     if (z >= 0x709) {
         *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x80)) + 0x78) + 0x14; /* PS1-layout */
@@ -127,6 +121,3 @@ void Model_draw_jointed_unflagged(u8 *obj) {
 }
 
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/model_jointed_unflagged", Model_draw_jointed_unflagged);
-#endif
