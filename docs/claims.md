@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-retrotool18fix1 r1 (mml-m7-retrotool18fix1-r1): `docs/claims.md` (own row), `tools/devicelint.py` (D2 zero factor, D20 cast), `tests/test_devicelint.py` | live |
 | decomp | m7-retrotool19 r1 (mml-m7-retrotool19-r1): `docs/claims.md` (own row), `tools/reportlint.py` ([X2] only), `tests/test_reportlint.py` ([X2] tests), `tools/fnlcensus.py`, `tests/test_fnlcensus.py`, `docs/lane-rules.md` (one rule line), `docs/commands.md` (reportlint and fnlcensus rows) | released: reportlint X2 and fnlcensus read fixed fields, lane rule [C33]; local test: lane tip (orchestrator) |
 | decomp | m7-retrotool18 r1 (mml-m7-retrotool18-r1): `docs/claims.md` (own row), `tools/devicelint.py`, `tests/test_devicelint.py`, `docs/commands.md` (devicelint row), `docs/compiler.md` and `docs/lane-rules-promotion.md` (devicelint rule ids only) | released (D2, D20, D22 extended, D23 new); local test: lane tip (orchestrator) |
 | decomp | m7-of3arg1fix1 r1 (mml-m7-of3arg1fix1-r1): `docs/claims.md` (own row), `config/lint_accepted.yaml` (one entry, `fm-main-player-draw-prepare-param`), `docs/hard/hard-m7-fp6split2.md` (one paragraph), `tests/test_lint_accepted.py` (the real list's count and the new entry), `tests/test_ps1_macro_identity.py` (the PS1_ADD_PRIM_LEN pair) | released: accepted-list entry, hard-log paragraph and the two test repairs in, m7-of3arg1 evidence in the report; local test: lane tip (orchestrator) |
