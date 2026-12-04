@@ -32,7 +32,7 @@ typedef struct {
 } StgFxRate;
 STATIC_ASSERT(sizeof(StgFxRate) == 4, stgfxrate_size);
 
-typedef struct StgInitRec {
+typedef struct {
     u8 f00;
     u8 f01;
     u8 f02;
@@ -235,6 +235,7 @@ extern s16 D_8008A1C8[];  /* kind 1: the bound of f3E */
 extern s16 D_8008A1E8[];  /* kind 2: the bound of f3E */
 extern u8 D_8008A1EA[];   /* kind 2: the step added to f0A */
 
+#ifdef NON_MATCHING
 /* The fade colour word from a level: the grey `level` in all three bytes under the code 2 (a negative level is 0 where the kind clamps it first). */
 static inline u32 Stg_fx_color(s32 level) {
     u32 colour = ((u32)level << 8) | 0x02000000;
@@ -248,9 +249,14 @@ static inline u32 Stg_fx_color(s32 level) {
  * original's `break 7` trap; not run (-1 only traps with the dividend 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). What matched: the asm's
  * case order (the default first, the end block in kind 2), the rate pair through the one pointer `rate`, the limit and the level in one variable for all kinds (kind 5's is
  * its countdown times 16), each kind's default level in an else branch, the colour word inline, the matrix end in the body (m7-lane6big8, m7-fablepass7, m7-fablepass7fix1,
- * m7-fp7fixa1). */
-/* FAKEMATCH(ps1-split, edited body): the matrix area +0x18..+0x37 is declared as eight words (StgFx_init_effect resets them as words); the original stores the scale as three halfwords on its diagonal (PS1_SET_WORD_HALF, the partial-field-store form) and hands the area to RotMatrixY as a MATRIX (PS1_CALL_MATRIX_WORDS, the incompatible-view form); R1, user 2026-11-19; ruling FP7FIX-Q1 (a), user 2026-12-03. Functest: Stage_fade_step. */
-void Stage_fade_step(StgInitRec *fx) {
+ * m7-fp7fixa1). FUNCTIONAL: functest src/pc/functest/Stage_fade_step.c. It stays behind the guard for its interface, not for its accesses: StgFx_step_effect calls it
+ * through ObjFn, void(u8 *), so it takes the record as `u8 *rec` and converts it, a hand cast that a marked ps1-split body may not hold (devicelint D17), and a
+ * `StgInitRec *` parameter instead is an incompatible call through ObjFn ([P5]; the m7-fp7fixa1 review, m7-fp7fixa1fix1). The accesses are in the forms ruling FP7FIX-Q1 (a)
+ * (user 2026-12-03) names: the matrix area +0x18..+0x37 is declared as eight words (StgFx_init_effect resets them as words); the original stores the scale as three
+ * halfwords on its diagonal (PS1_SET_WORD_HALF) and hands the area to RotMatrixY as a MATRIX (PS1_CALL_MATRIX_WORDS). With the typed parameter in place of the conversion
+ * line these statements linked byte-identical (`aa729b7779`, `tools/diff.py Stage_fade_step`: MATCH). */
+void Stage_fade_step(u8 *rec) {
+    StgInitRec *fx = (StgInitRec *)rec;
     StgFxRate *rate = &fx->rate; /* the asm keeps the pair's address in its own register through every kind */
     s32 level; /* one variable for every kind's level (the asm keeps it in one register throughout) */
     u32 turn;  /* the counter f0B before this frame's step */
@@ -393,6 +399,9 @@ void Stage_fade_step(StgInitRec *fx) {
     PS1_SET_WORD_HALF(fx->f18, 0, scale); /* m[0][0] */
     PS1_CALL_MATRIX_WORDS(RotMatrixY, (s32)((u8)(turn + 1) << 7), fx->f18, fx->f1C, fx->f20, fx->f24, fx->f28, fx->f2C, fx->f30, fx->f34);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_fade_step);
+#endif
 
 /* Row 1 of StgFx_state_handlers, the stage effect record's per-state handlers (index +9): an empty state.
  * The dispatcher passes the record through ObjFn; nothing is read. */
