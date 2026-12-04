@@ -219,6 +219,14 @@ Shifts, asm and compiler settings:
   (through `include/psyq/libc.h`, C4), objects of at most eight bytes. Admitted for the two 8-byte point copies of main
   `func_80049C54` (`game_800485E4.c`), whose functest passes overlapping scratchpad addresses; that function stays FUNCTIONAL
   unless it is byte-identical with no other device. [P5]'s `overlap` stays refused by hand and everywhere else.
+- FP7FIX-Q1 (user 2026-12-03, option (a)): `PS1_CALL_MATRIX_WORDS(fn, arg, w0, ..., w7)` (`include/ps1ops.h`, in its `ps1-split
+  macros:` list) is the one registered form for a call that hands a library routine a MATRIX the record declares as eight adjacent
+  words (the "incompatible-view" form at a call): PS1 arm the call with the first word's address as the MATRIX pointer, PC arm a
+  MATRIX object filled from the eight words, the call on it and the eight words stored back (typed helpers beside the MATRIX
+  layout, `include/psyq/libgte.h`). The caller proves the eight offsets (STATIC_ASSERTs). Admitted for main `Stage_fade_step`
+  (`game_80043F34.c`), FAKEMATCH(ps1-split) with its three diagonal halfword stores through `PS1_SET_WORD_HALF`; `StgInitRec` keeps
+  its eight words (the retype was option (b), not chosen) and `StgFx_init_effect` is not changed. A hand `(MATRIX *)` cast of a
+  word field or of a byte offset stays refused.
 - FP7-Q1 (user 2026-12-02, option (b)): `symbol-view`. One word that the unit also names by its own symbol is reached through the
   typed view of the neighbouring real symbol whose object holds it (`D_800C1C24[0].round` for the round counter `D_800C1C30`),
   where cc1 gives the original's code only from the neighbour's address. Conditions: (i) both are real symbols of the unit's

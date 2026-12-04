@@ -237,7 +237,17 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * gives that same result. Objects of at most eight bytes (a larger block move stores before its last load); each pointer
  * evaluated once.
  *
- * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_COPY_OVERLAP, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
+ * PS1_CALL_MATRIX_WORDS(fn, arg, w0, w1, w2, w3, w4, w5, w6, w7): the call `fn(arg, m)` the original makes with m the address
+ * of eight adjacent word fields that the record declares where it keeps a MATRIX (FP7FIX-Q1 (a), user 2026-12-03; the
+ * "incompatible-view" form, R1: main Stage_fade_step hands the words at +0x18..+0x34 of its effect record to RotMatrixY). PS1:
+ * that call with the first word's address as the MATRIX pointer, the cast only here. PC: a MATRIX object filled from the eight
+ * words (0..4 the rotation halfwords in pairs and m[2][2] with the padding, 5..7 the translation), the call on it, and the eight
+ * words stored back from it (ps1_matrix_set_words_ / ps1_matrix_get_word_, include/psyq/libgte.h), so the callee reads and
+ * writes a real MATRIX and the record only its declared words. Eight real u32/s32 fields on one base without side effects,
+ * adjacent in address order, the first word-aligned (the caller proves the offsets, e.g. with STATIC_ASSERTs; the PC arm checks
+ * the widths); fn a function taking (s32, MATRIX *); arg evaluated once.
+ *
+ * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_COPY_OVERLAP, PS1_CALL_MATRIX_WORDS, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_MATRIX_ROT_WORDS, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
  * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD, PS1_GET_BYTES_SVECTOR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 typedef struct { u8 b[8]; } Ps1Bytes8_;
@@ -297,6 +307,23 @@ static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w &
 #define PS1_SET_MATRIX_PAD_WORD(mat, word) ps1_set_matrix_pad_word_(&(mat), (u32)(word))
 #define PS1_SET_MATRIX_ROT_WORDS(mat, w0, w1, w2, w3, w4) \
     ps1_set_matrix_rot_words_(&(mat), (u32)(w0), (u32)(w1), (u32)(w2), (u32)(w3), (u32)(w4))
+/* the typed helpers ps1_matrix_set_words_ and ps1_matrix_get_word_ are in include/psyq/libgte.h too */
+#define PS1_CALL_MATRIX_WORDS(fn, arg, w0, w1, w2, w3, w4, w5, w6, w7) \
+    do { \
+        MATRIX ps1_mat_; \
+        (void)sizeof(char[1 - 2 * (sizeof(w0) != 4 || sizeof(w1) != 4 || sizeof(w2) != 4 || sizeof(w3) != 4 || \
+                                   sizeof(w4) != 4 || sizeof(w5) != 4 || sizeof(w6) != 4 || sizeof(w7) != 4)]); \
+        ps1_matrix_set_words_(&ps1_mat_, (u32)(w0), (u32)(w1), (u32)(w2), (u32)(w3), (u32)(w4), (u32)(w5), (u32)(w6), (u32)(w7)); \
+        fn((arg), &ps1_mat_); \
+        (w0) = ps1_matrix_get_word_(&ps1_mat_, 0); \
+        (w1) = ps1_matrix_get_word_(&ps1_mat_, 1); \
+        (w2) = ps1_matrix_get_word_(&ps1_mat_, 2); \
+        (w3) = ps1_matrix_get_word_(&ps1_mat_, 3); \
+        (w4) = ps1_matrix_get_word_(&ps1_mat_, 4); \
+        (w5) = ps1_matrix_get_word_(&ps1_mat_, 5); \
+        (w6) = ps1_matrix_get_word_(&ps1_mat_, 6); \
+        (w7) = ps1_matrix_get_word_(&ps1_mat_, 7); \
+    } while (0)
 static inline u32 ps1_get_bytes_word_(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
 static inline void ps1_set_bytes_word_(u8 *p, u32 word) {
     p[0] = (u8)word;
@@ -329,6 +356,7 @@ typedef struct { u32 w[5]; } Ps1MatrixRotWords_;
     (((Ps1MatrixRotWords_ *)&(mat))->w[0] = (u32)(w0), ((Ps1MatrixRotWords_ *)&(mat))->w[1] = (u32)(w1), \
      ((Ps1MatrixRotWords_ *)&(mat))->w[2] = (u32)(w2), ((Ps1MatrixRotWords_ *)&(mat))->w[3] = (u32)(w3), \
      ((Ps1MatrixRotWords_ *)&(mat))->w[4] = (u32)(w4))
+#define PS1_CALL_MATRIX_WORDS(fn, arg, w0, w1, w2, w3, w4, w5, w6, w7) fn((arg), (MATRIX *)&(w0))
 #define PS1_SET_WORD_HALF(word, n, v) (((u16 *)&(word))[n] = (v))
 #define PS1_COPY_BYTES8(dst, src) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(src))
 #define PS1_GET_BYTES_HALF(p) (*(u16 *)(p))
