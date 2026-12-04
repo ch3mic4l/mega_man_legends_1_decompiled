@@ -7,7 +7,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane | scope | state |
 |---|---|---|
 | lane6 | m7-backlogplan6 r1 (mml-m7-backlogplan6-r1): `docs/claims.md` (own row); planning only, read elsewhere | released; planning only, no code change; local test: lane tip (orchestrator) |
-| lane6 | m7-opusform6 r1 (mml-m7-opusform6-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-opusform6.md`, `src/main/game_8002E3D0.c` (func_8002EE90 and func_8002EA50 only), `src/pc/functest/func_8002EE90.c`, `src/pc/functest/func_8002EA50.c`, `docs/naming/main-80010000.md`, `docs/naming-log/main-80010000.md` | live |
+| lane6 | m7-opusform6 r1 (mml-m7-opusform6-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-opusform6.md`, `src/main/game_8002E3D0.c` (func_8002EE90 and func_8002EA50 only), `src/pc/functest/func_8002EE90.c`, `src/pc/functest/func_8002EA50.c`, `docs/naming/main-80010000.md`, `docs/naming-log/main-80010000.md` | released; both stay FUNCTIONAL pending OF6-Q1; local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
