@@ -60,14 +60,15 @@ def plan(tree, rev="HEAD", tasks_file=None):
         elif result.returncode != 1:
             raise shared.Refused(f"cannot determine whether lane {name} is merged: {result.stderr.strip()}")
     for t in tasks:
-        if not any(t.get(k) in heads for k in ("run_lane", "lane")) and t.get("worktree"):
+        if not any(t.get(k) in heads or t.get(k) in excluded for k in ("run_lane", "lane")) and t.get("worktree"):
             candidate = shared.git(t["worktree"], "branch", "--show-current")
-            if candidate in heads:
+            if candidate in heads or candidate in excluded:
                 t["run_lane"] = candidate
         t.pop("worktree", None)
     branch = shared.git(tree, "branch", "--show-current") or None
     job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch,
-           "heads": heads, "integration_tip": integration_tip, "excluded": excluded,
+           "heads": {**heads, shared.reportlint.integration_branch(): integration_tip},
+           "integration_tip": integration_tip, "excluded": excluded,
            "tasks": tasks, "files": [str(p)[1:] for p in inputs],
            "input_hashes": {str(p)[1:]: hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}}
     digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
@@ -143,12 +144,16 @@ def entry(folder):
             t["brief"] = str(folder / "files" / Path(t["brief"]).relative_to("/"))
     task_path = folder / "tasks.json"
     task_path.write_text(json.dumps(tasks))
-    lanes = ",".join(f"{name}=refs/mjs/census/heads/{name}" for name in job["heads"])
+    # Merged lane objects are reachable from the pinned integration tip. Read
+    # their claims/promotions/effort without publishing their refused lane refs.
+    lanes = ",".join([f"{name}=refs/mjs/census/heads/{name}" for name in job["heads"]]
+                     + [f"{name}={sha}" for name, sha in job.get("excluded", {}).items()
+                        if name not in job["heads"]])
     args = [sys.executable, str(tree / "tools/fnlcensus.py"), job["head"], "--md", "--holds", "--why",
             "--tasks", str(task_path), "--lanes", lanes]
     print(f"fnlcensus-job: revision={job['head']} tool={job['linter']}", flush=True)
     for name, sha in job.get("excluded", {}).items():
-        print(f"fnlcensus-job: lane {name} {sha} excluded: merged into integration branch ({job['integration_tip']})", flush=True)
+        print(f"fnlcensus-job: lane {name} {sha} excluded: merged into integration branch ({job['integration_tip']}); pinned holds retained", flush=True)
     print("fnlcensus-job: begin", flush=True)
     result = subprocess.run(args, cwd=tree, stdin=subprocess.DEVNULL)
     print(f"fnlcensus-job: exit={result.returncode}", flush=True)

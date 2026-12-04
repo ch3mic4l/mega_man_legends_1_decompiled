@@ -5,7 +5,9 @@
 
 1. `reportlint.py --list-inputs` (its own discovery code) names the files outside git the lint reads.
 2. Guard: each must be a small text file (.md .txt .log .out, at most 64 MiB, 256 MiB in all, no NUL byte) under a `.team/` folder,
-   reached through no symlink, nothing under disks/ extract/ assets/; anything else is refused (exit 2, `MJS GAP`), never staged.
+   nothing under disks/ extract/ assets/. Lane links into ~/MML1/.team resolve to guarded real text; other links are refused.
+   Absolute host evidence from changed documents outside .team is omitted and unchecked [V1] in the clone; other unsafe inputs
+   are refused (exit 2, `MJS GAP`), never staged.
 3. The files are copied, under their absolute paths, into ONE folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/`
    (with job.json and the in-job entry, tools/mjs/reportlint_entry.py), the tree's branches and HEAD are published to
    /mjs/repos/mml.git under the private ref `refs/mjs/reportlint-<key>`, and ONE job is submitted (`--input` = that folder; no
@@ -45,6 +47,7 @@ SUFFIXES = (".md", ".txt", ".log", ".out")
 MAX_FILE = 64 << 20
 MAX_TOTAL = 256 << 20
 FORBIDDEN = ("disks", "extract", "assets")
+SHARED_TEAM = Path.home() / "MML1/.team"
 
 
 class Refused(Exception):
@@ -106,11 +109,31 @@ def plan(a):
     """(job dict, [absolute input Path], key)."""
     report = Path(os.path.abspath(a.report))
     brief = Path(os.path.abspath(a.brief)) if a.brief else None
-    tree = Path(os.path.abspath(a.tree)) if a.tree else reportlint.find_tree(report)
+    first = report.read_text(errors="replace").splitlines()[0:1]
+    named = reportlint.WORKTREE_LINE_RE.match(first[0]) if first else None
+    tree = (Path(os.path.abspath(a.tree)) if a.tree else
+            Path(named.group(1)).expanduser() if named else reportlint.find_tree(report))
     if tree is None:
         raise Refused(f"no git tree for {report} (give --tree DIR)")
     extra = [x for x in (a.head, a.rev) if x]
     inputs = reportlint.list_inputs(report, brief, tree, revisions=extra)
+    # Only explicitly absolute evidence cited by changed documents is omitted.
+    # Relative evidence, attachments and release results still face the guard.
+    omitted = set(reportlint.changed_doc_evidence(report.read_text(), tree, report, extra, absolute_only=True))
+    omitted = {p for p in omitted if ".team" not in p.parts}
+    inputs = [p for p in inputs if p not in omitted]
+    aliases = {}
+    resolved = []
+    for p in inputs:
+        real = Path(os.path.realpath(p))
+        if real != p:
+            if (".team" not in p.parts[:-1] or p.suffix not in SUFFIXES or SHARED_TEAM not in real.parents
+                    or any(x in FORBIDDEN for x in p.parts + real.parts)):
+                raise Refused(f"{p}: reached through a symlink ({real})")
+            aliases[str(p)[1:]] = str(real)[1:]
+            p = real
+        resolved.append(p)
+    inputs = list(dict.fromkeys(resolved))
     guard(inputs)
     common = Path(git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir"))
     main_tree = common.parent
@@ -126,7 +149,8 @@ def plan(a):
            "main_branch": main_branch or None, "head": head,
            "linter": git(ROOT, "rev-parse", "--verify", (a.linter or "HEAD") + "^{commit}"),
            "home": str(Path.home()), "cwd": os.getcwd(), "argv": argv, "heads": heads,
-           "files": [str(p)[1:] for p in inputs]}
+           "files": [str(p)[1:] for p in inputs] + list(aliases), "aliases": aliases,
+           "unchecked_evidence": sorted(map(str, omitted))}
     digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
     for p in inputs:
         digest.update(p.read_bytes())
@@ -148,6 +172,10 @@ def stage(job, inputs, key):
         dest = folder / "files" / str(p)[1:]
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, dest)
+    for alias, real in job.get("aliases", {}).items():
+        dest = folder / "files" / alias
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(folder / "files" / real, dest)
     shutil.copyfile(HERE / "reportlint_entry.py", folder / "entry.py")
     (folder / "job.json").write_text(json.dumps(job, indent=1, sort_keys=True) + "\n")     # last: marks the folder complete
     return folder, True

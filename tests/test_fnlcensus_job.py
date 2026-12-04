@@ -123,14 +123,54 @@ def test_merged_lane_excluded_before_publication(repo, monkeypatch):
     sha = git(tree, "rev-parse", "master")
     git(tree, "checkout", "-qb", "relpath")
     spec, _, _ = job.plan(tree, tasks_file=tasks)
-    assert spec["heads"] == {}
+    assert spec["heads"] == {"master": sha}
     assert spec["excluded"] == {"master": sha, "relpath": sha}
     assert spec["integration_tip"] == sha
     published = []
     monkeypatch.setattr(job.shared, "publish", lambda s: published.append(s["heads"].copy()) or "image")
-    monkeypatch.setattr(job.subprocess, "check_output", lambda *a, **k: "")
+    monkeypatch.setattr(job.subprocess, "check_output", lambda *a, **k:
+                        sha + " " + spec["ref"] + "/heads/master\n")
     assert job.publish(spec) == "image"
-    assert published == [{}]
+    assert published == [{"master": sha}]
+
+
+def test_merged_lane_live_claim_reaches_entry(repo, monkeypatch, capfd):
+    tree, _, tasks = repo
+    monkeypatch.setattr(job, "ROOT", tree)
+    (tree / "docs").mkdir()
+    (tree / "docs/claims.md").write_text(
+        "| lane | scope | state |\n|---|---|---|\n"
+        "| merged | task: `src/main/a.c` `One` | live: work remains |\n")
+    git(tree, "add", "docs")
+    git(tree, "commit", "-qm", "live claim on merged tip")
+    git(tree, "checkout", "-qb", "merged")
+    spec, inputs, key = job.plan(tree, tasks_file=tasks)
+    assert "merged" in spec["excluded"] and "merged" not in spec["heads"]
+    folder, _ = job.stage(spec, inputs, key)
+    commands = []
+    real_run = job.subprocess.run
+
+    def run(args, **kwargs):
+        if args[0] == sys.executable:
+            commands.append(args)
+            return subprocess.CompletedProcess(args, 0)
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(job.subprocess, "run", run)
+    monkeypatch.setattr(job, "MIRROR", str(tree))
+    for suffix, sha in [("head", spec["head"]), ("linter", spec["linter"]),
+                        ("heads/master", spec["integration_tip"])]:
+        git(tree, "update-ref", spec["ref"] + "/" + suffix, sha)
+    assert job.entry(folder) == 0
+    args = commands[0]
+    lanes = args[args.index("--lanes") + 1].split(",")
+    pinned = next(x.split("=", 1)[1] for x in lanes if x.startswith("merged="))
+    class Matcher:
+        def keys_in(self, _text):
+            return set()
+    holds, _ = fnlcensus.claim_holds("merged", pinned, Matcher(), ["main/a:One"], root=folder / "repo")
+    assert holds == {"main/a:One": {"claim:merged"}}
+    assert "pinned holds retained" in capfd.readouterr().out
 
 
 def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypatch):
@@ -155,6 +195,7 @@ def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypa
     monkeypatch.setattr(job, "MIRROR", str(tree))
     for suffix in ("head", "linter", "heads/unmerged"):
         git(tree, "update-ref", spec["ref"] + "/" + suffix, sha)
+    git(tree, "update-ref", spec["ref"] + "/heads/master", spec["integration_tip"])
     folder, _ = job.stage(spec, inputs, key)
     brief.unlink()  # job has only the staged text
     for _ in range(2):  # rerunning the same owned output folder is safe

@@ -215,6 +215,8 @@ release replays and Windows CHD work retain the home path.
 The code-only graph skips extraction, splat regeneration, archive rebuilding
 and disc edges. The ordinary graph is unchanged. `ninja`, `ninja expected` and
 `tools/diff.py FUNC` work on the snapshot's code, including a linked comparison.
+Run `ninja && ninja expected` first, then `tools/diff.py FUNC`: a fresh snapshot
+has no `.ninja_log`, so the refresh must precede the comparison.
 The code build/byte-compare portion of `make check` can use
 `ninja && sha1sum --check --ignore-missing config/check.us.sha1`: it compares the
 rebuilt code payloads present in this graph, **not** archive/disc files omitted
@@ -738,9 +740,13 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   files read only to rule another lane's report out are left out, absent they are ruled out the same way). The copies go, under
   their absolute paths, into one folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/` with `job.json` (paths, branch,
   shas, reportlint's arguments) and the in-job entry `tools/mjs/reportlint_entry.py`; that folder is the job's one `--input`.
-- **Text-only guard.** Every input must be a regular file under a `.team/` folder, reached through no symlink, suffix `.md`,
+- **Text-only guard.** Every input must be a regular file under a `.team/` folder, suffix `.md`,
   `.txt`, `.log` or `.out`, at most 64 MiB (256 MiB in all; a real lane run stages about 1,200 files, 57 MB, one report 43 MB), no NUL byte, nothing under `disks/`, `extract/` or `assets/`.
-  Anything else (a cited `build/.../release-check/<run>/results.json`, an `Evidence:` log outside `.team/`) is refused: exit 2,
+  Lane `.team` links resolving under `~/MML1/.team/` are staged from their guarded real paths,
+  with regular copies at the cited aliases; all other links remain refused. Without `--tree`, the report's first-line
+  `Worktree:` field selects the lane. Absolute host logs cited by changed documents outside `.team/` are never staged;
+  the clone names missing logs as unchecked [V1], which is no pass. Relative evidence outside `.team/`, release results
+  and every other unsafe input are still refused: exit 2,
   `reportlint-job: MJS GAP: ...`, nothing submitted. MJS does not check input contents; this guard is the only check, and the
   only route that gives an MML job `--input` (`tools/mjs/run.py` still refuses it).
 - **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
