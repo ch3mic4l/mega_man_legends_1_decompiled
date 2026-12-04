@@ -2011,3 +2011,117 @@ def f219_phase_wave(body):
         s = replace_one(s, radius_angle, expression)
         yield "/".join((address, brightness, wave, sample)), s
 ```
+
+### F153 signed distances on the two sides of the gate
+
+The 11-line link places every instruction at the original address. The differences are register choices for the two signed distances at the end of each orientation. Both distances narrow to 16 bits. The previous position has a second use in the test for a player starting on the gate. These forms keep that test after the signed product and give the two inputs their actual lifetimes.
+
+```python
+def f153_gate_sides(body):
+    label = "shared-size/direct/axis-locals/half-both"
+    seed = next(s for k, s in f153_gate_axes(body) if k == label)
+    decl = "    s32 n, mid; s16 a;\n    s16 b; /* the asm truncates b to 16 bits (sll/sra 16) before the product */"
+    hit = "if ((s16)a * b < 0 || (s16)a == 0)\n            break;"
+    for storage, distances, finish, order in product(
+        ("loop-halves", "pair-members", "half-and-bits", "word-and-half", "signed-words"),
+        ("differences", "sample-positions", "narrow-inputs", "reverse-assign"),
+        ("product-first", "local-product", "split-tests", "repeat-previous"),
+        ("previous-first", "current-first"),
+    ):
+        s = replace_one(seed, decl, "    s32 n;")
+        if storage == "pair-members":
+            fields = "s16 previous, current;" if order == "previous-first" else "s16 current, previous;"
+            slots = "struct { " + fields + " } sides;"
+            a, b = "sides.previous", "sides.current"
+        else:
+            types = {"loop-halves": ("s16", "s16"), "half-and-bits": ("s16", "u16"),
+                     "word-and-half": ("s32", "s16"), "signed-words": ("s32", "s32")}[storage]
+            a, b = "previous", "current"
+            fields = (types[0] + " " + a + ";", types[1] + " " + b + ";")
+            slots = " ".join(fields if order == "previous-first" else reversed(fields))
+        s = replace_one(s, "        const GateDetails *details", "        " + slots + "\n        const GateDetails *details")
+        for axis, origin in (("x", "xs"), ("z", "(u16)details->z")):
+            past, now = "(u16)pl->pos2." + axis, "(u16)pos->" + axis
+            old = "a = " + origin + " - " + past + ";\n            b = " + origin + " - " + now + ";"
+            ea, eb = origin + " - " + past, origin + " - " + now
+            if distances == "sample-positions":
+                lines = ["{ u16 old_axis = " + past + "; u16 current_axis = " + now + ";",
+                         "  " + a + " = " + origin + " - old_axis;",
+                         "  " + b + " = " + origin + " - current_axis; }"]
+            else:
+                if distances == "narrow-inputs":
+                    ea, eb = "(s16)(" + ea + ")", "(s16)(" + eb + ")"
+                lines = [a + " = " + ea + ";", b + " = " + eb + ";"]
+                if distances == "reverse-assign":
+                    lines.reverse()
+            s = replace_one(s, old, "\n            ".join(lines))
+        aa, bb = "(s16)" + a, "(s16)" + b
+        product_expr = aa + " * " + bb
+        condition = {
+            "product-first": "if (" + product_expr + " < 0 || " + aa + " == 0) break;",
+            "local-product": "{ s32 crossing = " + product_expr + ";\n          if (crossing < 0 || " + aa + " == 0) break; }",
+            "split-tests": "if (" + product_expr + " < 0) break;\n        if (" + aa + " == 0) break;",
+            "repeat-previous": "if (" + product_expr + " >= 0 && " + aa + " != 0) continue;\n        break;",
+        }[finish]
+        s = replace_one(s, hit, condition)
+        yield "/".join((storage, distances, finish, order)), s
+```
+
+### F226 motion draw record during launch
+
+The motion step reads and writes a saved position immediately following its matrix. The launch function initializes both. The target computes the address of the draw record and then its transform. These trials use the same coordinate, transform and color layout as the step function and vary which branch establishes its draw pointer. The alternate branch saves all three coordinates and computes their fixed-point values.
+
+```python
+def f226_draw_launch(body):
+    label = "velocity-z/indexed/on-write/at-use"
+    seed = next(s for k, s in f226_launch(body) if k == label)
+    original = "    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)record + 0x88);"
+    layout = ("    typedef struct { u32 tag; St1aTransform transform; StgPos saved; u32 color; } MotionDraw;\n"
+              "    PS1_LAYOUT(MotionDraw, 0x30);\n    MotionDraw *draw;")
+    assign = "draw = (MotionDraw *)((u8 *)record + 0x88);"
+    for location, fields, matrix, alternate in product(
+        ("before-mode", "in-branches", "at-first-store"), ("coordinates", "all-fields"),
+        ("direct", "transform", "matrix"), ("direct", "saved-after", "snap-yz", "snapshot"),
+    ):
+        s = replace_one(seed, original, layout)
+        first, second = s.split("    } else {\n", 1)
+        if location == "before-mode":
+            first = replace_one(first, "    if (record->f03 < 2)", "    " + assign + "\n    if (record->f03 < 2)")
+        else:
+            first_store = "        ((StgChaseShot *)record)->fAC.x="
+            site = "        record->f78=" if location == "in-branches" else first_store
+            first = replace_one(first, site, "        " + assign + "\n" + site)
+            site = "        x_product =" if location == "in-branches" else "        ((StgChaseShot *)record)->fAC.y="
+            second = replace_one(second, site, "        " + assign + "\n" + site)
+        first = first.replace("((StgChaseShot *)record)->fAC.", "draw->saved.")
+        second = second.replace("((StgChaseShot *)record)->fAC.", "draw->saved.")
+        if fields == "all-fields":
+            first = replace_one(first, "record->fB4=0x02808080;", "draw->color=0x02808080;")
+        if matrix != "direct":
+            ty = "St1aTransform" if matrix == "transform" else "MATRIX"
+            rhs = "&draw->transform" if matrix == "transform" else "&draw->transform.matrix"
+            first = replace_one(first, "    VECTOR scale;", "    " + ty + " *rotation;\n    VECTOR scale;")
+            cut = first.index("        draw->transform.words[0]=")
+            tail = first[cut:].replace("&draw->transform.matrix", "&rotation->matrix" if matrix == "transform" else "rotation")
+            if matrix == "transform":
+                tail = tail.replace("draw->transform.words", "rotation->words")
+            first = first[:cut] + "        rotation = " + rhs + ";\n" + tail
+        if alternate == "saved-after":
+            for axis in ("y", "z"):
+                second = replace_one(second, "motion->fix." + axis + "=(u32)(s32)motion->pos." + axis,
+                                     "motion->fix." + axis + "=(u32)(s32)draw->saved." + axis)
+        elif alternate == "snap-yz":
+            second = "        s16 y, z;\n" + second
+            sample = "        y = motion->pos.y; z = motion->pos.z;\n"
+            site = "        record->accel_x=0;"
+            second = replace_one(second, site, sample + site)
+            for axis in ("y", "z"):
+                second = second.replace("=motion->pos." + axis + ";", "=" + axis + ";")
+                second = second.replace("(s32)motion->pos." + axis + "<<16", "(s32)" + axis + "<<16")
+        elif alternate == "snapshot":
+            second = "        StgPos position;\n" + second
+            site = "        motion->fix.x="
+            second = replace_one(second, site, "        position = motion->pos;\n" + site)
+            second = second.replace("motion->pos.", "position.")
+        yield "/".join((location, fields, matrix, alternate)), first + "    } else {\n" + second
+```
