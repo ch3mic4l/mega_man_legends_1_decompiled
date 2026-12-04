@@ -1622,18 +1622,25 @@ void Stg_step_angle_toward(StgRec *, s16, s16);
 s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_retarget_angle_away(StgRec *, s16, s16);
 void Stg_retarget_angle_toward(StgRec *, s16, s16);
+/* The area at 0x308 of the record as far as Stg_track_player_pitch uses it. */
+typedef struct {
+    u8 pad00[0x40];
+    s32 seen;       /* 0x40 (record 0x348): the watched word f80 at the last update */
+} StgPitchWatch;
+PS1_LAYOUT(StgPitchWatch, 0x44);
+
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-/* FAKEMATCH(D7, edited body): the +0x308 sub-record address is set at the top and used once, for the last store, after the step calls (D7, refused 2026-10-26), as in st11; functest st0a_Stg_track_player_pitch runs every copy. */
+/* FAKEMATCH(D7, edited body): the +0x308 sub-record address is set at the top and held across the step calls for the one field it reads and then stores (D7, [M13]), as in st11; functest st0a_Stg_track_player_pitch runs every copy. */
 void Stg_track_player_pitch(StgRec *r) {
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    StgPitchWatch *sub = (StgPitchWatch *)((u8 *)r + 0x308); /* PS1-layout */
     /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
      * the old pitch then the new target in the changed one. */
     s16 first, second;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
+    if (sub->seen == r->f80) {
         if ((s16)r->f368 != (s16)r->f328) {
             second = r->f328 & 0xfff;
             first = r->f368 & 0xfff;
@@ -1672,7 +1679,7 @@ void Stg_track_player_pitch(StgRec *r) {
             }
         }
     }
-    *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
+    sub->seen = r->f80;
 }
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
