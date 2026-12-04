@@ -21,7 +21,7 @@ extern "C" {
  * ignores a Wayland client's own window icon). Call before the first window; repeat calls are harmless. */
 void pc_app_identity_init(void);
 
-/* The window icon: a size x size blue square with MML1 in white, drawn from a built-in 5x7 block font
+/* The window icon: a size x size blue square with MML in white, drawn from a built-in 5x7 block font
  * (no image file). Returns a new surface (SDL_DestroySurface it) or NULL. pc_app_icon_create is the
  * 128x128 window icon; the desktop entry's PNG icons are the same drawing at 48, 128 and 256. */
 SDL_Surface *pc_app_icon_create_size(int size);

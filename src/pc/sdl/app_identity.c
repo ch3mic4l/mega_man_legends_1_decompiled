@@ -4,13 +4,12 @@
 #define ICON_SIZE 128
 #define GLYPH_W 5
 #define GLYPH_H 7
-#define ICON_TEXT_LEN 4
+#define ICON_TEXT_LEN 3
 
-/* MML1 in a hand-drawn 5x7 block font: one row per byte, bit 4 the leftmost column. */
+/* MML in a hand-drawn 5x7 block font: one row per byte, bit 4 the leftmost column. */
 static const unsigned char k_glyph_m[GLYPH_H] = {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11};
 static const unsigned char k_glyph_l[GLYPH_H] = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F};
-static const unsigned char k_glyph_1[GLYPH_H] = {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E};
-static const unsigned char *const k_text[ICON_TEXT_LEN] = {k_glyph_m, k_glyph_m, k_glyph_l, k_glyph_1};
+static const unsigned char *const k_text[ICON_TEXT_LEN] = {k_glyph_m, k_glyph_m, k_glyph_l};
 
 void pc_app_identity_init(void) {
     SDL_SetAppMetadata(PC_APP_NAME, NULL, PC_APP_ID);

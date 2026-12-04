@@ -33,6 +33,26 @@ PS1_LAYOUT(MeshHdr, 0x10);
 PS1_LAYOUT(MeshTriRec, 0x44);
 PS1_LAYOUT(MeshQuadRec, 0x54);
 
+/* The mesh lists of the stage models (Mesh_draw_indexed_colours; Mesh_draw_textured, Mesh_draw_colour_attributes and Mesh_draw_sequential_colours read the same head and
+ * faces through their own pointers). Every address is a PS1 address.
+ *   MeshList    ntri, nquad   the counts; tris, quads the MeshFace lists; attr CLUT (high half) and texture page (low half); verts the SVECTOR table
+ *   MeshFace    uv            the UV halfwords of the corners; vert their indices into the vertex table (and, here, into the colour table)
+ *   MeshPacket                the packet drawn: POLY_GT4, and for a triangle (POLY_GT3) its first 0x28 bytes */
+typedef struct {
+    u8 ntri, nquad, pad[2];
+    u32 tris, quads, attr, verts;
+} MeshList;
+typedef struct {
+    u16 uv[4];
+    u8 vert[4];
+} MeshFace;
+typedef struct {
+    u32 tag, rgb0, xy0, uv0, rgb1, xy1, uv1, rgb2, xy2, uv2, rgb3, xy3, uv3;
+} MeshPacket;
+PS1_LAYOUT(MeshList, 0x14);
+PS1_LAYOUT(MeshFace, 0xC);
+PS1_LAYOUT(MeshPacket, 0x34);
+
 void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts);
 void Mesh_draw_gouraud_quads(MeshHdr *mesh, u32 *ot, u32 *verts);
 void Player_draw_mesh_parts(u8 *pl, u32 *ot);

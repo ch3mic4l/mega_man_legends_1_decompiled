@@ -6,8 +6,8 @@
  *   - the move: sp30 = object position - blk position (each axis within the 0x687E window), VectorNormalS, Math_steer_direction steers the velocity (blk+8..+0xC),
  *     the position moves by (velocity * 25 >> 10), func_80049C54 checks the move at the full step and at the half step, the timer blk+0xE is decremented;
  *   - arrived: lw v1 = the word at blk+0x10 (the object's address as Nearobj_list_add stored it, masked with 0x7FFFFF: **no 0x80000000**, KUSEG, which the PS1
- *     dereferences as RAM), blk+7 = 0, blk+6 = 0, then **a0 = D_80098560 and a1 = word [v1+4] are both loaded before the store of D_80098560 - 1**, then
- *     the word [v1+4] = a1 | 1 (when v1+4 is D_80098560 itself, both reads see the old counter and the final word is old | 1, not (old - 1) | 1).
+ *     dereferences as RAM), blk+7 = 0, blk+6 = 0, then **a0 = Nearobj_list_count and a1 = word [v1+4] are both loaded before the store of Nearobj_list_count - 1**, then
+ *     the word [v1+4] = a1 | 1 (when v1+4 is Nearobj_list_count itself, both reads see the old counter and the final word is old | 1, not (old - 1) | 1).
  *
  * The callees: func_80036294 and func_80049C54 are the real C (id 5 is the class 0 pool Player_work + 5 * 0x5F4, where the test puts its object); Math_steer_direction is FUNCTIONAL (tested in its own
  * file), so this test installs its own definition through the hook of wraps.h: **a labelled stand-in, not the production callee**: it leaves the velocity as it was (out = cur). The real
@@ -18,7 +18,7 @@
  * (1019, 1970, 3039), the object at (1020, 1970, 3040).
  *
  * The expected state is written by construction from the asm's order (the record, the object, the flagged word and the counter, all of them with guards around).
- * Cases: the flagged word is an ordinary record; the flagged word is the counter's own neighbour (blk+0x10 = 0x0009855C, so [v1+4] is D_80098560). Data is
+ * Cases: the flagged word is an ordinary record; the flagged word is the counter's own neighbour (blk+0x10 = 0x0009855C, so [v1+4] is Nearobj_list_count). Data is
  * synthetic, in `ps1ram`. */
 #include "functest.h"
 #include "trigscene.h"
@@ -38,7 +38,7 @@ s32 Chase_step_toward_object(u8 *blk);
 #define BLK_OFF 0x000C8000u
 #define OBJ_OFF (0x000B51B0u + 5u * 0x5F4u) /* func_80036294(5): the class 0 pool Player_work, stride 0x5F4 */
 #define FLG_OFF 0x000CA000u
-#define CNT_OFF 0x00098560u /* D_80098560 */
+#define CNT_OFF 0x00098560u /* Nearobj_list_count */
 #define TAB_OFF 0x00097D18u /* D_80097D18 */
 #define BLK_LEN 0x14u
 #define OBJ_LEN 0x100u

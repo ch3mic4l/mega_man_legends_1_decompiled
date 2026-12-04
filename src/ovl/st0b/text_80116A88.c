@@ -1319,7 +1319,7 @@ void Stg_scroll_vram_strips(StgRec *obj) {
 }
 
 
-/* Slot 0 of the turn z offset xplus table D_8011C40C returns without updating the record. */
+/* Slot 0 of the turn z offset xplus table St0b_turn_z_offset_xplus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xplus_0(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
@@ -1334,7 +1334,7 @@ void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     }
 }
 
-/* Slot 2 of the turn z offset xplus table D_8011C40C returns without updating the record. */
+/* Slot 2 of the turn z offset xplus table St0b_turn_z_offset_xplus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xplus_2(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
@@ -1350,17 +1350,17 @@ void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
     }
 }
 
-extern u32 D_8011C40C[];
+extern u32 St0b_turn_z_offset_xplus_phases[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C40C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_turn_z_offset_xplus_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_dispatch_turn_z_offset_xplus_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C40C[obj->f09])(obj);
+    PS1_FN(StgFn, St0b_turn_z_offset_xplus_phases[obj->f09])(obj);
 }
 
-/* Slot 0 of the turn z offset xminus table D_8011C41C returns without updating the record. */
+/* Slot 0 of the turn z offset xminus table St0b_turn_z_offset_xminus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xminus_0(StgRec *unused) {}
 
-/* f09 phase 1 of the turn object's variant 1 (D_8011C41C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
+/* f09 phase 1 of the turn object's variant 1 (St0b_turn_z_offset_xminus_phases[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
  * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
  * to the empty hold phase 2. Stg_turn_z_offset_return_xplus_up (phase 3) slides it back. */
 void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
@@ -1376,7 +1376,7 @@ void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
     }
 }
 
-/* Slot 2 of the turn z offset xminus table D_8011C41C returns without updating the record. */
+/* Slot 2 of the turn z offset xminus table St0b_turn_z_offset_xminus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xminus_2(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
@@ -1388,11 +1388,11 @@ void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
     }
 }
 
-extern u32 D_8011C41C[];
+extern u32 St0b_turn_z_offset_xminus_phases[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C41C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_turn_z_offset_xminus_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C41C[obj->f09])(obj);
+    PS1_FN(StgFn, St0b_turn_z_offset_xminus_phases[obj->f09])(obj);
 }
 
 /* Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. */
@@ -1414,9 +1414,9 @@ void Stg_turn_z_unless_mode_0(StgRec *r) {
     }
 }
 
-extern u32 D_8011C42C[];
+extern u32 St0b_turn_z_variant_handlers[];
 
-/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler D_8011C42C[f03](arg0), stores the words
+/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler St0b_turn_z_variant_handlers[f03](arg0), stores the words
  * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
 /* FAKEMATCH(frame-pad): the two unused frame locals give the original's 152 B frame (sp+28..39 and sp+72..135 unused); its frame sibling is in another overlay (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -1436,7 +1436,7 @@ void Stg_turn_z_variant_update(ObjHdr *arg0) {
         ((StgRec *)arg0)->f40 = 0x808080;
         ((StgRec *)arg0)->f08 = ((StgRec *)arg0)->f08 + 1;
     }
-    PS1_FN(StgFn, D_8011C42C[((StgRec *)arg0)->f03])((StgRec *)arg0);
+    PS1_FN(StgFn, St0b_turn_z_variant_handlers[((StgRec *)arg0)->f03])((StgRec *)arg0);
     mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout: matrix view at +0x18 (8 words) */
     *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
     ((StgRec *)arg0)->f1C = 0;
@@ -1534,11 +1534,11 @@ void Stg_cue_player_clear_script_bytes(StgRec *rec) {
     }
 }
 
-extern u32 D_80120314[];
+extern u32 St0b_scene_player_handlers[];
 
-/* Calls the handler D_80120314[f0C](player), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
+/* Calls the handler St0b_scene_player_handlers[f0C](player), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
 void Stg_cue_player_run(u8 *player) {
-    PS1_FN(StgFn, D_80120314[((StgRec *)player)->f0C])((StgRec *)player);
+    PS1_FN(StgFn, St0b_scene_player_handlers[((StgRec *)player)->f0C])((StgRec *)player);
     func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }

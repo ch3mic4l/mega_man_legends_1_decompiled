@@ -1,18 +1,18 @@
-/* Equivalence test of the FUNCTIONAL `func_8002C8CC` (src/main/game_8002C794.c): queues one 12-byte record at D_800ACE00[n] (n = the word D_800987D8, below 0x40)
+/* Equivalence test of the FUNCTIONAL `func_8002C8CC` (src/main/game_8002C794.c): queues one 12-byte record at Shadow_queue[n] (n = the word Shadow_queue_count, below 0x40)
  * for the drawing pass, like Shadow_queue_actor_unclamped but the height is the probe's result floored by the actor's. The expectation comes from the original asm
- * (func_8002C8CC.s of the matching build's split), read instruction by instruction, A the actor record (a byte pointer), Q = D_800ACE00 + n * 12, in this order:
+ * (func_8002C8CC.s of the matching build's split), read instruction by instruction, A the actor record (a byte pointer), Q = Shadow_queue + n * 12, in this order:
  *
- *   - n = the word at D_800987D8 (loaded at entry); n >= 0x40 (unsigned): nothing else is touched;
+ *   - n = the word at Shadow_queue_count (loaded at entry); n >= 0x40 (unsigned): nothing else is touched;
  *   - halfword Q+0 = the halfword A+0x14; h = (the signed byte A+0x76 is nonzero) ? the signed halfword A+0x16 : max(probe(A), that halfword) (the asm reads the halfword
  *     after the probe call; the probe only writes the scratchpad and the stack);
  *   - halfword Q+2 = h; the halfword A+0x18 read, halfword Q+4 stored;
  *   - **the halfword A+0x56 is read before the store of Q+8** (arg1 | arg3 << 14), then the count is **read again**, then halfword Q+6 = (A+0x56 & 0xFFF) | ((arg2 >> 6) << 12)
- *     is stored, **the halfword A+0x16 is read after that and before the count's store**, then D_800987D8 = (the re-read count) + 1, then Q+0xA = h - (that A+0x16 read, unsigned);
+ *     is stored, **the halfword A+0x16 is read after that and before the count's store**, then Shadow_queue_count = (the re-read count) + 1, then Q+0xA = h - (that A+0x16 read, unsigned);
  *   - so the three accesses that can overlap the record or the count (an actor inside the queue; an actor whose +0x16 is the count word's low half) see the values the
  *     asm saw, not the ones stored before them (the pre-fix C stored +8 first and read +0x56 afterwards, and read +0x16 after the count's store).
  *
  * The expected record is written by construction from that list, the whole queue area and the count compared. The cases: an ordinary actor; an actor inside the queue
- * record (A+0x56 is Q+8); an actor whose +0x16 is the count word D_800987D8; a count of 0x40 (nothing stored); and seven non-full-queue cases with +0x76 == 0 that hook
+ * record (A+0x56 is Q+8); an actor whose +0x16 is the count word Shadow_queue_count; a count of 0x40 (nothing stored); and seven non-full-queue cases with +0x76 == 0 that hook
  * func_80048E6C (via ft_hook_func_80048E6C) to verify the actor argument, call count, and signed height clamp for probe results below, equal to, and above both a positive
  * and a negative signed actor height. Data is synthetic, in `ps1ram`. */
 #include "functest.h"
@@ -40,8 +40,8 @@ static s32 h_probe(u8 *rec) {
     return probe_ret;
 }
 
-#define QUEUE 0x000ACE00u /* D_800ACE00: 0x40 records of 12 bytes */
-#define QCOUNT 0x000987D8u /* D_800987D8 */
+#define QUEUE 0x000ACE00u /* Shadow_queue: 0x40 records of 12 bytes */
+#define QCOUNT 0x000987D8u /* Shadow_queue_count */
 #define QLEN 0x340u
 #define ACT 0x000C8000u    /* an ordinary actor */
 #define ACTLEN 0x100u
@@ -141,7 +141,7 @@ void functest_func_8002C8CC(void) {
         check_call("actor inside the queue (A+0x56 is Q+8)", act, n, a1, a2, a3, want, n + 1, 0);
     }
 
-    /* 3. the actor's +0x16 is the count word (A = &D_800987D8 - 0x16): the asm reads it before the count's store, the count's old low half n = 10;
+    /* 3. the actor's +0x16 is the count word (A = &Shadow_queue_count - 0x16): the asm reads it before the count's store, the count's old low half n = 10;
      * +0x14 is the halfword below it, +0x18 the count's high half (0); +0x56 and +0x76 are further bytes of the area (+0x76 set) */
     n = 10;
     q = n * 12;

@@ -53,9 +53,9 @@ farm permuter run (121,042 iterations) got to 200 with a `new_var = 0x3C` tempor
 
 ### `func_8002C8CC` (`game_8002C794.c`, `-G0`, 324 B): 24 differing lines with the scalar count
 
-With the count read as the scalar `D_800987D8` (no `_view`), **24 differing lines** (320 vs 324 B): the original keeps `n` in `s2` and
+With the count read as the scalar `Shadow_queue_count` (no `_view`), **24 differing lines** (320 vs 324 B): the original keeps `n` in `s2` and
 `n * 12` in `s1`, the C the reverse, and the C moves the `sll a0, n, 1` of the later stores above the join. The head stores written as
-`D_800ACE00[n].f0` / `.f2` (the struct view): 38. The note in `docs/hard.md` (m7-card-t9zm) still holds.
+`Shadow_queue[n].f0` / `.f2` (the struct view): 38. The note in `docs/hard.md` (m7-card-t9zm) still holds.
 
 ### `Stage_choice_setup` (`game_8003B5B4.c`, `-G0`): 43 differing lines in place, three separate causes
 

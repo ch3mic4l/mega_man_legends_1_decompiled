@@ -402,7 +402,7 @@ stops at `func_80041158` (132 B, `game_8003BE40.c`) with 8 of 21 presses down; t
 
 m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`func_80041158`, `func_800405F4` of `game_8003BE40.c`; `func_8010673C`,
 `func_8010226C`, `func_80102410` of the st00 overlay's `text.c`; `func_80036C50` of `game_8003450C.c`), no FUNCTIONAL function and no new test (145 entries /
-23,651,681 checks as before). `func_80036C50` needs `u8` externs for the four id bytes `D_8009A306`... and a local `s8 one = 1`. The play path now stops at
+23,651,681 checks as before). `func_80036C50` needs `u8` externs for the four id bytes `Nearobj_list_id0`... and a local `s8 one = 1`. The play path now stops at
 `st00:Stg_actor_mode_update` (612 B) with 9 of 21 presses down (`UP,80` at pass 5500 is down; the display at the stop is the first corridor with the player, the HUD
 and the yellow target machine); the user, scripted and Continue paths still reach `frames 40000`.
 

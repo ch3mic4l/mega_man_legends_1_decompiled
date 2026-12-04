@@ -25,7 +25,7 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-/* A 12-byte queue record at D_800ACE00 (PS1-layout). */
+/* A 12-byte queue record at Shadow_queue (PS1-layout). */
 typedef struct {
     u16 f0;   /* 0x00 */
     s16 f2;   /* 0x02 */
@@ -34,55 +34,55 @@ typedef struct {
     u16 f8;   /* 0x08: low 14 bits a value, top 2 bits the next f6 */
     s16 fA;   /* 0x0A */
 } QueueRec;
-extern QueueRec D_800ACE00[]; /* the queued records; the count is the word at D_800987D8 */
-extern s32 D_800987D8;         /* the queue's length (a scalar: this file is compiled at -G0) */
+extern QueueRec Shadow_queue[]; /* the queued records; the count is the word at Shadow_queue_count */
+extern s32 Shadow_queue_count;         /* the queue's length (a scalar: this file is compiled at -G0) */
 void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level);
-extern s16 D_800ACE02[], D_800ACE04[], D_800ACE06[], D_800ACE0A[];
-extern u16 D_800ACE08[]; /* the fields of D_800ACE00[n], as the asm names them */
+extern s16 Shadow_queue_ground_y[], Shadow_queue_z[], Shadow_queue_angle_spread[], Shadow_queue_drop_height[];
+extern u16 Shadow_queue_radius_bits[]; /* the fields of Shadow_queue[n], as the asm names them */
 s32 func_80048E6C(u8 *arg0);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 /* Queue one shadow and advance the count. Use the actor's height when +0x76 is set,
  * otherwise probe the ground. The actor may overlap the queue or its count. */
 void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
-    u32 slot = D_800987D8;
+    u32 slot = Shadow_queue_count;
     s32 height;
     u32 count, upper, lower, actor_y;
 
     if (slot < 0x40) {
-        D_800ACE00[slot].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
+        Shadow_queue[slot].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
         if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
             height = *(s16 *)(actor + 0x16); /* PS1-layout */
-            D_800ACE00[slot].f2 = height;
+            Shadow_queue[slot].f2 = height;
         } else {
             height = func_80048E6C(actor);
-            D_800ACE00[slot].f2 = height;
+            Shadow_queue[slot].f2 = height;
         }
-        D_800ACE00[slot].f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
+        Shadow_queue[slot].f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
         upper = *(u16 *)(actor + 0x56); /* PS1-layout */
         lower = *(u16 *)(actor + 0x116); /* PS1-layout */
-        D_800ACE00[slot].f8 = flags8 | ((u32)top2 << 14);
-        count = D_800987D8;
-        D_800ACE00[slot].f6 = ((upper - lower) & 0xFFF) | ((u32)(div64 >> 6) << 12);
+        Shadow_queue[slot].f8 = flags8 | ((u32)top2 << 14);
+        count = Shadow_queue_count;
+        Shadow_queue[slot].f6 = ((upper - lower) & 0xFFF) | ((u32)(div64 >> 6) << 12);
         actor_y = *(u16 *)(actor + 0x16); /* PS1-layout */
         PS1_ORDER(); /* Read the overlapping actor halfword before updating the count. */
-        D_800987D8 = count + 1;
-        D_800ACE00[slot].fA = height - actor_y;
+        Shadow_queue_count = count + 1;
+        Shadow_queue[slot].fA = height - actor_y;
     }
 }
 
-/* Queues one record (up to 0x40 of them; D_800987D8 is the count) for Shadow_draw_queue to draw: from the actor `actor`: its halfword +0x14, its height
+/* Queues one record (up to 0x40 of them; Shadow_queue_count is the count) for Shadow_draw_queue to draw: from the actor `actor`: its halfword +0x14, its height
  * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe func_80048E6C finds), +0x18, the low 12 bits of +0x56 with
  * div64 / 64 above them, flags8 with top2 in bits 14.., and the height's difference from +0x16. The count goes through PS1_RAM_REF: as a plain scalar,
  * gcc-12/13 on the host moved the count's store above the +0x16 read when actor + 0x16 is the count word (m7-mainpromo3fix2); the macro hides the
  * object's identity from the host compiler and leaves the PS1 tokens alone. */
-/* FAKEMATCH(F1, edited body): one-statement do { ... } while (0) around the D_800ACE02 height store keeps the n*12 offset split across the two halves (refused 2026-11-18). Functest: func_8002C8CC. */
+/* FAKEMATCH(F1, edited body): one-statement do { ... } while (0) around the Shadow_queue_ground_y height store keeps the n*12 offset split across the two halves (refused 2026-11-18). Functest: func_8002C8CC. */
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
-    u32 n = PS1_RAM_REF(s32, D_800987D8);
+    u32 n = PS1_RAM_REF(s32, Shadow_queue_count);
     s32 h, off;
 
     if (n < 0x40) {
         off = n * 12;
-        *(u16 *)((u8 *)D_800ACE00 + off) = *(u16 *)(actor + 0x14); /* PS1-layout */
+        *(u16 *)((u8 *)Shadow_queue + off) = *(u16 *)(actor + 0x14); /* PS1-layout */
         if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
             h = *(s16 *)(actor + 0x16); /* PS1-layout */
         } else {
@@ -91,12 +91,12 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
                 h = *(s16 *)(actor + 0x16); /* PS1-layout */
             }
         }
-        do { *(s16 *)((u8 *)D_800ACE02 + off) = h; } while (0); /* PS1-layout */
-        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-        D_800ACE06[n * 6] = (*(u16 *)(actor + 0x56) & 0xFFF) | ((div64 >> 6) << 12); /* PS1-layout */
-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14);
-        D_800ACE0A[n * 6] = h - *(u16 *)(actor + 0x16); /* PS1-layout */
-        PS1_RAM_REF(s32, D_800987D8) = PS1_RAM_REF(s32, D_800987D8) + 1;
+        do { *(s16 *)((u8 *)Shadow_queue_ground_y + off) = h; } while (0); /* PS1-layout */
+        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+        Shadow_queue_angle_spread[n * 6] = (*(u16 *)(actor + 0x56) & 0xFFF) | ((div64 >> 6) << 12); /* PS1-layout */
+        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14);
+        Shadow_queue_drop_height[n * 6] = h - *(u16 *)(actor + 0x16); /* PS1-layout */
+        PS1_RAM_REF(s32, Shadow_queue_count) = PS1_RAM_REF(s32, Shadow_queue_count) + 1;
     }
 }
 
@@ -108,19 +108,19 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
  * amendment in docs/compiler.md for the field arrays and scalar count. */
 void Shadow_queue_at_ground(void *position, s32 radius, s32 spread, s32 angle) {
     u8 *pos = position;
-    u32 slot = D_800987D8;
+    u32 slot = Shadow_queue_count;
 
     if (slot < 0x40) {
         s32 height;
 
-        ((u16 *)D_800ACE00)[slot * 6] = *(u16 *)pos;
+        ((u16 *)Shadow_queue)[slot * 6] = *(u16 *)pos;
         height = func_80048EA4(pos, 0, 0, 0xFFFF);
-        D_800ACE02[slot * 6] = height;
-        D_800ACE04[slot * 6] = *(u16 *)(pos + 4); /* PS1-layout */
-        D_800ACE06[slot * 6] = (angle & 0xFFF) | ((spread >> 6) << 12);
-        D_800ACE08[slot * 6] = radius | (*(u16 *)(pos + 6) << 14); /* PS1-layout */
-        D_800ACE0A[slot * 6] = height - *(u16 *)(pos + 2); /* PS1-layout */
-        D_800987D8 = D_800987D8 + 1;
+        Shadow_queue_ground_y[slot * 6] = height;
+        Shadow_queue_z[slot * 6] = *(u16 *)(pos + 4); /* PS1-layout */
+        Shadow_queue_angle_spread[slot * 6] = (angle & 0xFFF) | ((spread >> 6) << 12);
+        Shadow_queue_radius_bits[slot * 6] = radius | (*(u16 *)(pos + 6) << 14); /* PS1-layout */
+        Shadow_queue_drop_height[slot * 6] = height - *(u16 *)(pos + 2); /* PS1-layout */
+        Shadow_queue_count = Shadow_queue_count + 1;
     }
 }
 
@@ -130,21 +130,21 @@ void Shadow_queue_at_ground(void *position, s32 radius, s32 spread, s32 angle) {
 /* mainrule1 r1 Q1 (2026-11-02) allows reusing the packed local for +6 and +8. */
 void Shadow_draw_queue(void) {
     s32 slot;
-    s32 count = D_800987D8;
+    s32 count = Shadow_queue_count;
 
     for (slot = 0; slot < count; slot++) {
         u32 packed;
         s32 spread;
         s32 angle;
 
-        packed = D_800ACE00[slot].f6;
+        packed = Shadow_queue[slot].f6;
         spread = (packed & 0xF000) >> 6;
         angle = packed & 0xFFF;
-        packed = D_800ACE00[slot].f8;
-        D_800ACE00[slot].f6 = packed >> 14;
-        Shadow_draw_queued_quad(&D_800ACE00[slot], packed & 0x3FFF, spread, angle, D_800ACE00[slot].fA);
+        packed = Shadow_queue[slot].f8;
+        Shadow_queue[slot].f6 = packed >> 14;
+        Shadow_draw_queued_quad(&Shadow_queue[slot], packed & 0x3FFF, spread, angle, Shadow_queue[slot].fA);
     }
-    D_800987D8 = 0;
+    Shadow_queue_count = 0;
 }
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -270,7 +270,7 @@ void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s
  * count, then restores scratchpad flags and bounds to their defaults. */
 void Stage_reset_low_work(void) {
     Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
-    D_800987D8 = 0;
+    Shadow_queue_count = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x04)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;

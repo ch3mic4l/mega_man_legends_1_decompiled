@@ -710,7 +710,7 @@ s5:
     ctl->state = 0xFF;
 }
 
-/* Area 2 handler of the Downtown area table D_8013082C (D_80130930[0]): on its first step (f04 = 0) spawns list 0x7
+/* Area 2 handler of the Downtown area table St05_chapter_0_area_handlers (D_80130930[0]): on its first step (f04 = 0) spawns list 0x7
  * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St05_spawn_area_list_07(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
@@ -738,7 +738,7 @@ void St05_spawn_area_list_08_once(TitleCtl *h) {
     }
 }
 
-/* Area 2 handler of the Downtown area table D_80130840 (D_80130930[1]): on its first step (f04 = 0) spawns lists 0x7 and 0x18
+/* Area 2 handler of the Downtown area table St05_chapter_1_area_handlers (D_80130930[1]): on its first step (f04 = 0) spawns lists 0x7 and 0x18
  * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
@@ -749,7 +749,7 @@ void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
     }
 }
 
-/* Slot 0 of the Downtown area step table D_80130854: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
+/* Slot 0 of the Downtown area step table St05_chapter_2_area_handlers: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 7 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_09_once_b. */
 void St05_spawn_area_list_09_once(TitleCtl *h) {
@@ -767,7 +767,7 @@ void St05_spawn_area_list_09_once(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. Slot 2 of the area step table D_80130854. */
+/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. Slot 2 of the area step table St05_chapter_2_area_handlers. */
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -776,7 +776,7 @@ void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
     }
 }
 
-/* Slot 0 of the Downtown area step table D_80130868: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
+/* Slot 0 of the Downtown area step table St05_chapter_3_area_handlers: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 7 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_09_once. */
 void St05_spawn_area_list_09_once_b(TitleCtl *h) {
@@ -794,7 +794,7 @@ void St05_spawn_area_list_09_once_b(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. Slot 2 of the area step table D_80130868. */
+/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. Slot 2 of the area step table St05_chapter_3_area_handlers. */
 void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -803,10 +803,10 @@ void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
     }
 }
 
-/* Area step table D_80130868 selects this empty list handler in slot 4. */
+/* Area step table St05_chapter_3_area_handlers selects this empty list handler in slot 4. */
 void St05_idle_area_entry_0868_4(TitleCtl *ctl) {}
 
-/* Slot 0 of the Downtown area step table D_8013087C: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
+/* Slot 0 of the Downtown area step table St05_chapter_4_area_handlers: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 8 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0A_once_b. */
 void St05_spawn_area_list_0A_once(TitleCtl *h) {
@@ -824,7 +824,7 @@ void St05_spawn_area_list_0A_once(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xC), f04 = 0xFF. Slot 2 of the area step table D_8013087C. */
+/* When f04 == 0: Stg_spawn_list_by_index(0xC), f04 = 0xFF. Slot 2 of the area step table St05_chapter_4_area_handlers. */
 void St05_spawn_actor_list_0C_087C_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -833,7 +833,7 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *h) {
     }
 }
 
-/* Slot 0 of the Downtown area step table D_80130890: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
+/* Slot 0 of the Downtown area step table St05_chapter_5_area_handlers: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 8 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0A_once. */
 void St05_spawn_area_list_0A_once_b(TitleCtl *h) {
@@ -851,7 +851,7 @@ void St05_spawn_area_list_0A_once_b(TitleCtl *h) {
     }
 }
 
-/* Area 2 handler of the Downtown area table D_80130890 (D_80130930[5]): on its first step (state 0) spawns lists 0xC and
+/* Area 2 handler of the Downtown area table St05_chapter_5_area_handlers (D_80130930[5]): on its first step (state 0) spawns lists 0xC and
  * 0x19 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St05_spawn_area_lists_0C_19(TitleCtl *area) {
     if (area->state == 0) {
@@ -860,7 +860,7 @@ void St05_spawn_area_lists_0C_19(TitleCtl *area) {
         area->state = 0xFF;
     }
 }
-/* Slot 0 of the Downtown area step table D_801308A4: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
+/* Slot 0 of the Downtown area step table St05_chapter_6_area_handlers: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 0 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0D_once_b. */
 void St05_spawn_area_list_0D_once(TitleCtl *h) {
@@ -877,7 +877,7 @@ void St05_spawn_area_list_0D_once(TitleCtl *h) {
     }
 }
 
-/* Area 2 handler of the Downtown area table D_801308A4 (D_80130930[6]): on its first step (state 0) spawns lists 0xE and
+/* Area 2 handler of the Downtown area table St05_chapter_6_area_handlers (D_80130930[6]): on its first step (state 0) spawns lists 0xE and
  * 0x19 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St05_spawn_area_lists_0E_19(TitleCtl *area) {
     if (area->state == 0) {
@@ -887,7 +887,7 @@ void St05_spawn_area_lists_0E_19(TitleCtl *area) {
     }
 }
 
-/* Slot 0 of the Downtown area step table D_801308B8: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
+/* Slot 0 of the Downtown area step table St05_chapter_7_area_handlers: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(St05_area_list_probe_point) is 0x100,
  * runs the queued object slot 0 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0D_once. */
 void St05_spawn_area_list_0D_once_b(TitleCtl *h) {
@@ -904,7 +904,7 @@ void St05_spawn_area_list_0D_once_b(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xE), f04 = 0xFF. Slot 2 of the area step table D_801308B8. */
+/* When f04 == 0: Stg_spawn_list_by_index(0xE), f04 = 0xFF. Slot 2 of the area step table St05_chapter_7_area_handlers. */
 void St05_spawn_actor_list_0E_08B8_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -933,7 +933,7 @@ void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x10), f04 = 0xFF. Slot 2 of the area step table D_801308CC. */
+/* When f04 == 0: Stg_spawn_list_by_index(0x10), f04 = 0xFF. Slot 2 of the area step table St05_chapter_8_area_handlers. */
 void St05_spawn_actor_list_10_08CC_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -1009,7 +1009,7 @@ void St05_spawn_actor_list_13_08F4_0(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x14), f04 = 0xFF. Slot 2 of the area step table D_801308F4. */
+/* When f04 == 0: Stg_spawn_list_by_index(0x14), f04 = 0xFF. Slot 2 of the area step table St05_chapter_10_area_handlers. */
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -1027,7 +1027,7 @@ void St05_spawn_actor_list_1B_08F4_4(TitleCtl *h) {
     }
 }
 
-/* Slot 0 of the area step table D_80130908 (the other four slots are Scene_idle_handler). Once (byte 4 0 -> 0xFF) it spawns
+/* Slot 0 of the area step table St05_chapter_11_area_handlers (the other four slots are Scene_idle_handler). Once (byte 4 0 -> 0xFF) it spawns
  * actor list 0x15 (Stg_spawn_list_by_index), runs the queued object slots 5 and 7 with scene flag 0x234 set, else 4 and 6
  * (Stg_run_queued_obj_slot_a), and calls func_8001DA8C(0x6F). Named in the form of its siblings (list, table, slot). */
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h) {
@@ -1054,7 +1054,7 @@ void St05_spawn_actor_list_15_0908_0(TitleCtl *h) {
 u8 *Scene_spawn_preserving_slot(u8 *);
 void Scene_start_transition(s32);
 void Sce_flag_select_in_group(u32);
-extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
+extern u8 St05_flag_204_spawn_record[], St05_flag_204_random_spawn_records_a[], St05_flag_204_random_spawn_records_b[], St05_flag_212_spawn_records[], St05_flag_209_spawn_records[];
 extern s8 D_800C1B88;
 
 /* The St05_area_scene_handlers[0] controller checks story flags to load records and start scenes 0x16 or 0x17.
@@ -1069,17 +1069,17 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             break;
         }
         if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
-            Scene_spawn_preserving_slot(D_8013776C);
-            Scene_spawn_preserving_slot(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
-            Scene_spawn_preserving_slot(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
+            Scene_spawn_preserving_slot(St05_flag_204_spawn_record);
+            Scene_spawn_preserving_slot(St05_flag_204_random_spawn_records_a + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
+            Scene_spawn_preserving_slot(St05_flag_204_random_spawn_records_b + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
             Stg_spawn_list_by_index(0x16);
             func_8001DA8C(0x7E0);
             title->state = 0xFE;
             return 1;
         }
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
-            scene_record = Scene_spawn_preserving_slot(D_8013232C);
-            *(u32 *)(scene_record + 0xB8) = PS1_A(Scene_spawn_preserving_slot(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
+            scene_record = Scene_spawn_preserving_slot(St05_flag_212_spawn_records);
+            *(u32 *)(scene_record + 0xB8) = PS1_A(Scene_spawn_preserving_slot(St05_flag_212_spawn_records + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             Stg_spawn_list_by_index(0x17);
             func_8001DA8C(0x235);
             func_8001DA8C(0x7E0);
@@ -1087,9 +1087,9 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             return 1;
         }
         if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0) {
-            Scene_spawn_preserving_slot(D_8013098C);
+            Scene_spawn_preserving_slot(St05_flag_209_spawn_records);
             if (Sce_flag_test(0x20D) != 0) {
-                Scene_spawn_preserving_slot(D_8013098C + 0x14);
+                Scene_spawn_preserving_slot(St05_flag_209_spawn_records + 0x14);
             }
             title->state = 0xFF;
             break;
@@ -2444,18 +2444,18 @@ void Stg_roamer_throw_child(StgRec *obj) {
 }
 
 void Math_aim_at_target(u8 *, u8 *, s32, s32);
-extern u32 D_80138094;
-extern u32 D_801380A0[];
+extern u32 St05_paired_throw_object;
+extern u32 St05_paired_companions[];
 
-/* Roaming actor behaviour f09 0x12 (st05 St05_roamer_mode_handlers entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
- * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (Math_aim_at_target, speed 0x18)
+/* Roaming actor behaviour f09 0x12 (st05 St05_roamer_mode_handlers entry 18): as Stg_roamer_throw_child with the companion record St05_paired_throw_object in place
+ * of a pool child. It lifts it 0x50 above while turning toward the record St05_paired_companions[f0E], aims it there (Math_aim_at_target, speed 0x18)
  * and drops back; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_companion(StgRec *record) {
     StgRec *obj;
     StgSub *sub;
     StgRec *tgt;
 
-    obj = PS1_P(StgRec, D_80138094);
+    obj = PS1_P(StgRec, St05_paired_throw_object);
     sub = &record->sub;
     switch (record->state) {
     case 0:
@@ -2474,7 +2474,7 @@ void Stg_roamer_throw_companion(StgRec *record) {
         sub->f4--;
         if (sub->f4 >= 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            record->f56 = (record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&PS1_P(StgRec, D_801380A0[(s8)record->f0E])->pos, record->f56, 0x40)) & 0xFFF;
+            record->f56 = (record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&PS1_P(StgRec, St05_paired_companions[(s8)record->f0E])->pos, record->f56, 0x40)) & 0xFFF;
             record->pos.y -= 4;
             record->f20 = (u32)(s32)record->pos.y << 0x10;
             obj->pos.x = record->pos.x;
@@ -2493,14 +2493,14 @@ void Stg_roamer_throw_companion(StgRec *record) {
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* the table entry is looked up again for each use (a kept pointer takes another register) */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        tgt = PS1_P(StgRec, D_801380A0[(s8)record->f0E]);
+        tgt = PS1_P(StgRec, St05_paired_companions[(s8)record->f0E]);
         *(SVECTOR *)((u8 *)tgt + 0xC4) = tgt->f180[0]; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(u16 *)((u8 *)PS1_P(StgRec, D_801380A0[(s8)record->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
+        *(u16 *)((u8 *)PS1_P(StgRec, St05_paired_companions[(s8)record->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        Math_aim_at_target((u8 *)obj, (u8 *)PS1_P(StgRec, D_801380A0[(s8)record->f0E]), 0x18, 0);
+        Math_aim_at_target((u8 *)obj, (u8 *)PS1_P(StgRec, St05_paired_companions[(s8)record->f0E]), 0x18, 0);
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        PS1_P(StgRec, D_801380A0[PS1_P(StgRec, D_801380A0[(s8)record->f0E])->f0D])->f0F &= 0xBF;
+        PS1_P(StgRec, St05_paired_companions[PS1_P(StgRec, St05_paired_companions[(s8)record->f0E])->f0D])->f0F &= 0xBF;
         /* fallthrough */
     case 2:
         sub->f4--;
@@ -2662,10 +2662,10 @@ void Stg_run_state_clear_f35C(ObjHdr *h) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
 }
 
-extern u8 D_80130ACC[]; /* data whose address goes to +0x78 */
+extern u8 St05_hopper_collision_bounds[]; /* data whose address goes to +0x78 */
 
 /* Init of a stage object: flag bit 1, size words 0x200, colour 0x4210, work pairs cleared, group flags 0x10E, Chase_init on +0x36C, f37E = 0x12C,
- * f6E/fB0/fB2 = descriptor byte 0x18, f78 row D_80130ACC. The kind f03 (0..2) picks f09 and animation 0 (kind 1 also clears group flag 0x100). Then
+ * f6E/fB0/fB2 = descriptor byte 0x18, f78 row St05_hopper_collision_bounds. The kind f03 (0..2) picks f09 and animation 0 (kind 1 also clears group flag 0x100). Then
  * St05_actor_shadow_step.
  * Slot 0 of the hopping actor's three-entry state table St05_hopper_handlers (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(StgRec *obj) {
@@ -2692,7 +2692,7 @@ void Stg_hopper_init(StgRec *obj) {
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
-        obj->f78 = PS1_A(D_80130ACC);
+        obj->f78 = PS1_A(St05_hopper_collision_bounds);
         obj->f6E = entry18;
         obj->fB0 = entry18;
         obj->fB2 = entry18;

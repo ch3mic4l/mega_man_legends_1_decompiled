@@ -223,6 +223,8 @@ player settings and card.
 
 **Desktop check** (the user, about 10 minutes, in a desktop session). It uses a scratch settings folder, so
 your own settings and card are not touched. First set `R` to the clone's absolute path: `R=/path/to/MML1`.
+For the dock name and icon, run `make install-desktop` there once, before step 2
+([Dock name and icon](playing.md#dock-name-and-icon)).
 
 1. Make the save-point card first (about 2 minutes, headless, in the clone; the four `--save-…` overrides
    above):

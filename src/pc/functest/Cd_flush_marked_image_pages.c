@@ -1,13 +1,13 @@
 /* Equivalence test of the FUNCTIONAL `Cd_flush_marked_image_pages` (src/main/game_80017618.c): copies the 0x200-byte image pages the loader marked in a bit set.
  * The expectation comes from the original asm, read instruction by instruction (Cd_flush_marked_image_pages.s of the matching build's split):
  *
- *   - the set is the word at D_80098868 (loaded once into t9), the page pointer starts at D_800AD168 (t6) and its limit is that + 0x4000 (t7);
+ *   - the set is the word at Cd_image_marked_pages (loaded once into t9), the page pointer starts at D_800AD168 (t6) and its limit is that + 0x4000 (t7);
  *   - per page: bit 0 of the set (andi 1) picks it; a marked page is copied as 16 blocks of 32 bytes (eight word loads, then eight stores 0x4000
  *     bytes on from the source; the inner loop compares the source pointer against page + 0x1E0 *before* its delay slot adds 0x20, so the
  *     block at +0x1E0 is the sixteenth and last one: 0x200 bytes, not 0x1E0);
  *   - after each page (marked or not) the pointer advances 0x200 and the set shifts right by one, logically (srl), and the loop ends when the
  *     pointer reaches the limit: 32 pages, bit 31 is the last page; the compare also precedes the shift's delay slot;
- *   - at the end the word at D_80098868 is stored as zero.
+ *   - at the end the word at Cd_image_marked_pages is stored as zero.
  *
  * Two independent expectations per call: (1) by construction: a marked page's destination equals its source, an unmarked page's destination keeps
  * its sentinel, the sources are unchanged, the word beyond the 0x8000-byte area on both sides is intact, and the set reads zero; (2) `asm_model()`,
@@ -25,7 +25,7 @@
 
 void Cd_flush_marked_image_pages(void);
 
-#define SET_OFF 0x00098868u /* the data symbol D_80098868 (a word) */
+#define SET_OFF 0x00098868u /* the data symbol Cd_image_marked_pages (a word) */
 #define PAGES_OFF 0x000AD168u /* the data symbol D_800AD168: 32 pages of 0x200 bytes, then their destinations */
 #define AREA 0x8000u          /* sources (0x4000) and destinations (0x4000) */
 #define GUARD 0x100u          /* intact bytes on both sides of the area */
@@ -96,7 +96,7 @@ static u32 asm_model(u8 *img, u32 t9) {
         t6 += 0x200;
         t9 >>= 1; /* srl: logical */
     } while (t6 != t7);
-    return 0; /* the word D_80098868 is stored as zero */
+    return 0; /* the word Cd_image_marked_pages is stored as zero */
 }
 
 static void run_case(u32 set) {

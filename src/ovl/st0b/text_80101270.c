@@ -1858,15 +1858,15 @@ void Stg_step_model_row_halfword_script_pair_2A_40_b(void *rec, void *blk) {
     t->f08 = t->f06;
 }
 
-extern u32 D_8011AAF8[];
+extern u32 St0b_multipart_actor_handlers[];
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_8011AAF8[f08], then
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler St0b_multipart_actor_handlers[f08], then
  * clears the words at +0x464, +0x418, +0x398, +0x3AC, +0x3F0 and +0x404 (six per-part flags that other code sets during the
  * frame; not read yet). */
 void St0b_step_multipart_clear_damage(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(StgFn, D_8011AAF8[obj->f08])(obj);
+    PS1_FN(StgFn, St0b_multipart_actor_handlers[obj->f08])(obj);
     *(u32 *)((u8 *)obj + 0x464) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x418) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x398) = 0; /* PS1-layout */
@@ -2067,11 +2067,11 @@ void Actor_anim_unpack_pose(u8 *arg0);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_emit_lake_actor_effect(StgRec *arg0);
 extern s16 D_800BBCF8[];
-extern u32 D_8011AB08[];
-extern u32 D_8011AB38[];
+extern u32 St0b_multipart_actor_states[];
+extern u32 St0b_child_spawn_burst_handlers[];
 
 extern u32 D_80098A58;
-extern u32 D_8011AB30[], D_8011AB40[];
+extern u32 St0b_turret_sweep_handlers[], St0b_lake_child_spawn_handlers[];
 extern s16 D_8011AB54[];
 s32 St0b_apply_multi_part_damage(StgRec *);
 /* Update the multi-part actor and its companion from flags and handler tables.
@@ -2167,18 +2167,18 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     actor->pos.y = y;
     actor->fix.y = (u32)(s32)y << 16;
     tail->phase &= 0x3F;
-    PS1_FN(StgFn, D_8011AB08[actor->f09])((StgRec *)actor); /* f09 read here and again below: one cached local of its type gives 33 differing lines (formlint) */
+    PS1_FN(StgFn, St0b_multipart_actor_states[actor->f09])((StgRec *)actor); /* f09 read here and again below: one cached local of its type gives 33 differing lines (formlint) */
     i = 0;
     bit = 0x10;
-    handlers = D_8011AB30;
+    handlers = St0b_turret_sweep_handlers;
     do {
         tail->component = i;
         if (tail->flags & (bit << i))
             PS1_FN(StgFn, handlers[tail->components[i].index])((StgRec *)actor);
         i++;
     } while (i < 2);
-    if (tail->flags & 2) PS1_FN(StgFn, D_8011AB40[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
-    if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
+    if (tail->flags & 2) PS1_FN(StgFn, St0b_lake_child_spawn_handlers[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
+    if (tail->flags & 0x400) PS1_FN(StgFn, St0b_child_spawn_burst_handlers[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
     if (tail->flags & 1) {
         value = actor->f09;
         if (value == 0) actor->f09 = 2;
@@ -2258,8 +2258,8 @@ void Stg_update_multi_part_actor(StgRec *obj) {
 }
 
 /* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
- * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers D_8011AB08[f09] and
- * D_8011AB38[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (Actor_anim_select_no_yaw_pose/Actor_anim_step_pose or
+ * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers St0b_multipart_actor_states[f09] and
+ * St0b_child_spawn_burst_handlers[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (Actor_anim_select_no_yaw_pose/Actor_anim_step_pose or
  * Actor_anim_unpack_pose). Ends with Actor_pose_build_yaw, func_80051B68 and Stg_emit_lake_actor_effect. */
 void St0b_step_bobbing_lake_actor(StgRec *rec) {
     u8 *sub;
@@ -2289,9 +2289,9 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
     ((StgMove *)rec)->pos.y = *(u16 *)(sub + 0xDA) + ((s32)((u32)offs << 16) >> 24); /* PS1-layout */
     ((StgMove *)rec)->fix.y = (u32)((StgMove *)rec)->pos.y << 16;
     *(s32 *)(sub + 0xCC) &= 0x3F; /* PS1-layout */
-    PS1_FN(StgFn, D_8011AB08[rec->f09])(rec);
+    PS1_FN(StgFn, St0b_multipart_actor_states[rec->f09])(rec);
     if (*(u16 *)sub & 0x400) {
-        PS1_FN(StgFn, D_8011AB38[sub[0xB4]])(rec); /* PS1-layout */
+        PS1_FN(StgFn, St0b_child_spawn_burst_handlers[sub[0xB4]])(rec); /* PS1-layout */
     }
     if (*(u16 *)sub & 1) {
         /* the pairs of state and f0B are cleared as one halfword in each arm, as in the original: individual byte stores change the code and the size */
@@ -2815,7 +2815,7 @@ void St0b_step_child_spawn_bursts(StgRec *rec) {
     }
 }
 
-/* Entry 0 of D_8011AB40 (entry 1 is Stg_step_lake_child_spawn), the set-up of the lake child spawn.
+/* Entry 0 of St0b_lake_child_spawn_handlers (entry 1 is Stg_step_lake_child_spawn), the set-up of the lake child spawn.
  * Sets f15E to 0x4210, increments the byte at +0x43C, clears f440 and the halfword at +0x442,
  * increments f0D, clears mask 0x4000 of f380, sets mask 2 of the byte whose address is the word at
  * +0x450 and clears the halfword at +0x45E. */
@@ -2838,7 +2838,7 @@ extern s16 D_8011ABD4;
 extern s16 D_8011ABD6;
 extern s16 D_8011ABD8;
 
-/* D_8011AB40[1] waits for the player to come into range, then spawns a child
+/* St0b_lake_child_spawn_handlers[1] waits for the player to come into range, then spawns a child
  * at an offset along the owner's heading. It keeps the child at that offset while
  * the spawn flag is set and resets after the descriptor's cooldown. */
 void Stg_step_lake_child_spawn(StgRec *rec) {
@@ -2914,13 +2914,13 @@ typedef struct {
 } StgPart;
 PS1_LAYOUT(StgPart, 0x14);
 
-extern u32 D_8011AB1C[5];
+extern u32 St0b_part_destroyed_handlers[5];
 extern u8 D_8011ABDC[5];
 
 /* Loops over the five part records at i = 0..4 and returns 1. For a part with f10 above 0 and a
  * damage (low 24 bits of f08) other than 0: when mask 0x38000000 of f08 is set, subtracts the
  * damage from f10 (at 0 or below, zeroes it, clears mask (2 << i) of f380, calls
- * D_8011AB1C[i](rec)), steps the counter at +0x45E while mask 0x800 of f380 is set, and plays
+ * St0b_part_destroyed_handlers[i](rec)), steps the counter at +0x45E while mask 0x800 of f380 is set, and plays
  * func_8001A050(0xA2 or 0xA0, pos); else it plays func_8001A050(0xA3, pos). */
 s32 St0b_apply_multi_part_damage(StgRec *rec) {
     StgPart *part[5] = {
@@ -2954,7 +2954,7 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         p->f10 = 0;
                         amt = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]; /* PS1-layout: byte 9 of the descriptor */
                         *(u16 *)base &= ~(2 << i);
-                        PS1_FN(StgFn, D_8011AB1C[i])(rec);
+                        PS1_FN(StgFn, St0b_part_destroyed_handlers[i])(rec);
                         *(u16 *)(base + 0xDE) /* PS1-layout: the record view */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
                     }
                     if (*(u16 *)base & 0x800) {
@@ -3262,15 +3262,15 @@ void St0b_free_multi_part_actor_and_child_70B0(void *rec) {
     St0b_free_multi_part_actor_and_child(rec);
 }
 
-extern u32 D_8011ABEC[];
+extern u32 St0b_drift_actor_modes[];
 
-/* Class handler (D_801190D0[2]): calls the mode handler D_8011ABEC[f09] (St0b_init_actor_anim_0_mode_1, St0b_step_drift_x_and_up,
+/* Class handler (D_801190D0[2]): calls the mode handler St0b_drift_actor_modes[f09] (St0b_init_actor_anim_0_mode_1, St0b_step_drift_x_and_up,
  * St0b_init_actor_rowtab_mode_3, St0b_idle_drift_actor_3) with the record and the address of the block at +0x380, then the animation tick
  * func_80032488 when f0D is 0. */
 void St0b_step_actor_modes_and_anim(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
-    PS1_FN(StgFn2, D_8011ABEC[rec->f09])(rec, (s32 *)((u8 *)rec + 0x380) /* PS1-layout */);
+    PS1_FN(StgFn2, St0b_drift_actor_modes[rec->f09])(rec, (s32 *)((u8 *)rec + 0x380) /* PS1-layout */);
     if (rec->f0D == 0) {
         func_80032488(rec);
     }
@@ -3328,7 +3328,7 @@ void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
     PS1_LOW_IF_NULL(u8, table)[0xC] = 7; /* PS1-layout: byte 0xC of the row table; the asm writes it unchecked, so a NULL table writes RAM byte 0xC */
 }
 
-/* Slot 3 of the drift actor table D_8011ABEC returns without updating the record. */
+/* Slot 3 of the drift actor table St0b_drift_actor_modes returns without updating the record. */
 void St0b_idle_drift_actor_3(StgRec *unused, s32 *unused1) {}
 
 extern u32 St0b_near_actor_handlers[];

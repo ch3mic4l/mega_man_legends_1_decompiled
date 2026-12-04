@@ -1169,13 +1169,13 @@ s32 Stg_award_b_ready(StgRec *obj) {
     return 0;
 }
 
-extern u32 D_801149A8[];
+extern u32 St10_hold_marker_handlers[];
 
-/* Calls D_801149A8[f08](rec), then the word at 0x48 = 0. */
+/* Calls St10_hold_marker_handlers[f08](rec), then the word at 0x48 = 0. */
 void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
-    PS1_FN(StgFn, D_801149A8[rec->f08])(rec);
+    PS1_FN(StgFn, St10_hold_marker_handlers[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
@@ -1258,7 +1258,7 @@ void Stg_hold_marker_init(StgRec *obj) {
 }
 
 void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
-/* Step 1 of the hold marker's f08 table (D_801149A8[1], after Stg_hold_marker_init): f08++ once the player's current selection
+/* Step 1 of the hold marker's f08 table (St10_hold_marker_handlers[1], after Stg_hold_marker_init): f08++ once the player's current selection
  * (D_800B5334) is this record. Every frame its point is f38 when f3 is 0, else the halfwords +0x1C/+0x1E/+0x20, and for f3
  * nonzero and not 3 it first steps the sprite (Stg_hold_marker_cycle_sprite_u); then it queues the marker at that point as a near
  * object (func_800341BC). Same family as the

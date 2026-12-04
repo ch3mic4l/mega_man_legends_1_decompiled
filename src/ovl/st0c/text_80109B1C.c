@@ -583,7 +583,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     }
 }
 
-/* Calls the handler St0c_colour_pulse_source_handlers[f03](rec) when f0D is 0, else D_8010D7D8[f08](rec). */
+/* Calls the handler St0c_colour_pulse_source_handlers[f03](rec) when f0D is 0, else St0c_colour_pulse_fx_handlers[f08](rec). */
 void StgFx_dispatch_source_or_child(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 handler;
@@ -591,7 +591,7 @@ void StgFx_dispatch_source_or_child(ObjHdr *h) {
     if (rec->f0D == 0) {
         handler = St0c_colour_pulse_source_handlers[rec->f03];
     } else {
-        handler = D_8010D7D8[rec->f08];
+        handler = St0c_colour_pulse_fx_handlers[rec->f08];
     }
     PS1_FN(StgFn, handler)(rec);
 }
@@ -843,7 +843,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
     rec->f09--;
 }
 
-/* Slot 0 of the turn z offset xplus table D_8010D81C returns without updating the record. */
+/* Slot 0 of the turn z offset xplus table St0c_turn_z_offset_xplus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xplus_0(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
@@ -859,7 +859,7 @@ void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     }
 }
 
-/* Slot 2 of the turn z offset xplus table D_8010D81C returns without updating the record. */
+/* Slot 2 of the turn z offset xplus table St0c_turn_z_offset_xplus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xplus_2(StgRec *rec) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
@@ -876,15 +876,15 @@ void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D81C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0c_turn_z_offset_xplus_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_dispatch_turn_z_offset_xplus_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8010D81C[obj->f09])(obj);
+    PS1_FN(StgFn, St0c_turn_z_offset_xplus_phases[obj->f09])(obj);
 }
 
-/* Slot 0 of the turn z offset xminus table D_8010D82C returns without updating the record. */
+/* Slot 0 of the turn z offset xminus table St0c_turn_z_offset_xminus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xminus_0(StgRec *rec) {}
 
-/* f09 phase 1 of the turn object's variant 1 (D_8010D82C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
+/* f09 phase 1 of the turn object's variant 1 (St0c_turn_z_offset_xminus_phases[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
  * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
  * to the empty hold phase 2. Stg_turn_z_offset_return_xplus_up (phase 3) slides it back. */
 void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
@@ -900,7 +900,7 @@ void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
     }
 }
 
-/* Slot 2 of the turn z offset xminus table D_8010D82C returns without updating the record. */
+/* Slot 2 of the turn z offset xminus table St0c_turn_z_offset_xminus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xminus_2(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
@@ -912,9 +912,9 @@ void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D82C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0c_turn_z_offset_xminus_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8010D82C[obj->f09])(obj);
+    PS1_FN(StgFn, St0c_turn_z_offset_xminus_phases[obj->f09])(obj);
 }
 
 /* Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. */
@@ -935,7 +935,7 @@ void Stg_turn_z_unless_mode_0(StgRec *r) {
     }
 }
 
-/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(hdr, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then, in every case, it calls the handler D_8010D83C[f03](hdr),
+/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(hdr, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then, in every case, it calls the handler St0c_turn_z_variant_handlers[f03](hdr),
  * stores the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
 /* FAKEMATCH(frame-pad): the two unused frame locals give the original's 152 B frame (sp+28..39 and sp+72..135 unused); its frame sibling is in another overlay (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -955,7 +955,7 @@ void Stg_turn_z_variant_update(ObjHdr *hdr) {
         ((StgRec *)hdr)->f40 = 0x808080;
         ((StgRec *)hdr)->f08++;
     }
-    PS1_FN(StgFn, D_8010D83C[((StgRec *)hdr)->f03])((StgRec *)hdr);
+    PS1_FN(StgFn, St0c_turn_z_variant_handlers[((StgRec *)hdr)->f03])((StgRec *)hdr);
     mat = (u8 *)hdr + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
     *(u32 *)(mat + 0x00) = 0x1000; /* PS1-layout */
     *(u32 *)(mat + 0x04) = 0; /* PS1-layout */
@@ -983,11 +983,11 @@ void Stg_turn_z_variant_update(ObjHdr *hdr) {
     MulMatrix((MATRIX *)mat, (MATRIX *)rm);
 }
 
-/* Calls the handler D_8010D848[f08](rec), then the word at 0x48 = 0. */
+/* Calls the handler St0c_hold_marker_handlers[f08](rec), then the word at 0x48 = 0. */
 void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
-    PS1_FN(StgFn, D_8010D848[rec->f08])(rec);
+    PS1_FN(StgFn, St0c_hold_marker_handlers[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
@@ -1068,7 +1068,7 @@ void Stg_hold_marker_init(StgRec *rec) {
     rec->f08++;
 }
 
-/* Step 1 of the hold marker's f08 table (D_8010D848[1], after Stg_hold_marker_init): f08++ once the player's current selection
+/* Step 1 of the hold marker's f08 table (St0c_hold_marker_handlers[1], after Stg_hold_marker_init): f08++ once the player's current selection
  * (D_800B5334) is this record. Every frame its point is f38 when f3 is 0, else the halfwords +0x1C/+0x1E/+0x20, and for f3
  * nonzero and not 3 it first steps the sprite (Stg_hold_marker_cycle_sprite_u); then it queues the marker at that point as a near
  * object (func_800341BC). Same family as the
