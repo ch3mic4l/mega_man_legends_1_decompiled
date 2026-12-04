@@ -36,6 +36,9 @@ first. It reads more naturally than the marked body but is the same refused devi
 | heading read into a local first | yes | 20 |
 | busy test as an early `break` | yes | 20 |
 | `s16` local holding the `func_8003A13C` result | yes | 21 |
+| `switch (rec->f09)` with no mode local | yes | 20 |
+| heading masked with `% 0x1000` | yes | 20 |
+| heading masked after the busy test | yes (changes the behaviour) | 28 |
 | `const s16 turn = 0`; `static const s16 turn = 0` | named constant, no loop | 20, 20 |
 | inline helper called with a turn of 0 | no | 20 |
 | `turn = 0` inside state 1 | no | 20 |
@@ -58,5 +61,5 @@ One 28-minute search per function from the plain body (8 cores, MJS), revision `
 
 ## Time
 
-09:33 to 10:15 on 2026-12-04, both families side by side, including the 28 minutes of permuter time. The 3 h box was not used up:
+09:33 to 10:15 on 2026-12-04, both families side by side, including the 28 minutes of permuter time; three more `Stg_intro_step` forms at 10:52. The 3 h box was not used up:
 both differences are already in expand's output.
