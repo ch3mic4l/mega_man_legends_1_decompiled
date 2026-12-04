@@ -208,10 +208,10 @@ u32 *Effect_take_line_primitive(void) {
     return PS1_P(u32, primitive_address);
 }
 
+extern u8 D_800C0DC0[]; /* a 32-entry byte table: the fog factor by depth */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
  * Supply a defined third vertex. Equivalence test: src/pc/functest/Effect_draw_queued_sprites.c. */
-extern u8 D_800C0DC0[];
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
@@ -353,14 +353,6 @@ void Effect_draw_queued_sprites(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites);
 #endif
 
-/* Consumes and clears the queued square count, projecting each record.
- * Applies depth culling and optional fog, then links visible packets
- * through the scratchpad ordering table and writes their screen corners. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: projects queued square effects, with optional depth colour. The body is byte-identical on the PS1 (linked
- * MATCH outside the guard, m7-fablepass7), but stays FUNCTIONAL: marked as a ps1-split body (the centre's two word stores over
- * corners[0]'s halfword pairs, the other two pads unset) tools/fakematch.py refuses the scratchpad casts and addPrimLen in
- * the same body (the question FP6-Q1 asks for Scene_draw_step). Equivalence test: src/pc/functest/Effect_draw_queued_squares.c. */
 extern MATRIX D_80097CD4[];
 typedef struct {
     u32 tag;
@@ -380,6 +372,10 @@ typedef struct {
     s16 vx, vy;
 } EffectScreenXY;
 
+/* Consumes and clears the queued square count, projecting each record.
+ * Applies depth culling and optional fog, then links visible packets
+ * through the scratchpad ordering table and writes their screen corners. */
+/* FAKEMATCH(ps1-split, edited body): scratchpad accesses, the packet's tag link and the centre's two word stores through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); two vertex pads unset (R2, user 2026-11-19). Functest Effect_draw_queued_squares. */
 void Effect_draw_queued_squares(void) {
     VECTOR centre;
     SVECTOR corners[3];
@@ -407,7 +403,7 @@ void Effect_draw_queued_squares(void) {
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2_mac(&centre);
         depth = centre.vz;
-        if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) * 4 < depth || depth < 0xC0) {
+        if (PS1_GET_SCRATCH_HALF(6) * 4 < depth || depth < 0xC0) {
             continue;
         }
         gte_ctc2_rt(D_80097CD4);
@@ -426,18 +422,18 @@ void Effect_draw_queued_squares(void) {
         gte_ldv3(corners);
         gte_ld_wait();
         gte_rtpt();
-        slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (depth >> 3);
+        slot = PS1_P(u32, PS1_GET_SCRATCH_WORD(0x3C)) + (depth >> 3);
         if (PS1_P(EffectSquare, D_800BE6D8[i])->flags & 8) {
-            addPrimLen(slot, rec, 9);
+            PS1_ADD_PRIM_LEN(slot, rec, 9);
         } else {
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = (u32)D_800C0DC0[(depth / 512) & 31] << 16;
+            PS1_SET_SCRATCH_WORD(0xE0, (u32)D_800C0DC0[(depth / 512) & 31] << 16);
             gte_lwc2(6, &PS1_P(EffectSquare, D_800BE6D8[i])->colour, 0);
             gte_ld_wait();
             gte_dpcs();
-            addPrimLen(slot, rec, 9);
+            PS1_ADD_PRIM_LEN(slot, rec, 9);
             gte_swc2(22, &colour, 0);
             rec->colour = colour;
-            rec->fC |= *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            rec->fC |= PS1_GET_SCRATCH_WORD(0xE0);
         }
         gte_swc2(12, &rec->xy, 0);
         gte_swc2(12, &sxy0, 0);
@@ -447,9 +443,6 @@ void Effect_draw_queued_squares(void) {
         rec->radius = ((u32)(s32)sxy1.vy << 16) | (u16)sxy0.vx;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_squares);
-#endif
 
 /* Reads pair number `pair` of sublist number `sub` of a stage node (`node` is the node's address, StgNode in include/stagedata.h: the sublist address is the word at
  * +0x18 + 4 * sub; a sublist is a head word whose low byte is the count of header words that follow, then 8-byte pairs of packed pointers, tag in the top byte,

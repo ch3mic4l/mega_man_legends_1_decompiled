@@ -2044,7 +2044,7 @@ void __wrap_StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 
 /* st1a actor-entry tests: preserve the production signatures, including the
  * two void-pointer arguments of the sub-record handler. */
-FTG_D(FTG_ST1A_7AB4, st1a__St1a_init_record_eighth_scale, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_7AB4, st1a__St1a_init_record_eighth_scale, (StgRec *a, void *b), (a, b), a, 0, 0)
 FTG_D(FTG_ST1A_8138, st1a__MainGate_step_kind_13_scene_indexed_mode, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7910, st1a__St1a_start_script_track_0_b, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7930, st1a__St1a_start_script_track_1_b, (void *a, s32 b), (a, b), a, b, 0)

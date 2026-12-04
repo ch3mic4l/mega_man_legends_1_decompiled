@@ -29,7 +29,7 @@
  *   gte_mtc2_ircol(ptr)         MTC2 of IR1..IR3 (data registers 9..11) from the halfwords at ptr, + 6, + 12 (one column of a
  *                               3x3 matrix of halfwords), in the original's sequence: three lhu into $12..$14, then the three mtc2
  *   gte_mfc2_ircol(ptr)         the reverse: MFC2 of IR1..IR3 into $12..$14, then the three halfword stores at ptr, + 6, + 12
- *   gte_mfc2_sz3q(ptr)          the word at ptr = SZ3 >> 2 (arithmetic), through $12: mfc2, nop, sra, sw
+ *   gte_mfc2_sz3q(ptr)          the word at ptr (an `s32 *`) = SZ3 >> 2 (arithmetic), through $12: mfc2, nop, sra, sw
  *   gte_swc2_mac(ptr)           SWC2 of MAC1..MAC3 (data registers 25..27) to the words at ptr, + 4, + 8 in one statement (one address
  *                               register for the three stores: unlike three gte_swc2, cc1 does not hoist the address out of a loop)
  *   gte_ldv0(ptr)               LWC2 of V0 (data registers 0, 1) from the words at ptr, + 4 in one statement with no memory clobber, as
@@ -200,7 +200,7 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
         u16 *gte_p_ = (u16 *)(ptr); \
         gte_p_[0] = pc_gte_mfc2(9); gte_p_[3] = pc_gte_mfc2(10); gte_p_[6] = pc_gte_mfc2(11); \
     } while (0)
-#define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)pc_gte_mfc2(19) >> 2)
+#define gte_mfc2_sz3q(ptr) (*(ptr) = (s32)pc_gte_mfc2(19) >> 2)
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
 #define gte_ldv3(ptr) \
@@ -264,7 +264,7 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
         u16 *gte_p_ = (u16 *)(ptr); \
         gte_p_[0] = gte_mfc2_(9); gte_p_[3] = gte_mfc2_(10); gte_p_[6] = gte_mfc2_(11); \
     } while (0)
-#define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)gte_mfc2_(19) >> 2)
+#define gte_mfc2_sz3q(ptr) (*(ptr) = (s32)gte_mfc2_(19) >> 2)
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
 #define gte_ldv3(ptr) \
