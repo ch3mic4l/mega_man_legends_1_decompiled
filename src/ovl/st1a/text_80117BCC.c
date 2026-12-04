@@ -228,14 +228,11 @@ void MainGate_step_kind_13_variant_0(void *record, void *unused) {
 
 /* Initializes the actor, sets the owner's states to 4 and 7, and starts animation 0x16.
  * Advances the actor's f08 phase after the calls. */
-/* FAKEMATCH(F1, edited body): single-statement boundary around the first owner call (ruling 2026-11-18). */
 void St1a_init_actor_owner_states(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
 
-    St1a_init_record_eighth_scale(rec);
-    do {
-        St1a_start_script_track_0_b(owner, 4);
-    } while (0);
+    St1a_init_record_eighth_scale(rec, owner);
+    St1a_start_script_track_0_b(owner, 4);
     St1a_start_script_track_1_b(owner, 7);
     func_800322A8((u8 *)rec, 0x16, 0);
     rec->f08++;

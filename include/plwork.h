@@ -103,9 +103,11 @@ typedef struct {
     u32 f184;       /* 0x184, the address of the object the player is bound to (compared with a record's address; PS1_P / PS1_A) */
     u8 pad188[0xC0];
     MATRIX matrix;    /* 0x248, the player's matrix (shl_09 copies it whole) */
-    u8 pad268[0x142];
+    u8 pad268[0x140];
+    u16 f3A8;       /* 0x3A8, the draw vertex: x, y (f3AA), z (f3AC); Player_draw_prepare projects it */
     u16 f3AA;       /* 0x3AA */
-    u8 pad3AC[0x1C];
+    u16 f3AC;       /* 0x3AC */
+    u8 pad3AE[0x1A];
     StgPos f3C8;    /* 0x3C8, a position the sound requests are queued at */
     u8 pad3D0[0x1A];
     s16 f3EA;       /* 0x3EA */
@@ -199,7 +201,9 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f171) == 0x171, plwork_off_f171);
 STATIC_ASSERT(STG_OFF(PL_WORK, f172) == 0x172, plwork_off_f172);
 STATIC_ASSERT(STG_OFF(PL_WORK, f173) == 0x173, plwork_off_f173);
 STATIC_ASSERT(STG_OFF(PL_WORK, f184) == 0x184, plwork_off_f184);
+STATIC_ASSERT(STG_OFF(PL_WORK, f3A8) == 0x3A8, plwork_off_f3A8);
 STATIC_ASSERT(STG_OFF(PL_WORK, f3AA) == 0x3AA, plwork_off_f3AA);
+STATIC_ASSERT(STG_OFF(PL_WORK, f3AC) == 0x3AC, plwork_off_f3AC);
 STATIC_ASSERT(STG_OFF(PL_WORK, f3EA) == 0x3EA, plwork_off_f3EA);
 STATIC_ASSERT(STG_OFF(PL_WORK, savedFix) == 0x428, plwork_off_savedFix);
 STATIC_ASSERT(STG_OFF(PL_WORK, savedPos) == 0x438, plwork_off_savedPos);
