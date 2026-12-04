@@ -2553,17 +2553,15 @@ s32 Map_clip_diamond(s16 *box) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_octagon.c (pc_functest: the octagon box test of type nibble 7 on every box position, the scratchpad offsets, the 32-bit products and the 5793 / 53 scalings); the title-rung RAM compare (M7) is pending. */
 /* The box test of the types 0x70..0x7F (no second argument): an octagon. Moves the box as Map_clip_diamond does, tests the point (halfwords 0xC0, 0xC4) against
  * the box, cuts the corners by the distance of the point from the middle of the sides scaled by 0x16A1 / 0x1000 (1.4143, the diagonal), then clamps the
  * cut box to the moved box with a 53 / 256 (0.207) inset and stores it in 0xF0, 0xF8, 0xF4, 0xFC (x low: replaced by x0 when below x0; x high and y high: replaced by the
- * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0. */
-/* m7-mapcoll1fix1: 138 -> 55 differing lines (760 vs 764 B), written as Map_clip_diamond is. */
+ * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0.
+ * (pc_functest Map_clip_octagon.c). The two x edges are clamped through a pointer each, the y edges directly, as the original does. */
 s32 Map_clip_octagon(s16 *box) {
     s32 x0, x1, y0, y1;
-    s16 f;
-    s32 dx, dy, m, cx, cy, xl, xr, yt, yb, ix, iy;
+    s32 cx, cy, ix, iy;
+    s16 *left, *right;
 
     x0 = (box[0] -= CLIP_WORK->x0);
     x1 = (box[1] -= CLIP_WORK->x1);
@@ -2571,34 +2569,28 @@ s32 Map_clip_octagon(s16 *box) {
     y1 = (box[3] -= CLIP_WORK->y1);
     if (x0 < CLIP_WORK->px && CLIP_WORK->px < x1) {
         if (y0 < CLIP_WORK->py && CLIP_WORK->py < y1) {
-            dy = y1 - y0;
-            m = y0 + dy / 2;
-            cx = (((CLIP_ABS(m - CLIP_WORK->py) * (x1 - x0)) / dy) * 0x16A1) >> 12;
-            dx = x1 - x0;
-            m = x0 + dx / 2;
-            cy = (((CLIP_ABS(m - CLIP_WORK->px) * (y1 - y0)) / dx) * 0x16A1) >> 12;
-            xl = x0 + cx;
-            xr = x1 - cx;
-            if (xl < CLIP_WORK->px && CLIP_WORK->px < xr) {
-                yt = y0 + cy;
-                yb = y1 - cy;
-                if (yt < CLIP_WORK->py && CLIP_WORK->py < yb) {
+            cx = (((CLIP_ABS(y0 + (y1 - y0) / 2 - CLIP_WORK->py) * (x1 - x0)) / (y1 - y0)) * 0x16A1) >> 12;
+            cy = (((CLIP_ABS(x0 + (x1 - x0) / 2 - CLIP_WORK->px) * (y1 - y0)) / (x1 - x0)) * 0x16A1) >> 12;
+            if (x0 + cx < CLIP_WORK->px && CLIP_WORK->px < x1 - cx) {
+                if (y0 + cy < CLIP_WORK->py && CLIP_WORK->py < y1 - cy) {
                     ix = ((x1 - x0) * 0x35) >> 8;
-                    CLIP_WORK->xl = f = xl - ix;
-                    if (f < x0) {
-                        CLIP_WORK->xl = x0;
+                    left = &CLIP_WORK->xl;
+                    *left = x0 + cx - ix;
+                    if (*left < x0) {
+                        *left = x0;
                     }
-                    CLIP_WORK->xr = f = xr + ix;
-                    if (x1 < f) {
-                        CLIP_WORK->xr = x1;
+                    right = &CLIP_WORK->xr;
+                    *right = x1 - cx + ix;
+                    if (x1 < *right) {
+                        *right = x1;
                     }
                     iy = ((y1 - y0) * 0x35) >> 8;
-                    CLIP_WORK->yt = f = yt - iy;
-                    if (y0 < f) {
+                    CLIP_WORK->yt = y0 + cy - iy;
+                    if (y0 < CLIP_WORK->yt) {
                         CLIP_WORK->yt = y0;
                     }
-                    CLIP_WORK->yb = f = yb + iy;
-                    if (y1 < f) {
+                    CLIP_WORK->yb = y1 - cy + iy;
+                    if (y1 < CLIP_WORK->yb) {
                         CLIP_WORK->yb = y1;
                     }
                     return 1;
@@ -2608,9 +2600,6 @@ s32 Map_clip_octagon(s16 *box) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_octagon);
-#endif
 
 s32 Map_wall_probe_side_x(s16 *arg0);
 s32 Map_wall_probe_side_z(s16 *arg0);
