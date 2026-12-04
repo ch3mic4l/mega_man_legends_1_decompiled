@@ -14,6 +14,7 @@
 #include "display.h"
 #include "framedump.h"
 #include "gpu_soft.h"
+#include "loading.h"
 #include "pad.h"
 #include "pad_sdl.h"
 #include "png.h"
@@ -226,6 +227,41 @@ static void test_area(void) {
 }
 
 /* ---- 3. the files ----------------------------------------------------------------------------------------------------------------------- */
+
+/* the start-up text (loading.h) from a made-up font file: shown on black pictures only, gone for good after the first other one */
+static void test_loading(void) {
+    static u8 file[PC_LOADING_FONT_SIZE], rgb[256 * 240 * 3], black[256 * 240 * 3];
+    static const u32 head[7] = {3, 0x8000, 17, 0x3C0, 0x100, 2, 8};
+    u32 i, one, three;
+
+    CHECK(pc_loading_start(file, sizeof(file)) != 0);                         /* not the font: nothing is shown */
+    CHECK(pc_loading_draw(rgb, 256, 240, 0) == 0 && memcmp(rgb, black, sizeof(rgb)) == 0);
+    memset(file + 0x800, 0x11, sizeof(file) - 0x800);                         /* every texel 1, every colour 0x1111 */
+    for (i = 0; i < 7; i++) {
+        file[i * 4] = (u8)head[i];
+        file[i * 4 + 1] = (u8)(head[i] >> 8);
+    }
+    CHECK(pc_loading_start(file, sizeof(file) - 1) != 0);
+    CHECK(pc_loading_start(file, sizeof(file)) == 0);
+    CHECK(pc_loading_draw(rgb, 256, 240, 0) == 1);
+    for (i = one = 0; i < sizeof(rgb); i += 3) {
+        one += rgb[i] != 0;
+    }
+    CHECK(one == 8 * 12 * 12);                                                /* seven letters and one dot */
+    CHECK(rgb[(216 * 256 + 124) * 3] == 0x8C);                                /* ten cells, 12 pixels from the right and the bottom */
+    CHECK(rgb[(216 * 256 + 123) * 3] == 0 && rgb[(215 * 256 + 124) * 3] == 0);
+    memset(rgb, 0, sizeof(rgb));
+    CHECK(pc_loading_draw(rgb, 256, 240, 100000 * 60 + 40) == 1);             /* no time limit; three dots */
+    for (i = three = 0; i < sizeof(rgb); i += 3) {
+        three += rgb[i] != 0;
+    }
+    CHECK(three == 10 * 12 * 12);
+    memset(rgb, 0, sizeof(rgb));
+    rgb[5] = 1;                                                               /* the game's first picture: untouched */
+    CHECK(pc_loading_draw(rgb, 256, 240, 0) == 0 && rgb[5] == 1);
+    rgb[5] = 0;
+    CHECK(pc_loading_draw(rgb, 256, 240, 0) == 0 && memcmp(rgb, black, sizeof(rgb)) == 0);     /* a later black picture stays black */
+}
 
 static void fill(u8 *rgb, u32 w, u32 h) {
     u32 x, y;
@@ -868,6 +904,7 @@ int main(int argc, char **argv) {
     test_checksums();
     test_rgb();
     test_area();
+    test_loading();
     test_files();
     test_window();
     if (n_failed != 0) {

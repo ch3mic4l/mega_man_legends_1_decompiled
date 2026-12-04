@@ -19,6 +19,10 @@ desktop fullscreen. The taskbar and window switcher list the launcher and the ga
 and app grid (and other desktops on Wayland) take the name and icon from a desktop entry instead;
 see "Dock name and icon" below.
 
+After Start the game reads its first files from the disc and has no picture of its own yet. During
+that time the window shows **Loading...** at the bottom right, in the game's own font (read from your
+disc). It goes away when the game draws its first picture. Later loads look as they do on the PlayStation.
+
 At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
 to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
 then shows the player, HUD and Roll's tutorial messages; Z also advances those messages.
