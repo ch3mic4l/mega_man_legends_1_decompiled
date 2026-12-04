@@ -1505,8 +1505,8 @@ void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
     Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     u32 *start;
     s32 row = y + which * 2;
-    u32 col = ((u32)which * 8u + 0x90u) << 8;
-    u32 col2 = ((u32)which * 8u + 0x95u) << 8;
+    u32 tex_top = ((u32)which * 8u + 0x90u) << 8;
+    u32 tex_bottom = ((u32)which * 8u + 0x95u) << 8;
     DispBuf *ot;
 
     catPrimLen(prim, prim + 1, 9);
@@ -1517,14 +1517,14 @@ void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
     prim->y2 = prim->y3 = row + 5;
     prim->tpage = 0xC;
     prim->clut = 0x3E83;
-    prim->uv0 = col | 0x60;
-    prim->uv1 = col | 0x61;
-    prim->uv2 = col2 | 0x60;
-    prim->uv3 = col2 | 0x61;
+    prim->uv0 = tex_top | 0x60;
+    prim->uv1 = tex_top | 0x61;
+    prim->uv2 = tex_bottom | 0x60;
+    prim->uv3 = tex_bottom | 0x61;
     start = (u32 *)prim;
     prim++;
     catPrimLen(prim, prim + 1, 9);
-    prim->uv0 = col | 0x6F;
+    prim->uv0 = tex_top | 0x6F;
     prim->rgb = 0x2C808080;
     prim->x0 = prim->x2 = x + width + 6;
     prim->x1 = prim->x3 = x + width + 10;
@@ -1532,9 +1532,9 @@ void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
     prim->y2 = prim->y3 = row + 5;
     prim->tpage = 0xC;
     prim->clut = 0x3E83;
-    prim->uv1 = col | 0x73;
-    prim->uv2 = col2 | 0x6F;
-    prim->uv3 = col2 | 0x73;
+    prim->uv1 = tex_top | 0x73;
+    prim->uv2 = tex_bottom | 0x6F;
+    prim->uv3 = tex_bottom | 0x73;
     prim++;
     if (which == 0) {
         if ((y != 0x46 && width == 0x46) || (y == 0x46 && width == 0x28)) {

@@ -1,0 +1,28 @@
+# Near-row floor pass, m7-opusform4 r1
+
+Six near rows or families. "Lines" are differing lines of one function's object code, measured with a scratch harness in MJS (each trial
+compiled through the unit's own pipeline and compared with that function's target assembly). `make check` is the proof for the promoted ones.
+
+| Row, function, unit | Before | Result | What did it |
+|---|---:|---|---|
+| F176/F188/F196/F198 `Stg_launch_from_third_point` (st0a, st0c, st10, st11) | 6 | **0 lines, held for a ruling** (OF4-Q1 below); FUNCTIONAL, PS1 build unchanged | `rot = rot` after the last call. |
+| F149 `St05_step_dash_to_point_face_player` (st05) | 4 | FAKEMATCH(ps1-split) | The turn is masked with `& 0xFFF` in each arm and divided once after the join. The byte-offset casts became `St05RouteState` / `St05LandingRec` fields. |
+| F095 `Start_bar_draw` (main) | 4 (f1 form) | MATCHING | The first quad's `uv0`, `uv1`, `uv2` stores come after the `clut` store. They share `$v0`, so sched2 floats them up. Earlier sweeps moved only `uv2`. |
+| F108 `Model_draw_jointed_unflagged` (main) | 6 | Not done: lane6's live claim m7-oldaspsx1 holds it and has promoted it | |
+| F115 `func_80031D5C` (main) | 7 | MATCHING | `s16` locals for the delta and the step (`s32` parameters), and the last test written `(s16)limit > 0x1000 - delta`. |
+| F175/F187/F195 `Stg_track_player_pitch` (st0a, st0c, st10) | 17 | FAKEMATCH(D7), one family commit | `s16` angles tested as `0 <= a && a < 0x800`, and `second` read before `first` in the first branch. |
+
+## Launch family: forms tried (st0a copy, all at 260 B unless noted)
+
+- Best 6 lines without the self-copy: byte-quad clears, early return, `goto`, empty `if`, seven control-flow shapes, `volatile` accesses,
+  carry temps, store orders, F1 blocks at every position, a second pointer `n = rec` at four places. D12 duplicate arms around the call: 9 to 30.
+- A scalar self-assignment after the call: 5 (adds code). A whole `rot` or `pos` self-copy in the arm: **0**. The same after the if/else join: 9, 288 B.
+- Cause: cc1 keeps the block copy until after reload, then drops it as a copy of a place onto itself. Until then the record pointer is
+  live past the call, so the tail keeps addressing it through `s0`. Without it the tail uses `a0`.
+
+## OF4-Q1 (for the user)
+
+May `Stg_launch_from_third_point` (four copies, 260 B each) use `((StgMove *)rec)->rot = ((StgMove *)rec)->rot;` after its last call?
+The four copies of its sibling `Stg_launch_from_second_point`, already MATCHING C, end with that same statement. Against it: [M32] and
+devicelint D2 refuse a bare `x = x;`, and here the statement leaves no instruction behind. If yes: MATCHING or a FAKEMATCH class of its own?
+The FUNCTIONAL bodies already hold the form, so a yes is a one-line change in each of the four files.

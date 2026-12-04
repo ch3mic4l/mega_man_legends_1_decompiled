@@ -229,3 +229,8 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8011B608` -> `St0a_talk_camera_target` (role `talk_camera_target`; identifier-only).
 - `D_801163EC` -> `St0a_sprite_drop_states` (role `sprite_drop_states`; identifier-only).
 - `St0a_shadow_handlers` -> `St0a_shadow_actor_mode_handlers` (role `shadow_actor_mode_handlers`; identifier-only).
+
+## m7-opusform4 r1
+
+- `Stg_track_player_pitch` (st0a, st0c, st10; now FAKEMATCH): name kept; `StgPitchWatch.seen` is the copy of `f80` the function
+  compares and stores at record 0x348.
