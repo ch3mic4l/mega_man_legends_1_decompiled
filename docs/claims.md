@@ -6,7 +6,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| farmhits | m7-plainfam1 r1 (2026-12-04, BASE `77b1f19887`): `docs/hard/hard-m7-plainfam1.md` (new); `Stg_near_mode2_pick` in `src/ovl/st03/text_801048E0.c`, `src/ovl/st0d/text_80104C9C.c`, `src/ovl/st0f/text.c`, `src/ovl/st12/text_801018E8.c`, `src/ovl/st13/text_80104F90.c`, `src/ovl/st1b/text_801022D4.c`, `src/ovl/st1c/text.c`; `Stg_intro_step` in `src/ovl/st03/text_8010EC54.c`, `src/ovl/st12/text_80105994.c`, `src/ovl/st13/text_80110A10.c`, `src/ovl/st1b/text_801079C0.c` | released: no device-free form, no game code changed (`docs/hard/hard-m7-plainfam1.md`); local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
