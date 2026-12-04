@@ -2487,6 +2487,12 @@ def test_symbol_view_through_an_array_neighbour_and_through_symbol_rows():
     ("word_unknown_name", [("extern s32 D_80100030;", "extern sint32_t D_80100030;")], "cannot resolve the integer type of `D_80100030`"),
     ("word_macro_name", [("extern s32 D_80100030;", "#define Round unsigned int\nextern Round D_80100030;")], "cannot resolve the integer type"),
     ("word_macro_over_typedef", [("extern s32 D_80100030;", "#define s32 unsigned int\nextern s32 D_80100030;")], "cannot resolve the integer type"),
+    # (a macro over a typedef on the way down the chain, or over a word of the declaration itself: the lint does not order a
+    # `#define` against the declarations, a name that may be a macro is one)
+    ("word_macro_over_a_typedef_on_the_way", [("extern s32 D_80100030;", "#define sint32 unsigned int\nextern s32 D_80100030;")],
+     "cannot resolve the integer type"),
+    ("macro_over_a_declaration_word", [("extern s32 D_80100030;", "#define extern extern unsigned\nextern s32 D_80100030;")],
+     "cannot resolve the integer type"),
     ("word_typedef_twice", [("extern s32 D_80100030;", "typedef unsigned int Round;\ntypedef signed int Round;\nextern Round D_80100030;")],
      "cannot resolve the integer type"),
     ("word_long_long", [("extern s32 D_80100030;", "extern long long D_80100030;")], "cannot resolve the integer type"),
@@ -2577,6 +2583,62 @@ def test_symbol_view_follows_the_headers_typedefs_and_refuses_two_that_disagree(
     assert len(remote) == 1 and "`D_80100024`'s layout is not attested" in remote[0], remote
 
 
+def test_symbol_view_a_macro_of_any_header_that_shadows_a_type_of_either_chain_is_refused(tmp_path):
+    # review m7-fp7symview1fix1 r1: the compiler reads a macro's replacement, not the typedef of the same name, wherever the
+    # `#define` stands. The lint does not follow a file's includes: the macro names of every file under include/ count for every
+    # C file, and a chain that holds one at any step is not resolved
+    def headers(name, **files):                 # one include/ per case: the lint caches a directory's declarations
+        inc = tmp_path / name / "include"
+        (inc / "psyq").mkdir(parents=True)
+        for stem, body in {"common": SV_TYPES, **files}.items():
+            (inc / f"{stem}.h").write_text(body)
+        return inc
+    text = SV_TEXT.replace(SV_TYPES, "")
+    unresolved = lambda found: len(found) == 1 and "cannot resolve the integer type" in found[0]
+    # the reviewer's case: common.h has `typedef signed int Round;`, then `#define Round unsigned int`, and the word is a Round,
+    # for the compiler an unsigned word against the signed member. Without the macro the same typedef is the word's own type
+    rounds = SV_TYPES + "typedef signed int Round;\n"
+    word = text.replace("extern s32 D_80100030;", "extern Round D_80100030;")
+    assert _sv(word, include_dir=str(headers("word_typedef", common=rounds))) == []
+    found = _sv(word, include_dir=str(headers("word", common=rounds + "#define Round unsigned int\n")))
+    assert unresolved(found), found
+    # the macro in another header than the typedef, and on the member's side
+    found = _sv(word, include_dir=str(headers("word_apart", common=rounds, port="#define Round unsigned int\n")))
+    assert unresolved(found), found
+    member = text.replace("s32 round;", "Round round;")
+    assert _sv(member, include_dir=str(headers("member_typedef", common=rounds))) == []
+    found = _sv(member, include_dir=str(headers("member", common=rounds, port="#define Round unsigned int\n")))
+    assert unresolved(found), found
+    # a typedef on the way down the chain (s32 -> sint32 -> signed int), the keywords at its end, a word of the declaration that
+    # is no part of the type as the lint reads it, the view's record type
+    for name, macro in (("on_the_way", "#define sint32 unsigned int\n"), ("keyword", "#define signed unsigned\n"),
+                        ("declaration_word", "#define extern extern unsigned\n"), ("typedef_word", "#define typedef typedef unsigned\n"),
+                        ("record", "#define RankRow OtherRow\n")):
+        found = _sv(text, include_dir=str(headers(name, port=macro)))
+        assert unresolved(found), (name, found)
+    # however the `#define` is written (a name that may be a macro is one: an inactive group and a later `#undef` count too),
+    # and in a file of include/ that is no `.h`
+    for name, macro in (("function_like", "#define sint32(x) unsigned int\n"), ("spaced", "  #  define  sint32 unsigned int\n"),
+                        ("spliced", "#define \\\nsint32 unsigned int\n"), ("commented", "#/* a */define/* b */sint32 unsigned int\n"),
+                        ("digraph", "%:define sint32 unsigned int\n"), ("inactive", "#ifdef VERSION_PC\n#define sint32 unsigned int\n#endif\n"),
+                        ("undefined", "#define sint32 unsigned int\n#undef sint32\n")):
+        found = _sv(text, include_dir=str(headers(name, port=macro)))
+        assert unresolved(found), (name, found)
+    inc = headers("not_a_header")
+    (inc / "psyq" / "types.inc").write_text("#define sint32 unsigned int\n")
+    assert unresolved(_sv(text, include_dir=str(inc)))
+    # a macro that is in neither chain changes nothing: other names, and a `#define` that is inside a comment
+    unrelated = ("#define ROUND_MAX 3\n#define Rank_row(n) ((n) * 0x10)\n#define s32_MAX 0x7FFFFFFF\n#define Sint32 long\n"
+                 "/* #define s32 unsigned int\n#define sint32 unsigned int\n*/\n// #define signed unsigned \\\n#define int unsigned\n")
+    array = SV_ARRAY.replace(SV_TYPES, "")
+    assert _sv(text, include_dir=str(headers("unrelated", port=unrelated))) == []
+    assert _sv(array, funcs=SV_CAM, include_dir=str(headers("unrelated_array", port=unrelated))) == []
+    # and the project's own headers define no macro that the chains of the two production markers hold (s32 and s16, down to
+    # their keywords): the fixtures resolve against the real include/ as they do against their own typedefs
+    assert _sv(text, include_dir=str(ROOT / "include")) == []
+    assert _sv(array, funcs=SV_CAM, include_dir=str(ROOT / "include")) == []
+
+
 def test_symbol_view_the_citation_stands_at_the_views_declaration_or_at_its_record_type():
     # the comment above the view's own declaration instead of above the record's definition
     moved = SV_TEXT.replace(SV_CITE, "").replace("extern RankRow D_80100024[];", SV_CITE + "extern RankRow D_80100024[];")
@@ -2650,6 +2712,20 @@ def test_check_holds_a_symbol_view_marker_to_its_conditions(tmp_path):
         for extra in ((), ("--range", "HEAD~1")):
             r = _check(tmp_path, *extra)
             assert r.returncode == 1 and f"text.c:{line}: func_A: FAKEMATCH(symbol-view): {shows}" in r.stdout, (what, r.stdout + r.stderr)
+
+
+def test_check_refuses_a_symbol_view_whose_chain_a_header_macro_shadows(tmp_path):
+    # the macro names come from include/ in both modes: the working tree's, and with --range the head revision's
+    (tmp_path / "include").mkdir()
+    port = tmp_path / "include/port.h"
+    port.write_text("#define ROUND_MAX 3\n")
+    _repo(tmp_path, ["st05_func_A"], SV_TEXT)
+    assert _check(tmp_path).returncode == 0 and _check(tmp_path, "--range", "HEAD").returncode == 0
+    port.write_text("#define ROUND_MAX 3\n#define sint32 unsigned int\n")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "macro")
+    for extra in ((), ("--range", "HEAD~1")):
+        r = _check(tmp_path, *extra)
+        assert r.returncode == 1 and "func_A: FAKEMATCH(symbol-view): the lint cannot resolve the integer type" in r.stdout, r.stdout + r.stderr
 
 
 def test_check_reads_a_symbol_views_cited_function_from_the_scopes_symbol_rows(tmp_path):

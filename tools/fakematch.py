@@ -1149,11 +1149,23 @@ def _symbol_view_access(view, access, tables, bodies):
 # symbol-view (ii), "with the word's own declared type" (review m7-fp7symview1 r1 #1): the size and the sign of the word and of the
 # view's access are read from their declarations as written and followed down their typedef chains to the C integer keywords.
 # Nothing is taken from a type's name: a name with no typedef in reach, a typedef that two headers define differently (the file's
-# own definition wins), a macro name and plain `char` are not resolved, and the marker is refused.
+# own definition wins), a macro name and plain `char` are not resolved, and the marker is refused. A macro name is one that the C
+# file or any file under include/ defines (`_sv_macro_names`; review m7-fp7symview1fix1 r1): the compiler reads its replacement,
+# not the typedef of the same name, wherever the `#define` stands.
 SV_STORAGE = {"extern", "static", "register", "auto", "const", "volatile"}
 SV_INT_WORDS = {"signed", "unsigned", "char", "short", "int", "long"}
+# The words of a declaration that the readers below take as written or skip: with one of them a macro, no declaration is what it says.
+SV_DECL_WORDS = SV_STORAGE | SV_INT_WORDS | {"typedef", "struct", "union"}
 _SV_WORD = re.compile(r"\s*([A-Za-z_]\w*)\b")
 _SV_INCLUDE = {}
+
+
+def _sv_macro_names(text):
+    """The names a C text `#define`s, read as the preprocessor reads them: lines spliced, comments gone, `%:` for `#`, object-like
+    and function-like alike. Every conditional group counts and an `#undef` takes nothing away: a name that may be a macro is one."""
+    import devicelint
+    code = devicelint.scan(re.sub(r"\\\r?\n", "", text))[0]
+    return set(re.findall(r"^[ \t]*(?:#|%:)[ \t]*define[ \t]+([A-Za-z_]\w*)", code, re.M))
 
 
 def _sv_c_integer(words):
@@ -1254,28 +1266,36 @@ def _sv_declarations(text):
 
 
 def _sv_include_declarations(include_dir):
-    """The typedefs and objects of include/**/*.h, every header's definitions of a name kept (cached per directory)."""
+    """The typedefs and objects of include/**/*.h, every header's definitions of a name kept, and the macro names of every file
+    under include/ (cached per directory). The lint does not follow a file's includes, so each header's macros count for every
+    C file; they are read from the file as it is on disk (`read_text` expands a header's field-list macros away), whatever its
+    suffix (a C file may include any of them)."""
     import devicelint
     if include_dir not in _SV_INCLUDE:
-        typedefs, objs = {}, {}
+        typedefs, objs, macros = {}, {}, set()
         if include_dir and os.path.isdir(include_dir):
             for dp, _, fns in sorted(os.walk(include_dir)):
                 for fn in sorted(fns):
+                    path = os.path.join(dp, fn)
+                    with open(path, "rb") as f:
+                        macros |= _sv_macro_names(f.read().decode("latin-1"))
                     if fn.endswith(".h"):
-                        found = _sv_declarations(devicelint.read_text(os.path.join(dp, fn)))
+                        found = _sv_declarations(devicelint.read_text(path))
                         for into, frm in zip((typedefs, objs), found):
                             for name, rows in frm.items():
                                 into.setdefault(name, []).extend(rows)
-        _SV_INCLUDE[include_dir] = typedefs, objs
+        _SV_INCLUDE[include_dir] = typedefs, objs, macros
     return _SV_INCLUDE[include_dir]
 
 
 def _sv_base(spec, npt, nd, env, depth=0):
     """A declared type followed down its typedef chain: ((`"int"`, bytes, unsigned) or (`"record"`, name), pointers, dims). `env`
-    is (typedefs, record bodies, the file's macro names). None when a step is not resolved: a name that is no typedef or record
-    in reach, definitions of one name that do not agree, a macro name, a pointer to an array typedef, `_sv_c_integer`'s cases."""
+    is (typedefs, record bodies, the macro names of the file and of include/). None when a step is not resolved: a name that is
+    no typedef or record in reach, definitions of one name that do not agree, a macro name at any step (the declared type, a
+    typedef on the way, the keywords at the end) or a macro named like a word of a declaration (SV_DECL_WORDS), a pointer to an
+    array typedef, `_sv_c_integer`'s cases."""
     typedefs, bodies, macros = env
-    if depth > 16 or any(w in macros for w in spec):
+    if depth > 16 or any(w in macros for w in spec) or not macros.isdisjoint(SV_DECL_WORDS):
         return None
     if spec[0] in ("struct", "union"):
         return (("record", spec[1]), npt, nd) if spec[1] in bodies else None
@@ -1419,12 +1439,13 @@ def symbol_view_problems(text, addresses, include_dir=None, functions=None):
     src.include_dir = include_dir
     tables, bodies = devicelint.file_tables(src), devicelint.file_bodies(src)
     own_types, own_objs, own_records = _sv_declarations(text)
-    inc_types, inc_objs = _sv_include_declarations(include_dir)
+    inc_types, inc_objs, inc_macros = _sv_include_declarations(include_dir)
     # The file's own declarations win over include/'s, as in devicelint's tables; a name this file defines as a record is not a
     # header's typedef of the same name.
     typedefs = {k: v for k, v in {**inc_types, **own_types}.items() if k in own_types or k not in own_records}
     objs = {**inc_objs, **own_objs}
-    env = (typedefs, bodies, set(src.macros))
+    # The macro names of the file and of every file under include/: `_sv_base` resolves no chain that holds one.
+    env = (typedefs, bodies, set(src.macros) | _sv_macro_names(text) | inc_macros)
     functions = functions or (lambda name: False)
     bits = lambda scalar: f"{'unsigned' if scalar[1] else 'signed'} {scalar[0] * 8}-bit"
     for line, func, note in marks:
@@ -1466,7 +1487,8 @@ def symbol_view_problems(text, addresses, include_dir=None, functions=None):
             say(f"the lint cannot resolve the integer type of `{word}` or of `{view}{access}` from their declarations and typedef "
                 "chains: each is a declared integer scalar (the word may be a one-dimension array of it) whose size and sign are "
                 "read down to the C keywords, never taken from a name (not resolved: a name with no one typedef in reach, a "
-                "macro name, plain `char`, whose sign is a compiler flag)")
+                "name or keyword that the file or a file under include/ defines as a macro, plain `char`, whose sign is a "
+                "compiler flag)")
             continue
         if at[view] + seen[0] != at[word] or got[0] != own[0][1:]:
             differ = "" if got[0] == own[0][1:] else f" ({bits(got[0])} against {bits(own[0][1:])}, by their declarations)"

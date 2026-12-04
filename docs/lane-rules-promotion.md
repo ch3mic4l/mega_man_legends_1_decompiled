@@ -241,7 +241,10 @@ Shifts, asm and compiler settings:
   view's declaration that says where the layout is attested (the functions that use its other members). The tool reads the
   type from the two declarations and their typedef chains, down to the C keywords: the same size and the same sign, however
   each is spelled (`unsigned int` against `s32` is refused, also through a typedef), and a type it cannot resolve that way
-  is refused (a name with no one typedef in reach, a macro name, plain `char`, whose sign is the compiler's flag). It reads
+  is refused (a name with no one typedef in reach, a macro name, plain `char`, whose sign is the compiler's flag). A macro
+  name is any name that the C file or a file under `include/` defines with `#define`, wherever it stands: a chain is refused
+  when the declared type, a typedef on its way down or a keyword at its end is one, and every chain when a word of a
+  declaration (`extern`, `const`, `typedef`, `struct`, an integer keyword) is one. It reads
   the citation in the marked function's file: a comment directly above the view's declaration, or above the definition of
   its record type, that names at least one function of the unit other than the marked one (defined in the file, a
   `type:func` symbol row of the unit's scope, or a default `func_` name). It refuses a missing citation; whether the cited
