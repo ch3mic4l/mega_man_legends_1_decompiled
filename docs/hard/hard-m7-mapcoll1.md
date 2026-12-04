@@ -42,31 +42,42 @@ at `8de53609c7`) is in the last column. The time is the wall time each row had i
 
 ## Fix round (m7-mapcoll1fix1 r1)
 
-Figures are differing lines from `tools/diff.py FUNC --nonmatching --by-name`, from the BASE body each row was committed at,
-in MJS scratch batches f1-f8 (261203-105543-bd9897, 261203-105714-44d7c7, 261203-110008-8651d7, 261203-110945-ebc130,
-261203-111151-3eaa33, 261203-114508-067cf2, 261203-114656-d38a8e, 261203-115024-d17f25). Active minutes count this round's own
-form work per row (asm and diff reading, writing forms, reading results) from the round's time log; MJS queue time is excluded.
-The minutes are approximate (rebuilt from the log's clock spans). No row has reached 25 active minutes yet; the top-up continues.
+Figures are differing lines from `tools/diff.py FUNC --nonmatching --by-name`, from the BASE body each row was committed at (MJS
+scratch jobs f1-f56, 2026-12-03 and 2026-12-04). By-name figures count every shifted address (5 points a line), so a low score with
+only such lines is a match. Active minutes are this round's own form work per row from the time log; approximate, and they leave out
+the time the MJS jobs took. No row reached 25 minutes: five rows matched, three match except for one refused copy, and
+`Map_trigger_lookup` stopped at a refused call form.
 
 | Row | Function | Active minutes | Forms | Forms tried (differing lines) | Result |
 |---|---|---:|---:|---|---|
-| F074 | `Map_collide_move` | 4 | 17 | ent ternary 105; type test first 110; res or skip at function scope 105/177; count as for 110; org s16 105; part type reload 105; adjust block plain 110, current pointer with direct correction reads 61, x only 110; `cell` reused for the ground limits 104; both 60; k before skip 105 (with the limits 104; with both 60). | **Committed** at 60 (score 2210 → 1660, 1828 vs 1820 B). The rest is the box walk's call-saved register permutation. |
-| F082 | `Map_trigger_lookup` | 3 | 12 | Part, ent or both at function scope 43; s32 sums 62; n as a decrementing while 54; type as a u16 local (parse error, C89 declaration); mw[0] stored first 50; one-argument box test call 39 (measured only: the refused call form). | Unchanged at 43. The residue is the box test's one-argument call and mw[0] in RotMatrixY's delay slot (ent s3 / part s4 swapped follows from it). |
-| F079 | `Map_clip_octagon` | 3 | 12 | Six declaration and order forms 138 each; volatile work reads 155 (788 B); volatile and interleaved 155; clamp read back from the work 138; volatile px/py reads 150 (760 vs 764 B). | Unchanged at 138. The original reloads px/py from 0xC0/0xC4 at each read; a volatile read gets the size near but moves the clamp code further. |
-| F078 | `Map_clip_diamond` | 5 | 15 | Six declaration forms 87 (abs ternary 106, signed inline reads 83); volatile work 97; `d = py - m` abs 91, inlined 87 (score 4895 → 4620); volatile px/py 95-99; s32 locals with s16 casts 89. | Unchanged at 87 (score 4620 form not committed: same lines). Same reload residue as F079. |
-| F067 | `func_80048EA4` | 4 | 7 | Six forms 64-83; the point copied straight into the scratchpad (no stack snapshot) 23. | Not committed: the 23 form drops the snapshot that keeps the 8-byte copy safe on PC when `pos` overlaps 0xC0 (`pos` at 0xBC). It needs an overlap-safe Bytes8 copy macro (PS1: the plain struct copy; PC: load both words first); no such macro exists (`PS1_COPY_BYTES8*` copy forward). Its residue: two stack slots (count 0x28, saved s5 0x30) swapped, one s0/s1 swap. |
-| F070 | `Map_probe_ceiling` | 2 | 9 | Six forms 104-106; direct scratchpad copy 72 (736 vs 764 B, score 2628); with the part pointer after the box 73; with two masks 72. | Not committed: the same overlap-safe copy is needed as F067. |
-| F071 | `Map_wall_probe` | 2 | 10 | Six forms 82-86; direct scratchpad copy 87 (score 1335), with a mask 91, u32 flip 87, s32 cell 87. | Unchanged at 82 (the 87 forms score lower but differ on more lines, and need the same copy macro). |
-| F076 | `Map_edge_move` | 2 | 7 | Six forms 57-66; `-edge_delta[0]` in a local before the shared x tail 52 (1132 vs 1136 B, score 888 → 473). | **Committed** at 52. The s1/s2 swap stays. |
-| F084 | `Contact_push_out` | 3 | 9 | Six forms 77-105; the point through one pointer with the corrections read direct 33 (score 1116 → 173); x only 77; both through pointers 77. | **Committed** at 33. The rest is the box walk's s0/s1/s3 permutation (part + 4 cursor) and one stack pair (0x32/0x34). |
+| F074 | `Map_collide_move` | 17 | 309 | Declaration, grid and register-pressure forms 105 -> 57 -> 37 (score 1400 -> 220, registers only); cell loop with `goto` 33; early exits 18; both tests in one condition: 15, all address shifts. | **MATCHING** (`e7e1864d82`). |
+| F076 | `Map_edge_move` | 7 | 25 | Edge delta in a local 52; y per arm 37; tail forms 32 and lower. | **MATCHING** (`a1edeb3bd9`). |
+| F078 | `Map_clip_diamond` | 9 | 91 | Work fields by address 87 -> 51 -> 3 with the midpoints written out. | **MATCHING** (`d6f7f4e9d2`). |
+| F079 | `Map_clip_octagon` | 7 | 131 | Same steps 138 -> 80 -> 25; placement of the clamp. | **MATCHING** (`2ee2615ba8`). |
+| F084 | `Contact_push_out` | 8 | 54 | Point through one pointer 77 -> 33 -> 28; three F1 boundaries matched (FAKEMATCH, since replaced); a refused box steps on where it fails: match. | **MATCHING** (`878a4f10a9`), no device. |
+| F067 | `func_80048EA4` | 7 | 73 | Snapshot forms 64 -> 50; direct copy with typed chain and early exits: 3 lines, shifts. | Committed at 50; **byte-identical with the direct copy** (MC-Q1). |
+| F070 | `Map_probe_ceiling` | 7 | 80 | Scratchpad halfwords read through a struct member 55 -> 29; stepped height 16; early exits: 4 lines, shifts. | Committed at 38; **byte-identical with the direct copy** (MC-Q1). |
+| F071 | `Map_wall_probe` | 4 | 54 | Direct copy 59; early exits for boxes 41; also for parts: 12 lines, shifts. | Committed at 49; **byte-identical with the direct copy** (MC-Q1). |
+| F082 | `Map_trigger_lookup` | 6 | 60 | Declaration forms 43; F1 boundaries 35; early exits 14 (1144 vs 1140 B, score 715). | Committed at 14. The rest is the box test's one-argument call (refused) and one store's delay slot. |
+
+### Question MC-Q1: the probe point's direct copy
+
+`func_80048EA4`, `Map_probe_ceiling` and `Map_wall_probe` copy the 8-byte point straight to scratchpad 0xC0. Their functests also
+pass a point at scratchpad 0xBC, which overlaps it, so the plain struct copy is undefined there and [P5] refuses it. Where a caller
+overlaps, the asm loads both words before it stores, which the macro `PS1_COPY_OVERLAP` (FP8-Q1, on branch `swfix`, not merged) gives
+on both sides: the PS1 assignment, memmove on PC. The ruling admits that macro for `func_80049C54` only. **Question for the user:**
+may the macro also be used for these three functions? The three bodies in `hard-m7-mapcoll1-variants.md` are byte-identical apart
+from that copy, and one line each would make them promotable. The `Map_probe_trigger_part` snapshot (hard-m7-retry31a) is the same case.
 
 ## Notes for later passes
 
-- The typed records help where the original walked the box list through one cursor and read every field off it (`Map_wall_probe`).
-  They hurt where the original kept a second, offset part pointer (`q = part + 4` in `Contact_push_out`, and
-  `func_80048EA4`'s chain re-use of `ent`). There the asm shows two pointer registers stepping by 8, so the raw form is closer.
-- `Map_collide_move`: reusing `tile` for the result is the "one variable per register" sign fablepass7 described. The remaining
-  difference is again in the call-saved registers of the box walk.
-- The PC function tests could not build on lane4 at BASE: `make pc` stops in the closure step on `Thread_current_slot`
-  (0x801F8300), which m7-namepass29 (`69f36c9d18`, in review) named without a PC definition. The functests of the edited bodies
-  ran on master with this task's four code commits cherry-picked (scratch branch, MJS job named in the report).
+- The typed records (`MapBox *` cursor, `MapPart *` part, `MapChain` local) match in the probes and in `Map_collide_move` once the
+  refused boxes step on by themselves (next note). Before that the raw cursors measured closer, which was misleading.
+- **Let each failed test step on by itself.** `if (bad) { ent++; continue; }` before the fall-through `ent++` makes cc1 merge the
+  tails, as the original does, and counts the extra uses: the box cursor then outranks the part pointer, which no declaration order
+  or single device does. It matched `Map_collide_move`, `Contact_push_out` and the three probes.
+- Read scratchpad halfwords through a struct member (`((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy`, or a small struct at 0x124);
+  a cast read lets cc1 hoist the address into a saved register. Do not use `const` on those pointers: cc1 keeps the read in a register.
+- Write `h` and `depth` in steps (`h = tile & 0x1F00; h >>= 1; ...`) where the original reuses one register per value.
+- By-name diffs: shifted addresses cost 5 points a line, so score = 5 x lines is a match.
+- `make pc` builds on lane4 (the closure note in the first version of this file is out of date).
