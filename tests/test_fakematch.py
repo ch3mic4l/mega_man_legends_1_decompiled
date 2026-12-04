@@ -2382,18 +2382,34 @@ def test_predecessor_keys_both_texts_and_name():
 
 
 # FAKEMATCH(symbol-view): user ruling FP7-Q1 (b), 2026-12-02 (m7-fp7symview1). One word that has its own symbol, reached through the
-# typed view of the neighbouring real symbol whose object holds it; the marker names both symbols.
-SV_DECLS = ("typedef struct { u32 score; u16 f4[4]; s32 round; } RankRow;\n"
+# typed view of the neighbouring real symbol whose object holds it; the marker names both symbols. The fixtures carry
+# include/common.h's typedef chains (the check reads size and sign from the declarations, never from a type's name) and the
+# comment at the view's declaration that cites where its layout is attested (m7-fp7symview1fix1).
+SV_TYPES = ("typedef signed char sint8;\ntypedef unsigned char uint8;\ntypedef signed short sint16;\ntypedef unsigned short uint16;\n"
+            "typedef signed int sint32;\ntypedef unsigned int uint32;\ntypedef sint8 s8;\ntypedef uint8 u8;\ntypedef sint16 s16;\n"
+            "typedef uint16 u16;\ntypedef sint32 s32;\ntypedef uint32 u32;\n")
+SV_CITE = ("/* The rank rows, 0x10 bytes each. Rank_clear attests the layout: it clears a row's score and four halfwords and leaves the\n"
+           " * row's last word, the round counter the file's other functions reach as D_80100030. */\n")
+SV_DECLS = (SV_TYPES + SV_CITE + "typedef struct { u32 score; u16 f4[4]; s32 round; } RankRow;\n"
             "extern RankRow D_80100024[];\nextern s32 D_80100030;\n")
 SV_MARK = "/* FAKEMATCH(symbol-view): D_80100030 reached as D_80100024[0].round (ruling FP7-Q1 2026-12-02) */\n"
 SV_BODY = "void func_A(void) {\n    if ((u32)D_80100024[0].round < 3) ++D_80100024[0].round;\n}\n"
-SV_OTHER = "s32 func_B(void) {\n    return D_80100030;\n}\n"        # the unit's other functions keep the word's own symbol
+# the unit's other functions: the one the comment cites uses the view's other members, another keeps the word's own symbol
+SV_OTHER = ("void Rank_clear(s32 row) {\n    D_80100024[row].score = 0;\n    D_80100024[row].f4[0] = 0;\n}\n"
+            "s32 func_B(void) {\n    return D_80100030;\n}\n")
 SV_TEXT = SV_DECLS + SV_OTHER + SV_MARK + SV_BODY
+# an array neighbour: the layout is cited to a function of the unit's link that another file defines (a `type:func` symbol row)
+SV_ARRAY = (SV_TYPES + "/* The camera angles, the halfwords of the vector Cam_build fills: [0] the pitch, [1] the yaw (D_80100012). */\n"
+            "extern s16 D_80100010[], D_80100012[];\n"
+            "/* FAKEMATCH(symbol-view): D_80100012 read as D_80100010[1] (ruling FP7-Q1 2026-12-02) */\n"
+            "s32 func_A(void) {\n    return D_80100010[1];\n}\n")
+SV_CAM = {"Cam_build"}
 
 
-def _sv(text, rows=None):
+def _sv(text, rows=None, funcs=(), include_dir=None):
     table = {n: {a} for n, a in (rows or {}).items()}
-    return [msg for _, _, msg in fakematch.symbol_view_problems(text, lambda n: fakematch.symbol_address(n, table))]
+    return [msg for _, _, msg in fakematch.symbol_view_problems(text, lambda n: fakematch.symbol_address(n, table), include_dir,
+                                                                lambda n: n in funcs)]
 
 
 def test_symbol_view_is_an_allowed_class_that_accepts_no_devicelint_rule():
@@ -2406,14 +2422,11 @@ def test_symbol_view_is_an_allowed_class_that_accepts_no_devicelint_rule():
 
 
 def test_symbol_view_through_an_array_neighbour_and_through_symbol_rows():
-    text = ("extern s16 D_80100010[], D_80100012[];\n"
-            "/* FAKEMATCH(symbol-view): D_80100012 read as D_80100010[1] (ruling FP7-Q1 2026-12-02) */\n"
-            "s32 func_A(void) {\n    return D_80100010[1];\n}\n")
-    assert _sv(text) == []
-    named = text.replace("D_80100010", "Cam_angles").replace("D_80100012", "Cam_yaw")
-    assert _sv(named, {"Cam_angles": 0x80100010, "Cam_yaw": 0x80100012}) == []
+    assert _sv(SV_ARRAY, funcs=SV_CAM) == []
+    named = SV_ARRAY.replace("D_80100010", "Cam_angles").replace("D_80100012", "Cam_yaw")
+    assert _sv(named, {"Cam_angles": 0x80100010, "Cam_yaw": 0x80100012}, SV_CAM) == []
     # a name with no symbol row and no address spelling is no real symbol
-    assert "`Cam_yaw` has no single known address" in _sv(named, {"Cam_angles": 0x80100010})[0]
+    assert "`Cam_yaw` has no single known address" in _sv(named, {"Cam_angles": 0x80100010}, SV_CAM)[0]
     # an array member of the neighbour's record: the constant index is part of the typed access
     member = SV_TEXT.replace("extern s32 D_80100030", "extern u16 D_8010002A").replace("D_80100030", "D_8010002A").replace(
         "D_80100024[0].round", "D_80100024[0].f4[1]")
@@ -2439,6 +2452,46 @@ def test_symbol_view_through_an_array_neighbour_and_through_symbol_rows():
     ("other_type", [("extern s32 D_80100030;", "extern s16 D_80100030;")], "not the s16 `D_80100030`"),
     ("pad_member", [("s32 round;", "s32 pad0C;"), ("].round", "].pad0C")], "the lint cannot read"),
     ("unknown_record", [("extern RankRow D_80100024[];", "extern OtherRow D_80100024[];")], "the lint cannot read"),
+    # (ii) the word's own type is its sign too, however it is spelled (review m7-fp7symview1 r1 #1): plain C `unsigned int` on
+    # either side against the other side's s32 ...
+    ("word_unsigned_int", [("extern s32 D_80100030;", "extern unsigned int D_80100030;")],
+     "is a s32 at 0x80100030, not the unsigned int `D_80100030` at 0x80100030: the view must land on the word with the word's own "
+     "type (signed 32-bit against unsigned 32-bit"),
+    ("member_unsigned_int", [("s32 round;", "unsigned int round;")],
+     "is a unsigned int at 0x80100030, not the s32 `D_80100030` at 0x80100030: the view must land on the word with the word's own "
+     "type (unsigned 32-bit against signed 32-bit"),
+    ("word_unsigned_long", [("extern s32 D_80100030;", "extern unsigned long D_80100030;")], "signed 32-bit against unsigned 32-bit"),
+    ("member_bare_unsigned", [("s32 round;", "unsigned round;")], "the lint cannot read"),
+    # ... and the same mismatch through a typedef, on either side and through two names
+    ("word_unsigned_typedef", [("extern s32 D_80100030;", "typedef unsigned int Round;\nextern Round D_80100030;")],
+     "not the Round `D_80100030` at 0x80100030: the view must land on the word with the word's own type (signed 32-bit against "
+     "unsigned 32-bit"),
+    ("member_unsigned_typedef", [("typedef uint32 u32;\n", "typedef uint32 u32;\ntypedef unsigned int Count;\n"), ("s32 round;", "Count round;")],
+     "is a Count at 0x80100030, not the s32 `D_80100030` at 0x80100030: the view must land on the word with the word's own type "
+     "(unsigned 32-bit against signed 32-bit"),
+    ("word_unsigned_typedef_chain", [("extern s32 D_80100030;", "typedef u32 Raw;\ntypedef Raw Round;\nextern Round D_80100030;")],
+     "signed 32-bit against unsigned 32-bit"),
+    ("member_unsigned_typedef_chain", [("typedef uint32 u32;\n", "typedef uint32 u32;\ntypedef u32 Raw;\ntypedef Raw Count;\n"),
+                                       ("s32 round;", "Count round;")], "unsigned 32-bit against signed 32-bit"),
+    # what the declarations do not resolve is refused, never read from a name: a name with no typedef, a macro, two typedefs of
+    # one name that disagree, `long long`
+    ("word_unknown_name", [("extern s32 D_80100030;", "extern sint32_t D_80100030;")], "cannot resolve the integer type of `D_80100030`"),
+    ("word_macro_name", [("extern s32 D_80100030;", "#define Round unsigned int\nextern Round D_80100030;")], "cannot resolve the integer type"),
+    ("word_macro_over_typedef", [("extern s32 D_80100030;", "#define s32 unsigned int\nextern s32 D_80100030;")], "cannot resolve the integer type"),
+    ("word_typedef_twice", [("extern s32 D_80100030;", "typedef unsigned int Round;\ntypedef signed int Round;\nextern Round D_80100030;")],
+     "cannot resolve the integer type"),
+    ("word_long_long", [("extern s32 D_80100030;", "extern long long D_80100030;")], "cannot resolve the integer type"),
+    ("word_pointer", [("extern s32 D_80100030;", "extern s32 *D_80100030;")], "cannot resolve the integer type"),
+    ("member_unknown_name", [("s32 round;", "sint32_t round;")], "the lint cannot read"),
+    # (ii) the layout is attested at the view's declaration (review m7-fp7symview1 r1 #2): no comment ...
+    ("no_citation", [(SV_CITE, "")], "`D_80100024`'s layout is not attested: a comment directly above `D_80100024`'s declaration"),
+    # ... a comment that names no function, only the two symbols, only the marked function, or a name that is no function
+    ("citation_without_a_function", [(SV_CITE, "/* The rank rows, 0x10 bytes each; the last word is the round counter D_80100030. */\n")],
+     "layout is not attested"),
+    ("citation_of_the_marked_function", [("Rank_clear attests", "func_A attests")], "naming a function of the unit other than func_A"),
+    ("citation_of_no_function", [("Rank_clear attests", "Rank_table attests")], "layout is not attested"),
+    # ... or a comment that is not at the declaration: another declaration stands between them
+    ("citation_elsewhere", [("typedef struct { u32 score;", "extern u8 D_80100000;\ntypedef struct { u32 score;")], "layout is not attested"),
     # (iii) only through the view inside the function
     ("mixed", [("++D_80100024[0].round;", "++D_80100030;")], "the function also names `D_80100030`"),
     ("view_unused", [("    if ((u32)D_80100024[0].round < 3) ++D_80100024[0].round;", "    func_B();")],
@@ -2453,23 +2506,84 @@ def test_symbol_view_refusals(case, swaps, shows):
     assert len(found) == 1 and shows in found[0], (case, found)
 
 
-def test_symbol_view_compares_the_spelled_scalar_types_under_the_headers_typedefs():
-    # include/common.h's chains (`s32` -> `sint32` -> `signed int`) reach the lint's tables as plain `int` for both signs: the
-    # word and the view's member are compared by their spelled scalar names (the tree's Stg_update_score_scene was refused as
-    # "a s32 ..., not the int" before this)
-    chain = ("typedef signed int sint32;\ntypedef unsigned int uint32;\ntypedef signed short sint16;\n"
-             "typedef unsigned short uint16;\ntypedef sint32 s32;\ntypedef uint32 u32;\ntypedef sint16 s16;\ntypedef uint16 u16;\n")
-    assert _sv(chain + SV_TEXT) == []
-    unsigned = _sv(chain + SV_TEXT.replace("extern s32 D_80100030;", "extern u32 D_80100030;"))
+def test_symbol_view_reads_size_and_sign_from_the_declarations_and_their_typedef_chains():
+    # include/common.h's chains (`s32` -> `sint32` -> `signed int`) reach devicelint's tables as plain `int` for both signs, so the
+    # word and the view's member are compared by what their declarations resolve to, down to the C keywords
+    unsigned = _sv(SV_TEXT.replace("extern s32 D_80100030;", "extern u32 D_80100030;"))
     assert len(unsigned) == 1 and "not the u32 `D_80100030`" in unsigned[0], unsigned
-    # a typedef of the scalar is followed to it, on either side
-    named = chain + "typedef s32 Round;\n" + SV_TEXT.replace("extern s32 D_80100030;", "extern Round D_80100030;")
-    assert _sv(named) == []
-    array = chain + ("extern s16 D_80100010[], D_80100012[];\n"
-                     "/* FAKEMATCH(symbol-view): D_80100012 read as D_80100010[1] (ruling FP7-Q1 2026-12-02) */\n"
-                     "s32 func_A(void) {\n    return D_80100010[1];\n}\n")
-    assert _sv(array) == []
-    assert len(_sv(array.replace("extern s16 D_80100010[], D_80100012[];", "extern s16 D_80100010[];\nextern u16 D_80100012[];"))) == 1
+    # one type under two spellings is the word's own type: a typedef of the scalar on either side, the C keywords themselves
+    assert _sv(SV_TEXT.replace("extern s32 D_80100030;", "typedef s32 Round;\nextern Round D_80100030;")) == []
+    assert _sv(SV_TEXT.replace("typedef uint32 u32;\n", "typedef uint32 u32;\ntypedef s32 Round;\n").replace("s32 round;", "Round round;")) == []
+    assert _sv(SV_TEXT.replace("extern s32 D_80100030;", "extern signed int D_80100030;")) == []
+    assert _sv(SV_TEXT.replace("extern s32 D_80100030;", "extern int D_80100030;")) == []
+    assert _sv(SV_TEXT.replace("extern s32 D_80100030;", "extern volatile long D_80100030;")) == []
+    # (a bare `signed` member is a spelling the layout walk does not size: refused, not guessed)
+    bare_signed = _sv(SV_TEXT.replace("s32 round;", "signed round;"))
+    assert len(bare_signed) == 1 and "the lint cannot read `D_80100024[0].round`" in bare_signed[0], bare_signed
+    assert _sv(SV_ARRAY, funcs=SV_CAM) == []
+    mixed = _sv(SV_ARRAY.replace("extern s16 D_80100010[], D_80100012[];", "extern s16 D_80100010[];\nextern u16 D_80100012[];"), funcs=SV_CAM)
+    assert len(mixed) == 1 and "signed 16-bit against unsigned 16-bit" in mixed[0], mixed
+    both = _sv(SV_ARRAY.replace("extern s16 D_80100010[], D_80100012[];", "extern unsigned short D_80100010[], D_80100012[];"), funcs=SV_CAM)
+    assert both == []
+    # nothing is read from a type's name: without the typedefs in reach the same text is refused
+    bare = _sv(SV_TEXT.replace(SV_TYPES, ""))
+    assert len(bare) == 1 and "cannot resolve the integer type of `D_80100030` or of `D_80100024[0].round`" in bare[0], bare
+
+
+def test_symbol_view_plain_char_is_not_resolved():
+    # plain `char` has the sign of a compiler flag (-funsigned-char in the PS1 build), not of its declaration
+    text = SV_ARRAY.replace("D_80100012", "D_80100011")
+    swap = lambda decl: _sv(text.replace("extern s16 D_80100010[], D_80100011[];", decl), funcs=SV_CAM)
+    plain = swap("extern char D_80100010[], D_80100011[];")
+    assert len(plain) == 1 and "plain `char`, whose sign is a compiler flag" in plain[0], plain
+    assert swap("extern signed char D_80100010[], D_80100011[];") == []
+    assert swap("extern u8 D_80100010[], D_80100011[];") == []
+    differ = swap("extern signed char D_80100010[];\nextern unsigned char D_80100011[];")
+    assert len(differ) == 1 and "signed 8-bit against unsigned 8-bit" in differ[0], differ
+    assert len(swap("extern char D_80100010[];\nextern unsigned char D_80100011[];")) == 1
+
+
+def test_symbol_view_follows_the_headers_typedefs_and_refuses_two_that_disagree(tmp_path):
+    def headers(name, **files):                 # one include/ per case: the lint caches a directory's declarations
+        inc = tmp_path / name / "include"
+        (inc / "psyq").mkdir(parents=True)
+        for stem, body in {"common": SV_TYPES, **files}.items():
+            (inc / f"{stem}.h").write_text(body)
+        return str(inc)
+    text = SV_TEXT.replace(SV_TYPES, "")
+    assert _sv(text, include_dir=headers("chains")) == []
+    # the word declared in a header only: its declaration there is read
+    header = _sv(text.replace("extern s32 D_80100030;\n", ""), include_dir=headers("word", round="extern unsigned int D_80100030;\n"))
+    assert len(header) == 1 and "not the unsigned int `D_80100030`" in header[0], header
+    # a second header that defines s32 differently: the lint does not follow a file's includes, so the name is not resolved ...
+    two = headers("two", port="typedef unsigned int s32;\n")
+    found = _sv(text, include_dir=two)
+    assert len(found) == 1 and "cannot resolve the integer type" in found[0], found
+    # ... unless the file defines it itself (the file's own declarations win)
+    assert _sv("typedef signed int s32;\n" + text, include_dir=two) == []
+    # the view and its record declared in a header only: this file has no declaration to carry the citation
+    rank = "typedef struct { u32 score; u16 f4[4]; s32 round; } RankRow;\nextern RankRow D_80100024[];\n"
+    assert rank in text
+    remote = _sv(text.replace(rank, "").replace(SV_CITE, ""), include_dir=headers("view", rank=SV_CITE + rank))
+    assert len(remote) == 1 and "`D_80100024`'s layout is not attested" in remote[0], remote
+
+
+def test_symbol_view_the_citation_stands_at_the_views_declaration_or_at_its_record_type():
+    # the comment above the view's own declaration instead of above the record's definition
+    moved = SV_TEXT.replace(SV_CITE, "").replace("extern RankRow D_80100024[];", SV_CITE + "extern RankRow D_80100024[];")
+    assert _sv(moved) == []
+    # a function of the unit's link that this file does not define counts by its `type:func` symbol row, or by a default name
+    assert len(_sv(SV_ARRAY)) == 1 and "`D_80100010`'s layout is not attested" in _sv(SV_ARRAY)[0]
+    assert _sv(SV_ARRAY.replace("Cam_build", "func_80012340")) == []
+    assert len(_sv(SV_ARRAY.replace("Cam_build", "D_80012340"))) == 1
+    # two comments stacked above the declaration are one block; a comment after the declaration is not above it
+    stacked = SV_TEXT.replace(SV_CITE, SV_CITE + "/* PS1 layout. */\n")
+    assert _sv(stacked) == []
+    after = SV_TEXT.replace(SV_CITE, "").replace("extern s32 D_80100030;\n", "extern s32 D_80100030;\n" + SV_CITE)
+    assert len(_sv(after)) == 1 and "layout is not attested" in _sv(after)[0]
+    # nor is the comment that ends the line of the declaration before: it is that declaration's
+    trailing = SV_TEXT.replace(SV_CITE, "extern u8 D_80100000; /* Rank_clear clears it */\n")
+    assert len(_sv(trailing)) == 1 and "layout is not attested" in _sv(trailing)[0]
 
 
 def test_symbol_view_a_second_name_of_the_words_own_address_is_an_alias():
@@ -2480,22 +2594,24 @@ def test_symbol_view_a_second_name_of_the_words_own_address_is_an_alias():
 
 def test_symbol_view_beside_its_own_symbol_is_map_draw_tiles_alone():
     # (iii)'s one exception (the ruling's F027): the yaw read by its own symbol and, once, as the angle record's second halfword
-    decls = "extern s16 D_80100010[], D_80100012[];\n"
+    decls = SV_ARRAY[:SV_ARRAY.index("/* FAKEMATCH")]
     mark = "/* FAKEMATCH(symbol-view): D_80100012 read as D_80100010[1] beside its own symbol (ruling FP7-Q1 2026-12-02) */\n"
     body = "s32 Map_draw_tiles(void) {\n    s32 yaw = D_80100012[0];\n    return yaw + D_80100010[1];\n}\n"
-    assert _sv(decls + mark + body) == []
+    assert _sv(decls + mark + body, funcs=SV_CAM) == []
     # without the words in the marker the mix is the plain (iii) finding, and the message names the exception
-    plain = _sv(decls + mark.replace(" beside its own symbol", "") + body)
+    plain = _sv(decls + mark.replace(" beside its own symbol", "") + body, funcs=SV_CAM)
     assert len(plain) == 1 and "the function also names `D_80100012`" in plain[0] and "beside its own symbol" in plain[0], plain
     # the words on a function that reads the word only through the view
-    unused = _sv(decls + mark + body.replace("D_80100012[0]", "D_80100010[1]"))
+    unused = _sv(decls + mark + body.replace("D_80100012[0]", "D_80100010[1]"), funcs=SV_CAM)
     assert len(unused) == 1 and "but the function never names `D_80100012`" in unused[0], unused
     # any other function: the exception is not a second form of the class
-    other = _sv(decls + mark + body.replace("Map_draw_tiles", "func_A"))
+    other = _sv(decls + mark + body.replace("Map_draw_tiles", "func_A"), funcs=SV_CAM)
     assert len(other) == 1 and "is ruled for Map_draw_tiles only" in other[0], other
-    # and it lifts nothing else: the view must still land on the word
-    off = _sv(decls + mark.replace("D_80100010[1]", "D_80100010[2]") + body.replace("D_80100010[1]", "D_80100010[2]"))
+    # and it lifts nothing else: the view must still land on the word, and its layout must still be attested
+    off = _sv(decls + mark.replace("D_80100010[1]", "D_80100010[2]") + body.replace("D_80100010[1]", "D_80100010[2]"), funcs=SV_CAM)
     assert len(off) == 1 and "must land on the word" in off[0], off
+    bare = _sv(decls + mark + body)
+    assert len(bare) == 1 and "layout is not attested" in bare[0], bare
 
 
 def test_symbol_view_never_stands_with_an_excluded_form(tmp_path):
@@ -2512,9 +2628,39 @@ def test_symbol_view_never_stands_with_an_excluded_form(tmp_path):
 def test_check_holds_a_symbol_view_marker_to_its_conditions(tmp_path):
     _, src = _repo(tmp_path, ["st05_func_A"], SV_TEXT)
     assert _check(tmp_path).returncode == 0 and _check(tmp_path, "--range", "HEAD").returncode == 0
-    src.write_text(SV_TEXT.replace("extern RankRow D_80100024[];", 'extern RankRow D_80100024[] __asm__("D_80100020");'))
-    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "alias")
-    for extra in ((), ("--range", "HEAD~1")):
-        r = _check(tmp_path, *extra)
-        line = SV_TEXT[:SV_TEXT.index("/* FAKEMATCH")].count("\n") + 1
-        assert r.returncode == 1 and f"text.c:{line}: func_A: FAKEMATCH(symbol-view): `D_80100024` is bound by an asm label" in r.stdout, r.stdout + r.stderr
+    line = SV_TEXT[:SV_TEXT.index("/* FAKEMATCH")].count("\n") + 1
+    commit = lambda what: git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", what)
+    for what, text, shows in (
+            ("alias", SV_TEXT.replace("extern RankRow D_80100024[];", 'extern RankRow D_80100024[] __asm__("D_80100020");'),
+             "`D_80100024` is bound by an asm label"),
+            ("sign", SV_TEXT.replace("extern s32 D_80100030;", "extern unsigned int D_80100030;"),
+             "`D_80100024[0].round` is a s32 at 0x80100030, not the unsigned int `D_80100030` at 0x80100030"),
+            ("citation", SV_TEXT.replace(SV_CITE, "/* The rank rows. */\n/* 0x10 bytes each. */\n"), "`D_80100024`'s layout is not attested")):
+        src.write_text(text)
+        commit(what)
+        for extra in ((), ("--range", "HEAD~1")):
+            r = _check(tmp_path, *extra)
+            assert r.returncode == 1 and f"text.c:{line}: func_A: FAKEMATCH(symbol-view): {shows}" in r.stdout, (what, r.stdout + r.stderr)
+
+
+def test_check_reads_a_symbol_views_cited_function_from_the_scopes_symbol_rows(tmp_path):
+    # the cited function is defined by another file of the unit's link: its `type:func` row in the scope's symbol file counts, in
+    # the working tree and at the range's head; a data row, or a function row of another overlay, does not
+    text = SV_TEXT.replace("Rank_clear", "Rank_wipe", 1)
+    assert "Rank_wipe attests" in text and "void Rank_clear(" in text
+    (tmp_path / "config").mkdir()
+    rows = tmp_path / "config/symbols.us.ovl.st05.txt"
+    rows.write_text("Rank_wipe = 0x80101000; // type:func\n")
+    _repo(tmp_path, ["st05_func_A"], text)
+    assert _check(tmp_path).returncode == 0 and _check(tmp_path, "--range", "HEAD").returncode == 0
+    commit = lambda what: git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", what)
+    for what, old, new in (("data", "symbols.us.ovl.st05.txt", "Rank_wipe = 0x80101000; // size:0x4\n"),
+                           ("other overlay", "symbols.us.ovl.st06.txt", "Rank_wipe = 0x80101000; // type:func\n")):
+        rows.unlink()
+        rows = tmp_path / "config" / old
+        rows.write_text(new)
+        git(tmp_path, "add", "-A", "config")
+        commit(what)
+        for extra in ((), ("--range", "HEAD~1")):
+            r = _check(tmp_path, *extra)
+            assert r.returncode == 1 and "func_A: FAKEMATCH(symbol-view): `D_80100024`'s layout is not attested" in r.stdout, (what, r.stdout + r.stderr)

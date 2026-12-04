@@ -225,7 +225,14 @@ Shifts, asm and compiler settings:
   link, each at its own address (a symbol row or a default `D_` address name; a second declaration of one symbol bound by an asm
   label is FM8-R R1's case and stays refused); (ii) the view is the neighbouring object's real layout: its declared record or
   array type, no cast, an access that lands on the word's address with the word's own declared type, and a comment at the
-  view's declaration that says where the layout is attested (the functions that use its other members); (iii) inside the
+  view's declaration that says where the layout is attested (the functions that use its other members). The tool reads the
+  type from the two declarations and their typedef chains, down to the C keywords: the same size and the same sign, however
+  each is spelled (`unsigned int` against `s32` is refused, also through a typedef), and a type it cannot resolve that way
+  is refused (a name with no one typedef in reach, a macro name, plain `char`, whose sign is the compiler's flag). It reads
+  the citation in the marked function's file: a comment directly above the view's declaration, or above the definition of
+  its record type, that names at least one function of the unit other than the marked one (defined in the file, a
+  `type:func` symbol row of the unit's scope, or a default `func_` name). It refuses a missing citation; whether the cited
+  functions do attest the layout is the reviewer's to judge; (iii) inside the
   function the word is reached only through that view; (iv) the marker names both symbols: `/* FAKEMATCH(symbol-view):
   D_800C1C30 reached as D_800C1C24[0].round (ruling FP7-Q1 2026-12-02) */` (`read as` when the function only reads it). The
   functest is kept. The class accepts no devicelint rule (D8 passes the admitted form, so a D8 finding in a marked function is

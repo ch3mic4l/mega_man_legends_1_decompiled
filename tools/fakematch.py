@@ -50,9 +50,10 @@ M's new names are fresh in the old unit, its old names gone from the new one, an
 one-element pad `x[1]` may become the scalar `y`, its `->x[0]` uses `y`).
 A `symbol-view` marker (user ruling 2026-12-02, FP7-Q1) is held to its conditions in both modes (`symbol_view_problems`): its text
 names the word's own symbol and the neighbour's typed access (`D_800C1C30 reached as D_800C1C24[0].round`), both symbols have a
-known address in the unit's scope and no asm label, the access lands on the word with the word's own declared type, and the
-function's body uses the view and never the word's own symbol (one named exception, `SYMBOL_VIEW_BESIDE`: main Map_draw_tiles,
-whose marker says `beside its own symbol`).
+known address in the unit's scope and no asm label, the access lands on the word with the word's own declared type (size and
+sign read from the declarations and their typedef chains; what is not resolved is refused), a comment at the view's declaration
+cites a function that attests its layout, and the function's body uses the view and never the word's own symbol (one named
+exception, `SYMBOL_VIEW_BESIDE`: main Map_draw_tiles, whose marker says `beside its own symbol`).
 It also checks the functest rule:
 every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
 without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
@@ -1083,12 +1084,12 @@ SYMBOL_VIEW_BESIDE_NOTE = "beside its own symbol"
 ASM_LABEL = r"(?:__asm__|__asm|asm)\s*\("
 
 
-# The scalar types a symbol-view compares, as (bytes, unsigned). A typedef is followed only as far as one of these names: the
-# headers' `typedef unsigned int uint32;` reads as plain `int` in the lint's tables, so the spelled name decides the sign.
-SYMBOL_VIEW_SCALAR = {"s8": (1, False), "sint8": (1, False), "char": (1, False), "u8": (1, True), "uint8": (1, True),
-                      "s16": (2, False), "sint16": (2, False), "short": (2, False), "u16": (2, True), "uint16": (2, True),
-                      "s32": (4, False), "sint32": (4, False), "int": (4, False), "long": (4, False),
-                      "u32": (4, True), "uint32": (4, True)}
+# The scalar type names the layout walk sizes, in bytes (devicelint's own PRIM_SIZE names). Sizes only: devicelint's tables keep the
+# last word of a declared type (`unsigned int` and the headers' `typedef unsigned int uint32;` both read `int` there), so the
+# sign of the word and of the view's access is never taken from these names: `_sv_declared` and `_sv_access_type` read it from
+# the declarations themselves (review m7-fp7symview1 r1 #1).
+SYMBOL_VIEW_SCALAR = {"s8": 1, "sint8": 1, "char": 1, "u8": 1, "uint8": 1, "s16": 2, "sint16": 2, "short": 2, "u16": 2, "uint16": 2,
+                      "s32": 4, "sint32": 4, "int": 4, "long": 4, "u32": 4, "uint32": 4}
 
 
 def _symbol_view_shape(shape, aliases):
@@ -1108,9 +1109,10 @@ def _symbol_view_shape(shape, aliases):
 
 
 def _symbol_view_access(view, access, tables, bodies):
-    """(byte offset from `view`'s address, the scalar type read there) of the typed access `view` + `access`: an optional constant
-    index of the extern array, then an optional member path, then an optional constant index of a scalar array member. None when
-    the lint cannot read a step (a view is resolved, never assumed): an unknown type, a pointer, a pad or union member."""
+    """(byte offset from `view`'s address, the size in bytes of the scalar read there) of the typed access `view` + `access`: an
+    optional constant index of the extern array, then an optional member path, then an optional constant index of a scalar array
+    member. None when the lint cannot read a step (a view is resolved, never assumed): an unknown type, a pointer, a pad or union
+    member. The layout walk gives where the access lands; what type it has there is `_sv_access_type`'s, from the declarations."""
     import devicelint
     _, aliases, objs = tables
     shape = _symbol_view_shape(objs[view], aliases) if view in objs else None
@@ -1127,27 +1129,285 @@ def _symbol_view_access(view, access, tables, bodies):
     if dims:
         return None
     if not path:
-        return (off, ty) if last is None and ty in SYMBOL_VIEW_SCALAR else None
+        return (off, SYMBOL_VIEW_SCALAR[ty]) if last is None and ty in SYMBOL_VIEW_SCALAR else None
     for f in (layout[2] or ()) if layout else ():
-        if not f.plain or f.type not in SYMBOL_VIEW_SCALAR:
+        # a plain member of a scalar type, by its own name or through a typedef (the layout sizes it; a record member is not one)
+        scalar = devicelint._type_layout(f.type, bodies, aliases) if f.plain and isinstance(f.type, str) else None
+        if not scalar or scalar[0] is None or scalar[2] is not None:
             continue
         if last is None and f.path == path[1:]:
-            return off + f.off, f.type
+            return off + f.off, scalar[0]
         if last is not None and f.path is None and f.name == path[1:]:
             k = devicelint.c_int(last)
-            if k is not None and (k + 1) * SYMBOL_VIEW_SCALAR[f.type][0] <= f.size:
-                return off + f.off + k * SYMBOL_VIEW_SCALAR[f.type][0], f.type
+            if k is not None and (k + 1) * scalar[0] <= f.size:
+                return off + f.off + k * scalar[0], scalar[0]
     return None
 
 
-def symbol_view_problems(text, addresses, include_dir=None):
+# symbol-view (ii), "with the word's own declared type" (review m7-fp7symview1 r1 #1): the size and the sign of the word and of the
+# view's access are read from their declarations as written and followed down their typedef chains to the C integer keywords.
+# Nothing is taken from a type's name: a name with no typedef in reach, a typedef that two headers define differently (the file's
+# own definition wins), a macro name and plain `char` are not resolved, and the marker is refused.
+SV_STORAGE = {"extern", "static", "register", "auto", "const", "volatile"}
+SV_INT_WORDS = {"signed", "unsigned", "char", "short", "int", "long"}
+_SV_WORD = re.compile(r"\s*([A-Za-z_]\w*)\b")
+_SV_INCLUDE = {}
+
+
+def _sv_c_integer(words):
+    """(bytes, unsigned) of a C integer type written with its keywords, as the PS1 has it (short 2, int and long 4). None for
+    `long long` (8 bytes: no symbol-view word), for a spelling C does not have, and for plain `char`: its sign is the compiler's
+    flag (`-funsigned-char` in the PS1 build, config/compilers.yaml), not the declaration's."""
+    n = collections.Counter(words)
+    if n["signed"] + n["unsigned"] > 1 or max(n["char"], n["short"], n["int"], n["long"]) > 1:
+        return None
+    if n["char"]:
+        return (1, bool(n["unsigned"])) if n["signed"] + n["unsigned"] and not n["short"] + n["int"] + n["long"] else None
+    if n["short"]:
+        return None if n["long"] else (2, bool(n["unsigned"]))
+    return 4, bool(n["unsigned"])
+
+
+def _sv_specifier(decl):
+    """(specifier, declarators text) of a declaration without its `;`. The specifier is the tuple of its C integer keywords as
+    written (`("unsigned", "short")`), or its one type name (`("s32",)`), or `("struct", tag)`; storage words and qualifiers are
+    left out. None when the declaration starts with anything else."""
+    import devicelint
+    words, pos, m = [], 0, None
+    while True:
+        m = _SV_WORD.match(decl, pos)
+        if not m or m.group(1) not in SV_STORAGE | SV_INT_WORDS:
+            break
+        if m.group(1) in SV_INT_WORDS:
+            words.append(m.group(1))
+        pos = m.end()
+    if words:
+        return tuple(words), decl[pos:]
+    if not m:
+        return None
+    if m.group(1) in ("struct", "union"):
+        tag = _SV_WORD.match(decl, m.end())
+        return ((m.group(1), tag.group(1)), decl[tag.end():]) if tag else None
+    if m.group(1) in devicelint.KEYWORDS:
+        return None
+    pos = m.end()
+    while True:
+        q = _SV_WORD.match(decl, pos)
+        if not q or q.group(1) not in ("const", "volatile"):
+            return (m.group(1),), decl[pos:]
+        pos = q.end()
+
+
+def _sv_declarators(rest):
+    """[(name, pointers, dims)] of a declaration's declarators; None when one is not a plain object declarator (a function, a
+    bit-field, an asm label or attribute)."""
+    import devicelint
+    out = []
+    for d in devicelint.split_top(rest):
+        dm = devicelint.DECLARATOR.match(d)
+        if not dm or ":" in d.split("=")[0]:
+            return None
+        if dm.group("fname"):
+            out.append((dm.group("fname"), len(dm.group("fstars")), dm.group("fdims").count("[")))
+        else:
+            out.append((dm.group("name"), dm.group("stars").count("*"), dm.group("dims").count("[")))
+    return out
+
+
+def _sv_declarations(text):
+    """The file-level declarations of a C text, as written: ({typedef name: [(specifier, pointers, dims)]},
+    {object: [(specifier, pointers, dims, offset of its declaration)]}, {record tag or typedef name: [offset of its definition]}).
+    Function bodies are skipped; a declaration `_sv_specifier` or `_sv_declarators` cannot read declares nothing here, so its
+    names stay unresolved."""
+    import devicelint
+    t = devicelint.scan(devicelint.matching_text(text))[1]
+    typedefs, objs, records = {}, {}, {}
+    i = start = 0
+    while i < len(t):
+        if t[i] == "{":
+            function = re.search(r"\)\s*$", t[start:i])
+            i = devicelint.match_close(t, i) + 1
+            if function:
+                start = i
+            continue
+        if t[i] == ";":
+            raw = t[start:i]
+            at, chunk, start = start + len(raw) - len(raw.lstrip()), raw.strip(), i + 1
+            rec = re.match(r"(typedef\s+)?(?:(?:const|volatile|static|extern)\s+)*(struct|union)\s*(\w+)?\s*\{", chunk)
+            if rec:
+                tail = chunk[devicelint.match_close(chunk, rec.end() - 1) + 1:]
+                named = _sv_declarators(tail) if rec.group(1) and tail.strip() else None
+                for name in ([rec.group(3)] if rec.group(3) else []) + [n for n, npt, nd in named or () if not npt and not nd]:
+                    records.setdefault(name, []).append(at)
+            elif not re.match(r"enum\b", chunk):
+                typedef = re.match(r"typedef\b", chunk)
+                parsed = _sv_specifier(chunk[typedef.end():] if typedef else chunk)
+                for name, npt, nd in (_sv_declarators(parsed[1]) if parsed else None) or ():
+                    if typedef:
+                        typedefs.setdefault(name, []).append((parsed[0], npt, nd))
+                    else:
+                        objs.setdefault(name, []).append((parsed[0], npt, nd, at))
+        i += 1
+    return typedefs, objs, records
+
+
+def _sv_include_declarations(include_dir):
+    """The typedefs and objects of include/**/*.h, every header's definitions of a name kept (cached per directory)."""
+    import devicelint
+    if include_dir not in _SV_INCLUDE:
+        typedefs, objs = {}, {}
+        if include_dir and os.path.isdir(include_dir):
+            for dp, _, fns in sorted(os.walk(include_dir)):
+                for fn in sorted(fns):
+                    if fn.endswith(".h"):
+                        found = _sv_declarations(devicelint.read_text(os.path.join(dp, fn)))
+                        for into, frm in zip((typedefs, objs), found):
+                            for name, rows in frm.items():
+                                into.setdefault(name, []).extend(rows)
+        _SV_INCLUDE[include_dir] = typedefs, objs
+    return _SV_INCLUDE[include_dir]
+
+
+def _sv_base(spec, npt, nd, env, depth=0):
+    """A declared type followed down its typedef chain: ((`"int"`, bytes, unsigned) or (`"record"`, name), pointers, dims). `env`
+    is (typedefs, record bodies, the file's macro names). None when a step is not resolved: a name that is no typedef or record
+    in reach, definitions of one name that do not agree, a macro name, a pointer to an array typedef, `_sv_c_integer`'s cases."""
+    typedefs, bodies, macros = env
+    if depth > 16 or any(w in macros for w in spec):
+        return None
+    if spec[0] in ("struct", "union"):
+        return (("record", spec[1]), npt, nd) if spec[1] in bodies else None
+    if all(w in SV_INT_WORDS for w in spec):
+        scalar = _sv_c_integer(spec)
+        return (("int",) + scalar, npt, nd) if scalar else None
+    if spec[0] not in typedefs:
+        return (("record", spec[0]), npt, nd) if spec[0] in bodies else None
+    seen = {None if npt and dnd else _sv_base(dspec, npt + dnp, nd + dnd, env, depth + 1) for dspec, dnp, dnd in typedefs[spec[0]]}
+    return seen.pop() if len(seen) == 1 else None
+
+
+def _sv_declared(name, objs, env):
+    """The one `_sv_base` every declaration of the object `name` gives, with the specifier as first written; else (None, None)."""
+    seen = {_sv_base(spec, npt, nd, env) for spec, npt, nd, *_ in objs.get(name, ())}
+    return (seen.pop(), " ".join(objs[name][0][0])) if len(seen) == 1 else (None, None)
+
+
+def _sv_member(record, names, env, depth=0):
+    """(specifier, pointers, dims) of the member path `names` of the struct `record` (kind, body), as declared. None when a step
+    is not a plain struct member: a union's member, a bit-field, an array or pointer on the way, a member declaration before it
+    that the reader cannot split."""
+    import devicelint
+    kind, body = record
+    if kind != "struct" or depth > 8:
+        return None
+    for chunk in devicelint._body_chunks(body):
+        brace = chunk.find("{")
+        if brace >= 0:
+            head = devicelint.RECORD_HEAD.match(chunk)
+            if not head or head.group(1):
+                return None
+            close = devicelint.match_close(chunk, brace)
+            inner, tail = (head.group(2), chunk[brace + 1:close]), chunk[close + 1:].strip()
+            if not tail:                    # an anonymous struct's members are its parent's (a union's are not followed)
+                got = _sv_member(inner, names, env, depth + 1)
+                if got:
+                    return got
+                continue
+            decls = _sv_declarators(tail)
+            if decls is None:
+                return None
+            for name, npt, nd in decls:
+                if name == names[0]:
+                    return None if len(names) == 1 or npt or nd else _sv_member(inner, names[1:], env, depth + 1)
+            continue
+        parsed = _sv_specifier(chunk)
+        decls = _sv_declarators(parsed[1]) if parsed else None
+        if decls is None:
+            return None
+        for name, npt, nd in decls:
+            if name != names[0]:
+                continue
+            if len(names) == 1:
+                return parsed[0], npt, nd
+            base = _sv_base(parsed[0], npt, nd, env)
+            if not base or base[0][0] != "record" or base[1] or base[2]:
+                return None
+            return _sv_member(env[1][base[0][1]], names[1:], env, depth + 1)
+    return None
+
+
+def _sv_access_type(view, access, objs, env):
+    """((bytes, unsigned), the specifier as written) of the typed access `view` + `access`, read from the declarations: the view's
+    own element type for an index alone, else the member the path names in the view's record. None when a step is not resolved."""
+    base, spelled = _sv_declared(view, objs, env)
+    m = re.fullmatch(r"(?:\[(\w+)\])?((?:\.[A-Za-z_]\w*)*)(?:\[(\w+)\])?", access)
+    if base is None or not m or base[1] or base[2] != (m.group(1) is not None):
+        return None
+    _, path, last = m.groups()
+    if not path:
+        return (base[0][1:], spelled) if base[0][0] == "int" and last is None else None
+    if base[0][0] != "record":
+        return None
+    member = _sv_member(env[1][base[0][1]], path[1:].split("."), env)
+    got = _sv_base(*member, env) if member else None
+    if got is None or got[0][0] != "int" or got[1] or got[2] != (last is not None):
+        return None
+    return got[0][1:], " ".join(member[0])
+
+
+def _sv_comment_above(src, at):
+    """The text of the comments directly above offset `at` of the file: comments on lines of their own, nothing but blank space
+    between them and it (the comment that ends the line of the declaration before is that declaration's)."""
+    out = []
+    for start, end, body in reversed(src.comments):
+        if end > at:
+            continue
+        if src.text[end:at].strip() or src.text[src.text.rfind("\n", 0, start) + 1:start].strip():
+            break
+        out.append(body)
+        at = start
+    return " ".join(reversed(out))
+
+
+SYMBOL_FUNC_RE = re.compile(r"^\s*(\w+)\s*=\s*0x[0-9A-Fa-f]+\s*;[ \t]*//[^\n]*\btype:func\b", re.M)
+
+
+def scope_functions(rev, scope):
+    """`name -> bool`: `name` has a `type:func` row in the game symbol files a unit of `scope` links against (`scope_symbols`'
+    files: at `rev`, or with `rev` None the working tree's)."""
+    vis = _visible_scopes(scope)
+    if rev is not None:
+        paths = git_lines("ls-tree", "--name-only", rev, "config/")
+    else:
+        paths = [f"config/{fn}" for fn in sorted(os.listdir("config"))] if os.path.isdir("config") else []
+    names = set()
+    for path in paths:
+        m = SYMBOL_FILE_RE.fullmatch(path)
+        if not m or (vis is not None and (f"ovl/{m.group(1)}" if m.group(1) else m.group(2)) not in vis):
+            continue
+        if rev is not None:
+            body = git_show(rev, path) or ""
+        else:
+            with open(path, encoding="utf-8") as f:
+                body = f.read()
+        names.update(SYMBOL_FUNC_RE.findall(body))
+    return lambda name: name in names
+
+
+def symbol_view_problems(text, addresses, include_dir=None, functions=None):
     """[(line, function, message)] for the FAKEMATCH(symbol-view) markers of a C file's text (user ruling FP7-Q1, 2026-12-02): one
     word that has its own symbol, reached through the typed view of the real symbol whose object holds it. `addresses(name)` is the
     address set of a symbol of the unit's scope (`scope_symbols`), or None.
     (iv) the marker names both symbols (SYMBOL_VIEW_NOTE_RE); (i) both have one known address, the view's below the word's (the
     same address is an alias), and no declaration of the file binds either by an asm label (FM8-R R1 stays refused); (ii) the view
     is a typed access of its declared record or array, no cast, that lands on the word's address with the word's own declared
-    type; (iii) the function's body uses the view and never names the word's own symbol (SYMBOL_VIEW_BESIDE's exception)."""
+    type: the size and the sign of both are read from their declarations and typedef chains (`_sv_declared`, `_sv_access_type`),
+    and what is not resolved is refused; and the view's layout is attested: a comment directly above the view's declaration in
+    this file, or above the definition of its record type when this file has it, names a function other than the marked one,
+    one this file defines or `functions(name)` knows (`scope_functions`: a `type:func` symbol row of the unit's scope) or a
+    default `func_XXXXXXXX` name. The tool refuses a missing citation; whether the cited function does attest the layout is the
+    reviewer's to judge; (iii) the function's body uses the view and never names the word's own symbol (SYMBOL_VIEW_BESIDE's
+    exception)."""
     import devicelint
     marks = [(line, name, note) for line, name, classes, note in markers(text) if name and SYMBOL_VIEW in classes]
     if not marks:
@@ -1156,6 +1416,15 @@ def symbol_view_problems(text, addresses, include_dir=None):
     src = devicelint.Src(text)
     src.include_dir = include_dir
     tables, bodies = devicelint.file_tables(src), devicelint.file_bodies(src)
+    own_types, own_objs, own_records = _sv_declarations(text)
+    inc_types, inc_objs = _sv_include_declarations(include_dir)
+    # The file's own declarations win over include/'s, as in devicelint's tables; a name this file defines as a record is not a
+    # header's typedef of the same name.
+    typedefs = {k: v for k, v in {**inc_types, **own_types}.items() if k in own_types or k not in own_records}
+    objs = {**inc_objs, **own_objs}
+    env = (typedefs, bodies, set(src.macros))
+    functions = functions or (lambda name: False)
+    bits = lambda scalar: f"{'unsigned' if scalar[1] else 'signed'} {scalar[0] * 8}-bit"
     for line, func, note in marks:
         def say(msg):
             out.append((line, func, f"FAKEMATCH({SYMBOL_VIEW}): {msg}"))
@@ -1182,15 +1451,39 @@ def symbol_view_problems(text, addresses, include_dir=None):
             say(f"`{view}` ({at[view]:#x}) does not start before `{word}` ({at[word]:#x}): the view is a neighbouring object that "
                 "holds the word, never a second name of its address")
             continue
-        own = _symbol_view_shape(tables[2][word], tables[1]) if word in tables[2] else None
         seen = _symbol_view_access(view, access, tables, bodies)
-        if seen is None or own is None or own[1] or own[2] > 1 or own[0] not in SYMBOL_VIEW_SCALAR:
-            say(f"the lint cannot read `{view}{access}` as a typed scalar of `{view}`'s declared record or array, or `{word}` as a "
-                "declared scalar (a view is resolved, never assumed; no cast, pad or union member)")
+        if seen is None:
+            say(f"the lint cannot read `{view}{access}` as a typed scalar of `{view}`'s declared record or array (a view is "
+                "resolved, never assumed; no cast, pad or union member)")
             continue
-        if at[view] + seen[0] != at[word] or SYMBOL_VIEW_SCALAR[seen[1]] != SYMBOL_VIEW_SCALAR[own[0]]:
-            say(f"`{view}{access}` is a {seen[1]} at {at[view] + seen[0]:#x}, not the {own[0]} `{word}` at {at[word]:#x}: the view "
-                "must land on the word with the word's own type")
+        # The declared types, sign included, from the declarations themselves; the layout walk above gives the offset, and the
+        # two readings must agree on the size.
+        own, own_spelled = _sv_declared(word, objs, env)
+        got = _sv_access_type(view, access, objs, env)
+        if own is None or own[0][0] != "int" or own[1] or own[2] > 1 or got is None or got[0][0] != seen[1]:
+            say(f"the lint cannot resolve the integer type of `{word}` or of `{view}{access}` from their declarations and typedef "
+                "chains: each is a declared integer scalar (the word may be a one-dimension array of it) whose size and sign are "
+                "read down to the C keywords, never taken from a name (not resolved: a name with no one typedef in reach, a "
+                "macro name, plain `char`, whose sign is a compiler flag)")
+            continue
+        if at[view] + seen[0] != at[word] or got[0] != own[0][1:]:
+            differ = "" if got[0] == own[0][1:] else f" ({bits(got[0])} against {bits(own[0][1:])}, by their declarations)"
+            say(f"`{view}{access}` is a {got[1]} at {at[view] + seen[0]:#x}, not the {own_spelled} `{word}` at {at[word]:#x}: the "
+                f"view must land on the word with the word's own type{differ}")
+            continue
+        # (ii)'s attestation: the comment at the view's declaration (or at its record type's definition in this file) cites a
+        # function that uses the layout. Its absence is refused; the evidence itself is the reviewer's to read.
+        held = _sv_declared(view, objs, env)[0]
+        record = held[0][1] if held and held[0][0] == "record" else None
+        cited = set()
+        for spot in [d[3] for d in own_objs.get(view, ())] + own_records.get(record, []):
+            cited |= {n for n in re.findall(r"[A-Za-z_]\w*", _sv_comment_above(src, spot))
+                      if n not in (word, view, func) and (n in src.funcs or functions(n) or re.fullmatch(r"func_[0-9A-Fa-f]{8}", n))}
+        if not cited:
+            say(f"`{view}`'s layout is not attested: a comment directly above `{view}`'s declaration in this file"
+                + (f", or above the definition of `{record}` when this file has it," if record else "")
+                + f" must cite where the layout is attested, by naming a function of the unit other than {func} (one that uses "
+                "the view's other members; condition (ii))")
             continue
         _, _, lo, hi, _ = src.funcs[func] if func in src.funcs else (0, 0, 0, 0, 0)
         body = src.lit[lo:hi]
@@ -3460,7 +3753,8 @@ def main(argv=None):
                     total += 1
         if any(SYMBOL_VIEW in cls for cls in funcs.values()):
             # symbol-view (user 2026-12-02, FP7-Q1): two real symbols, a typed view that lands on the word, the view alone in the body.
-            for line, func, msg in symbol_view_problems(text, scope_symbols(head, scope_of(p)), inc):
+            for line, func, msg in symbol_view_problems(text, scope_symbols(head, scope_of(p)), inc,
+                                                        scope_functions(head, scope_of(p))):
                 print(f"{p}:{line}: {func}: {msg}")
                 total += 1
         if funcs:
