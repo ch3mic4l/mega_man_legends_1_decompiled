@@ -183,7 +183,9 @@ def rename_steps(a, b):
     import namepreflight
     repo = Path(git("rev-parse", "--show-toplevel").strip())
     try:
-        commits = namepreflight.own_commits(repo, a, b)
+        # A merge's first-parent delta is exactly what arrived on this lane.
+        # Include it once, rather than replaying both sides of the DAG.
+        commits = git("rev-list", "--first-parent", "--reverse", f"{a}..{b}").split()
         manifest = namepreflight.manifest_renames(repo, a, b, commits)
         known = {(e["old"], e["new"]) for e in manifest}
         steps, origins = {}, {}
@@ -227,6 +229,7 @@ def declaration_origins(text, steps):
 
 def declaration_text(text):
     """Only declarations, preserving line numbers; no function bodies or includes for extentlint to inspect."""
+    text = re.sub(r"^[ \t]+", "", text, flags=re.M)
     keep = list(re.sub(r"[^\n]", " ", text))
     for m in list(VAR.finditer(text)) + [m for m in FUN.finditer(text) if m[4] == ";"]:
         keep[m.start():m.end()] = m[0]
@@ -236,23 +239,29 @@ def declaration_text(text):
 def declaration_counts(text):
     """Retain duplicate occurrences as well as their shapes (decls itself is a set)."""
     from collections import Counter
+    text = re.sub(r"^[ \t]+", "", text, flags=re.M)
     counts = Counter()
     for m in list(VAR.finditer(text)) + [m for m in FUN.finditer(text) if m[4] == ";"]:
         counts.update(decls(m[0]))
     return counts
 
 
-def inherited_declaration_names(old, new):
+def inherited_declaration_names(old, new, steps=()):
     """Names whose declaration shapes and occurrence counts already existed in renamed BASE text.
 
     Include definition signatures: an old `f()` declaration does not excuse a new
     check-10 mismatch when this range first gives its definition parameters.
     """
+    original_names = {}
+    for name, _ in declaration_counts(old):
+        original_names.setdefault(renamed(name, steps), set()).add(name)
+    old = renamed(old, steps)
     prior, current = declaration_counts(old), declaration_counts(new)
     old_forms, new_forms = decls(old), decls(new)
     names = {name for name, _ in current}
     return {name for name in names
-            if all(n <= prior[d] for d, n in current.items() if d[0] == name)
+            if len(original_names.get(name, ())) == 1
+            and all(n <= prior[d] for d, n in current.items() if d[0] == name)
             and {d for d in new_forms if d[0] == name} <= old_forms}
 
 
@@ -329,7 +338,7 @@ def main_range(a, b, baseline=False):
                 bad += not inherited and not why
                 print(f"{'inherited: ' if inherited else ''}{p}: {conflict_line(record)}")
             if baseline:
-                inherited_names = inherited_declaration_names(renamed(old, file_steps(p)), new)
+                inherited_names = inherited_declaration_names(old, new, file_steps(p))
                 for hit in declaration_lints(old, new, p):
                     inherited = declaration_hit_name(hit) in inherited_names
                     inherited_count += inherited

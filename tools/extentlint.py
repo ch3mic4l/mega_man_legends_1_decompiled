@@ -2327,7 +2327,7 @@ def lint_range(args):
             old = git_out("show", f"{a}:{p}", check=False)
             decl_old = git_out("show", f"{a}:{origins.get(p, p)}", check=False)
             inherited_names = xdeclcheck.inherited_declaration_names(
-                xdeclcheck.renamed(decl_old.stdout if decl_old.returncode == 0 else "", steps.get(p, [])), new.stdout)
+                decl_old.stdout if decl_old.returncode == 0 else "", new.stdout, steps.get(p, []))
             overlay = not (p.startswith("src/") and not p.startswith("src/ovl/"))
             for h in lint(old.stdout if old.returncode == 0 else cuts.get(p, (None, ""))[1], new.stdout, overlay=overlay, path=p):
                 if xdeclcheck.declaration_hit_name(h) in inherited_names:

@@ -132,12 +132,16 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
       if [[ $line == *"$CACHE/$n/"* || $line == *"$CACHE/$n "* ]]; then
         mark "$n" "pid $pid command line"
       elif [[ $line == *"$n/"* || $line == *"$n "* ]]; then
-        # Identical commits/stamps can exist in another cache. Resolve relative
-        # path arguments in this process's cwd rather than matching a basename.
+        # Only a plain absolute argument can prove this basename belongs to
+        # another cache. Embedded options, shell strings and relative paths
+        # remain ambiguous, so retain the tree conservatively.
         for arg in "${args[@]}"; do
           [[ $arg == *"$n/"* || $arg == *"$n" ]] || continue
-          [[ $arg == /* ]] || arg="/proc/$pid/cwd/$arg"
-          target=$(realpath -m -- "$arg" 2>/dev/null) || continue
+          if [[ $arg != /* || $arg == *[[:space:]]* || $arg == *'='* ]]; then
+            mark "$n" "pid $pid command line"
+            continue
+          fi
+          target=$(realpath -m -- "$arg" 2>/dev/null) || { mark "$n" "pid $pid command line"; continue; }
           [[ $target == "$CACHE/$n" || $target == "$CACHE/$n/"* ]] && mark "$n" "pid $pid command line"
         done
       fi
@@ -225,6 +229,7 @@ for n in "${OLD[@]}"; do
   dir="$CACHE/$n"
   if [[ -n ${BUSY[$n]:-} ]]; then
     [[ $DRY -eq 1 ]] && echo "ci_prune: would keep $dir (in use: ${BUSY[$n]})"
+    [[ $DRY -eq 0 ]] && echo "ci_prune: kept $dir (in use: ${BUSY[$n]})" >&2
     kept=$((kept + 1))
     continue
   fi
