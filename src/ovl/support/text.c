@@ -1358,20 +1358,18 @@ void Support_draw_weapon_list(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_list);
 #endif
 
-/* Draws one weapon-menu gauge at the requested row offset, with a highlighted texture when selected.
- * Reads panel position and scroll, scales the gauge width, and emits a box for the full-length entry.
- * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap.
- * Called by Support_draw_weapon_list: five ordinary gauges (highlighted 0, rows 0..4) when the selected weapon is owned, and one highlighted gauge
- * (highlighted 1, row D_801DC29E) when Support_sub_step is 3, Support_sub_step_2 is 5..7 and its value is not 0. */
-#ifdef NON_MATCHING
 /* The panel's position, the two halfwords at +0x64 of the state block (SupScreen's x and y). */
 typedef struct {
     s16 x, y;
 } SupPanel;
 PS1_LAYOUT(SupPanel, 4);
 
-/* FUNCTIONAL here; the bytes match since D_80098934 is a scalar (docs/hard/hard-m7-supgauge1.md). Each `bottom` is read before the
- * stores that may lie over the panel's y. */
+/* Draws one weapon-menu gauge at the requested row offset, with a highlighted texture when selected.
+ * Reads panel position and scroll, scales the gauge width, and emits a box for the full-length entry.
+ * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap.
+ * Called by Support_draw_weapon_list: five ordinary gauges (highlighted 0, rows 0..4) when the selected weapon is owned, and one highlighted gauge
+ * (highlighted 1, row D_801DC29E) when Support_sub_step is 3, Support_sub_step_2 is 5..7 and its value is not 0. */
+/* FAKEMATCH(carry-temp): each `bottom` holds the panel's y across the texture stores, which may lie over it, as the asm does (carry temp refused by [M15]; SUP-Q1 (a), user 2026-12-04). */
 void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
     POLY_FT4 *poly;
     u32 next;
@@ -1488,9 +1486,6 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_gauge);
-#endif
 
 /* The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte Support_sub_step_2 (thirteen steps; any
  * other value does nothing). Steps 0, 1, 2, 3 are Support_roll_change_weapon's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after Moji_set_text_param(Support_menu_selection));
