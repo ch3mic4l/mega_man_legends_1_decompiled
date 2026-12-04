@@ -6,12 +6,13 @@
 #include "functest.h"
 #include "common.h"
 #include "memmap.h"
+#include "plwork.h"
 #include "runtime.h"
 #include <string.h>
 #include <stdint.h>
 
 void Actor_draw_all(void);
-s32 __real_Player_draw_prepare(u8 *pl, u32 *ot);
+s32 __real_Player_draw_prepare(PL_WORK *pl, u32 *ot);
 void __real_Player_draw_mesh_parts(u8 *pl, u32 *ot);
 void __real_Actor_draw_pools_10C(void);
 void __real_Actor_draw_pool_48(void);
@@ -71,9 +72,9 @@ static u32 observe(unsigned kind, u8 *pl, u32 *ot) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) ^= 1;
     return event->value;
 }
-s32 Player_draw_prepare(u8 *pl, u32 *ot) {
+s32 Player_draw_prepare(PL_WORK *pl, u32 *ot) {
     if (!active) return __real_Player_draw_prepare(pl, ot);
-    return (s32)observe(PROJECT, pl, ot);
+    return (s32)observe(PROJECT, (u8 *)pl, ot);
 }
 void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
     if (!active) __real_Player_draw_mesh_parts(pl, ot);
