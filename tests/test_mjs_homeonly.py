@@ -90,7 +90,7 @@ def test_portable_submission_has_no_home_data(submitted, tmp_path, monkeypatch):
 
 def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
     monkeypatch.setattr(runner.codesnap, 'snapshot', lambda sha: tmp_path)
-    monkeypatch.setattr(runner.codesnap, 'verify', lambda *a: ({}, 'b' * 64))
+    monkeypatch.setattr(runner.codesnap, 'metadata', lambda *a: ({}, 'b' * 64))
     monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda *a: ['synthetic-code-entry'])
     assert runner.main(['HEAD', '--code-only', '--', 'true']) == 0
     assert '--home-only' not in submitted[0]
