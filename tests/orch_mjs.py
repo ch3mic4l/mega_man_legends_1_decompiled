@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def install(repo):
     for name in ("mjs_job.py", "mjs_checks.sh", "merge_candidate.sh"):
         shutil.copyfile(ROOT / "tools/orch" / name, repo / "tools/orch" / name)
+    (repo / "tools/mjs").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "tools/mjs/submit.py", repo / "tools/mjs/submit.py")
 
 
 def conflict(repo):

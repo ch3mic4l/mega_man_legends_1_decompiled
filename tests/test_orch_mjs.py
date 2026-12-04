@@ -1,24 +1,12 @@
 """Integration checks at the public shell entry points using a synthetic, isolated MJS worker."""
 import json
 import os
-import shutil
 import subprocess
 
 import pytest
 
 from orch_mjs import records
-from test_orch_gate_rev import ROOT, repo as gate_repo, sh  # noqa: F401  (shared synthetic integration checkout)
-
-
-@pytest.fixture
-def repo(gate_repo):
-    root, _ = gate_repo
-    helper = "tools/mjs/submit.py"
-    (root / helper).parent.mkdir(exist_ok=True)
-    shutil.copyfile(ROOT / helper, root / helper)
-    sh(root, "add", helper)
-    sh(root, "commit", "-qm", "Install the submit helper in the synthetic checkout")
-    return gate_repo
+from test_orch_gate_rev import repo, sh  # noqa: F401  (shared synthetic integration checkout)
 
 
 def lane(root):
