@@ -1258,22 +1258,48 @@ step:
 /* Slot 2 of the downtown attack table St05_landing_actor_mode_handlers returns without updating the record. */
 void St05_idle_downtown_attack_2(StgRec *obj) {}
 
-#ifdef NON_MATCHING
-/* Blends the actor's heading, moves it to a table position, then turns toward
- * the player in 64-unit steps. The flags/counter tail also holds the two table
- * indices and turn direction; f0B marks state entry. FUNCTIONAL: 27 lines off,
- * 956 / 956 B; the case-1 load/store schedule differs. */
-extern StgPos D_800B5274;
+/* The route state at 0x440 of the record of the landing actor (Stg_route_choose_move_state steers it) (PS1-layout: offsets from 0x440 in the
+ * comments; its flag halfword is StgRec f440). */
+typedef struct {
+    u16 flags;      /* 0x00: 0x40 set when a move to a route point starts; 0x200 tested before stopping at route point 1 */
+    u8 pad02[0x2];
+    u16 wait;       /* 0x04: a countdown the chosen state sets (0, 1, 10, 0xF, 0x1E or 0x5A) */
+    u8 pad06[0xB2];
+    StgPos from;    /* 0xB8: the actor's position when the move starts; w its heading f56 */
+    StgPos to;      /* 0xC0: the route point it moves to; w the heading to turn to */
+    s16 probe_args[4]; /* 0xC8: the three halfwords Actor_probe_target_direction takes; the fourth is not written here */
+    s32 probe_out[6]; /* 0xD0: where it writes its answer (the extent is not known) */
+    u8 fE8;         /* 0xE8: cleared when a move starts */
+    u8 padE9[0x4];
+    u8 point;       /* 0xED: index of the route point the actor is at (D_80131A14) */
+    u8 goal;        /* 0xEE: index of the route point it heads for */
+    s8 turn_sign;   /* 0xEF: 1 or -1, the direction St05_step_dash_to_point_face_player turns in */
+} St05RouteState;
+PS1_LAYOUT(St05RouteState, 0xF0);
 
+/* The landing actor's record as far as St05_step_dash_to_point_face_player needs more than StgRec declares. */
+typedef struct {
+    u8 head[0xC4];
+    StgPos probe;   /* 0xC4: the position Actor_probe_target_direction reads */
+    u8 padCC[0x374];
+    St05RouteState route; /* 0x440 */
+} St05LandingRec;
+PS1_LAYOUT(St05LandingRec, 0x530);
+
+extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
+
+/* Dashes the landing actor to its goal point, then turns it to face the player (entry 3 of St05_landing_actor_mode_handlers).
+ * States: 0 turns to the route heading over 14 frames, 1 moves 0x400 a frame until the count ends and snaps to the point,
+ * 2 turns 64 units a frame toward the player, 3 waits for the animation's end and sets flag 1. */
+/* FAKEMATCH(ps1-split, edited body): the two positions reach Bearing_between_svec as SVECTOR through PS1_STGPOS_VECTOR_ARG (incompatible-view, R1 2026-11-19); functest st05_St05_step_dash_to_point_face_player kept. */
 void St05_step_dash_to_point_face_player(StgRec *obj) {
-    u8 *cycle_block = (u8 *)obj + 0x440; /* PS1-layout: the block at +0x440: flags +0, blend_step counter +4, table indices +0xED/+0xEE, direction +0xEF */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    St05RouteState *route = &((St05LandingRec *)obj)->route;
+    void *player_object = D_800B51B0; /* typed below without a hand cast, as Stg_route_choose_move_state */
+    PL_WORK *player = player_object;
     s32 contact;
     u16 bearing;
-    s16 turn_units;
-    s32 blended_heading;
-    s32 blend_step; /* the blend blend_step (state 0) */
-    s32 turn_direction;
+    s16 turn;
+    s32 step;
 
     if (obj->f0B == 0) {
         obj->f0B = 1;
@@ -1292,68 +1318,64 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
     } else {
         switch (obj->state) {
         case 0:
-            blend_step = *(s16 *)(cycle_block + 4); /* PS1-layout */
-            blended_heading = blend_step * *(s16 *)((u8 *)obj + 0x506) + (0xE - blend_step) * *(s16 *)((u8 *)obj + 0x4FE); /* PS1-layout */
-            obj->f56 = blended_heading / 14;
-            *(u16 *)(cycle_block + 4) += 1; /* PS1-layout */
+            step = (s16)route->wait;
+            obj->f56 = (step * route->to.w + (14 - step) * route->from.w) / 14;
+            route->wait++;
             if (obj->fA7 == -1) {
                 obj->state += 1;
                 obj->f0B = 0;
-                obj->f56 = *(u16 *)((u8 *)obj + 0x506); /* PS1-layout */
-                *(u16 *)(cycle_block + 4) = D_80131A14[cycle_block[0xEE]].w + D_80131A14[cycle_block[0xED]].w; /* PS1-layout */
+                obj->f56 = route->to.w;
+                route->wait = D_80131A14[route->goal].w + D_80131A14[route->point].w;
             }
             break;
         case 1:
-            if (*(u16 *)(cycle_block + 4) & 1) { /* PS1-layout */
+            if (route->wait & 1) {
                 St05_spawn_kind3_fx_at_four_points(obj);
             }
             obj->vel_x = 0x400;
             func_8002FEA4((u8 *)obj, 0x400, 0, 0);
-            *(u16 *)(cycle_block + 4) -= 1; /* PS1-layout */
-            if (*(s16 *)(cycle_block + 4) == 0) { /* PS1-layout */
+            route->wait--;
+            /* NEEDED: the count is compared as a signed halfword (1 line off without the cast). */
+            if ((s16)route->wait == 0) {
                 obj->vel_x = 0;
-                *(StgPos *)((u8 *)obj + 0x14) = D_80131A14[cycle_block[0xEE]]; /* PS1-layout */
-                D_800B5274 = *(StgPos *)((u8 *)player + 0x14); /* PS1-layout */
-                *(StgPos *)((u8 *)obj + 0xC4) = *(StgPos *)((u8 *)obj + 0x14); /* PS1-layout */
-                *(s16 *)((u8 *)obj + 0x508) = 2; /* PS1-layout */
-                *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
-                *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
-                contact = Actor_probe_target_direction((u8 *)obj, (u8 *)player, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
-                bearing = (Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) + 0x1000) & 0xFFF; /* PS1-layout */
+                obj->pos = D_80131A14[route->goal];
+                D_800B5274 = player->pos;
+                ((St05LandingRec *)obj)->probe = obj->pos;
+                route->probe_args[0] = 2;
+                route->probe_args[1] = 9;
+                route->probe_args[2] = 4;
+                contact = Actor_probe_target_direction((u8 *)obj, (u8 *)player, route->probe_args, route->probe_out);
+                bearing = (Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(obj->pos), PS1_STGPOS_VECTOR_ARG(player->pos)) + 0x1000) & 0xFFF;
                 if (contact & 1) {
-                    *(s8 *)(cycle_block + 0xEF) = -1; /* PS1-layout */
-                    turn_units = *(u16 *)&obj->f56 - (bearing - 0x1000);
+                    route->turn_sign = -1;
+                    turn = ((u16)obj->f56 - (bearing - 0x1000)) & 0xFFF;
                 } else {
-                    *(s8 *)(cycle_block + 0xEF) = 1; /* PS1-layout */
-                    turn_units = *(u16 *)&obj->f56 - 0x1000; turn_units = bearing - turn_units;
+                    route->turn_sign = 1;
+                    turn = (bearing - ((u16)obj->f56 - 0x1000)) & 0xFFF;
                 }
-                *(s16 *)(cycle_block + 4) = (turn_units & 0xFFF) / 64; /* PS1-layout */
+                route->wait = turn / 64;
                 obj->state += 1;
             }
             break;
         case 2:
-            if (*(u16 *)(cycle_block + 4) & 1) { /* PS1-layout */
+            if (route->wait & 1) {
                 St05_spawn_kind3_fx_at_four_points(obj);
             }
-            turn_direction = *(s8 *)(cycle_block + 0xEF); /* PS1-layout */
-            obj->f56 = (*(u16 *)&obj->f56 + ((s32)((u32)turn_direction << 6))) & 0xFFF;
-            *(u16 *)(cycle_block + 4) -= 1; /* PS1-layout */
-            if ((s16)*(u16 *)(cycle_block + 4) <= 0) { /* PS1-layout */
+            obj->f56 = ((u16)obj->f56 + route->turn_sign * 64) & 0xFFF;
+            route->wait--;
+            if ((s16)route->wait <= 0) {
                 obj->f0B = 0;
                 obj->state += 1;
             }
             break;
         case 3:
             if (obj->fA7 == -1) {
-                *(u16 *)cycle_block |= 1;
+                route->flags |= 1;
             }
             break;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_dash_to_point_face_player);
-#endif
 
 /* Slot 4 of the downtown attack table St05_landing_actor_mode_handlers returns without updating the record. */
 void St05_idle_downtown_attack_4(StgRec *obj) {}
@@ -2084,7 +2106,6 @@ void St05_step_ground_wave(StgRec *rec) {
     }
 }
 
-extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 
 /* Allocate a child and launch it toward a radius/heading-selected point
  * around the player, copying the source vector to its fixed position. */
@@ -2211,25 +2232,6 @@ s32 St05_turn_by_direction_test(StgRec *obj, s32 query_value, s32 turn_step) {
     }
     return result;
 }
-
-
-/* The route state at 0x440 of the record of the actor Stg_route_choose_move_state steers (PS1-layout: offsets from 0x440 in the
- * comments; its flag halfword is StgRec f440). */
-typedef struct {
-    u16 flags;      /* 0x00: 0x40 set when a move to a route point starts; 0x200 tested before stopping at route point 1 */
-    u8 pad02[0x2];
-    u16 wait;       /* 0x04: a countdown the chosen state sets (0, 1, 10, 0xF, 0x1E or 0x5A) */
-    u8 pad06[0xB2];
-    StgPos from;    /* 0xB8: the actor's position when the move starts; w its heading f56 */
-    StgPos to;      /* 0xC0: the route point it moves to; w the heading to turn to */
-    u8 padC8[0x20];
-    u8 fE8;         /* 0xE8: cleared when a move starts */
-    u8 padE9[0x4];
-    u8 point;       /* 0xED: index of the route point the actor is at (D_80131A14) */
-    u8 goal;        /* 0xEE: index of the route point it heads for */
-    u8 padEF;
-} St05RouteState;
-PS1_LAYOUT(St05RouteState, 0xF0);
 
 /* Picks the landing actor's next movement state by its state f09 (St05_step_landing_actor_states calls it when bit 0 of f440 is set):
  * starts a move from its position to the route point D_80131A14[goal] or [point] (the heading to turn to: by the route indices, or
