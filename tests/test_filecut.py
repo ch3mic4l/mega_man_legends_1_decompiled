@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
 
 KEPT = "void kept(void) {\n    h(1);\n}\n"
 MOVED = ("extern u8 D_80100000;\nvoid dup(s32 a);\nvoid dup(s32 a);\n"
@@ -79,3 +80,21 @@ def test_a_new_file_that_took_nothing_is_judged_whole(repo):
     a = commit({OLD: KEPT + MOVED.replace("moved", "gone")})
     e, _, out = both(d, a, commit({OLD: KEPT, NEW: MOVED}))
     assert e == 1 and "LINT " + NEW in out
+
+
+@pytest.mark.parametrize("new", ["void kept(void) {\n}\n", "void kept(void);\n"])
+def test_a_new_signature_of_a_function_the_old_file_keeps_is_judged(repo, new):
+    """The text to compare with declares nothing for a function left out of it: no `void kept(void)` to inherit from."""
+    d, commit = repo
+    kept, moved = "s32 kept(s32 a) {\n    return a;\n}\n", "void moved(void) {\n    h(1);\n}\n"
+    a = commit({OLD: kept + moved})
+    _, x, out = both(d, a, commit({OLD: kept, NEW: new + moved}))
+    assert x == 1 and any(NEW in line and "kept" in line and "inherited" not in line for line in out.splitlines()), out
+
+
+def test_a_marker_above_a_function_left_out_does_not_pass_to_the_next():
+    import fakematch
+    import filecut
+    text = "extern u8 x;\n/* FAKEMATCH(split): why */\ns32 kept(s32 a) {\n    return a;\n}\nvoid moved(void) {\n}\n"
+    only = filecut._only(text, {"moved"})
+    assert only == "extern u8 x;\n\n\n\n\nvoid moved(void) {\n}\n" and not fakematch.marked(only)

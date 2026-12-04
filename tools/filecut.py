@@ -2,7 +2,7 @@
 
 A file cut moves whole functions out of a file that stays (`src/main/game_8002D004.c` -> `game_8002E3D0.c`). The lints compare a file
 with its own text at BASE, so every moved, unchanged function of the new file looked new. `cut_texts` gives each such file the text to
-compare with instead: the old file at BASE, in which every function the cut did not move into this file is emptied (a copy of a function
+compare with instead: the old file at BASE, in which every function the cut did not move into this file is blanked (a copy of a function
 the old file still has is new code, and so is a function the old file never had). An edited body still differs and is still judged.
 
 A cut is read from the two trees alone: the new file is absent at BASE, and a file of the same folder that exists at both ends lost at
@@ -10,6 +10,10 @@ least one function the new file defines (the file that lost the most wins). The 
 whole-file rename: each lint keeps its own rule for those.
 """
 import os
+import re
+
+# the comments that end a text, each starting on its own line
+COMMENTS_ABOVE = re.compile(r"(?:^[ \t]*/\*(?:(?!\*/).)*\*/\s*)+\Z", re.M | re.S)
 
 
 def _names(text):
@@ -18,13 +22,15 @@ def _names(text):
 
 
 def _only(text, keep):
-    """`text` with every function definition outside `keep` emptied, its name and line count kept (a marker comment above it stays its
-    own)."""
+    """`text` without the function definitions outside `keep`: each one, with its own-line comments directly above, becomes blank lines (a
+    FAKEMATCH marker left behind would pass to the next function). Nothing is declared in their place."""
     import lint_accepted
     lines = text.split("\n")
     for first, last, name in lint_accepted.spans(text):
         if name not in keep:
-            lines[first - 1:last] = [f"void {name}(void) {{}}"] + [""] * (last - first)
+            above = COMMENTS_ABOVE.search("\n".join(lines[:first - 1]))
+            start = above.string.count("\n", 0, above.start()) if above else first - 1
+            lines[start:last] = [""] * (last - start)
     return "\n".join(lines)
 
 
