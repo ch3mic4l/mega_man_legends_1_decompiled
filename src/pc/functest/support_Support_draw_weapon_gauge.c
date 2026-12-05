@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, constants of the SUPPORT overlay and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Support_draw_weapon_gauge` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_weapon_gauge): the draw of one text line's bar of the
+/* Equivalence test of the FAKEMATCH(carry-temp) `Support_draw_weapon_gauge` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_weapon_gauge): the draw of one text line's bar of the
  * weapon list (Support_draw_weapon_list calls it five times with flag 0 and once with 1). The expectation comes from the original asm, read instruction by instruction (Support_draw_weapon_gauge.s of the matching build):
  *
  *   - id == 0xFF (a full-register compare): when the scroll counter F (the halfword Support_view_or_scroll_frames) is 0 and flag == 0, a POLY_FT4 from the scratchpad pool (the scratchpad word at +0x70, 0x28 bytes each) with
