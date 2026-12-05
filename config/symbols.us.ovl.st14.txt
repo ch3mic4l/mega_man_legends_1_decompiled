@@ -526,3 +526,7 @@ St14_palette_anim_script_18 = 0x80116078;
 St14_palette_anim_script_19 = 0x80116080;
 St14_palette_anim_script_1A = 0x80116090;
 St14_palette_anim_script_17 = 0x80116068;
+St14_watch_prev_class40_mask = 0x80116250;
+St14_watch_prev_class20_mask = 0x80116254;
+St14_watch_prev_class60_mask = 0x80116258;
+St14_watch_prev_classE0_mask = 0x8011625C;
