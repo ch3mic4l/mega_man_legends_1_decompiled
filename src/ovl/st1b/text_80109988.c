@@ -245,15 +245,27 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
     }
 }
 
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
+typedef struct {
+    u8 pad0[0x18];
+    s16 heading; /* 0x18 (StgRec +0xE4) */
+    s16 f1A;     /* 0x1A */
+    s16 f1C;     /* 0x1C */
+    u8 pad1E[0x2];
+    u8 point;    /* 0x20, index into St1b_route_points (8 B each) */
+} St1bRoute;
+PS1_LAYOUT(St1bRoute, 0x22);
+
 /* f56 = Bearing_between_svec(rec+0x14, St1b_route_points + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(St1b_route_points + i * 8 - 8, St1b_route_points + i * 8), with i = the byte at +0xEC.
  * Slot 0 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *obj) {
+    St1bRoute *route = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */
     s32 point_offset;
     s32 distance;
 
-    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
-    *((u8 *)obj + 0x9) /* PS1-layout */ = 1;
-    point_offset = *((u8 *)obj + 0xEC) /* PS1-layout */ * 8;
+    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + route->point * 8) /* PS1-layout */) & 0xFFF;
+    obj->f09 = 1;
+    point_offset = route->point * 8;
     distance = func_800302E4(St1b_route_points + point_offset - 8, St1b_route_points + point_offset);
     STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = distance;
@@ -308,17 +320,6 @@ void Stg_route_walk_to_point(StgRec *obj) {
         *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
     }
 }
-
-/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
-typedef struct {
-    u8 pad0[0x18];
-    s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
-    u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into St1b_route_points (8 B each) */
-} St1bRoute;
-PS1_LAYOUT(St1bRoute, 0x22);
 
 void Stg_route_point_event(StgRec *obj);
 
