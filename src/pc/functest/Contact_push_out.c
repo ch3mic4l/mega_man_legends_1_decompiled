@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Contact_push_out` (src/main/game_800485E4.c, include/actorhit.h): the push-out of the contact test Contact_test_object. The expectation comes from the
+/* Equivalence test of `Contact_push_out` (src/main/game_800485E4.c, include/actorhit.h): the push-out of the contact test Contact_test_object. The expectation comes from the
  * original asm, read instruction by instruction (Contact_push_out.s of the matching build's split); S is the scratchpad, o the object record, object_pos / cur / sav the three vectors of the caller:
  *
  *   - 0x60(sp) is the pass counter n, s6 the hit (both start 0), S+0xFF is cleared; flag 0: rot = {-lhu(o+0x54), -lhu(o+0x56), -lhu(o+0x58)} (halfwords), RotMatrix(rot, m),

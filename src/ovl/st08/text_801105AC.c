@@ -122,7 +122,7 @@ extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
-extern u32 D_8011330C[];
+extern u32 St08_painter_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 extern u32 St08_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -207,7 +207,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 St08_near_walk_speeds[];
-extern u32 D_80113AAC[];
+extern u32 St08_paired_mover_states[];
 void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
@@ -219,11 +219,11 @@ typedef struct {
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
-extern u32 D_80113AB4[];
+extern u32 St08_react_or_slide_states[];
 void Stg_react_or_slide_run(StgRec *arg0);
-extern u32 D_80113AC4[];
+extern u32 St08_inward_slide_states[];
 void Stg_inward_slide_run(StgRec *arg0);
-extern u32 D_80113ACC[];
+extern u32 St08_scene_mover_run_handlers[];
 void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 St08_actor_slot_handlers[];
@@ -234,7 +234,7 @@ extern u32 St08_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
-extern u32 D_80113AF8[];
+extern u32 St08_introduction_actor_states[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
@@ -256,11 +256,11 @@ StgPoolSlot0 *St08_find_actor_kind_50(void);
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void St08_step_painter_move_and_anim(StgRec *arg0);
-extern u32 D_80113B30[];
+extern u32 St08_painter_mode1_states[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
 void St08_defer_record_3C0_free_857C(StgRec *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_80113B3C[];
+extern u32 St08_painter_handlers[];
 void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void St08_defer_record_3C0_free_88EC(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
@@ -276,14 +276,14 @@ extern u8 D_80113FEC[];
 void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
 void St08_idle_eighth_scale_actor_1(StgRec *h, u32 arg1);
 void St08_defer_record_10C_free_A8F0(StgRec *h, u32 arg1);
-extern u32 D_80113FF8[];
+extern u32 St08_route_and_facing_actor_subtypes[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St08_defer_record_10C_free_AD74(StgRec *arg0);
 extern u32 St08_facing_actor_handlers[];
 void Stg_facing_actor_run(StgFx *arg0);
 void St08_defer_record_10C_free_BC9C(StgRec *arg0);
 void St08_add_struck_object_near_entry(StgRec *arg0);
-extern u32 D_801140C0[];
+extern u32 St08_struck_object_handlers[];
 void Stg_run_scene_object_until_phase_B_b(ObjHdr *h);
 void St08_add_thrown_object_near_entry(StgRec *arg0);
 extern u32 St08_trial_thrown_object_handlers[];
@@ -320,7 +320,7 @@ extern u8 D_8009CF88[];
 extern u8 D_80118588[];
 void Stg_route_group_check_stops(StgRec *arg0);
 void St08_init_static_model_once(StgFx *h);
-extern u32 D_80114224[];
+extern u32 St08_ground_effect_and_static_model_kinds[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
 void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
@@ -491,7 +491,7 @@ void Stg_step_timed_trial(StgRec *trial) {
 extern u8 Stage_request_stage;
 extern u8 Stage_request_entry;
 
-/* Row 2 of the timed-trial step table D_80114394, after Stg_step_timed_trial: puts up message 0x15, then (with the
+/* Row 2 of the timed-trial step table St08_timed_trial_states, after Stg_step_timed_trial: puts up message 0x15, then (with the
  * D_80098A58 bit 0x08000000 clear) requests stage 8 entry 2 at (-0xBE, -0x41, 0x296), angle 0x800, through the Stg_req
  * record; once that request reaches state 2 it advances it, stops the player, sets D_800AD146 to 0x7F and frees the object.
  */
@@ -527,20 +527,20 @@ void St08_step_trial_exit_request(StgRec *obj) {
     }
 }
 
-extern u32 D_80114394[];
+extern u32 St08_timed_trial_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114394 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St08_timed_trial_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St08_dispatch_timed_trial(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80114394[obj->f08])(obj);
+    PS1_FN(StgFn, St08_timed_trial_states[obj->f08])(obj);
 }
 
-extern u32 D_801143A0[];
+extern u32 St08_drop_selection_object_handlers[];
 
-/* Calls the handler D_801143A0[f08] with the record, then clears the word at +0x48 (f48 and the 2 pad bytes after it). */
+/* Calls the handler St08_drop_selection_object_handlers[f08] with the record, then clears the word at +0x48 (f48 and the 2 pad bytes after it). */
 void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_801143A0[rec->f08])(rec);
+    PS1_FN(StgFn, St08_drop_selection_object_handlers[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 

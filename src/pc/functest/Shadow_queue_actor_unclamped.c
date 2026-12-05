@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, grid cells, tile bits and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Shadow_queue_actor_unclamped` (src/main/game_8002C794.c): queues one 12-byte record at D_800ACE00[n] (n = the word D_800987D8, below 0x40)
+/* Equivalence test of the FUNCTIONAL `Shadow_queue_actor_unclamped` (src/main/game_8002C794.c): queues one 12-byte record at Shadow_queue[n] (n = the word Shadow_queue_count, below 0x40)
  * for the drawing pass, from an actor record. Stage rung of `build/pc/fncov/default.json` (the stop after func_8004B414). The whole callee chain runs for real:
  * func_80048E6C (the height probe's wrapper) with func_80048EA4, Map_set_probe_vector, Pool_class_of_id, Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
  * Map_clip_box/E490/E750 through the table D_8008AA24 and Map_part_slope_height (all C; no asm function is reached). The expectation comes from the original asm, read
- * instruction by instruction (Shadow_queue_actor_unclamped.s of the matching build's split), A the actor record (a byte pointer), n the word at D_800987D8, Q = D_800ACE00 + n * 12:
+ * instruction by instruction (Shadow_queue_actor_unclamped.s of the matching build's split), A the actor record (a byte pointer), n the word at Shadow_queue_count, Q = Shadow_queue + n * 12:
  *
  *   - n >= 0x40 (unsigned): nothing is touched (no store, not the count, not the scratchpad);
  *   - else halfword Q+0 = the halfword A+0x14; h = (the signed byte A+0x76 is nonzero) ? the signed halfword A+0x16 (the probe is not called)
  *     : func_80048E6C(A); halfword Q+2 = h; halfword Q+4 = the halfword A+0x18; halfword Q+8 = arg1 | (arg3 << 14); halfword Q+6 = ((the halfword A+0x56 - the
- *     halfword A+0x116) & 0xFFF) | ((arg2 >> 6, arithmetic) << 12); the word D_800987D8 = n + 1 (read again after the call); halfword Q+0xA = h - the halfword A+0x16
+ *     halfword A+0x116) & 0xFFF) | ((arg2 >> 6, arithmetic) << 12); the word Shadow_queue_count = n + 1 (read again after the call); halfword Q+0xA = h - the halfword A+0x16
  *     (unsigned halfword); every halfword stored is the low 16 bits.
  *
  * Two independent expectations: (1) the truth table `fixtures` (predetermined rows: literal records, the cell of a negative tile, a vector, counts, arguments; the
@@ -39,8 +39,8 @@ s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 #define REC 0x00124000u
 #define REC_LEN 0x200u
 #define VEC 0x00125000u
-#define QUEUE 0x000ACE00u  /* D_800ACE00: 0x40 records of 12 bytes */
-#define QCOUNT 0x000987D8u /* D_800987D8 */
+#define QUEUE 0x000ACE00u  /* Shadow_queue: 0x40 records of 12 bytes */
+#define QCOUNT 0x000987D8u /* Shadow_queue_count */
 #define QLEN 0x340u        /* the queue and a margin behind it */
 #define ORG 62
 

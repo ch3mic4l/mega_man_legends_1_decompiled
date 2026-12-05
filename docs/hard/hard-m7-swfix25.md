@@ -28,7 +28,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   committed: the choice byte as a `switch` (cases 0 / 1, and 2) gives the asm's bounds test (`bltz`, `slti 2`), its arm order (the `== 2`
   arm last) and its jumps: 7 lines (score 225), 304 against 312 B; then the farm permuter (below) found the rest: the choice as an `s16`
   local of the low byte, which keeps the asm's two copies of the byte (`move v1,v0` for the switch's compares, `move a0,v0` for the store
-  into `D_80098A48`). NEEDED comment: as `s32` 7 lines, without the mask 4 (formlint). Hand figures on the switch form: the choice as `u8`
+  into `Card_selected_port`). NEEDED comment: as `s32` 7 lines, without the mask 4 (formlint). Hand figures on the switch form: the choice as `u8`
   (`= v` or `= v & 0xFF`): 7 lines, 308 B (score 325); `switch ((u8)choice)`: 6 (score 320, the copy an `andi`); `u32 choice` with
   `switch ((s32)choice)`: 7 (score 225); `switch (v & 0xFF)` with the local for the store: 9; no local: 10.
 

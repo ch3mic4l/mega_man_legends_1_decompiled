@@ -512,12 +512,12 @@ void Stg_idle_tile_cube_5(StgRec *unused) {}
 /* Slot 6 of the tile cube table St11_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-extern u32 D_8010E178[];
+extern u32 St11_hold_marker_handlers[];
 
-/* Calls D_8010E178[f08](rec), then the word at 0x48 = 0. */
+/* Calls St11_hold_marker_handlers[f08](rec), then the word at 0x48 = 0. */
 void Stg_run_state_clear_f48(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010E178[r->f08])(r);
+    PS1_FN(StgFn, St11_hold_marker_handlers[r->f08])(r);
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
 
@@ -601,7 +601,7 @@ void Stg_hold_marker_init(StgRec *obj) {
 }
 
 void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
-/* Step 1 of the hold marker's f08 table (D_8010E178[1], after Stg_hold_marker_init): f08++ once the player's current selection
+/* Step 1 of the hold marker's f08 table (St11_hold_marker_handlers[1], after Stg_hold_marker_init): f08++ once the player's current selection
  * (D_800B5334) is this record. Every frame its point is f38 when f3 is 0, else the halfwords +0x1C/+0x1E/+0x20, and for f3
  * nonzero and not 3 it first steps the sprite (Stg_hold_marker_cycle_sprite_u); then it queues the marker at that point as a near
  * object (func_800341BC). Same family as the

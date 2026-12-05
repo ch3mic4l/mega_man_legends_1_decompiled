@@ -32,7 +32,7 @@ void st00__St00_wait_flag_607_swap_idx_node(StgRec *a);
 
 #define FLAG_OFF 0x000BE438u /* Sce_flag + 0xC0: the byte of the scene flag 0x607 */
 #define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
-#define QBASE 0x000BE4F8u    /* D_800BE4F8: the request records */
+#define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
 #define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel */
 #define IDX_NODE 0x0015C008u /* D_8015C008: the node word of IDX record 0 */
 #define REC_A 0x001F0000u    /* a record clear of every other area */

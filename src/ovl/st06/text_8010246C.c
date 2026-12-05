@@ -15,7 +15,7 @@
 #include "plwork.h"
 #include "ovl/st06_decls.h"
 
-/* Entry 0 of D_801231D4, the set-up of the City Hall intro (entries 1 and 2 are St06_step_intro_cues_until_skip and
+/* Entry 0 of St06_city_hall_intro_phases, the set-up of the City Hall intro (entries 1 and 2 are St06_step_intro_cues_until_skip and
  * Stg_finish_city_hall_intro): places the player, queues CD id 0xB000A, waits for Cd_is_reading, then f04 += 1.
  * Switch on f05, then always Camera_step_scene_script() and Scene_step_script_record(). Case 0: Camera_init_scene_motion(0, 0,
  * 0), sets D_800BC7F0 and fA4 to addresses of St06_city_hall_intro_camera_commands and St06_city_hall_intro_scene_cues, clears the word at +0xC
@@ -205,10 +205,10 @@ void Stg_step_intro_player_input(StgHdlRec *hdr) {
     }
 }
 
-/* Calls the function D_80123490[r->f04] (f04 at +0x04) with r. */
+/* Calls the function St06_city_hall_scene_phases[r->f04] (f04 at +0x04) with r. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_b(StgRec *rec) {
-    PS1_FN(StgFn, D_80123490[rec->f04])(rec);
+    PS1_FN(StgFn, St06_city_hall_scene_phases[rec->f04])(rec);
 }
 
 /* Wait until the player ends the preceding action, then choose the
@@ -396,7 +396,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
 
 s32 Cd_is_busy(void);
 
-/* City Hall script cue D_801238A4[0]. Plays sound 0xA, queues CD
+/* City Hall script cue St06_variant_4_scene_cues[0]. Plays sound 0xA, queues CD
  * request 0x20000013 from frame 0x65 once the drive is idle, then
  * advances the script when the request is ready. */
 void St06_step_city_hall_scene_cd_cue(StgRec *scene) {

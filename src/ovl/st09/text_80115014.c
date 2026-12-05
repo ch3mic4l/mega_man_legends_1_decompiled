@@ -553,12 +553,12 @@ void Stg_leaper_init(StgRec *r) {
 void Stg_start_hit_knockback(StgRec *);
 void Stg_leaper_check_wall_and_ground(StgRec *r);
 void Stg_leaper_queue_hit_test(StgRec *arg0);
-extern u32 D_8011E32C[];
+extern u32 St09_leaper_mode_handlers[];
 extern u16 D_8011E348[];
 
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
  * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores func_8003648C's result at fE8, runs the state
- * handler D_8011E32C[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
+ * handler St09_leaper_mode_handlers[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
  * D_8011E348 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls Stg_leaper_check_wall_and_ground,
  * Stg_leaper_queue_hit_test (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set. */
 void Stg_leaper_frame_update(StgRec *obj) {
@@ -574,7 +574,7 @@ void Stg_leaper_frame_update(StgRec *obj) {
     *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
     Stg_start_hit_knockback((StgRec *)obj);
     ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
-    PS1_FN(StgFn, D_8011E32C[((StgRec *)obj)->f09])((StgRec *)obj);
+    PS1_FN(StgFn, St09_leaper_mode_handlers[((StgRec *)obj)->f09])((StgRec *)obj);
     if (((StgRec *)obj)->f08 != 2) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
         mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: the matrix from 0x8C */

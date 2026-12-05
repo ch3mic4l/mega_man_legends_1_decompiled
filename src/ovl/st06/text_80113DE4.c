@@ -15,8 +15,8 @@
 #include "plwork.h"
 #include "ovl/st06_decls.h"
 
-/* State 0 of the scene actor whose state table is D_8012544C (step Stg_step_scene_walk_cues): registers the record in the stage
- * bank (func_8002F9C4), sets its scale and colour, puts it on the floor (func_80048E6C, pos.y and f20), points f78 at D_80125458,
+/* State 0 of the scene actor whose state table is St06_grounded_scene_actor_states (step Stg_step_scene_walk_cues): registers the record in the stage
+ * bank (func_8002F9C4), sets its scale and colour, puts it on the floor (func_80048E6C, pos.y and f20), points f78 at St06_grounded_scene_actor_collision_bounds,
  * clears its motion fields and enters state 1 with anim 2 (func_800322A8). St06_init_grounded_scene_actor_b is the same code. */
 void St06_init_grounded_scene_actor(StgRec *rec) {
     s32 height;
@@ -32,7 +32,7 @@ void St06_init_grounded_scene_actor(StgRec *rec) {
     height = func_80048E6C((u8 *)rec);
     rec->pos.y = height;
     rec->f20 = (u32)height << 16;
-    rec->f78 = PS1_A(D_80125458);
+    rec->f78 = PS1_A(St06_grounded_scene_actor_collision_bounds);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
@@ -119,7 +119,7 @@ void St06_defer_record_3C0_free_40DC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler D_80125464[f08](record, fix.w).
+/* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler St06_grounded_scene_actor_b_states[f08](record, fix.w).
  * When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When state is non-zero calls func_80032488(record),
  * else state = 1. */
 void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
@@ -137,7 +137,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     ((StgMove *)((StgRec *)obj))->fix2.z = fz;
     ((StgMove *)((StgRec *)obj))->fix2.w = fix_w;
     *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot; /* PS1-layout */
-    PS1_FN(StgFn3, D_80125464[((StgRec *)obj)->f08])(((StgRec *)obj), fix_w);
+    PS1_FN(StgFn3, St06_grounded_scene_actor_b_states[((StgRec *)obj)->f08])(((StgRec *)obj), fix_w);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)obj), 0x30, 0x200, 0);
     }
@@ -149,8 +149,8 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     ((StgRec *)obj)->state = st + 1;
 }
 
-/* The second copy of St06_init_grounded_scene_actor (suffix rule): state 0 of the scene actor table D_80125464 (step
- * Stg_step_scene_actor_reposition). It differs only in its f78 table, D_80125470 (the same three words as D_80125458); the second
+/* The second copy of St06_init_grounded_scene_actor (suffix rule): state 0 of the scene actor table St06_grounded_scene_actor_b_states (step
+ * Stg_step_scene_actor_reposition). It differs only in its f78 table, St06_grounded_scene_actor_b_collision_bounds (the same three words as St06_grounded_scene_actor_collision_bounds); the second
  * parameter, passed by the dispatcher, is unused. */
 void St06_init_grounded_scene_actor_b(StgRec *rec, s32 unused) {
     s32 height;
@@ -166,7 +166,7 @@ void St06_init_grounded_scene_actor_b(StgRec *rec, s32 unused) {
     height = func_80048E6C((u8 *)rec);
     rec->pos.y = height;
     rec->f20 = (u32)height << 16;
-    rec->f78 = PS1_A(D_80125470);
+    rec->f78 = PS1_A(St06_grounded_scene_actor_b_collision_bounds);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;

@@ -49,7 +49,7 @@
 #define A_GAME 0x000C1B10u /* D_800C1B10: the game state byte */
 #define A_BE2F8 0x000BE2F8u /* Moji_list_items: the byte table indexed by the signed cursor */
 #define A_CACC 0x0008CACCu /* D_8008CACC: the word table indexed by the next-script byte */
-#define A_QUEUE 0x000BE4F8u /* D_800BE4F8 */
+#define A_QUEUE 0x000BE4F8u /* Sound_command_queue */
 #define A_QEND 0x000BE6D8u  /* D_800BE6D8 */
 #define O_FLAGS 0x00u
 #define O_CNT 0x04u

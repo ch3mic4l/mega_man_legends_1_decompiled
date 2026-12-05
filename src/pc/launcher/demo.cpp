@@ -61,7 +61,7 @@ bool test_labels()
     return label_is(config, 14, 0, "Z");
 }
 
-// The window icon: a blue square with white MML1 centred (the letters' bounding box).
+// The window icon: a blue square with white MML centred (the letters' bounding box).
 bool test_icon()
 {
     SDL_Surface *icon = pc_app_icon_create();

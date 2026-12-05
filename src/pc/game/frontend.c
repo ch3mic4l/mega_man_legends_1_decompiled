@@ -1,12 +1,14 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
 
+#include "cd_drive.h"
 #include "clock.h"
 #include "display.h"
 #include "framedump.h"
 #include "gpucap.h"
 #include "gpu_soft.h"
 #include "hooks.h"
+#include "loading.h"
 #include "runtime.h"
 #include "video.h"
 
@@ -194,6 +196,27 @@ int pc_frontend_add_late(PcFrontendOptions *o, const char *text, char *err, size
 
 int pc_frontend_wanted(const PcFrontendOptions *o) {
     return o->window || o->ndumps > 0 || o->perf_file != NULL;
+}
+
+/* The start-up text's font, straight from the open disc image (the drive model is not touched). Without it there is no text. */
+static void start_loading_text(void) {
+    static u8 file[PC_LOADING_FONT_SIZE];
+    u8 raw[PC_CD_SECTOR_SIZE];
+    char err[PC_CD_ERR_SIZE] = "not the font file";
+    int i;
+
+    if (pc_cd_image() == NULL) {
+        return;
+    }
+    for (i = 0; i < PC_LOADING_FONT_SECTORS; i++) {
+        if (pc_cd_image_read(pc_cd_image(), PC_LOADING_FONT_LBA + i, raw, err, sizeof(err)) != 0) {
+            break;
+        }
+        memcpy(file + i * 0x800, raw + PC_CD_OFF_DATA, 0x800);
+    }
+    if (i < PC_LOADING_FONT_SECTORS || pc_loading_start(file, sizeof(file)) != 0) {
+        fprintf(stderr, "pc_game: no Loading text: %s\n", err);
+    }
 }
 
 static void shutdown_video(void) {
@@ -416,8 +439,13 @@ static void on_vblank(u32 vblank) {
             /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
             exit(0);
         }
+        u32 w = area.w, h = area.h;
+
+        if (n != 0) {
+            (void)pc_loading_draw(rgb, &w, &h, vblank);
+        }
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
-        if (n == 0 || pc_video_present(f->video, rgb, area.w, area.h, err, sizeof(err)) != 0) {
+        if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
             ps1_fatal("the window: %s", n == 0 ? "the display area does not fit the picture buffer" : err);
         }
     }
@@ -503,6 +531,7 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             free(f);
             return NULL;
         }
+        start_loading_text();
     }
     gpu_soft_reset();
     gpu_soft_install();

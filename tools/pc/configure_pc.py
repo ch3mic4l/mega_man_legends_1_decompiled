@@ -1176,6 +1176,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             n.build(desktop_outs, "desktop_entry", entry_tool,
                     variables={"dir": f"{b}/desktop", "exec": shlex.quote(str((Path(repo_root or root) / b / PCGAME_NAME).resolve()))})
             outputs.extend(desktop_outs)
+            progs.extend(desktop_outs)   # so the default `make pc` builds them and `make install-desktop` works on a clean build
     if pcgame:
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         driver = "gcc"

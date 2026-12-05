@@ -45,6 +45,14 @@
  *   gte_swc2_sz4(p0, p1, p2, p3) SWC2 of SZ0..SZ3 (data registers 16..19) to four addresses in one statement, as the original's
  *                               (main Model_draw_entry_mode0, Model_draw_entry_mode1, Model_draw_entry_mode2): the four addresses are in registers before the
  *                               first store (four gte_swc2 form each address just before its own store)
+ *   gte_ldv3p(p0, p1, p2)       LWC2 of V0..V2 from three SVECTORs at three addresses in one statement (gte_ldv3 loads three in a row)
+ *   gte_swc2_sxy3_at(ptr, o0, o1, o2) SWC2 of SXY0..SXY2 (data registers 12..14) to the words at ptr + o0, + o1, + o2 (constants) in one
+ *                               statement: a packet's three screen points off one use of its address
+ *   gte_swc2_sz3(p0, p1, p2)    SWC2 of SZ1..SZ3 (data registers 17..19) to three addresses in one statement (as gte_swc2_sz4)
+ *   gte_cmd_wait(imm25)         gte_ld_wait() and the command in one statement (two nops, then the COP2 word). cc1's loop pass counts a
+ *   gte_rtpt_wait(), gte_nclip_wait(), gte_avsz3_wait()
+ *                               loop's instructions, an asm statement as one: with separate statements it leaves constants in the loop
+ *                               that the original moves out (main Mesh_draw_gouraud_tris)
  *   gte_ld_wait()               the two-instruction spacing between a LWC2 (or MTC2) and the command that reads that register
  *                               (psx-spx, "GTE Load Delay Slots"): two nops on the PS1, nothing on the PC and for m2c
  *   gte_cmd(imm25)              any COP2 command: imm25 = GTE_IMM(fake, op, sf, mx, v, cv, lm)
@@ -122,6 +130,14 @@
 #define gte_mtc2_sz4(z0, z1, z2, z3) \
     __asm__ volatile("mtc2 %0, $16\n\tmtc2 %1, $17\n\tmtc2 %2, $18\n\tmtc2 %3, $19" : : "r"(z0), "r"(z1), "r"(z2), "r"(z3))
 #define gte_ld_wait() __asm__ volatile("nop\n\tnop")
+#define gte_ldv3p(p0, p1, p2) \
+    __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)\n\tlwc2 $2, 0(%1)\n\tlwc2 $3, 4(%1)\n\tlwc2 $4, 0(%2)\n\tlwc2 $5, 4(%2)" \
+                     : : "r"(p0), "r"(p1), "r"(p2))
+#define gte_swc2_sxy3_at(ptr, o0, o1, o2) \
+    __asm__ volatile("swc2 $12, %1(%0)\n\tswc2 $13, %2(%0)\n\tswc2 $14, %3(%0)" : : "r"(ptr), "i"(o0), "i"(o1), "i"(o2) : "memory")
+#define gte_swc2_sz3(p0, p1, p2) \
+    __asm__ volatile("swc2 $17, 0(%0)\n\tswc2 $18, 0(%1)\n\tswc2 $19, 0(%2)" : : "r"(p0), "r"(p1), "r"(p2) : "memory")
+#define gte_cmd_wait(imm25) __asm__ volatile("nop\n\tnop\n\tcop2 %0" : : "i"(imm25))
 
 #elif defined(VERSION_PC)
 
@@ -191,6 +207,11 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
     (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4), gte_lwc2(2, ptr, 8), gte_lwc2(3, ptr, 12), gte_lwc2(4, ptr, 16), gte_lwc2(5, ptr, 20))
 #define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
 #define gte_swc2_sz4(p0, p1, p2, p3) (gte_swc2(16, p0, 0), gte_swc2(17, p1, 0), gte_swc2(18, p2, 0), gte_swc2(19, p3, 0))
+#define gte_ldv3p(p0, p1, p2) \
+    (gte_lwc2(0, p0, 0), gte_lwc2(1, p0, 4), gte_lwc2(2, p1, 0), gte_lwc2(3, p1, 4), gte_lwc2(4, p2, 0), gte_lwc2(5, p2, 4))
+#define gte_swc2_sxy3_at(ptr, o0, o1, o2) (gte_swc2(12, ptr, o0), gte_swc2(13, ptr, o1), gte_swc2(14, ptr, o2))
+#define gte_swc2_sz3(p0, p1, p2) (gte_swc2(17, p0, 0), gte_swc2(18, p1, 0), gte_swc2(19, p2, 0))
+#define gte_cmd_wait(imm25) gte_cmd(imm25)
 
 #else /* M2CTX or PERMUTER */
 
@@ -250,6 +271,11 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
     (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4), gte_lwc2(2, ptr, 8), gte_lwc2(3, ptr, 12), gte_lwc2(4, ptr, 16), gte_lwc2(5, ptr, 20))
 #define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
 #define gte_swc2_sz4(p0, p1, p2, p3) (gte_swc2(16, p0, 0), gte_swc2(17, p1, 0), gte_swc2(18, p2, 0), gte_swc2(19, p3, 0))
+#define gte_ldv3p(p0, p1, p2) \
+    (gte_lwc2(0, p0, 0), gte_lwc2(1, p0, 4), gte_lwc2(2, p1, 0), gte_lwc2(3, p1, 4), gte_lwc2(4, p2, 0), gte_lwc2(5, p2, 4))
+#define gte_swc2_sxy3_at(ptr, o0, o1, o2) (gte_swc2(12, ptr, o0), gte_swc2(13, ptr, o1), gte_swc2(14, ptr, o2))
+#define gte_swc2_sz3(p0, p1, p2) (gte_swc2(17, p0, 0), gte_swc2(18, p1, 0), gte_swc2(19, p2, 0))
+#define gte_cmd_wait(imm25) gte_cmd(imm25)
 
 #endif
 
@@ -272,6 +298,9 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
 #define gte_nclip() gte_cmd(GTE_IMM(0x14, 0x06, 0, 0, 0, 0, 0))
 #define gte_avsz3() gte_cmd(GTE_IMM(0x15, 0x2D, 1, 0, 0, 0, 0))
 #define gte_avsz4() gte_cmd(GTE_IMM(0x16, 0x2E, 1, 0, 0, 0, 0))
+#define gte_rtpt_wait() gte_cmd_wait(GTE_IMM(0x02, 0x30, 1, 0, 0, 0, 0))
+#define gte_nclip_wait() gte_cmd_wait(GTE_IMM(0x14, 0x06, 0, 0, 0, 0, 0))
+#define gte_avsz3_wait() gte_cmd_wait(GTE_IMM(0x15, 0x2D, 1, 0, 0, 0, 0))
 #define gte_mvmva(sf, mx, v, cv, lm) gte_cmd(GTE_IMM(0x04, 0x12, sf, mx, v, cv, lm))
 #define gte_sqr(sf) gte_cmd(GTE_IMM(0x0A, 0x28, sf, 0, 0, 0, 1))
 #define gte_op(sf) gte_cmd(GTE_IMM(0x17, 0x0C, sf, 0, 0, 0, 0))

@@ -21,7 +21,7 @@
 #include "runtime.h"
 
 /* the game's data words and tables */
-extern s32 D_80098708, D_8009870C, D_80098710, D_80098714, D_80098718, D_8009871C, D_80098720, D_80098724;
+extern s32 Card_sw_event_ioe, Card_sw_event_error, Card_sw_event_timeout, Card_sw_event_new, Card_hw_event_ioe, Card_hw_event_error, Card_hw_event_timeout, Card_hw_event_new;
 extern u32 Card_device_prefixes[];
 extern u8 Save_header_icon[], Save_header_palette[];
 
@@ -46,14 +46,14 @@ static int fault_to[8], dup_to[8];
 
 int32_t cf_handle(int ev) {
     switch (ev) {
-    case 0: return D_80098708;
-    case 1: return D_8009870C;
-    case 2: return D_80098714;
-    case 3: return D_80098710;
-    case 4: return D_80098718;
-    case 5: return D_8009871C;
-    case 6: return D_80098724;
-    default: return D_80098720;
+    case 0: return Card_sw_event_ioe;
+    case 1: return Card_sw_event_error;
+    case 2: return Card_sw_event_new;
+    case 3: return Card_sw_event_timeout;
+    case 4: return Card_hw_event_ioe;
+    case 5: return Card_hw_event_error;
+    case 6: return Card_hw_event_new;
+    default: return Card_hw_event_timeout;
     }
 }
 

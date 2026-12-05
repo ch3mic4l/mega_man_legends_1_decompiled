@@ -6,7 +6,7 @@
 #include "psyq/libgpu.h"
 
 /* One display buffer (PS1-layout, 0x90 bytes, two of them in a row from 0x800C0C48).
- * D_800C0C5C names the first buffer's drawing environment. */
+ * Game_db0_draw names the first buffer's drawing environment. */
 typedef struct {
     DISPENV disp;
     DRAWENV draw;
