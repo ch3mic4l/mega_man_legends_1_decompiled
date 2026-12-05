@@ -1371,3 +1371,23 @@ Evidence per name (the selecting or reading function with file:line, and the wor
 - `Stg_wander_pick`'s five 16-byte rows in st12, st13, st19, st1a, on the namepass20 stems (`wander_action_choices`,
   `wander_kind_2A_action_choices`, `wander_fast_walk_choices`, `wander_kind_2A_fast_walk_choices`, `wander_delays`).
 - No function renamed; no cross-group family touched (data names are per overlay). Support, SHL and LOGO: no data named this round.
+
+## m7-namepass43 r1
+
+Leftover `D_` data of st1a and st00, identifier-only, byte-identical; evidence per name (reader with file:line):
+[st1a rows](../naming/st1a.md#m7-namepass43-r1), [st00 rows](../naming/st00.md#m7-namepass43-r1). st1a: 101 names, st00: 48.
+- st1a scene data, named after the function that installs it (the pattern of `St17_scene_03_*` and `St00_title_*`): camera scripts stored in
+  `D_800BC7F0` → `St1a_<scene>_camera_commands`, cue tables stored as the controller's cue table → `St1a_<scene>_scene_cues`
+  (`_after_load_cues` once `Cd_is_reading()`), `Scene_spawn_record` rows → `St1a_<scene>[_cue_NN]_spawn_record[s]`, for the
+  area-1 intro, the arena intro, the title sequence and the finale.
+- st1a bss: the scene's tile and saved IDX halfword, the arena and title flag bytes (masks as read; no meaning claimed), the screen fade
+  counter, and the two sequence-pair cursor blocks (0x80139700, 0x80139714) on the field layout of `St17_sequence_pair_*_2B88`.
+- Family copies (identical-asm `Stg_*` functions already named in other overlays) take the other overlays' stems: the near-actor, hop,
+  take-hit, watch, spawn-pass, interactive-object, actor4e0, launched-shape, sprite-fx, anim-palette, kind-handler and entry-setup tables.
+- Not named (st1a): `D_80131B84` (`Stg_near_actor_init` +0x10; unnamed in all 18 copies), `D_8013974C`/`50`/`54`/`58` (`Stg_watch_update`'s
+  previous copies of four unnamed main words), `D_8012D624`/`D_8012D62C`/`D_8012D640` and `D_80122B88`/`D_80122B94` (named only in comments; no C
+  reader). Every `D_` used in `text_80117BCC.c`, `text_8011C870.c`, `text_80127AE4.c` was skipped (fablepass11/12 claim those files).
+- Not named (st00): the +0x78 words of `St00_matrix_actor_setup`, `Stg_two_child_actor_init`, `Stg_actor4e0_init`, `Stg_child_actor_init`
+  (comments call one a state handler row; no family name), the ruin object's +0x10 words (class E0, the reach-box reader is proven for
+  class 0x20 only), `Stg_dispatch_state*` tables, `Stg_child_actor_step` and `Stg_shootable_object_*` words, the four-point route,
+  arena walk, title, effect, palette and sprite-sequence data: no reader names their role yet.
