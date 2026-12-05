@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane4 | m7-retrodocs2 r1 (mml-m7-retrodocs2-r1): `docs/claims.md` (own row), `CLAUDE.md`, `docs/PLAN.md`, `docs/team.md`, `docs/lane-rules.md` | in progress: last stale `make check` wording (RETRO-Q1 follow-up) |
+| lane4 | m7-retrodocs2 r1 (mml-m7-retrodocs2-r1): `docs/claims.md` (own row), `CLAUDE.md`, `docs/PLAN.md`, `docs/team.md`, `docs/lane-rules.md` | released: last stale `make check` wording fixed (RETRO-Q1 follow-up); local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
