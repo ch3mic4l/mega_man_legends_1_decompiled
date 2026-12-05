@@ -95,7 +95,7 @@ def controls(root):
                 elif section.name == '.data' and 'logo' in path.relative_to(root).parts:
                     for pixels in tim_pixels(section.data()):
                         add('LOGO pictures', pixels)
-    for path in sorted((root / 'extract/us').rglob('*.BIN')):
+    for path in sorted((root / 'extract/us/disc').rglob('*.BIN')):
         try:
             chunks = mmlarc.walk_archive(path.read_bytes())
         except (ValueError, struct.error):
