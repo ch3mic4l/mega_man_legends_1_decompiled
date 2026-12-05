@@ -37,7 +37,10 @@ Reads `config/release_milestones.yaml` and the press files it names (`press_file
                           manifest `evidence`, and, with --range, in each doc (`docs/**`) the range changed, must agree with the probe
                           log it names (life, hits, loadout, counts). Prose is not read; only those explicit lines. A press
                           file or doc that resolves outside the tree (an absolute or `..` name, a symlink to elsewhere) is a
-                          finding, never read (m7-retrolint4fix2 review, finding 4).
+                          finding, never read (m7-retrolint4fix2 review, finding 4). In an MJS job (MJS_NODE or MJS_JOB_ID
+                          set), a log named by an absolute (or `~/`) path outside the job's tree that is not there (another
+                          worktree's build/: the clone cannot hold it) prints as `routelint: unchecked [V1] ...`, no finding and
+                          no pass, and the summary counts it; a log the job can read keeps the full check (m7-toolcarry8).
   [R2] committed tip      With `--report`: the lint reads the checked-out tree, so that tree must be the committed tip it speaks of:
                           a finding when the manifest, a linted press file or a scanned doc has uncommitted changes, or when `--range`'s
                           HEAD is not the checked-out HEAD.
@@ -441,6 +444,20 @@ def tip_check(root, report, files, head):
     return out
 
 
+HOST_ONLY = "host evidence outside this MJS job's tree, unchecked, not a pass"
+
+
+def split_host_evidence(found, logs_root):
+    """(findings, unchecked): a [V1] finding that says only that an absolute host log is not there, in an MJS job whose tree
+    cannot hold it (evidence.host_only(): another worktree's build/, a host folder), moves to the unchecked notes, the way
+    tools/mjs/reportlint_job.py lists such logs as `unchecked_evidence` (m7-toolcarry8). On the host, and for a log the job
+    can read, every finding stays."""
+    keep, unchecked = [], []
+    for x in found:
+        (unchecked if x[0] == "V1" and evidence.unreachable(x[3], logs_root) else keep).append(x)
+    return keep, unchecked
+
+
 def main(argv=None, root=ROOT, logs_root=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=ADVISORY)
     g = ap.add_mutually_exclusive_group(required=True)
@@ -491,6 +508,7 @@ def main(argv=None, root=ROOT, logs_root=None):
     head = a.range[1] if a.range and len(a.range) == 2 else None
     docs = range_docs(root, a.range[0], head) if a.range else []
     found = lint(entries, chosen, root, a.fix, docs, logs_root, where, docs_revision(root, head) if a.range else None)
+    found, unchecked = split_host_evidence(found, root if logs_root is None else logs_root)
     if a.range:
         found = tag_imported(found, root, a.range[0], head, owners(root, a.range[0], head, entries))
     if a.report:
@@ -502,9 +520,11 @@ def main(argv=None, root=ROOT, logs_root=None):
             print(f"routelint: note: {n}")
     for rule, f, line, text in found:
         print(f"routelint: [{rule}] {f}:{line}: {text}")
+    for rule, f, line, text in unchecked:
+        print(f"routelint: unchecked [{rule}] {f}:{line}: {text}; {HOST_ONLY}")
     n = sum(1 for e in entries if e["id"] in chosen)
     print(f"routelint: {len(found)} finding{'s' if len(found) != 1 else ''} in {n} entr{'ies' if n != 1 else 'y'}"
-          + (" (after --fix)" if a.fix else ""))
+          + (" (after --fix)" if a.fix else "") + (f", {len(unchecked)} unchecked (not a pass)" if unchecked else ""))
     return 1 if found else 0
 
 

@@ -2,13 +2,21 @@
 """Home-only resource census; report sizes, offsets, symbol names and window counts, never payload bytes.
 
 Headerless pictures: the byte-position test. In code and in tables of words or records a byte's value depends on
-its place in the 4-byte word; in packed 4/8-bit pixels it does not. For each non-overlapping 4096-byte window the
-test takes the mutual information between byte value and position, divided by the byte entropy, and flags
+its place in the 4-byte word; in packed 4/8-bit pixels it does not. For each 4096-byte window (aligned to the section
+start; the gap windows below) the test takes the mutual information between byte value and position, divided by the
+byte entropy, and flags
   `bytes`     < 0.07  position mod 4 (4/8-bit pixels; packed sound and text also look like this), or
   `halfwords` < 0.03  position mod 4 given position mod 2 (16-bit pixels).
 Headerless sound: `ADPCM`, 16-byte frames at one of four phases, >= 98% with a valid filter, shift and flag byte and
 at least half with a non-empty body.
-Windows of one repeated byte carry no information and are skipped, as is a section's last part window. Candidates
+Windows of one repeated byte carry no information and are skipped. Then the gaps (m7-toolcarry8): a window at every half
+step (offset 4096k + 2048) and one ending at the section's end, tested where they overlap no flagged window and neither
+half is one repeated byte. So a headerless run of 6,143 bytes or more holds a whole window that is tested (or overlaps
+a flagged one), and so does a run of 4,096 or more that ends its section, both subject to the two exclusions (a window
+of one repeated byte, a gap window with a half of one repeated byte, are skipped). A run of 4,096 to 6,142 bytes has no
+alignment-independent guarantee: it is tested only where its offset puts a whole window inside it. A run under 4,096
+bytes, and every section under 4,096 bytes, cannot hold a whole tested window and gets no headerless test (headers are
+still found). Controls count the aligned windows only. Candidates
 need a look at their symbols: byte tables and strings are flagged too. `controls` measures the recall on the LOGO
 pictures (TIM headers skipped) and the disc's own textures and VABs, and the false alarms on `.text`.
 """
@@ -62,9 +70,32 @@ def windows(data):
     return [(offset, data[offset:offset + WINDOW]) for offset in range(0, len(data) - WINDOW + 1, WINDOW)]
 
 
+def gap_windows(data):
+    """[(offset, window, where)] between and after the aligned windows: one at each half step (4096k + 2048) and one ending
+    at the section's end (unless a window already ends there), so data that straddles two aligned windows, or lies in the
+    section's last part window, is tested too (m7-toolcarry8, codeentry1fix2 review P3)."""
+    last = len(data) - WINDOW
+    out = [(offset, data[offset:offset + WINDOW], 'half-step') for offset in range(WINDOW // 2, last + 1, WINDOW)]
+    if last > 0 and last % (WINDOW // 2):
+        out.append((last, data[last:], 'end'))
+    return out
+
+
 def headerless(data):
-    return [{'offset': offset, 'size': WINDOW, 'kind': '+'.join(found)}
+    """The aligned windows' hits, then the gap windows' (gap_windows()). A gap window is tested only when it overlaps no
+    window flagged before it (that data is reported already) and neither of its halves is one repeated byte (a window
+    half padding, half fill would look like pixels: no window it overlaps carries it); its hits name `window`."""
+    hits = [{'offset': offset, 'size': WINDOW, 'kind': '+'.join(found)}
             for offset, window in windows(data) if (found := kinds(window))]
+    half = WINDOW // 2
+    for offset, window, where in gap_windows(data):
+        if any(h['offset'] < offset + WINDOW and offset < h['offset'] + h['size'] for h in hits):
+            continue
+        if len(set(window[:half])) == 1 or len(set(window[half:])) == 1:
+            continue
+        if found := kinds(window):
+            hits.append({'offset': offset, 'size': WINDOW, 'kind': '+'.join(found), 'window': where})
+    return sorted(hits, key=lambda h: h['offset'])
 
 
 def tim_pixels(data):
