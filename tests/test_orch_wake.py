@@ -297,6 +297,8 @@ CODEX_LIMIT = ("• Ran git status\n\n■ You’ve hit your usage limit. Visit h
     ("Usage limit reached · set to continue automatically at 3pm\n", "Usage limit reached · set to continue automatically at 3pm"),
     ("  Usage limit reached again · set to continue automatically at 3pm\n", "Usage limit reached again · set to continue automatically at 3pm"),
     ("  ⎿\xa0 Fable limit reached · continuing on Opus 5.5 uses usage credits\n", "Fable limit reached · continuing on Opus 5.5 uses usage credits"),
+    ("● Usage limit reached again · resets 3pm\n", "Usage limit reached again · resets 3pm"),
+    ("● Usage limit reached texts now match\n", None),                                       # a message that begins with the words (review m7-waitlimit2)
     ("● The wake says Usage limit reached when a pane stops on its limit\n", None),          # the same words mid-sentence
     ("Context limit reached · /clear to continue\n", None),                                 # stuck, but not on usage: STALLED says it
     ("Fast limit reached, fast mode paused · resets in 10m\n", None),
