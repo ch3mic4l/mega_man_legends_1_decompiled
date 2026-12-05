@@ -1180,11 +1180,11 @@ void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
  * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
  */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sequences_ab). Device-free form: 39 differing lines, 356 B against the
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sequences_ab). Device-free form: 40 differing lines, 356 B against the
  * 360 B symbol. The original keeps the counter's address in a3 for its three accesses and adds to the cursor through its address
  * with the shift in the branch's delay slot. A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
  * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
- * refused (m7-fablepass10 review; FAKEMATCH from m7-fablepass10 until m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
+ * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
 void Stg_step_sequences_ab(StgRec *rec) {
     StgSeq *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
