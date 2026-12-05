@@ -1,3 +1,4 @@
+#include "desktop_install.h"
 #include "launcher.h"
 #include "../sdl/app_identity.h"
 
@@ -151,8 +152,43 @@ bool test_banner_width(const std::string &heading)
     return false;
 }
 
+// The app menu button, three clicks a run: an entry of another program is updated, then removed, then added;
+// with a file in the data directory's place every click fails and says why.
+bool test_app_menu(const fs::path &directory)
+{
+    const auto data = directory / "data", blocked = directory / "blocked";
+    const auto entry = data / "applications/" PC_APP_ID ".desktop";
+    std::error_code ec;
+    fs::create_directories(entry.parent_path(), ec);
+    if (!(std::ofstream(entry) << "[Desktop Entry]\nExec=/elsewhere/pc_game --launcher\n") || !std::ofstream(blocked).put('x'))
+        return false;
+    const std::string installed = "Installed. Restart the game if the dock still shows the old icon.\n";
+    for (const auto &root : {data, blocked}) {
+        char err[512]{};
+        PcUserConfig config;
+        pc_user_config_init(&config);
+        if (!set_environment("XDG_DATA_HOME", root.c_str()) || !set_environment("MML_LAUNCHER_TEST", "app-menu") ||
+            !set_environment("MML_LAUNCHER_TEST_APP_MENU", ""))
+            return false;
+        const int result = pc_launcher_run(&config, nullptr, err, sizeof(err));
+        const std::string log = SDL_getenv("MML_LAUNCHER_TEST_APP_MENU");
+        const bool expected = root == data
+            ? log == "Update app menu entry: " + installed + "Remove from app menu: Removed from the app menu.\n" +
+                         "Add to app menu: " + installed && pc_desktop_state() == PC_DESKTOP_THIS
+            : log.rfind("Add to app menu: Failed: " + blocked.string(), 0) == 0 && pc_desktop_state() == PC_DESKTOP_ABSENT;
+        if (result != PC_LAUNCHER_QUIT || !expected) {
+            std::fprintf(stderr, "pc-launcher-demo: app menu result=%d: %s\n%s", result, err, log.c_str());
+            return false;
+        }
+    }
+    return true;
+}
+
 int run_smoke(const fs::path &directory)
 {
+    // The launcher looks for an installed desktop entry: never the user's own.
+    if (!set_environment("XDG_DATA_HOME", (directory / "data").c_str()))
+        return 1;
     const auto disc = directory / "sample##disc.CUE";
     const auto banner_png = directory / "banner.png";
     const auto banner_bad = directory / "banner-corrupt.png";
@@ -246,7 +282,9 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, binding labels, icon, app name, banner, keyboard, gamepad and Quit)");
+    if (!test_app_menu(directory))
+        return 1;
+    std::puts("pc-launcher-demo: PASS (app menu, pages, config, disc gating, picker, entry, capture, binding labels, icon, app name, banner, keyboard, gamepad and Quit)");
     return 0;
 }
 

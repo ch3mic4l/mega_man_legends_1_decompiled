@@ -178,6 +178,7 @@
 #include "wav_out.h"
 #include "user_config.h"
 #ifdef PC_GAME_LAUNCHER
+#include "../launcher/desktop_install.h"
 #include "../launcher/launcher.h"
 #endif
 #include "video.h"
@@ -281,6 +282,7 @@ static int usage(const char *why) {
 #ifdef _WIN32
     fprintf(stderr, "Windows: [--data-root DIR] (default: beside pc_game.exe)\n");
 #endif
+    fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
@@ -722,7 +724,31 @@ static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_
     return navoid;
 }
 
+#ifdef PC_GAME_LAUNCHER
+/* --install-desktop / --uninstall-desktop: the app menu entry and icons, then exit (no disc, settings or window) */
+static int desktop_command(int install) {
+#ifdef _WIN32
+    (void)install;
+    printf("pc_game: not needed on Windows\n");
+    return 0;
+#else
+    char err[512];
+
+    if ((install ? pc_desktop_install(err, sizeof(err)) : pc_desktop_uninstall(err, sizeof(err))) != 0) {
+        fprintf(stderr, "pc_game: %s: %s\n", install ? "--install-desktop" : "--uninstall-desktop", err);
+        return 1;
+    }
+    return 0;
+#endif
+}
+#endif
+
 int main(int argc, char **argv) {
+#ifdef PC_GAME_LAUNCHER
+    if (argc == 2 && (strcmp(argv[1], "--install-desktop") == 0 || strcmp(argv[1], "--uninstall-desktop") == 0)) {
+        return desktop_command(strcmp(argv[1], "--install-desktop") == 0);
+    }
+#endif
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
      * the portable layout (the directory containing this executable); cwd is irrelevant. */
