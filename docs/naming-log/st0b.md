@@ -685,6 +685,7 @@ homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_ROD
 - 140 data symbols named from their readers (rows in `docs/naming/st0b.md`, "m7-namepass40 r1"). Family copies take the
   stem already used in other overlays (st06, st17, st19, st0e, st00). The homing-shot row interiors that m7-xfamname2 left
   are named with the st06 and st19 stems. `St0b_homing_shot_states` is the name m7-xfamname2 proposed.
+- `D_80120114` was missing from the first batch; it is named in its own commit after the 140 (141 in all).
 - Also renamed: the st0b mentions in `src/pc/functest/d16sweep6_spark_pair.c` and `stg_slot_emitter_spiral_step.c`, and
   one st0e comment that names st0b's table (`src/ovl/st0e/text_80109094.c`).
 - Left `D_`: `D_80100278`, `D_80100284`, `D_801002AC`, `D_801002B0` (rodata); `D_8011B164`, `D_8011BBC0` (stored in f10,

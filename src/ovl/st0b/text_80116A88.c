@@ -1667,11 +1667,11 @@ void Stg_cue_request_entry_two_links(StgHdlRec *h) {
 void Camera_init_scene_motion(s32, s32, s32);
 extern u32 D_800BC7F0;
 extern u8 St0b_stage_start_lake_jyun_camera_commands[];
-extern u8 D_80120114[];
+extern u8 St0b_stage_start_other_camera_commands[];
 extern u8 St0b_stage_start_scene_cues[];
 extern u8 St0b_stage_start_spawn_records[10 * 0x14];
 /* Step 3 of the stage-start scene: sets up its cue script. Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80), the
- * camera stop-word address D_800BC7F0 = St0b_stage_start_lake_jyun_camera_commands at Lake Jyun (stage 0xB), else D_80120114; the cue script St0b_stage_start_scene_cues goes
+ * camera stop-word address D_800BC7F0 = St0b_stage_start_lake_jyun_camera_commands at Lake Jyun (stage 0xB), else St0b_stage_start_other_camera_commands; the cue script St0b_stage_start_scene_cues goes
  * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at St0b_stage_start_spawn_records; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0c (family 907). */
 void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
@@ -1684,7 +1684,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(St0b_stage_start_lake_jyun_camera_commands);
     } else {
-        D_800BC7F0 = PS1_A(D_80120114);
+        D_800BC7F0 = PS1_A(St0b_stage_start_other_camera_commands);
     }
     handler->fA4 = PS1_A(St0b_stage_start_scene_cues);
     i = 0;

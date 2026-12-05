@@ -661,3 +661,4 @@ St0b_kind_12_actor = 0x80120364;
 St0b_kind_0C_actor = 0x80120368;
 St0b_encounter_kind_2C_actors = 0x8012036C;
 St0b_encounter_kind_32_actors = 0x801203D4;
+St0b_stage_start_other_camera_commands = 0x80120114;

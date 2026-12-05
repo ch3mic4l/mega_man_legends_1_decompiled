@@ -863,6 +863,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0b 0x8011C316` | `St0b_encounter_kind_32_bytes_0E` (was `D_8011C316`) | data | byte +0x0E of each kind 0x32 actor. (`src/ovl/st0b/text_80116A88.c:1123`) |
 | `st0b 0x8011C334` | `St0b_encounter_kind_2C_setups` (was `D_8011C334`) | data | byte +3 and bytes +0x0C to +0x0F of each kind 0x2C actor. (`src/ovl/st0b/text_80116A88.c:1109`) |
 | `st0b 0x801200D8` | `St0b_stage_start_spawn_records` (was `D_801200D8`) | data | 0x14-byte records given to `Scene_spawn_record`. (`src/ovl/st0b/text_80116A88.c:1691`) |
+| `st0b 0x80120114` | `St0b_stage_start_other_camera_commands` (was `D_80120114`) | data | address stored in `D_800BC7F0` in every stage but 0x0B. (`src/ovl/st0b/text_80116A88.c:1687`) |
 | `st0b 0x80120214` | `St0b_stage_start_lake_jyun_camera_commands` (was `D_80120214`) | data | address stored in `D_800BC7F0` in stage 0x0B. (`src/ovl/st0b/text_80116A88.c:1685`) |
 | `st0b 0x80120324` | `St0b_stage_start_scene_cues` (was `D_80120324`) | data | address stored in fA4. (`src/ovl/st0b/text_80116A88.c:1689`) |
 | `st0b 0x8012034C` | `St0b_boat_shop_scene_actor_offset` (was `D_8012034C`) | data | forward offset of the scene actor, ramped down and up. (`src/ovl/st0b/text_80101270.c:726`) |
