@@ -16,8 +16,14 @@ packets; the original reads the word by its own `lui`/`lw` each time, which only
 3. Remove the gauge's `#ifdef NON_MATCHING`; add the `xdecl_exceptions` row.
 
 Step 2 edits the body of `Support_draw_weapon_list`, which this task's brief excluded, so it was not done. The alternative is a source file of its own for the gauge.
-Tier on landing: `bottom` carries the panel's y over the texture stores (the asm does the same). A form without it also gives the original bytes, but then the
-functest's overlap rows fail, so either FAKEMATCH(carry-temp) with the whole test, or MATCHING without those rows.
+Tier on landing: `bottom` carries the panel's y over the texture stores (the asm does the same): FAKEMATCH(carry-temp) with the whole test.
+That carry temp is the form refused on 2026-11-02 ([M15], `docs/lane-rules-history.md`).
+A form without it (`poly->y2 = poly->y3 = panel->y + top + 8;` where `bottom` is read) also gives the original bytes, but fails the overlap rows.
+Evidence, MJS `261204-145019-245fd9` at `072f37ed65`, that job's clone only: `make check` green and `tools/diff.py` MATCH; the functest aborts in scene 2665
+(overlap class 2, the packet over the buffer word `D_80098934`, pool 0x800988CC): the early y store changes the buffer pointer before the link reads it.
+The form that reads y at the late store instead does not give the original bytes (the overlay is 12 B short) and fails 9 scenes of overlap class 1 (MJS `261204-141451-ce39cf`).
+
+**Landed (m7-supgauge2, SUP-Q1 (a), user 2026-12-04):** the scalar is declared in `text.c` and the gauge is FAKEMATCH(carry-temp). `xdeclcheck` asked for no exceptions row.
 
 ## The fields the asm reads and writes, in order
 

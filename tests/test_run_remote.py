@@ -158,7 +158,7 @@ def test_card_route(monkeypatch, tmp_path):
     labels = []
 
     def step(label, folder, commands, *, inputs, outputs, **kw):
-        assert folder == DIR and kw == {'rerun': False, 'memory': '2G', 'limit': '30m'}
+        assert folder == DIR and kw == {'home_only': True, 'rerun': False, 'memory': '2G', 'limit': '30m'}
         labels.append(label)
         cardpath = 'build/pc/cards/' + name
         if label == 'win-save':
@@ -186,7 +186,8 @@ def test_first_look_staging(monkeypatch, tmp_path):
     monkeypatch.setattr(rr, 'BUILD', tmp_path)
     monkeypatch.setattr(win_window, 'OUT', tmp_path)
 
-    def step(label, folder, commands, *, inputs, rerun):
+    def step(label, folder, commands, *, inputs, rerun, home_only):
+        assert home_only is True
         assert (label, folder, commands) == ('first-look', DIR, ['exit /b 0'])
         assert set(inputs) == {'bin/pc_game.exe', 'disks/' + rr.DISC.name, 'first_look.bat'}
         return 0, []

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-function MJS permuter client. The house preparation verifies the linked
+# Host-only MJS permuter client. The MJS preparation verifies the linked
 # comparison; the default search is a self-contained portable job.
 #
 # Usage: tools/permute.sh <func> [--unit NAME] [--time 30m] [--cores 4] [--detach] [--non-portable]

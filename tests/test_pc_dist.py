@@ -505,3 +505,33 @@ def test_check_exe_cli(tmp_path, capsys):
     assert "(PE) holds none of" in capsys.readouterr().out
     exe.write_bytes(pe_blob(str(dist.ROOT).encode()))
     assert dist.main(["--check-exe", str(exe)]) == 1
+
+
+def test_windows_dist_refuses_a_pe_link_time(tmp_path, monkeypatch, capsys):
+    """m7-winrepro2: packaging refuses a Windows exe whose PE TimeDateStamp is not 0, before the relink; a zero one goes on."""
+    exe = tmp_path / "pc_game.exe"
+    monkeypatch.setattr(dist, "game_paths", lambda platform: (exe, tmp_path / "build.ninja"))
+    monkeypatch.setattr(dist, "up_to_date", lambda platform: None)
+
+    def relink(work, platform):
+        raise dist.Refusal("relink reached")
+    monkeypatch.setattr(dist, "relink_with_map", relink)
+    package = ["--platform", "windows", "--version", "1.0", "--out", str(tmp_path / "out")]
+
+    exe.write_bytes(pe_blob())
+    assert dist.main(package) == 1
+    assert "relink reached" in capsys.readouterr().err
+    for at in range(0x48, 0x4C):                    # each byte of the field: e_lfanew 0x40 + signature 4 + 4
+        blob = bytearray(pe_blob())
+        blob[at] = 1
+        exe.write_bytes(blob)
+        assert dist.main(package) == 1
+        assert "holds the PE link time" in capsys.readouterr().err
+    for at in (0x47, 0x4C):                         # its neighbours are not the link time
+        blob = bytearray(pe_blob())
+        blob[at] = 1
+        exe.write_bytes(blob)
+        dist.check_link_time(exe)
+    exe.write_bytes(b"MZ not a PE")
+    with pytest.raises(dist.Refusal, match="not an x86-64 PE"):
+        dist.check_link_time(exe)

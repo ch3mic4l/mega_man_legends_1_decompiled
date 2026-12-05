@@ -351,16 +351,16 @@ void Stg_spark_write_sprite_packet_AF38(u8 *entry, s32 color) {
     packet[8] = 8;
 }
 
-extern u8 D_8011AF44[];
+extern u8 St17_aged_spark_texture_u[];
 
 /* Fills a spark packet from Effect_take_sprite_primitive(): colour faded by step, fA | fC << 16, fE, f8,
- * and four words built from id = D_8011AF44[life >> 2] (word 5 tagged 0x4E0000). */
+ * and four words built from id = St17_aged_spark_texture_u[life >> 2] (word 5 tagged 0x4E0000). */
 void Stg_spark_write_aged_sprite_packet_AF38(u8 *h, s32 color) {
     StgSpark *spark = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
     u32 *packet;
 
-    id = D_8011AF44[spark->life >> 2];
+    id = St17_aged_spark_texture_u[spark->life >> 2];
     packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
@@ -382,7 +382,7 @@ void Stg_spark_write_aged_sprite_packet_early(u8 *entry, s32 color) {
     u32 *packet;
 
     if (spark->phase < 2) {
-        table_value = D_8011AF44[spark->life >> 2];
+        table_value = St17_aged_spark_texture_u[spark->life >> 2];
         packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = color - spark->step * 0x10101;
         /* NEEDED: fA is unsigned in the packed low half; without (u16), one listing line differs. */

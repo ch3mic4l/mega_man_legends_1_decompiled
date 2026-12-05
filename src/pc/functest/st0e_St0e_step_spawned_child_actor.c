@@ -4,7 +4,7 @@
  *   - the motion block is saved with unaligned word copies: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C;
  *   - v0 = word 0x80, byte 0xAD = lbu 0xAC, halfword 0x15E = 0x4210; when v0 > 0x5F5E0F (unsigned) and lbu 6 & 0x80 is clear: byte 8 = 2, byte 9 = 0, return (no call);
  *   - St0e_apply_child_hit_damage(rec); v0 = func_8003648C(rec + 0x348, rec); word 0x358 = v0;
- *   - the handler: the word D_801103B0 + 4 * lbu 9 (read after the above), a code address, is called with rec;
+ *   - the handler: the word St0e_spawned_child_actor_mode_handlers + 4 * lbu 9 (read after the above), a code address, is called with rec;
  *   - lbu 8 (after the handler): when it is not 2: a1 = lbu 0xAC, v0 = lbu 0xAD (both after the handler); a1 != v0: func_800322A8(rec, a1, 0), else func_80032488(rec); then St0e_update_move_contact_flags(rec);
  *     lh 0x6E (after it) nonzero: St0e_add_actor_near_entry(rec); then lbu 0 (after both) & 2: func_8002C8CC(rec, 0x40, 0x200, 0).
  *
@@ -35,7 +35,7 @@ void st0e__St0e_step_spawned_child_actor(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u
-#define TAB 0x001103B0u /* D_801103B0: the handler table, 8 entries */
+#define TAB 0x001103B0u /* St0e_spawned_child_actor_mode_handlers: the handler table, 8 entries */
 #define NH 3
 #define HADDR(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
 #define NFLAW 21

@@ -187,13 +187,55 @@ def test_plan_key_is_stable_and_follows_content(lane, monkeypatch):
     assert rj.plan(Args(lane, pre_review=True))[0]["argv"][-1] == "--pre-review"
 
 
+def test_auto_tree_uses_report_worktree(lane):
+    spec, _, _ = rj.plan(Args(lane, tree=None))
+    assert spec["tree"] == str(lane["tree"])
+    assert spec["main"] == str(lane["main"])
+
+
+@pytest.mark.parametrize("directory_link", [False, True])
+def test_shared_team_links_stage_resolved_text(lane, monkeypatch, tmp_path, directory_link):
+    shared = lane["main"] / ".team"
+    monkeypatch.setattr(rj, "SHARED_TEAM", shared)
+    team = lane["tree"] / ".team"
+    if directory_link:
+        for p in team.iterdir():
+            shutil.move(p, shared / p.name)
+        team.rmdir()
+        team.symlink_to(shared, target_is_directory=True)
+    else:
+        p = team / "fm-tip.txt"
+        target = shared / p.name
+        p.rename(target)
+        p.symlink_to(target)
+    monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
+    spec, inputs, key = rj.plan(Args(lane))
+    target = shared / "fm-tip.txt"
+    assert target in inputs and team / "fm-tip.txt" not in inputs
+    folder, _ = rj.stage(spec, inputs, key)
+    assert (folder / "files" / str(team / "fm-tip.txt")[1:]).read_bytes() == target.read_bytes()
+    assert not any(p.is_symlink() for p in folder.rglob("*"))
+
+
+def test_shared_link_still_guards_target_contents(lane, monkeypatch):
+    shared = lane["main"] / ".team"
+    monkeypatch.setattr(rj, "SHARED_TEAM", shared)
+    target = shared / "bad.txt"
+    target.write_bytes(b"bad\0text")
+    p = lane["tree"] / ".team/fm-tip.txt"
+    p.unlink()
+    p.symlink_to(target)
+    with pytest.raises(rj.Refused, match="NUL"):
+        rj.plan(Args(lane))
+
+
 def test_staged_job_gives_the_local_result(lane, monkeypatch, tmp_path, capfd):
     """Stage and publish (to a local stand-in for /mjs/repos), move the lane away, rebuild it with the job's entry from the
     staged copies alone, and compare reportlint's output with the run on the original lane."""
     staged_vs_local(lane, monkeypatch, tmp_path, capfd)
 
 
-def staged_vs_local(lane, monkeypatch, tmp_path, capfd):
+def staged_vs_local(lane, monkeypatch, tmp_path, capfd, compare=True):
     """-> (the local reportlint output, the staged job's) after asserting they are equal (exit code and text)."""
     monkeypatch.delenv("MML_FARM", raising=False)
     monkeypatch.chdir(lane["tree"])
@@ -221,7 +263,8 @@ def staged_vs_local(lane, monkeypatch, tmp_path, capfd):
     rc = entry.main(folder)
     out = capfd.readouterr().out
     body = out.split("reportlint-job: begin\n", 1)[1].rsplit("reportlint-job: exit=", 1)[0]
-    assert rc == rc0 and body == local
+    if compare:
+        assert rc == rc0 and body == local
     rebuilt = tmp_path / "jobtmp" / "root" / lane["tree"].relative_to("/")
     assert git(rebuilt, "rev-parse", "--abbrev-ref", "HEAD") == "lane9"
     assert git(tmp_path / "jobtmp" / "root" / lane["main"].relative_to("/"), "symbolic-ref", "--short", "HEAD") == "master"
@@ -328,6 +371,34 @@ def test_changed_doc_citing_a_log_outside_team_hits_the_guard(lane, monkeypatch)
     assert lane["tree"] / "build/doc-proof.log" in rp.list_inputs(lane["report"], lane["brief"], lane["tree"])
     with pytest.raises(rj.Refused, match="not under a .team/ folder"):
         rj.plan(Args(lane))
+
+
+def test_absolute_host_doc_evidence_is_unstaged_and_unchecked(lane, monkeypatch, tmp_path, capfd):
+    proof = tmp_path / "host-build/probe.log"
+    proof.parent.mkdir()
+    proof.write_text("S pass=1 life=3\nend pass=1 life=3\n")
+    doc_citing(lane, str(proof))
+    spec, inputs, _ = rj.plan(Args(lane))
+    assert proof not in inputs
+    assert str(proof) in spec["unchecked_evidence"]
+    # Remove the host-only file to model the isolated clone. The regular host
+    # lint must still fail closed; only --path-root enables unchecked notes.
+    proof.unlink()
+    from pathroot import set_root
+    try:
+        monkeypatch.chdir(lane["tree"])
+        set_root(tmp_path / "absent-root")
+        notes = []
+        found = rp.lint_text(lane["report"].read_text(), lane["brief"].read_text(), lane["tree"],
+                             report_path=lane["report"], notes=notes)
+        assert any(rule == "V1" and str(proof) in msg and "unchecked" in msg for rule, _, msg in notes)
+        assert not any(rule == "V1" and str(proof) in msg for rule, _, msg in found)
+    finally:
+        set_root(None)
+    # Exercise actual staging and job entry, not just the guard/planner.
+    local, staged = staged_vs_local(lane, monkeypatch, tmp_path, capfd, compare=False)
+    assert "reportlint: unchecked [V1]" in staged and str(proof) in staged
+    assert "host evidence not staged, unchecked, not a pass" in staged
 
 
 # Staging kept unless MJS confirms the job over (m7-reportmjs1fix1, review P2 #1).

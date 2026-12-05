@@ -1077,9 +1077,9 @@ s32 Stg_branch_pick_weighted(StgRec *rec) {
     return s->f4C;
 }
 
-extern u8 D_80114C00[];
+extern u8 St1d_linked_object_hit_bearing_origin[];
 /* The hit check of the linked-object actor, run by its two mode steps on group flag 2 (same asm as the st09 copy).
- * Takes the masked address bits of f33C as a tick and stores it in the word at +0x374; does nothing more when it is 0. Otherwise, if f33C has mask 0x38000000: copies f6E to fB2, subtracts the tick from f6E, and when f6E is then <= 0 sets the halfword at +0x328 to (it & 0xFFFD) | 0x820 and reloads the word at +0x374 from byte 9 of the per-kind descriptor D_80098844[f02]. When the halfword at +0x328 has mask 0x20: adds the tick to f332, and when f33C has mask 0x20000000 or f332 has reached descriptor byte 9, plays sound 0xA2 and, by the halfword at +0x34A (mask 1), turns f56 toward Bearing_between_svec of the position and the point at +0x344 (or of D_80114C00 and that point) with f09 = 6 or 7, then clears the state/f0B halfword and the halfword at +0x332; else plays sound 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF. Without mask 0x38000000 it plays sound 0xA3. Returns 1. */
+ * Takes the masked address bits of f33C as a tick and stores it in the word at +0x374; does nothing more when it is 0. Otherwise, if f33C has mask 0x38000000: copies f6E to fB2, subtracts the tick from f6E, and when f6E is then <= 0 sets the halfword at +0x328 to (it & 0xFFFD) | 0x820 and reloads the word at +0x374 from byte 9 of the per-kind descriptor D_80098844[f02]. When the halfword at +0x328 has mask 0x20: adds the tick to f332, and when f33C has mask 0x20000000 or f332 has reached descriptor byte 9, plays sound 0xA2 and, by the halfword at +0x34A (mask 1), turns f56 toward Bearing_between_svec of the position and the point at +0x344 (or of St1d_linked_object_hit_bearing_origin and that point) with f09 = 6 or 7, then clears the state/f0B halfword and the halfword at +0x332; else plays sound 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF. Without mask 0x38000000 it plays sound 0xA3. Returns 1. */
 s32 Stg_obj_links_check_hit(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 id;
@@ -1109,7 +1109,7 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
                             rec->f56 = ((u16)rec->f64 + 0x800) & 0xFFF;
                         }
                     } else {
-                        rec->f64 = Bearing_between_svec((SVECTOR *)D_80114C00, (SVECTOR *)((u8 *)rec + 0x344)); /* PS1-layout */
+                        rec->f64 = Bearing_between_svec((SVECTOR *)St1d_linked_object_hit_bearing_origin, (SVECTOR *)((u8 *)rec + 0x344)); /* PS1-layout */
                         if ((((rec->f64 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 7;
                             rec->f56 = rec->f64;
@@ -1213,7 +1213,7 @@ void Stg_actor_setup(StgRec *rec) {
     group->f48 = 0;
     life = (PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1);
     rec->f10 = 0;
-    rec->f78 = PS1_A(D_80114C40);
+    rec->f78 = PS1_A(St1d_hopping_actor_ground_probe_vector);
     rec->f6E = life;
     rec->fB0 = life;
     rec->fB2 = life;

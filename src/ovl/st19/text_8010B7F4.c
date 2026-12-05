@@ -548,10 +548,10 @@ void Stg_facing_actor_run(StgFx *fx_rec) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_80118214[];
-extern u8 D_80118220[];
-/* Init: registers the record in the stage bank (func_8002F9C4), takes its values from D_80118214 and
- * D_80118220, and starts it in step 3 (f0D nonzero) or 1.
+extern u8 St19_route_and_facing_collision_bounds[];
+extern u8 St19_route_and_facing_reach_box[];
+/* Init: registers the record in the stage bank (func_8002F9C4), takes its values from St19_route_and_facing_collision_bounds and
+ * St19_route_and_facing_reach_box, and starts it in step 3 (f0D nonzero) or 1.
  * The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
  * Slot 0 of the facing actor's f08 table St19_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *rec) {
@@ -566,8 +566,8 @@ void Stg_facing_actor_init(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f78 = (s32)PS1_A(D_80118214);
-    rec->f10 = (s32)PS1_A(D_80118220);
+    rec->f78 = (s32)PS1_A(St19_route_and_facing_collision_bounds);
+    rec->f10 = (s32)PS1_A(St19_route_and_facing_reach_box);
     if (rec->f0D != 0) {
         rec->f08 = 3;
     } else {
@@ -762,9 +762,9 @@ void Stg_tile_cube_wait_event_set(StgRec *r) {
 }
 
 extern u8 St19_tile_vertex_0_v_offsets[13];
-extern u8 D_80118249[13];
-extern u8 D_8011824A[13];
-extern u8 D_8011824B[13];
+extern u8 St19_tile_vertex_1_v_offsets[13];
+extern u8 St19_tile_vertex_2_v_offsets[13];
+extern u8 St19_tile_vertex_3_v_offsets[13];
 /* A countdown on f0B that turns the record's +0x18 matrix (RotMatrixY) and offsets 4 entries by the
  * St19_tile_vertex_0_v_offsets table; at 0 it advances the state.
  * The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
@@ -794,10 +794,10 @@ void Stg_tile_cube_flatten(StgRec *r) {
 
             p[1] = p[1] + St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p[3] = p[3] + D_80118249[tab]; /* PS1-layout */
+            p[3] = p[3] + St19_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p[5] = p[5] + D_8011824A[tab]; /* PS1-layout */
-            p[7] = p[7] + D_8011824B[tab]; /* PS1-layout */
+            p[5] = p[5] + St19_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] + St19_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {
@@ -847,10 +847,10 @@ void Stg_tile_cube_restore(StgRec *r) {
 
             p[1] = p[1] - St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p[3] = p[3] - D_80118249[tab]; /* PS1-layout */
+            p[3] = p[3] - St19_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p[5] = p[5] - D_8011824A[tab]; /* PS1-layout */
-            p[7] = p[7] - D_8011824B[tab]; /* PS1-layout */
+            p[5] = p[5] - St19_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] - St19_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {
@@ -908,10 +908,10 @@ typedef struct {
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
-extern u8 D_80118274[];
+extern u8 St19_event_object_reach_box[];
 void Pool_defer_classE0_free(u8 *arg0);
 /* Init: f00 |= 6, func_8002F9C4(rec, rec + 3), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
- * RotMatrixY((f03 & 3) << 10, m), f40 = 0x808080, f10 = D_80118274, f48 = f4C = f09 = f0A = f0C = 0, f0F = 0x28,
+ * RotMatrixY((f03 & 3) << 10, m), f40 = 0x808080, f10 = St19_event_object_reach_box, f48 = f4C = f09 = f0A = f0C = 0, f0F = 0x28,
  * f08++. If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), with t = f0D * 4: if Sce_flag_test(t + 0x681), Pool_defer_classE0_free(rec) and return;
  * else if Sce_flag_test(t + 0x682), f0C |= 2, f03 += 4 and func_8002F9C4(rec, rec + 3); else if
  * Sce_flag_test(t + 0x683), f0C |= 1. */
@@ -932,7 +932,7 @@ void Stg_event_object_init(StgRec *rec) {
     ORB->m[7] = 0;
     RotMatrixY((ORB->f03 & 3) << 10, (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_80118274);
+    ORB->f10 = PS1_A(St19_event_object_reach_box);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f09 = 0;
@@ -1179,7 +1179,7 @@ void Scene_add_fade_step(s32);
 s32 Actor_has_weapon_action(s8 *);
 void Stg_flags_220_advance(void);
 extern s32 D_8008CE0C;
-extern u16 D_80118280[8];
+extern u16 St19_chance_event_x_offsets[8];
 
 /* Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
  * 0: pl fBD |= 0x40; if Actor_has_weapon_action(pl) == 0, pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: if f0C has mask 2,
@@ -1189,7 +1189,7 @@ extern u16 D_80118280[8];
  * 0x10, pl byte 0x0A = 0, state++. 17: if !W and pl fA7 < 0, state = 0x28.
  * 20: f03 += 4, func_8002F9C4(rec, &f03), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
  * RotMatrixY((f03 & 3) << 10, m), f0B = 0, state++, func_8001A050(0xA4, &f38). 21: fx = func_80031618(); if
- * non-null: kind = 1, f2 = 0xB, f3 = 3, f0E = 0x14, f0C = f0D = 0, f0F = 8, f1C = f38.x + D_80118280[(f03 & 3) * 2],
+ * non-null: kind = 1, f2 = 0xB, f3 = 3, f0E = 0x14, f0C = f0D = 0, f0F = 8, f1C = f38.x + St19_chance_event_x_offsets[(f03 & 3) * 2],
  * f1E = f38.y - 0xC8, f20 = f38.z, f09 = 4; then rec f0E = 2, state++. 22: if f0E != 0, f0E--; else if f0B < 8,
  * state-- and f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: if !W, state = 0x28.
  * 30: fx = func_80031618(); if non-null: kind = 5, f2 = 0x80, f3 = 0x41, fx f38 = rec f38 with y - 0x64, rec f44 =
@@ -1316,7 +1316,7 @@ void Stg_chance_event_step(StgRec *r) {
             fx->f0C = 0;
             fx->f0D = 0;
             fx->f0F = 8;
-            fx->f1C = r->f38.x + D_80118280[(r->f03 & 3) * 2];
+            fx->f1C = r->f38.x + St19_chance_event_x_offsets[(r->f03 & 3) * 2];
             fx->f1E = r->f38.y - 0xC8;
             fx->f20 = r->f38.z;
             fx->f09 = 4;
@@ -1474,9 +1474,9 @@ void Stg_award_a_run(ObjHdr *hdr) {
 }
 
 #define ORB ((St05Orb *)rec)
-extern u8 D_801182B4[];
+extern u8 St19_award_a_reach_box[];
 /* Init on ORB: f00 |= 6; if f03 == 0, f44 = f3E and f3E = 0. func_8002F9C4(ORB, ORB + 3), matrix words m[0..7] =
- * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0, RotMatrixY(f0F << 6, m), f40 = 0x808080, f10 = D_801182B4,
+ * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0, RotMatrixY(f0F << 6, m), f40 = 0x808080, f10 = St19_award_a_reach_box,
  * f48 = f4C = 0, f08++. */
 void Stg_award_a_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -1500,7 +1500,7 @@ void Stg_award_a_init(StgRec *rec) {
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_801182B4);
+    ORB->f10 = PS1_A(St19_award_a_reach_box);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f08 = ORB->f08 + 1;
@@ -1636,7 +1636,7 @@ void Stg_award_a_give(StgRec *r) {
     }
 }
 
-extern s16 D_801182C0[];
+extern s16 St19_award_a_roll_angles[];
 
 /* Step handler (a state machine on the byte `state`, cases 0 to 3 fall through to the next) of a turning object, the same
  * form as st04's Stg_award_a_turn: state 0 starts the sound 0x13C at its position unless f0D is 1, and sets the target heading
@@ -1669,7 +1669,7 @@ void Stg_award_a_turn(StgRec *obj) {
             *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
             idx = obj->f0B & 7;
             rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-            RotMatrixZ((s32)((u32)(u16)D_801182C0[idx] << 16) >> 18, rot);
+            RotMatrixZ((s32)((u32)(u16)St19_award_a_roll_angles[idx] << 16) >> 18, rot);
             RotMatrixY((u32)obj->f0B << 6, rot);
             obj->f0B = (obj->f0B + 1) & 0x3F;
         } else if (obj->state == 2) {
@@ -1730,7 +1730,7 @@ void Stg_award_a_part_spawn(StgRec *rec) {
 }
 
 /* Object handler (table caller not visible in C): builds the object's rotation
- * matrix at +0x18 as identity, then rotates it about Z by D_801182C0[f0B & 7] >> 2
+ * matrix at +0x18 as identity, then rotates it about Z by St19_award_a_roll_angles[f0B & 7] >> 2
  * and about Y by f0B << 6. No return value. */
 void Stg_award_a_part_pose(StgRec *rec) {
     s32 i = rec->f0B & 7;
@@ -1744,7 +1744,7 @@ void Stg_award_a_part_pose(StgRec *rec) {
     rec->f2C = 0;
     rec->f30 = 0;
     rec->f34 = 0;
-    RotMatrixZ(D_801182C0[i] >> 2, m);
+    RotMatrixZ(St19_award_a_roll_angles[i] >> 2, m);
     RotMatrixY(rec->f0B << 6, m);
 }
 
@@ -1752,7 +1752,7 @@ void Stg_award_a_burst_spawn(StgRec *arg0);
 /* Step of a pickup rising out of its holder (st0d's Stg_award_a_part_move): the holder record is at 0x44. Step 0 starts the 16.16
  * height at 0x48 from f38.y with an upward speed 0x200000 at 0x4C; step 1 lets the holder know (Stg_award_a_burst_spawn) when its
  * f0C word says 0x1001xx; step 2 moves the pickup up under gravity (0x40000 per frame) while spinning it (matrix at 0x18: Z
- * tilt from D_801182C0 by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
+ * tilt from St19_award_a_roll_angles by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
  * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (Pool_defer_classE0_free).
  * The same function as st04's Stg_award_a_part_move (identical asm: tools/families.py). */
 void Stg_award_a_part_move(StgRec *r) {
@@ -1808,7 +1808,7 @@ void Stg_award_a_part_move(StgRec *r) {
         *(u32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
         *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
-        RotMatrixZ(D_801182C0[holder->f0B & 7], (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
+        RotMatrixZ(St19_award_a_roll_angles[holder->f0B & 7], (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
         RotMatrixY((s32)((u32)(s8)r->f0F << 6), (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
         holder->f0B = holder->f0B + 1;
         return;
@@ -1872,8 +1872,8 @@ void Stg_award_b_update(ObjHdr *h) {
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
 
-extern u8 D_801182E0[];
-/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_801182E0 and advances f08.
+extern u8 St19_award_b_reach_box[];
+/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St19_award_b_reach_box and advances f08.
  * The same function as st04's Stg_award_b_init (identical asm: tools/families.py). */
 void Stg_award_b_init(StgRec *r) {
     s32 saved;
@@ -1896,7 +1896,7 @@ void Stg_award_b_init(StgRec *r) {
     *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
     RotMatrixY((u32)(s32)(s8)r->f0F << 0xA, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
     r->f40 = 0x808080;
-    r->f10 = (s32)PS1_A(D_801182E0);
+    r->f10 = (s32)PS1_A(St19_award_b_reach_box);
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->accel_x, r->accel_y, 0, 0);
     r->f08++;

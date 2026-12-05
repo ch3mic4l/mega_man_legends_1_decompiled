@@ -102,7 +102,7 @@ REV=HEAD
 DIR=""
 KEEP=0
 PC_ALL=(pc-check pc-farm-build pc-test pc-san-test pc-test-mjs pc-test-quick-mjs pc-san-test-mjs pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib win-check)
-PC_LOCAL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)   # `all` / --pc: the function tests run here, not on the farm
+PC_LOCAL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)   # `all` / --pc inside MJS: explicit in-job function-test backend
 PC_STEPS=()    # the PC checks to run, in PC_ALL's order
 while [[ $# -gt 0 ]]; do
   case "$1" in

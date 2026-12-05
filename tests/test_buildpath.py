@@ -97,7 +97,22 @@ CLI = {      # module -> extra argv that gets main() as far as the --out check (
 }
 
 
-@pytest.mark.parametrize("mod", RUNNERS, ids=lambda m: m.__name__)
+def linked_out_case(mod, cue=ROOT / "build/us/MML.cue"):
+    needs_disc = mod in (redux_libsnd, redux_fncov, redux_otmap)
+    return pytest.param(mod, id=mod.__name__, marks=pytest.mark.skipif(
+        needs_disc and not cue.is_file(),
+        reason="runner checks the disc image cue before --out; requires make disc"))
+
+
+def test_linked_out_disc_marker(tmp_path):
+    cue = tmp_path / "MML.cue"
+    assert linked_out_case(redux_libsnd, cue).marks[0].args == (True,)
+    assert linked_out_case(redux_vram, cue).marks[0].args == (False,)
+    cue.write_text("synthetic presence marker")
+    assert linked_out_case(redux_libsnd, cue).marks[0].args == (False,)
+
+
+@pytest.mark.parametrize("mod", [linked_out_case(m) for m in RUNNERS])
 @pytest.mark.parametrize("via", ["alias", "out"])
 def test_each_runner_stops_at_a_linked_out_before_anything_runs(mod, via, tree, monkeypatch, capsys):
     """--out reached through a link (inside build/ or to the outside): exit 2, the symbolic-link message, no subprocess, nothing
