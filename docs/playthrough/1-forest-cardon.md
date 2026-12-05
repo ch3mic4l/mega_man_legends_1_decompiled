@@ -163,7 +163,7 @@ at point 13, mask 0. The release milestone asserts the exposed endpoint;
 it does not assert the passive guard/flag observations.
 
 The guards leave through damage/death, rather than an independent retreat
-trigger. In st0c, selector `0x33` variant 0 dispatches through `D_8010C0B0`
+trigger. In st0c, selector `0x33` variant 0 dispatches through `St0c_pool_20_kind_33_subhandlers`
 to `func_801063C8`; initialization `func_80106478` sets life to 28×16 = 448.
 `func_801065E4` subtracts the low 24 bits of the incoming damage word at
 `+0x2f0` from life `+0x6e`; nonpositive life clears the live bit and selects
