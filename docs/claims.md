@@ -50,6 +50,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-distpe1 r1 (mml-m7-distpe1-r1): `docs/claims.md` (own row), `tools/pc/dist.py` (check_link_time only), `tests/test_pc_dist.py` | released; local test: lane tip (orchestrator) |
 | lane6 | m7-closurenamed2 r1 (mml-m7-closurenamed2-r1): `docs/claims.md` (own row), `tools/pc/closure.py`, `tests/test_closure.py` | released; closure.py passes gen_syms.named_data to the main and overlay data reads; local test: lane tip (orchestrator) |
 | decomp | m7-decompsync1 r1 (mml-m7-decompsync1-r1): `docs/claims.md` (own row); `config/symbols.us.main.txt` and `docs/naming/main-80040000.md` (one copy of the 0x800C0C48 `Display_buffers` row, only if the master merge doubled it) | released 2026-12-05: master merge `45924b965a` (`tools/pc/closure.py` and `tests/test_closure.py` taken from master: m7-closurenamed2's fix replaces this lane's `d34d348c37`); master holds no 0x800C0C48 row yet (m7-namepass31 not merged), so the symbols file and docs/naming/main-80040000.md were not edited; MJS 261205-124403-43c799 at `bd27c9cb59`: make check, make pc, the four gamedb1 functests, make pc-check, make hygiene all exit 0; local test: lane tip (orchestrator) |
+| decomp | m7-backlogplan8 r1 (mml-m7-backlogplan8-r1, 2026-12-05, planning, read-only): `docs/claims.md` (own row only); report in `~/MML1/.team/` | live |
 
 ## Coordination point: `game_80037534.c`
 
