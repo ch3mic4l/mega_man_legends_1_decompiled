@@ -2097,13 +2097,14 @@ def test_retrotool4_f1_tested_line_forms(tree):
                                         ("no memory cap (neither systemd-run --user --scope nor prlimit works)", True)])
 def test_retrotool4_item5_a_failed_closed_run_is_no_pass(tree, worker, bad):
     """Item 5 (the m7-parpytest1 r1 case): a mergetests run that exited 0 without its memory cap failed closed: its `passed`
-    line is U1, and a report that does not say so is K4; the capped run is silent."""
+    line is U1, and a report that does not say so is K4 (its `exit 0` citing the failed-closed output is K3 too since
+    m7-checksumjob1fix1); the capped run is silent."""
     head = git(tree, "rev-parse", "HEAD")
     rec(tree, "m7-x-r1-mergetests.txt", "make mergetests-range",
         f"mergetests: 8 xdist workers (-n 8 --dist loadgroup), {worker}\nmergetests: 3 test files passed (12 s)", rev=head)
     found, _ = new_rules(tree, "- make mergetests-range: `mergetests: 3 test files passed (12 s)` (exit 0; "
                                "`.team/m7-x-r1-mergetests.txt`)\n", "Checks: `make mergetests-range BASE=x`.\n")
-    assert sorted(r for r, _ in found) == (["K4", "U1"] if bad else []), found
+    assert sorted(r for r, _ in found) == (["K3", "K4", "U1"] if bad else []), found
 
 
 # --- m7-retrotool4fix r1 (retrotool4 review P2 #1, #2): exit claims with no output named; a PASS bound to the output it names ---
