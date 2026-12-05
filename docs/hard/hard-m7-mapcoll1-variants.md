@@ -113,3 +113,8 @@ Each getter's PS1 arm is the same access as the hand cast it replaced, so the PS
 functest of `Map_trigger_lookup` gained a spy row: the box-test table entry checks that its second argument is `SCRATCHPAD(0xC0)` and
 that the probe there is the case's pos or mov. The lints hold the new class to that function and one use of the macro
 (`tools/fakematch.py` `SCOPED`, `ONE_CALL`), and hold the macros to their functions (`SCOPED_SPLIT`).
+
+formlint's two `PLAIN MATCHES` were applied (`Map_wall_probe`'s local `cell` and `Map_trigger_lookup`'s local `floor`, s16 -> s32,
+byte-identical). `tools/fakematch.py --check --range` refuses a body edited after its promotion when it cannot prove the edit
+(the getter rewrites, the `PS1_RESIDUE` line, the two local types), so each such function went behind its guard for one commit with
+its final body and was promoted again unchanged in the next (`60660b8d3a`/`96e26fc171`, `a208d8f902`/`6e3d1f3f73`).
