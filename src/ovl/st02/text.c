@@ -1994,46 +1994,47 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
 /* Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
  * next effect.
  */
-#ifdef NON_MATCHING
-/* The twin of Stg_step_sequences_ab over cursors St02_sequence_c_cursor and St02_sequence_d_cursor (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
- * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard/hard-m7-stagesingle1.md. */
+/* The twin of Stg_step_sequences_ab over cursors St02_sequence_c_cursor and St02_sequence_d_cursor (id call 0x33, 0x37, 5), in its form. */
+/* The devices of the marker below, neither changing what runs: the counter is reached through `*(volatile u16 *)&counter`, which
+ * keeps its address in a3 for its three accesses, and the backward jump adds to the cursor through `*(u32 *)&cursor`, a plain
+ * (not volatile) view of the volatile slot, which keeps that address in v0 for the read and the store and lets the shift move
+ * into the branch's delay slot (the plain globals: 39 lines off, 356 B against 360 B; a volatile view of the cursor: 4 lines). */
+/* FAKEMATCH(volatile, edited body): volatile view of the counter and a plain view of the volatile cursor for the backward jump's add (m7-fablepass10; linked comparison MATCH; functest kept). */
 void Stg_step_sequences_cd(StgRec *rec) {
     StgSeqEnt *entry;
-    u32 cursor;
+    u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
     s16 duration;
-    u16 elapsed_ticks;
+    s32 count;
+
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_c_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_c_tick_count = 0;
-        St02_sequence_c_cursor += duration * 4;
+        *(u32 *)&St02_sequence_c_cursor += duration * 4;
     }
-    elapsed_ticks = St02_sequence_c_tick_count + 1;
-    St02_sequence_c_tick_count = elapsed_ticks;
+    count = *(volatile u16 *)&St02_sequence_c_tick_count + 1;
+    *(volatile u16 *)&St02_sequence_c_tick_count = count;
     cursor = St02_sequence_c_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
-    if ((s16)elapsed_ticks == entry->ticks) {
+    if ((s16)count == entry->ticks) {
         St02_sequence_c_cursor = cursor + 4;
-        St02_sequence_c_tick_count = 0;
+        *(volatile u16 *)&St02_sequence_c_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
     }
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_d_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_d_tick_count = 0;
-        St02_sequence_d_cursor += duration * 4;
+        *(u32 *)&St02_sequence_d_cursor += duration * 4;
     }
-    elapsed_ticks = St02_sequence_d_tick_count + 1;
-    St02_sequence_d_tick_count = elapsed_ticks;
+    count = *(volatile u16 *)&St02_sequence_d_tick_count + 1;
+    *(volatile u16 *)&St02_sequence_d_tick_count = count;
     cursor = St02_sequence_d_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
-    if ((s16)elapsed_ticks == entry->ticks) {
+    if ((s16)count == entry->ticks) {
         St02_sequence_d_cursor = cursor + 4;
-        St02_sequence_d_tick_count = 0;
+        *(volatile u16 *)&St02_sequence_d_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_step_sequences_cd);
-#endif
 
 extern u32 St02_sequence_c_trigger_cursor;
 void Stg_start_sequence_c(StgRec *, s32);
