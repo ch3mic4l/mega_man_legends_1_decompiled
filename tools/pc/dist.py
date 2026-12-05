@@ -15,7 +15,8 @@ build `build/pc/pc_game`, which bakes in the checkout path. The Windows zip like
 `build/win/release/pc_game.exe` (configure_win.py `PCGAME_RELEASE`, m7-relpath1fix1; m7-winproof1), not the developer
 `build/win/pc_game.exe`.
 
-Steps: (1) the platform's launcher must be up to date (`ninja -n` has no work; the make target builds it first);
+Steps: (1) the platform's launcher must be up to date (`ninja -n` has no work; the make target builds it first), and the Windows
+one must hold no PE link time (`check_link_time`);
 (2) replay its link with `-Wl,-Map` and require byte-identical output, so the map describes the shipped binary;
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
@@ -203,6 +204,18 @@ def check_exe(path, forbidden=None):
 
 class Refusal(Exception):
     pass
+
+
+def check_link_time(path):
+    """Refuse a Windows executable whose PE header holds a link time: the zip would differ on every build (m7-winrepro2).
+    The release link leaves it 0 (configure_win.py, `--no-insert-timestamp`)."""
+    data = Path(path).read_bytes()
+    if exe_kind(data) != "PE":
+        raise Refusal(f"{path}: not an x86-64 PE executable")
+    pe = int.from_bytes(data[0x3C:0x40], "little")
+    stamp = int.from_bytes(data[pe + 8:pe + 12], "little")      # COFF header TimeDateStamp
+    if stamp:
+        raise Refusal(f"{path} holds the PE link time {stamp:#010x}, not 0: the release link needs -Wl,--no-insert-timestamp")
 
 
 def run(cmd, **kw):
@@ -420,6 +433,9 @@ def main(argv=None):
         game_path, _ = game_paths(platform)
         executable = game_path.name
         up_to_date(platform)
+        if platform == "windows":
+            check_link_time(game_path)
+            print(f"dist: link time check: {game_path.name} has no PE link time")
         version, revision, warnings = version_info(a.version, platform)
         work = a.out / ("work-windows" if platform == "windows" else "work")
         work.mkdir(parents=True, exist_ok=True)
