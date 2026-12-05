@@ -1715,12 +1715,12 @@ extern u32 Score_default_names_0[]; /* nine pairs */
 extern u32 Score_default_names_9[]; /* six pairs */
 extern u32 Score_default_values_9[]; /* three words */
 extern u32 Score_default_values_12[]; /* three words */
-extern u8 Score_records_saved[];  /* the saved copy of the fifteen records */
+extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
 void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
 /* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard/hard-m7-mainretry4.md.
  * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
- * from the saved copy Score_records_saved. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init. The records are
+ * from the saved copy D_800B7AF0. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init. The records are
  * score records: word +0 is the value Moji_draw_CD_write_number_glyphs prints through Timer_write_glyphs, and the halfwords from +4 hold the
  * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
 void Score_records_init(s32 restore) {
@@ -1751,7 +1751,7 @@ void Score_records_init(s32 restore) {
             D_800C1B94[12 + i].zero = 0;
         }
     } else {
-        Memory_copy_blocks16(Score_records_saved, D_800C1B94, 0xF);
+        Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
     }
 }
 

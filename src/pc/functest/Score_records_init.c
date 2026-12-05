@@ -1,9 +1,9 @@
 /* Equivalence test of the FUNCTIONAL `Score_records_init` (src/main/game_80064060.c): fills the 15 sixteen-byte records at D_800C1B94 from the constant tables
- * (arg0 == 0) or restores them from the saved copy at Score_records_saved (arg0 != 0). Boot rung of `build/pc/fncov/default.json`.
+ * (arg0 == 0) or restores them from the saved copy at D_800B7AF0 (arg0 != 0). Boot rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Score_records_init.s of the matching build's split):
  *
  *   - arg0 is a 32-bit register tested against zero only: any nonzero value (negative, 0x80000000, 0x10000, ...) takes the restore path;
- *   - restore: Memory_copy_blocks16(Score_records_saved, D_800C1B94, 15): 15 blocks of 16 bytes, so 0xF0 bytes, nothing outside them;
+ *   - restore: Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 15): 15 blocks of 16 bytes, so 0xF0 bytes, nothing outside them;
  *   - fill, first loop, i = 0..8 (9 records starting at D_800C1B94, 16 bytes apart; a record is words r+0, +4, +8, +0xC from D_800C1B94 + i * 16): word 0
  *     = word i of Score_default_values_0 (4 bytes apart); word 1 = the word at Score_default_names_0 + i * 8 and word 2 the word at Score_default_names_0 + i * 8 + 4; word 3 = 0;
  *   - fill, second loop, i = 0..2: record 9 + i (start D_800C1B94 + 0x90 + i * 16): word 0 = word i of Score_default_values_9, word 1 = Score_default_names_9 + i * 8, word 2 =
@@ -34,7 +34,7 @@ void Score_records_init(s32 arg0);
 #define T_D07C 0x0008D07Cu /* Score_default_names_9 */
 #define T_813C 0x0009813Cu /* Score_default_values_9 */
 #define T_8148 0x00098148u /* Score_default_values_12 */
-#define SAVED 0x000B7AF0u  /* Score_records_saved */
+#define SAVED 0x000B7AF0u  /* D_800B7AF0 */
 #define DEST 0x000C1B94u   /* D_800C1B94 */
 #define DEST_LEN 0xF0u
 #define MARGIN 0x40u

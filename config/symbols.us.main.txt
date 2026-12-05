@@ -1791,4 +1791,3 @@ Moji_window_colours = 0x80097F6C;
 Moji_window_colour_by_end = 0x8008AF18;
 Display_buffers = 0x800C0C48;
 Debug_text_buffer_end = 0x800BEF88;
-Score_records_saved = 0x800B7AF0;

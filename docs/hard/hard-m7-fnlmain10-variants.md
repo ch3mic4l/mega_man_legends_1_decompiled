@@ -6416,8 +6416,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -    cursors[1] = PS1_SCRATCH_BASE;
 +    snap.cursors[0] = PS1_KSEG0_BASE;
 +    snap.cursors[1] = PS1_SCRATCH_BASE;
-     Display_buffers[0].draw.ofs[1] = 0;
-     Display_buffers[0].draw.clip.y = 0;
+     D_800C0C48[0].draw.ofs[1] = 0;
+     D_800C0C48[0].draw.clip.y = 0;
 @@ -434,5 +436,5 @@
          Debug_draw_text();
          D_800987D4[0] = 0;
