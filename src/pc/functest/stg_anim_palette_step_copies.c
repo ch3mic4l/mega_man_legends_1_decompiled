@@ -470,7 +470,7 @@ void functest_st16_Stg_anim_palette_step(void) {
 }
 
 void functest_st17_Stg_anim_palette_step(void) {
-    run_copy("st17", 0x0011C4E4u, st17__Stg_anim_palette_step); /* D_8011C4E4 */
+    run_copy("st17", 0x0011C4E4u, st17__Stg_anim_palette_step); /* St17_anim_palette_bases */
 }
 
 void functest_st1a_Stg_anim_palette_step(void) {

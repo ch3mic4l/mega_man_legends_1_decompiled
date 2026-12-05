@@ -4,7 +4,7 @@
  * The asm (St19_step_phase_02_stage_request.s of the matching build's split, 0x10C bytes). With f = the signed word at rec + 0x10 and P = the player work at RAM 0xB51B0:
  *   f == 0:    byte D_800B55F8 = 0x89; Stg_select_script_pair(0x16); St19_load_stage_request(1, 1)
  *   f == 0xA:  Stg_select_script_pair(0x17)          f == 0x32:  byte D_800B55F8 = 0x88          (any other f: nothing yet)
- *   then       word D_800BC7D4 = (s32)((s16 table D_80118E88)[(u16 at scratchpad+2) & 3] << 16)
+ *   then       word D_800BC7D4 = (s32)((s16 table St19_scene_eye_y_offsets)[(u16 at scratchpad+2) & 3] << 16)
  *   if f >= 0x33 (signed):  s16 at P+0x43C += 3;  word at P+0x430 = (s16 at P+0x438) << 16
  *   last       Stg_script_pair_advance_player(P)
  *
@@ -36,7 +36,7 @@ void st19__St19_step_phase_02_stage_request(StgHdlRec *h);
 #define PL 0x000B51B0u  /* D_800B51B0, the player work */
 #define FLG 0x000B55F8u /* D_800B55F8 (byte) */
 #define CAM 0x000BC7D4u /* D_800BC7D4 (word) */
-#define TAB 0x00118E88u /* D_80118E88 (s16 table) */
+#define TAB 0x00118E88u /* St19_scene_eye_y_offsets (s16 table) */
 #define NFLAW 33
 #define MAXCALL 6
 
