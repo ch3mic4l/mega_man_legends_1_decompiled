@@ -1,5 +1,7 @@
 # F112 func_8002EE90 and F111 func_8002EA50 from cc1 dumps (m7-opusform6)
 
+**Landed:** both functions are MATCHING since `0ccaaed510` (m7-of6apply1, user OF6-Q1 2026-12-04, the thirty-first D1 amendment). The text below is the state before it.
+
 BASE `8359ae451d` (the merge of master). Claude Opus 5.5, 2026-12-04. Both functions have plain C that matches in the linked build once one compiler
 setting is added: `absolute_externs: [D_8009888C]` for `src/main/game_8002E3D0.c`. That setting is a D1 decision of the user (OF6-Q1 in the task's
 report), so both stay **FUNCTIONAL**, with the matching form as their C. Proof: MJS `261204-101614-002407` at the scratch commit `64702c65ef` (this
