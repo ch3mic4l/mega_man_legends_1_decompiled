@@ -4289,112 +4289,110 @@ void Model_draw_jointed(u8 *obj) {
 
 #undef SPAD
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_block.c (m7-lane6big5: 1,052 of 1,072 bytes, the register allocation apart; docs/hard/hard-m7-lane6.md). */
 /* Draws a model block: projects its vertices three at a time with the GTE (screen xy to scratchpad 0x100, z to the halfwords at 0x300), then
  * builds one textured triangle (POLY_FT3, code 0x24) per triangle record and one textured quad (POLY_FT4, code 0x2C) per quad record that
  * faces the camera (NCLIP > 0) in the primitive buffer at the pointer in scratchpad 0x70, and links it into the ordering table at the pointer in
  * scratchpad 0x3C at the slot of its average z (AVSZ3 / AVSZ4, halved). A record is three (four) halfword texture words, then the vertex
  * indices as four bytes; the colour word is scratchpad 0xE4, the scratchpad word 0xE0 is or-ed into the first texture word. */
+/* MATCHING (m7-fablepass9; FUNCTIONAL before, 147 differing lines): each GTE sequence is one statement of gte.h (the three-vertex load, the
+ * commands with their load delay, the three screen stores), which cc1 counts as one instruction and one register reference; the register
+ * order and the loop hoists follow from that. Equivalence test kept: src/pc/functest/Model_draw_jointed_block.c. */
 void Model_draw_jointed_block(ModelHead *head) {
-    u32 nvert = head->nvert;
-    u32 w = head->w;
-    u32 i, n;
+    u32 addr_mask = PSX_TAG_ADDR_MASK; /* the link mask, in a register of its own ahead of the loops in the asm (not `const`: cc1 folds it back into each use) */
     u32 *sxy = MEMMAP_PTR(SCRATCHPAD(0x100));
     u16 *sz = MEMMAP_PTR(SCRATCHPAD(0x300));
+    u32 nvert = head->nvert;
+    u32 w = head->w;
+    SVECTOR *vtx = PS1_P(SVECTOR, head->vtx);
+    u32 i, n;
     u32 *slot;
-    u32 rgbc; /* the colour word with the primitive code */
-    u8 *vtx = PS1_P(u8, head->vtx);
+    u32 idx, va, vb, vc, vd; /* a record's index word and its vertex numbers */
+    u32 rgbc;                /* the colour word with the primitive code */
+    u32 len;                 /* the tag's length byte in place: 7 for the triangles, then 9 for the quads (one register in the asm) */
     u8 *rec;
+    s32 z[3];
+    s32 mac0, otz;
 
     for (i = 0; i < nvert; i += 3) {
-        s32 z[3];
-
-        gte_lwc2(0, vtx, 0);
-        gte_lwc2(1, vtx, 4);
-        gte_lwc2(2, vtx, 8);
-        gte_lwc2(3, vtx, 12);
-        gte_lwc2(4, vtx, 16);
-        gte_lwc2(5, vtx, 20);
-        gte_ld_wait();
-        gte_rtpt();
-        gte_swc2(12, &sxy[i], 0);
-        gte_swc2(13, &sxy[i], 4);
-        gte_swc2(14, &sxy[i], 8);
+        gte_ldv3(&vtx[i]);
+        gte_rtpt_wait();
+        gte_swc2_sxy3_at(&sxy[i], 0, 4, 8);
         gte_swc2(17, z, 0);
         gte_swc2(18, z, 4);
         gte_swc2(19, z, 8);
         sz[i] = z[0];
         sz[i + 1] = z[1];
         sz[i + 2] = z[2];
-        vtx += 0x18;
     }
+    len = 7u << PSX_TAG_LEN_SHIFT;
+    n = head->ntri;
     rgbc = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x24000000; /* the colour word and the POLY_FT3 code */
     rec = PS1_P(u8, head->tri);
-    for (n = head->ntri; n != 0; n--, rec += 0xC) {
-        u32 idx = *(u32 *)(rec + 8); /* PS1-layout */
-        u32 va = idx & 0xFF, vb = (idx >> 8) & 0xFF, vc = (idx >> 16) & 0xFF;
-        s32 mac0, otz;
+    while (n != 0) {
         POLY_FT3 *p;
 
+        idx = *(u32 *)(rec + 8); /* PS1-layout */
+        va = idx & 0xFF;
+        vb = (idx >> 8) & 0xFF;
+        vc = (idx >> 16) & 0xFF;
         gte_mtc2_sxy3(sxy[va], sxy[vb], sxy[vc]);
-        gte_ld_wait();
-        gte_nclip();
+        gte_nclip_wait();
+        n--;
         gte_swc2(24, &mac0, 0);
         if (mac0 > 0) {
             p = PS1_P(POLY_FT3, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-            gte_swc2(12, p, 8);
-            gte_swc2(13, p, 0x10);
-            gte_swc2(14, p, 0x18);
+            gte_swc2_sxy3_at(p, 8, 0x10, 0x18);
             gte_mtc2_sz3(sz[va], sz[vb], sz[vc]);
-            gte_ld_wait();
-            gte_avsz3();
+            gte_avsz3_wait();
             gte_swc2(7, &otz, 0);
             slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
-            addPrimLen(slot, p, 7);
+            PSX_TAG_WORD(p) = len | PSX_TAG_WORD(slot);
+            PSX_TAG_WORD(slot) = PS1_A(p) & addr_mask;
             *(u32 *)&p->r0 = rgbc;
-            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
-            *(u32 *)&p->u2 = *(u16 *)(rec + 4);
+            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)); /* PS1-layout */
+            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000; /* PS1-layout */
+            *(u32 *)&p->u2 = *(u16 *)(rec + 4); /* PS1-layout */
         }
+        rec += 0xC;
     }
+    len = 9u << PSX_TAG_LEN_SHIFT;
+    n = head->nquad;
     rgbc = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x2C000000; /* the POLY_FT4 code */
     rec = PS1_P(u8, head->quad);
-    for (n = head->nquad; n != 0; n--, rec += 0xC) {
-        u32 idx = *(u32 *)(rec + 8);
-        u32 va = idx & 0xFF, vb = (idx >> 8) & 0xFF, vc = (idx >> 16) & 0xFF, vd = idx >> 24;
-        s32 mac0, otz;
+    while (n != 0) {
         POLY_FT4 *p;
 
+        idx = *(u32 *)(rec + 8); /* PS1-layout */
+        va = idx & 0xFF;
+        vb = (idx >> 8) & 0xFF;
+        vc = (idx >> 16) & 0xFF;
+        vd = idx >> 24;
         gte_mtc2_sxy3(sxy[va], sxy[vb], sxy[vc]);
-        gte_ld_wait();
-        gte_nclip();
+        gte_nclip_wait();
+        n--;
         gte_swc2(24, &mac0, 0);
         if (mac0 > 0) {
             p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-            gte_swc2(12, p, 8);
-            gte_swc2(13, p, 0x10);
-            gte_swc2(14, p, 0x18);
+            gte_swc2_sxy3_at(p, 8, 0x10, 0x18);
             *(u32 *)&p->x3 = sxy[vd];
             gte_mtc2_sz4(sz[va], sz[vb], sz[vc], sz[vd]);
             gte_ld_wait();
             gte_avsz4();
             gte_swc2(7, &otz, 0);
             slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
-            addPrimLen(slot, p, 9);
+            PSX_TAG_WORD(p) = len | PSX_TAG_WORD(slot);
+            PSX_TAG_WORD(slot) = PS1_A(p) & addr_mask;
             *(u32 *)&p->r0 = rgbc;
-            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
-            *(u32 *)&p->u2 = *(u16 *)(rec + 4);
-            *(u32 *)&p->u3 = *(u16 *)(rec + 6);
+            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)); /* PS1-layout */
+            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000; /* PS1-layout */
+            *(u32 *)&p->u2 = *(u16 *)(rec + 4); /* PS1-layout */
+            *(u32 *)&p->u3 = *(u16 *)(rec + 6); /* PS1-layout */
         }
+        rec += 0xC;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_jointed_block);
-#endif
 
 typedef void SlotFn(u8 *pos, s32 flags);
 extern u32 Model_slot_draw_handlers[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
