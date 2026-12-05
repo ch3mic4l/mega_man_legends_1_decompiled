@@ -490,6 +490,7 @@ typedef struct {
     u8 spark_counters[0x20]; /* 0x28, St19_sparks_step_draw advances the 16 counters at even offsets */
 } StgDialRec;
 PS1_LAYOUT(StgDialRec, 0x48);
+STATIC_ASSERT(STG_OFF(StgDialRec, spark_counters) == 0x28, stg_dial_rec_spark_counters_off);
 
 /* Initializes the timed-spark records from the three halfwords in their variant row.
  * Seeds sixteen phase bytes at stride two, each eight units apart. */
