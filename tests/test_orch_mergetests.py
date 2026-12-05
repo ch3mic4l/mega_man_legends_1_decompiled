@@ -111,6 +111,11 @@ def walks_real_tree(text):
         return True
     for m in LS_FILES.finditer(text):
         start, depth, i = text.rfind("\n", 0, m.start()) + 1, 0, None
+        for _ in range(4):                                           # back to the statement's first line: lines ending open
+            prev = text.rfind("\n", 0, max(start - 1, 0)) + 1
+            if start == 0 or not text[prev:start - 1].rstrip().endswith(("(", "[", "{", ",")):
+                break
+            start = prev
         for i, ch in enumerate(text[start:start + 600], start):      # the whole statement: to the newline where the brackets close
             depth += ch in "([{"
             depth -= ch in ")]}"
@@ -137,6 +142,8 @@ def test_the_guard_pattern_controls():
     assert not walks_real_tree('assert git(conflict(r), "ls-files", "-u", path)\nx = ROOT\n')
     assert not walks_real_tree('tracked = subprocess.run(["git", "ls-files", "-z"], cwd=tree)\n')
     assert not walks_real_tree('for p in tmp_path.rglob("*"):\n    pass\n')
+    real = real_tests()        # the three real `git ls-files` walkers of 2026-12-05, one of them over three lines
+    assert all(walks_real_tree(real[t]) for t in ("tests/test_branches.py", "tests/test_farm_placement.py", "tests/test_rename.py"))
 
 
 # --- the cap ---------------------------------------------------------------------------------------------------------------------
