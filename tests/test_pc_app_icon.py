@@ -75,21 +75,23 @@ def png_rgba(data):
 
 
 def check_desktop_icon(rows, size):
-    """Cyan rounded square, corners transparent, the edge middles opaque cyan, white text centred over ~78% of the width."""
+    """Cyan rounded square, corners transparent (from 32 pixels; a 16-pixel corner is partly covered), the edge middles opaque
+    cyan, mostly-white text centred over ~78% of the width."""
     assert len(rows) == size and all(len(r) == size for r in rows)
     for x, y in ((0, 0), (size - 1, 0), (0, size - 1), (size - 1, size - 1)):
-        assert rows[y][x][3] == 0, (size, x, y)
+        assert rows[y][x][3] == 0 if size >= 32 else rows[y][x][3] < 255, (size, x, y)
     for x, y in ((size // 2, 0), (0, size // 2), (size // 2, size - 1), (size - 1, size // 2)):
         assert rows[y][x] == (*CYAN, 255), (size, x, y)
     for row in rows:
         for r, g, b, a in row:
             assert b == 255 and g >= 0xE5 and (a == 255 or (r, g) == CYAN[:2])     # cyan, white or a blend; clear only cyan
-    white = [(x, y) for y, row in enumerate(rows) for x, p in enumerate(row) if p == (255, 255, 255, 255)]
+    text = [(x, y) for y, row in enumerate(rows) for x, p in enumerate(row) if p[0] >= 128 and p[3] == 255]
+    assert text
     if size >= 48:
-        xs, ys = [x for x, _ in white], [y for _, y in white]
+        xs, ys = [x for x, _ in text], [y for _, y in text]
         assert abs(min(xs) - (size - 1 - max(xs))) <= 1 and abs(min(ys) - (size - 1 - max(ys))) <= 1
-        assert 0.6 <= (max(xs) - min(xs) + 1) / size <= 0.8
-        assert 2.8 <= (max(xs) - min(xs) + 1) / (max(ys) - min(ys) + 1) <= 3.6
+        assert 0.74 <= (max(xs) - min(xs) + 1) / size <= 0.82
+        assert 2.9 <= (max(xs) - min(xs) + 1) / (max(ys) - min(ys) + 1) <= 3.6
 
 
 @pytest.fixture(scope="module")
@@ -117,8 +119,8 @@ def test_exe_icon_holds_the_desktop_icon_at_four_sizes(ico):
 
 def test_exe_icon_256_is_bold_mml1(ico):
     rows = ico_images(ico)[256]
-    white = {(x, y) for y, row in enumerate(rows) for x, p in enumerate(row) if p == (255, 255, 255, 255)}
-    xs = sorted({x for x, _ in white})
+    text = {(x, y) for y, row in enumerate(rows) for x, p in enumerate(row) if p[0] >= 128}
+    xs = sorted({x for x, _ in text})
     runs, start = [], xs[0]      # the lit column runs: M, M, L, 1, each separated by a clear gap
     for a, b in zip(xs, xs[1:]):
         if b != a + 1:
@@ -128,7 +130,9 @@ def test_exe_icon_256_is_bold_mml1(ico):
     assert len(runs) == 4
     widths = [b - a + 1 for a, b in runs]
     assert widths[0] == widths[1] > widths[2] > widths[3]    # M, M wider than L wider than 1
-    assert min(widths) >= 20      # strokes two font cells: bold at 256
+    assert min(widths) >= 20
+    stem = [x for x in range(runs[2][0], runs[2][1] + 1) if (x, 128) in text]      # the L's stem across the middle row
+    assert len(stem) >= 14      # bold: a quarter of the letters' height
 
 
 @pytest.mark.parametrize("size", (48, 128, 256))

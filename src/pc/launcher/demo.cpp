@@ -93,8 +93,8 @@ bool test_icon()
     return false;
 }
 
-// The desktop icon: a cyan rounded square, transparent outside the corners, with white MML1 centred across 78% of
-// the width; every pixel cyan, white or a blend of the two.
+// The desktop icon: a cyan rounded square, transparent outside the corners (from 32 pixels; a 16-pixel corner is
+// partly covered), with white MML1 centred across 78% of the width; every pixel cyan, white or a blend of the two.
 bool test_desktop_icon()
 {
     for (int size : {16, 48, 256}) {
@@ -110,7 +110,7 @@ bool test_desktop_icon()
             for (int x = 0; x < size; ++x) {
                 Uint8 r = 0, g = 0, b = 0, a = 0;
                 colours = SDL_ReadSurfacePixel(icon, x, y, &r, &g, &b, &a) && b == 255 && g >= 0xE5 && colours;
-                if (r == 255 && g == 255 && a == 255)
+                if (r >= 128 && a == 255)    // mostly white: the text
                     left = std::min(left, x), right = std::max(right, x), top = std::min(top, y), bottom = std::max(bottom, y);
             }
         }
@@ -119,13 +119,11 @@ bool test_desktop_icon()
         SDL_ReadSurfacePixel(icon, size / 2, 0, &r, &g, &b, &edge);
         const bool edge_cyan = r == 0 && g == 0xE5 && b == 0xFF && edge == 255;
         SDL_DestroySurface(icon);
-        const int width = right - left + 1;
-        if (size == 256 && !(std::abs(left - (size - 1 - right)) <= 1 && std::abs(top - (size - 1 - bottom)) <= 1 &&
-                             std::abs(width - 200) <= 2))
+        const double width = right - left + 1;
+        if (size >= 48 && !(std::abs(left - (size - 1 - right)) <= 1 && std::abs(top - (size - 1 - bottom)) <= 1 &&
+                            width >= 0.74 * size && width <= 0.82 * size))
             colours = false;
-        if (size == 48 && !(width == 29 && bottom - top + 1 == 9))    // one whole pixel a font cell
-            colours = false;
-        if (!colours || corner != 0 || !edge_cyan) {
+        if (!colours || corner > (size >= 32 ? 0 : 254) || !edge_cyan || right < left) {
             std::fprintf(stderr, "pc-launcher-demo: desktop icon %d: text box %d..%d x %d..%d, corner alpha %d, edge %d\n",
                          size, left, right, top, bottom, corner, edge_cyan);
             return false;

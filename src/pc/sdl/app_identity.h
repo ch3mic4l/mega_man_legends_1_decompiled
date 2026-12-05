@@ -28,7 +28,7 @@ extern "C" {
 int pc_app_icon_pixels(int size, unsigned char *rgba);
 
 /* The desktop icon's drawing, the same layout: a size x size cyan (#00E5FF) square with corners rounded to a tenth
- * of the side, transparent outside them, and MML1 in bold white across 78% of the width, centred; edges are
+ * of the side, transparent outside them, and MML1 in a bold white sans (straight-edged polygons) across 78% of the width, centred; edges are
  * anti-aliased (straight alpha). 0, or -1 when size is below 1. */
 int pc_desktop_icon_pixels(int size, unsigned char *rgba);
 

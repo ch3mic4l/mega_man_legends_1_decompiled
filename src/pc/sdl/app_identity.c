@@ -13,62 +13,33 @@ static const unsigned char k_glyph_m[GLYPH_H] = {0x11, 0x1B, 0x15, 0x15, 0x11, 0
 static const unsigned char k_glyph_l[GLYPH_H] = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F};
 static const unsigned char *const k_text[ICON_TEXT_LEN] = {k_glyph_m, k_glyph_m, k_glyph_l};
 
-/* The desktop icon's MML1 in a bold block font, 9 rows, strokes two cells wide: one row per byte, bit 7 the leftmost
- * column; one empty column between letters. */
-#define DESK_GLYPH_H 9
-#define DESK_TEXT_LEN 4
-#define DESK_TEXT_W (8 + 1 + 8 + 1 + 6 + 1 + 4)
-#define DESK_SAMPLES 4 /* per pixel and axis: the edges and the round corners are 16-sample coverage */
-static const unsigned char k_bold_m[DESK_GLYPH_H] = {0xC3, 0xE7, 0xFF, 0xDB, 0xC3, 0xC3, 0xC3, 0xC3, 0xC3};
-static const unsigned char k_bold_l[DESK_GLYPH_H] = {0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xFC, 0xFC};
-static const unsigned char k_bold_1[DESK_GLYPH_H] = {0x30, 0x70, 0xF0, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30};
-static const unsigned char *const k_desk_text[DESK_TEXT_LEN] = {k_bold_m, k_bold_m, k_bold_l, k_bold_1};
-static const int k_desk_width[DESK_TEXT_LEN] = {8, 8, 6, 4};
-
-int pc_app_icon_pixels(int size, unsigned char *rgba) {
-    /* Letters sit one font column apart; the lit columns are centred at the largest whole scale that
-     * leaves a one-column margin each side. */
-    static const unsigned char blue[4] = {0x1E, 0x5A, 0xC8, 0xFF};
-    int first = ICON_TEXT_LEN * (GLYPH_W + 1), last = -1, scale, left, top;
-    int c, row, column, x, y, i;
-
-    for (c = 0; c < ICON_TEXT_LEN; c++) {
-        for (row = 0; row < GLYPH_H; row++) {
-            for (column = 0; column < GLYPH_W; column++) {
-                if (!(k_text[c][row] & (0x10 >> column))) continue;
-                if (c * (GLYPH_W + 1) + column < first) first = c * (GLYPH_W + 1) + column;
-                if (c * (GLYPH_W + 1) + column > last) last = c * (GLYPH_W + 1) + column;
-            }
-        }
-    }
-    scale = size / (last - first + 3);
-    if (scale < 1) return -1;
-    left = (size - (last - first + 1) * scale) / 2 - first * scale;
-    top = (size - GLYPH_H * scale) / 2;
-    for (i = 0; i < size * size; i++) {
-        rgba[i * 4 + 0] = blue[0];
-        rgba[i * 4 + 1] = blue[1];
-        rgba[i * 4 + 2] = blue[2];
-        rgba[i * 4 + 3] = blue[3];
-    }
-    for (c = 0; c < ICON_TEXT_LEN; c++) {
-        for (row = 0; row < GLYPH_H; row++) {
-            for (column = 0; column < GLYPH_W; column++) {
-                if (!(k_text[c][row] & (0x10 >> column))) continue;
-                for (y = top + row * scale; y < top + (row + 1) * scale; y++) {
-                    for (x = left + (c * (GLYPH_W + 1) + column) * scale;
-                         x < left + (c * (GLYPH_W + 1) + column + 1) * scale; x++) {
-                        rgba[(y * size + x) * 4 + 0] = 0xFF;
-                        rgba[(y * size + x) * 4 + 1] = 0xFF;
-                        rgba[(y * size + x) * 4 + 2] = 0xFF;
-                        rgba[(y * size + x) * 4 + 3] = 0xFF;
-                    }
-                }
-            }
-        }
-    }
-    return 0;
-}
+/* The desktop icon's MML1 in a bold sans of straight-edged polygons, in font units: 10 units tall (y down), strokes
+ * 2.5 wide, letters 0.9 apart; each letter is a union of convex or simple polygons. */
+#define DESK_TEXT_W 32.2
+#define DESK_TEXT_H 10.0
+#define DESK_SAMPLES 4 /* per pixel and axis: the edges are 16-sample coverage */
+#define DESK_MAX_POINTS 8
+typedef struct {
+    int count;
+    double x[DESK_MAX_POINTS], y[DESK_MAX_POINTS];
+} DeskPolygon;
+static const DeskPolygon k_desk_text[] = {
+    /* M at 0: two stems and the V between them, its point 7.5 down */
+    {4, {0.0, 2.5, 2.5, 0.0}, {0.0, 0.0, 10.0, 10.0}},
+    {4, {6.5, 9.0, 9.0, 6.5}, {0.0, 0.0, 10.0, 10.0}},
+    {7, {0.0, 2.5, 4.5, 6.5, 9.0, 5.8, 3.2}, {0.0, 0.0, 5.1, 0.0, 0.0, 7.5, 7.5}},
+    /* M at 9.9 */
+    {4, {9.9, 12.4, 12.4, 9.9}, {0.0, 0.0, 10.0, 10.0}},
+    {4, {16.4, 18.9, 18.9, 16.4}, {0.0, 0.0, 10.0, 10.0}},
+    {7, {9.9, 12.4, 14.4, 16.4, 18.9, 15.7, 13.1}, {0.0, 0.0, 5.1, 0.0, 0.0, 7.5, 7.5}},
+    /* L at 19.8: stem and foot */
+    {4, {19.8, 22.3, 22.3, 19.8}, {0.0, 0.0, 10.0, 10.0}},
+    {4, {19.8, 26.3, 26.3, 19.8}, {7.5, 7.5, 10.0, 10.0}},
+    /* 1 at 27.2: stem at the right and the flag */
+    {4, {29.7, 32.2, 32.2, 29.7}, {0.0, 0.0, 10.0, 10.0}},
+    {4, {27.2, 30.2, 30.2, 28.0}, {2.0, 0.0, 2.6, 4.0}},
+};
+#define DESK_POLYGONS ((int)(sizeof(k_desk_text) / sizeof(k_desk_text[0])))
 
 /* Whether the point (x, y) is inside the size x size square with corners rounded to radius. */
 static int desk_in_square(double x, double y, int size, double radius) {
@@ -78,25 +49,27 @@ static int desk_in_square(double x, double y, int size, double radius) {
     return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= radius * radius;
 }
 
-/* Whether the point is on a lit cell of the text whose top left corner is (left, top), unit pixels a cell. */
-static int desk_in_text(double x, double y, double left, double top, double unit) {
-    double fx = (x - left) / unit, fy = (y - top) / unit;
-    int column, row, c;
+/* Whether the font-unit point (fx, fy) is inside a polygon of the text (crossing number per polygon). */
+static int desk_in_text(double fx, double fy) {
+    int i, j, k;
 
-    if (fx < 0 || fy < 0 || fy >= DESK_GLYPH_H || fx >= DESK_TEXT_W) return 0;
-    column = (int)fx;
-    row = (int)fy;
-    for (c = 0; c < DESK_TEXT_LEN; c++) {
-        if (column < k_desk_width[c]) return (k_desk_text[c][row] >> (7 - column)) & 1;
-        column -= k_desk_width[c] + 1;
-        if (column < 0) return 0;
+    if (fx < 0 || fy < 0 || fx >= DESK_TEXT_W || fy >= DESK_TEXT_H) return 0;
+    for (i = 0; i < DESK_POLYGONS; i++) {
+        const DeskPolygon *polygon = &k_desk_text[i];
+        int inside = 0;
+
+        for (j = 0, k = polygon->count - 1; j < polygon->count; k = j++) {
+            if ((polygon->y[j] > fy) != (polygon->y[k] > fy) &&
+                fx < (polygon->x[k] - polygon->x[j]) * (fy - polygon->y[j]) / (polygon->y[k] - polygon->y[j]) + polygon->x[j])
+                inside = !inside;
+        }
+        if (inside) return 1;
     }
     return 0;
 }
 
 int pc_desktop_icon_pixels(int size, unsigned char *rgba) {
-    /* The text is 78% of the side wide, centred; a cell smaller than 3 pixels is rounded down to whole pixels on a
-     * whole-pixel origin, so the strokes stay sharp at 48 and below. */
+    /* The text is 78% of the side wide, centred. */
     static const unsigned char cyan[3] = {0x00, 0xE5, 0xFF};
     double unit, left, top, radius;
     int x, y, sx, sy;
@@ -104,14 +77,8 @@ int pc_desktop_icon_pixels(int size, unsigned char *rgba) {
     if (size < 1) return -1;
     unit = 0.78 * size / DESK_TEXT_W;
     radius = size / 10.0;
-    if (unit >= 1.0 && unit < 3.0) {
-        unit = (double)(int)unit;
-        left = (double)(int)((size - DESK_TEXT_W * unit) / 2);
-        top = (double)(int)((size - DESK_GLYPH_H * unit) / 2);
-    } else {
-        left = (size - DESK_TEXT_W * unit) / 2;
-        top = (size - DESK_GLYPH_H * unit) / 2;
-    }
+    left = (size - DESK_TEXT_W * unit) / 2;
+    top = (size - DESK_TEXT_H * unit) / 2;
     for (y = 0; y < size; y++) {
         for (x = 0; x < size; x++) {
             unsigned char *p = rgba + ((size_t)y * (size_t)size + (size_t)x) * 4;
@@ -123,7 +90,7 @@ int pc_desktop_icon_pixels(int size, unsigned char *rgba) {
 
                     if (!desk_in_square(px, py, size, radius)) continue;
                     inside++;
-                    lit += desk_in_text(px, py, left, top, unit);
+                    lit += desk_in_text((px - left) / unit, (py - top) / unit);
                 }
             }
             /* straight alpha; outside the corners the colour stays cyan, so a scaler's blend has no dark fringe */
