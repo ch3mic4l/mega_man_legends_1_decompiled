@@ -11,7 +11,7 @@
 #include <string.h>
 void st1d__Stg_actor_variant_init(StgRec *);
 extern u32 D_80098844;
-extern u8 D_80114CA4[];
+extern u8 St1d_variant_actor_ground_probe_vector[];
 #define BASE 0x140000u
 #define TABLE 0x143000u
 #define DESC 0x144000u
@@ -31,7 +31,7 @@ static long long record_call(int kind, long long a, long long b, long long c) {
     if(calls==1) {
         p16(0x54,0); p16(0x58,0); expected[16]|=2;
     } else if(calls==2) {
-        p32(0x158,0x01000100); p32(0x15C,0x100); p32(0x78,PS1_A(D_80114CA4));
+        p32(0x158,0x01000100); p32(0x15C,0x100); p32(0x78,PS1_A(St1d_variant_actor_ground_probe_vector));
         p32(0x64,0); p32(0x70,0); p32(0x74,0); expected[16+0x386]=0;
         expected[16+0x73]=attr; expected[16+0x1DC]=0; p16(0x1D8,0);
         expected[16+0x1DD]=0x1E; expected[16+0x67]=0; expected[16+0xCA]=0; p16(0xC8,flags);

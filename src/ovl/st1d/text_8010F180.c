@@ -300,7 +300,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
 }
 
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
- * texture bytes: 0x40 / 0x80, or the first pair of D_80114EE4 (flag 8 clear) / D_80114EF0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
+ * texture bytes: 0x40 / 0x80, or the first pair of St1d_sprite_drop_flag8_clear_frame_bytes_96 (flag 8 clear) / St1d_sprite_drop_flag8_set_frame_bytes_96 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) St1d_sprite_drop_states. */
@@ -322,11 +322,11 @@ void Stg_sprite_drop_init(StgRec *rec) {
         rec->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)rec + 0x96) = D_80114EE4[0]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_80114EE5[0]; /* PS1-layout */
+            *((u8 *)rec + 0x96) = St1d_sprite_drop_flag8_clear_frame_bytes_96[0]; /* PS1-layout */
+            *((u8 *)rec + 0x97) = St1d_sprite_drop_flag8_clear_frame_bytes_97[0]; /* PS1-layout */
         } else {
-            *((u8 *)rec + 0x96) = D_80114EF0[0]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_80114EF1[0]; /* PS1-layout */
+            *((u8 *)rec + 0x96) = St1d_sprite_drop_flag8_set_frame_bytes_96[0]; /* PS1-layout */
+            *((u8 *)rec + 0x97) = St1d_sprite_drop_flag8_set_frame_bytes_97[0]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
         rec->f88 = 0x3D48000E;
@@ -362,7 +362,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     }
 }
 
-/* f0B -= 1. If f0F has the mask 1 clear: f9A = (f9A + 8) & 0x3F. Otherwise idx = (0xF0 - (f0B & 0xFF)) % 6; f96, f97 = D_80114EE4[idx * 2], D_80114EE5[idx * 2] (or D_80114EF0, D_80114EF1 if f0F has the mask 8); f8C = 0x2C808080; Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). Then if f0B != 0 and pos.y < 0: f44 += f4C, f46 += f4E, f48 += f50; f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; func_80030150(fix, pos); f90, f92, f94 = pos.x, y, z. Otherwise f00 = 0 and func_800318D8(rec). If the word at +0xBC has the mask 0x02000000: it is cleared, f08++, and the function returns. Otherwise func_800341BC(&pos, the halfword at f98, 0, 0xA000, f01, the address rec + 0xBC, f0E | 0x08000000, 0, 0x80); the word at +0xBC = 0; hit = Contact_probe_actor(rec); if hit != 0: f08++. Then, whether or not hit was nonzero, if f0F has the mask 4 clear: Stage_idx_damage_hit_mask(hit, 0x28).
+/* f0B -= 1. If f0F has the mask 1 clear: f9A = (f9A + 8) & 0x3F. Otherwise idx = (0xF0 - (f0B & 0xFF)) % 6; f96, f97 = St1d_sprite_drop_flag8_clear_frame_bytes_96[idx * 2], St1d_sprite_drop_flag8_clear_frame_bytes_97[idx * 2] (or St1d_sprite_drop_flag8_set_frame_bytes_96, St1d_sprite_drop_flag8_set_frame_bytes_97 if f0F has the mask 8); f8C = 0x2C808080; Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). Then if f0B != 0 and pos.y < 0: f44 += f4C, f46 += f4E, f48 += f50; f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; func_80030150(fix, pos); f90, f92, f94 = pos.x, y, z. Otherwise f00 = 0 and func_800318D8(rec). If the word at +0xBC has the mask 0x02000000: it is cleared, f08++, and the function returns. Otherwise func_800341BC(&pos, the halfword at f98, 0, 0xA000, f01, the address rec + 0xBC, f0E | 0x08000000, 0, 0x80); the word at +0xBC = 0; hit = Contact_probe_actor(rec); if hit != 0: f08++. Then, whether or not hit was nonzero, if f0F has the mask 4 clear: Stage_idx_damage_hit_mask(hit, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) St1d_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags;
@@ -378,11 +378,11 @@ void Stg_sprite_drop_step(StgRec *rec) {
     } else {
         idx = (0xF0 - (cnt & 0xFF)) % 6;
         if (!(flags & 8)) {
-            ((StgTail90 *)rec)->f96 = D_80114EE4[idx * 2];
-            ((StgTail90 *)rec)->f97 = D_80114EE5[idx * 2];
+            ((StgTail90 *)rec)->f96 = St1d_sprite_drop_flag8_clear_frame_bytes_96[idx * 2];
+            ((StgTail90 *)rec)->f97 = St1d_sprite_drop_flag8_clear_frame_bytes_97[idx * 2];
         } else {
-            ((StgTail90 *)rec)->f96 = D_80114EF0[idx * 2];
-            ((StgTail90 *)rec)->f97 = D_80114EF1[idx * 2];
+            ((StgTail90 *)rec)->f96 = St1d_sprite_drop_flag8_set_frame_bytes_96[idx * 2];
+            ((StgTail90 *)rec)->f97 = St1d_sprite_drop_flag8_set_frame_bytes_97[idx * 2];
         }
         rec->f8C = 0x2C808080;
         Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);
@@ -555,7 +555,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
     func_8001A050(0x1AF, &rec->pos);
 }
 
-/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: func_800318D8(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = D_80114F1C[state], f97 = D_80114F1D[state]; f9A = (f9A + 8) & 0x3F; f1C += (f44 + f4C) << 16; f20 += f46 << 16; f24 += (f48 + f50) << 16; func_80030150(fix, pos); then if f0E is 0, or becomes 0 after being decremented: fx = func_80031618(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
+/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: func_800318D8(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; f1C += (f44 + f4C) << 16; f20 += f46 << 16; f24 += (f48 + f50) << 16; func_80030150(fix, pos); then if f0E is 0, or becomes 0 after being decremented: fx = func_80031618(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
  * Slot 1 of the enemy shot's state table (by f08) St1d_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *fx;
@@ -574,8 +574,8 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
             nx = rec->state + 2;
         }
         rec->state = nx;
-        ((StgTail90 *)rec)->f96 = D_80114F1C[nx & 0xFF];
-        ((StgTail90 *)rec)->f97 = D_80114F1D[rec->state];
+        ((StgTail90 *)rec)->f96 = St1d_enemy_shot_frame_bytes_96[nx & 0xFF];
+        ((StgTail90 *)rec)->f97 = St1d_enemy_shot_frame_bytes_97[rec->state];
         ((StgTail90 *)rec)->f9A = (((StgTail90 *)rec)->f9A + 8) & 0x3F; /* store order kept for the match */
         rec->f1C += (u32)(s32)(rec->vel_x + rec->accel_x) << 16;
         rec->f20 += (u32)(s32)rec->vel_y << 16;
@@ -608,7 +608,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: func_800318D8(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = D_80114F1C[state], f97 = D_80114F1D[state]; f9A = (f9A + 8) & 0x3F; func_8002FEA4(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = func_80031618(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
+/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: func_800318D8(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; func_8002FEA4(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = func_80031618(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
  * Slot 2 of the enemy shot's state table (by f08) St1d_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *fx;
@@ -626,8 +626,8 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
             nx = rec->state + 2;
         }
         rec->state = nx;
-        ((StgTail90 *)rec)->f96 = D_80114F1C[nx & 0xFF];
-        ((StgTail90 *)rec)->f97 = D_80114F1D[rec->state];
+        ((StgTail90 *)rec)->f96 = St1d_enemy_shot_frame_bytes_96[nx & 0xFF];
+        ((StgTail90 *)rec)->f97 = St1d_enemy_shot_frame_bytes_97[rec->state];
         ((StgTail90 *)rec)->f9A = (((StgTail90 *)rec)->f9A + 8) & 0x3F; /* store order kept for the match */
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if ((s8)rec->f0E == 0 || (rec->f0E = (s8)rec->f0E - 1, (s8)rec->f0E == 0)) {
@@ -657,7 +657,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: func_800318D8(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = D_80114F1C[state], f97 = D_80114F1D[state]; f9A = (f9A + 8) & 0x3F; func_8002FEA4(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = func_80031618(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
+/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: func_800318D8(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; func_8002FEA4(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = func_80031618(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
  * Slot 3 of the enemy shot's state table (by f08) St1d_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *fx;
@@ -675,8 +675,8 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
             nx = rec->state + 2;
         }
         rec->state = nx;
-        ((StgTail90 *)rec)->f96 = D_80114F1C[nx & 0xFF]; /* matching: the low-byte index mask stays (removing it changes eleven listing lines and shrinks the function by 4 bytes) */
-        ((StgTail90 *)rec)->f97 = D_80114F1D[rec->state];
+        ((StgTail90 *)rec)->f96 = St1d_enemy_shot_frame_bytes_96[nx & 0xFF]; /* matching: the low-byte index mask stays (removing it changes eleven listing lines and shrinks the function by 4 bytes) */
+        ((StgTail90 *)rec)->f97 = St1d_enemy_shot_frame_bytes_97[rec->state];
         ((StgTail90 *)rec)->f9A = (((StgTail90 *)rec)->f9A + 8) & 0x3F; /* store order kept for the match */
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if ((s8)rec->f0E == 0 || (rec->f0E = (s8)rec->f0E - 1, (s8)rec->f0E == 0)) {

@@ -851,7 +851,7 @@ void Stg_title_controller_run(ObjHdr *object) {
     Stg_step_model_row_sequence_pair(object, update_block);
 }
 
-/* Class-0x40 kind 5, subkind 6: St14_pool_40_handler_rows[5] -> D_801144CC[6].
+/* Class-0x40 kind 5, subkind 6: St14_pool_40_handler_rows[5] -> St14_pool_40_kind_05_subhandlers[6].
  * Actor_step_pool_40 supplies a 0x5A4-byte slot; this kind uses 24 entries
  * at +0x180 and the script at +0x500 within that slot. */
 typedef struct StgTitleRec {
@@ -1023,11 +1023,11 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
     }
 }
 
-extern s32 D_80115D54[9]; /* ends at D_80115D78, +0x24; indices 0..8 */
-extern s32 D_80115D78[9]; /* ends at St14_phase_actor_modes, +0x24; indices 0..8 */
+extern s32 St14_model_row_scripts_10_11[9]; /* ends at St14_model_row_scripts_12_13, +0x24; indices 0..8 */
+extern s32 St14_model_row_scripts_12_13[9]; /* ends at St14_phase_actor_modes, +0x24; indices 0..8 */
 
 /* Resets the sub-record r: the halfwords at +0, +4, +6 and +0xA = 0, the halfwords at +2 and +8 =
- * -1, the word at +0xC = D_80115D54[table_index], the word at +0x10 = D_80115D78[table_index]. the first parameter is unused. */
+ * -1, the word at +0xC = St14_model_row_scripts_10_11[table_index], the word at +0x10 = St14_model_row_scripts_12_13[table_index]. the first parameter is unused. */
 void Stg_init_script_pair_cursor(s32 unused, StgTabRec *r, s32 table_index) {
     r->f04 = 0;
     r->f00 = 0;
@@ -1035,8 +1035,8 @@ void Stg_init_script_pair_cursor(s32 unused, StgTabRec *r, s32 table_index) {
     r->f06 = 0;
     r->f08 = -1;
     r->f02 = -1;
-    r->f0C = D_80115D54[table_index];
-    r->f10 = D_80115D78[table_index];
+    r->f0C = St14_model_row_scripts_10_11[table_index];
+    r->f10 = St14_model_row_scripts_12_13[table_index];
 }
 
 void Model_rows_copy_with_delta(u32, u32, s32);
@@ -1095,7 +1095,7 @@ void Actor_pose_build_yaw(u8 *);
 void Actor_anim_unpack_pose(u8 *);
 extern u32 St14_phase_actor_modes[];
 
-/* The step entry of the actor table D_801144EC (its only slot). Runs the phase handler St14_phase_actor_modes[f09],
+/* The step entry of the actor table St14_pool_40_kind_15_subhandlers (its only slot). Runs the phase handler St14_phase_actor_modes[f09],
  * then saves pos, fix and rot into pos2, fix2 and rot2. When f0D == 0 it ticks the animation
  * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st19 Stg_actor_phase_update
  * and Stg_actor_phase_update_b (other phase tables). */
@@ -1188,7 +1188,7 @@ void St14_dispatch_boss_combat(ObjHdr *hdr) {
 void Hud_life_gauge_blink_hold(void);
 s32 func_80048E6C(u8 *);
 extern u32 D_8009884C;
-extern u8 D_80115DBC[];
+extern u8 St14_boss_ground_probe_vector[];
 
 /* The boss work area begins at StgRec +0x4E0. Each near-object slot
  * occupies two words, and the draw parameters form a separate word table. */
@@ -1230,7 +1230,7 @@ STATIC_ASSERT(STG_OFF(St14Area4E0, warning_played) == 0x92, area4e0_warning_play
 STATIC_ASSERT(STG_OFF(St14Area4E0, gate) == 0x94, area4e0_gate);
 
 /* Kind 0x17 on the 0x5A4-byte pool (Actor_step_pool_40, scratchpad +0x5C).
- * St14_pool_40_handler_rows[0x17] selects D_801144F0, whose handler dispatches through St14_boss_combat_states.
+ * St14_pool_40_handler_rows[0x17] selects St14_pool_40_kind_17_subhandlers, whose handler dispatches through St14_boss_combat_states.
  * The work area begins at +0x4E0 and includes the gate word at +0x574. */
 typedef struct {
     STG_REC_HEAD
@@ -1273,7 +1273,7 @@ void St14_boss_init_combat(StgRec *rec) {
     t = &((St14BossRec *)rec)->work;
     Hud_life_gauge_blink_hold();
     i = 0; /* set before the f78 store: the original's counter register is loaded here */
-    rec->f78 = (s32)PS1_A(D_80115DBC);
+    rec->f78 = (s32)PS1_A(St14_boss_ground_probe_vector);
     v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8]; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
     rec->f74 = 0;
@@ -1306,7 +1306,7 @@ void St14_boss_apply_hits(StgRec *);
 void St14_boss_update_near_slots(StgRec *);
 void St14_boss_update_contact_flags(StgRec *);
 extern u32 St14_boss_combat_modes[];
-extern u32 D_80115DE4[];
+extern u32 St14_boss_combat_thresholds[];
 
 /* Updates hit reactions and the distance to the boss's target before stepping its combat state.
  * When the state still permits it, advances the animation and refreshes the near-object slots. */
@@ -1324,7 +1324,7 @@ void St14_boss_step_combat(StgRec *boss) {
     St14_boss_apply_hits(boss);
     work->threshold_hits = 0;
     for (threshold = 0; threshold < 6; threshold++) {
-        if ((u32)boss->f80 >= D_80115DE4[threshold]) {
+        if ((u32)boss->f80 >= St14_boss_combat_thresholds[threshold]) {
             work->threshold_hits = work->threshold_hits + 1;
         }
     }
@@ -1403,8 +1403,8 @@ void St14_boss_apply_hits(StgRec *boss) {
     }
 }
 
-extern s8 D_80115DFC[6];
-extern s16 D_80115E04[6];
+extern s8 St14_boss_near_joint_indices[6];
+extern s16 St14_boss_near_radii[6];
 
 /* Updates the boss's six near-object slots from the current joint positions.
  * The last slot's radius is 0x48 when its draw parameter is zero, otherwise 0xC0. */
@@ -1414,21 +1414,21 @@ void St14_boss_update_near_slots(StgRec *boss) {
     s32 joint_index;
 
     if (work->draw[5] == 0) {
-        D_80115E04[5] = 0x48;
+        St14_boss_near_radii[5] = 0x48;
     } else {
-        D_80115E04[5] = 0xC0;
+        St14_boss_near_radii[5] = 0xC0;
     }
     i = 0;
     do {
         work->near[i].status = 0;
-        joint_index = D_80115DFC[i];
+        joint_index = St14_boss_near_joint_indices[i];
         /* The boss joint table includes indices 12 and 13 beyond the common f180 array.
          * Copy the vector bytes from the enclosing boss's joint region. */
         memcpy(&work->positions[i], (u8 *)boss + STG_OFF(StgRec, f180) + joint_index * sizeof(SVECTOR), sizeof(work->positions[i])); /* PS1-layout */
         if (i == 0) { /* entry 0 is its own arm (offsets folded, last argument 0), kept for the match */
-            func_800341BC((u8 *)&work->positions[0], D_80115E04[0], 0, 0x8000, boss->f01, (u8 *)&work->near[0], work->draw[0] | 0x04080000, 0, 0);
+            func_800341BC((u8 *)&work->positions[0], St14_boss_near_radii[0], 0, 0x8000, boss->f01, (u8 *)&work->near[0], work->draw[0] | 0x04080000, 0, 0);
         } else {
-            func_800341BC((u8 *)&work->positions[i], D_80115E04[i], 0, 0x8000, boss->f01, (u8 *)&work->near[i], work->draw[i] | 0x04080000, 0, 0x80);
+            func_800341BC((u8 *)&work->positions[i], St14_boss_near_radii[i], 0, 0x8000, boss->f01, (u8 *)&work->near[i], work->draw[i] | 0x04080000, 0, 0x80);
         }
         i += 1;
     } while (i < 6U);
@@ -2397,8 +2397,8 @@ void Stg_enemy_shot_init(StgRec *rec) {
     func_8001A050(0x1AF, &rec->pos);
 }
 
-extern u8 D_80115E88[];
-extern u8 D_80115E89[];
+extern u8 St14_enemy_shot_frame_bytes_96[];
+extern u8 St14_enemy_shot_frame_bytes_97[];
 /* The step of a moving object: keeps the previous fix and pos, counts f0B down and ends the object at 0
  * (func_800318D8); otherwise cycles the phase byte 0,2,4,6 (two lookup bytes at +0x96/+0x97, a counter at
  * +0x9A), moves by the velocity and runs func_80030150. Every second frame it drops a kind-1 effect at the
@@ -2422,8 +2422,8 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
             step = rec->state + 2;
         }
         rec->state = step;
-        *((u8 *)rec + 0x96) = D_80115E88[(u8)step]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_80115E89[rec->state]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St14_enemy_shot_frame_bytes_96[(u8)step]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St14_enemy_shot_frame_bytes_97[rec->state]; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
         ((StgMove *)rec)->fix.x += (u32)(rec->vel_x + rec->accel_x) << 16;
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 16;
@@ -2458,7 +2458,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
 
 
 /* fix2 = fix, pos2 = pos, f0B -= 1. When f0B == 0: func_800318D8(rec). Else: state = 0 when it
- * was 6, else state + 2; the bytes at +0x96 and +0x97 = D_80115E88[state] and D_80115E89[state];
+ * was 6, else state + 2; the bytes at +0x96 and +0x97 = St14_enemy_shot_frame_bytes_96[state] and St14_enemy_shot_frame_bytes_97[state];
  * the halfword at +0x9A = (itself + 8) & 0x3F; func_8002FEA4(rec, f44, f46, f48); when (s8)f0E
  * == 0, or when f0E - 1 (stored back) is then 0: fx = func_80031618(), and when it is not NULL:
  * kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = the halfwords at +0x90, +0x92, +0x94, and
@@ -2486,9 +2486,9 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
             n = v + 2;
         }
         rec->state = n;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = D_80115E88[rec->state];
+        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = St14_enemy_shot_frame_bytes_96[rec->state];
         /* Matching form: the 0x97 store comes before the 0x9A update. */
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = D_80115E89[rec->state];
+        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = St14_enemy_shot_frame_bytes_97[rec->state];
         *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
@@ -2519,7 +2519,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
 }
 
 /* fix2 = fix, pos2 = pos, f0B -= 1. When f0B == 0: func_800318D8(rec). Else: state = 0 when it
- * was 6, else state + 2; the bytes at +0x96 and +0x97 = D_80115E88[state] and D_80115E89[state];
+ * was 6, else state + 2; the bytes at +0x96 and +0x97 = St14_enemy_shot_frame_bytes_96[state] and St14_enemy_shot_frame_bytes_97[state];
  * the halfword at +0x9A = (itself + 8) & 0x3F; func_8002FEA4(rec, f44, f46, f48); when (s8)f0E
  * == 0, or when f0E - 1 (stored back) is then 0: fx = func_80031618(), and when it is not NULL:
  * kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = the halfwords at +0x90, +0x92, +0x94, and
@@ -2547,9 +2547,9 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
             n = v + 2;
         }
         rec->state = n;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = D_80115E88[rec->state];
+        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = St14_enemy_shot_frame_bytes_96[rec->state];
         /* Matching form: the 0x97 store comes before the 0x9A update. */
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = D_80115E89[rec->state];
+        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = St14_enemy_shot_frame_bytes_97[rec->state];
         *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
@@ -2597,7 +2597,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
 
-extern u8 D_80115E90[];
+extern u8 St14_hoverer_ground_probe_vector[];
 void Chase_init(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08.
@@ -2608,7 +2608,7 @@ void Stg_hoverer_init(StgRec *rec) {
 
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f78 = PS1_A(D_80115E90);
+    rec->f78 = PS1_A(St14_hoverer_ground_probe_vector);
     rec->f74 = 1;
     rec->f0C = 0;
     rec->vel_x = 0;
@@ -2884,11 +2884,11 @@ void St14_actor_23_run(ObjHdr *h) {
     }
 }
 
-extern u8 D_80115EB4[];
+extern u8 St14_actor_23_reach_box[];
 
 /* f54 = 0, f56 = 0x800, f58 = 0, f00 |= 0x06; the StgPos at +0xAC = pos. RotMatrix(rot at +0x54,
  * matrix at +0x8C), then ScaleMatrix with scale (0x200, 0x200, 0x200). fB4 = 0x808080;
- * func_8002F9C4(rec, &f03); f78 = 0, f10 = the address of D_80115EB4, f08 += 1. */
+ * func_8002F9C4(rec, &f03); f78 = 0, f10 = the address of St14_actor_23_reach_box, f08 += 1. */
 void St14_actor_23_init_scaled_matrix(StgRec *r) {
     VECTOR scale;
     MATRIX *mat;
@@ -2907,7 +2907,7 @@ void St14_actor_23_init_scaled_matrix(StgRec *r) {
     r->fB4 = 0x808080;
     func_8002F9C4((u8 *)r, &r->f03);
     r->f78 = 0;
-    r->f10 = PS1_A(D_80115EB4);
+    r->f10 = PS1_A(St14_actor_23_reach_box);
     r->f08 = r->f08 + 1;
 }
 
@@ -2983,11 +2983,11 @@ void St14_dispatch_expanding_fading_effect(ObjHdr *hdr) {
     PS1_FN(StgFn, St14_expanding_effect_states[obj->f08])(obj);
 }
 
-extern u8 D_80115ECC[];
+extern u8 St14_expanding_effect_ground_probe_vector[];
 void St14_append_near_object_and_clear_slots(StgRec *arg0);
 
 /*
- * Start-up step of an st14 effect record: points the record's table pointer (f78) at D_80115ECC, clears the words at +0xBC..+0xCC, sets bits 1 and 2 (mask 0x6) of f00,
+ * Start-up step of an st14 effect record: points the record's table pointer (f78) at St14_expanding_effect_ground_probe_vector, clears the words at +0xBC..+0xCC, sets bits 1 and 2 (mask 0x6) of f00,
  * builds the record's rotation matrix (at +0x8C) from its heading (f64 turned by 0x400, f66) and scales it (0x100, 0x200, 0x100). The record is moved 25 units
  * along its heading (f66) by the velocity f44/f46/f48, the new position is saved in fAC/fAE/fB0 and in the fixed-point copy (f1C..f24), the position
  * is copied to the second slot (StgMove fix2/pos2), then func_8002F9C4 and St14_append_near_object_and_clear_slots are called and the step advances (f08 + 1, f0F cleared).
@@ -2998,7 +2998,7 @@ void St14_init_expanding_effect(StgRec *rec) {
     VECTOR scale;
     MATRIX *matrix;
 
-    rec->f78 = PS1_A(D_80115ECC);
+    rec->f78 = PS1_A(St14_expanding_effect_ground_probe_vector);
     matrix = (MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */;
     *(s32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
     rec->fC0 = 0;
