@@ -3,7 +3,7 @@
  * steps to 1 and falls through. Steps 1, 3, 4 call Sce_flag_test(0x609) and, when it is nonzero, Sce_flag_clear(0x609); the state
  * byte is read again AFTER that call (lbu 0xA) and stored +1. Step 1 also sets fAC = 0x14 and the halfword +0x34C (sub +4) = 0x46,
  * step 3 fAC = 0x11 and f56 = 0x800, step 4 fAC = 1. Step 2 tests the signed byte fA7 < 0 (fAC = 0x15). Step 5 calls
- * func_80031BEC(rec + 0x14, D_8011709C, (s16)f56, 0x40), re-reads f56 after it, stores (f56 + r) & 0xFFF, and only when the low
+ * func_80031BEC(rec + 0x14, St03_forest_script_turn_target, (s16)f56, 0x40), re-reads f56 after it, stores (f56 + r) & 0xFFF, and only when the low
  * halfword of r is zero (sll 16; bnez) calls func_8001DA8C(0x607) and, re-reading the state, sets fAC = 0x11 and state + 1.
  * The doubles log their arguments and change the state byte / f56, so the re-reads and the call order are observable. */
 #include "functest.h"
@@ -18,7 +18,7 @@ void st03__Stg_forest_script_turn_on_cue(StgRec *rec);
 
 #define REC 0x1E0000u
 #define WIN 0x400u
-#define TGT 0x11709Cu /* D_8011709C */
+#define TGT 0x11709Cu /* St03_forest_script_turn_target */
 typedef struct { u32 kind, a, b, c, d; } Ev;
 typedef struct { unsigned n; Ev e[4]; } Log;
 static u8 win_init[WIN], win_model[WIN], saved[PS1_RAM_SIZE];

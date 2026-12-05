@@ -2506,7 +2506,7 @@ J
     --log $R/a3-replay.log -- --no-audio --jev-log $R/a3-replay.jev --jev-step 20 --dump-at pass:9600 $R/open-9600.png
 # 11 (m7-pcplay3): area 3's boss (KITE leg), the flight, Kattelox (route 1 is config/pc_play_kattelox.press's --press-out), then the
 # police-car scene, area 2 and the city gate (route 2, config/pc_play_citygate.press), and the cave door into stage 12 (route 3,
-# config/pc_play_stage12.press); each press file replayed; the door lists of stages 3 and 12 (st03 D_80114B7C, 9 areas; st12 D_801081D4)
+# config/pc_play_stage12.press); each press file replayed; the door lists of stages 3 and 12 (st03 St03_entry_scratchpad50_words, 9 areas; st12 D_801081D4)
 mkdir -p build/pc/play/p3 && R=build/pc/play/p3
 .venv/bin/python tools/pc/doorroute.py decode --ovl extract/us/ovl/st03.bin --table 0x80114B7C --areas 9 > $R/st03-doors.json
 .venv/bin/python tools/pc/doorroute.py decode --ovl extract/us/ovl/st12.bin --table 0x801081D4 --areas 1 > $R/st12-doors.json

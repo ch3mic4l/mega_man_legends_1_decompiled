@@ -45,7 +45,7 @@ void st08__St08_step_painter_talk_camera_on_kind_50(StgRec *rec);
 #define PTR_B8 0x000987B8u /* D_800987B8, the pointer to the script's target */
 #define SCENE 0x000C4C48u  /* D_800C4C48 (scene flag byte) */
 #define PL 0x000B51B0u     /* the player record; pos at +0x14, f00 at +0, fBD at +0xBD */
-#define CB34 0x0011CB34u   /* st03 D_8011CB34 (the first actor's address) */
+#define CB34 0x0011CB34u   /* st03 St03_spawned_slot_1_actor (the first actor's address) */
 
 #define SLOT 0x00130000u   /* the Moji slot */
 #define SCRIPT 0x00130100u /* its script */
