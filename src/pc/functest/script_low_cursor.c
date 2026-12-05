@@ -83,7 +83,7 @@ static void run(unsigned which, u32 cur) {
 }
 
 void functest_script_low_cursor(void) {
-    /* each copy's cursor (D_80122B68 in st17, D_8011F4B8 in st19; PS1 address & 0x1FFFFF) */
+    /* each copy's cursor (D_80122B68 in st17, St19_script_pair_first_value in st19; PS1 address & 0x1FFFFF) */
     static const u32 cur[2] = {0x122B68, 0x11F4B8};
     FtAnimHook *oldhook = ft_hook_anim;
     unsigned which;
