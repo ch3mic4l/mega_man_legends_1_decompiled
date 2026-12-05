@@ -9,7 +9,7 @@
  *       pointer, the halfword 0x105 at +2, the words at record+0x38 and +0x3C at +4 and +8, the pointer + 0x14; the pointer is loaded again after the byte store);
  *   (2) the signed byte +0xD is loaded again (the queue write may have changed it) and must be 4, the byte +3 (loaded again) non-zero and the scene flag 0x7E1
  *       set. Then, in the asm's order: the count D_800988FC and the primitive pointer (scratchpad 0x70) are loaded; the pointer `a` is stored at
- *       D_800BE6D8 + 4 * count; scratchpad 0x70 = a + 0x28; the count + 1 is stored; byte +9 (loaded now) indexes the table D_8011E4B0, whose byte is loaded;
+ *       D_800BE6D8 + 4 * count; scratchpad 0x70 = a + 0x28; the count + 1 is stored; byte +9 (loaded now) indexes the table St09_tile_trigger_sprite_red_levels, whose byte is loaded;
  *       byte +9 = (byte + 1) & 0xF; then the effect record at `a` (KSEG0): +4 = table byte | 0x2E000000, +8 = 0xFDEA4F80 (the halfwords 0x4F80, -0x216), +0x1C =
  *       0xFFE0, +0x24 = 0xFFFF, +0xC = 0x3EC0E0E0, +0x14 = 0x25E0FF, +0x18 = 0x20, +0x20 = 0, +0x10 = 0x2BF0. The upper half of the word at +0x10 is stack residue in
  *       the original; the C stores 0 and the model follows the C there (no game code reads that half: Effect_draw_queued_sprites loads the word into VZ0, whose upper half is
@@ -44,7 +44,7 @@ void st09__Stg_tile_trigger_wait(StgRec *a);
 #define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
 #define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel and the effect list */
 #define COUNT_OFF 0x000988FCu /* D_800988FC: the effect count */
-#define TABLE 0x0011E4B0u    /* D_8011E4B0: the byte table */
+#define TABLE 0x0011E4B0u    /* St09_tile_trigger_sprite_red_levels: the byte table */
 #define PX_OFF 0x000B51C4u   /* D_800B51C4: the player's x; z at +4 */
 #define TBASE 0x001C0000u    /* the tile table */
 #define REC_A 0x001F0000u    /* a record clear of every other area */
