@@ -890,7 +890,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_80124EEC);
+    actor->f10 = PS1_A(St06_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
@@ -2293,9 +2293,9 @@ void Stg_move_forward_and_animate_a(StgRec *r) {
     r->f0D = 0;
 }
 
-extern u8 D_80125158[];
+extern u8 St06_talker_513C_reach_box[];
 
-/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_80125158, f158 = 0x02000200, the word
+/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of St06_talker_513C_reach_box, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
 void Stg_talker_init_keep_f09_513C(StgRec *rec) {
@@ -2303,7 +2303,7 @@ void Stg_talker_init_keep_f09_513C(StgRec *rec) {
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_80125158);
+    rec->f10 = PS1_A(St06_talker_513C_reach_box);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
