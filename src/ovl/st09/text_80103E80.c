@@ -645,8 +645,7 @@ restart:
  * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
  * ground; a height change of 0x21 or more restores the position. */
 void Stg_actor_walk_at_player_timed(StgRec *rec) {
-    /* PS1-layout: +0x328 */
-    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the group at +0x328 */
     s16 step;
     s32 height;
 
@@ -654,24 +653,22 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 4;
-        /* PS1-layout: +0x32C, +0x330, +0x32E */
-        *(s16 *)((u8 *)rec + 0x32C) = 0x2D; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)((u8 *)rec + 0x32E) * 16 + 0xA]; /* PS1-layout */
+        rec->f32C = 0x2D;
+        rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xA];
     case 1:
         if (rec->fA6 == 1) {
             func_8001A050(0xB5, &rec->pos);
         }
-        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(grp + 4) <= 0) { /* PS1-layout */
-            *(s16 *)(grp + 0x36) = 0x2D; /* PS1-layout */
-            *(u16 *)grp |= 1;
+        grp->f04 -= 1;
+        if ((s16)(u16)grp->f04 <= 0) {
+            grp->f36 = 0x2D;
+            grp->f00 |= 1;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
-        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
+        grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
-        /* PS1-layout: grp +0x48 */
-        *(s32 *)(grp + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        grp->f48 = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
@@ -705,7 +702,7 @@ s32 Stg_turn_pick_weighted(StgRec *obj) {
         }
     }
     obj->f09 = 2;
-    ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     switch (pick) {
     case 0:
         obj->f66 = 0;
