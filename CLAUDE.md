@@ -10,7 +10,7 @@ and every swarm worker reads it on each turn): details live in the docs it names
    license; use it for facts only). See `docs/legal.md`. The hooks enforce this; never use `--no-verify`.
 2. **Push only when the user asks.** `origin` is GitHub (`master` tracks `origin/master`); never push on
    your own initiative, and never force-push.
-3. From M3 on, **`make check` must be green before every commit** (byte-identical rebuild); a docs-only commit (no make-check input; RETRO-Q1, user 2026-12-04) is exempt, the next code commit and the tip are not.
+3. From M3 on, **`make check` must be green before every commit** (byte-identical rebuild); a commit of documents only (none a path `covered()` in `tools/reportaudit.py` accepts; RETRO-Q1, user 2026-12-04) is exempt, the next code commit and the tip are not.
 4. **Stop and ask the user** at decision gates (`docs/PLAN.md`, "Decision gates") and before any `sudo`
    or other system change. The user runs `sudo` commands themselves.
 5. The user's disc image `disks/us/MEGAMAN_LEGENDS.chd` is read-only. Never modify or delete it.
@@ -18,7 +18,7 @@ and every swarm worker reads it on each turn): details live in the docs it names
 ## Commands
 Full reference (every command, option, output, exit code, safety rule): **`docs/commands.md`**. Read a command's row there before
 you run it for the first time or change it. Most used:
-- `make` (build into `build/us/`), `make check` (byte-identical rebuild + disc verify + -G tripwire + shift census; green before every commit),
+- `make` (build into `build/us/`), `make check` (byte-identical rebuild + disc verify + -G tripwire + shift census; when it must be green: golden rule 3),
   `make pc-check` (64-bit syntax check + PC lint), `make pc` / `make pc-test` (full; long suites run in MJS on a committed revision; farm retired), `make hygiene`, `make progress`.
 - Per function: `.venv/bin/python tools/next.py`, `tools/decompile.py FUNC [--write]`, `tools/diff.py FUNC` (`-G N`, `--nonmatching`, `--unit`),
   `tools/permute.sh FUNC`, `tools/tablecheck.py` (table handlers' types), `tools/wrappers.py` (one-call wrappers in bulk).

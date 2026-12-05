@@ -248,6 +248,27 @@ def test_base_new_declaration_fails(rename_repo):
     assert "inherited: src/ovl/st99/new.c" not in out
 
 
+@pytest.mark.parametrize("chained", [False, True])
+def test_base_merging_distinct_globals_is_a_new_conflict(repo, chained):
+    d, git, sha = repo
+    left, right = (d / "src/ovl/st99" / name for name in ("text.c", "text_2.c"))
+    left.write_text("extern s32 D_80100000[4];\n")
+    right.write_text("extern u8 D_80100004[4];\n")
+    git("commit", "-qam", "distinct globals at BASE")
+    base = sha()
+    left.write_text(left.read_text().replace("D_80100000", "Scene_shared"))
+    right.write_text(right.read_text().replace("D_80100004", "Scene_other" if chained else "Scene_shared"))
+    git("commit", "-qam", "name globals")
+    if chained:
+        right.write_text(right.read_text().replace("Scene_other", "Scene_shared"))
+        git("commit", "-qam", "merge global names")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, out + err
+    conflicts = [line for line in out.splitlines() if "XDECL Scene_shared:" in line]
+    assert len(conflicts) == 2 and all(not line.startswith("inherited:") for line in conflicts)
+    assert "2 new finding(s), 0 inherited" in out
+
+
 def test_base_renaming_does_not_hide_an_added_duplicate(rename_repo):
     d, git, sha, base, rename = rename_repo
     rename()
@@ -780,3 +801,39 @@ def test_all_same_line_scope_follows_position(tmp_path, case, def_t):
     assert rc == (0 if compatible else 1), out + err
     if not compatible:
         assert "XDECL-ALL crash [PTRINT] func_80010060 (main):" in out and "src/main/z.c:" in out, out
+
+
+@pytest.mark.parametrize("merged", [False, True])
+def test_toolcarry6fix1_in_file_chained_globals(repo, merged):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("extern s32 D_80100000[4];\nextern s32 D_80100004[4];\n")
+    git("commit", "-qam", "distinct names")
+    base = sha()
+    if merged:
+        git("checkout", "-qb", "integration")
+    for old in ("D_80100000", "D_80100004"):
+        p.write_text(p.read_text().replace(old, "Scene_shared"))
+        git("commit", "-qam", "name global")
+    if merged:
+        git("checkout", "--detach", base)
+        git("merge", "--no-ff", "--no-edit", "integration")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, out + err
+    assert any(line.startswith("LINT ") and "declared 2 times" in line for line in out.splitlines()), out
+
+
+def test_toolcarry6fix1_mid_range_merge_inherits_duplicate(repo):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("extern s32 D_80100000[4];\n" * 2)
+    git("commit", "-qam", "existing duplicate")
+    base = sha()
+    git("checkout", "-qb", "integration")
+    p.write_text(p.read_text().replace("D_80100000", "Scene_counts"))
+    git("commit", "-qam", "name inherited duplicate")
+    git("checkout", "--detach", base)
+    git("merge", "--no-ff", "--no-edit", "integration")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 0, out + err
+    assert "inherited: LINT" in out and "Scene_counts: declared 2 times" in out, out

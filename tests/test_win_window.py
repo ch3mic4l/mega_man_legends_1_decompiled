@@ -13,6 +13,7 @@ def test_desktop_modes(monkeypatch, tmp_path):
 
     def step(name, folder, commands, **kw):
         assert kw['desktop']
+        assert kw['home_only'] is True
         seen.append(name)
         if name == 'window':
             assert '--dump-frame 300 build/winwindow_300.png' in commands[-1]

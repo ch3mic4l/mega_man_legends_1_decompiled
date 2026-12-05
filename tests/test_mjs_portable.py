@@ -96,7 +96,7 @@ OPTIONS = ['--portable', '-d', '-c', '1', '-m', '2G', '-t', '10m', '--key', 'syn
 def test_each_allowed_kind_submits_only_staged_source(tmp_path, monkeypatch, kind):
     calls = []
     monkeypatch.setattr(runner, 'git', lambda *a: 'a' * 40)
-    monkeypatch.setattr(runner, 'image_tag', lambda: 'existing-image')
+    monkeypatch.setattr(runner, 'image_tag', lambda: pytest.fail('portable requires no image'))
     staged = tmp_path / 'invented-bundle'
     monkeypatch.setattr(portable, 'bundle', lambda *a: (staged, 'b' * 64))
     monkeypatch.setattr(runner, 'publish', lambda *a: pytest.fail('portable published mirror'))
@@ -105,6 +105,7 @@ def test_each_allowed_kind_submits_only_staged_source(tmp_path, monkeypatch, kin
     assert runner.main(['HEAD', '--kind', kind, *OPTIONS, '--', *portable.command(kind)]) == 0
     args, = calls
     assert args[:2] == ['mjs', 'run'] and args.count('--portable') == 1
+    assert '--image' not in args and '--home-only' not in args
     assert args[args.index('--input') + 1] == str(staged)
     assert args[args.index('--') + 1:] == ['sh', staged.name + '/entry.sh', staged.name, 'b' * 64, kind]
     assert all('/mjs/repos' not in arg and '/mjs/data' not in arg and '/opt/' not in arg for arg in args)

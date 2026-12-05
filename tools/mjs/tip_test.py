@@ -70,9 +70,11 @@ def check(rev, targets, out_file, attempt=0):
 
 
 def launch(rev, targets, wait=15000, attempt=0):
+    # The build/runtime job reads the disc. Make's function tests select the
+    # explicit in-job backend; this job never submits scheduler children.
     command = '; '.join('nice make ' + t for t in targets)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
-            '-d', '-c', '8', '-m', '12G', '-t', '14400',
+            '--home-only', '-d', '-c', '8', '-m', '12G', '-t', '14400',
             '-n', 'mml-tip', '--key', key(rev, targets, attempt),
             '--', 'bash', '-ec', command]
     # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).

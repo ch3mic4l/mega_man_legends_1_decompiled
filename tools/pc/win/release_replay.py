@@ -26,7 +26,7 @@ def prepare(a):
     rc, lines = remote.win.step('replay-setup', folder, [
         r'if not exist build\pc\cards mkdir build\pc\cards',
         fr'certutil -hashfile {disc.replace("/", chr(92))} SHA256',
-    ], rerun=a.rerun, inputs={disc: remote.DISC, 'bin/pc_game.exe': a.exe})
+    ], home_only=True, rerun=a.rerun, inputs={disc: remote.DISC, 'bin/pc_game.exe': a.exe})
     with remote.DISC.open('rb') as src:
         digest = hashlib.file_digest(src, 'sha256').hexdigest()
     if rc or digest not in [line.strip().lower() for line in lines]:
@@ -96,7 +96,7 @@ def play(args):
         raise ValueError('unsupported character in Windows replay argument')
     command = fr'bin\pc_game.exe --data-root {folder} ' + ' '.join(args)
     status, lines = remote.win.step('replay', folder, [*remote.DUMMY, 'set MML_PC_MISSING=abort', command],
-                                    rerun=os.environ.get('MML_REPLAY_RERUN') == '1', inputs=inputs, outputs=outputs, memory='2G', limit='30m')
+                                    home_only=True, rerun=os.environ.get('MML_REPLAY_RERUN') == '1', inputs=inputs, outputs=outputs, memory='2G', limit='30m')
     for line in lines:
         print(line)
     return status

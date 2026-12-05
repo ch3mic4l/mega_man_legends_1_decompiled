@@ -351,6 +351,8 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
         argv = [PYTHON, str(ROOT / "tools/pc/functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
                 "-j", str(min(16, max(1, jobs))), "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
                 "--deadline", str(min(14400, int(timeout * FUNCTEST_FARM_FACTOR)))]
+        if os.environ.get('MJS_NODE') or os.environ.get('MJS_JOB_ID'):
+            argv.append('--local')
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
                 "--timeout", str(int(timeout * FUNCTEST_FARM_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR))]

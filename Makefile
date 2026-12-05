@@ -312,6 +312,7 @@ override PC_JOBS := $(PC_JOBS_MAX)
 endif
 export PC_JOBS
 pc:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
@@ -410,30 +411,33 @@ define PC_RUNTIME_TESTS
 	$(PYTHON) tools/mml_temp.py run --timeout 30 pc build/pc/pc_launcher_demo --test
 endef
 
+# An existing MJS tip/CI job uses the explicit in-job backend. Scheduler
+# clients run on the submitting host; jobs never submit or wait for children.
 pc-test: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py -j $(PC_JOBS)
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) -j $(PC_JOBS)
 	build/pc/pc_cardtest
 
 # the quick tier (docs/commands.md, "make pc-test-quick"): the same runtime programs, then only part of pc_functest's functions (the changed ones and the
 # fast ones; the last line says how many were skipped). Not a substitute for pc-test before a merge or a commit that touches PC code or tests.
 pc-test-quick: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py -j $(PC_JOBS) --quick
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) -j $(PC_JOBS) --quick
 	build/pc/pc_cardtest
 
 # the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in
-# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); --local-in-window permits the local fallback at any hour (tools/local_window.py)
-# and only when the farm is unreachable or its wait is over 30 min (user 2026-12-01); the line says LOCAL and why
+# jobs through MJS (tools/pc/functest_farm.py, the same verdict rules). --local-in-window is a legacy, inert flag.
+# Dirty, MJS-unavailable or custom-binary host submissions stop with NO VERDICT / exit 2; report the MJS gap.
 pc-test-farm: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --local-in-window
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) --local-in-window
 	build/pc/pc_cardtest
 
+# --local-in-window remains legacy and inert; dirty / MJS-unavailable / custom-binary host cases stop with NO VERDICT / exit 2.
 # the quick tier on the farm (docs/commands.md, "make pc-test-quick-farm"): pc-test-quick's selection (functest_select.py), its functions in farm jobs
 pc-test-quick-farm: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --quick --local-in-window
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) --quick --local-in-window
 	build/pc/pc_cardtest
 
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
@@ -445,6 +449,7 @@ pc-san:
 pc-san-test: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-jobs $(PC_JOBS)
 
+# --functest-local-in-window is legacy and inert; dirty / MJS-unavailable / custom-binary host cases stop with NO VERDICT / exit 2.
 # pc-san-test with pc_functest's functions on the compute farm (the rest, the negative controls and the disc checks included, runs here)
 pc-san-test-farm: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-farm --functest-local-in-window
