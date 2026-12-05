@@ -1,20 +1,15 @@
 #ifndef PC_DESKTOP_INSTALL_H
 #define PC_DESKTOP_INSTALL_H
 
-/* The Linux desktop entry and icons that give the launcher its name and icon in GNOME's dock and the app grid
- * (app_identity.h). Not built on Windows, where the taskbar uses the window's own title and icon. */
+/* The Linux desktop entry and icons that give the launcher its name and the desktop icon in GNOME's dock and the app
+ * grid (app_identity.h), and the program file's icon in Files. Not built on Windows, where the exe's icon resource
+ * does that. Installed only from the command line (pc_game --install-desktop). */
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef enum {
-    PC_DESKTOP_ABSENT,    /* no entry installed for PC_APP_ID */
-    PC_DESKTOP_THIS,      /* the installed entry starts this program */
-    PC_DESKTOP_OTHER,     /* the installed entry starts another program (a moved or second copy) */
-} PcDesktopState;
 
 /* Writes, under root, applications/<PC_APP_ID>.desktop (Exec=program --launcher; program must be absolute) and
  * icons/hicolor/<N>x<N>/apps/<PC_APP_ID>.png for N = 48, 128, 256. Each file is replaced whole.
@@ -30,9 +25,18 @@ int pc_desktop_write(const char *root, const char *program, char *err, size_t si
 int pc_desktop_install(char *err, size_t size);
 int pc_desktop_uninstall(char *err, size_t size);
 
-PcDesktopState pc_desktop_state(void);
-/* The launcher button's text for a state. */
-const char *pc_desktop_button_label(PcDesktopState state);
+/* Files' icon for the program file (an ELF file carries none, so GNOME Files shows a generic one): makes sure
+ * root's icons/hicolor/256x256/apps/<PC_APP_ID>.png is the desktop icon (written when missing or different; the 48
+ * and 128 ones are refreshed only when present) and, when gio is on $PATH and `gio info` does not already report it,
+ * sets program's GVfs attribute metadata::custom-icon to that file's URI (`gio set`, no shell). Silent and best
+ * effort: -1 an icon could not be written, 0 nothing to set or no gio, 1 gio set ran (whatever its result). */
+int pc_desktop_file_icon_at(const char *root, const char *program);
+
+/* pc_desktop_file_icon_at for the running program (/proc/self/exe) in the user's data directory, on each interactive
+ * launcher start (pc_main.c); nothing when MML_LAUNCHER_TEST is set, when neither WAYLAND_DISPLAY nor DISPLAY is set,
+ * or when SDL_VIDEO_DRIVER names a driver other than x11 or wayland (the suites' dummy and offscreen runs). Never
+ * touches the desktop folder or the app menu entry: those are --install-desktop's. */
+void pc_desktop_file_icon(void);
 
 #ifdef __cplusplus
 }
