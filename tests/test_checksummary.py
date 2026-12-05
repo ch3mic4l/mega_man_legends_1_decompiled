@@ -391,7 +391,10 @@ def test_record_retains_a_finished_job_like_a_run(tree, mjs):
     assert "`make check: all 12 files byte-identical`" in out[0] and "MJS job j1 done" in out[0], out
     (tree / ".team/m7-x-r1-task.md").write_text("Checks: `make check`.\n")
     code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
-    assert code == 0 and out[-1].endswith("0 failed (non-zero exit or failed closed), 0 with no recorded exit status"), out
+    # reportlint (always required) is the one missing check; the job record answers `make check` and passed
+    assert out[-1].endswith("1 retained, 1 missing; 1 output(s) read; 0 failed (non-zero exit or failed closed), "
+                            "0 with no recorded exit status"), out
+    assert any(x.startswith("- make check: `make check: all 12") and "MJS job j1 done" in x for x in out), out
 
 
 def test_record_refuses_an_unfinished_job(tree, mjs):

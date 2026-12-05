@@ -4042,7 +4042,8 @@ def test_checksumjob1_u1_accepts_a_finished_mjs_job_record(tree, monkeypatch, tm
         assert new_rules(tree, line, brief)[0] == [], line
     mjs_record(tree, monkeypatch, tmp_path, "jA", head, state="failed", exit=1, line="make: *** [check] Error 1")
     found, _ = new_rules(tree, "- make check: PASS\n", brief)
-    assert [r for r, _ in found] == ["U1"] and "recorded exit 1" in found[0][1], found
+    # U1 for the claim; K4 for the failed run whose exit no line states
+    assert sorted(r for r, _ in found) == ["K4", "U1"] and "recorded exit 1" in found[1][1] + found[0][1], found
 
 
 def test_checksumjob1_u1_flags_unfinished_missing_or_foreign_job_records(tree, monkeypatch, tmp_path):
@@ -4054,7 +4055,8 @@ def test_checksumjob1_u1_flags_unfinished_missing_or_foreign_job_records(tree, m
     good = p.read_text()
     p.write_text(good.replace("# mjs state: done", "# mjs state: running"))
     found, _ = new_rules(tree, "- make check: PASS\n", brief)
-    assert [r for r, _ in found] == ["U1"] and "MJS job jB is running" in found[0][1], found
+    assert sorted(r for r, _ in found) == ["K4", "U1"], found
+    assert all("MJS job jB is running" in x for _r, x in found), found
     p.unlink()
     rec(tree, "m7-x-r1-devicelint.txt", "devicelint", "devicelint --range: 0 finding(s)", rev=head)   # the task keeps records
     found, _ = new_rules(tree, "- make check: PASS\n", brief)
@@ -4068,4 +4070,5 @@ def test_checksumjob1_u1_flags_unfinished_missing_or_foreign_job_records(tree, m
     git(tree, "checkout", "-q", "-")
     assert git(tree, "rev-parse", "HEAD") == head
     found, _ = new_rules(tree, "- make check: PASS\n", brief)
-    assert [r for r, _ in found] == ["U1"] and "does not contain" in found[0][1], found
+    u1 = [x for r, x in found if r == "U1"]
+    assert len(u1) == 1 and "does not contain" in u1[0] and {r for r, _ in found} <= {"U1", "K4"}, found
