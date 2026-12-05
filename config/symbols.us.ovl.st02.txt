@@ -238,7 +238,6 @@ St02_scene_anim_10_11_state_handlers = 0x801076FC;
 St02_scene_anim_1A_state_handlers = 0x80107710;
 St02_scene_anim_02_04_state_handlers = 0x80107994;
 St02_sequence_ab_actor_mode_handlers = 0x80107720;
-St02_effect_kind_handlers = 0x80106868;
 St02_pool_C0_handlers = 0x8010688C;
 St02_pool_E0_handlers = 0x801068A8;
 St02_entry_backdrop_lists = 0x801068E0;
