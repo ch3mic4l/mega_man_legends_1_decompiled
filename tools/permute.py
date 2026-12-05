@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """decomp-permuter for one function of the M4 loop (docs/PLAN.md section 2.6).
 
-    tools/permute.sh func_X [--unit NAME] [--time 30m] [--prepare] [permuter options, e.g. -j 4 --stop-on-zero]
+    .venv/bin/python tools/permute.py func_X [--unit NAME] [--time 30m] [--prepare] [permuter options, e.g. -j 4 --stop-on-zero]
+
+Run this low-level preparation/search inside an MJS job. The public
+tools/permute.sh client uses --cores and submits MJS work; see docs/mjs.md.
 
 For a near-match (`tools/diff.py` shows a few differing lines): the permuter randomly rewrites the function's C and
 keeps the variants that compile to fewer differences from the original code. This wrapper sets it up for our

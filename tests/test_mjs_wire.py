@@ -31,7 +31,7 @@ if args[0]=='run':
     p.write_text(json.dumps(r))
     print(r['id'])
 elif args[0]=='map':
-    r=dict(group='g261201-123456-abcdef',finished=True,jobs=[dict(id='261201-123456-abcdef',state='done',exit=0,item=args[-1])])
+    r=dict(group='g261201-123456-abcdef',argv=args,finished=True,jobs=[dict(id='261201-123456-abcdef',state='done',exit=0,item=args[-1])])
     p.write_text(json.dumps(r))
     print(r['group'])
     print('261201-123456-abcdef', args[-1])
@@ -182,6 +182,7 @@ def ff(monkeypatch, tmp_path):
     # exercise the real binary/hash/input-list implementation.
     fm = functest_farm.mjs_binary
     monkeypatch.setattr(fm, 'ensure_binary', lambda p, *a, **kw: p)
+    monkeypatch.setattr(fm, 'prepared_names', lambda *a, **kw: ['Alpha', 'Beta'])
     monkeypatch.setattr(fm, 'stage_binary', lambda *a, **kw: tmp_path / 'stage' / ('pc_functest-plain-'+'b'*64))
     monkeypatch.setattr(fm, 'house_payloads', lambda p, values, **kw: values)
     monkeypatch.setattr(fm, 'submit_portable', lambda rev, staged, values, **kw: suite.submit_map(rev, [], values, **kw))
@@ -214,14 +215,23 @@ def test_functest_default_reports_mjs_gap_before_any_execution(ff, monkeypatch, 
                           '(user 2026-12-01 22:11); report it\n')
 
 
-@pytest.mark.parametrize('backend', ['explicit', 'inside MJS'])
+def test_functest_local_backend_refuses_on_submitting_host(ff, monkeypatch, capsys):
+    def forbidden(*a, **kw):
+        pytest.fail('host --local discovered, built, submitted or executed a binary')
+    monkeypatch.setattr(ff.fp, 'discover', forbidden)
+    monkeypatch.setattr(ff.fp, 'run', forbidden)
+    monkeypatch.setattr(ff.mjs_binary, 'ensure_binary', forbidden)
+    monkeypatch.setattr(suite, 'submit_map', forbidden)
+    assert ff.main(['--local']) == 2
+    assert 'run it inside an MJS job' in capsys.readouterr().err
+
+
 @pytest.mark.parametrize('custom', [False, True])
 @pytest.mark.parametrize('exit_code', [0, 1, 130])
-def test_functest_explicit_or_scheduled_backend_keeps_fake_local_path(ff, monkeypatch, tmp_path, capsys,
-                                                                   backend, custom, exit_code):
-    args = ['--local'] if backend == 'explicit' else []
-    if backend == 'inside MJS':
-        monkeypatch.setenv('MJS_NODE', 'synthetic-worker')
+def test_functest_explicit_in_job_backend_keeps_fake_local_path(ff, monkeypatch, tmp_path, capsys,
+                                                              custom, exit_code):
+    args = ['--local']
+    monkeypatch.setenv('MJS_NODE', 'synthetic-worker')
     binary = ff.ROOT / 'build/pc/pc_functest'
     if custom:
         binary = tmp_path / 'custom_functest'
@@ -239,8 +249,7 @@ def test_functest_explicit_or_scheduled_backend_keeps_fake_local_path(ff, monkey
     assert ff.main(args) == exit_code
     assert ran == [(['Alpha', 'Beta'], binary)]
     output = capsys.readouterr()
-    reason = 'requested' if backend == 'explicit' else 'inside MJS'
-    assert output.out == f'functest_mjs: local backend: {reason}\nsynthetic local result\n'
+    assert output.out == 'functest_mjs: local backend: requested\nsynthetic local result\n'
     assert output.err == ''
 
 
@@ -285,6 +294,8 @@ def test_map_submission_and_retained_group_result(fake, monkeypatch):
     monkeypatch.setattr(suite, 'ROOT', fake)
     group = suite.submit_map('a'*40, ['echo','{}'], ['synthetic'], timeout=60, key='fake-map')
     assert group == 'g261201-123456-abcdef'
+    record = json.loads((fake / 'record').read_text())
+    assert '--home-only' in record['argv']
     result = suite.wait_group(group, 1)
     assert result['finished'] and result['jobs'][0]['item'] == 'synthetic'
     assert suite.group_result(group) == result
@@ -309,6 +320,26 @@ def test_permuter_unavailable_reports_mjs_only(pf, tmp_path, monkeypatch, capsys
     assert not pf.MJS_RUNS.exists()
 
 
+@pytest.mark.parametrize('func,unit,route', [('Synthetic', 'logo/game', '--home-only'),
+                                             ('Logo_synthetic', None, '--home-only'),
+                                             ('Synthetic', 'main/game', '--code-only')])
+def test_a_logo_function_is_prepared_at_home_even_with_a_snapshot(pf, tmp_path, monkeypatch, func, unit, route):
+    monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
+    monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
+    monkeypatch.setattr(pf.mjs_suite, 'shared_run', lambda run: run.mkdir(parents=True))
+    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: True)
+    submitted = []
+
+    def submit(args, key):
+        submitted.append(args)
+        return subprocess.CompletedProcess(args, 0, '261201-123456-abcdef\n', '')
+
+    monkeypatch.setattr(pf.mjs_submit, 'submit', submit)
+    assert pf.main([func, '--detach', *(['--unit', unit] if unit else [])], root=tmp_path) == 0
+    args, = submitted
+    assert [a for a in args if a in ('--home-only', '--code-only')] == [route]
+
+
 def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypatch, capsys):
     run=pf.MJS_RUNS / ('pf-'+'a'*16)
     run.mkdir(parents=True)
@@ -322,6 +353,7 @@ def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypat
     monkeypatch.setattr(pf.subprocess,'run',lambda *a,**kw: subprocess.CompletedProcess(a,0))
     monkeypatch.setattr(pf.subprocess,'check_output',lambda *a,**kw: spec['rev'])
     monkeypatch.setattr(pf.pm,'prepare',lambda *a,**k: (dict(name='main/synthetic'),pkg))
+    monkeypatch.setattr(pf.pm,'build_missing',lambda *a,**k: None)
     monkeypatch.setattr(pf.pm,'check_start',lambda *a: 'synthetic preflight')
     monkeypatch.setattr(pf.pm,'run_permuter',lambda *a: 0)
     assert pf.mjs_permute_worker(str(run),tmp_path)==0
@@ -387,9 +419,14 @@ def test_checksummary_keeps_mjs_revision_and_group():
     assert any(kind == 'make pc-test' and pattern.search(line) for kind, pattern, _ in cs.SUMMARY_PATTERNS)
 
 
-def test_sanitizer_mjs_mode_preserves_remote_and_local_verdicts(monkeypatch):
+@pytest.mark.parametrize('job_marker', [None, 'MJS_NODE', 'MJS_JOB_ID'])
+def test_sanitizer_mjs_mode_preserves_remote_and_local_verdicts(monkeypatch, job_marker):
     sys.path.insert(0, str(ROOT / 'tools/pc'))
     import san_test as san
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    monkeypatch.delenv('MJS_JOB_ID', raising=False)
+    if job_marker:
+        monkeypatch.setenv(job_marker, 'invented-job')
     calls = []
     for line, code, passes in [('pc-functest MJS: PASS (3 checks, 2 function(s))', 0, True),
                                ('pc-functest: PASS (3 checks, 2 function(s))', 0, True),
@@ -400,6 +437,7 @@ def test_sanitizer_mjs_mode_preserves_remote_and_local_verdicts(monkeypatch):
         san.run_functest(report, san.ROOT/'build/pc-san', {}, 30, 2, mjs=True)
         assert (not report.failed) == passes
     assert all('functest_farm.py' in cmd[1] and '--san' in cmd and '--local-timeout' not in cmd for cmd in calls)
+    assert all(('--local' in cmd) == bool(job_marker) for cmd in calls)
 
 
 def test_sync_data_caches_are_optional_and_check_never_publishes(tmp_path):
@@ -756,7 +794,7 @@ def test_servbot_attempt_template():
 
 
 def test_permuter_prepared_seed_is_staged_checked_and_used(pf, tmp_path, monkeypatch, capsys):
-    """toolcarry3 item 4: --seed stages a private base.c in the job's own run folder (never --portable), the worker checks its
+    """An explicit house search stages a private base.c in its own run folder; the worker checks its
     sha256 and starts the search from it, and the collected proof names the same seed."""
     monkeypatch.setattr(suite,'committed',lambda *a:'b'*40)
     monkeypatch.setattr(suite,'reachable',lambda:True)
@@ -767,12 +805,14 @@ def test_permuter_prepared_seed_is_staged_checked_and_used(pf, tmp_path, monkeyp
         if 'tools/mjs/run.py' in str(args[1]):
             submissions.append(args)
             return subprocess.CompletedProcess(args,0,'261201-123456-abcdef\n')
+        if args[0] == 'bash':
+            Path(args[-1]).write_bytes(b'compiled synthetic seed')
         return subprocess.CompletedProcess(args,0)
     monkeypatch.setattr(pf.subprocess,'run',run)
     monkeypatch.setattr(pf.subprocess,'check_output',lambda *a,**kw:'synthetic log')
     monkeypatch.setattr(pf,'mjs_status',lambda j: dict(state='done',exit=0))
     monkeypatch.setattr(pf,'mjs_collect',lambda j,*a: 0)
-    assert pf.main(['Synthetic','--time','2s','--seed',str(seed)],root=tmp_path)==0
+    assert pf.main(['Synthetic','--time','2s','--seed',str(seed),'--non-portable'],root=tmp_path)==0
     args=submissions[0]
     assert '--portable' not in args and '--input' not in args and '--when' not in args
     run_dir=Path(args[-1])
@@ -787,6 +827,7 @@ def test_permuter_prepared_seed_is_staged_checked_and_used(pf, tmp_path, monkeyp
     started=[]
     monkeypatch.setattr(pf.subprocess,'check_output',lambda *a,**kw: spec['rev'])
     monkeypatch.setattr(pf.pm,'prepare',lambda *a,**k: (dict(name='main/synthetic'),pkg))
+    monkeypatch.setattr(pf.pm,'build_missing',lambda *a,**k: None)
     monkeypatch.setattr(pf.pm,'check_start',lambda root,unit,func,d: started.append((d/'base.c').read_bytes()) or 'synthetic preflight')
     monkeypatch.setattr(pf.pm,'run_permuter',lambda *a: 0)
     assert pf.mjs_permute_worker(str(run_dir),tmp_path)==0

@@ -1,10 +1,9 @@
-"""Build and submit the audited portable permuter closure after house preflight.
+"""Build and submit the audited portable permuter closure after linked preflight.
 
 No game tree is archived. Only the imported package and its one-function
 target, explicit Python source trees, compiler and native dependency closure
 are copied. Runtime downloads and environment-specific tool paths are absent.
 """
-import hashlib
 import io
 import json
 import os
@@ -19,6 +18,7 @@ import tempfile
 
 import portable
 import portable_permuter_entry as entry
+import host as mjs_host
 
 COMMAND = ['python3', 'tools/mjs/portable_permuter_entry.py']
 BOOTSTRAP = b'#!/bin/sh\nset -eu\ncommand -v python3 >/dev/null || { echo "MJS GAP: portable permuter needs standard python3" >&2; exit 2; }\nexec python3 "$1/entry.py" "$@"\n'
@@ -55,7 +55,7 @@ def native_tool(name, executable, files):
         files[dest] = value
         if source.name.startswith('ld-linux'):
             loader = source.name
-    prefix = '#!/bin/sh\nset -eu\nroot=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)\n'
+    prefix = '#!/bin/sh\nset -eu\nroot=${MML_PORTABLE_ROOT:?portable worker root required}\n'
     program = '"$root/native/' + name + '"'
     if deps:
         if not loader:
@@ -108,15 +108,15 @@ def compiler_script(stages):
             words.extend(['-o', '"$OUTPUT"'])
         lines.append(' '.join(words))
     return ('#!/bin/bash\nset -euo pipefail\nINPUT=$(realpath "$1")\nOUTPUT=$(realpath "$3")\n'
-            'root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)\ncd "$root"\n' + ' |\n'.join(lines) + '\n').encode()
+            'root=${MML_PORTABLE_ROOT:?portable worker root required}\ncd "$root"\n' + ' |\n'.join(lines) + '\n').encode()
 
 
 def build(root, directory, stages, spec, target_source, prelude):
-    """Executed only by the committed house preparation worker, before staging."""
+    """Package the caller's checked single-function start, or the house fallback's."""
     root, directory = Path(root), Path(directory)
     spec = dict(spec)
     files = {}
-    for name in ('base.c', 'target.o'):
+    for name in ('base.c', 'base.o', 'target.o'):
         files['package/' + name] = (regular(directory / name), 0o644)
     # PRELUDE's sole include is project-authored macro source, never game asm.
     files['package/target.s'] = ((prelude + target_source).encode(), 0o644)
@@ -146,8 +146,7 @@ def build(root, directory, stages, spec, target_source, prelude):
     native_tool('cpp', cc1, files)
     native_tool('as', tool(root, stages[3][0]), files)
     native_tool('objdump', tool(root, 'mipsel-linux-gnu-objdump'), files)
-    # The debug object is produced by the same linked preflight that measured
-    # base_score; fingerprint only code/relocations, excluding debug filenames.
+    # base.o is recompiled when seeded; fingerprint code/relocations only.
     spec['base_fingerprint'] = entry.fingerprint(tool(root, 'mipsel-linux-gnu-objdump'), directory / 'base.o')
     files['request.json'] = ((json.dumps(spec, sort_keys=True) + '\n').encode(), 0o644)
     output = io.BytesIO()
@@ -174,6 +173,7 @@ def build(root, directory, stages, spec, target_source, prelude):
 
 def submit(root, prepared, spec):
     """Private retained input, fixed command, bounded resources, deterministic key."""
+    mjs_host.require_caller('tools/permute.sh --collect PREPARATION_ID')
     digest = entry.sha(regular(prepared / 'SHA256SUMS'))
     entry.verify(prepared, digest)
     cache = Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'mjs-portable'
@@ -182,13 +182,9 @@ def submit(root, prepared, spec):
     staged = Path(tempfile.mkdtemp(prefix='permuter-' + digest + '-', dir=cache))
     for name in ('source.tar', 'entry.sh', 'entry.py', 'manifest.json', 'SHA256SUMS'):
         shutil.copyfile(prepared / name, staged / name)
-    digest_state = hashlib.sha256()
-    for name in ('tools/mjs/Containerfile', 'requirements.txt', 'tools/mjs/entry.sh'):
-        digest_state.update(name.encode() + b'\0' + (Path(root) / name).read_bytes())
-    image = 'localhost/mml-job:' + digest_state.hexdigest()[:16]
     options = portable.options(['-d', '-c', str(spec['cores']), '-m', spec['search_mem'], '-t', str(spec['seconds'] + 120),
                                 '-n', 'mml-permute-portable', '--key', f'mml-pm-{spec["rev"]}-{spec["token"]}-search'])
-    reply = subprocess.run(['mjs', 'run', '--image', image, '--portable', *options, '--input', str(staged), '--',
+    reply = subprocess.run(['mjs', 'run', '--portable', *options, '--input', str(staged), '--',
                             'sh', staged.name + '/entry.sh', staged.name, digest, 'permuter'],
                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     print(reply.stdout, end='', flush=True)

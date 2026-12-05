@@ -895,9 +895,28 @@ def test_game_run_forces_the_aborting_mode(tmp_path, monkeypatch):
 def alive(pid):
     try:
         os.kill(pid, 0)
-    except ProcessLookupError:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except (ProcessLookupError, FileNotFoundError):
         return False
-    return "Z" not in Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    return state != "Z"
+
+
+@pytest.mark.parametrize("error", [ProcessLookupError, FileNotFoundError])
+def test_alive_handles_a_process_reaped_after_kill_zero(monkeypatch, error):
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+
+    def reaped(path):
+        raise error("process reaped")
+
+    monkeypatch.setattr(Path, "read_text", reaped)
+    assert not alive(12345)
+
+
+@pytest.mark.parametrize("state,expected", [("S", True), ("Z", False)])
+def test_alive_distinguishes_running_and_zombie_processes(monkeypatch, state, expected):
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+    monkeypatch.setattr(Path, "read_text", lambda path: f"12345 (name with ) spaces) {state} 1")
+    assert alive(12345) is expected
 
 
 def wait_dead(pid, secs=5):

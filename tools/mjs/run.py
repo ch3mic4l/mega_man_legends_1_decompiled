@@ -9,6 +9,8 @@ import uuid
 import portable
 from submit_lock import submit_lock
 import verdicts
+import codesnap
+import code_entry
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
@@ -133,6 +135,15 @@ def main(argv):
         options = options[:index] + options[index + 2:]
     dry_run = '--dry-run' in options
     options = [v for v in options if v != '--dry-run']
+    code_only = '--code-only' in options
+    options = [v for v in options if v != '--code-only']
+    home_options = [v for v in options if mjs_option(v.partition('=')[0]) == '--home-only']
+    if kind is not None and home_options:
+        raise ValueError('portable kind refuses --home-only')
+    if code_only and (kind is not None or mode != 'run' or home_options):
+        raise ValueError('--code-only requires run, without --kind or --home-only')
+    if code_only and codesnap.needs_home(' '.join(command)):
+        raise ValueError('LOGO contains pictures; use normal preparation with --home-only, without --code-only')
     refused = non_portable(options)
     if refused and kind is None:
         print(f'mjs-submit: {refused} refused: the nonportable path runs /opt/mml/entry.sh, which clones '
@@ -149,20 +160,34 @@ def main(argv):
             # Keep MJS's abbreviation guard on the generic route. Audited kinds
             # use an even smaller exact-spelling option set, with no raw inputs.
             options = portable.options(options)
+    home_only = not wants_portable and not code_only
+    if home_only:
+        # Normalize caller spellings as well as repeats: the disc-reading entry
+        # always declares its data requirement exactly once, for run and map.
+        options = [v for v in options if v not in home_options] + ['--home-only']
     sha = git('rev-parse', '--verify', rev + '^{commit}')
     if dry_run:
         print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
+              + ' home-only=' + ('yes' if home_only else 'no')
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
+                 else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
         return 0
     if wants_portable:
         staged, digest = portable.bundle(ROOT, sha, kind)
-        args = ['mjs', 'run', '--image', image_tag(), *options, '--input', str(staged), '--',
+        args = ['mjs', 'run', *options, '--input', str(staged), '--',
                 'sh', staged.name + '/entry.sh', staged.name, digest, kind]
         print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
         result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
         print(result.stdout or '', end='', flush=True)
         return portable.submitted(staged, result.returncode, result.stdout or '')
+    entry = ['/opt/mml/entry.sh', sha, *command]
+    if code_only:
+        folder = codesnap.snapshot(sha)
+        if not folder.exists():
+            raise ValueError(f'code-only snapshot missing for {sha}; produce it in a --home-only job first')
+        _, digest = codesnap.metadata(folder, sha)
+        entry = code_entry.bootstrap(sha, folder, digest, command)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
     for name in ('requirements.txt',):
@@ -186,7 +211,7 @@ def main(argv):
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # Explicit entry is needed because MJS starts its own shell wrapper.
-    args = ['mjs', mode, '--image', image_tag(), *env, *options, '--', '/opt/mml/entry.sh', sha, *command]
+    args = ['mjs', mode, '--image', image_tag(), *env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
     return subprocess.run(args, cwd=ROOT).returncode
 

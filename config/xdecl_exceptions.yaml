@@ -209,3 +209,11 @@ exceptions:
       flat `u32 D_800A4D40[]` and the index (buffer << 12) + slot it differs in 29 lines (940 vs 932 B). The other three files do flat
       pointer arithmetic on the table in MATCHING functions (`D_800A4D40 + (buffer << 12)`), which the two-dimensional type would change.
       Measured with tools/diff.py, m7-fablepass7 r1.
+  - globals: [D_8009888C]
+    files:
+      - src/main/game_8002E3D0.c
+      - src/main/game_8003BE40.c
+      - src/main/game_800485E4.c
+    reason: >-
+      the player membership word: game_8002E3D0.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with
+      absolute_externs; the other files keep the [] form

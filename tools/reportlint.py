@@ -1245,6 +1245,16 @@ U_FAIL_RE = re.compile(r"\bFAIL(?:ED|S)?\b|\bfail(?:ed|s|ing)?\b|\bnon-zero\b|\b
 U_SPLIT_RE = re.compile(r"(?<=[\w)\]`'\"])\.\s+(?=[A-Z`(\[])|;\s+|\s\|\s|^\||\|$")
 U_JOIN_RE = re.compile(r"^[\s,/&`*]*(?:(?:and|or|plus|then)\b)?[\s,/&`*]*$")
 U_BASE_RE = re.compile(r"\bBASE\b|\bat base\b")
+
+
+def u_run_label(near):
+    """Range endpoints describe inputs, rather than the revision that ran a check."""
+    near = re.sub(r"(--range`?\s+`?|\bfrom\s+`?)BASE\b", r"\1", near)
+    near = re.sub(r"\bBASE=", " ", near)
+    near = re.sub(r"`[^`\n]*`", " ", near)
+    return "base" if U_BASE_RE.search(near) else "tip"
+
+
 K4_FINDING_KINDS = ("fakematch", "devicelint", "extentlint", "xdeclcheck", "tablecheck", "reportlint")
 
 
@@ -1295,8 +1305,8 @@ def u_pass_claims(seg):
         m = U_PASS_RE.search(window)
         if not m or U_NEG_RE.search(window[:m.start()]) or U_FAIL_RE.search(window[:m.start()]):
             continue
-        near = re.sub(r"`[^`\n]*`", " ", seg[b:b + m.end() + 25])
-        label = "base" if U_BASE_RE.search(near) else "tip"
+        near = seg[b:b + m.end() + 25]
+        label = u_run_label(near)
         for k in kinds:
             if k != "reportlint":
                 out.append((k, label, seg[a:b + m.end()].strip()))
@@ -1635,8 +1645,8 @@ def u_exit_claims(seg):
         m = K_EXIT_RE.search(window)
         if not m or U_NEG_RE.search(window[:m.start()]):
             continue
-        near = re.sub(r"`[^`\n]*`", " ", seg[a:b + m.end() + 25])
-        label = "base" if U_BASE_RE.search(near) else "tip"
+        near = seg[a:b + m.end() + 25]
+        label = u_run_label(near)
         for k in kinds:
             if k != "reportlint":
                 out.append((k, label, int(m.group(1)), seg[a:b + m.end()].strip()))
@@ -3398,18 +3408,20 @@ def lane_briefs(tree, dirs):
     return out
 
 
-def evidence_paths(text, tree):
+def evidence_paths(text, tree, absolute_only=False):
     """[Path] every `Evidence:` line of TEXT names (evidence.check() reads a subset of them: the lines with a claim)."""
     out = []
     for x in text.splitlines():
         prefix = evidence.PREFIX_RE.match(x)
         log = evidence.LOG_RE.match(x, prefix.end()) if prefix else None
         if log:
+            if absolute_only and not Path(log.group("path")).is_absolute():
+                continue
             out.append(evidence.resolve(log.group("path"), tree))
     return out
 
 
-def changed_doc_evidence(text, tree, report_path=None, revisions=()):
+def changed_doc_evidence(text, tree, report_path=None, revisions=(), absolute_only=False):
     """[Path] the `Evidence:` lines of the docs/** and .press files the report's review range changed name, read at every
     revision lint_text() may evaluate them at (HEAD, the submitted tip of the Worktree line, the Tested sha, the range's tip,
     and REVISIONS: --rev, a replay's --head): a superset of the logs its changed-file V1 pass hands evidence.check()
@@ -3437,7 +3449,7 @@ def changed_doc_evidence(text, tree, report_path=None, revisions=()):
             if f.startswith("docs/") or f.endswith(".press"):
                 body = show_strict(tree, f"{at}:{f}")[0]
                 if body:
-                    out += evidence_paths(body, tree)
+                    out += evidence_paths(body, tree, absolute_only=absolute_only)
     return out
 
 
@@ -3639,7 +3651,18 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                     out.append(("V1", rline, f"{f}: cannot read it at {(eval_head or rtip)[:9]} ({bad}): its evidence claims are "
                                          "unchecked; commit it as UTF-8 text at the tip"))
                 if body_at:
-                    out += [("V1", rline, f"{f}:{n}: {v1_fix(x)}") for n, x in evidence.check(body_at, tree, logs)]
+                    # Host logs deliberately absent from an MJS clone prove
+                    # nothing. Keep grammar/claim failures as findings; only
+                    # the exact missing-log diagnostic becomes an unchecked note.
+                    omitted = {p for p in evidence_paths(body_at, tree, absolute_only=True)
+                               if ".team" not in p.parts and pathroot.ROOT is not None and not p.exists()}
+                    for n, x in evidence.check(body_at, tree, logs):
+                        missing = any(x == f"evidence {pathroot.host(p)} is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"
+                                      for p in omitted)
+                        if missing:
+                            notes.append(("V1", rline, f"{f}:{n}: {x}; host evidence not staged, unchecked, not a pass"))
+                        else:
+                            out.append(("V1", rline, f"{f}:{n}: {v1_fix(x)}"))
                     if f.endswith(".md"):
                         out += [("N1", rline, f"{f}:{n}: {x}{N1_FIX}") for n, x in tablesum.check(body_at)]
     if t1_info_ids is not None:

@@ -7,8 +7,8 @@
  *   &St06_cd_load_scene_cues; Scene_spawn_record(St06_cd_load_scene_spawn_record); D_800BBA90[0] = D_80123EF0[0], the halfwords D_800BBAB0/D_800BBAB2 =
  *   D_80123EF0 +2/+4; f05++; Scene_check_skip_request() (0 here), Camera_step_scene_script(), Scene_step_script_record().
  * - st0e St0e_setup_cutscene, f05 1 with D_80098788 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5),
- *   func_8002EE90(0x28, 0x80), Camera_init_scene_motion(0, 0, 0); state = 2; the clear; D_800BC7F0[0] = &D_8010FF78, +0xA4 =
- *   &D_80110118; Scene_spawn_record(D_8010FF50), Scene_spawn_record(D_8010FF50 + 0x14); Camera_step_scene_script(), Scene_step_script_record(); f05++;
+ *   func_8002EE90(0x28, 0x80), Camera_init_scene_motion(0, 0, 0); state = 2; the clear; D_800BC7F0[0] = &St0e_cutscene_camera_commands, +0xA4 =
+ *   &St0e_cutscene_handler_rows; Scene_spawn_record(St0e_cutscene_spawn_records), Scene_spawn_record(St0e_cutscene_spawn_records + 0x14); Camera_step_scene_script(), Scene_step_script_record(); f05++;
  *   Scene_check_skip_request() (0 here).
  * The callees run through the generic hook (ft_st1a_wrap on); the test checks their order and arguments, the four
  * cleared bytes at the first call after the clear (their neighbours +0xB and +0x10 unchanged), and the record window,
@@ -37,9 +37,9 @@ extern u8 St06_cd_load_scene_spawn_record[];
 extern u8 St06_cd_load_scene_camera_commands[];
 extern u8 St06_cd_load_scene_cues[];
 extern u8 D_80123EF0[];
-extern u8 D_8010FF50[];
-extern u8 D_8010FF78[];
-extern u32 D_80110118[];
+extern u8 St0e_cutscene_spawn_records[];
+extern u8 St0e_cutscene_camera_commands[];
+extern u32 St0e_cutscene_handler_rows[];
 
 #define W_REC 0x140000u
 #define W_PL 0xB51B0u
@@ -160,7 +160,7 @@ void functest_st0e_St0e_setup_cutscene(void) {
     for (seed = 0; seed < 64; seed++) {
         w_seed(seed, 1, before, plb);
         D_80098788 = 0;
-        w_wr32(0xA4, PS1_A(D_80110118));
+        w_wr32(0xA4, PS1_A(St0e_cutscene_handler_rows));
         w_want[0xA] = 2; /* PS1-layout: state */
         w_at = 3; /* the first Scene_spawn_record */
         st0e__St0e_setup_cutscene((StgRec *)(ps1ram + W_REC));
@@ -168,8 +168,8 @@ void functest_st0e_St0e_setup_cutscene(void) {
         for (i = 0; i < 8 && i < w_n; i++) FT_CHECK(w_kind[i] == kinds[i]);
         FT_CHECK(w_arg[0][0] == 0x56 && w_arg[0][1] == 5 && w_arg[1][0] == 0x28 && w_arg[1][1] == 0x80);
         FT_CHECK(w_arg[2][0] == 0 && w_arg[2][1] == 0 && w_arg[2][2] == 0);
-        FT_CHECK((u8 *)(intptr_t)w_arg[3][0] == D_8010FF50 && (u8 *)(intptr_t)w_arg[4][0] == D_8010FF50 + 0x14);
-        FT_CHECK(D_800BC7F0[0] == PS1_A(D_8010FF78));
+        FT_CHECK((u8 *)(intptr_t)w_arg[3][0] == St0e_cutscene_spawn_records && (u8 *)(intptr_t)w_arg[4][0] == St0e_cutscene_spawn_records + 0x14);
+        FT_CHECK(D_800BC7F0[0] == PS1_A(St0e_cutscene_camera_commands));
         plb[0] &= 0xFC;
         FT_CHECK(memcmp(ps1ram + W_PL, plb, W_PLWIN) == 0);
         w_image(before, &lo, &spill);
