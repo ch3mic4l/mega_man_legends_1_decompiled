@@ -2,6 +2,19 @@
 
 The claim-revision baselines use `tools/diff.py --nonmatching` and the checked-in compiler settings. The trial recipes select one C body in its normal source unit. Each comparison uses the expected object and resolves relocations against the matching build. A promotion also needs an ordinary rebuilt link, a direct function comparison and the retained fixture.
 
+The recipes below take the guarded definitions from the claim revision `2c092bd95a`. The table records the closest ordinary linked comparisons in this pass. A differing-line count compares the two instruction listings. The byte counts are the candidate and original function sizes.
+
+| Row | Source form | Differing lines / score | Candidate / original bytes | MJS evidence |
+| --- | --- | --- | --- | --- |
+| F116 | Split history initialization, mutable index pair | 41 / 1830 | 424 / 416 | 261204-123527-407f73 |
+| F219 | Indexed byte timers, increment in the loop header, halfword packet size | 0 / 0 | 436 / 436 | 261204-130045-a93d82 |
+| F226 | `velocity-z/indexed/on-write/at-use` | 24 / 1025 | 688 / 684 | 261204-112525-8d2e07 |
+| F227 | `separate-branches/direct/before-x/signed-half` | 17 / 810 | 716 / 704 | 261204-123915-1b9a18 |
+| F234 | `members/before-size/outer/bytes` | 28 / 998 | 528 / 536 | 261204-122539-20c64e |
+| F156 | `advance-first/entry-aliases/chain/read-after-call` | 18 / 305 | 720 / 728 | 261204-112212-57147e |
+| F153 | `break/product/direct/current-x-first` | 8 / 70 | 372 / 372 | 261204-125810-f6668e |
+| F120 | `player-first/per-pool-number/less/signed` | 22 / 565 | 552 / 552 | 261204-125353-4691ee |
+
 ## F116 · Nearobj_collide_pairs
 
 The collision callee can write both indices and all four halfwords of history. The first collision sees four zeros under the port's stack-residue policy. The next collision sees the previous call's values, even after a skipped pair or a change of outer index. The original PS1 call sets two index pointers and the callee reads its own stack for the history. The native fixture checks the third argument on each call. These trials keep that contract.
@@ -2722,4 +2735,53 @@ def f219_plain_controls(body):
         elif test == "combined-shade":
             s = replace_one(s, "shade = 64;\n        shade -=", "shade = 64 -")
         yield "/".join((test + "-" + packet, loop)), s
+```
+
+### F219 packet expressions and the two halfword masks
+
+At `2f37c52742`, the ordinary link was exact with the increment in the `for` header and the final size cast removed. The const-corner control differed at 22 lines, the literal-corner control at 32, and the word-size control at five. Combining all the packet expressions at once changed 11 lines. These individual controls fold each texture-word temporary into its store, combine the colour channels, and declare the radial scale at its consumed halfword width. The target masks the radial scale at 0x8010FD9C and the packet size at 0x8010FE30.
+
+```python
+def f219_packet_fields(body):
+    seed = next(s for k, s in f219_plain_controls(body) if k == "no-size-cast-written/for")
+    start = seed.index("        {\n            u32 left_word")
+    stop = seed.index("        pkt[7]", start)
+    for color, uv, scale, angles in product(
+        ("channels", "blue-green", "green", "blue", "tint", "direct"),
+        ("direct", "named"), ("half", "masked"), ("inline", "named"),
+    ):
+        lines = ["u32 brightness = shade & 0xFFu;"]
+        blue = "(brightness << 16)"
+        green = "((brightness << 8) | 0x2E000000u)"
+        if color in ("channels", "blue-green", "blue"):
+            lines.append("u32 blue = " + blue + ";")
+            blue = "blue"
+        if color in ("channels", "blue-green", "green"):
+            lines.append("u32 green_command = " + green + ";")
+            green = "green_command"
+        tint = blue + " | " + green + " | brightness"
+        if color in ("channels", "tint"):
+            lines.append("u32 tint = " + tint + ";")
+            tint = "tint"
+        if uv == "named":
+            lines.append("u32 top_left, top_right;")
+        lines.append("pkt[1] = " + tint + ";")
+        for word, location, expr in (("top_left", 3, "0x3D480000u | (top << 8) | left"),
+                                     ("top_right", 5, "0x2E0000u | (top << 8) | right")):
+            if uv == "named":
+                lines.append(word + " = " + expr + ";")
+                expr = word
+            lines.append(f"pkt[{location}] = " + expr + ";")
+        packet = "        {\n            " + "\n            ".join(lines) + "\n        }\n"
+        s = seed[:start] + packet + seed[stop:]
+        if scale == "half":
+            s = replace_one(s, "s32 shade, radius;", "s32 shade; u16 radius;")
+            s = replace_one(s, "(u16)radius", "radius")
+        if angles == "inline":
+            s = replace_one(s, "u32 counter_value, angle, wave_tick;", "u32 counter_value;")
+            s = replace_one(s, "        wave_tick = (u8)dial->f0E;\n", "")
+            s = replace_one(s, "(wave_tick & 0x7Fu)", "((u8)dial->f0E & 0x7Fu)")
+            s = replace_one(s, "        angle = counter_value << 3;\n", "")
+            s = replace_one(s, "rsin(angle)", "rsin(counter_value << 3)")
+        yield "/".join((color + "-" + uv + "-" + scale, angles)), s
 ```
