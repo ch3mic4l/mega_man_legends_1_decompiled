@@ -26,7 +26,7 @@ void st0b__St0b_step_grey_fade_out_effect(void *fx);
 
 #define POOL_OFF 0x000A3B40u /* Pool_class80_records: 64 records of 0x48 bytes */
 #define BITS_OFF 0x00098838u /* Pool_class80_in_use: two in-use words */
-#define PEND_OFF 0x000988C8u /* D_800988C8: two pending words */
+#define PEND_OFF 0x000988C8u /* Pool_class80_pending: two pending words */
 #define REC 0x48u
 #define NREC 64u
 #define NFLAW 12

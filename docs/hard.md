@@ -73,12 +73,12 @@ pointer) that avoids the post-increment copy.
 Both free one slot of a table of 0x10C-byte records and update a bitmask: the slot's index (argument minus the table base,
 divided by 0x10C, unsigned) selects a bit counted from the top of a word; the bit is set in a status word, the status word
 is then masked with a second word, and the record's first byte is cleared. The two functions differ only in the three
-globals (`D_800BFB20`/`D_80098A60`/`Pool_child_effect_in_use` and `D_8009CF88`/`D_80098808`/`D_800987CC`). The original builds the status
+globals (`D_800BFB20`/`Pool_child_effect_pending`/`Pool_child_effect_in_use` and `D_8009CF88`/`Pool_class60_pending`/`D_800987CC`). The original builds the status
 word's address separately for the read and for each of the two writes (the final write repeats it) and the mask word's
 address for its read. `tools/diff.py func_80031930 -G 0` and `tools/diff.py func_800318D8 -G 0`: MATCH with the two words
 declared as plain scalars (`extern s32`) and the table base as `extern u8 D_800BFB20[]` (indexing and the unsigned
 division as `(u32)(arg0 - base) / 268`). At `-G32` the scalars are small-data-relative (8 differing lines, 72 bytes
-against 88), and the incomplete-array form (`extern s32 D_80098A60[]`, accessed as element 0) stays absolute but cc1 builds
+against 88), and the incomplete-array form (`extern s32 Pool_child_effect_pending[]`, accessed as element 0) stays absolute but cc1 builds
 the status word's address once and reuses it for the read and both writes (13 differing lines, 84 bytes against 88). Also
 tried at `-G32` on `func_80031930`: volatile words, a constant-address cast expression instead of a declaration, a
 temporary for the intermediate value, and reading the mask into a local first (11 to 17 differing lines). None of the

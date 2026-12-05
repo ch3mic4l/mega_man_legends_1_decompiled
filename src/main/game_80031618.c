@@ -23,7 +23,7 @@
 
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], Pool_class80_records[], Pool_classE0_records[]; /* the pools, as bytes */
 extern u32 D_800987E8, D_80098B20, Pool_child_effect_in_use, D_800987CC, D_800989CC; /* each pool's in-use bits (bit 31 - n: slot n) */
-extern u32 D_80098A60, D_80098B64, D_80098808; /* pending bits */
+extern u32 Pool_child_effect_pending, Pool_class40_pending, Pool_class60_pending; /* pending bits */
 extern s32 Pool_class80_in_use[]; /* the 64-record pool's two in-use words */
 
 /* Takes the first free record of the two banks of 32 records of 0x48 bytes at Pool_class80_records (in-use bits Pool_class80_in_use[0] and [1]): marks it used,
@@ -143,7 +143,7 @@ u8 *Pool_take_classE0_object_at(s32 slot_index) {
     return 0;
 }
 
-extern u32 D_8009880C;
+extern u32 Pool_class20_pending;
 
 /* Returns the record `rec` of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits.
  * Called with the pointer of address 0 too (a companion whose allocation failed, st05 St05_free_actor_and_companion): the index is then formed from the numeric
@@ -152,8 +152,8 @@ extern u32 D_8009880C;
 void func_80031824(u8 *rec) {
     u32 slot_index = (PS1_A_LOW(rec) - PS1_A(D_8009F108)) / 960;
 
-    D_8009880C |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
-    D_8009880C &= D_800987E8;
+    Pool_class20_pending |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
+    Pool_class20_pending &= D_800987E8;
     *rec = 0;
 }
 
@@ -161,19 +161,19 @@ void func_80031824(u8 *rec) {
 void Pool_defer_class40_free(u8 *rec) {
     u32 slot_index = (u32)(rec - D_800C3580) / 0x5A4;
 
-    D_80098B64 |= (1u << 31) >> slot_index;
-    D_80098B64 &= D_80098B20;
+    Pool_class40_pending |= (1u << 31) >> slot_index;
+    Pool_class40_pending &= D_80098B20;
     *rec = 0;
 }
 
-/* Returns the record `rec` of the 32-slot pool at D_8009CF88 (0x10C bytes each) to the pool: its bit goes into the pending word D_80098808, which is
+/* Returns the record `rec` of the 32-slot pool at D_8009CF88 (0x10C bytes each) to the pool: its bit goes into the pending word Pool_class60_pending, which is
  * then masked by the in-use word D_800987CC, and the slot's first byte is cleared.
  * Native test: src/pc/functest/func_800318D8.c (every slot 0..31 at three byte offsets, the asm's magic-number division as the model). */
 void func_800318D8(u8 *rec) {
     u32 slot_index = (u32)(rec - D_8009CF88) / 0x10C;
 
-    D_80098808 |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
-    D_80098808 &= D_800987CC;
+    Pool_class60_pending |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
+    Pool_class60_pending &= D_800987CC;
     *rec = 0;
 }
 
@@ -183,13 +183,13 @@ void func_800318D8(u8 *rec) {
 void Pool_defer_child_effect_free(u8 *slot) {
     u32 slot_index = (u32)(slot - D_800BFB20) / 0x10C;
 
-    D_80098A60 |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
-    D_80098A60 &= Pool_child_effect_in_use;
+    Pool_child_effect_pending |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
+    Pool_child_effect_pending &= Pool_child_effect_in_use;
     *slot = 0;
 }
 
 extern u8 Pool_class80_records[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800988C8[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Pool_class80_pending[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 Pool_class80_in_use[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Schedules a 0x48-byte effect slot to be freed and clears its first byte. Sets the slot's pending bit,
@@ -202,7 +202,7 @@ void func_80031988(u8 *rec) {
 
     slot_index = (u32)(rec - Pool_class80_records) / 72;
     bank_offset = ((u32)(rec - Pool_class80_records) / 2304) * 4;
-    pending = (s32 *)((u8 *)D_800988C8 + bank_offset);
+    pending = (s32 *)((u8 *)Pool_class80_pending + bank_offset);
     pending_bits = *pending | (0x80000000U >> (slot_index & 0x1F));
     *pending = pending_bits;
     *pending = pending_bits & *(s32 *)((u8 *)Pool_class80_in_use + bank_offset);
@@ -237,21 +237,21 @@ void Pool_defer_classE0_free(u8 *rec) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Pool_flush_pending_frees.c (pc_functest: the pending-bit words cleared and the in-use words and-not'ed pair by pair, every other byte kept). */
 /* Matching stopped at 94 differing lines: every access of the target is a full address pair, nothing shared (docs/hard.md). */
-/* D_800988C8 and Pool_class80_in_use are the first words of two bit-set arrays (declared above). */
-extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, Pool_classC0_pending, Pool_classE0_pending; /* pending bits */
+/* Pool_class80_pending and Pool_class80_in_use are the first words of two bit-set arrays (declared above). */
+extern u32 Pool_child_effect_pending, Pool_class20_pending, Pool_class40_pending, Pool_class60_pending, Pool_class80_pending_high, Pool_classC0_pending, Pool_classE0_pending; /* pending bits */
 extern u32 Pool_child_effect_in_use, D_800987E8, D_80098B20, D_800987CC, D_8009883C, Pool_classC0_in_use, D_800989CC;  /* the words they are cleared from */
 
 /* Flushes the deferred frees during stage frame housekeeping by taking and clearing all eight pending words, then clearing the corresponding in-use bits. */
 void Pool_flush_pending_frees(void) {
-    u32 pending_16x10c = D_80098A60, pending_3c0 = D_8009880C, pending_5a4 = D_80098B64, pending_32x10c = D_80098808;
-    u32 pending_48_bank0 = D_800988C8[0], pending_48_bank1 = D_800988CC, pending_24 = Pool_classC0_pending, pending_50 = Pool_classE0_pending;
+    u32 pending_16x10c = Pool_child_effect_pending, pending_3c0 = Pool_class20_pending, pending_5a4 = Pool_class40_pending, pending_32x10c = Pool_class60_pending;
+    u32 pending_48_bank0 = Pool_class80_pending[0], pending_48_bank1 = Pool_class80_pending_high, pending_24 = Pool_classC0_pending, pending_50 = Pool_classE0_pending;
 
-    D_80098A60 = 0;
-    D_8009880C = 0;
-    D_80098B64 = 0;
-    D_80098808 = 0;
-    D_800988C8[0] = 0;
-    D_800988CC = 0;
+    Pool_child_effect_pending = 0;
+    Pool_class20_pending = 0;
+    Pool_class40_pending = 0;
+    Pool_class60_pending = 0;
+    Pool_class80_pending[0] = 0;
+    Pool_class80_pending_high = 0;
     Pool_classC0_pending = 0;
     Pool_classE0_pending = 0;
     Pool_child_effect_in_use &= ~pending_16x10c;
