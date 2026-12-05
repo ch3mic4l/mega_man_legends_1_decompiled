@@ -1478,7 +1478,7 @@ void Stg_track_player_pitch(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (shooter->prev_f80 == r->f80) {
-        u16 target = shooter->f368;
+        u16 target = shooter->f368; /* the field's own type. NEEDED: u32 or s32 changes 5 lines. */
 
         if ((s16)target != (s16)shooter->f328) {
             second = shooter->f328 & 0xfff;
