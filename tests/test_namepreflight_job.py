@@ -103,14 +103,14 @@ def run_job(lane, capfd, a=None, snapshot=None):
     return code, job, out[begin + 1:end]
 
 
-def local(lane, capsys, monkeypatch, tasks, tips):
+def local(lane, capfd, monkeypatch, tasks, tips):
     """The pane run: namepreflight --evidence on the lane tree with live Servbot (faked)."""
     monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: tasks)
     monkeypatch.setattr(namepreflight, "servbot_tips", lambda: tips)
-    capsys.readouterr()
+    capfd.readouterr()
     code = namepreflight.main([f"{lane.base}..{lane.tip}", "--evidence", "--master", "master", "--rule", "23",
                                "--lane", "swfix", "--repo", str(lane.tree)])
-    out = capsys.readouterr().out.splitlines()
+    out = capfd.readouterr().out.splitlines()
     monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
     monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
     return code, out
@@ -142,16 +142,16 @@ def test_the_header_names_master_and_the_lane_refs(lane, capfd):
 
 
 @pytest.mark.parametrize("with_tips", [True, False])
-def test_the_staged_snapshot_gives_the_live_verdicts(lane, capfd, capsys, monkeypatch, with_tips):
+def test_the_staged_snapshot_gives_the_live_verdicts(lane, capfd, monkeypatch, with_tips):
     """The same claim rows, verdicts and citations as a pane run with live Servbot on the same fixture; the review's report
     (read for its reviewed range) is read from its staged copy."""
     tips = lane.tips if with_tips else []
-    lcode, lout = local(lane, capsys, monkeypatch, lane.tasks, tips)
+    lcode, lout = local(lane, capfd, monkeypatch, lane.tasks, tips)
     code, _job, out = run_job(lane, capfd, snapshot={"tasks": json.loads(json.dumps(lane.tasks)), "tips": tips})
     assert (code, body(out)) == (lcode, lout)
 
 
-def test_an_unstaged_report_reads_as_none_and_is_counted(lane, capfd, capsys, monkeypatch):
+def test_an_unstaged_report_reads_as_none_and_is_counted(lane, capfd, monkeypatch):
     """A review report the guard refuses (here: not under a .team/ folder) is not staged; the job reads no report there, the
     header counts it, and the verdicts equal a live run whose report is missing."""
     outside = lane.tmp / "elsewhere" / "review.md"
@@ -164,7 +164,7 @@ def test_an_unstaged_report_reads_as_none_and_is_counted(lane, capfd, capsys, mo
     assert "not staged 1" in snap and any(x.startswith(f"  not staged: {outside}") for x in out), out
     gone = json.loads(json.dumps(lane.tasks))
     gone[1]["report"] = str(lane.tmp / "missing.md")
-    lcode, lout = local(lane, capsys, monkeypatch, gone, lane.tips)
+    lcode, lout = local(lane, capfd, monkeypatch, gone, lane.tips)
     assert (code, body(out)) == (lcode, lout)
 
 
