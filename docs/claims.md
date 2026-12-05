@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-winrepro1 r1 (mml-m7-winrepro1-r1; shared M11): `docs/claims.md` (own row), `tools/pc/win/configure_win.py`, `tests/test_configure_win.py`, `tools/pc/dist.py`, `tests/test_pc_dist.py`, `docs/commands.md`, `docs/pc-windows.md` | LIVE 2026-12-04 |
 | decomp | m7-waitlimit2 r1: `tools/orch_wake.py`, `tests/test_orch_wake.py`, `docs/commands.md` | released 2026-12-04 (done; local test: lane tip, orchestrator) |
 
 ## Coordination point: `game_80037534.c`
