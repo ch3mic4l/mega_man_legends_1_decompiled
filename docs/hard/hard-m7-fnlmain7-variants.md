@@ -843,7 +843,7 @@ Linked comparison: 1/200, 712/712. Normal ELF: 177/178 words, 712/712 B, differs
      }
 +initialized:
      tgt = D_80097D08[0];
-     if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+     if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
 ```
 
 ### manual-mode-variable
@@ -863,9 +863,9 @@ Linked comparison: 1/200, 712/712. Normal ELF: 177/178 words, 712/712 B, differs
 @@ -14,6 +15,6 @@
      }
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
 -        Actor_aim_pitch_from_input(rec, 2, 0x40);
-+    if (tgt == 0 || !(Hud_drawn_gauges[0] & manual_mode) || Actor_manual_aim_requested(rec, manual_mode) != 0) {
++    if (tgt == 0 || !(D_80098B18[0] & manual_mode) || Actor_manual_aim_requested(rec, manual_mode) != 0) {
 +        Actor_aim_pitch_from_input(rec, manual_mode, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
          *(s16 *)(rec + 0x10E) = 0;
@@ -889,9 +889,9 @@ Linked comparison: 28/395, 716/712. Normal ELF: 9/179 words, 716/712 B, differs.
 @@ -14,6 +15,6 @@
      }
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
 -        Actor_aim_pitch_from_input(rec, 2, 0x40);
-+    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(actor, 2) != 0) {
++    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(actor, 2) != 0) {
 +        Actor_aim_pitch_from_input(actor, 2, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
          *(s16 *)(rec + 0x10E) = 0;
@@ -910,8 +910,8 @@ Linked comparison: 1/200, 712/712. Normal ELF: 177/178 words, 712/712 B, differs
          *(s16 *)(rec + 0x10E) = 0;
      }
 -    tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
-+    if ((tgt = D_80097D08[0]) == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
++    if ((tgt = D_80097D08[0]) == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
 ```
@@ -934,8 +934,8 @@ Linked comparison: 3/215, 712/712. Normal ELF: 175/178 words, 712/712 B, differs
 @@ -14,5 +14,5 @@
      }
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
-+    if (tgt == 0 || !(mode = Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
++    if (tgt == 0 || !(mode = D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
 ```
@@ -1951,9 +1951,9 @@ Linked comparison: 27/800, 300/296. Normal ELF: 3/75 words, 300/296 B, differs.
 +        amounts = PS1_A(Pickup_amounts) + D_800C1B6B[0] * 16;
 +        Game_zenny_add(*PS1_P(u16, amounts + entry), 0, 0);
      } else {
--        amounts = Pickup_life_amounts + D_800C1B6B[0] * 8;
+-        amounts = D_8008A680 + D_800C1B6B[0] * 8;
 -        Player_change_life(amounts[entry], 0);
-+        amounts = PS1_A(Pickup_life_amounts) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(D_8008A680) + D_800C1B6B[0] * 16;
 +        Player_change_life(*PS1_P(u16, amounts + entry), 0);
      }
  }
@@ -1990,9 +1990,9 @@ Linked comparison: 33/1135, 300/296. Normal ELF: 10/75 words, 300/296 B, differs
 +        amounts = PS1_A(Pickup_amounts) + D_800C1B6B[0] * 16;
 +        Game_zenny_add(*PS1_P(u16, amounts + entry * 2), 0, 0);
      } else {
--        amounts = Pickup_life_amounts + D_800C1B6B[0] * 8;
+-        amounts = D_8008A680 + D_800C1B6B[0] * 8;
 -        Player_change_life(amounts[entry], 0);
-+        amounts = PS1_A(Pickup_life_amounts) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(D_8008A680) + D_800C1B6B[0] * 16;
 +        Player_change_life(*PS1_P(u16, amounts + entry * 2), 0);
      }
  }
@@ -2031,9 +2031,9 @@ Linked comparison: 4/230, 296/296. Normal ELF: 70/74 words, 296/296 B, differs.
 +        amounts = PS1_A(Pickup_amounts) + D_800C1B6B[0] * 16;
 +        Game_zenny_add(*PS1_P(u16, amounts + entry), 0, 0);
      } else {
--        amounts = Pickup_life_amounts + D_800C1B6B[0] * 8;
+-        amounts = D_8008A680 + D_800C1B6B[0] * 8;
 -        Player_change_life(amounts[entry], 0);
-+        amounts = PS1_A(Pickup_life_amounts) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(D_8008A680) + D_800C1B6B[0] * 16;
 +        Player_change_life(*PS1_P(u16, amounts + entry), 0);
      }
  }
@@ -2071,9 +2071,9 @@ Linked comparison: 0/0, 296/296. Normal ELF: 74/74 words, 296/296 B, whole MATCH
 +        amounts = PS1_A(Pickup_amounts) + D_800C1B6B[0] * 16;
 +        Game_zenny_add(*PS1_P(u16, amounts + entry * 2), 0, 0);
      } else {
--        amounts = Pickup_life_amounts + D_800C1B6B[0] * 8;
+-        amounts = D_8008A680 + D_800C1B6B[0] * 8;
 -        Player_change_life(amounts[entry], 0);
-+        amounts = PS1_A(Pickup_life_amounts) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(D_8008A680) + D_800C1B6B[0] * 16;
 +        Player_change_life(*PS1_P(u16, amounts + entry * 2), 0);
      }
  }
@@ -3150,7 +3150,7 @@ Linked comparison: 17/694, 168/168. Normal ELF: 25/42 words, 168/168 B, differs.
 +++ cursor-index/src/main/game_80017618.c
 @@ -1,12 +1,13 @@
  void Sound_stop_used_slots(void) {
-     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
 +    SepSlot *slot = slots;
      s32 i;
 
@@ -3179,7 +3179,7 @@ Linked comparison: 25/1763, 168/168. Normal ELF: 10/42 words, 168/168 B, differs
 +++ end-index/src/main/game_80017618.c
 @@ -1,12 +1,13 @@
  void Sound_stop_used_slots(void) {
-     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
 +    SepSlot *slot = slots;
      s32 i;
 
@@ -3208,7 +3208,7 @@ Linked comparison: 24/1718, 176/168. Normal ELF: 3/44 words, 176/168 B, differs.
 +++ last-slot/src/main/game_80017618.c
 @@ -1,14 +1,16 @@
  void Sound_stop_used_slots(void) {
-     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
 +    SepSlot *slot = slots;
      s32 i;
 
@@ -3240,7 +3240,7 @@ Linked comparison: 31/1450, 176/168. Normal ELF: 2/44 words, 176/168 B, differs.
 +++ remaining/src/main/game_80017618.c
 @@ -1,12 +1,13 @@
  void Sound_stop_used_slots(void) {
-     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
 +    SepSlot *slot = slots;
      s32 i;
 
@@ -4892,7 +4892,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 --- BASE/src/main/game_80043F34.c
 +++ both-guards/src/main/game_80043F34.c
 @@ -20,43 +20,45 @@
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -4920,14 +4920,14 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 +                continue;
 +            }
 +            rec[0xA] = type;
-+            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
++            *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
 +            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
-+            *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
-+            *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-+            *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
++            *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
++            *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
++            *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 +            *(u16 *)(rec + 0x34) = 5;
 +            *(u16 *)(rec + 0x32) = 0;
 +            *(u16 *)(rec + 0x36) = 0;
@@ -4954,14 +4954,14 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 -            continue;
 -        }
 -        rec[0xA] = type;
--        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
+-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
 -        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
--        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
--        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
--        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 -        *(u16 *)(rec + 0x34) = 5;
 -        *(u16 *)(rec + 0x32) = 0;
 -        *(u16 *)(rec + 0x36) = 0;
@@ -4976,7 +4976,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
      }
      count = count_b;
 @@ -66,35 +68,37 @@
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -4994,7 +4994,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 +            rec[3] = 1;
 +            rec[2] = 0x87;
 +            rand();
-+            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
++            *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
 +            rec[9] = 0;
 +            memcpy(rec + 0x38, pos, 8); /* PS1-layout */
 +            type_roll = rand();
@@ -5008,9 +5008,9 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
-+            *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
-+            *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-+            *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
++            *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
++            *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
++            *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 +            *(u16 *)(rec + 0x32) = 0;
 +            *(u16 *)(rec + 0x36) = 0;
 +            *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -5020,7 +5020,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 -        rec[3] = 1;
 -        rec[2] = 0x87;
 -        rand();
--        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
+-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
 -        rec[9] = 0;
 -        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
 -        type_roll = rand();
@@ -5034,9 +5034,9 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
--        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
--        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
--        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 -        *(u16 *)(rec + 0x32) = 0;
 -        *(u16 *)(rec + 0x36) = 0;
 -        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -5055,7 +5055,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 --- BASE/src/main/game_80043F34.c
 +++ do-while/src/main/game_80043F34.c
 @@ -20,43 +20,46 @@
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -5077,14 +5077,14 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 -            continue;
 -        }
 -        rec[0xA] = type;
--        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
+-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
 -        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
--        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
--        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
--        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 -        *(u16 *)(rec + 0x34) = 5;
 -        *(u16 *)(rec + 0x32) = 0;
 -        *(u16 *)(rec + 0x36) = 0;
@@ -5118,14 +5118,14 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 +                continue;
 +            }
 +            rec[0xA] = type;
-+            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
++            *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
 +            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
-+            *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
-+            *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-+            *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
++            *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
++            *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
++            *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 +            *(u16 *)(rec + 0x34) = 5;
 +            *(u16 *)(rec + 0x32) = 0;
 +            *(u16 *)(rec + 0x36) = 0;
@@ -5141,7 +5141,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
      }
      count = count_b;
 @@ -66,35 +69,38 @@
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -5153,7 +5153,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 -        rec[3] = 1;
 -        rec[2] = 0x87;
 -        rand();
--        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
+-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
 -        rec[9] = 0;
 -        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
 -        type_roll = rand();
@@ -5167,9 +5167,9 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
--        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
--        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
--        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 -        *(u16 *)(rec + 0x32) = 0;
 -        *(u16 *)(rec + 0x36) = 0;
 -        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -5186,7 +5186,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 +            rec[3] = 1;
 +            rec[2] = 0x87;
 +            rand();
-+            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
++            *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
 +            rec[9] = 0;
 +            memcpy(rec + 0x38, pos, 8); /* PS1-layout */
 +            type_roll = rand();
@@ -5200,9 +5200,9 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
-+            *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
-+            *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-+            *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
++            *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
++            *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
++            *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 +            *(u16 *)(rec + 0x32) = 0;
 +            *(u16 *)(rec + 0x36) = 0;
 +            *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -5222,7 +5222,7 @@ Linked comparison: 34/1310, 1032/1028. Normal ELF: 3/258 words, 1032/1028 B, dif
 --- BASE/src/main/game_80043F34.c
 +++ first-guard/src/main/game_80043F34.c
 @@ -20,43 +20,45 @@
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -5250,14 +5250,14 @@ Linked comparison: 34/1310, 1032/1028. Normal ELF: 3/258 words, 1032/1028 B, dif
 +                continue;
 +            }
 +            rec[0xA] = type;
-+            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
++            *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
 +            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
-+            *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
-+            *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-+            *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
++            *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
++            *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
++            *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 +            *(u16 *)(rec + 0x34) = 5;
 +            *(u16 *)(rec + 0x32) = 0;
 +            *(u16 *)(rec + 0x36) = 0;
@@ -5284,14 +5284,14 @@ Linked comparison: 34/1310, 1032/1028. Normal ELF: 3/258 words, 1032/1028 B, dif
 -            continue;
 -        }
 -        rec[0xA] = type;
--        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
+-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
 -        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
--        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
--        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
--        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 -        *(u16 *)(rec + 0x34) = 5;
 -        *(u16 *)(rec + 0x32) = 0;
 -        *(u16 *)(rec + 0x36) = 0;
@@ -5326,7 +5326,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 +    } else {
 +        count = count_a;
      }
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -5354,14 +5354,14 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 +                continue;
 +            }
 +            rec[0xA] = type;
-+            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
++            *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
 +            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
-+            *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
-+            *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-+            *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
++            *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
++            *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
++            *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 +            *(u16 *)(rec + 0x34) = 5;
 +            *(u16 *)(rec + 0x32) = 0;
 +            *(u16 *)(rec + 0x36) = 0;
@@ -5388,14 +5388,14 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 -            continue;
 -        }
 -        rec[0xA] = type;
--        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
+-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
 -        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
--        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
--        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
--        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 -        *(u16 *)(rec + 0x34) = 5;
 -        *(u16 *)(rec + 0x32) = 0;
 -        *(u16 *)(rec + 0x36) = 0;
@@ -5415,7 +5415,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 +    } else {
 +        count = count_b;
      }
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -5433,7 +5433,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 +            rec[3] = 1;
 +            rec[2] = 0x87;
 +            rand();
-+            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
++            *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
 +            rec[9] = 0;
 +            memcpy(rec + 0x38, pos, 8); /* PS1-layout */
 +            type_roll = rand();
@@ -5447,9 +5447,9 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
-+            *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
-+            *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-+            *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
++            *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
++            *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
++            *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 +            *(u16 *)(rec + 0x32) = 0;
 +            *(u16 *)(rec + 0x36) = 0;
 +            *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -5459,7 +5459,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 -        rec[3] = 1;
 -        rec[2] = 0x87;
 -        rand();
--        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
+-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
 -        rec[9] = 0;
 -        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
 -        type_roll = rand();
@@ -5473,9 +5473,9 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
--        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
--        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
--        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 -        *(u16 *)(rec + 0x32) = 0;
 -        *(u16 *)(rec + 0x36) = 0;
 -        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -5494,7 +5494,7 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
 --- BASE/src/main/game_80043F34.c
 +++ second-guard/src/main/game_80043F34.c
 @@ -66,35 +66,37 @@
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -5512,7 +5512,7 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
 +            rec[3] = 1;
 +            rec[2] = 0x87;
 +            rand();
-+            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
++            *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
 +            rec[9] = 0;
 +            memcpy(rec + 0x38, pos, 8); /* PS1-layout */
 +            type_roll = rand();
@@ -5526,9 +5526,9 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
-+            *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
-+            *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-+            *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
++            *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
++            *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
++            *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 +            *(u16 *)(rec + 0x32) = 0;
 +            *(u16 *)(rec + 0x36) = 0;
 +            *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -5538,7 +5538,7 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
 -        rec[3] = 1;
 -        rec[2] = 0x87;
 -        rand();
--        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
+-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
 -        rec[9] = 0;
 -        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
 -        type_roll = rand();
@@ -5552,9 +5552,9 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
--        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
--        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
--        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
 -        *(u16 *)(rec + 0x32) = 0;
 -        *(u16 *)(rec + 0x36) = 0;
 -        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -5582,7 +5582,7 @@ Linked comparison: 14/645, 1028/1028. Normal ELF: 242/257 words, 1028/1028 B, di
 +    } else {
 +        count = count_a;
      }
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
 @@ -60,7 +61,8 @@
          *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E); /* PS1-layout: one +0x3E load stored to +0x28, +0x20, +0x18 */
      }
@@ -5593,7 +5593,7 @@ Linked comparison: 14/645, 1028/1028. Normal ELF: 242/257 words, 1028/1028 B, di
 +    } else {
 +        count = count_b;
      }
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
 ```
 
 ## Cd_supervise
@@ -5639,7 +5639,7 @@ Linked comparison: 20/800, 340/336. Normal ELF: 30/85 words, 340/336 B, differs.
 +        if (!(D_80098AB8[0] & 0x20)) goto dispatch;
 +        {
              Cd_control_b_retry(0x11, NULL, D_80098A98);
-             Cd_play_sector = CdPosToInt(D_80098A9D);
+             D_800989D8 = CdPosToInt(D_80098A9D);
 @@ -26,4 +27,5 @@
          }
      }
@@ -5663,7 +5663,7 @@ Linked comparison: 20/800, 340/336. Normal ELF: 30/85 words, 340/336 B, differs.
 -        if (D_80098A98[0] & 0x20) {
 +        if (D_80098AB8[0] & 0x20) {
              Cd_control_b_retry(0x11, NULL, D_80098A98);
-             Cd_play_sector = CdPosToInt(D_80098A9D);
+             D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
 ## Sound_init
@@ -5684,7 +5684,7 @@ Linked comparison: 23/825, 436/436. Normal ELF: 80/109 words, 436/436 B, differs
 -        D_80098AFA[i] = -1;
 -        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
 +    for (i = 0; i < 4; ++i) {
-+        Sound_player_slots[i].mode = -1;
++        D_80098AF8[i].mode = -1;
 +        D_80098AD0[i].id = 0xFF;
      }
      D_80098A50 = PS1_A(D_800B51B0);
@@ -5706,7 +5706,7 @@ Linked comparison: 39/2145, 436/436. Normal ELF: 66/109 words, 436/436 B, differ
 -        D_80098AFA[i] = -1;
 -        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
 +    {
-+        SepSlot *player = Sound_player_slots;
++        SepSlot *player = D_80098AF8;
 +        SeqSlot *seq = D_80098AD0;
 +        for (i = 0; i < 4; ++i) {
 +            player->mode = -1;
@@ -5734,7 +5734,7 @@ Linked comparison: 37/3050, 436/436. Normal ELF: 67/109 words, 436/436 B, differ
 -        D_80098AFA[i] = -1;
 -        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
 +    {
-+        SepSlot *player = Sound_player_slots;
++        SepSlot *player = D_80098AF8;
 +        SeqSlot *seq = D_80098AD0;
 +        for (i = 0; seq != D_80098AD0 + 4; ++i) {
 +            player->mode = -1;
@@ -6282,10 +6282,10 @@ Linked comparison: 78/1513, 1020/1024. Normal ELF: 64/256 words, 1020/1024 B, di
 @@ -49,9 +50,8 @@
          SsSetStereo();
      }
--    sl = Sound_player_slots;
+-    sl = D_80098AF8;
 -    for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
-+    for (sl = Sound_player_slots; sl != Sound_player_slots + 4; sl++) {
++    for (sl = D_80098AF8; sl != D_80098AF8 + 4; sl++) {
 +        if (sl->acc != -1 && sl->mode != -1) {
              v = (s16)s->levelA * (s16)s->fade12 / 127;
 -            if (D_80098AFA[i * 8] == 0) {
@@ -6331,11 +6331,11 @@ Linked comparison: 66/1923, 1000/1024. Normal ELF: 9/256 words, 1000/1024 B, dif
 @@ -49,9 +50,9 @@
          SsSetStereo();
      }
--    sl = Sound_player_slots;
+-    sl = D_80098AF8;
 -    for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +    for (i = 0; i < 4; i++) {
-+        sl = &Sound_player_slots[i];
++        sl = &D_80098AF8[i];
 +        if (sl->acc != -1 && sl->mode != -1) {
              v = (s16)s->levelA * (s16)s->fade12 / 127;
 -            if (D_80098AFA[i * 8] == 0) {
@@ -6409,7 +6409,7 @@ Linked comparison: 55/528, 1024/1024. Normal ELF: 133/256 words, 1024/1024 B, di
 --- BASE/src/main/game_80017618.c
 +++ record/src/main/game_80017618.c
 @@ -51,7 +51,7 @@
-     sl = Sound_player_slots;
+     sl = D_80098AF8;
      for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +        if (sl->acc != -1 && sl->mode != -1) {
@@ -6436,7 +6436,7 @@ Linked comparison: 56/433, 1020/1024. Normal ELF: 101/256 words, 1020/1024 B, di
      SepSlot *sl;
      u8 bits;
 @@ -51,7 +52,7 @@
-     sl = Sound_player_slots;
+     sl = D_80098AF8;
      for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +        if (sl->acc != -1 && sl->mode != -1) {
@@ -6482,7 +6482,7 @@ Linked comparison: 13/95, 1024/1024. Normal ELF: 243/256 words, 1024/1024 B, dif
      SepSlot *sl;
      u8 bits;
 @@ -51,10 +52,10 @@
-     sl = Sound_player_slots;
+     sl = D_80098AF8;
      for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +        if (sl->acc != -1 && sl->mode != -1) {
@@ -8368,13 +8368,13 @@ Linked comparison: 91/6215, 304/396. Normal ELF: 2/99 words, 304/396 B, differs.
      if (restore == 0) {
 -        for (i = 0; i < 9; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
--            D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
+-            D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
 -            D_800C1B94[i].zero = 0;
 +        record = &D_800C1B94[0];
-+        values = Score_default_values_0;
-+        pairs = Score_default_names_0;
++        values = D_8008FF64;
++        pairs = D_8008D034;
 +        for (i = 0; i < 9; ++i) {
 +            record->a = *values++;
 +            record->b = pairs[0];
@@ -8386,24 +8386,24 @@ Linked comparison: 91/6215, 304/396. Normal ELF: 2/99 words, 304/396 B, differs.
 -        for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
--            D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
+-            D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
 -            D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
 -            D_800C1B94[12 + i].zero = 0;
 +        record = &D_800C1B94[9];
 +        tail = &D_800C1B94[12];
-+        values = Score_default_values_9;
-+        pairs = Score_default_names_9;
++        values = D_8009813C;
++        pairs = D_8008D07C;
 +        for (i = 0; i < 3; ++i) {
 +            record->a = *values++;
 +            record->b = pairs[0];
 +            record->c = pairs[1];
 +            record->zero = 0;
-+            tail->a = Score_default_values_12[i];
++            tail->a = D_80098148[i];
 +            tail->b = pairs[6];
 +            tail->c = pairs[7];
 +            tail->zero = 0;
@@ -8436,12 +8436,12 @@ Linked comparison: 91/6030, 348/396. Normal ELF: 2/99 words, 348/396 B, differs.
      if (restore == 0) {
 -        for (i = 0; i < 9; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
--            D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
+-            D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
 -            D_800C1B94[i].zero = 0;
-+        values = Score_default_values_0;
-+        pairs = Score_default_names_0;
++        values = D_8008FF64;
++        pairs = D_8008D034;
 +        for (i = 0; i < 9; ++i) {
 +            D_800C1B94[i + 0].a = *values++;
 +            D_800C1B94[i + 0].b = pairs[0];
@@ -8452,22 +8452,22 @@ Linked comparison: 91/6030, 348/396. Normal ELF: 2/99 words, 348/396 B, differs.
 -        for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
--            D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
+-            D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
 -            D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
 -            D_800C1B94[12 + i].zero = 0;
-+        values = Score_default_values_9;
-+        pairs = Score_default_names_9;
++        values = D_8009813C;
++        pairs = D_8008D07C;
 +        for (i = 0; i < 3; ++i) {
 +            D_800C1B94[i + 9].a = *values++;
 +            D_800C1B94[i + 9].b = pairs[0];
 +            D_800C1B94[i + 9].c = pairs[1];
 +            D_800C1B94[i + 9].zero = 0;
-+            D_800C1B94[i + 12].a = Score_default_values_12[i];
++            D_800C1B94[i + 12].a = D_80098148[i];
 +            D_800C1B94[i + 12].b = pairs[6];
 +            D_800C1B94[i + 12].c = pairs[7];
 +            D_800C1B94[i + 12].zero = 0;
@@ -8498,36 +8498,36 @@ Linked comparison: 87/4995, 336/396. Normal ELF: 2/99 words, 336/396 B, differs.
      if (restore == 0) {
 -        for (i = 0; i < 9; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
--            D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
+-            D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
 -            D_800C1B94[i].zero = 0;
 +        record = &D_800C1B94[0];
 +        for (i = 0; i < 9; ++i) {
-+            record->a = Score_default_values_0[i];
-+            record->b = Score_default_names_0[i * 2 + 0];
-+            record->c = Score_default_names_0[i * 2 + 1];
++            record->a = D_8008FF64[i];
++            record->b = D_8008D034[i * 2 + 0];
++            record->c = D_8008D034[i * 2 + 1];
 +            record->zero = 0;
 +            ++record;
          }
 -        for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
--            D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
+-            D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
 -            D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
+-            D_800C1B94[12 + i].a = D_80098148[i];
 +        record = &D_800C1B94[9];
 +        tail = &D_800C1B94[12];
 +        for (i = 0; i < 3; ++i) {
-+            record->a = Score_default_values_9[i];
-+            record->b = Score_default_names_9[i * 2 + 0];
-+            record->c = Score_default_names_9[i * 2 + 1];
++            record->a = D_8009813C[i];
++            record->b = D_8008D07C[i * 2 + 0];
++            record->c = D_8008D07C[i * 2 + 1];
 +            record->zero = 0;
-+            tail->a = Score_default_values_12[i];
-             tail->b = Score_default_names_9[i * 2 + 6];
-             tail->c = Score_default_names_9[i * 2 + 7];
++            tail->a = D_80098148[i];
+             tail->b = D_8008D07C[i * 2 + 6];
+             tail->c = D_8008D07C[i * 2 + 7];
 -            D_800C1B94[12 + i].zero = 0;
 +            tail->zero = 0;
 +            ++record;
@@ -9501,7 +9501,7 @@ Linked comparison: 129/4485, 800/796. Normal ELF: 5/200 words, 800/796 B, differ
      u32 col;
 @@ -9,7 +10,8 @@
 
-     corner = (u8 (*)[4])&Load_screen_source_points[18]; /* PS1-layout: the corner table right after the 18 points */
+     corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
 +    buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
      step = D_80098A6C;
      D_80098810 = 0;
@@ -9559,7 +9559,7 @@ Linked comparison: 145/6228, 788/796. Normal ELF: 2/199 words, 788/796 B, differ
      u32 col;
 @@ -9,7 +10,8 @@
 
-     corner = (u8 (*)[4])&Load_screen_source_points[18]; /* PS1-layout: the corner table right after the 18 points */
+     corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
 +    buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
      step = D_80098A6C;
      D_80098810 = 0;
@@ -9657,8 +9657,8 @@ Linked comparison: 137/2735, 1624/1624. Normal ELF: 175/406 words, 1624/1624 B, 
          }
          for (k = 0; k < 2; k++) {
 -            for (i = 0; i < 32; i++) {
--                q = &Load_screen_ring_quads[k][i];
-+            for (i = 0, q = Load_screen_ring_quads[k]; i < 32; ++i, ++q) {
+-                q = &D_800991D8[k][i];
++            for (i = 0, q = D_800991D8[k]; i < 32; ++i, ++q) {
 
                  /* no link, 8 words; command 0x3A, inner colours 0, outer white */
 -                ((u32 *)q)[0] = 0x08000000;
@@ -9688,8 +9688,8 @@ Linked comparison: 199/3893, 1648/1624. Normal ELF: 6/412 words, 1648/1624 B, di
          }
          for (k = 0; k < 2; k++) {
 -            for (i = 0; i < 32; i++) {
--                q = &Load_screen_ring_quads[k][i];
-+            for (q = Load_screen_ring_quads[k]; q != Load_screen_ring_quads[k] + 32; ++q) {
+-                q = &D_800991D8[k][i];
++            for (q = D_800991D8[k]; q != D_800991D8[k] + 32; ++q) {
 
                  /* no link, 8 words; command 0x3A, inner colours 0, outer white */
 -                ((u32 *)q)[0] = 0x08000000;
@@ -9785,7 +9785,7 @@ Linked comparison: 162/7020, 1384/1444. Normal ELF: 19/361 words, 1384/1444 B, d
              bestA = 0x7FFFFFFF;
              bestB = 0x7FFFFFFF;
 @@ -28,5 +29,5 @@
-                 cls = Nearobj_class_mask_mode0;
+                 cls = D_80097D02;
              }
 -            gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos); /* PS1-layout: Player_work's record i (i is 0) */
 +            gte_ldv0(&(*fl).pos); /* PS1-layout: Player_work's record i (i is 0) */
@@ -9840,7 +9840,7 @@ Linked comparison: 170/7360, 1380/1444. Normal ELF: 7/361 words, 1380/1444 B, di
              bestA = 0x7FFFFFFF;
              bestB = 0x7FFFFFFF;
 @@ -28,5 +28,5 @@
-                 cls = Nearobj_class_mask_mode0;
+                 cls = D_80097D02;
              }
 -            gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos); /* PS1-layout: Player_work's record i (i is 0) */
 +            gte_ldv0(&(*fl).pos); /* PS1-layout: Player_work's record i (i is 0) */

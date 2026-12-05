@@ -517,8 +517,8 @@ The private link used the BASE C body.
 -        player->f00 = player->f00 & 0xFD;
 +        ((PL_WORK *)D_800B51B0)->f00 = ((PL_WORK *)D_800B51B0)->f00 & 0xFD;
 @@ -898 +897 @@
--        Camera_follow_blend_yaw = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
-+        Camera_follow_blend_yaw = Bearing_between_svec((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&obj->pos) + 0x800;
+-        D_800A398C = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
++        D_800A398C = Bearing_between_svec((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&obj->pos) + 0x800;
 @@ -905 +904 @@
 -        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
 +        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56, obj->f64);

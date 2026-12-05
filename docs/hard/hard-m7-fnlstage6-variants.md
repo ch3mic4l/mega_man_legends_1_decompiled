@@ -8107,8 +8107,8 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +            turn = func_80031BEC(from, to, obj->f56, 0x800);
 +            if (negative) turn = 0u - (u32)turn;
 @@ change 3 near line 898 @@
--        Camera_follow_blend_yaw = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
-+        Camera_follow_blend_yaw = Bearing_between_svec(to, from) + 0x800;
+-        D_800A398C = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
++        D_800A398C = Bearing_between_svec(to, from) + 0x800;
 @@ change 4 near line 905 @@
 -        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
 +        turn = func_80031BEC(from, to, obj->f56, obj->f64);

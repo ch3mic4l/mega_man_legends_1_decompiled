@@ -2015,8 +2015,8 @@ Individual link: 29 / 313 / 640:636. Physical linked words different: 150.
 -        if (slot->pad.h.hBA & 0x4000) {
 +        if (record->pad.h.hBA & 0x4000) {
 @@ -7710 +7711 @@
--            entry = &Moji_scenario_list[slot->b71 + Moji_list_scroll];
-+            entry = &Moji_scenario_list[record->b71 + Moji_list_scroll];
+-            entry = &D_800B5604[slot->b71 + D_8009899C];
++            entry = &D_800B5604[record->b71 + D_8009899C];
 @@ -7716,3 +7717,3 @@
 -            text = slot->w44;
 -            slot->b79 = slot->b71;
@@ -2270,19 +2270,19 @@ Individual link: 22 / 502 / 628:636. Physical linked words different: 157.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = Moji_scenario_short_list[D_800BB7ED[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(D_800BB7ED[0])));
+-    pad_low = D_800B5600[D_800BB7ED[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
 @@ -7700 +7700 @@
--    D_80098B30 = pad_low | (Moji_scenario_list[Moji_list_scroll + D_800BB8B1[0]] << 8);
-+    D_80098B30 = pad_low | ((*PS1_P(u8, PS1_A(Moji_scenario_list) + (u32)(Moji_list_scroll + D_800BB8B1[0]))) << 8);
+-    D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
++    D_80098B30 = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
 @@ -7710 +7710 @@
--            entry = &Moji_scenario_list[slot->b71 + Moji_list_scroll];
-+            entry = PS1_P(u8, PS1_A(Moji_scenario_list) + (u32)(slot->b71 + Moji_list_scroll));
+-            entry = &D_800B5604[slot->b71 + D_8009899C];
++            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
 @@ -7712,2 +7712,2 @@
--            *entry = Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]];
--            Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
-+            *entry = (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(((u8 *)&D_80098B2C)[1])));
-+            (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(((u8 *)&D_80098B2C)[1]))) = old;
+-            *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
+-            D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
++            *entry = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(((u8 *)&D_80098B2C)[1])));
++            (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(((u8 *)&D_80098B2C)[1]))) = old;
 ```
 
 ### defined-list-addresses-ordered-events
@@ -2295,19 +2295,19 @@ Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = Moji_scenario_short_list[D_800BB7ED[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(D_800BB7ED[0])));
+-    pad_low = D_800B5600[D_800BB7ED[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
 @@ -7700 +7700 @@
--    D_80098B30 = pad_low | (Moji_scenario_list[Moji_list_scroll + D_800BB8B1[0]] << 8);
-+    D_80098B30 = pad_low | ((*PS1_P(u8, PS1_A(Moji_scenario_list) + (u32)(Moji_list_scroll + D_800BB8B1[0]))) << 8);
+-    D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
++    D_80098B30 = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
 @@ -7710 +7710 @@
--            entry = &Moji_scenario_list[slot->b71 + Moji_list_scroll];
-+            entry = PS1_P(u8, PS1_A(Moji_scenario_list) + (u32)(slot->b71 + Moji_list_scroll));
+-            entry = &D_800B5604[slot->b71 + D_8009899C];
++            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
 @@ -7712,2 +7712,2 @@
--            *entry = Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]];
--            Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
-+            *entry = (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(((u8 *)&D_80098B2C)[1])));
-+            (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(((u8 *)&D_80098B2C)[1]))) = old;
+-            *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
+-            D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
++            *entry = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(((u8 *)&D_80098B2C)[1])));
++            (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(((u8 *)&D_80098B2C)[1]))) = old;
 @@ -7716 +7716 @@
 -            text = slot->w44;
 +            text = ((volatile MojiSlot *)slot)->w44;
@@ -2326,19 +2326,19 @@ Individual link: 35 / 419 / 636:636. Physical linked words different: 34.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = Moji_scenario_short_list[D_800BB7ED[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(D_800BB7ED[0])));
+-    pad_low = D_800B5600[D_800BB7ED[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
 @@ -7700 +7700 @@
--    D_80098B30 = pad_low | (Moji_scenario_list[Moji_list_scroll + D_800BB8B1[0]] << 8);
-+    D_80098B30 = pad_low | ((*PS1_P(u8, PS1_A(Moji_scenario_list) + (u32)(Moji_list_scroll + D_800BB8B1[0]))) << 8);
+-    D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
++    D_80098B30 = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
 @@ -7710 +7710 @@
--            entry = &Moji_scenario_list[slot->b71 + Moji_list_scroll];
-+            entry = PS1_P(u8, PS1_A(Moji_scenario_list) + (u32)(slot->b71 + Moji_list_scroll));
+-            entry = &D_800B5604[slot->b71 + D_8009899C];
++            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
 @@ -7712,2 +7712,2 @@
--            *entry = Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]];
--            Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
-+            *entry = (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(((u8 *)&D_80098B2C)[1])));
-+            (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(((u8 *)&D_80098B2C)[1]))) = old;
+-            *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
+-            D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
++            *entry = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(((u8 *)&D_80098B2C)[1])));
++            (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(((u8 *)&D_80098B2C)[1]))) = old;
 @@ -7716 +7716 @@
 -            text = slot->w44;
 +            text = ((volatile MojiSlot *)slot)->w44;
@@ -2357,19 +2357,19 @@ Individual link: 49 / 1169 / 640:636. Physical linked words different: 102.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = Moji_scenario_short_list[D_800BB7ED[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(D_800BB7ED[0])));
+-    pad_low = D_800B5600[D_800BB7ED[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
 @@ -7700 +7700 @@
--    D_80098B30 = pad_low | (Moji_scenario_list[Moji_list_scroll + D_800BB8B1[0]] << 8);
-+    D_80098B30 = pad_low | ((*PS1_P(u8, PS1_A(Moji_scenario_list) + (u32)(Moji_list_scroll + D_800BB8B1[0]))) << 8);
+-    D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
++    D_80098B30 = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
 @@ -7710 +7710 @@
--            entry = &Moji_scenario_list[slot->b71 + Moji_list_scroll];
-+            entry = PS1_P(u8, PS1_A(Moji_scenario_list) + (u32)(slot->b71 + Moji_list_scroll));
+-            entry = &D_800B5604[slot->b71 + D_8009899C];
++            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
 @@ -7712,2 +7712,2 @@
--            *entry = Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]];
--            Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
-+            *entry = (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(((u8 *)&D_80098B2C)[1])));
-+            (*PS1_P(u8, PS1_A(Moji_scenario_short_list) + (u32)(((u8 *)&D_80098B2C)[1]))) = old;
+-            *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
+-            D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
++            *entry = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(((u8 *)&D_80098B2C)[1])));
++            (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(((u8 *)&D_80098B2C)[1]))) = old;
 @@ -7716 +7716 @@
 -            text = slot->w44;
 +            text = ((volatile MojiSlot *)slot)->w44;
@@ -2755,23 +2755,23 @@ Individual link: 49 / 1583 / 492:520. Physical linked words different: 129.
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + PS1_SRAV((s32)PS1_SLLV(1u, sh), 16)) << 16), sh);
 @@ -9142,3 +9144,3 @@
--        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
+-        Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
 -    } else {
 -        v = (s32)((u32)v << 16) >> sh;
-+        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)bottom, 0);
++        Hud_draw_sprite(D_8008D674, x2, (s16)bottom, 0);
 +    } else {
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
 @@ -9146 +9148 @@
 -            top = (y + h) - r;
 +            top = bottom - r;
 @@ -9150,3 +9152,4 @@
--        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+-        Hud_draw_sprite(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
 -    }
--    Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)((y + h) - v), 0);
-+        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)(bottom - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+-    Hud_draw_sprite(D_8008D624, x, (s16)((y + h) - v), 0);
++        Hud_draw_sprite(D_8008D660, x2, (s16)(bottom - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
 +    }
 +    }
-+    Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)(bottom - v), 0);
++    Hud_draw_sprite(D_8008D624, x, (s16)(bottom - v), 0);
 ```
 
 ## Contact_test_object

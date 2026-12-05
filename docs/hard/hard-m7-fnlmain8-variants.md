@@ -2350,7 +2350,7 @@ Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-pa
 -    if (count > 0x10) {
 -        count = 0x10;
 -    }
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -2544,7 +2544,7 @@ Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-pa
 -        count = 0x10;
 -    }
 +    count = count_a > 0x10 ? 0x10 : count_a;
-     step = Stage_pickup_spray_angle_steps[count];
+     step = D_80097EFA[count];
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -2819,11 +2819,11 @@ Linked figure: 36/805, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,12 @@
          for (i = 0; i < 3; i++) {
@@ -2832,18 +2832,18 @@ Linked figure: 36/805, 396/396 B.
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
 +            qc = &D_800C1B94[12 + i].c;
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
++            D_800C1B94[12 + i].a = D_80098148[i];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -2872,31 +2872,31 @@ Linked figure: 34/605, 396/396 B (best; only the [12+i].b store's address form d
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,12 @@
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
 +            qc = &D_800C1B94[12 + i].c;
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -2925,33 +2925,33 @@ Linked figure: 35/800, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,12 +14,13 @@
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
--            D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
+-            D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
 -            D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
 -            D_800C1B94[12 + i].zero = 0;
 +            pb = &D_800C1B94[i + 9].b;
 +            pc = &D_800C1B94[i + 9].c;
 +            qc = &D_800C1B94[i + 12].c;
-+            D_800C1B94[i + 9].a = Score_default_values_9[i];
-+            D_800C1B94[i + 12].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[i + 12].b = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
++            D_800C1B94[i + 9].a = D_8009813C[i];
++            D_800C1B94[i + 12].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            D_800C1B94[i + 12].b = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
 +            D_800C1B94[i + 9].zero = 0;
 +            D_800C1B94[i + 12].zero = 0;
          }
@@ -2979,27 +2979,27 @@ Linked figure: 91/3580, 388/396 B.
 @@ -9,6 +5,5 @@
          for (i = 0; i < 9; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            D_800C1B94[i].b = Score_default_names_0[i * 2];
-+            D_800C1B94[i].c = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            D_800C1B94[i].b = D_8008D034[i * 2];
++            D_800C1B94[i].c = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +11,9 @@
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[9 + i].b = Score_default_names_9[i * 2];
-+            D_800C1B94[9 + i].c = Score_default_names_9[i * 2 + 1];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[9 + i].b = D_8008D07C[i * 2];
++            D_800C1B94[9 + i].c = D_8008D07C[i * 2 + 1];
              D_800C1B94[9 + i].zero = 0;
-             D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            D_800C1B94[12 + i].c = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            D_800C1B94[12 + i].c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +22,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3028,31 +3028,31 @@ Linked figure: 41/875, 388/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,12 @@
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
 +            qc = &D_800C1B94[12 + i].c;
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            pb[12] = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            pb[12] = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3081,11 +3081,11 @@ Linked figure: 70/2120, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,11 @@
          for (i = 0; i < 3; i++) {
@@ -3093,18 +3093,18 @@ Linked figure: 70/2120, 396/396 B.
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            D_800C1B94[12 + i].c = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            D_800C1B94[12 + i].c = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +27,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3133,11 +3133,11 @@ Linked figure: 35/800, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,12 @@
          for (i = 0; i < 3; i++) {
@@ -3146,18 +3146,18 @@ Linked figure: 35/800, 396/396 B.
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3186,11 +3186,11 @@ Linked figure: 41/1625, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,12 @@
          for (i = 0; i < 3; i++) {
@@ -3199,18 +3199,18 @@ Linked figure: 41/1625, 396/396 B.
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            D_800C1B94[12 + i].c = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qb = D_8008D07C[i * 2 + 6];
++            D_800C1B94[12 + i].c = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3239,11 +3239,11 @@ Linked figure: 51/1335, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,12 @@
          for (i = 0; i < 3; i++) {
@@ -3252,18 +3252,18 @@ Linked figure: 51/1335, 396/396 B.
 +            qc = &D_800C1B94[12 + i].c;
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3293,32 +3293,32 @@ Linked figure: 51/1165, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
          }
 +        rec = &D_800C1B94[9];
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
 +            qc = &D_800C1B94[12 + i].c;
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            rec[i + 3].b = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            rec[i + 3].b = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +30,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3348,32 +3348,32 @@ Linked figure: 51/965, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
          }
 +        base = &D_800C1B94[9].b;
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
 +            qc = &D_800C1B94[12 + i].c;
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            base[(i + 3) * 4] = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            base[(i + 3) * 4] = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +30,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3402,11 +3402,11 @@ Linked figure: 75/2940, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,13 @@
          for (i = 0; i < 3; i++) {
@@ -3416,17 +3416,17 @@ Linked figure: 75/2940, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
              D_800C1B94[9 + i].zero = 0;
-             D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
++            *qb = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +29,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3455,11 +3455,11 @@ Linked figure: 49/1665, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,13 @@
          for (i = 0; i < 3; i++) {
@@ -3469,18 +3469,18 @@ Linked figure: 49/1665, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qb = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +29,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3509,28 +3509,28 @@ Linked figure: 77/2395, 392/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +14,9 @@
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            D_800C1B94[9 + i].b = Score_default_names_9[i * 2];
-+            D_800C1B94[9 + i].c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            D_800C1B94[12 + i].c = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            D_800C1B94[9 + i].b = D_8008D07C[i * 2];
++            D_800C1B94[9 + i].c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            D_800C1B94[12 + i].c = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +25,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3556,28 +3556,28 @@ Linked figure: 92/3385, 388/396 B.
 @@ -9,6 +5,5 @@
          for (i = 0; i < 9; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            D_800C1B94[i].b = Score_default_names_0[i * 2];
-+            D_800C1B94[i].c = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            D_800C1B94[i].b = D_8008D034[i * 2];
++            D_800C1B94[i].c = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +11,9 @@
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            D_800C1B94[9 + i].b = Score_default_names_9[i * 2];
-+            D_800C1B94[9 + i].c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[(i + 3) * 2];
-+            D_800C1B94[12 + i].c = Score_default_names_9[(i + 3) * 2 + 1];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            D_800C1B94[9 + i].b = D_8008D07C[i * 2];
++            D_800C1B94[9 + i].c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[(i + 3) * 2];
++            D_800C1B94[12 + i].c = D_8008D07C[(i + 3) * 2 + 1];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +22,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3603,28 +3603,28 @@ Linked figure: 92/3385, 388/396 B.
 @@ -9,6 +5,5 @@
          for (i = 0; i < 9; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            D_800C1B94[i].b = Score_default_names_0[i * 2];
-+            D_800C1B94[i].c = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            D_800C1B94[i].b = D_8008D034[i * 2];
++            D_800C1B94[i].c = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +11,9 @@
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            D_800C1B94[9 + i].b = Score_default_names_9[i * 2];
-+            D_800C1B94[9 + i].c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            D_800C1B94[12 + i].c = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            D_800C1B94[9 + i].b = D_8008D07C[i * 2];
++            D_800C1B94[9 + i].c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            D_800C1B94[12 + i].c = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +22,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3651,28 +3651,28 @@ Linked figure: 86/2685, 384/396 B.
          for (i = 0; i < 9; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            u32 *w = &D_800C1B94[i].b;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            w[0] = Score_default_names_0[i * 2];
-+            w[1] = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            w[0] = D_8008D034[i * 2];
++            w[1] = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,11 +12,9 @@
          for (i = 0; i < 3; i++) {
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
 -            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            D_800C1B94[9 + i].b = Score_default_names_9[i * 2];
-+            D_800C1B94[9 + i].c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            D_800C1B94[12 + i].c = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            D_800C1B94[9 + i].b = D_8008D07C[i * 2];
++            D_800C1B94[9 + i].c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            D_800C1B94[12 + i].c = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +23,2 @@
          Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
@@ -3701,11 +3701,11 @@ Linked figure: 35/800, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -16,12 +14,13 @@
          for (i = 0; i < 3; i++) {
@@ -3714,19 +3714,19 @@ Linked figure: 35/800, 396/396 B.
 +            pb = &D_800C1B94[9 + i].b;
 +            pc = &D_800C1B94[9 + i].c;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
 +            D_800C1B94[12 + i].zero = 0;
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
 -            D_800C1B94[12 + i].zero = 0;
          }
 @@ -29,2 +28,2 @@
@@ -3958,9 +3958,9 @@ is the one commit 95387a62ac committed.
 
 -extern u8 Stage_pickup_spray_type_rows[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 +extern u8 Stage_pickup_spray_type_rows[][16]; /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
- extern u16 Stage_pickup_spray_angle_steps[]; /* angle step per count (4096 / count) */
- extern s16 Stage_pickup_spray_horizontal_speeds[]; /* per type: the horizontal speed */
- extern u16 Stage_pickup_spray_vertical_speeds[]; /* per type: the vertical speed */
+ extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
+ extern s16 D_80097F1C[]; /* per type: the horizontal speed */
+ extern u16 D_80097F24[]; /* per type: the vertical speed */
 ```
 
 # Part 2: remeasured forms (m7-fnlmain8fix1)
@@ -3985,8 +3985,8 @@ Linked figure: 1/200, 712/712 B.
 +++ aat2-two-arg/src/main/game_8003BE40.c
 @@ -1880,3 +1880,3 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1983,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4017,8 +4017,8 @@ Linked figure: 1/200, 712/712 B.
 
 @@ -1880,3 +1881,3 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(actor, 2) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(actor, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1984,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4049,8 +4049,8 @@ Linked figure: 1/200, 712/712 B.
 
 @@ -1880,3 +1881,3 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1984,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4081,9 +4081,9 @@ Linked figure: 1/200, 712/712 B.
 
 @@ -1880,4 +1881,4 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
 -        Actor_aim_pitch_from_input(rec, 2, 0x40);
-+    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
++    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
 +        Actor_aim_pitch_from_input(rec, mode, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
 @@ -1983,3 +1984,3 @@
@@ -4110,8 +4110,8 @@ Linked figure: 1/200, 712/712 B.
 @@ -1879,4 +1879,3 @@
      }
 -    tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if ((tgt = D_80097D08[0]) == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if ((tgt = D_80097D08[0]) == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1982,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4136,8 +4136,8 @@ Linked figure: 1/200, 712/712 B.
 +++ aat2-target-in-condition/src/main/game_8003BE40.c
 @@ -1880,3 +1880,3 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if (D_80097D08[0] == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if (D_80097D08[0] == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1983,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4763,14 +4763,14 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,5 +151,5 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
          } else {
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -4787,13 +4787,13 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,3 +151,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
          } else {
 @@ -154,2 +154,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@
@@ -4812,7 +4812,7 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,3 +151,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
@@ -4836,7 +4836,7 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,3 +151,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
@@ -4859,7 +4859,7 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,3 +151,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
@@ -4874,7 +4874,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-1/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,5 +151,5 @@
@@ -4883,7 +4883,7 @@ Linked figure: 17/1000, 432/452 B.
          } else {
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -4898,7 +4898,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-2/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,3 +151,2 @@
@@ -4906,7 +4906,7 @@ Linked figure: 17/1000, 432/452 B.
 -            slot_base = rec + hit_slot * 8;
          } else {
 @@ -154,2 +154,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@
@@ -4923,7 +4923,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-3/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,3 +151,2 @@
@@ -4947,7 +4947,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-4/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,3 +151,2 @@
@@ -4970,7 +4970,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-5/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,3 +151,2 @@
@@ -4995,7 +4995,7 @@ Linked figure: 17/1000, 432/452 B.
          } else {
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -5017,7 +5017,7 @@ Linked figure: 17/1000, 432/452 B.
 -            slot_base = rec + hit_slot * 8;
          } else {
 @@ -154,2 +154,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@
@@ -5102,7 +5102,7 @@ Linked figure: 17/1000, 432/452 B.
          } else {
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -5123,7 +5123,7 @@ Linked figure: 17/1000, 432/452 B.
 -            slot_base = rec + hit_slot * 8;
          } else {
 @@ -154,2 +154,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@
@@ -5200,7 +5200,7 @@ Linked figure: 17/1000, 432/452 B.
 @@ -153,2 +153,3 @@
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -5215,7 +5215,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-5-side0-2/src/main/game_8003545C.c
 @@ -154,2 +154,3 @@
-             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@
@@ -5318,19 +5318,19 @@ Linked figure: 32/2022, 156/168 B.
 +++ sss-direct/src/main/game_80017618.c
 @@ -2216,3 +2216,2 @@
  void Sound_stop_used_slots(void) {
--    SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
+-    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
      s32 i;
 @@ -2220,7 +2219,7 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
 -            if (slots[i].mode == 0) {
 -                func_80070114(slots[i].acc);
-+        if (Sound_player_slots[i].acc != -1 && Sound_player_slots[i].mode != -1) {
-+            if (Sound_player_slots[i].mode == 0) {
-+                func_80070114(Sound_player_slots[i].acc);
++        if (D_80098AF8[i].acc != -1 && D_80098AF8[i].mode != -1) {
++            if (D_80098AF8[i].mode == 0) {
++                func_80070114(D_80098AF8[i].acc);
              } else {
 -                _SsSndPlay_8007013c(slots[i].acc, slots[i].seq);
-+                _SsSndPlay_8007013c(Sound_player_slots[i].acc, Sound_player_slots[i].seq);
++                _SsSndPlay_8007013c(D_80098AF8[i].acc, D_80098AF8[i].seq);
              }
 ```
 
@@ -5343,19 +5343,19 @@ Linked figure: 32/1384, 168/168 B.
 +++ sss-direct-mode-view/src/main/game_80017618.c
 @@ -2216,3 +2216,2 @@
  void Sound_stop_used_slots(void) {
--    SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
+-    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
      s32 i;
 @@ -2220,7 +2219,7 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
 -            if (slots[i].mode == 0) {
 -                func_80070114(slots[i].acc);
-+        if (Sound_player_slots[i].acc != -1 && D_80098AFA[i * 8] != -1) {
++        if (D_80098AF8[i].acc != -1 && D_80098AFA[i * 8] != -1) {
 +            if (D_80098AFA[i * 8] == 0) {
-+                func_80070114(Sound_player_slots[i].acc);
++                func_80070114(D_80098AF8[i].acc);
              } else {
 -                _SsSndPlay_8007013c(slots[i].acc, slots[i].seq);
-+                _SsSndPlay_8007013c(Sound_player_slots[i].acc, Sound_player_slots[i].seq);
++                _SsSndPlay_8007013c(D_80098AF8[i].acc, D_80098AF8[i].seq);
              }
 ```
 
@@ -5368,19 +5368,19 @@ Linked figure: 32/1384, 168/168 B.
 +++ sss-direct-both-views/src/main/game_80017618.c
 @@ -2216,3 +2216,2 @@
  void Sound_stop_used_slots(void) {
--    SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
+-    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
      s32 i;
 @@ -2220,7 +2219,7 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
 -            if (slots[i].mode == 0) {
 -                func_80070114(slots[i].acc);
-+        if (Sound_player_slots[i].acc != -1 && D_80098AFA[i * 8] != -1) {
++        if (D_80098AF8[i].acc != -1 && D_80098AFA[i * 8] != -1) {
 +            if (D_80098AFA[i * 8] == 0) {
-+                func_80070114(Sound_player_slots[i].acc);
++                func_80070114(D_80098AF8[i].acc);
              } else {
 -                _SsSndPlay_8007013c(slots[i].acc, slots[i].seq);
-+                _SsSndPlay_8007013c(Sound_player_slots[i].acc, D_80098AFC[i * 8]);
++                _SsSndPlay_8007013c(D_80098AF8[i].acc, D_80098AFC[i * 8]);
              }
 ```
 
@@ -5435,7 +5435,7 @@ Linked figure: 21/1500, 176/168 B.
 --- BASE/src/main/game_80017618.c
 +++ sss-ptr-walk/src/main/game_80017618.c
 @@ -2217,10 +2217,10 @@
-     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
 -    s32 i;
 -
 -    for (i = 0; i < 4; i++) {
@@ -6798,7 +6798,7 @@ Linked figure: 34/565, 344/336 B.
          if (D_80098A98[0] & 0x20) {
 -            Cd_control_b_retry(0x11, NULL, D_80098A98);
 +            Cd_control_b_retry(0x11, NULL, D_80098A98_s);
-             Cd_play_sector = CdPosToInt(D_80098A9D);
+             D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
 ### cds-first+second-two-aliases
@@ -6821,7 +6821,7 @@ Linked figure: 22/110, 336/336 B.
          if (D_80098A98[0] & 0x20) {
 -            Cd_control_b_retry(0x11, NULL, D_80098A98);
 +            Cd_control_b_retry(0x11, NULL, D_80098A98_s);
-             Cd_play_sector = CdPosToInt(D_80098A9D);
+             D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
 ### cds-first+read
@@ -6867,7 +6867,7 @@ Linked figure: 22/110, 336/336 B.
 +        D_80098AB8[0] = D_80098A98_r[0];
 +        if (D_80098A98_r[0] & 0x20) {
 +            Cd_control_b_retry(0x11, NULL, D_80098A98_s);
-             Cd_play_sector = CdPosToInt(D_80098A9D);
+             D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
 ### cds-one-alias-all
@@ -6891,7 +6891,7 @@ Linked figure: 37/875, 340/336 B.
 +        D_80098AB8[0] = D_80098A98_r[0];
 +        if (D_80098A98_r[0] & 0x20) {
 +            Cd_control_b_retry(0x11, NULL, D_80098A98_r);
-             Cd_play_sector = CdPosToInt(D_80098A9D);
+             D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
 ## Sound_init (remeasured)
@@ -7813,10 +7813,10 @@ Linked figure: 46/262, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
              }
 ```
 
@@ -7836,10 +7836,10 @@ Linked figure: 42/237, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -7909,10 +7909,10 @@ Linked figure: 53/317, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -7983,10 +7983,10 @@ Linked figure: 54/322, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8057,10 +8057,10 @@ Linked figure: 49/292, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8131,10 +8131,10 @@ Linked figure: 51/302, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8206,8 +8206,8 @@ Linked figure: 49/292, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
              }
 ```
 
@@ -8230,8 +8230,8 @@ Linked figure: 51/302, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8304,8 +8304,8 @@ Linked figure: 42/237, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8379,8 +8379,8 @@ Linked figure: 46/262, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8454,8 +8454,8 @@ Linked figure: 54/322, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8529,8 +8529,8 @@ Linked figure: 53/317, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8600,11 +8600,11 @@ Linked figure: 53/317, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
              }
 ```
 
@@ -8625,11 +8625,11 @@ Linked figure: 54/322, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8700,11 +8700,11 @@ Linked figure: 46/262, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8776,11 +8776,11 @@ Linked figure: 42/237, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8852,11 +8852,11 @@ Linked figure: 51/302, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8928,11 +8928,11 @@ Linked figure: 49/292, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9002,11 +9002,11 @@ Linked figure: 51/302, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
              }
 ```
 
@@ -9027,11 +9027,11 @@ Linked figure: 49/292, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9102,11 +9102,11 @@ Linked figure: 54/322, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9178,11 +9178,11 @@ Linked figure: 53/317, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9254,11 +9254,11 @@ Linked figure: 42/237, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9330,11 +9330,11 @@ Linked figure: 46/262, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9405,9 +9405,9 @@ Linked figure: 54/322, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
              }
 ```
 
@@ -9429,9 +9429,9 @@ Linked figure: 53/317, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9503,9 +9503,9 @@ Linked figure: 51/302, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9578,9 +9578,9 @@ Linked figure: 49/292, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9653,9 +9653,9 @@ Linked figure: 46/262, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9728,9 +9728,9 @@ Linked figure: 42/237, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -10633,11 +10633,11 @@ Linked figure: 49/1665, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -10647,18 +10647,18 @@ Linked figure: 49/1665, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qb = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -10683,11 +10683,11 @@ Linked figure: 50/1675, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -10697,18 +10697,18 @@ Linked figure: 50/1675, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *qb = Score_default_names_9[i * 2 + 6];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qc = D_8008D07C[i * 2 + 7];
++            *qb = D_8008D07C[i * 2 + 6];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -10733,11 +10733,11 @@ Linked figure: 50/1665, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -10747,18 +10747,18 @@ Linked figure: 50/1665, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -10783,11 +10783,11 @@ Linked figure: 51/1680, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -10797,18 +10797,18 @@ Linked figure: 51/1680, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pc = Score_default_names_9[i * 2 + 1];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *qb = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pc = D_8008D07C[i * 2 + 1];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -10833,11 +10833,11 @@ Linked figure: 51/1675, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -10847,18 +10847,18 @@ Linked figure: 51/1675, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qb = Score_default_names_9[i * 2 + 6];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qb = D_8008D07C[i * 2 + 6];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -10883,11 +10883,11 @@ Linked figure: 51/1680, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -10897,18 +10897,18 @@ Linked figure: 51/1680, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pb = Score_default_names_9[i * 2];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pc = Score_default_names_9[i * 2 + 1];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pb = D_8008D07C[i * 2];
++            *qc = D_8008D07C[i * 2 + 7];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pc = D_8008D07C[i * 2 + 1];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -10933,11 +10933,11 @@ Linked figure: 50/1685, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -10947,18 +10947,18 @@ Linked figure: 50/1685, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *pb = Score_default_names_9[i * 2];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pc = D_8008D07C[i * 2 + 1];
++            *pb = D_8008D07C[i * 2];
++            *qb = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -10983,11 +10983,11 @@ Linked figure: 50/1690, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -10997,18 +10997,18 @@ Linked figure: 50/1690, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *pb = Score_default_names_9[i * 2];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *qb = Score_default_names_9[i * 2 + 6];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pc = D_8008D07C[i * 2 + 1];
++            *pb = D_8008D07C[i * 2];
++            *qc = D_8008D07C[i * 2 + 7];
++            *qb = D_8008D07C[i * 2 + 6];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11033,11 +11033,11 @@ Linked figure: 49/1845, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11047,18 +11047,18 @@ Linked figure: 49/1845, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pb = Score_default_names_9[i * 2];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pb = D_8008D07C[i * 2];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11083,11 +11083,11 @@ Linked figure: 52/2085, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11097,18 +11097,18 @@ Linked figure: 52/2085, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pb = Score_default_names_9[i * 2];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qb = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11133,11 +11133,11 @@ Linked figure: 49/1850, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11147,18 +11147,18 @@ Linked figure: 49/1850, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pb = Score_default_names_9[i * 2];
-+            *qb = Score_default_names_9[i * 2 + 6];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
++            *qb = D_8008D07C[i * 2 + 6];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11183,11 +11183,11 @@ Linked figure: 52/2085, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11197,18 +11197,18 @@ Linked figure: 52/2085, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pb = Score_default_names_9[i * 2];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qc = D_8008D07C[i * 2 + 7];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pb = D_8008D07C[i * 2];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11233,11 +11233,11 @@ Linked figure: 50/1680, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11247,18 +11247,18 @@ Linked figure: 50/1680, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11283,11 +11283,11 @@ Linked figure: 50/1690, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11297,18 +11297,18 @@ Linked figure: 50/1690, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pb = Score_default_names_9[i * 2];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pc = Score_default_names_9[i * 2 + 1];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pb = D_8008D07C[i * 2];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pc = D_8008D07C[i * 2 + 1];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11333,11 +11333,11 @@ Linked figure: 49/1840, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11347,18 +11347,18 @@ Linked figure: 49/1840, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *pb = Score_default_names_9[i * 2];
-+            *qc = Score_default_names_9[i * 2 + 7];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pc = D_8008D07C[i * 2 + 1];
++            *pb = D_8008D07C[i * 2];
++            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11383,11 +11383,11 @@ Linked figure: 52/2085, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11397,18 +11397,18 @@ Linked figure: 52/2085, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pb = Score_default_names_9[i * 2];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11433,11 +11433,11 @@ Linked figure: 48/1845, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11447,18 +11447,18 @@ Linked figure: 48/1845, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qb = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11483,11 +11483,11 @@ Linked figure: 51/2075, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11497,18 +11497,18 @@ Linked figure: 51/2075, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *pb = Score_default_names_9[i * 2];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qb = D_8008D07C[i * 2 + 6];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pc = D_8008D07C[i * 2 + 1];
++            *pb = D_8008D07C[i * 2];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11533,11 +11533,11 @@ Linked figure: 50/1685, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11547,18 +11547,18 @@ Linked figure: 50/1685, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qb = Score_default_names_9[i * 2 + 6];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qb = D_8008D07C[i * 2 + 6];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11583,11 +11583,11 @@ Linked figure: 50/1690, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11597,18 +11597,18 @@ Linked figure: 50/1690, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pb = Score_default_names_9[i * 2];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pc = Score_default_names_9[i * 2 + 1];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pb = D_8008D07C[i * 2];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pc = D_8008D07C[i * 2 + 1];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11633,11 +11633,11 @@ Linked figure: 49/1845, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11647,18 +11647,18 @@ Linked figure: 49/1845, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *pb = Score_default_names_9[i * 2];
-+            *qb = Score_default_names_9[i * 2 + 6];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pc = D_8008D07C[i * 2 + 1];
++            *pb = D_8008D07C[i * 2];
++            *qb = D_8008D07C[i * 2 + 6];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11683,11 +11683,11 @@ Linked figure: 52/2085, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11697,18 +11697,18 @@ Linked figure: 52/2085, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pb = Score_default_names_9[i * 2];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qc = D_8008D07C[i * 2 + 7];
++            *pc = D_8008D07C[i * 2 + 1];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pb = D_8008D07C[i * 2];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11733,11 +11733,11 @@ Linked figure: 49/1850, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11747,18 +11747,18 @@ Linked figure: 49/1850, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pb = Score_default_names_9[i * 2];
-+            *pc = Score_default_names_9[i * 2 + 1];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qc = D_8008D07C[i * 2 + 7];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pb = D_8008D07C[i * 2];
++            *pc = D_8008D07C[i * 2 + 1];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 
@@ -11783,11 +11783,11 @@ Linked figure: 52/2080, 396/396 B.
 -            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
 +            pb = &D_800C1B94[i].b;
 +            pc = &D_800C1B94[i].c;
-             D_800C1B94[i].a = Score_default_values_0[i];
--            pair->b = Score_default_names_0[i * 2];
--            pair->c = Score_default_names_0[i * 2 + 1];
-+            *pb = Score_default_names_0[i * 2];
-+            *pc = Score_default_names_0[i * 2 + 1];
+             D_800C1B94[i].a = D_8008FF64[i];
+-            pair->b = D_8008D034[i * 2];
+-            pair->c = D_8008D034[i * 2 + 1];
++            *pb = D_8008D034[i * 2];
++            *pc = D_8008D034[i * 2 + 1];
              D_800C1B94[i].zero = 0;
 @@ -1728,11 +1726,13 @@
          for (i = 0; i < 3; i++) {
@@ -11797,18 +11797,18 @@ Linked figure: 52/2080, 396/396 B.
 +            pc = &D_800C1B94[9 + i].c;
 +            qb = &D_800C1B94[12 + i].b;
 +            qc = &D_800C1B94[12 + i].c;
-             D_800C1B94[9 + i].a = Score_default_values_9[i];
--            pair->b = Score_default_names_9[i * 2];
--            pair->c = Score_default_names_9[i * 2 + 1];
-+            D_800C1B94[12 + i].a = Score_default_values_12[i];
-+            *qc = Score_default_names_9[i * 2 + 7];
-+            *qb = Score_default_names_9[i * 2 + 6];
-+            *pc = Score_default_names_9[i * 2 + 1];
-+            *pb = Score_default_names_9[i * 2];
+             D_800C1B94[9 + i].a = D_8009813C[i];
+-            pair->b = D_8008D07C[i * 2];
+-            pair->c = D_8008D07C[i * 2 + 1];
++            D_800C1B94[12 + i].a = D_80098148[i];
++            *qc = D_8008D07C[i * 2 + 7];
++            *qb = D_8008D07C[i * 2 + 6];
++            *pc = D_8008D07C[i * 2 + 1];
++            *pb = D_8008D07C[i * 2];
              D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = Score_default_values_12[i];
--            tail->b = Score_default_names_9[i * 2 + 6];
--            tail->c = Score_default_names_9[i * 2 + 7];
+-            D_800C1B94[12 + i].a = D_80098148[i];
+-            tail->b = D_8008D07C[i * 2 + 6];
+-            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 ```
 

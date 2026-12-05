@@ -329,7 +329,7 @@ Measured normal-unit linked 28 differing lines; scratch seed `F088-schedule/all-
  #define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
 @@ -21,8 +21,8 @@
          for (i = 0; i < (s8)slot->b72; i++)
-             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
+             NAME_CELL(i)[2] = D_8008D0AC[0];
      }
 -    cur = slot->b71;
 -    buttons = slot->pad.w; /* the pad word (MojiSlot +0xB8/+0xBA union, user ruling 2026-11-18 (d)) */
@@ -347,14 +347,14 @@ Measured normal-unit linked 28 differing lines; scratch seed `F088-schedule/all-
 
          for (i = 0; i < (s8)slot->b72; i++)
              NAME_CELL(i)[1] = 0x50;
-         NAME_CELL((s8)slot->b71)[2] = Moji_name_entry_glyphs[slot->h86];
-         NAME_CELL((s8)slot->b71)[1] = Moji_name_entry_blink_colour;
-+        blink = Moji_name_entry_blink_colour;
-         step = Moji_name_entry_blink_step;
--        Moji_name_entry_blink_colour += step;
-+        Moji_name_entry_blink_colour = blink + step;
-         if (Moji_name_entry_blink_colour == 0x90 || Moji_name_entry_blink_colour == 0x60)
-             Moji_name_entry_blink_step = -step;
+         NAME_CELL((s8)slot->b71)[2] = D_8008D0AC[slot->h86];
+         NAME_CELL((s8)slot->b71)[1] = D_800986E0;
++        blink = D_800986E0;
+         step = D_800986E4;
+-        D_800986E0 += step;
++        D_800986E0 = blink + step;
+         if (D_800986E0 == 0x90 || D_800986E0 == 0x60)
+             D_800986E4 = -step;
      } else {
 ```
 

@@ -7158,7 +7158,7 @@ Individual link 22 / 502 / 628 of 636 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7712,4 +7712,8 @@
-             Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
+             D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
              Buster_levels_rebuild();
 +        } else {
 +            goto idle;
@@ -7170,7 +7170,7 @@ Individual link 22 / 502 / 628 of 636 B.
              return 0;
          }
 +    idle:
-         if (Moji_list_scroll != 0 && Moji_list_scroll < D_800989D4) {
+         if (D_8009899C != 0 && D_8009899C < D_800989D4) {
              Screen_fx_start(0, 0x20018);
 ```
 
@@ -7191,7 +7191,7 @@ Individual link 34 / 581 / 636 of 636 B.
              goto answered;
          }
 @@ -7712,6 +7713,6 @@
-             Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
+             D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
              Buster_levels_rebuild();
 +            text = slot->w44;
          answered:
@@ -7223,7 +7223,7 @@ Individual link 34 / 581 / 636 of 636 B.
              goto answered;
          }
 @@ -7712,11 +7714,12 @@
-             Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
+             D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
              Buster_levels_rebuild();
 +            text = slot->w44;
          answered:
@@ -7266,7 +7266,7 @@ Individual link 34 / 581 / 636 of 636 B.
              goto answered;
          }
 @@ -7712,6 +7713,6 @@
-             Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
+             D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
              Buster_levels_rebuild();
 +            text = slot->w44;
          answered:
@@ -7565,11 +7565,11 @@ Individual link 33 / 1280 / 1316 of 1316 B.
          u8 len;
 
 @@ -7003,7 +7003,8 @@
-         Moji_name_entry_blink_colour = 0x60;
-         Moji_name_entry_blink_step = 2;
+         D_800986E0 = 0x60;
+         D_800986E4 = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
 +        for (i = active; i < (s8)slot->b72; i++)
-             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
+             NAME_CELL(i)[2] = D_8008D0AC[0];
      }
 +    ret = 0;
      cur = slot->b71;
@@ -7615,11 +7615,11 @@ Individual link 41 / 833 / 1308 of 1316 B.
          u8 len;
 
 @@ -7003,5 +7004,5 @@
-         Moji_name_entry_blink_colour = 0x60;
-         Moji_name_entry_blink_step = 2;
+         D_800986E0 = 0x60;
+         D_800986E4 = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
 +        for (i = active; i < (s8)slot->b72; i++)
-             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
+             NAME_CELL(i)[2] = D_8008D0AC[0];
      }
 @@ -7027,5 +7028,5 @@
          Sound_queue_command(0x82, 1, 0);
@@ -7647,7 +7647,7 @@ Individual link 33 / 1280 / 1316 of 1316 B.
      if (!(slot->flags & 0x1000000)) {
          u8 len;
 @@ -7006,4 +7005,5 @@
-             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
+             NAME_CELL(i)[2] = D_8008D0AC[0];
      }
 +    ret = 0;
      cur = slot->b71;
@@ -7674,11 +7674,11 @@ Individual link 41 / 833 / 1308 of 1316 B.
          u8 len;
 
 @@ -7003,5 +7004,5 @@
-         Moji_name_entry_blink_colour = 0x60;
-         Moji_name_entry_blink_step = 2;
+         D_800986E0 = 0x60;
+         D_800986E4 = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
 +        for (i = active; i < (s8)slot->b72; i++)
-             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
+             NAME_CELL(i)[2] = D_8008D0AC[0];
      }
 ```
 
@@ -7693,14 +7693,14 @@ Individual link 54 / 1746 / 1296 of 1316 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7003,6 +7003,11 @@
-         Moji_name_entry_blink_colour = 0x60;
-         Moji_name_entry_blink_step = 2;
+         D_800986E0 = 0x60;
+         D_800986E4 = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
--            NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
+-            NAME_CELL(i)[2] = D_8008D0AC[0];
 +        i = 0;
 +        if ((s8)slot->b72 > 0) {
 +            do {
-+                NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
++                NAME_CELL(i)[2] = D_8008D0AC[0];
 +                i++;
 +            } while (i < (s8)slot->b72);
 +        }
@@ -7725,7 +7725,7 @@ Individual link 33 / 1280 / 1316 of 1316 B.
      if (!(slot->flags & 0x1000000)) {
          u8 len;
 @@ -7006,4 +7005,5 @@
-             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
+             NAME_CELL(i)[2] = D_8008D0AC[0];
      }
 +    ret = 0;
      cur = slot->b71;
@@ -7749,12 +7749,12 @@ Individual link 55 / 1293 / 1300 of 1316 B.
 
          slot->flags |= 0x1000000;
 @@ -7003,6 +7004,6 @@
-         Moji_name_entry_blink_colour = 0x60;
-         Moji_name_entry_blink_step = 2;
+         D_800986E0 = 0x60;
+         D_800986E4 = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
--            NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
+-            NAME_CELL(i)[2] = D_8008D0AC[0];
 +        for (cell = 0; cell < (s8)slot->b72; cell++)
-+            NAME_CELL(cell)[2] = Moji_name_entry_glyphs[0];
++            NAME_CELL(cell)[2] = D_8008D0AC[0];
      }
      cur = slot->b71;
 ```
@@ -9090,12 +9090,12 @@ Individual link 49 / 1663 / 504 of 520 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -9140,9 +9140,9 @@
-     sh = Weapon_gauge_shifts[i * 12];
+     sh = D_80089A8C[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((u32)(t + (PS1_SLLV(1, sh) >> 16)) << 16, sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((u32)v << 16, sh);
@@ -9126,12 +9126,12 @@ Individual link 26 / 838 / 516 of 520 B.
      p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
 -    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
 +    v = PS1_P(s16, *PS1_P(u32, PS1_A(D_80089EAC) + (u32)i * 4))[(s8)p[0x4F5] * 4 + 1];
-     sh = Weapon_gauge_shifts[i * 12];
+     sh = D_80089A8C[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
@@ -9154,12 +9154,12 @@ Individual link 48 / 1268 / 504 of 520 B.
      p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
 -    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
 +    v = PS1_P(s16, *PS1_P(u32, PS1_A(D_80089EAC) + (u32)i * 4))[(s8)p[0x4F5] * 4 + 1];
-     sh = Weapon_gauge_shifts[i * 12];
+     sh = D_80089A8C[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
@@ -9178,12 +9178,12 @@ Individual link 48 / 1268 / 504 of 520 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -9136,9 +9136,9 @@
-     sh = Weapon_gauge_shifts[i * 12];
+     sh = D_80089A8C[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
@@ -9210,12 +9210,12 @@ Individual link 26 / 838 / 516 of 520 B.
      s32 i, r, t, sh;
      u8 *p;
 @@ -9136,9 +9137,9 @@
-     sh = Weapon_gauge_shifts[i * 12];
+     sh = D_80089A8C[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
@@ -9683,7 +9683,7 @@ Individual link 73 / 3060 / 912 of 928 B.
 +++ b/src/main/game_800485E4.c
 @@ -6367,6 +6367,6 @@
      Moji_list_count = 0;
-     Moji_list_scroll = Moji_list_saved_scroll;
+     D_8009899C = D_800988F4;
 -    seen = PS1_A(Sce_flag) + (first >> 3);
 -    known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
 +    seen = first >> 3;
@@ -9691,11 +9691,11 @@ Individual link 73 / 3060 / 912 of 928 B.
      h = (s16)D_800B5260[0];
      if (h >= 0xA0) {
 @@ -6384,5 +6384,5 @@
-     for (i = 0; i < Moji_list_lengths[Moji_list_index]; i++) {
+     for (i = 0; i < D_80097F68[D_80098850]; i++) {
          if (Sce_flag_test(0x2EE) == 0) {
 -            if (((*PS1_P(u8, known + (i >> 3)) | ~*PS1_P(u8, seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
 +            if (((*PS1_P(u8, PS1_A(Sce_flag) + known + (i >> 3)) | ~*PS1_P(u8, PS1_A(Sce_flag) + seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
-                 if (Moji_list_index != 1) {
+                 if (D_80098850 != 1) {
                      continue;
 @@ -6397,5 +6397,5 @@
              }
@@ -10302,7 +10302,7 @@ Individual link 160 / 2675 / 1132 of 1128 B.
      u32 i;
 +    extern s16 Player_invulnerability_timer[], Player_camouflage_timer[];
 
-     Hud_weapon_charge_dispatch(Hud_row1_flags);
+     Hud_weapon_charge_dispatch(D_800BBD9C);
 -    if (Hud_work[0].rec[0].count0 > 0) {
 -        Hud_work[0].rec[0].count0 -= 1;
 -    }
@@ -10314,7 +10314,7 @@ Individual link 160 / 2675 / 1132 of 1128 B.
 +    if (Player_camouflage_timer[0] > 0) {
 +        Player_camouflage_timer[0] -= 1;
      }
-     Hud_drawn_gauges = 0;
+     D_80098B18 = 0;
 ```
 
 ## Map_probe_ceiling
