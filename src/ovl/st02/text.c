@@ -242,9 +242,7 @@ extern u32 D_8010A5DC;
 /* Scene handler: initializes the linked record and display controls on frame zero,
  * then interpolates their positions and shared phase during the first 180 frames.
  * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown.
- * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late (the original has it in the
- * load delay of the first display word, ahead of that word's store). m7-fablepass10 measured 156 forms and a permuter run, none
- * below 10: docs/hard/hard-m7-fablepass10.md. */
+ * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late. */
 #ifdef NON_MATCHING
 void Stg_scene_phase_step(StgHdlRec *scene) {
     StgRec *rec;
@@ -1212,13 +1210,9 @@ extern s16 D_801074BC[2];
  * queues the CD pause/fade routine, and releases the player. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: independent assembly model and call-order checks in
- * src/pc/functest/st02_Stg_scene_step_start.c; residual-a2 decision in docs/hard/hard-m7-stageasm54.md.
- * 23 differing lines, 800 B against the 792 B symbol (m7-fablepass10: the CD word set at the top of case 6 and
- * D_800C356C stored first, from 42 lines and 804 B). The rest is the third argument: the original passes two
- * and leaves a2 as it was, and the two-argument call through an unprototyped view, which matches with a
- * player-record local in case 0, is refused (docs/hard/hard-m7-fablepass10.md). */
+ * src/pc/functest/st02_Stg_scene_step_start.c; residual-a2 decision in docs/hard/hard-m7-stageasm54.md. */
 void Stg_scene_step_start(StgHdlRec *scene) {
-    s32 cd_extra;
+    s32 cd_extra = 0;
 
     switch (((StgRec *)scene)->f04) {
     case 0:
@@ -1257,7 +1251,6 @@ void Stg_scene_step_start(StgHdlRec *scene) {
     case 6:
         Stg_run_row_handler(scene);
         Camera_step_scene_script();
-        cd_extra = 0;
         if (D_8010A5E4 != 0) {
             Stg_draw_color_overlay(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
             cd_extra = PSX_TAG_ADDR_MASK;
@@ -1275,9 +1268,9 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         }
         Scene_step_script_record();
         if (((StgRec *)scene)->f04 == 6 && Fade_timer == 0) {
-            D_800C356C = 2;
             Stage_request_stage = 3;
             Stage_request_entry = 1;
+            D_800C356C = 2;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;
