@@ -410,7 +410,8 @@ def test_record_keeps_a_failed_job_as_a_failure(tree, mjs):
     head = git(tree, "rev-parse", "HEAD")
     fake_job(mjs, "j3", head, state="failed", exit=1, log="make: *** [check] Error 1\n")
     code, out = record(tree, "j3")
-    assert code == 1 and "NOTE: FAILED (non-zero exit status)" in out[0], out
+    # m7-checksumjob1fix1: state `failed` fails closed whatever the exit, so the note is FAILED CLOSED
+    assert code == 1 and "NOTE: FAILED CLOSED: MJS job j3 is failed (recorded exit 1)" in out[0], out
     (tree / ".team/m7-x-r1-task.md").write_text("Checks: `make check`.\n")
     code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
     assert code == 1 and "1 failed" in out[-1], out

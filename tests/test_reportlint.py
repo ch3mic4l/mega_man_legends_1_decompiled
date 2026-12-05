@@ -4048,16 +4048,19 @@ def test_checksumjob1_u1_accepts_a_finished_mjs_job_record(tree, monkeypatch, tm
 
 def test_checksumjob1fix1_u1_k4_a_failed_job_with_exit_0_is_no_pass(tree, monkeypatch, tmp_path):
     """m7-checksumjob1 r1 review P2 #1: a job MJS marked `failed` with exit 0 backs neither `make check: PASS` nor `exit 0`
-    (U1, and K4 for the failed-closed run no line states); the same job `done` with exit 0 backs both."""
+    (PASS: U1, and K4 for the failed-closed run no line states; `exit 0` citing the record: K3 on its line); the same job
+    `done` with exit 0 backs both."""
     head = git(tree, "rev-parse", "HEAD")
     brief = "Checks: `make check`.\n"
     p = mjs_record(tree, monkeypatch, tmp_path, "jF", head, state="failed", exit=0)
     cite = f"`.team/{p.name}`"
-    for line in ("- make check: PASS\n", f"- make check: exit 0 ({cite})\n"):
-        found, _ = new_rules(tree, line, brief)
-        assert "U1" in {r for r, _ in found} and all("MJS job jF is failed" in x for r, x in found if r == "U1"), (line, found)
     found, _ = new_rules(tree, "- make check: PASS\n", brief)
-    assert sorted(r for r, _ in found) == ["K4", "U1"], found
+    assert sorted(r for r, _ in found) == ["K4", "U1"] and all("MJS job jF is failed" in x for _r, x in found), found
+    found, _ = new_rules(tree, f"- make check: exit 0 ({cite})\n", brief)
+    assert "K3" in {r for r, _ in found} and all("failed closed (MJS job jF is failed" in x for r, x in found if r == "K3"), \
+        found
+    found, _ = new_rules(tree, "- make check: exit 0\n", brief)          # uncited: the tip's runs (K4)
+    assert "K4" in {r for r, _ in found} and any("but it failed closed (MJS job jF" in x for r, x in found if r == "K4"), found
     mjs_record(tree, monkeypatch, tmp_path, "jF", head)
     for line in ("- make check: PASS\n", f"- make check: exit 0 ({cite})\n"):
         assert new_rules(tree, line, brief)[0] == [], line

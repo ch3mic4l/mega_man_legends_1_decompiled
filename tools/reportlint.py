@@ -154,7 +154,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [O10-O12] row evidence A final farm row cites its own clean tested revision (or an explained descendant); a carried repair
                         cites evidence for each named path or symbol; a production experiment quotes its own command and result.
   Class 1 (cited exits/PASS): a run whose exit is 0 but whose result line reports FAIL / NO VERDICT / CONFLICT / `N failed`, or
-                        a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]).
+                        a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]); so does
+                        an exit-0 record that failed closed (an MJS job in state `failed`; m7-checksumjob1fix1).
 
   [L1-L2] recipes       For recipe-requesting briefs, import recipelint checks and retain its unchecked notes as notes.
 
@@ -1151,10 +1152,12 @@ def k_segment(i, x, parsed, skip_fm):
             if len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) != rec[0]["exit"]:
                 out.append(("K3", i, f"the line states exit {ex[0].group(1)} for {kind}; its retained output `{outs[0][0]}` "
                             f"recorded exit {rec[0]['exit']}: state the recorded exit status"))
-            elif len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) == 0 and line_failure(rec[0]):
-                # m7-retrotool7 r1 (class 1): `exit 0` agrees with the record's exit, not with its result line
+            elif len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) == 0 and \
+                    exit0_failure(rec[0]):
+                # m7-retrotool7 r1 (class 1): `exit 0` agrees with the record's exit, not with its result line (or, since
+                # m7-checksumjob1fix1, with a record that failed closed)
                 out.append(("K3", i, f"the line states exit 0 for {kind}; its retained output `{outs[0][0]}` recorded exit 0, "
-                            f"but its result line is `{line_failure(rec[0])[:80]}`: state the result the output's line gives"))
+                            f"but {exit0_failure(rec[0])}: state the result the output's line gives"))
     if len(here) > 1:
         # m7-retrotool4 r1 (retrotool2 review P2 #1): a sentence naming several outputs binds each stated exit status to the
         # output named last before it (`both`/`all`/`each exit N`: to every one), whatever their kinds and counts
@@ -1167,11 +1170,11 @@ def k_segment(i, x, parsed, skip_fm):
                 if o["exit"] is not None and int(m.group(1)) != o["exit"]:
                     out.append(("K3", i, f"the line states exit {m.group(1)} for `{p}`; that retained output recorded exit "
                                 f"{o['exit']}: state the recorded exit status"))
-                elif int(m.group(1)) == 0 and line_failure(o):
+                elif int(m.group(1)) == 0 and exit0_failure(o):
                     # m7-retrotool7fix r1 (retrotool7 review P2): `exit 0` bound to one of several cited outputs agrees with
                     # that output's recorded exit, not with its result line (the single-output check above, for each target)
-                    out.append(("K3", i, f"the line states exit 0 for `{p}`; that retained output recorded exit 0, but its "
-                                f"result line is `{line_failure(o)[:80]}`: state the result the output's line gives"))
+                    out.append(("K3", i, f"the line states exit 0 for `{p}`; that retained output recorded exit 0, but "
+                                f"{exit0_failure(o)}: state the result the output's line gives"))
     return out
 
 
@@ -1418,6 +1421,17 @@ def line_failure(o):
         return line
     if o.get("kind") in K4_FINDING_KINDS and (o.get("count") or 0) > 0:
         return line
+    return None
+
+
+def exit0_failure(o):
+    """Why a recorded exit 0 of output O is no `exit 0` to claim: `its result line is ...` (`line_failure`), or `it failed closed
+    (...)` (m7-checksumjob1fix1: an MJS job the scheduler marked `failed` records exit 0 and fails closed); else None."""
+    bad = line_failure(o)
+    if bad:
+        return f"its result line is `{bad[:80]}`"
+    if o.get("exit") == 0 and o.get("failed_closed"):
+        return f"it failed closed ({o['failed_closed']})"
     return None
 
 
@@ -1724,11 +1738,12 @@ def exit_claims(lines, runs, in_fence):
                 else:
                     here = [o for o in runs.of(kind) if runs.at(o, label) and o["exit"] is not None]
                 exits = sorted({o["exit"] for o in here})
-                if exits == [n] == [0] and any(line_failure(o) for o in here):
-                    # m7-retrotool7 r1 (class 1): the exit agrees, the output's result line does not
-                    o = next(o for o in here if line_failure(o))
+                if exits == [n] == [0] and any(exit0_failure(o) for o in here):
+                    # m7-retrotool7 r1 (class 1): the exit agrees, the output's result line (or its failed-closed record,
+                    # m7-checksumjob1fix1) does not
+                    o = next(o for o in here if exit0_failure(o))
                     found.append(("K4", i, f"the line says `{words[:90]}`; `{u_name(runs.tree, o)}` of {kind} recorded exit 0, "
-                                  f"but its result line is `{line_failure(o)[:80]}`: state the result the output's line gives"))
+                                  f"but {exit0_failure(o)}: state the result the output's line gives"))
                     continue
                 if not exits or exits == [n]:
                     continue
