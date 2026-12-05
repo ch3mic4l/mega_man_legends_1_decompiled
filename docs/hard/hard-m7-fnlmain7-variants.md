@@ -4921,7 +4921,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 +            }
 +            rec[0xA] = type;
 +            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
-+            *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
++            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -4955,7 +4955,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 -        }
 -        rec[0xA] = type;
 -        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
--        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5004,7 +5004,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 +                continue;
 +            }
 +            rec[0xA] = type;
-+            *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
++            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5030,7 +5030,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 -            continue;
 -        }
 -        rec[0xA] = type;
--        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5078,7 +5078,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 -        }
 -        rec[0xA] = type;
 -        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
--        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5119,7 +5119,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 +            }
 +            rec[0xA] = type;
 +            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
-+            *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
++            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5163,7 +5163,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 -            continue;
 -        }
 -        rec[0xA] = type;
--        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5196,7 +5196,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 +                continue;
 +            }
 +            rec[0xA] = type;
-+            *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
++            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5251,7 +5251,7 @@ Linked comparison: 34/1310, 1032/1028. Normal ELF: 3/258 words, 1032/1028 B, dif
 +            }
 +            rec[0xA] = type;
 +            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
-+            *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
++            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5285,7 +5285,7 @@ Linked comparison: 34/1310, 1032/1028. Normal ELF: 3/258 words, 1032/1028 B, dif
 -        }
 -        rec[0xA] = type;
 -        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
--        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5355,7 +5355,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 +            }
 +            rec[0xA] = type;
 +            *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
-+            *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
++            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5389,7 +5389,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 -        }
 -        rec[0xA] = type;
 -        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
--        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5443,7 +5443,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 +                continue;
 +            }
 +            rec[0xA] = type;
-+            *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
++            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5469,7 +5469,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 -            continue;
 -        }
 -        rec[0xA] = type;
--        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5522,7 +5522,7 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
 +                continue;
 +            }
 +            rec[0xA] = type;
-+            *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
++            *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 +            /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 +            *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 +            *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -5548,7 +5548,7 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
 -            continue;
 -        }
 -        rec[0xA] = type;
--        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
 -        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
 -        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
 -        *(u16 *)(rec + 0xE) = type_roll >> 4;

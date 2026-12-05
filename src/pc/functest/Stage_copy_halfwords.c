@@ -1,7 +1,7 @@
 /* Equivalence test of `Stage_copy_halfwords` (MATCHING since m7-swfix23) (src/main/game_8001F23C.c): copies a stage's list of halfwords from its source to its destination.
  * The expectation comes from the original asm, read instruction by instruction (Stage_copy_halfwords.s of the matching build's split):
  *
- *   - the stage's entry is 12 bytes at Stage_halfword_copies + 12 * stage (the index times 3, times 4): {count (word), source address, destination address};
+ *   - the stage's entry is 12 bytes at D_80089248 + 12 * stage (the index times 3, times 4): {count (word), source address, destination address};
  *   - the count is read as a signed word and the copy is skipped when it is zero or negative (blez), so 0, -1 and 0x80000000 copy nothing;
  *   - otherwise the loop runs i = 0, 1, ... while i < count (a signed compare, taken at the bottom after one pass): per element it loads the
  *     source word and the destination word from the entry *again*, loads the halfword (lhu) at source + 2 * i, stores it (sh) at destination + 2 * i,
@@ -30,7 +30,7 @@
 
 void Stage_copy_halfwords(s32 stage);
 
-#define TABLE_OFF 0x00089248u /* Stage_halfword_copies: entries of {count, src, dst} */
+#define TABLE_OFF 0x00089248u /* D_80089248: entries of {count, src, dst} */
 #define STAGES 64u
 #define SRC_BASE 0x00190000u
 #define DST_BASE 0x001A0000u

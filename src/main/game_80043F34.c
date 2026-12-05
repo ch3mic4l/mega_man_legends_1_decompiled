@@ -1488,11 +1488,11 @@ void Stage_pickup_take_hop(u8 *rec) {
     rec[8]++;
 }
 
-extern u16 Stage_pickup_spray_scales[]; /* per type: the halfword +0x3E */
+extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
 
 /* The rising phase of a hopping effect record (the state after Stage_pickup_take_hop, which set the vertical speed +0x2E = -0x28 and the gravity +0x34 = 5): the
  * record's matrix at +0x18 is rebuilt each frame, scaled by the size halfword +0x3E (half of it on two axes, all of it on the third) and turned 0x180 about
- * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by Stage_pickup_spray_scales[type] / 8 (type = byte +0xA); once the speed is
+ * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by D_80097EE0[type] / 8 (type = byte +0xA); once the speed is
  * no longer negative (the top of the arc) the state byte +8 goes up. Which effect it is is not known. Reached by the variant START-SQUP-HOLD. */
 void Stage_pickup_take_rise(u8 *rec) {
     s32 half_size;
@@ -1513,7 +1513,7 @@ void Stage_pickup_take_rise(u8 *rec) {
     vspeed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
     *(s16 *)(rec + 0x2E) = vspeed;
     *(u16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + vspeed;
-    *(u16 *)(rec + 0x3E) = *(u16 *)(rec + 0x3E) - (Stage_pickup_spray_scales[rec[0xA]] >> 3);
+    *(u16 *)(rec + 0x3E) = *(u16 *)(rec + 0x3E) - (D_80097EE0[rec[0xA]] >> 3);
     if (*(s16 *)(rec + 0x2E) >= 0) {
         rec[8]++; /* PS1-layout */
     }
@@ -1682,7 +1682,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         }
         rec[0xA] = type;
         *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
-        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
         /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
         *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
         *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -1727,7 +1727,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
             continue;
         }
         rec[0xA] = type;
-        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
+        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
         /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
         *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
         *(u16 *)(rec + 0xE) = type_roll >> 4;

@@ -20,7 +20,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `func_80065AA8` (`game_80064060.c`): Game_work +0x64 / +0x66 / +0x67 reached as `D_800C1B10 + off` (58 lines with the symbols, 7 with the
   halfword also through D_800C1B10). `PS1_ORDER()` stops the host compiler from reordering two stores to the same bytes; the functest
   caught that.
-- `Stage_copy_halfwords` (was `func_8001F798`, `game_8001F23C.c`): every access written as `Stage_halfword_copies[stage].field`. cc1 then reloads the
+- `Stage_copy_halfwords` (was `func_8001F798`, `game_8001F23C.c`): every access written as `D_80089248[stage].field`. cc1 then reloads the
   source and destination words for every element, as the asm does. Through a `StageCopy *` it keeps the record's address in a register:
   24 lines. Named in its `[sym]` commit.
 - `func_8001F3C8` (`game_8001F23C.c`), 46 lines before. Four changes:
