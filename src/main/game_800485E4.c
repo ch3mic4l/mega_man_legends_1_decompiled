@@ -9214,18 +9214,18 @@ void Hud_life_gauge_blink_clear(void) {
     Hud_life_gauge_blink[0] = 0;
 }
 
-extern u8 D_800BBD81[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+extern u8 D_800BBD81[], Hud_life_gauge_state[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 
 /* Starts the opening animation for a closed life gauge.
  * The hit-reaction HUD helpers call this when they need to show the gauge. */
 void Hud_life_gauge_open(void) {
-    if (D_800BBD85[0] == 0) {
-        D_800BBD85[0] = 2;
+    if (Hud_life_gauge_state[0] == 0) {
+        Hud_life_gauge_state[0] = 2;
         D_800BBD81[0] = 0x1C;
     }
 }
 
-extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 Hud_life_gauge_close_inhibit[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* On the menu cursor idle timeout, closes an open/opening HUD gauge with six animation steps.
  * The HUD record's close_inhibit byte blocks the request when it is 1; makes no calls. */
@@ -9387,7 +9387,7 @@ s32 Hud_check_or_open_life_gauge(s32 request_open) {
     if (Player_invulnerability_timer[0] > 0) {
         return 0;
     }
-    gauge_state = D_800BBD85[0];
+    gauge_state = Hud_life_gauge_state[0];
     if (gauge_state == 0 || gauge_state == 3) {
         if (request_open != 0) {
             Hud_life_gauge_open();
@@ -9407,13 +9407,13 @@ s32 Hud_test_inhibit_after_cooldown(void) {
     if (Player_invulnerability_timer[0] > 0) {
         return 0;
     }
-    return D_800BBD87[0];
+    return Hud_life_gauge_close_inhibit[0];
 }
 
 /* Reads the life gauge close inhibit independently of the hit cooldown.
  * The START choice list tests this byte before allowing the action. */
 s32 Hud_get_life_gauge_close_inhibit(void) {
-    return D_800BBD87[0];
+    return Hud_life_gauge_close_inhibit[0];
 }
 
 /* Does nothing. */
@@ -9436,15 +9436,15 @@ void Hud_row1_reset_refill_counter(void) {
  * Player_hit_react uses this for a depleted gauge or a forced reaction. */
 void Hud_hold_life_gauge_open(void) {
     if (Player_invulnerability_timer[0] <= 0) {
-        D_800BBD87[0] = 1;
+        Hud_life_gauge_close_inhibit[0] = 1;
         Hud_life_gauge_open();
     }
 }
 
-/* Releases the life gauge's close hold: clears the close-inhibit byte D_800BBD87, then runs Hud_life_gauge_close,
+/* Releases the life gauge's close hold: clears the close-inhibit byte Hud_life_gauge_close_inhibit, then runs Hud_life_gauge_close,
  * which still closes the gauge only when it is open or opening (gauge state 1 or 2). */
 void Hud_life_gauge_release_hold(void) {
-    *D_800BBD87 = 0;
+    *Hud_life_gauge_close_inhibit = 0;
     Hud_life_gauge_close();
 }
 
@@ -9461,13 +9461,13 @@ void Player_refill_life(void) {
  * Moji B4 requests release, which clears the inhibit and starts closing
  * on the first call. The following call can advance the message script. */
 s32 Hud_check_life_gauge_release(s32 release) {
-    if (release != 0 && D_800BBD87[0] != 0) {
-        D_800BBD87[0] = 0;
-        D_800BBD85[0] = 3;
+    if (release != 0 && Hud_life_gauge_close_inhibit[0] != 0) {
+        Hud_life_gauge_close_inhibit[0] = 0;
+        Hud_life_gauge_state[0] = 3;
         D_800BBD81[0] = 6;
         return 0;
     }
-    return D_800BBD87[0] == 0;
+    return Hud_life_gauge_close_inhibit[0] == 0;
 }
 
 /* The player's life: the halfword D_800B521E (Player_work + 0x6E; checked for nonnegative life by Scene_start_transition before starting a scene, so it is the life) against its maximum PL_WORK.fB0 (Player_work + 0xB0).

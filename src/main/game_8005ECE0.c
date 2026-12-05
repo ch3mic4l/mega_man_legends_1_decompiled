@@ -1157,10 +1157,10 @@ typedef struct {
     s8 key;
     u8 pad[7];
 } PlOrderRow;
-extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of Buster_sort_parts_by_stat4 */
+extern PlOrderRow Buster_part_stat4[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of Buster_sort_parts_by_stat4 */
 
 void Player_order_swap(u8 *base, s32 i, s32 j);
-extern PlOrderRow D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows, the keys of Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3 and Buster_sort_parts_by_stat4 */
+extern PlOrderRow Buster_part_stat1[], Buster_part_stat2[], Buster_part_stat3[]; /* with Buster_part_stat4: the bytes +4 to +7 of the 8-byte rows, the keys of Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3 and Buster_sort_parts_by_stat4 */
 
 /* Sorts the 32 buster part slots by stat 1 (signed row byte +4).
  * Moji_cmd_97_choice_select selects this sort from the buster list.
@@ -1178,7 +1178,7 @@ void Buster_sort_parts_by_stat1(u8 *unused_script) {
 
             if (next_part != 0) {
                 current_part = pair[0x454];
-                if (current_part == 0 || D_8008FE64[current_part - 1].key < D_8008FE64[next_part - 1].key) {
+                if (current_part == 0 || Buster_part_stat1[current_part - 1].key < Buster_part_stat1[next_part - 1].key) {
                     Player_order_swap(player, slot, slot + 1);
                 }
             }
@@ -1202,7 +1202,7 @@ void Buster_sort_parts_by_stat2(u8 *unused_script) {
 
             if (next_part != 0) {
                 current_part = pair[0x454];
-                if (current_part == 0 || D_8008FE65[current_part - 1].key < D_8008FE65[next_part - 1].key) {
+                if (current_part == 0 || Buster_part_stat2[current_part - 1].key < Buster_part_stat2[next_part - 1].key) {
                     Player_order_swap(player, slot, slot + 1);
                 }
             }
@@ -1226,7 +1226,7 @@ void Buster_sort_parts_by_stat3(u8 *unused_script) {
 
             if (next_part != 0) {
                 current_part = pair[0x454];
-                if (current_part == 0 || D_8008FE66[current_part - 1].key < D_8008FE66[next_part - 1].key) {
+                if (current_part == 0 || Buster_part_stat3[current_part - 1].key < Buster_part_stat3[next_part - 1].key) {
                     Player_order_swap(player, slot, slot + 1);
                 }
             }
@@ -1250,7 +1250,7 @@ void Buster_sort_parts_by_stat4(u8 *unused_script) {
 
             if (next_part != 0) {
                 current_part = pair[0x454];
-                if (current_part == 0 || D_8008FE67[current_part - 1].key < D_8008FE67[next_part - 1].key) {
+                if (current_part == 0 || Buster_part_stat4[current_part - 1].key < Buster_part_stat4[next_part - 1].key) {
                     Player_order_swap(player, slot, slot + 1);
                 }
             }
@@ -1286,10 +1286,10 @@ void Buster_levels_rebuild(void) {
         if (part != 0) {
             s32 part_offset = (part - 1) * 8;
 
-            player->f4F4.f4FC += ((u8 *)D_8008FE64)[part_offset];
-            player->f4F4.f4FD += ((u8 *)D_8008FE65)[part_offset];
-            player->f4F4.f4FE += ((u8 *)D_8008FE66)[part_offset];
-            player->f4F4.f4FF += ((u8 *)D_8008FE67)[part_offset];
+            player->f4F4.f4FC += ((u8 *)Buster_part_stat1)[part_offset];
+            player->f4F4.f4FD += ((u8 *)Buster_part_stat2)[part_offset];
+            player->f4F4.f4FE += ((u8 *)Buster_part_stat3)[part_offset];
+            player->f4F4.f4FF += ((u8 *)Buster_part_stat4)[part_offset];
         }
     }
     if (player->f4F4.f4FC >= 8) {
@@ -1364,10 +1364,10 @@ void Start_buster_bars_sum(u32 *state_word) {
  * stat contributes ten pixels, capped at 0x46 for the first three bars and
  * 0x28 for the fourth. */
 void Start_buster_bars_add_equipped(u32 *state_word, s32 part_row) {
-    ST(0x11) += D_8008FE64[part_row].key * 10;
-    ST(0x19) += D_8008FE65[part_row].key * 10;
-    ST(0x21) += D_8008FE66[part_row].key * 10;
-    ST(0x29) += D_8008FE67[part_row].key * 10;
+    ST(0x11) += Buster_part_stat1[part_row].key * 10;
+    ST(0x19) += Buster_part_stat2[part_row].key * 10;
+    ST(0x21) += Buster_part_stat3[part_row].key * 10;
+    ST(0x29) += Buster_part_stat4[part_row].key * 10;
     if (ST(0x11) >= 0x47) {
         ST(0x11) = 0x46;
     }
@@ -1386,10 +1386,10 @@ void Start_buster_bars_add_equipped(u32 *state_word, s32 part_row) {
  * selects the equipped or highlighted part for each included slot. Uses the
  * same stat columns and caps as the current-stat bars. */
 void Start_buster_bars_add_preview(u32 *state_word, s32 part_row) {
-    ST(0x14) += D_8008FE64[part_row].key * 10;
-    ST(0x1C) += D_8008FE65[part_row].key * 10;
-    ST(0x24) += D_8008FE66[part_row].key * 10;
-    ST(0x2C) += D_8008FE67[part_row].key * 10;
+    ST(0x14) += Buster_part_stat1[part_row].key * 10;
+    ST(0x1C) += Buster_part_stat2[part_row].key * 10;
+    ST(0x24) += Buster_part_stat3[part_row].key * 10;
+    ST(0x2C) += Buster_part_stat4[part_row].key * 10;
     if (ST(0x14) >= 0x47) {
         ST(0x14) = 0x46;
     }
