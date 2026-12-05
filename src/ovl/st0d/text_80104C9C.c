@@ -2205,11 +2205,11 @@ void Stg_set_f89_low6(StgRec89 *rec, s32 value) {
     rec->f89 = value & 0x3F;
 }
 
-extern u32 D_8010E490[];
-/* Calls the function at D_8010E490[f03] with (rec, rec + 0x88). */
+extern u32 St0d_spark_group_kinds[];
+/* Calls the function at St0d_spark_group_kinds[f03] with (rec, rec + 0x88). */
 void Stg_spark_class_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn2, D_8010E490[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
+    PS1_FN(StgFn2, St0d_spark_group_kinds[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
 extern u16 D_800C1B6E;
@@ -2409,7 +2409,7 @@ void Stg_spark_groups_step(StgRec *rec, s32 *sub) {
     }
 }
 
-/* The D_8010E490 handler steps all six rows in the block supplied by the dispatcher.
+/* The St0d_spark_group_kinds handler steps all six rows in the block supplied by the dispatcher.
  * Calls Stg_spark_entry_step_and_draw for the entries enabled by each row counter, advances the
  * counters up to 0x40, and increments the word at offset 0x0C. */
 void Stg_spark_groups_step_six_always(StgRec *rec, s32 *row_words) { /* the table's type; the bytes are read through byte views */
@@ -2617,16 +2617,16 @@ void Stg_spark_write_sprite_packet(StgPos *entry, s32 color) {
     packet[8] = 8;
 }
 
-extern u8 D_8010E4C0[];
+extern u8 St0d_aged_spark_texture_u[];
 
-/* Like Stg_spark_write_sprite_packet above, but words 3, 5, 7 and 9 carry a texture base from D_8010E4C0[life >> 2]
+/* Like Stg_spark_write_sprite_packet above, but words 3, 5, 7 and 9 carry a texture base from St0d_aged_spark_texture_u[life >> 2]
  * (base + 0x1F in words 5 and 9) in their low byte. */
 void Stg_spark_write_aged_sprite_packet(StgPos *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 base;
     u32 *packet;
 
-    base = D_8010E4C0[spark->life >> 2];
+    base = St0d_aged_spark_texture_u[spark->life >> 2];
     packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
@@ -2650,7 +2650,7 @@ void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
     u8 *packet;
 
     if (spark->phase < 2U) {
-        uv_left = D_8010E4C0[spark->life >> 2];
+        uv_left = St0d_aged_spark_texture_u[spark->life >> 2];
         packet = (u8 *)Effect_take_sprite_primitive();
         /* PS1-layout: the packet from Effect_take_sprite_primitive, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
         *(s32 *)(packet + 4) = color - spark->step * 0x10101;
@@ -3165,11 +3165,11 @@ void Stg_award_a_give(StgRec *rec) {
     }
 }
 
-extern s16 D_8011247C[];
+extern s16 St0d_award_a_roll_angles[];
 
 /* Switch on state. Case 0 calls func_8001A050(0x13C, &f38) when f0D != 1, sets f0F = (f0B +
  * 0x10) & 0x3F and state++, then falls through to case 1 (state++) and case 2. Case 2, when
- * (s8)f0F != f0B, builds a matrix at +0x18 with RotMatrixZ from D_8011247C[f0B & 7] >> 2 and
+ * (s8)f0F != f0B, builds a matrix at +0x18 with RotMatrixZ from St0d_award_a_roll_angles[f0B & 7] >> 2 and
  * RotMatrixY(f0B << 6), then f0B = (f0B + 1) & 0x3F and returns; otherwise when state == 2,
  * state++ and return. Case 3, when f0D == 1 and (s8)f0E != -1, calls func_80063BC8(&f38, 2, 0,
  * (s8)f0E); state++ either way. Case 4, when mask 0x08000000 of D_80098A58 is clear, sets f09
@@ -3201,7 +3201,7 @@ void Stg_award_a_turn(StgRec *rec) {
             rec->f2C = 0;
             rec->f30 = 0;
             rec->f34 = 0;
-            RotMatrixZ((s16)(u16)D_8011247C[rec->f0B & 7] >> 2, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
             RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
             rec->f0B = (rec->f0B + 1) & 0x3F;
             return;
@@ -3269,7 +3269,7 @@ void Stg_award_a_part_spawn(StgRec *rec) {
 }
 
 /* Writes the identity-pattern words at +0x18 (0x1000 at +0x18, +0x20, +0x28, zeros elsewhere
- * through +0x34), then RotMatrixZ(D_8011247C[f0B & 7] >> 2) and RotMatrixY(f0B << 6) on the
+ * through +0x34), then RotMatrixZ(St0d_award_a_roll_angles[f0B & 7] >> 2) and RotMatrixY(f0B << 6) on the
  * matrix at +0x18. */
 void Stg_award_a_part_pose(StgRec *rec) {
     /* the matrix is initialised with word stores, as in the original: typed halfword stores (with the padding halfword cleared) change 10 lines and grow the function */
@@ -3281,7 +3281,7 @@ void Stg_award_a_part_pose(StgRec *rec) {
     rec->f2C = 0;
     rec->f30 = 0;
     rec->f34 = 0;
-    RotMatrixZ((s16)(u16)D_8011247C[rec->f0B & 7] >> 2, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+    RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
     RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
 }
 
@@ -3295,7 +3295,7 @@ void Stg_award_a_burst_spawn(StgRec *);
  * (s16)(obj->f38.y - 0x50) < (s16)f4A, it resets obj (f03 = 0, f08 = 1, f09 = 0, f48 = f4C =
  * 0, an identity matrix with RotMatrixX(0), RotMatrixY(f0B << 6), RotMatrixZ(0)), calls
  * Pool_defer_classE0_free(rec) and returns. Otherwise it writes an identity matrix at rec + 0x18 with
- * RotMatrixZ(D_8011247C[obj->f0B & 7]) and RotMatrixY((s8)f0F << 6), and obj->f0B++. */
+ * RotMatrixZ(St0d_award_a_roll_angles[obj->f0B & 7]) and RotMatrixY((s8)f0F << 6), and obj->f0B++. */
 /* NEEDED: composing the f44 address from halfwords and testing the f0D/f0E bytes
  * separately changes 14 lines (504 to 516 B). The existing St05Orb word view
  * changes 20 lines (504 B). */
@@ -3356,7 +3356,7 @@ void Stg_award_a_part_move(StgRec *rec) {
         *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
         *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
         matrix_bytes = (u8 *)rec + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        RotMatrixZ(D_8011247C[linked_rec->f0B & 7], (MATRIX *)matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        RotMatrixZ(St0d_award_a_roll_angles[linked_rec->f0B & 7], (MATRIX *)matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
         RotMatrixY((s32)((u32)(s8)rec->f0F << 6), (MATRIX *)matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
         linked_rec->f0B = linked_rec->f0B + 1;
         return;

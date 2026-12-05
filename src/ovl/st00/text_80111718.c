@@ -45,7 +45,7 @@ extern volatile u32 St00_sequence_a_cursor; /* stored address (u32 slot) */
 extern u16 St00_sequence_a_tick_count;
 typedef struct { u8 id; u8 pad1; s16 ticks; } StgSeq; /* PS1-layout, 4 bytes */
 PS1_LAYOUT(StgSeq, 4);
-extern u32 D_8011A4D0[], D_8011A5B0[], D_8011A5D4[], D_8011A604[], D_8011A644[], D_8011A6CC[];
+extern u32 St00_pool_20_handler_rows[], St00_pool_40_handler_rows[], St00_pool_60_handlers[], St00_effect_kind_handlers[], St00_pool_C0_handlers[], St00_pool_E0_handlers[];
 typedef struct {
     u16 flag;
     u8 val;
@@ -56,18 +56,18 @@ void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
-extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
+extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
 extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
-extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
+extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
-extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
+extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
@@ -99,7 +99,7 @@ void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
-extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
+extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
 /* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
  * word; the original addresses each field as a symbol of its own. */
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
@@ -172,13 +172,13 @@ extern u32 St00_actor_frame_handlers[];
  * on them. Clears the word +0x33C. */
 void Stg_actor_frame_update(ObjHdr *h);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
-extern u8 D_8011BED4[];
+extern u8 St00_hopping_actor_ground_probe_vector[];
 s32 func_80048E6C(u8 *);
 void Chase_init(u8 *, u8, u32);
 /* Sets an actor slot up (PS1-layout; the twin of St00_matrix_actor_setup with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
  * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, Chase_init on +0x34C with the descriptor byte +0xF of the table
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
- * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
+ * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row St00_hopping_actor_ground_probe_vector. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
 void Stg_actor_setup(StgRec *rec);
 extern u32 St00_actor_mode_handlers[];
@@ -196,12 +196,12 @@ void St00_defer_record_3C0_free_2864(StgRec *h);
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void Stg_actor_turn_to_player(StgRec *rec);
 void Stg_actor_back_off_and_fire(StgRec *obj);
-extern u8 D_8011BEEC[];
-extern u8 D_8011BEF8[];
+extern u8 St00_forward_hop_steps[];
+extern u8 St00_slow_forward_hop_steps[];
 s32 func_8004B414(u8 *);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase, 0 and 1 fall into 2). Phase 0 sets the animation 0xC and, with
- * record flag bit 6 of +3, the step table D_8011BEF8 (group +0x3C holds its PS1 address, +0x2 = 7, +0x4 its first byte, +0x8 the descriptor byte +0xB; +0x44 = 8)
- * or else D_8011BEEC (+0x44 = 0x10); group flag 4 clears when +0x6E is not positive. Phase 1 goes to 2 when the counter +0x4 is negative. Phase 2 counts +0x4 down,
+ * record flag bit 6 of +3, the step table St00_slow_forward_hop_steps (group +0x3C holds its PS1 address, +0x2 = 7, +0x4 its first byte, +0x8 the descriptor byte +0xB; +0x44 = 8)
+ * or else St00_forward_hop_steps (+0x44 = 0x10); group flag 4 clears when +0x6E is not positive. Phase 1 goes to 2 when the counter +0x4 is negative. Phase 2 counts +0x4 down,
  * sets +0x46 and moves the record (func_8002FEA4) by the table byte +0xB+1 less the counter; func_8004B414's result goes to +0x48: 0x1000 plays sound 0xDE and
  * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11, counter 0x12).
  * Phase 3 counts +0x4 down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player. */
@@ -225,12 +225,12 @@ u8 *func_80031518(void);
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
  * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
-extern StgPos D_8011BF08;
+extern StgPos St00_take_hit_bearing_origin;
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by Stg_actor_mode_update when group flag bit 1 is set; always returns 1): the group
  * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
  * 0 the group flag 2 is cleared and 0x48 set and the tick becomes the step length of the descriptor (D_80098844 by the byte +2, the halfword group +6, byte +9).
  * With group flag 8 the step counter +0xA runs up by the tick: below the length (and bit 0x20000000 clear) the sound is 0xA0 (the first descriptor sets the
- * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: Bearing_between_svec gives the angle to the target (the position, or D_8011BF08 when group
+ * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: Bearing_between_svec gives the angle to the target (the position, or St00_take_hit_bearing_origin when group
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 Stg_actor_take_hit(StgRec *rec);
@@ -345,14 +345,14 @@ void Stg_start_animation_13(StgRec *rec);
 void Stg_start_animation_0_b(StgRec *rec);
 extern u32 St00_throwable_handlers[];
 void Hit_queue_target(u8 *);
-/* An object handler (row of D_8011A5D4): runs the state handler (the row St00_throwable_handlers by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
+/* An object handler (row of St00_pool_60_handlers): runs the state handler (the row St00_throwable_handlers by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls Hit_queue_target, then func_8002C8CC. */
 void Stg_throwable_run(ObjHdr *h);
-extern u16 D_8011C81C[], D_8011C81E[], D_8011C834[], D_8011C836[];
+extern u16 St00_launched_shape_u[], St00_launched_shape_v[], St00_launched_mask80_shape_u[], St00_launched_mask80_shape_v[];
 s32 Stg_throwable_hit_bounce(StgRec *);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
- * shape bytes +0x96/+0x97 from the frame table (D_8011C834 with flag 0x80 of byte +3, else D_8011C81C), and starts the motion: Stg_throwable_hit_bounce may
+ * shape bytes +0x96/+0x97 from the frame table (St00_launched_mask80_shape_u with flag 0x80 of byte +3, else St00_launched_shape_u), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped. */
 void Stg_throwable_launch(StgRec *rec);
 void Stg_throwable_set_break_fx(StgRec *, StgFx *);
@@ -376,16 +376,16 @@ void Stg_integrate_clamped_velocity(StgRec *rec);
 void St00_defer_record_10C_free_0834(StgRec *rec);
 extern u32 St00_watch_handlers[];
 void St00_dispatch_watch(ObjHdr *hdr);
-extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
-extern u8 St00_watch_spawn_pairs[], D_801224ED[];
+extern u32 St00_watch_lists_by_stage[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
+extern u8 St00_watch_spawn_pairs[], St00_watch_first_spawn_id[];
 void Stg_watch_update(StgRec *);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* The reset of a stage-object record at the start of a stage: byte 0 = 1, bytes 0x1C and 0x1D = -1, the word +0x14 = the entry D_800C1B61 (a signed
- * byte) of the table the current stage's slot of D_8011C898 addresses, +0x18 = 0, the two flag bytes St00_watch_spawn_pairs = -1 and D_801224ED = 0xFF, the scenario
+ * byte) of the table the current stage's slot of St00_watch_lists_by_stage addresses, +0x18 = 0, the two flag bytes St00_watch_spawn_pairs = -1 and St00_watch_first_spawn_id = 0xFF, the scenario
  * flag of the stage's opening cleared (stages 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; the others none), byte +8 = 1, and then the
  * state handler Stg_watch_update. MATCHING again since m7-stagerule1 (F301), with the body of its MATCHING st09 sibling Stg_watch_init (0x801178B4): the three -1 bytes
- * are stored through s8 views, which keeps them apart from the 0xFF of D_801224ED without the parked `none` local (devicelint D4) of the older
+ * are stored through s8 views, which keeps them apart from the 0xFF of St00_watch_first_spawn_id without the parked `none` local (devicelint D4) of the older
  * form. Each case calls Sce_flag_clear itself (the original's cases 9 and 14 keep their own branch). Equivalence test (kept):
  * src/pc/functest/st00_Stg_watch_init.c. */
 void Stg_watch_init(StgRec *obj) {
@@ -393,10 +393,10 @@ void Stg_watch_init(StgRec *obj) {
     obj->f00 = 1;
     *((s8 *)obj + 0x1D) = -1;
     *((s8 *)obj + 0x1C) = -1;
-    *(u32 *)&obj->pos = PS1_P(u32, D_8011C898[Game_stage[0]])[D_800C1B61[0]];
+    *(u32 *)&obj->pos = PS1_P(u32, St00_watch_lists_by_stage[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
     *(s8 *)St00_watch_spawn_pairs = -1;
-    D_801224ED[0] = 0xFF;
+    St00_watch_first_spawn_id[0] = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
         Sce_flag_clear(0x630);
@@ -427,18 +427,18 @@ void Stg_watch_init(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_watch_update.c). A match attempt (a short one, by the user's ruling
  * of 2026-10-07 for this function) is in docs/hard-ptrorder.md. */
-extern u8 St00_watch_spawn_pairs[], D_801224ED[];
+extern u8 St00_watch_spawn_pairs[], St00_watch_first_spawn_id[];
 extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
 s32 Pool_class_of_id(u32 arg0);
 void func_8001DA8C(u32);
 
 /* Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St00_watch_spawn_pairs
- * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_801224ED, which is 0xFF for an empty list):
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is St00_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (Stg_edge), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_801224ED is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or St00_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -456,7 +456,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St00_watch_spawn_pairs, D_801224ED[0] != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St00_watch_spawn_pairs, St00_watch_first_spawn_id[0] != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -511,7 +511,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = St00_watch_spawn_pairs, D_801224ED[0] != 0xFF) {
+            } else if (slot = St00_watch_spawn_pairs, St00_watch_first_spawn_id[0] != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -744,7 +744,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
 
 extern u32 St00_tile_trigger_handlers[];
 
-/* Per-frame update of the floor trigger (kind table st00 D_8011A6CC; its state table St00_tile_trigger_handlers holds Stg_tile_trigger_wait; the
+/* Per-frame update of the floor trigger (kind table st00 St00_pool_E0_handlers; its state table St00_tile_trigger_handlers holds Stg_tile_trigger_wait; the
  * same code as st09 Stg_tile_trigger_update): runs the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage
  * entry table as the node of entry +0x44) and, with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it projects the
  * player's point, the edge point (0x100, 0, 0) turned by the angles at +0x0C/+0x03 and moved to +0x38, and +0x38 itself, and tints
@@ -1040,7 +1040,7 @@ void Stg_tile_trigger_restore_node(StgRec *door) {
 void Stg_scaling_object_init(StgRec *);
 void St00_scaling_object_step(StgRec *);
 
-/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run St00_scaling_object_step. */
+/* An object-loop handler (St00_pool_E0_handlers[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run St00_scaling_object_step. */
 void Stg_init_or_step_object_e(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St00_scaling_object_step((StgRec *)h);
@@ -1116,7 +1116,7 @@ void St00_scaling_object_step(StgRec *obj) {
     *(s16 *)&record_words[10] = scale;
 }
 
-/* Sixth init-or-step copy, object-loop slot D_8011A6CC[3] (0x6C), called through ObjCall.
+/* Sixth init-or-step copy, object-loop slot St00_pool_E0_handlers[3] (0x6C), called through ObjCall.
  * At f08 == 0 calls St00_init_object_unit_scale; otherwise Stg_dispatch_subtype.
  * Argument: the object header viewed as a StgRec; no return value. */
 void Stg_init_or_step_object_f(ObjHdr *h) {
@@ -1265,7 +1265,7 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 
-/* Class E0 kind 3 (D_8011A6CC[3]), subtype 0, state 3 of St00_attachment_transform_mode_handlers.
+/* Class E0 kind 3 (St00_pool_E0_handlers[3]), subtype 0, state 3 of St00_attachment_transform_mode_handlers.
  * All four states use the matrix at 0x18; state 3 sets position and colour.
  * Actor_step_pool_E0 supplies 0x50-byte slots; this layout ends at 0x44. */
 typedef struct {
@@ -1844,7 +1844,7 @@ void Stg_dispatch_subtype(StgRec *rec) {
 
 extern u32 St00_shootable_object_handlers[];
 
-/* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot D_8011A6CC with the record): runs the handler
+/* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot St00_pool_E0_handlers with the record): runs the handler
  * St00_shootable_object_handlers[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is St00_defer_classE0_free_4148) and then clears
  * the hit word +0x30, so each frame's damage starts from nothing. */
 void Stg_shootable_object_update(ObjHdr *hdr) {
@@ -3290,7 +3290,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
     }
 }
 
-/* An object-loop handler (D_8011A604[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (St00_effect_kind_handlers[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         St00_dispatch_particle((StgRec *)h);
@@ -3334,7 +3334,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
     return p;
 }
 
-/* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
+/* An effect pool slot's handler (St00_effect_kind_handlers[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
  * St00_pulse_fx_source_handlers (byte +0xD is 0) or the one the byte at +8 selects from St00_pulse_fx_child_handlers (StgFxFn, on the slot viewed as a StgFx). */
 void StgFx_dispatch_source_or_child_a(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
@@ -4270,7 +4270,7 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
     }
 }
 
-/* An object-loop handler (D_8011A604[9], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (St00_effect_kind_handlers[9], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void St00_step_piece_emitter_or_piece(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         St00_step_effect_piece_emitter((StgRec *)h);
@@ -4280,11 +4280,11 @@ void St00_step_piece_emitter_or_piece(ObjHdr *h) {
 }
 
 extern u32 St00_sprite_fx_handlers[];
-/* Object step (D_8011A604 entry, ObjCall): runs the handler St00_sprite_fx_handlers[f08] on the slot viewed as a StgRec. */
+/* Object step (St00_effect_kind_handlers entry, ObjCall): runs the handler St00_sprite_fx_handlers[f08] on the slot viewed as a StgRec. */
 void St00_dispatch_sprite_fx(ObjHdr *h) {
     PS1_FN(StgFn, St00_sprite_fx_handlers[((StgRec *)h)->f08])((StgRec *)h);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", D_80100308);
+INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", St00_sprite_fx_kind_3_sizes);
 
-INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", D_8010030C);
+INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", St00_sprite_fx_kind_3_modes);

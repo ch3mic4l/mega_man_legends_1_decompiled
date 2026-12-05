@@ -24,7 +24,7 @@ extern u8 St0b_near_mode2_action_choices[], St0b_near_mode2_delays[][16], St0b_n
 extern u8 D_801178CC[], D_801178DC[][16], St19_near_walk_speeds[];
 extern u8 D_80125030[], D_80125040[][16], St06_near_walk_speeds[];
 extern u8 St0c_near_mode2_action_choices[], St0c_near_mode2_delays[][16], St0c_near_walk_speeds[];
-extern u8 D_80131CC8[], D_80131CD8[][16], St1a_near_walk_speeds[];
+extern u8 St1a_near_mode2_action_choices[], St1a_near_mode2_delays[][16], St1a_near_walk_speeds[];
 extern u8 Flutter_near_mode2_action_choices[], Flutter_near_mode2_delays[][16], St1b_near_walk_speeds[];
 #define REC 0x140000u
 #define SIZE 0x400u
@@ -146,7 +146,7 @@ void functest_st19_Stg_near_mode2_pick(void) {
     run_kept(st19__Stg_near_mode2_pick,D_801178CC,D_801178DC,St19_near_walk_speeds,1);
 }
 void functest_st1a_Stg_near_mode2_pick(void) {
-    run_kept(st1a__Stg_near_mode2_pick,D_80131CC8,D_80131CD8,St1a_near_walk_speeds,0);
+    run_kept(st1a__Stg_near_mode2_pick,St1a_near_mode2_action_choices,St1a_near_mode2_delays,St1a_near_walk_speeds,0);
 }
 void functest_st1b_Stg_near_mode2_pick(void) {
     run_kept(st1b__Stg_near_mode2_pick,Flutter_near_mode2_action_choices,Flutter_near_mode2_delays,St1b_near_walk_speeds,0);

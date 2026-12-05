@@ -427,7 +427,7 @@ void St04_step_kind_13(ObjHdr *obj) {
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 St04_kind_13_collision_bounds[];
-extern u8 D_8010CA70[];
+extern u8 St04_kind_13_reach_box[];
 
 /* Record prefix for the actor initialized by St04_init_kind_13. Its +0x384
  * and +0x386 slots are addressed as halfwords in st04. */
@@ -459,7 +459,7 @@ STATIC_ASSERT(STG_OFF(St04Kind13Rec, f386) == 0x386, st04_actor_off_f386);
 
 /* Initializes the kind 0x13 actor and selects its starting animation.
  * Init: f54 = f58 = 0, word at +0x64 cleared, f00 |= 2, f56 = (f0C << 9) & 0xE00, func_8002F9C4, words at +0x158/+0x15C set, sub flags = 0x1E, words at +0x34C, +0x350 and +0x35C cleared,
- * Chase_init(rec + 0x36C, 0, -0x60), halfwords at +0x384/+0x386 cleared. The descriptor D_80098844[f02] gives its byte 8 to f6E, fB0 and fB2; f78 = St04_kind_13_collision_bounds, f10 = D_8010CA70.
+ * Chase_init(rec + 0x36C, 0, -0x60), halfwords at +0x384/+0x386 cleared. The descriptor D_80098844[f02] gives its byte 8 to f6E, fB0 and fB2; f78 = St04_kind_13_collision_bounds, f10 = St04_kind_13_reach_box.
  * Switch on f03: 0 -> f08 = 1, f09 = 2, animation 1; 1 -> f08 = 5, f09 = 0, animation 0; 2 -> f08 = 4, f09 = 3, animation 0. Every case sets f15E = 0x4210; cases 0 to 2 also clear the state halfword (state and f0B). */
 void St04_init_kind_13(StgRec *obj) {
     s32 descriptor_byte;
@@ -481,7 +481,7 @@ void St04_init_kind_13(StgRec *obj) {
     ((St04Kind13Rec *)obj)->f386 = 0;
     descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8]; /* PS1-layout: descriptor byte +8 */
     obj->f78 = PS1_A(St04_kind_13_collision_bounds);
-    obj->f10 = PS1_A(D_8010CA70);
+    obj->f10 = PS1_A(St04_kind_13_reach_box);
     obj->f6E = descriptor_byte;
     obj->fB0 = descriptor_byte;
     obj->fB2 = descriptor_byte;
@@ -1832,7 +1832,7 @@ typedef struct {
     s8 f0D;
     u8 pad0E;
     s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u32 f10;      /* 0x10, the PS1 address of St04_award_a_reach_box / St04_award_b_reach_box */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
     u8 pad38[6];
@@ -1844,8 +1844,8 @@ typedef struct {
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)obj)
-extern u8 D_80111CA8[];
-/* Init (St05Orb): f00 |= 6; when f03 == 0, f3E moves to f44 and f3E is cleared; func_8002F9C4; matrix m[0..7]; RotMatrixY(f0F << 6); f40 = 0x808080; f10 = D_80111CA8; f48 = f4C = 0; f08++. */
+extern u8 St04_award_a_reach_box[];
+/* Init (St05Orb): f00 |= 6; when f03 == 0, f3E moves to f44 and f3E is cleared; func_8002F9C4; matrix m[0..7]; RotMatrixY(f0F << 6); f40 = 0x808080; f10 = St04_award_a_reach_box; f48 = f4C = 0; f08++. */
 void Stg_award_a_init(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
@@ -1868,7 +1868,7 @@ void Stg_award_a_init(StgRec *obj) {
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_80111CA8);
+    ORB->f10 = PS1_A(St04_award_a_reach_box);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f08 = ORB->f08 + 1;
