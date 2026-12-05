@@ -53,10 +53,10 @@ void Stg_install_kind_handlers(void);
 void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void St13_idle_area_0A_and_0D(TitleCtl *);
 void Scene_spawn_list(void *);
-extern u8 D_80117294[];
+extern u8 St13_area_11_spawn_list[];
 void St13_spawn_list_set_FF_72A4_11(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
-extern s32 D_8011729C;
+extern s32 St13_area_12_spawn_list;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void Sce_flag_clear(u32 arg0);
@@ -106,14 +106,14 @@ extern u32 St13_watch_handlers[];
 void St13_dispatch_watch(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
 extern s8 D_800C1B61[];
-extern u32 D_8011767C[];
+extern u32 St13_watch_lists_by_stage[];
 extern s8 Game_stage[];
 extern u8 St13_watch_spawn_pairs[];
-extern u8 D_80118C9D;
+extern u8 St13_watch_first_spawn_id;
 
 /* Sets f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = an entry of
- * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair St13_watch_spawn_pairs =
- * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls Sce_flag_clear
+ * St13_watch_lists_by_stage[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair St13_watch_spawn_pairs =
+ * -1 and St13_watch_first_spawn_id = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls Sce_flag_clear
  * with a different code each, sets f08 = 1 and calls Stg_watch_update(record).
  * Slot 0 of the watch record's state table St13_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_init(StgRec *rec) {
@@ -124,11 +124,11 @@ void Stg_watch_init(StgRec *rec) {
     *(s8 *)((u8 *)rec + 0x1D) = -1; /* PS1-layout */
     *(s8 *)((u8 *)rec + 0x1C) = -1; /* PS1-layout */
     /* the table word is read before the +0x18 store, as the original does (a temporary kept for the match) */
-    first = PS1_P(u32, D_8011767C[Game_stage[0]])[D_800C1B61[0]];
+    first = PS1_P(u32, St13_watch_lists_by_stage[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
     STG_SET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y, first);
     *(s8 *)St13_watch_spawn_pairs = -1;
-    D_80118C9D = 0xFF;
+    St13_watch_first_spawn_id = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
         Sce_flag_clear(0x630);
@@ -164,11 +164,11 @@ extern u32 D_80118C8C, D_80118C90, D_80118C94, D_80118C98;
 void func_8001DA8C(u32);
 
 /* The same function as st00's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St13_watch_spawn_pairs
- * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_80118C9D, which is 0xFF for an empty list):
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is St13_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_80118C9D is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or St13_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -186,7 +186,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St13_watch_spawn_pairs, D_80118C9D != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St13_watch_spawn_pairs, St13_watch_first_spawn_id != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -241,7 +241,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = St13_watch_spawn_pairs, D_80118C9D != 0xFF) {
+            } else if (slot = St13_watch_spawn_pairs, St13_watch_first_spawn_id != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -483,9 +483,9 @@ extern s16 D_800C1CA4[];
 extern s16 D_800C1CA6;
 extern s16 D_800C1CA8;
 extern s16 D_800C1CAA;
-extern s32 D_801176FC[3];
-extern u8 D_80117708[];
-extern u8 D_80117714[];
+extern s32 St13_entry_object_ground_probe_vector[3];
+extern u8 St13_entry_object_default_reach_box[];
+extern u8 St13_entry_object_alternate_reach_box[];
 void Stg_entry_object_step(StgRec *arg0);
 
 /* The same body as st14 Stg_init_entry_object (the setup of a stage entry object; see there). */
@@ -532,7 +532,7 @@ void Stg_init_entry_object(StgRec *obj) {
     }
     obj->f0B = obj->f0D;
     if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
-        obj->f10 = (s32)PS1_A(D_80117708);
+        obj->f10 = (s32)PS1_A(St13_entry_object_default_reach_box);
         if ((obj->f05 & 0xF) != 0 || *(flag = D_800C1CA4) /* matching form: the address stays in a register for the store at the end of the success path */ != 0) {
             obj->f09 = 0;
             obj->state = 0;
@@ -586,7 +586,7 @@ void Stg_init_entry_object(StgRec *obj) {
                 pl->savedRot.y = pl->rot.y;
                 obj->f0E = 8;
                 obj->f09 = 2;
-                *(u32 *)p2c = func_80048EA4(pos, D_801176FC, 0, 0xFFFF);
+                *(u32 *)p2c = func_80048EA4(pos, St13_entry_object_ground_probe_vector, 0, 0xFFFF);
                 func_8001A050(0x176, (StgPos *)pos);
                 *flag = 1;
             } else {
@@ -605,9 +605,9 @@ void Stg_init_entry_object(StgRec *obj) {
         }
     } else {
         if ((s8)obj->f0F == 0) {
-            obj->f10 = (s32)PS1_A(D_80117708);
+            obj->f10 = (s32)PS1_A(St13_entry_object_default_reach_box);
         } else {
-            obj->f10 = (s32)PS1_A(D_80117714);
+            obj->f10 = (s32)PS1_A(St13_entry_object_alternate_reach_box);
         }
         obj->f09 = 0;
         obj->state = 0;
@@ -1529,7 +1529,7 @@ void Stg_obj_child_release(u8 *rec) {
     Pool_defer_classE0_free(rec);
 }
 
-extern u32 D_801177FC[];
+extern u32 St13_player_area_trigger_lists[];
 
 /* Scans the stage's 10-byte area trigger records for the first rectangle containing the player.
  * Stores the matching row index and handler mode for the area dispatcher. */
@@ -1541,7 +1541,7 @@ void St13_find_player_area_trigger(StgRec *area) {
     s16 dz;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    row = PS1_P(u8, D_801177FC[D_800C1B61[0]]);
+    row = PS1_P(u8, St13_player_area_trigger_lists[D_800C1B61[0]]);
     switch (area->f09) {
     case 0:
         if (row == NULL) {
@@ -1678,7 +1678,7 @@ extern u32 St13_player_area_trigger_actions[];
 typedef void StgEntryFn(StgRec *, u32, s32);
 
 /* State 1 of the area record (St13_player_area_trigger_handlers[1]), after St13_find_player_area_trigger has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
- * St13_player_area_trigger_actions[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
+ * St13_player_area_trigger_actions[f09] with the record, the address of that entry in the stage's table (St13_player_area_trigger_lists[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
  * table (f09 * 4). What the handlers do is not read. Equivalence test kept: src/pc/functest/st13_St13_dispatch_player_area_trigger.c.
  * The two arms are the same call: cc1 merges them into one call whose argument set-up is scheduled as the original's (the plain single call: 6 differing lines,
  * 100 vs 96 B; the test of the state byte is dropped with the merge). The earlier matching form tested a never-assigned local (docs/hard/hard-m7-sweep68.md). */
@@ -1686,9 +1686,9 @@ typedef void StgEntryFn(StgRec *, u32, s32);
 void St13_dispatch_player_area_trigger(StgRec *area) {
     if (area->state != 0) {
         /* NEEDED (formlint): reread area->f09 x4 cached in a new local of the field's own type: 8 differing lines, size 96 -> 100 B; reread area->f0C x2 cached in a new local of the field's own type: 15 differing lines, size 96 -> 108 B. */
-        PS1_FN(StgEntryFn, St13_player_area_trigger_actions[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
+        PS1_FN(StgEntryFn, St13_player_area_trigger_actions[area->f09])(area, St13_player_area_trigger_lists[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
     } else {
-        PS1_FN(StgEntryFn, St13_player_area_trigger_actions[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
+        PS1_FN(StgEntryFn, St13_player_area_trigger_actions[area->f09])(area, St13_player_area_trigger_lists[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
     }
 }
 
@@ -1702,8 +1702,8 @@ void St13_dispatch_player_area_trigger_states(ObjHdr *hdr) {
 
 void Stg_row_spawn_walk(StgRec *, u32);
 void Stg_row_spawn_walk_all(StgRec *, u32);
-extern u32 D_80117944[3];
-extern u32 D_80117950[5];
+extern u32 St13_cardon_ruins_area_spawn_rows[3];
+extern u32 St13_lake_ruins_area_spawn_rows[5];
 
 /* Picks flag numbers by Game_stage[0] (0xE, 0x14, else) and stores three of them in f2C/f30/f34.
  * If Sce_flag_test(a) is 0: counts how many of those three flags are set and calls func_8001DA8C
@@ -1778,9 +1778,9 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
             func_8001DA8C(e2);
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
-            table = D_80117944[D_800C1B61[0]];
+            table = St13_cardon_ruins_area_spawn_rows[D_800C1B61[0]];
         } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-            table = D_80117950[D_800C1B61[0]];
+            table = St13_lake_ruins_area_spawn_rows[D_800C1B61[0]];
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
             Stg_row_spawn_walk(rec, table);
@@ -2195,13 +2195,13 @@ void Stg_tile_trigger_restore_node(StgRec *door) {
     door->f08 = 0;
 }
 
-extern StgSpawnMap D_80117B44[];
-extern StgSpawnTurn D_80117C84[];
+extern StgSpawnMap St13_spawn_maps[];
+extern StgSpawnTurn St13_spawn_turn_offsets[];
 extern u8 D_800C1B8E[];
 
-/* Stg_obj_squash_run calls this when the object's subtype is 0xFF. D_80117B44 selects the spawn rows for the stage and entry.
+/* Stg_obj_squash_run calls this when the object's subtype is 0xFF. St13_spawn_maps selects the spawn rows for the stage and entry.
  * Each positive tile in the window supplies a node key. A matching row requests two class 0x2F objects and positions each
- * with its row offsets and the turn offsets in D_80117C84. Both objects share a row ID. D_800C1B8E advances once for the
+ * with its row offsets and the turn offsets in St13_spawn_turn_offsets. Both objects share a row ID. D_800C1B8E advances once for the
  * match, including when either allocation fails. */
 void Stg_spawn_pass(void) {
     s32 row;
@@ -2215,9 +2215,9 @@ void Stg_spawn_pass(void) {
 
     rows_addr = 1;
     found = 0;
-    for (entry_index = 0; D_80117B44[entry_index].stage != 0xFF; entry_index++) {
-        if (Game_stage[0] == D_80117B44[entry_index].stage && Game_stage[1] == D_80117B44[entry_index].entry) {
-            rows_addr = D_80117B44[entry_index].rows;
+    for (entry_index = 0; St13_spawn_maps[entry_index].stage != 0xFF; entry_index++) {
+        if (Game_stage[0] == St13_spawn_maps[entry_index].stage && Game_stage[1] == St13_spawn_maps[entry_index].entry) {
+            rows_addr = St13_spawn_maps[entry_index].rows;
             found = 1;
             break;
         }
@@ -2246,8 +2246,8 @@ void Stg_spawn_pass(void) {
                                     obj->f0C = PS1_P(StgSpawnRow, rows_addr)[row].kind[kind_index] & 0xF;
                                     obj->f0D = row_id;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
-                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows_addr)[row].dx + D_80117C84[obj->f0C].dx;
-                                    obj->f38.z = D_80117C84[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows_addr)[row].dz);
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows_addr)[row].dx + St13_spawn_turn_offsets[obj->f0C].dx;
+                                    obj->f38.z = St13_spawn_turn_offsets[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows_addr)[row].dz);
                                     obj->f38.y = IDX_TILES[tile_index].rec.b + PS1_P(StgSpawnRow, rows_addr)[row].dy;
                                     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
                                     obj->f1C = 0;
@@ -2292,7 +2292,7 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-extern u8 D_801181FC[];
+extern u8 St13_near_actor_reach_box[];
 void func_800322A8(u8 *, s32, s32);
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
@@ -2340,7 +2340,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_801181FC);
+    actor->f10 = PS1_A(St13_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
@@ -2358,7 +2358,7 @@ void Stg_near_actor_init(StgRec *actor) {
 }
 
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-extern u8 D_80117CAC[];
+extern u8 St13_near_actor_draw_parameters[];
 extern u32 St13_near_actor_mode_handlers[];
 void Stg_near_selected_mode_set(StgRec *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -2368,12 +2368,12 @@ void func_80032488(void *rec);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St13_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80117CAC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St13_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
 void Stg_near_actor_step(StgRec *actor) {
-    s32 *shape = (s32 *)(D_80117CAC + actor->f02 * 0xC); /* PS1-layout: a 3-word row of the table */
+    s32 *shape = (s32 *)(St13_near_actor_draw_parameters + actor->f02 * 0xC); /* PS1-layout: a 3-word row of the table */
     StgSub *sub = &actor->sub;
     /* u8 kept: widening `anim` to s32/u32 gives 2 differing lines (formlint) */
     u8 anim;
@@ -2498,20 +2498,20 @@ void Stg_near_mode1_begin(StgRec *rec) {
     rec->state++;
 }
 
-extern u8 D_801182F4[][16];
-extern u8 D_801182B4[];
+extern u8 St13_near_mode1_delays[][16];
+extern u8 St13_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80118314[];
+extern u8 St13_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * Picks s = D_801182B4[(f0D & 0x30) + (rand() & 0xF)]. s == 0: fAC = Stg_near_walk_anim(f02), f44 =
- * Stg_near_move_speed(r, 1). s == 1: fAC = Stg_near_stand_anim(f02), row D_801182F4[1]. Otherwise: if f35E ==
+ * Picks s = St13_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)]. s == 0: fAC = Stg_near_walk_anim(f02), f44 =
+ * Stg_near_move_speed(r, 1). s == 1: fAC = Stg_near_stand_anim(f02), row St13_near_mode1_delays[1]. Otherwise: if f35E ==
  * f366 sets s = 0xFF, else fAC = Stg_near_walk_anim(f02), f64 from f352 (+0x800 and & 0xFFF when f35C
- * is 0), row D_80118314. Always stores a random row entry in f350; unless s == 0xFF, state += s +
+ * is 0), row St13_near_mode1_turn_delays. Always stores a random row entry in f350; unless s == 0xFF, state += s +
  * 1. */
 void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
-    u8 *row = D_801182F4[0];
-    u8 *idx = D_801182B4 + ((u8)rec->f0D & 0x30);
+    u8 *row = St13_near_mode1_delays[0];
+    u8 *idx = St13_near_mode1_action_choices + ((u8)rec->f0D & 0x30);
     /* NEEDED (formlint): widening s to either word type changes 14 lines (356 to 352 B). */
     u8 s;
 
@@ -2524,7 +2524,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        row = D_801182F4[1];
+        row = St13_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -2534,7 +2534,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED (formlint): caching fA changes 19 lines (356 to 340 B). */
         rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_80118314;
+        row = St13_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -2720,19 +2720,19 @@ void Stg_near_mode2_begin(StgRec *rec) {
     rec->state = state;
 }
 
-extern u8 D_80118350[][16];
-extern u8 D_80118340[];
+extern u8 St13_near_mode2_delays[][16];
+extern u8 St13_near_mode2_action_choices[];
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
- * sel = D_80118340[rand() & 0xF]. Case 0 adds 1 (or 2 when f35E is non-zero) to the state; when bit 3 of f0D is set it sets f44 =
+ * sel = St13_near_mode2_action_choices[rand() & 0xF]. Case 0 adds 1 (or 2 when f35E is non-zero) to the state; when bit 3 of f0D is set it sets f44 =
  * Stg_near_move_speed(rec, 2) and fAC = 2, otherwise f44 = Stg_near_move_speed(rec, 1) and fAC = Stg_near_walk_anim(f02). Case 1 sets fAC =
  * Stg_near_stand_anim(f02) and adds 3 to the state. Case 2 sets fAC = Stg_near_walk_anim(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state.
- * Cases 0, 1 and 2 use row 0, 1 and 2 of D_80118350 (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
+ * Cases 0, 1 and 2 use row 0, 1 and 2 of St13_near_mode2_delays (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
  * in f8 of the tail at +0x348. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void Stg_near_mode2_pick(StgRec *rec) {
     StgSubTail *t;
-    u8 *row = D_80118350[0];
-    u8 sel = D_80118340[rand() & 0xF]; /* u8: the promoted body's type, kept token for token (the s32 form also matches but
+    u8 *row = St13_near_mode2_delays[0];
+    u8 sel = St13_near_mode2_action_choices[rand() & 0xF]; /* u8: the promoted body's type, kept token for token (the s32 form also matches but
                                          * re-edits the promoted body); u32 changes 19 lines (364 -> 340 B) */
 
     t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -2750,16 +2750,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->vel_x = Stg_near_move_speed(rec, 1);
             rec->anim_id = Stg_near_walk_anim(rec->f02);
         }
-        row = D_80118350[0];
+        row = St13_near_mode2_delays[0];
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        row = D_80118350[1];
+        row = St13_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        row = D_80118350[2];
+        row = St13_near_mode2_delays[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
@@ -3718,9 +3718,9 @@ void Chase_init(u8 *, u8, u32);
 s32 func_80048E6C(u8 *);
 void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 extern u32 D_80098844;
-extern u8 D_80118474[];
-extern u8 D_8011845C[];
-extern u8 D_80118468[];
+extern u8 St13_variant_actor_ground_probe_vector[];
+extern u8 St13_interactive_object_reach_box[];
+extern u8 St13_interactive_object_ground_probe_vector[];
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
@@ -3744,8 +3744,8 @@ void Stg_interactive_object_setup(StgRec *rec) {
     height = func_80048E6C((u8 *)rec);
     rec->pos.y = height;
     rec->f20 = (u32)height << 0x10;
-    rec->f78 = (s32)PS1_A(D_80118468);
-    rec->f10 = (s32)PS1_A(D_8011845C);
+    rec->f78 = (s32)PS1_A(St13_interactive_object_ground_probe_vector);
+    rec->f10 = (s32)PS1_A(St13_interactive_object_reach_box);
     rec->vel_x = 0xA;
     rec->vel_y = 0;
     rec->vel_z = 0;
@@ -4277,7 +4277,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     func_8002F9C4((u8 *)actor, 0);
     actor->scale_xy = 0x01000100;
     STG_SET_SCALEZ_COLOUR(actor, 0x100, 0);
-    actor->f78 = (s32)PS1_A(D_80118474);
+    actor->f78 = (s32)PS1_A(St13_variant_actor_ground_probe_vector);
     STG_SET_BYTE_QUAD(((StgVariantRec *)actor)->colour_r, ((StgVariantRec *)actor)->colour_g,
                       ((StgVariantRec *)actor)->colour_b, ((StgVariantRec *)actor)->sound_latch, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
@@ -5726,10 +5726,10 @@ void Stg_ground_obj_run(ObjHdr *header) {
     STG_SET_HALF_PAIR(effect_tail->fx1.f378, effect_tail->fx1.f37A, 0, 0);
 }
 
-extern u8 D_80118520[];
+extern u8 St13_ground_object_ground_probe_vector[];
 
 /* Clears f54, f58, f64, f66, f74 and the byte at +0x75, ORs 2 into f00 and sets f56 = (f0C << 9) & 0xE00. It calls func_8002F9C4(rec, 0),
- * sets f158, +0x15A and f15C to 0x200, calls Chase_init on +0x388 with 3 and -0xC8, and sets f78 = D_80118520. From the record
+ * sets f158, +0x15A and f15C to 0x200, calls Chase_init on +0x388 with 3 and -0xC8, and sets f78 = St13_ground_object_ground_probe_vector. From the record
  * D_80098844[f02] it takes byte 8 << 4 for f6E, fB0 and fB2, byte 0xB for f354.z and byte 0xC for f35C. pos.y = func_80048E6C(rec)
  * and f20 = pos.y << 16; f08 = 1, f09, state and f0B = 0; f15E = 0x4210; func_800322A8(rec, 5, 0); sub.f4 = 0xB4, sub.f6 = 0, bit 0
  * set in sub.flags; f354.w, f35E, f350 and the words at +0x368, +0x36C, +0x378 and +0x37C are cleared and pos is copied to +0x398. */
@@ -5751,7 +5751,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     rec->f15C = 0x200;
     Chase_init((u8 *)rec + 0x388 /* PS1-layout */, 3, -0xC8);
     m = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4;
-    rec->f78 = (s32)PS1_A(D_80118520);
+    rec->f78 = (s32)PS1_A(St13_ground_object_ground_probe_vector);
     rec->f6E = m;
     rec->fB0 = m;
     rec->fB2 = m;
@@ -6499,13 +6499,13 @@ void Stg_walker_run(ObjHdr *h) {
     *(s32 *)(ext + 0xC) = 0; /* PS1-layout */
 }
 
-extern u8 D_801185B0[];
-extern u8 D_801185BC[];
-extern u16 D_801185C8[];
+extern u8 St13_walker_reach_box[];
+extern u8 St13_walker_ground_probe_vector[];
+extern u16 St13_walker_scales[];
 
 /* Sets f54, f56, f58 = 0, f64 = 0x40, sets mask 0x02 in f00, func_8002F9C4(r, 0); f15E = 0x4210;
- * f15C and the halfwords at +0x15A and f158 = D_801185C8[(s8) f0E]; f78, f10 = the addresses
- * D_801185BC, D_801185B0; pos.y = func_80048E6C(r), f20 = y << 16, pos copied to the StgPos at
+ * f15C and the halfwords at +0x15A and f158 = St13_walker_scales[(s8) f0E]; f78, f10 = the addresses
+ * St13_walker_ground_probe_vector, St13_walker_reach_box; pos.y = func_80048E6C(r), f20 = y << 16, pos copied to the StgPos at
  * +0x36C; a run of fields zeroed (f08, f09, state, sub.flags among them) and the word at +0x350 =
  * 0x7FFFFFFF. Then by f03: 1 gives func_800322A8(r, 3, 0) and f08 = 3; 2 gives func_800322A8(r, 2,
  * 0), f08 = 7 and mask 0x02 cleared in f00; any other value gives func_800322A8(r, 1, 0) and f08 =
@@ -6521,9 +6521,9 @@ void Stg_walker_init(StgRec *rec) {
     rec->f64 = 0x40;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
-    col = D_801185C8[(s8)rec->f0E];
+    col = St13_walker_scales[(s8)rec->f0E];
     rec->f15E = 0x4210;
-    rec->f78 = (s32)PS1_A(D_801185BC);
+    rec->f78 = (s32)PS1_A(St13_walker_ground_probe_vector);
     rec->f15C = col;
     *(u16 *)((u8 *)rec + 0x15A) = col; /* PS1-layout */
     *(u16 *)&rec->scale_xy = col;
@@ -6531,7 +6531,7 @@ void Stg_walker_init(StgRec *rec) {
     rec->pos.y = y;
     rec->f20 = (u32)y << 16;
     *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
-    rec->f10 = (s32)PS1_A(D_801185B0);
+    rec->f10 = (s32)PS1_A(St13_walker_reach_box);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
