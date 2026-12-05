@@ -394,8 +394,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind the class `cls` masks out, is cut by
  * Map_part_slope_height and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; `dy` >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-mapcoll2): the final body, promoted again with no change in the next commit, so the promoted body is the final one. Functest func_80048EA4. */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest func_80048EA4 */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Extents, 12);
@@ -485,9 +484,6 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     } while (best != prev);
     return best + (s16)((Extents *)MEMMAP_PTR(SCRATCHPAD(0x124)))->y0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 58 differing lines, 592 / 572 B; point-copy code, frame and loop registers differ.
@@ -3521,8 +3517,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
  * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
  * returns 1; none zeroes out[4] and out[5] and returns 0. `vec`, when not 0, is a PS1 address of three words that go to scratchpad 0x124..0x12C (else
  * zeros). The raw offsets are the actor record's and the stage data's PS1 layout. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-mapcoll2): the final body, promoted again with no change in the next commit, so the promoted body is the final one. Functest Map_trigger_lookup. */
+/* FAKEMATCH(incompatible-call, edited body): the box test is called with the box alone through PS1_CALL_STALE_ARG, the PC passing the address 0x1F8000C0 the PS1 leaves in a1 (MC-Q2 user 2026-12-04; this one call); functest Map_trigger_lookup */
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     SVECTOR pos; /* the record's position as it is */
     SVECTOR mov; /* the same moved along the heading */
@@ -3637,9 +3632,6 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     out->param = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_trigger_lookup);
-#endif
 
 s32 Actor_has_weapon_action(s8 *arg0);
 
