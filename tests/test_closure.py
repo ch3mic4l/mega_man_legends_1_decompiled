@@ -1440,3 +1440,18 @@ def test_coff_objects_give_the_elf_closure(ovl_built, tmp_path):
     assert not coff.errors
     assert outputs(coff)[:3] == outputs(elf)[:3]
     assert "memcpy" in closure.mingw_libc_names(str(MINGW))
+
+
+def test_an_overlays_named_absolute_datum_is_overlay_data(tmp_path):
+    """m7-gamedb1: an overlay's named absolute `NOTYPE` datum (outside its sections) is data when the symbols files name it, as
+    gen_syms.py reads it for syms.ld; before, the closure dropped it and stopped `make pc` with "defined nowhere"."""
+    src = tmp_path / "ovl.s"
+    src.write_text(".globl Support_model_a_step\nSupport_model_a_step = 0x801EE008\n"
+                   ".globl D_801EE808\nD_801EE808 = 0x801EE808\n")
+    elf = tmp_path / "ovl.o"
+    subprocess.run(["gcc", "-c", str(src), "-o", str(elf)], check=True)
+    main = {"D_80001000": (0x80001000, "ps1ram + 0x1000")}
+    got = closure.overlay_data(main, [str(elf)], {"Support_model_a_step"})
+    assert got["Support_model_a_step"][0] == 0x801EE008
+    assert got["D_801EE808"][0] == 0x801EE808 and got["D_80001000"] == main["D_80001000"]
+    assert "Support_model_a_step" not in closure.overlay_data(main, [str(elf)], set())   # unnamed: skipped, as before

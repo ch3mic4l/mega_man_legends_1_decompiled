@@ -890,6 +890,15 @@ def format_report(closure, fncov, log_text=None, names=False, limit=20):
 
 # --- command line -------------------------------------------------------------------------------------------------------------
 
+def overlay_data(main_data, ovl_elfs, named):
+    """main's data symbols ({name: (address, expr)}) and the overlay ELFs' together. `named` is `gen_syms.named_data`, the names the
+    symbols files give data: an overlay's named absolute datum (a `NOTYPE` symbol outside its sections, e.g. support's
+    `Support_model_a_step` at 0x801EE008) is data like a `D_xxxxxxxx` one, as `gen_syms.py` reads it for `syms.ld`, which defines it."""
+    all_data = dict(main_data)
+    gen_syms.add_overlay_symbols(all_data, ovl_elfs, named)
+    return all_data
+
+
 def member_segments(root, member_names):
     """The segments of libgame's members and the overlays: the archive holds main's game sources in `configure_pc.pc_sources(root)`'s
     order (the overlays' are linked apart, `configure_pc.split_overlays`). Returns (["main"] * members, [overlay id, ...])."""
@@ -979,8 +988,7 @@ def generate(args):
     main_data = gen_syms.data_symbols(str(elf))[0]
     data_names = set(main_data)
     try:
-        all_data = dict(main_data)
-        gen_syms.add_overlay_symbols(all_data, [str(root / args.ovl_elf_dir / f"{oid}.elf") for oid in ovl_ids])
+        all_data = overlay_data(main_data, [str(root / args.ovl_elf_dir / f"{oid}.elf") for oid in ovl_ids], gen_syms.named_data(root))
         # the overlays' second link names (config/link_aliases.us.txt; gen_syms --aliases gives each its target's slot): overlay code
         # may reference them, main code may not (main links without them on the PS1)
         aliases = root / ALIASES
