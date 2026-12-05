@@ -1,16 +1,16 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, masks and halfword values derived by hand from the asm. */
 /* Equivalence test of `Stg_step_animation_block` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__Stg_step_animation_block; m7-card-t9zl): the per-step handler of
- * the object that Stg_init_animation_block sets up (entry 6 of the ObjCall table D_8012D9A4). It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the
+ * the object that Stg_init_animation_block sets up (entry 6 of the ObjCall table St05_pool_40_kind_09_subhandlers). It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the
  * colour +0x15E (0x4210, or while the byte +9 is 0 by the low bit of the scratchpad halfword 2: 0x3126 set, 0x3547 clear), keeps the previous flags (+0x502 = +0x500) and a random halfword (+0x514) in
- * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C, calls the state handler St05_animation_block_handlers[+8] (an overlay data
+ * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / St05_anim_cue_table to D_80137F88 / St05_anim_cue_table_previous, calls the state handler St05_animation_block_handlers[+8] (an overlay data
  * table of code addresses) with the record only (the three real handlers are defined with the record as their one parameter; the asm also leaves the two words in $a1 / $a2), restarts or steps the animation, and starts the effects 0x10000F / 0x120011 of the record's +0x88 when an index changed.
  *
  * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for rand, func_800322A8 and func_80032488, `ft_hook_anim` for Model_rows_copy_with_delta and Math_pack_divmod_scaled, the handler through a
  * private R4 table; test doubles of pc_functest only). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the record (0x520 bytes),
- * of the scratchpad words 0..15, of the four words D_80137F80..D_80137F8C (so the copies' place before the handler call is observed; the literal rows assert them at the handler's entry with old values distinct from the new ones) and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
+ * of the scratchpad words 0..15, of the four words D_80137F80..St05_anim_cue_table_previous (so the copies' place before the handler call is observed; the literal rows assert them at the handler's entry with old values distinct from the new ones) and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
  * case's scripted value (rand; Math_pack_divmod_scaled: the value plus 0x10001 per earlier call).
  *
- * The expectation is `model()`, the asm in its order on the same start image: the indices +0x50C and +0x510 are loaded after rand (the mutation of rand is seen), the words D_80137F80 / D_80137F84 too,
+ * The expectation is `model()`, the asm in its order on the same start image: the indices +0x50C and +0x510 are loaded after rand (the mutation of rand is seen), the words D_80137F80 / St05_anim_cue_table too,
  * +0xAC / +0xAD are loaded after the handler (v1 is +0xAD, a1 is +0xAC; func_80032488 gets the record only, the flag +0x500 is read after the compare), the indices of the effects are loaded after the
  * step call, +0x88 after Math_pack_divmod_scaled, and the second block after the first effect. Independent of the model: (1) **literal rows**: the expected call list and the expected stores as numbers; the
  * expected complete image is the initial image plus those stores, compared byte for byte with the C's result and the unflawed model's (a copy with one byte changed, also a shared stray store, must
@@ -34,7 +34,7 @@
 void st05__Stg_step_animation_block(ObjHdr *h); /* main calls it through ObjCall */
 
 #define TAB 0x00131B10u /* St05_animation_block_handlers: the state handler table (3 entries) */
-#define W80 0x00137F80u /* D_80137F80, D_80137F84, D_80137F88, D_80137F8C */
+#define W80 0x00137F80u /* D_80137F80, St05_anim_cue_table, D_80137F88, St05_anim_cue_table_previous */
 #define SZ_R 0x520u
 #define SCR_N 0x10u
 #define H_A (PS1_KSEG0_BASE | 0x12340U)
@@ -51,7 +51,7 @@ typedef struct {
     long long v[4];
     u8 rec[SZ_R];
     u8 scr[SCR_N];
-    u8 glob[16]; /* D_80137F80..D_80137F8C as they are at the call */
+    u8 glob[16]; /* D_80137F80..St05_anim_cue_table_previous as they are at the call */
 } Call;
 
 typedef struct {
@@ -111,7 +111,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "fix2 copied as three words", "rot and pos swapped", "rot2 not copied", "colour stored after rand", "colour bit inverted",
                                                "colour byte test inverted", "random stored as a byte", "table index + 1", "D_80137F88 / 8C stored after the handler call", "D_80137F88 not stored",
-                                               "D_80137F88 from D_80137F84", "flag test 2", "func_80032488 and func_800322A8 swapped", "func_800322A8 without the fA4 argument",
+                                               "D_80137F88 from St05_anim_cue_table", "flag test 2", "func_80032488 and func_800322A8 swapped", "func_800322A8 without the fA4 argument",
                                                "+0x502 not saved", "+0x50E not saved", "first effect argument zero-extended", "Math_pack_divmod_scaled constant 0x34", "effect ids swapped",
                                                "second block from +0x50C", "second effect skipped", "Model_rows_copy_with_delta without the lookup result", "stray RAM store"};
 
