@@ -128,7 +128,7 @@ void Stg_area_row_handler_run(void) {
 extern u8 D_8010C770[];
 void Stg_configure_boat_shop_tile(s32);
 
-/* Slot 0 of the area handler table D_8010C30C (slot 0 of D_8010C324 is the copy St0d_spawn_area_list_and_boat_shop_mode_0_once_b, identical asm). */
+/* Slot 0 of the area handler table St0d_area2_entry_handlers (slot 0 of St0d_area3_entry_handlers is the copy St0d_spawn_area_list_and_boat_shop_mode_0_once_b, identical asm). */
 /* When f04 is 0 - Scene_spawn_list(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
 void St0d_spawn_area_list_and_boat_shop_mode_0_once_a(StgRec *rec) {
     if (rec->f04 == 0) {
@@ -156,7 +156,7 @@ void St0d_spawn_list_and_set_flags_7E1_7E3_C30C(StgRec *rec) {
     }
 }
 
-/* Slot 0 of the area handler table D_8010C324; the same function as St0d_spawn_area_list_and_boat_shop_mode_0_once_a. */
+/* Slot 0 of the area handler table St0d_area3_entry_handlers; the same function as St0d_spawn_area_list_and_boat_shop_mode_0_once_a. */
 /* When f04 is 0 - Scene_spawn_list(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
 void St0d_spawn_area_list_and_boat_shop_mode_0_once_b(StgRec *rec) {
     if (rec->f04 == 0) {
@@ -223,7 +223,7 @@ void St0d_spawn_list_and_set_flags_7E1_7E3_C33C(StgRec *rec) {
     }
 }
 
-/* Area 4 handler of the Boat Shop area table D_8010C33C. On the first visit (scene flag 0x11 clear) sets flag 0x11, starts
+/* Area 4 handler of the Boat Shop area table St0d_area4_entry_handlers. On the first visit (scene flag 0x11 clear) sets flag 0x11, starts
  * transition 0x20 (Scene_start_transition) and selects flag 0x2EA of the 0x2E0..0x2EB group (Sce_flag_select_in_group). */
 void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     if (Sce_flag_test(0x11) == 0) {
@@ -235,7 +235,7 @@ void St0d_step_first_visit_flag_11_transition(StgRec *area) {
 
 extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
 
-/* Area 0 handler of the Boat Shop area table D_8010C354. Step 0 spawns list D_8010C788 (Scene_spawn_list) and sets up entry
+/* Area 0 handler of the Boat Shop area table St0d_area5_entry_handlers. Step 0 spawns list D_8010C788 (Scene_spawn_list) and sets up entry
  * mode 2 (Stg_configure_boat_shop_tile); step 1 waits for scene flag 0x605, then starts transition 0x22 and marks the step 0xFF (done). */
 void St0d_step_entry_flag_605_transition(StgRec *area) {
     switch (area->f04) {

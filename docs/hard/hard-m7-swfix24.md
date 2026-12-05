@@ -53,10 +53,10 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   Figures: the loops over byte-offset rows: 40 lines (score 900); with `di` / `si` locals: 39 (score 610); `na *= 3` as statements: 34
   (score 1,130, 228 B) and with the word index 32 (score 810, 224 B); a `counts` local, `i + 0`, `s32 i`: 37; the indices written out
   without `di` / `si`: 38; the records typed (a 0x14 `Key` with the counts at +0x14, or a `Key` array from `tab + 1`): 40 to 42.
-- `func_8002C8CC` (`game_8002C794.c`, 324 B): 24 lines (score 1,003) with the count as the plain scalar `D_800987D8` (the FUNCTIONAL body
-  reads it through the asm-label view `D_800987D8_view`, declared only inside the earlier `NON_MATCHING` block, so the body can't be built
+- `func_8002C8CC` (`game_8002C794.c`, 324 B): 24 lines (score 1,003) with the count as the plain scalar `Shadow_queue_count` (the FUNCTIONAL body
+  reads it through the asm-label view `Shadow_queue_count_view`, declared only inside the earlier `NON_MATCHING` block, so the body can't be built
   in place as it is). Left: the asm keeps `n` in s2 and `n * 12` in s1 across the probe call; here they are swapped. The queue records as
-  `D_800ACE00[n].f0 / .f2 / ...`: 28 lines (score 1,023); the byte offset `off` dropped: 40; `off` as `u32` or declared first: 24.
+  `Shadow_queue[n].f0 / .f2 / ...`: 28 lines (score 1,023); the byte offset `off` dropped: 40; `off` as `u32` or declared first: 24.
 - `Stage_effect_pickup_test` (`game_80043F34.c`, 296 B): 10 lines in place (score 610) in its committed form, which holds a `row16` codegen local
   assigned inside the call argument. The three tables as typed 2-D externs (`u16 Pickup_reach[][4]`, `u16 Pickup_amounts[][8]`, ...): 39 lines,
   312 against 296 B; the same through casts: 43.

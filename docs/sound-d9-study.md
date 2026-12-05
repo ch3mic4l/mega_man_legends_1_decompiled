@@ -298,7 +298,7 @@ effects without trying to replay them as additional game API requests.
 
 The brief's `Sound_call` corresponds here to the still-address-named queue entry `func_8001A008`
 (S:1475); it appends a 0x14-byte non-positional request. `func_8001A050` appends a positional request
-(S:1495). The queue spans `D_800BE4F8` to `D_800BE6D8`: **24 records**, with a full queue dropping a
+(S:1495). The queue spans `Sound_command_queue` to `D_800BE6D8`: **24 records**, with a full queue dropping a
 request. Title/menu code requests IDs such as 0x82 and 0x81 (`src/main/game.c:765`, `:967`), the text
 command `Moji_cmd_8E_sound_request` requests the following halfword (`src/main/game_800485E4.c:5213`),
 and stage actors use the positional entry, e.g. `src/ovl/st13/text.c:494`, `:499`.

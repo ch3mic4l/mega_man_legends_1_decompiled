@@ -781,11 +781,11 @@ s32 func_8003648C(void *, u8 *);
 s32 St0a_servbot_damage_take(u8 *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 D_8011597C[];
+extern u32 St0a_servbot_run_states[];
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout): remembers the animation (+0xAC into +0xAD), copies the motion block
  * (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, follows func_8003648C on +0x34C into group flag 0x10, runs
- * St0a_servbot_damage_take with group flag 4, the state handler (row D_8011597C), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
+ * St0a_servbot_damage_take with group flag 4, the state handler (row St0a_servbot_run_states), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
  * (func_80031824); then +0xA = 0 and the flag clears. Counts the halfword +0x332 down, restarts the animation (func_800322A8) if it changed or else steps it
  * (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
  * and starts the effect func_800341BC on it. */
@@ -807,7 +807,7 @@ void St0a_servbot_run(u8 *record_bytes) {
     if (*(u16 *)s & 4) {
         St0a_servbot_damage_take((u8 *)record_bytes);
     }
-    PS1_FN(StgFn, D_8011597C[((StgRec *)record_bytes)->f09])((StgRec *)record_bytes);
+    PS1_FN(StgFn, St0a_servbot_run_states[((StgRec *)record_bytes)->f09])((StgRec *)record_bytes);
     if (*(u16 *)s & 1) {
         switch (((StgRec *)record_bytes)->f09) {
         case 0:

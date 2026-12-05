@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived coordinates, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_clip_diamond` (src/main/game_800485E4.c): the box test of the types 0x60..0x6F (index 6 of the table D_8008AA24 of
+/* Equivalence test of `Map_clip_diamond` (src/main/game_800485E4.c): the box test of the types 0x60..0x6F (index 6 of the table D_8008AA24 of
  * Map_collide_move), a diamond. Stage rung of `build/pc/fncov/default.json` (the box tests of Map_part_collide's callers). A leaf: nothing is replaced. The harness
  * (boxtest.h) holds the images and the sweeps; this file holds what is specific to the function, read from Map_clip_diamond.s of the matching build's split:
  *

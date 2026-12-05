@@ -13,7 +13,7 @@ void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 extern u32 Effect_scale_phase_handlers[]; /* per record byte, PS1 code address of its handler */
 
 /* Dispatches effect kind 0x88 by the phase byte at +8.
- * Effect_step_main_pool selects this entry in D_80089858. Effect_scale_phase_handlers leads to
+ * Effect_step_main_pool selects this entry in Effect_kind_handlers. Effect_scale_phase_handlers leads to
  * the scale-effect setup, timed update, draw and release handlers. */
 void Effect_88_dispatch(u8 *effect) {
     PS1_FN(ObjFn, Effect_scale_phase_handlers[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
@@ -554,7 +554,7 @@ zero:
 extern u32 Effect_8A_handlers[]; /* per record byte, PS1 code address of its handler */
 
 /* Runs the current phase of effect kind 0x8A.
- * Effect_step_main_pool selects this dispatcher from D_80089858 by kind.
+ * Effect_step_main_pool selects this dispatcher from Effect_kind_handlers by kind.
  * Byte 8 then selects initialization, row timing or release. */
 void Effect_8A_dispatch(u8 *effect) {
     PS1_FN(ObjFn, Effect_8A_handlers[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */

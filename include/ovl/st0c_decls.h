@@ -23,7 +23,7 @@
 #include "stgreq_ids.h"
 
 /* The declarations shared by the code files of the st0c overlay (src/ovl/st0c/): its types, the data its code reads and every function it calls. */
-/* The handlers of D_8010C888 return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
+/* The handlers of St0c_entry_scene_handlers return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
 typedef s32 StgFnR(StgRec *);
 typedef void StgU8Fn(u8 *);
 typedef struct {
@@ -110,7 +110,7 @@ extern u8 St0c_effect_kind_handlers[];
 extern u8 St0c_pool_C0_handlers[];
 extern u8 St0c_pool_E0_handlers[];
 extern u32 St0c_area_handler_rows[];
-extern u32 D_8010C888[];
+extern u32 St0c_entry_scene_handlers[];
 extern u8 D_8010CB40[];
 extern u8 D_8010CB48[];
 extern u8 D_8010CB50[];
@@ -172,14 +172,14 @@ extern u32 St0c_aimed_shot_handlers[];
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
  * value (Weapon_get_slot_hit_value(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
-extern u32 D_8010D7D8[];
+extern u32 St0c_colour_pulse_fx_handlers[];
 extern u32 St0c_colour_pulse_source_handlers[];
 extern s32 D_8010D7E8[];
 extern u32 St0c_sprite_fx_handlers[];
-extern u32 D_8010D81C[];
-extern u32 D_8010D82C[];
-extern u32 D_8010D83C[];
-extern u32 D_8010D848[];
+extern u32 St0c_turn_z_offset_xplus_phases[];
+extern u32 St0c_turn_z_offset_xminus_phases[];
+extern u32 St0c_turn_z_variant_handlers[];
+extern u32 St0c_hold_marker_handlers[];
 extern u32 St0c_hold_marker_set_flags[];
 extern u32 St0c_hold_marker_message_ids[];
 extern s8 Game_stage[];

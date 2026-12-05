@@ -823,14 +823,14 @@ void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 St05_finish_scene_from_flags(void);
 u8 *func_80031618(void);
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
-extern s16 D_80137820[]; /* 8-byte entries */
-/* Three tables of 0x20 bytes of 8-byte entries (PS1-layout); the three halfwords of an entry are read through three symbols (D_80137840/42/44) as the original does: one array
+extern s16 St05_scene_670_tile_points[]; /* 8-byte entries */
+/* Three tables of 0x20 bytes of 8-byte entries (PS1-layout); the three halfwords of an entry are read through three symbols (St05_scene_670_camera_yaws/pitches/distances) as the original does: one array
  * indexed at +2 and +4 makes the compiler grow the frame by 16 bytes. */
-extern u8 D_80137840[], D_80137842[], D_80137844[];
+extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_scene_670_camera_distances[];
 
 /* Per frame: a switch on f09 (cases 0 to 20), advancing f09 by 1 as each step finishes. Case 0
  * waits for func_80042238(player) nonzero and func_8003A13C() == 0; case 1 stores the record's
- * f38 position and a table entry (D_80137840/42/44, indexed by f0E and f03) as 16.16 values into
+ * f38 position and a table entry (St05_scene_670_camera_yaws/pitches/distances, indexed by f0E and f03) as 16.16 values into
  * the object at D_800BC730; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
  * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
  * func_80063BC8, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
@@ -860,11 +860,11 @@ void St05_step_scene_670(StgRec *record) {
         *(s32 *)(obj + 0x14) = (u32)(s32)record->f38.y << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x18) = (u32)(s32)record->f38.z << 0x10; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(s32 *)(obj + 0x40) = (u32)(s32)*(s16 *)(D_80137840 + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
+        *(s32 *)(obj + 0x40) = (u32)(s32)*(s16 *)(St05_scene_670_camera_yaws + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(s32 *)(obj + 0x44) = (u32)(s32)*(s16 *)(D_80137842 + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
+        *(s32 *)(obj + 0x44) = (u32)(s32)*(s16 *)(St05_scene_670_camera_pitches + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(s32 *)(obj + 0x48) = (u32)(s32)*(s16 *)(D_80137844 + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
+        *(s32 *)(obj + 0x48) = (u32)(s32)*(s16 *)(St05_scene_670_camera_distances + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
         record->f09 = record->f09 + 1;
         break;
     case 2:
@@ -895,7 +895,7 @@ void St05_step_scene_670(StgRec *record) {
                 func_8001DA8C(0x671);
             } else if (record->f03 == 2) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                Stage_idx_damage_hit_mask(Map_cell_tile(D_80137820 + (s8)record->f0E * 4) | 0xF0000, 0x2710);
+                Stage_idx_damage_hit_mask(Map_cell_tile(St05_scene_670_tile_points + (s8)record->f0E * 4) | 0xF0000, 0x2710);
                 func_8001DA8C(0x672);
             }
             St05_finish_scene_from_flags();

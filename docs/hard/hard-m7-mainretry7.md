@@ -166,13 +166,13 @@ Farm runs (item 2): `tools/permute_sweep.py --jobs 24 --seeds 1 --where any --ti
 
 ### The `__asm__` alias rows (m7-mainretry7fix r1, 2026-11-22)
 
-import.py's C parser (pycparser) refuses `extern s32 D_800987D8_view[] __asm__("D_800987D8");` in `game_8002C794.c`. The tree's
+import.py's C parser (pycparser) refuses `extern s32 Shadow_queue_count_view[] __asm__("Shadow_queue_count");` in `game_8002C794.c`. The tree's
 source is unchanged. A scratch wrapper (task scratch, not committed) gives import.py a copy of the file, under the gitignored
-`build/us/permute/`, where the alias line is `#define D_800987D8_view D_800987D8`, the scalar `extern s32 D_800987D8;` is
-`extern s32 D_800987D8[];` and the other functions' scalar uses read `D_800987D8[0]`. So the view and the count are still one symbol.
+`build/us/permute/`, where the alias line is `#define Shadow_queue_count_view Shadow_queue_count`, the scalar `extern s32 Shadow_queue_count;` is
+`extern s32 Shadow_queue_count[];` and the other functions' scalar uses read `Shadow_queue_count[0]`. So the view and the count are still one symbol.
 Check: each package's `base.o` has the same instructions and relocations for the function as the tree's `-DNON_MATCHING` object built
 by the unit's pipeline, after normalising offsets and labels (0 differing lines of 94 and 98; the count is relocated against
-`D_800987D8`, with no `_view` symbol). The 1995/1803 and 1995/1808 figures first given here were `diff.diff_function` without the
+`Shadow_queue_count`, with no `_view` symbol). The 1995/1803 and 1995/1808 figures first given here were `diff.diff_function` without the
 linked ELF (symbols by name), so they are not `tools/diff.py`'s settings; the parity check below (m7-mainretry7fix2 r1) replaces them. Both runs: `tools/permute_farm.py`'s main through the wrapper,
 `--time 25m --deadline 1800 --cores 8 --where any`, keys `@mml-m7-mainretry7fix-r1`. Both ended at the 1500 s permuter timeout
 (rc 124). No hit, so item 3 has nothing to convert for these rows.
@@ -193,7 +193,7 @@ The code is identical for both functions. `objdump -dr` of the package `base.o` 
 function starts at +0x0 in the package and at +0x130 in the tree object (+0x138 in the expected object). The 15-point gap is the
 scorer's literal-address rule (`tools/reloc_resolve.py` `rewrite_dump`, the HI16/LO16 branch for an `abs` place). An expected-side
 `%hi`/`%lo` relocation is shown as a literal immediate when the built object has no relocation at the *same section offset*. With the
-function at +0x0, more of the expected object's `D_800ACE0x`/`D_800987D8` relocations miss, so they read as `lui at,0x800b` against our
+function at +0x0, more of the expected object's `D_800ACE0x`/`Shadow_queue_count` relocations miss, so they read as `lui at,0x800b` against our
 `%hi(...)` (6 expected-side rows here). `Shadow_queue_actor_unclamped` is at +0x0 in all three objects, so its scores agree. The earlier by-name
 gap (1803 vs 1808) is the same kind of artifact: the in-section `j` (R_MIPS_26 against `.text`) is shown by its section offset, so
 `j 98` (package, function at +0x0) differs from `j 1c8` (tree, +0x130). The package base does not differ in code, so the farm runs

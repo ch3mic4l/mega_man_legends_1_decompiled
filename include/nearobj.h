@@ -15,8 +15,8 @@ PS1_LAYOUT(NearRec, 12);
 extern NearRec Nearobj_table[]; /* the table Nearobj_collide_pairs pairs up (D_800A2F4E is its first flags halfword) */
 extern u32 Nearobj_entry_value[];     /* per record: the word the caller passes as its seventh argument */
 extern u32 D_800BE478[];     /* 24 stored addresses of objects (C1) */
-extern s32 D_80098560, Nearobj_selected_id, Nearobj_switch_cooldown; /* three words that Nearobj_state_clear clears with the near-object state */
-extern u8 D_8009A306[], D_8009A31A[], D_8009A32E[], D_8009A342[]; /* the first bytes of four 0x14-byte entries */
+extern s32 Nearobj_list_count, Nearobj_selected_id, Nearobj_switch_cooldown; /* three words that Nearobj_state_clear clears with the near-object state */
+extern u8 Nearobj_list_id0[], Nearobj_list_id1[], Nearobj_list_id2[], Nearobj_list_id3[]; /* the first bytes of four 0x14-byte entries */
 
 /* The object of a near-object id (src/main/game_800358F0.c; a host pointer on the PC), 0 for none. The parameter is an s32 for the callers' sake: the stage
  * handlers pass a signed byte id as loaded (a u8 or s8 parameter would narrow it again with an andi/sll-sra at the call); the definition narrows it to u8 itself. */

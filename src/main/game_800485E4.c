@@ -25,6 +25,7 @@
 #include "hud.h"
 #include "stage_id.h"
 #include "reqrec.h"
+#include "mapcoll.h"
 
 #define MOJI_PRIM_PTR ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 
@@ -394,22 +395,18 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind the class `cls` masks out, is cut by
  * Map_part_slope_height and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; `dy` >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
-/* mainretry4: FUNCTIONAL, 66 differing lines, 904 bytes; see docs/hard/hard-m7-mainretry4.md. */
+/* 50 differing lines by name (904 / 872 B, score 1,107; m7-mapcoll1fix1). With the point copied straight to the scratchpad the body is byte-identical; that copy needs the overlap-safe macro of
+ * FP8-Q1, which is admitted for func_80049C54 alone (docs/hard/hard-m7-mapcoll1.md, question MC-Q1). */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
-    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
-    typedef struct {u16 y0, y1, type, flags;} Part;
-    typedef struct {u16 x0, x1, z0, z1;} Bounds;
-    PS1_LAYOUT(Cell, 12);
-    PS1_LAYOUT(Part, 8);
-    PS1_LAYOUT(Bounds, 8);
+    typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
+    PS1_LAYOUT(Extents, 12);
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
-    s32 prev, n, k, flip;
+    s32 n, prev, k, flip;
     Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot before either potentially overlapping store */
-    PS1_ORDER();
+    point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
@@ -422,70 +419,72 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
 
             if (tile <= 0) {
                 if (((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k] == Map_cell_index(MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
-                    s32 h = ~((tile & 0x1F00) >> 1) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
+                    s32 h = ~((tile & 0x1F00) >> 1) - (s16)((Extents *)MEMMAP_PTR(SCRATCHPAD(0x124)))->y0;
                     if (h < best) {
                         best = h;
                     }
                 }
             } else {
-                Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
-                u8 *ent = PS1_KUSEG_P(u8, rec->chain & PSX_TAG_ADDR_MASK);
+                MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+                MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
+                MapBox *ent;
 
                 if (rec->flags & 0xFFF) {
-                    ent = PS1_P(u8, *(u32 *)(ent + 4));
+                    ent = PS1_P(MapBox, chain->primary);
                 } else {
-                    ent = PS1_P(u8, *(u32 *)(ent + 8));
+                    ent = PS1_P(MapBox, chain->secondary);
                 }
                 org[0] = rec->x;
                 org[1] = rec->y;
                 org[2] = rec->z;
-                if (*(u32 *)(ent + 8) != 0) {
+                if (ent->parts != 0) {
                     do {
-                        Part *part;
-                        Bounds *bounds = (Bounds *)ent;
+                        MapPart *part;
                         u32 type;
                         s32 cnt;
 
                         /* PS1-layout: ent is the 16-byte entry (halfwords +0..+6, part pointer +8, count +0xC), part the 8-byte part (+0..+6) */
-                        box[0] = org[0] + bounds->x0;
-                        box[1] = org[0] + bounds->x1;
-                        box[2] = org[2] + bounds->z0;
-                        box[3] = org[2] + bounds->z1;
-                        part = PS1_P(Part, *(u32 *)(ent + 8));
+                        box[0] = org[0] + ent->x0;
+                        box[1] = org[0] + ent->x1;
+                        box[2] = org[2] + ent->z0;
+                        box[3] = org[2] + ent->z1;
+                        part = PS1_P(MapPart, ent->parts);
                         type = part->type;
-                        if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                            cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
-                            do {
-                                if (!(part->flags & (flip ^ 0x8000))) { /* PS1-layout */
-                                    box[4] = org[1] + part->y0;
-                                    box[5] = org[1] + part->y1; /* PS1-layout */
-                                    Map_part_slope_height(box, part->type); /* PS1-layout */
-                                    if (dy >= 0) {
-                                        if (box[4] < best) {
-                                            /* best is representable here: box[4] < best <= 0x7FFF. */
-                                            s32 floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
-
-                                            if (best < floor) {
-                                                floor = best;
-                                            }
-                                            if (floor < box[5]) {
-                                                best = box[4];
-                                            }
-                                        }
-                                    } else if (box[4] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < box[5]) {
-                                        best = box[4];
-                                    }
-                                }
-                                part++;
-                            } while (--cnt != 0);
+                        if (type >= 0x100 || PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) == 0) {
+                            ent++;
+                            continue;
                         }
-                        ent += 0x10;
-                    } while (*(u32 *)(ent + 8) != 0);
+                        cnt = ent->count; /* PS1-layout */
+                        do {
+                            if (!(part->flags & (flip ^ 0x8000))) { /* PS1-layout */
+                                box[4] = org[1] + part->y0;
+                                box[5] = org[1] + part->y1; /* PS1-layout */
+                                Map_part_slope_height(box, part->type); /* PS1-layout */
+                                if (dy >= 0) {
+                                    if (box[4] < best) {
+                                        /* best is representable here: box[4] < best <= 0x7FFF. */
+                                        s32 floor = ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy;
+
+                                        if (best < floor) {
+                                            floor = best;
+                                        }
+                                        if (floor < box[5]) {
+                                            best = box[4];
+                                        }
+                                    }
+                                } else if (box[4] < best && ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy < box[5]) {
+                                    best = box[4];
+                                }
+                            }
+                            part++;
+                        } while (--cnt != 0);
+                        ent++;
+                    } while (ent->parts != 0);
                 }
             }
         }
     } while (best != prev);
-    return best + *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
+    return best + (s16)((Extents *)MEMMAP_PTR(SCRATCHPAD(0x124)))->y0;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
@@ -583,33 +582,25 @@ s32 Map_probe_record_ceiling(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55; docs/hard/hard-m7-retry41m.md); equivalence test: src/pc/functest/Map_probe_ceiling.c. m7-retry41mfix2: the point
- * goes through a local snapshot, since the caller may pass scratchpad 0xBC and a direct struct copy to 0xC0 would overlap (undefined in C):
- * 106 differing lines (diff.py --nonmatching), 768 / 764 B, score 3,627 (the direct copy measured 74; two Bytes4 word copies 112 / 4,184). */
+/* FUNCTIONAL: equivalence checked against the asm by src/pc/functest/Map_probe_ceiling.c; 38 differing lines by name (796 / 764 B, score 1,017). With the point copied straight to the scratchpad the body is byte-identical; that copy needs the overlap-safe macro of
+ * FP8-Q1, which is admitted for func_80049C54 alone (docs/hard/hard-m7-mapcoll1.md, question MC-Q1). */
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
-/* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard/hard-m7-mainretry4.md. */
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
-    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
-    typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
-    typedef struct {u32 header, primary, secondary;} Chain;
-    typedef struct {u16 y0, y1, type, flags;} Part;
-    PS1_LAYOUT(Cell, 12);
-    PS1_LAYOUT(Box, 16);
-    PS1_LAYOUT(Chain, 12);
-    PS1_LAYOUT(Part, 8);
+    typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
+    PS1_LAYOUT(Extents, 12);
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights */
     u16 org[3]; /* the cell record's position */
     s32 best = -0x7FFF;
-    s32 k, mask;
+    s32 k, flip;
     Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot first: the caller may pass scratchpad 0xBC, which overlaps 0xC0 by four bytes */
+    point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     k = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
-    mask = ((Pool_class_of_id(cls) == 0) << 15) ^ 0x8000;
-    if (k-- != 0) do {
+    flip = (Pool_class_of_id(cls) == 0) << 15;
+    while (k-- != 0) {
         s16 *cp = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
         s32 tile = Map_tile_by_index(*cp);
 
@@ -619,60 +610,62 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
                 s32 depth = tile & 0x6000;
 
                 if (depth != 0) {
-                    h = -((tile & 0x1F00) >> 1) - (depth >> 13) * 0x180;
-
+                    h = tile & 0x1F00;
+                    h >>= 1;
+                    h = -h;
+                    depth >>= 13;
+                    h -= depth * 0x180;
                     h++;
                     h -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
-
                     if (best < h) {
                         best = h;
                     }
                 }
             }
         } else {
-            Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
-            Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
-            Box *ent;
+            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
+            MapBox *ent;
             if (rec->flags & 0xFFF) {
-                ent = PS1_P(Box, chain->primary);
+                ent = PS1_P(MapBox, chain->primary);
             } else {
-                ent = PS1_P(Box, chain->secondary);
+                ent = PS1_P(MapBox, chain->secondary);
             }
             org[0] = rec->x;
             org[1] = rec->y; /* PS1-layout */
             org[2] = rec->z; /* PS1-layout */
             if (ent->parts != 0) { /* PS1-layout: next part pointer at +8. */
                 do {
-                    Part *part = PS1_P(Part, ent->parts); /* PS1-layout */
-                    u16 type = part->type; /* PS1-layout */
+                    MapPart *part;
+                    u32 type;
+                    s32 cnt;
 
                     box[0] = org[0] + ent->x0;
                     box[1] = org[0] + ent->x1;
                     box[2] = org[2] + ent->z0;
                     box[3] = org[2] + ent->z1;
-                    if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-
-                        s32 cnt = ent->count; /* PS1-layout */
-
-                        inner:
-                        {
-                            if (!(part->flags & mask)) { /* PS1-layout */
-                                box[4] = org[1] + part->y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
-                                box[5] = org[1] + part->y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
-                                if (box[4] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) && best < box[5]) {
-                                    best = box[5];
-                                }
-                            }
-                            part++;
-                            cnt--;
-                        }
-                        if (cnt != 0) goto inner;
+                    part = PS1_P(MapPart, ent->parts);
+                    type = part->type;
+                    if (type >= 0x100 || PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) == 0) {
+                        ent++;
+                        continue;
                     }
+                    cnt = ent->count;
+                    do {
+                        if (!(part->flags & (flip ^ 0x8000))) {
+                            box[4] = org[1] + part->y0 - ((Extents *)MEMMAP_PTR(SCRATCHPAD(0x124)))->y0;
+                            box[5] = org[1] + part->y1 - ((Extents *)MEMMAP_PTR(SCRATCHPAD(0x124)))->y1;
+                            if (box[4] < ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy && best < box[5]) {
+                                best = box[5];
+                            }
+                        }
+                        part++;
+                    } while (--cnt != 0);
                     ent++;
                 } while (ent->parts != 0); /* PS1-layout: next part pointer at +8. */
             }
         }
-    } while (k-- != 0);
+    }
     return best;
 }
 #else
@@ -698,8 +691,8 @@ s32 Map_wall_probe_actor(u8 *rec) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_wall_probe.c (pc_functest); the title-rung RAM compare (M7) is pending.
- * Not matched (docs/hard/hard-m7-lane6.md): 110 differing lines, 1,076 vs 1,112 bytes, score 3,937 (m7-lane6big2; 172, 1,096 B, 7,771 before): the asm keeps 0x1F8000C0
- * in s8 for two of the result tests, does not sign-extend Map_tile_by_index's result, and keeps each result test's store apart where cc1 shares one. */
+ * 49 differing lines by name (1,144 / 1,112 B, score 1,091; m7-mapcoll1fix1). With the point copied straight to the scratchpad the body is byte-identical; that copy needs the overlap-safe macro of
+ * FP8-Q1, which is admitted for func_80049C54 alone (docs/hard/hard-m7-mapcoll1.md, question MC-Q1). */
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
@@ -727,76 +720,79 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
         s32 tile = Map_tile_by_index(cell);
 
         if (tile > 0) {
-            u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-            u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout; the masked address read through KUSEG, as the asm */
+            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_CELLS))) + tile;
+            MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
+            MapBox *ent;
 
-            if (*(u16 *)(rec + 6) & 0xFFF) {
-                ent = PS1_P(u8, *(u32 *)(ent + 4));
+            if (rec->flags & 0xFFF) {
+                ent = PS1_P(MapBox, chain->primary);
             } else {
-                ent = PS1_P(u8, *(u32 *)(ent + 8));
+                ent = PS1_P(MapBox, chain->secondary);
             }
-            org[0] = *(u16 *)(rec + 0);
-            org[1] = *(u16 *)(rec + 2);
-            org[2] = *(u16 *)(rec + 4);
-            for (; *(u32 *)(ent + 8) != 0; ent += 0x10) { /* PS1-layout */
-                u8 *part;
+            org[0] = rec->x;
+            org[1] = rec->y;
+            org[2] = rec->z;
+            while (ent->parts != 0) {
+                MapPart *part;
                 s32 cnt;
-                u8 *q;
 
-                box[0] = org[0] + *(u16 *)(ent + 0) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-                box[1] = org[0] + *(u16 *)(ent + 2) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-                box[2] = org[2] + *(u16 *)(ent + 4) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-                box[3] = org[2] + *(u16 *)(ent + 6) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
-                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
+                box[0] = org[0] + ent->x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+                box[1] = org[0] + ent->x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+                box[2] = org[2] + ent->z0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+                box[3] = org[2] + ent->z1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+                part = PS1_P(MapPart, ent->parts);
                 switch (dir) {
                 case 0:
                 case 2:
-                    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) > box[0] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1]) {
+                    if (((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vx > box[0] && ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vx < box[1]) {
                         break;
                     }
-                    continue;
+                    goto next;
                 case 1:
                 case 3:
-                    if (!(*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) > box[2] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3])) {
+                    if (!(((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vz > box[2] && ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vz < box[3])) {
+                        ent++;
                         continue;
                     }
                     break;
                 }
-                cnt = *(s32 *)(ent + 0xC);
-                q = part + 4;
+                cnt = ent->count;
                 do {
-                    if (!(*(u16 *)(q + 2) & (flip ^ 0x8000))) {
-                        box[4] = org[1] + *(u16 *)(part + 0);
-                        box[5] = org[1] + *(u16 *)(q - 2);
-                        Map_part_slope_height(box, *(u16 *)q);
-                        if (box[4] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < box[5]) {
-                            switch (dir) {
-                            case 0:
-                                if (best < box[3] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) > box[2]) {
-                                    best = box[3];
-                                }
-                                break;
-                            case 1:
-                                if (best < box[1] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) > box[0]) {
-                                    best = box[1];
-                                }
-                                break;
-                            case 2:
-                                if (box[2] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3]) {
-                                    best = box[2];
-                                }
-                                break;
-                            case 3:
-                                if (box[0] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1]) {
-                                    best = box[0];
-                                }
-                                break;
+                    if (part->flags & (flip ^ 0x8000)) {
+                        part++;
+                        continue;
+                    }
+                    box[4] = org[1] + part->y0;
+                    box[5] = org[1] + part->y1;
+                    Map_part_slope_height(box, part->type);
+                    if (box[4] < ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy && ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy < box[5]) {
+                        switch (dir) {
+                        case 0:
+                            if (best < box[3] && ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vz > box[2]) {
+                                best = box[3];
                             }
+                            break;
+                        case 1:
+                            if (best < box[1] && ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vx > box[0]) {
+                                best = box[1];
+                            }
+                            break;
+                        case 2:
+                            if (box[2] < best && ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vz < box[3]) {
+                                best = box[2];
+                            }
+                            break;
+                        case 3:
+                            if (box[0] < best && ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vx < box[1]) {
+                                best = box[0];
+                            }
+                            break;
                         }
                     }
-                    q += 8;
-                    part += 8;
+                    part++;
                 } while (--cnt != 0);
+            next:
+                ent++;
             }
         }
     }
@@ -1513,13 +1509,6 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
     return hit;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_collide_move.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (its asm model, bdmodel.h, in the walk's model) behind the real box tests Map_clip_box at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard/hard-m7-lane6.md; m7-lane6big6
- * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
- * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
- * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
- * at each test, the deltas as s16 or the cell and tile declared at the top: no change). m7-bigcodegen3b: typed cell, chain, box and part records
- * bring the linked comparison from 138 to 128 differing lines (score 2835 to 2660) and from 1824 to the expected 1820 B. */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (Map_cells_around_point lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
@@ -1540,20 +1529,14 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
 #define B6_ABS(x) ((x) < 0 ? -(x) : (x))
 
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
-    typedef struct { u16 x, y, z, flags; u32 chain; } Cell;
-    typedef struct { u32 tag, normal, alternate; } Chain;
-    typedef struct { u16 x0, x1, z0, z1; u32 parts; s32 count; } Box;
-    typedef struct { u16 y0, y1, type, flags; } Part;
-    PS1_LAYOUT(Cell, 12);
-    PS1_LAYOUT(Chain, 12);
-    PS1_LAYOUT(Box, 16);
-    PS1_LAYOUT(Part, 8);
     u16 org[3];
     s16 box[6];
+    s32 n, k;
     s32 pass = 0;
     s32 moved = 0;
-    s32 n, k;
-    s32 dx, dy, dz, ret;
+    s32 cell, tile; /* function scope: tile is reused for the result below,
+                     * cell for the ground limits (the asm keeps both in one register) */
+    s32 dx, dy, dz;
 
     SPAD8(0xFF) = 0;
     *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC8)) = *dst;
@@ -1576,112 +1559,94 @@ s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     SPAD16(0xDC) = SPAD16(0xC4) - SPAD16(0xCC);
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
 retry: /* a pass over the cells; after a hit the corrections move on and the next pass starts */
-    if (n != 0) {
-        u32 skip = flag ^ 0x8000;
+    k = n;
+    while (k-- != 0) {
+        s16 *cell_slot = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
+        SVECTOR *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
+        SVECTOR *target = MEMMAP_PTR(SCRATCHPAD(0xC8));
+        u16 *correction = MEMMAP_PTR(SCRATCHPAD(0xD0));
 
-        k = n - 1;
-    next_cell: /* the cells Map_cells_around_point listed, the last first */
-        {
-            {
-                s16 *cell_slot = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
-                s32 cell, tile;
-
-                const SVECTOR *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
-                const SVECTOR *target = MEMMAP_PTR(SCRATCHPAD(0xC8));
-                u16 *correction = MEMMAP_PTR(SCRATCHPAD(0xD0));
-
-                correction[0] = current->vx - target->vx;
-                correction[1] = current->vy - target->vy;
-                correction[2] = current->vz - target->vz;
-                cell = *cell_slot;
-                tile = Map_tile_by_index(cell);
-                if (tile <= 0) {
-                    moved = 0;
-                    if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
-                        s32 top = -((tile & 0x1F00) >> 1);
-                        s32 top1 = top - 1; /* kept apart: cc1 folds (top - 1) - h into top - (h + 1) */
-                        s32 lim = top1 - SPAD16S(0x12E);
-                        s32 y = SPAD16S(0xC2);
-
-                        if (lim < y) {
-                            SPAD16(0x106) = 0;
-                            SPAD16(0x108) = 0;
-                            SPAD16(0x10A) = 0;
-                            SPAD16(0xC2) = lim;
-                            moved = 1;
-                            if (SPAD16S(0xD2) > 0) {
-                                SPAD8(0xF6) = 0;
-                            }
-                            goto pass_end;
-                        }
-                        if (tile & 0x6000) {
-                            lim = top - ((tile & 0x6000) >> 13) * 0x180 + 1;
-                            lim -= SPAD16S(0x12C);
-                            if (y < lim) {
-                                SPAD16(0x106) = 0;
-                                SPAD16(0x108) = 0;
-                                SPAD16(0x10A) = 0;
-                                SPAD16(0xC2) = lim;
-                                moved = 1;
-                                goto pass_end;
-                            }
-                        }
+        correction[0] = current->vx - target->vx;
+        correction[1] = current->vy - target->vy;
+        correction[2] = current->vz - target->vz;
+        cell = *cell_slot;
+        tile = Map_tile_by_index(cell);
+        if (tile <= 0) {
+            moved = 0;
+            if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
+                s32 top = -((tile & 0x1F00) >> 1);
+                s32 bottom1;
+                s32 top1 = top - 1; /* kept apart: cc1 folds (top - 1) - h into top - (h + 1) */
+                cell = top1 - SPAD16S(0x12E);
+                if (cell < current->vy) {
+                    SPAD16(0x106) = 0;
+                    SPAD16(0x108) = 0;
+                    SPAD16(0x10A) = 0;
+                    current->vy = cell;
+                    moved = 1;
+                    if (SPAD16S(0xD2) > 0) {
+                        SPAD8(0xF6) = 0;
                     }
-                } else {
-                    Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
-                    Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
-                    Box *ent;
-
-                    if (rec->flags & 0xFFF) {
-                        ent = PS1_P(Box, chain->normal);
-                    } else {
-                        ent = PS1_P(Box, chain->alternate);
-                    }
-                    org[0] = rec->x;
-                    org[1] = rec->y;
-                    org[2] = rec->z;
-                    if (ent->parts != 0) {
-                        do {
-                            Part *part;
-                            u32 type;
-                            s32 res;
-
-                            box[0] = org[0] + ent->x0;
-                            box[1] = org[0] + ent->x1;
-                            box[2] = org[2] + ent->z0;
-                            box[3] = org[2] + ent->z1;
-                            part = PS1_P(Part, ent->parts);
-                            type = part->type;
-                            if (type >= 0x100) {
-                                moved = 0;
-                            } else {
-                                res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
-                                if (res == 0) {
-                                    moved = 0;
-                                } else {
-                                    s32 cnt = ent->count;
-
-                                    do {
-                                        if (!((part->flags & skip) & 0x8000)) {
-                                            box[4] = org[1] + part->y0;
-                                            box[5] = org[1] + part->y1;
-                                            moved = Map_part_collide(box, part->type, res);
-                                            if (moved != 0) {
-                                                goto adjust;
-                                            }
-                                        }
-                                        part++;
-                                    } while (--cnt != 0);
-                                }
-                            }
-                            ent++;
-                        } while (ent->parts != 0);
+                    goto pass_end;
+                }
+                if (tile & 0x6000) {
+                    bottom1 = top - ((tile & 0x6000) >> 13) * 0x180 + 1; /* kept apart as top1 is */
+                    cell = bottom1 - SPAD16S(0x12C);
+                    if (current->vy < cell) {
+                        SPAD16(0x106) = 0;
+                        SPAD16(0x108) = 0;
+                        SPAD16(0x10A) = 0;
+                        current->vy = cell;
+                        moved = 1;
+                        goto pass_end;
                     }
                 }
             }
-        }
-        if (k-- != 0) {
-            goto next_cell;
+        } else {
+            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
+            MapBox *ent;
+
+            if (rec->flags & 0xFFF) {
+                ent = PS1_P(MapBox, chain->primary);
+            } else {
+                ent = PS1_P(MapBox, chain->secondary);
+            }
+            org[0] = rec->x;
+            org[1] = rec->y;
+            org[2] = rec->z;
+            if (ent->parts != 0) {
+                do {
+                    MapPart *part;
+                    u32 type;
+                    s32 res, cnt;
+
+                    box[0] = org[0] + ent->x0;
+                    box[1] = org[0] + ent->x1;
+                    box[2] = org[2] + ent->z0;
+                    box[3] = org[2] + ent->z1;
+                    part = PS1_P(MapPart, ent->parts);
+                    type = part->type;
+                    if (type >= 0x100 || (res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type)) == 0) {
+                        moved = 0;
+                        ent++;
+                        continue;
+                    }
+                    cnt = ent->count;
+                    do {
+                        if (!((part->flags & (flag ^ 0x8000)) & 0x8000)) {
+                            box[4] = org[1] + part->y0;
+                            box[5] = org[1] + part->y1;
+                            moved = Map_part_collide(box, part->type, res);
+                            if (moved != 0) {
+                                goto adjust;
+                            }
+                        }
+                        part++;
+                    } while (--cnt != 0);
+                    ent++;
+                } while (ent->parts != 0);
+            }
         }
     }
 pass_end:
@@ -1689,11 +1654,10 @@ pass_end:
     adjust:
         {
             u16 *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
-            const u16 *correction = MEMMAP_PTR(SCRATCHPAD(0x106));
 
-            current[0] += correction[0];
-            current[2] += correction[2];
-            current[1] += correction[1];
+            current[0] += SPAD16(0x106);
+            current[2] += SPAD16(0x10A);
+            current[1] += SPAD16(0x108);
         }
         SPAD16(0x106) = SPAD16(0x100);
         SPAD16(0x108) = SPAD16(0x102);
@@ -1714,37 +1678,38 @@ pass_end:
     }
     dx = pos->vx - SPAD16S(0xC0);
     dz = pos->vz - SPAD16S(0xC4);
-    dy = pos->vy - SPAD16S(0xC2);
+    dy = pos->vy - ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy;
     if (dx == 0 && dz == 0 && dy == 0) {
         return 0;
     }
     /* the dominant axis */
-    if (B6_ABS(dx) > B6_ABS(dz) && B6_ABS(dx) > B6_ABS(dy)) {
-        ret = dx > 0 ? 1 : 2;
+    if (B6_ABS(dx) > B6_ABS(dz)) {
+        if (B6_ABS(dx) > B6_ABS(dy)) {
+            tile = dx > 0 ? 1 : 2;
+        } else {
+            tile = dy > 0 ? 5 : 6;
+        }
     } else if (B6_ABS(dz) > B6_ABS(dy)) {
-        ret = dz > 0 ? 3 : 4;
+        tile = dz > 0 ? 3 : 4;
     } else {
-        ret = dy > 0 ? 5 : 6;
+        tile = dy > 0 ? 5 : 6;
     }
     if (dx != 0) {
-        ret |= dx > 0 ? 0x100 : 0x200;
+        tile |= dx > 0 ? 0x100 : 0x200;
     }
     if (dz != 0) {
-        ret |= dz > 0 ? 0x400 : 0x800;
+        tile |= dz > 0 ? 0x400 : 0x800;
     }
     if (dy != 0) {
-        ret |= dy > 0 ? 0x1000 : 0x2000;
+        tile |= dy > 0 ? 0x1000 : 0x2000;
     }
-    return ret;
+    return tile;
 }
 
 #undef SPAD16
 #undef SPAD16S
 #undef SPAD8
 #undef B6_ABS
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_collide_move);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the literal rows and independent asm model in Map_part_collide.c
@@ -2534,155 +2499,77 @@ s32 Map_clip_wall_left_bottom(s16 *box, s32 type) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_diamond.c (pc_functest: the diamond box test of type nibble 6 on every box position, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
 /* The box test of the types 0x60..0x6F (no second argument, no sign flip): a diamond. Moves the box by the scratchpad offsets (x0 - 0x126, x1 - 0x124,
  * y0 - 0x12A, y1 - 0x128), cuts its four corners by the distance of the point (halfwords 0xC0, 0xC4) from the middle of the sides, stores the cut box in
- * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
-/* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard/hard-m7-mainretry4.md. */
+ * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0.
+ * The sums wrap in 32 bits, as the original adds them (pc_functest Map_clip_diamond.c covers them). */
+#define CLIP_WORK ((MapClipWork *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT)))
+#define CLIP_ABS(x) ((x) < 0 ? -(x) : (x))
+#define CLIP_ADD(a, b) ((s32)((u32)(a) + (u32)(b)))
+#define CLIP_SUB(a, b) ((s32)((u32)(a) - (u32)(b)))
 s32 Map_clip_diamond(s16 *box) {
-    typedef struct {
-        s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
-        s16 xl; u16 reserved32; s16 yt; u16 reserved36;
-        s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
-        u16 x1, x0, y1, y0;
-    } DiamondWork;
-    PS1_LAYOUT(DiamondWork, 0x6C);
-    DiamondWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
-    typedef struct {s16 x0, x1, y0, y1;} Bounds;
-    PS1_LAYOUT(Bounds, 8);
-    Bounds *bounds = (Bounds *)box;
-    s16 x0, x1, y0, y1, px, py;
-    s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb;
+    s32 x0, x1, y0, y1;
+    s32 cx, cy;
 
-    x0 = bounds->x0;
-    x1 = bounds->x1;
-    y0 = bounds->y0;
-    y1 = bounds->y1;
-    bounds->x0 = x0 = x0 - work->x0;
-    bounds->x1 = x1 = x1 - work->x1;
-    bounds->y0 = y0 = y0 - work->y0;
-    bounds->y1 = y1 = y1 - work->y1;
-    dy = y1 - y0;
-    py = work->py;
-    m = y0 + dy / 2;
-    d = m - py;
-    if (d < 0) {
-        d = -d;
-    }
-    cx = (s32)((u32)d * (u32)(x1 - x0)) / dy;
-    dx = x1 - x0;
-    px = work->px;
-    m = x0 + dx / 2;
-    d = m - px;
-    if (d < 0) {
-        d = -d;
-    }
-    cy = (s32)((u32)d * (u32)(y1 - y0)) / dx;
-    px = work->px;
-    xl = (s32)((u32)x0 + (u32)cx);
-    xr = (s32)((u32)x1 - (u32)cx);
-    if (xl < px && px < xr) {
-        yt = (s32)((u32)y0 + (u32)cy);
-        py = work->py;
-        yb = (s32)((u32)y1 - (u32)cy);
-        if (yt < py && py < yb) {
-            work->xl = xl;
-            work->xr = xr;
-            work->yt = yt;
-            work->yb = yb;
+    x0 = (box[0] -= CLIP_WORK->x0);
+    x1 = (box[1] -= CLIP_WORK->x1);
+    y0 = (box[2] -= CLIP_WORK->y0);
+    y1 = (box[3] -= CLIP_WORK->y1);
+    /* px and py are reread at every use, as the original does: a local for either changes the code */
+    cx = (s32)((u32)CLIP_ABS(y0 + (y1 - y0) / 2 - CLIP_WORK->py) * (u32)(x1 - x0)) / (y1 - y0);
+    cy = (s32)((u32)CLIP_ABS(x0 + (x1 - x0) / 2 - CLIP_WORK->px) * (u32)(y1 - y0)) / (x1 - x0);
+    if (CLIP_ADD(x0, cx) < CLIP_WORK->px && CLIP_WORK->px < CLIP_SUB(x1, cx)) {
+        if (CLIP_ADD(y0, cy) < CLIP_WORK->py && CLIP_WORK->py < CLIP_SUB(y1, cy)) {
+            CLIP_WORK->xl = CLIP_ADD(x0, cx);
+            CLIP_WORK->xr = CLIP_SUB(x1, cx);
+            CLIP_WORK->yt = CLIP_ADD(y0, cy);
+            CLIP_WORK->yb = CLIP_SUB(y1, cy);
             return 1;
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_diamond);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_octagon.c (pc_functest: the octagon box test of type nibble 7 on every box position, the scratchpad offsets, the 32-bit products and the 5793 / 53 scalings); the title-rung RAM compare (M7) is pending. */
 /* The box test of the types 0x70..0x7F (no second argument): an octagon. Moves the box as Map_clip_diamond does, tests the point (halfwords 0xC0, 0xC4) against
  * the box, cuts the corners by the distance of the point from the middle of the sides scaled by 0x16A1 / 0x1000 (1.4143, the diagonal), then clamps the
  * cut box to the moved box with a 53 / 256 (0.207) inset and stores it in 0xF0, 0xF8, 0xF4, 0xFC (x low: replaced by x0 when below x0; x high and y high: replaced by the
- * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0. */
-/* Scratchpad octagon work block, 0xC0..0x12B. */
-typedef struct {
-    s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
-    s16 xl; u16 reserved32; s16 yt; u16 reserved36;
-    s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
-    u16 x1, x0, y1, y0;
-} OctagonWork;
-PS1_LAYOUT(OctagonWork, 0x6C);
-typedef struct { u16 x0, x1, y0, y1; } OctagonBox;
-PS1_LAYOUT(OctagonBox, 8);
+ * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0.
+ * (pc_functest Map_clip_octagon.c). The two x edges are clamped through a pointer each, the y edges directly, as the original does. */
 s32 Map_clip_octagon(s16 *box) {
-    OctagonWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
-    const OctagonBox *bounds = (const OctagonBox *)box;
     s32 x0, x1, y0, y1;
-    s16 px, py, f;
-    s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb, ix, iy;
+    s32 cx, cy, ix, iy;
+    s16 *left, *right;
 
-    x0 = bounds->x0;
-    x1 = bounds->x1;
-    y0 = bounds->y0;
-    y1 = bounds->y1;
-    x0 -= work->x0;
-    box[0] = x0;
-    x0 = (s16)x0;
-    x1 -= work->x1;
-    box[1] = x1;
-    x1 = (s16)x1;
-    y0 -= work->y0;
-    box[2] = y0;
-    y0 = (s16)y0;
-    y1 -= work->y1;
-    box[3] = y1;
-    y1 = (s16)y1;
-    px = work->px;
-    if (x0 < px && px < x1) {
-        py = work->py;
-        if (y0 < py && py < y1) {
-            dy = y1 - y0;
-            m = y0 + dy / 2;
-            d = m - py;
-            if (d < 0) {
-                d = py - m;
-            }
-            cx = (((d * (x1 - x0)) / dy) * 0x16A1) >> 12;
-            dx = x1 - x0;
-            px = work->px;
-            m = x0 + dx / 2;
-            d = m - px;
-            if (d < 0) {
-                d = px - m;
-            }
-            cy = (((d * (y1 - y0)) / dx) * 0x16A1) >> 12;
-            px = work->px;
-            xl = x0 + cx;
-            xr = x1 - cx;
-            if (xl < px && px < xr) {
-                yt = y0 + cy;
-                py = work->py;
-                yb = y1 - cy;
-                if (yt < py && py < yb) {
+    x0 = (box[0] -= CLIP_WORK->x0);
+    x1 = (box[1] -= CLIP_WORK->x1);
+    y0 = (box[2] -= CLIP_WORK->y0);
+    y1 = (box[3] -= CLIP_WORK->y1);
+    /* px and py are reread at every use, as the original does: a local for either changes the code */
+    if (x0 < CLIP_WORK->px && CLIP_WORK->px < x1) {
+        if (y0 < CLIP_WORK->py && CLIP_WORK->py < y1) {
+            cx = (((CLIP_ABS(y0 + (y1 - y0) / 2 - CLIP_WORK->py) * (x1 - x0)) / (y1 - y0)) * 0x16A1) >> 12;
+            cy = (((CLIP_ABS(x0 + (x1 - x0) / 2 - CLIP_WORK->px) * (y1 - y0)) / (x1 - x0)) * 0x16A1) >> 12;
+            if (x0 + cx < CLIP_WORK->px && CLIP_WORK->px < x1 - cx) {
+                if (y0 + cy < CLIP_WORK->py && CLIP_WORK->py < y1 - cy) {
                     ix = ((x1 - x0) * 0x35) >> 8;
-                    work->xl = f = xl - ix;
-                    if (f < x0) {
-                        work->xl = x0;
+                    left = &CLIP_WORK->xl;
+                    *left = x0 + cx - ix;
+                    if (*left < x0) {
+                        *left = x0;
                     }
-                    work->xr = f = xr + ix;
-                    if (x1 < f) {
-                        work->xr = x1;
+                    right = &CLIP_WORK->xr;
+                    *right = x1 - cx + ix;
+                    if (x1 < *right) {
+                        *right = x1;
                     }
                     iy = ((y1 - y0) * 0x35) >> 8;
-                    work->yt = f = yt - iy;
-                    if (y0 < f) {
-                        work->yt = y0;
+                    CLIP_WORK->yt = y0 + cy - iy;
+                    if (y0 < CLIP_WORK->yt) {
+                        CLIP_WORK->yt = y0;
                     }
-                    work->yb = f = yb + iy;
-                    if (y1 < f) {
-                        work->yb = y1;
+                    CLIP_WORK->yb = y1 - cy + iy;
+                    if (y1 < CLIP_WORK->yb) {
+                        CLIP_WORK->yb = y1;
                     }
                     return 1;
                 }
@@ -2691,21 +2578,14 @@ s32 Map_clip_octagon(s16 *box) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_octagon);
-#endif
 
 s32 Map_wall_probe_side_x(s16 *arg0);
 s32 Map_wall_probe_side_z(s16 *arg0);
 void Map_record_move_x(s16 *arg0);
 void Map_record_move_z(s16 *arg0);
 s32 Map_record_move_y(s16 *arg0);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move.c). Listed big stop (1,136 B), user decision 2026-10-06. m7-lane6big6 brought it from
- * 219 differing lines to 92; m7-mainuntried3 to 57 lines, 1,156 of 1,136 bytes, score 933 (tools/diff.py --nonmatching): the cases in the asm's order (z, x, then the y move
- * they share, then both walls), |e| written out at each comparison, and the three e[] differences computed first (z, x, y) as the asm does. The residue: arg0 and the first
- * probe result sit in s2/s1 where the asm has them swapped. m7-mainbig5 shares the repeated x-move tail: still 57 lines, now 1,136/1,136 bytes, score 888.
- * The first z move still has its own tail; sharing that tail worsens the distance to 65 lines (score 1,523). */
+/* The contact move of a position against the probed edges (pc_functest Map_edge_move.c). The moves are written out in each arm, as nested if / else; cc1 joins
+ * the shared x and z tails itself, as the original has them (m7-mapcoll1fix1). */
 s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags);
 s32 Map_wall_probe_step_x(s16 *arg0);
 s32 Map_wall_probe_step_z(s16 *arg0);
@@ -2762,47 +2642,45 @@ s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
             pos[2] += edge_delta[2];
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
             Map_record_move_z(edge_delta);
-            return 0;
+        } else {
+            pos[1] += edge_delta[1];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
+            return Map_record_move_y(edge_delta);
         }
-    } else {
-        if (probe_z != 0) {
-            goto both;
-        }
+    } else if (probe_z == 0) {
         if (probe_y == 0 || ABS(edge_delta[1]) > ABS(edge_delta[0])) {
             pos[0] += edge_delta[0];
-            goto move_x_tail;
-        }
-    }
-    pos[1] += edge_delta[1];
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
-    return Map_record_move_y(edge_delta);
-both: /* both walls */
-    if (probe_y != 0 && ABS(edge_delta[1]) < (ABS(edge_delta[0]) < ABS(edge_delta[2]) ? ABS(edge_delta[0]) : ABS(edge_delta[2]))) {
-        pos[1] += edge_delta[1];
-        if (!(flags & 2)) {
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)edge_delta[0];
+            Map_record_move_x(edge_delta);
+        } else {
+            pos[1] += edge_delta[1];
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
+            return Map_record_move_y(edge_delta);
         }
-        return Map_record_move_y(edge_delta);
+    } else { /* both walls */
+        if (probe_y != 0 && ABS(edge_delta[1]) < (ABS(edge_delta[0]) < ABS(edge_delta[2]) ? ABS(edge_delta[0]) : ABS(edge_delta[2]))) {
+            pos[1] += edge_delta[1];
+            if (!(flags & 2)) {
+                *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
+            }
+            return Map_record_move_y(edge_delta);
+        }
+        if (ABS(edge_delta[0]) < ABS(edge_delta[2])) {
+            pos[0] += edge_delta[0];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)edge_delta[0];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)edge_delta[0];
+            Map_record_move_x(edge_delta);
+        } else {
+            pos[2] += edge_delta[2];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)edge_delta[2];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
+            Map_record_move_z(edge_delta);
+        }
     }
-    if (ABS(edge_delta[0]) < ABS(edge_delta[2])) {
-        pos[0] += edge_delta[0];
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)edge_delta[0];
-move_x_tail:
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)edge_delta[0];
-        Map_record_move_x(edge_delta);
-        return 0;
-    }
-    pos[2] += edge_delta[2];
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)edge_delta[2];
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
-    Map_record_move_z(edge_delta);
     return 0;
 }
 
 #undef ABS
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_edge_move);
-#endif
 
 /* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of Map_edge_move; the z-axis twin of Map_wall_resolve_xy. */
 s32 Map_wall_probe_side_y(s16 *arg0);
@@ -3648,7 +3526,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
  * identity a word at a time, Map_set_probe_vector's body written out, the cell's list through its KUSEG address, the probe copy in both arms. The residue is the box test's call: the
  * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes). m7-lane6big8: the cell's list as its own
  * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
- * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept. */
+ * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept.
+ * m7-mapcoll1fix1: a part its test refuses steps on where it fails (`ent++; continue;`): 14 lines, score 715; the angle read before the identity's first word: 11 lines,
+ * score 595. What is left is the one-argument call (byte-identical with it, measured only: docs/hard/hard-m7-mapcoll1.md, MC-Q2). */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
  * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
@@ -3667,6 +3547,7 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     MATRIX m;
     u32 *mw = (u32 *)&m; /* PS1-layout: the identity is set a word at a time, as the asm does (the pad halfword after m[2][2] cleared with it) */
     s32 n;
+    s32 ang;
 
     mov = *(SVECTOR *)(rec + 0x14); /* PS1-layout */
     pos = mov;
@@ -3678,8 +3559,9 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     mw[5] = 0;
     mw[6] = 0;
     mw[7] = 0;
+    ang = *(s16 *)(rec + 0x56); /* PS1-layout */
     mw[0] = 0x1000;
-    RotMatrixY(*(s16 *)(rec + 0x56), &m); /* PS1-layout */
+    RotMatrixY(ang, &m);
     fwd.vx = 0;
     fwd.vy = 0;
     fwd.vz = -0x40;
@@ -3700,67 +3582,70 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     }
     while (n-- != 0) {
         s32 tile;
-        u8 *cell, *list, *ent;
+        MapCell *cell;
+        MapChain *list;
+        MapBox *ent;
 
         tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n]);
         if (tile <= 0) {
             continue;
         }
-        cell = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-        list = PS1_KUSEG_P(u8, *(u32 *)(cell + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout */
-        if (*(u16 *)(cell + 6) & 0xFFF) { /* PS1-layout */
-            ent = PS1_P(u8, *(u32 *)(list + 4)); /* PS1-layout */
+        cell = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_CELLS))) + tile;
+        list = PS1_KUSEG_P(MapChain, cell->chain & PSX_TAG_ADDR_MASK);
+        if (cell->flags & 0xFFF) {
+            ent = PS1_P(MapBox, list->primary);
         } else {
-            ent = PS1_P(u8, *(u32 *)(list + 8)); /* PS1-layout */
+            ent = PS1_P(MapBox, list->secondary);
         }
-        org[0] = *(u16 *)(cell + 0); /* PS1-layout */
-        org[1] = *(u16 *)(cell + 2); /* PS1-layout */
-        org[2] = *(u16 *)(cell + 4); /* PS1-layout */
-        if (*(u32 *)(ent + 8) == 0) { /* PS1-layout */
+        org[0] = cell->x;
+        org[1] = cell->y;
+        org[2] = cell->z;
+        if (ent->parts == 0) {
             continue;
         }
         do {
-            u8 *part;
-            u8 *q;
+            MapPart *part;
             s32 cnt;
 
-            box[0] = org[0] + *(u16 *)(ent + 0); /* PS1-layout */
-            box[1] = org[0] + *(u16 *)(ent + 2); /* PS1-layout */
-            box[2] = org[2] + *(u16 *)(ent + 4); /* PS1-layout */
-            box[3] = org[2] + *(u16 *)(ent + 6); /* PS1-layout */
-            part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
-            if (*(u16 *)(part + 4) >= 0x100) { /* PS1-layout */
-                if (*(u16 *)(part + 6) & 0x8000) { /* PS1-layout */
-                    *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = mov;
-                } else {
-                    *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = pos;
-                }
-                if (PS1_FN(BoxTestFn, D_8008AA24[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) { /* PS1-layout */
-                    cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
-                    q = part + 4; /* PS1-layout */
-                    do {
-                        s16 floor;
-
-                        box[4] = org[1] + *(u16 *)(part + 0) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E)); /* PS1-layout */
-                        box[5] = org[1] + *(u16 *)(q - 2) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)); /* PS1-layout */
-                        Map_part_slope_height(box, *(u8 *)q);
-                        floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
-                        if (floor > box[4] && floor < box[5]) {
-                            out->pos[0] = org[0] + (*(s16 *)(ent + 0) + *(s16 *)(ent + 2)) / 2; /* PS1-layout */
-                            out->pos[1] = org[1] + (*(s16 *)(part + 0) + *(s16 *)(part + 2)) / 2; /* PS1-layout */
-                            out->pos[2] = org[2] + (*(s16 *)(ent + 4) + *(s16 *)(ent + 6)) / 2; /* PS1-layout */
-                            out->pos[3] = *(u16 *)(rec + 0x56); /* PS1-layout */
-                            out->type = *(u16 *)(part + 4) >> 8; /* PS1-layout */
-                            out->param = *(u16 *)(part + 6); /* PS1-layout */
-                            return 1;
-                        }
-                        q += 8; /* PS1-layout */
-                        part += 8; /* PS1-layout */
-                    } while (--cnt != 0);
-                }
+            box[0] = org[0] + ent->x0;
+            box[1] = org[0] + ent->x1;
+            box[2] = org[2] + ent->z0;
+            box[3] = org[2] + ent->z1;
+            part = PS1_P(MapPart, ent->parts);
+            if (part->type < 0x100) {
+                ent++;
+                continue;
             }
-            ent += 0x10; /* PS1-layout */
-        } while (*(u32 *)(ent + 8) != 0); /* PS1-layout */
+            if (part->flags & 0x8000) {
+                *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = mov;
+            } else {
+                *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = pos;
+            }
+            if (PS1_FN(BoxTestFn, D_8008AA24[(part->type & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) == 0) {
+                ent++;
+                continue;
+            }
+            cnt = ent->count;
+            do {
+                s16 floor;
+
+                box[4] = org[1] + part->y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
+                box[5] = org[1] + part->y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
+                Map_part_slope_height(box, (u8)part->type);
+                floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+                if (floor > box[4] && floor < box[5]) {
+                    out->pos[0] = org[0] + ((s16)ent->x0 + (s16)ent->x1) / 2;
+                    out->pos[1] = org[1] + ((s16)part->y0 + (s16)part->y1) / 2;
+                    out->pos[2] = org[2] + ((s16)ent->z0 + (s16)ent->z1) / 2;
+                    out->pos[3] = *(u16 *)(rec + 0x56); /* PS1-layout */
+                    out->type = part->type >> 8;
+                    out->param = part->flags;
+                    return 1;
+                }
+                part++;
+            } while (--cnt != 0);
+            ent++;
+        } while (ent->parts != 0);
     }
     out->type = 0;
     out->param = 0;
@@ -4376,13 +4261,11 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     return result;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_push_out.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
- * boundary and random scenes, flawed models and mutants). m7-lane6big6 brought it from 277 differing lines, 1,588 of 1,620 bytes, score 14,073 to 79 lines, 1,620 bytes, score 1,126
- * (tools/diff.py --nonmatching): the retry written as a goto, the motion before the boxes, the part fields read off `part`, |d| written out at each comparison, the adjustment as plain
- * sequential updates. The residue: cc1 keeps the addresses of 0xC4 and 0xC2 in registers in the adjustment too (the asm only 0xC0, 0x100..0x10A and 0x10C..0x110), and hit / mode ^ 0x8000
- * and the entry / part pointers swap registers. Measured and no better: 0xC4/0xC2 read signed, the sums held in locals, mode ^ 0x8000 in a local, hit declared after pass, the part
- * record walked as halfwords (3,021). */
+#define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
+
 /* The push-out of the contact test (Contact_test_object): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way Map_collide_move does for the floor
  * and the cell boxes, and says in which direction it moved. `object_pos` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
  * matrix of the negated object angles (+0x54..+0x58) about object_pos first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: object_pos to 0xE0.., sav to 0xC8, cur to 0xC0
@@ -4393,11 +4276,6 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
  * and boxes that do not assign it. With no hit the working position is compared with the starting point: 0 when they are equal, else cur is set to the working position two units back
  * towards it on each axis that differs, and the result is 1..6 for the dominant axis (1 2 x, 3 4 z, 5 6 y: positive 1 3 5, the same rule as Map_collide_move) plus 0x100/0x200 (x), 0x400/0x800
  * (z), 0x1000/0x2000 (y). */
-#define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
-#define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
-#define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
-#define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
-
 s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     MATRIX m;
     SVECTOR rot;
@@ -4442,45 +4320,47 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
         SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
         if (*(u32 *)(ent + 8) != 0) {
             do {
-                u8 *part; /* PS1-layout: advanced by eight bytes below */
-                u16 type;
-                s32 res;
+                MapPart *part;
+                u32 type;
+                s32 res, cnt;
 
                 box[0] = SPAD16(0xE0) + *(u16 *)(ent + 0);
                 box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
                 box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
                 box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
-                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout: the entry's part list at +8 */
-                type = *(u16 *)(part + 4); /* PS1-layout: the part's type at +4 */
+                part = PS1_P(MapPart, *(u32 *)(ent + 8)); /* PS1-layout */
+                type = part->type;
                 res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
                 if (res == 0) {
                     hit = 0;
-                } else {
-                    u8 *q = part + 4; /* PS1-layout: the eight-byte part records are walked by byte stride */
-                    s32 cnt = *(s32 *)(ent + 0xC);
-
-                    do {
-                        if (!((*(u16 *)(q + 2) & (mode ^ 0x8000)) & 0x8000)) {
-                            box[4] = SPAD16(0xE2) + *(u16 *)(part + 0);
-                            box[5] = SPAD16(0xE2) + *(u16 *)(part + 2); /* PS1-layout */
-                            hit = Map_part_collide(box, *(u16 *)q, res);
-                            if (hit != 0) {
-                                goto adjust;
-                            }
-                        }
-                        part += 8; /* PS1-layout */
-                        q += 8; /* PS1-layout */
-                    } while (--cnt != 0);
+                    ent += 0x10;
+                    continue;
                 }
+                cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
+                do {
+                    if (!((part->flags & (mode ^ 0x8000)) & 0x8000)) {
+                        box[4] = SPAD16(0xE2) + part->y0;
+                        box[5] = SPAD16(0xE2) + part->y1;
+                        hit = Map_part_collide(box, part->type, res);
+                        if (hit != 0) {
+                            goto adjust;
+                        }
+                    }
+                    part++;
+                } while (--cnt != 0);
                 ent += 0x10; /* PS1-layout: the sixteen-byte box entries are walked by byte stride */
             } while (*(u32 *)(ent + 8) != 0);
         }
     }
     if (hit != 0) {
     adjust:
-        SPAD16(0xC0) += SPAD16(0x106);
-        SPAD16(0xC4) += SPAD16(0x10A);
-        SPAD16(0xC2) += SPAD16(0x108);
+        { /* the point through one pointer, the corrections read direct (m7-mapcoll1fix1: 77 -> 33 by name) */
+            u16 *current = MEMMAP_PTR(SCRATCHPAD(0xC0));
+
+            current[0] += SPAD16(0x106);
+            current[2] += SPAD16(0x10A);
+            current[1] += SPAD16(0x108);
+        }
         SPAD16(0x106) = SPAD16(0x100);
         SPAD16(0x108) = SPAD16(0x102);
         SPAD16(0x10A) = SPAD16(0x104);
@@ -4530,8 +4410,8 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
     }
     if (flag == 0) {
         rot.vx = -(u16)rot.vx;
-        rot.vz = -(u16)rot.vz;
         rot.vy = -(u16)rot.vy;
+        rot.vz = -(u16)rot.vz;
         RotMatrixYXZ(&rot, &m);
         Math_rotate_point_about_pivot(&m, (VECTOR *)cur, (VECTOR *)object_pos);
     }
@@ -4542,9 +4422,6 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
 #undef SPAD16
 #undef SPAD16S
 #undef SPAD8
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_push_out);
-#endif
 
 /* Actor_frame_update actions 1 and 2 carry the actor's live pose with the contact.
  * When the angle mask is set, undo the previous turn and apply the current one
