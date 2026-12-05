@@ -1275,31 +1275,31 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +++ pra-arrays/src/main/game_8002D004.c
 @@ -12,3 +12,3 @@
      Pool_child_effect_in_use[0] = 0;
--    Pool_child_effect_pending = 0;
-+    Pool_child_effect_pending[0] = 0;
+-    D_80098A60 = 0;
++    D_80098A60[0] = 0;
      for (i = 0; i < 0x10; i++) {
 @@ -18,3 +18,3 @@
      D_800987E8[0] = 0;
--    Pool_class20_pending = 0;
-+    Pool_class20_pending[0] = 0;
+-    D_8009880C = 0;
++    D_8009880C[0] = 0;
      for (i = 0; i < 0x10; i++) {
 @@ -24,3 +24,3 @@
      D_80098B20[0] = 0;
--    Pool_class40_pending = 0;
-+    Pool_class40_pending[0] = 0;
+-    D_80098B64 = 0;
++    D_80098B64[0] = 0;
      for (i = 0; i < 0x4; i++) {
 @@ -30,3 +30,3 @@
      D_800987CC[0] = 0;
--    Pool_class60_pending = 0;
-+    Pool_class60_pending[0] = 0;
+-    D_80098808 = 0;
++    D_80098808[0] = 0;
      for (i = 0; i < 0x20; i++) {
 @@ -36,5 +36,5 @@
      Pool_class80_in_use[0] = 0;
 -    D_8009883C = 0;
 +    D_8009883C[0] = 0;
-     Pool_class80_pending[0] = 0;
--    Pool_class80_pending_high = 0;
-+    Pool_class80_pending_high[0] = 0;
+     D_800988C8[0] = 0;
+-    D_800988CC = 0;
++    D_800988CC[0] = 0;
      for (i = 0; i < 0x40; i++) {
 @@ -44,3 +44,3 @@
      Pool_classC0_in_use[0] = 0;
@@ -1338,8 +1338,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x10;
      Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
      Pool_child_effect_in_use[0] = 0;
--    Pool_child_effect_pending = 0;
-+    Pool_child_effect_pending[0] = 0;
+-    D_80098A60 = 0;
++    D_80098A60[0] = 0;
      for (i = 0; i < 0x10; i++) {
 -        ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
 +        ((PoolSlot10C *)D_800BFB20)[i].slot = tag | i;
@@ -1347,8 +1347,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
      D_800987E8[0] = 0;
--    Pool_class20_pending = 0;
-+    Pool_class20_pending[0] = 0;
+-    D_8009880C = 0;
++    D_8009880C[0] = 0;
      for (i = 0; i < 0x10; i++) {
 -        ((PoolSlot3C0 *)D_8009F108)[i].slot = 0x20 | i;
 +        ((PoolSlot3C0 *)D_8009F108)[i].slot = tag | i;
@@ -1356,8 +1356,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x40;
      Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
      D_80098B20[0] = 0;
--    Pool_class40_pending = 0;
-+    Pool_class40_pending[0] = 0;
+-    D_80098B64 = 0;
++    D_80098B64[0] = 0;
      for (i = 0; i < 0x4; i++) {
 -        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
 +        ((PoolSlot5A4 *)D_800C3580)[i].slot = tag | i;
@@ -1365,8 +1365,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x60;
      Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
      D_800987CC[0] = 0;
--    Pool_class60_pending = 0;
-+    Pool_class60_pending[0] = 0;
+-    D_80098808 = 0;
++    D_80098808[0] = 0;
      for (i = 0; i < 0x20; i++) {
 -        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
 +        ((PoolSlot10C *)D_8009CF88)[i].slot = tag | i;
@@ -1376,9 +1376,9 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      Pool_class80_in_use[0] = 0;
 -    D_8009883C = 0;
 +    D_8009883C[0] = 0;
-     Pool_class80_pending[0] = 0;
--    Pool_class80_pending_high = 0;
-+    Pool_class80_pending_high[0] = 0;
+     D_800988C8[0] = 0;
+-    D_800988CC = 0;
++    D_800988CC[0] = 0;
      for (i = 0; i < 0x40; i++) {
 -        ((PoolSlot48 *)Pool_class80_records)[i].slot = 0x80 | i;
 +        ((PoolSlot48 *)Pool_class80_records)[i].slot = tag | i;
@@ -1428,8 +1428,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x10;
      Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
      Pool_child_effect_in_use[0] = 0;
--    Pool_child_effect_pending = 0;
-+    Pool_child_effect_pending[0] = 0;
+-    D_80098A60 = 0;
++    D_80098A60[0] = 0;
      for (i = 0; i < 0x10; i++) {
 -        ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
 +        ((PoolSlot10C *)D_800BFB20)[i].slot = tag | i;
@@ -1437,8 +1437,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
      D_800987E8[0] = 0;
--    Pool_class20_pending = 0;
-+    Pool_class20_pending[0] = 0;
+-    D_8009880C = 0;
++    D_8009880C[0] = 0;
      for (i = 0; i < 0x10; i++) {
 -        ((PoolSlot3C0 *)D_8009F108)[i].slot = 0x20 | i;
 +        ((PoolSlot3C0 *)D_8009F108)[i].slot = tag | i;
@@ -1446,8 +1446,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x40;
      Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
      D_80098B20[0] = 0;
--    Pool_class40_pending = 0;
-+    Pool_class40_pending[0] = 0;
+-    D_80098B64 = 0;
++    D_80098B64[0] = 0;
      for (i = 0; i < 0x4; i++) {
 -        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
 +        ((PoolSlot5A4 *)D_800C3580)[i].slot = tag | i;
@@ -1455,8 +1455,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x60;
      Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
      D_800987CC[0] = 0;
--    Pool_class60_pending = 0;
-+    Pool_class60_pending[0] = 0;
+-    D_80098808 = 0;
++    D_80098808[0] = 0;
      for (i = 0; i < 0x20; i++) {
 -        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
 +        ((PoolSlot10C *)D_8009CF88)[i].slot = tag | i;
@@ -1466,9 +1466,9 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      Pool_class80_in_use[0] = 0;
 -    D_8009883C = 0;
 +    D_8009883C[0] = 0;
-     Pool_class80_pending[0] = 0;
--    Pool_class80_pending_high = 0;
-+    Pool_class80_pending_high[0] = 0;
+     D_800988C8[0] = 0;
+-    D_800988CC = 0;
++    D_800988CC[0] = 0;
      for (i = 0; i < 0x40; i++) {
 -        ((PoolSlot48 *)Pool_class80_records)[i].slot = 0x80 | i;
 +        ((PoolSlot48 *)Pool_class80_records)[i].slot = tag | i;
@@ -1518,8 +1518,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x10;
      Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
      Pool_child_effect_in_use[0] = 0;
--    Pool_child_effect_pending = 0;
-+    Pool_child_effect_pending[0] = 0;
+-    D_80098A60 = 0;
++    D_80098A60[0] = 0;
      for (i = 0; i < 0x10; i++) {
 -        ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
 +        ((PoolSlot10C *)D_800BFB20)[i].slot = tag | i;
@@ -1527,8 +1527,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
      D_800987E8[0] = 0;
--    Pool_class20_pending = 0;
-+    Pool_class20_pending[0] = 0;
+-    D_8009880C = 0;
++    D_8009880C[0] = 0;
      for (i = 0; i < 0x10; i++) {
 -        ((PoolSlot3C0 *)D_8009F108)[i].slot = 0x20 | i;
 +        ((PoolSlot3C0 *)D_8009F108)[i].slot = tag | i;
@@ -1536,8 +1536,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x40;
      Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
      D_80098B20[0] = 0;
--    Pool_class40_pending = 0;
-+    Pool_class40_pending[0] = 0;
+-    D_80098B64 = 0;
++    D_80098B64[0] = 0;
      for (i = 0; i < 0x4; i++) {
 -        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
 +        ((PoolSlot5A4 *)D_800C3580)[i].slot = tag | i;
@@ -1545,8 +1545,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x60;
      Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
      D_800987CC[0] = 0;
--    Pool_class60_pending = 0;
-+    Pool_class60_pending[0] = 0;
+-    D_80098808 = 0;
++    D_80098808[0] = 0;
      for (i = 0; i < 0x20; i++) {
 -        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
 +        ((PoolSlot10C *)D_8009CF88)[i].slot = tag | i;
@@ -1556,9 +1556,9 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      Pool_class80_in_use[0] = 0;
 -    D_8009883C = 0;
 +    D_8009883C[0] = 0;
-     Pool_class80_pending[0] = 0;
--    Pool_class80_pending_high = 0;
-+    Pool_class80_pending_high[0] = 0;
+     D_800988C8[0] = 0;
+-    D_800988CC = 0;
++    D_800988CC[0] = 0;
      for (i = 0; i < 0x40; i++) {
 -        ((PoolSlot48 *)Pool_class80_records)[i].slot = 0x80 | i;
 +        ((PoolSlot48 *)Pool_class80_records)[i].slot = tag | i;
@@ -3940,9 +3940,9 @@ is the one commit 95387a62ac committed.
  /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_reset_actor_pools.c (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots:
   * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
   * are cleared too. */
--extern u32 Pool_child_effect_pending, Pool_class20_pending, Pool_class40_pending, Pool_class60_pending, Pool_class80_pending_high, Pool_classC0_pending, Pool_classE0_pending, D_8009883C;
-+extern u32 Pool_child_effect_pending[], Pool_class20_pending[], Pool_class40_pending[], Pool_class60_pending[], Pool_class80_pending_high[], Pool_classC0_pending[], Pool_classE0_pending[], D_8009883C[];
- extern s32 Pool_class80_pending[];
+-extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, Pool_classC0_pending, Pool_classE0_pending, D_8009883C;
++extern u32 D_80098A60[], D_8009880C[], D_80098B64[], D_80098808[], D_800988CC[], Pool_classC0_pending[], Pool_classE0_pending[], D_8009883C[];
+ extern s32 D_800988C8[];
 
  /* Each row is one complete pool slot; byte +1 is its kind/index. */
 ```
@@ -7388,18 +7388,18 @@ Linked figure: linked MATCH 328/328 B.
 +++ pff-scalar-aliases/src/main/game_80031618.c
 @@ -244,5 +244,7 @@
  /* Flushes the deferred frees during stage frame housekeeping by taking and clearing all eight pending words, then clearing the corresponding in-use bits. */
-+extern s32 Pool_class80_pending_w __asm__("Pool_class80_pending");
++extern s32 D_800988C8_w __asm__("D_800988C8");
 +extern s32 Pool_class80_in_use_w __asm__("Pool_class80_in_use");
  void Pool_flush_pending_frees(void) {
-     u32 pending_16x10c = Pool_child_effect_pending, pending_3c0 = Pool_class20_pending, pending_5a4 = Pool_class40_pending, pending_32x10c = Pool_class60_pending;
--    u32 pending_48_bank0 = Pool_class80_pending[0], pending_48_bank1 = Pool_class80_pending_high, pending_24 = Pool_classC0_pending, pending_50 = Pool_classE0_pending;
-+    u32 pending_48_bank0 = Pool_class80_pending_w, pending_48_bank1 = Pool_class80_pending_high, pending_24 = Pool_classC0_pending, pending_50 = Pool_classE0_pending;
+     u32 pending_16x10c = D_80098A60, pending_3c0 = D_8009880C, pending_5a4 = D_80098B64, pending_32x10c = D_80098808;
+-    u32 pending_48_bank0 = D_800988C8[0], pending_48_bank1 = D_800988CC, pending_24 = Pool_classC0_pending, pending_50 = Pool_classE0_pending;
++    u32 pending_48_bank0 = D_800988C8_w, pending_48_bank1 = D_800988CC, pending_24 = Pool_classC0_pending, pending_50 = Pool_classE0_pending;
 
 @@ -252,3 +254,3 @@
-     Pool_class60_pending = 0;
--    Pool_class80_pending[0] = 0;
-+    Pool_class80_pending_w = 0;
-     Pool_class80_pending_high = 0;
+     D_80098808 = 0;
+-    D_800988C8[0] = 0;
++    D_800988C8_w = 0;
+     D_800988CC = 0;
 @@ -260,3 +262,3 @@
      D_800987CC &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
