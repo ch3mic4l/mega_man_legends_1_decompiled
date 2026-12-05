@@ -73,8 +73,8 @@ PS1_LAYOUT(StgDisp, 0x9A);
  * on an immediate contact. The flags byte at +0 is stored back unchanged
  * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: MATCH as written (linked, m7-fabletest1 r1) with the ps1-split macros PS1_RESIDUE and PS1_GET_S8_SCALAR; the lints are
- * clean with a FAKEMATCH(ps1-split, edited body) marker (docs/hard/hard-m7-fabletest1.md). Held on one question, as shl_09
+/* FUNCTIONAL: MATCH as written (linked, m7-fabletest1 r1) with the ps1-split macros PS1_RESIDUE and PS1_GET_S8_SCALAR; promoted
+ * under the ps1-split marker it is lint-clean (docs/hard/hard-m7-fabletest1.md). Held on one question, as shl_09
  * Shl09_update_attachment_matrix: the signed player byte +0x51E (PlTail.f51E) indexes the eight-row D_80089C6C, and no write path
  * proves it 0..7 (user ruling 2026-11-29: FUNCTIONAL until the bound is proved). The PS1 build is INCLUDE_ASM; functest
  * shl_05_Shl05_initialize_shot. */
