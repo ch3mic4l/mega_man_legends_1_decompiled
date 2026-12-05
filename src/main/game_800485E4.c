@@ -8947,13 +8947,13 @@ void Hud_draw_life_gauge(u8 *obj) {
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 64 differing lines (address-resolved, docs/hard/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 Weapon_gauge_shifts[]; /* 12-byte records, the shift at +0 */
-extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
+extern u8 Hud_weapon_gauge_base_sprite[], Hud_weapon_gauge_top_sprite[], Hud_weapon_gauge_fill_sprites[], Hud_weapon_gauge_capacity_sprite[], Hud_weapon_gauge_unlimited_sprite[]; /* sprite records (PS1-layout, 0x14 bytes each) */
 extern u16 D_8008D640[], D_8008D668[];
 
 /* The twin of Hud_draw_life_gauge for a second gauge of the HUD record `rec` (+0xE set: the position is at +0x14, +0x16, else (0x118, 0xBE); +0xD set: +0x1A is
- * added to y): sets bit 1 of D_80098B18, draws D_8008D610, then, from Player_work (+0x170 selects the record,
- * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
- * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
+ * added to y): sets bit 1 of D_80098B18, draws Hud_weapon_gauge_base_sprite, then, from Player_work (+0x170 selects the record,
+ * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: Hud_weapon_gauge_fill_sprites and its successor for the
+ * remainder, Hud_weapon_gauge_capacity_sprite for the value, Hud_weapon_gauge_unlimited_sprite when the entry is 0x7FFF; and Hud_weapon_gauge_top_sprite at the end. */
 void Hud_draw_weapon_gauge(u8 *rec) {
     s32 unused[2]; /* Original sibling: Start_weapon_charge_draw (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
                     * this function's slot; the twin Hud_draw_life_gauge leaves it unused too. */
@@ -8977,7 +8977,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
         h = *(s16 *)(rec + 0x1A); /* PS1-layout */
     }
     x2 = x;
-    Hud_draw_sprite(D_8008D610, x2, y, 0);
+    Hud_draw_sprite(Hud_weapon_gauge_base_sprite, x2, y, 0);
     i = pl->f170;
     p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
     v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
@@ -8985,17 +8985,17 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     t = *(s16 *)(p + 0x4FA) - 1;
     r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
     if (v == 0x7FFF) {
-        Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
+        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
     } else {
         v = (s32)((u32)v << 16) >> sh;
         if (r != 0) {
             top = (y + h) - r;
-            Hud_draw_sprite(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
-            Hud_draw_sprite(D_8008D638 + 0x14, x2, (s16)top, 0);
+            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
+            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites + 0x14, x2, (s16)top, 0);
         }
-        Hud_draw_sprite(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
     }
-    Hud_draw_sprite(D_8008D624, x, (s16)((y + h) - v), 0);
+    Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)((y + h) - v), 0);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_weapon_gauge);
@@ -9514,7 +9514,7 @@ s32 Weapon_charge_selected_special(s32 charge) {
     return *(s16 *)(D_800B51B0 + Player_row_offset(D_800B5322[0]) + charge_offset) == max_charge; /* PS1-layout */
 }
 
-extern s32 D_800BD3B4[], Save_image_map_visits[], D_800BC9B8[]; /* a 0x280-word buffer ends at Stage_choice_words; extents unknown */
+extern s32 Map_visit_last_word[], Save_image_map_visits[], Map_visit_words[]; /* a 0x280-word buffer ends at Stage_choice_words; extents unknown */
 
 /* Initializes the ruin map visit bitmaps. A new game fills them with
  * all bits set (unvisited). A load copies 0xA00 bytes from save image
@@ -9527,12 +9527,12 @@ void Map_visit_init(s32 restore) {
         s32 fill = -1;
 
         words_left = 0x27F;
-        bitmap_word = &PS1_RAM_REF(s32, D_800BD3B4[0]);
+        bitmap_word = &PS1_RAM_REF(s32, Map_visit_last_word[0]);
         do {
             *bitmap_word-- = fill;
         } while (--words_left >= 0);
     } else {
-        func_800176DC(Save_image_map_visits, D_800BC9B8, 0x50);
+        func_800176DC(Save_image_map_visits, Map_visit_words, 0x50);
     }
 }
 
@@ -9636,11 +9636,11 @@ void Map_clear_near_bits(void) {
 }
 
 extern s32 Map_marker_x, Map_marker_y, Map_view_cell_size;
-extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
+extern s8 Game_map_marker_hidden[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
 void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU16 *frame);
 void Map_draw_marker_frame(RectU16 *arg0);
 
-/* Draws the stage marker on the map overlay while Map_overlay_flags has bit 1 set and D_800C1B69 is 0: the cursor position Map_marker_x/Map_marker_y
+/* Draws the stage marker on the map overlay while Map_overlay_flags has bit 1 set and Game_map_marker_hidden is 0: the cursor position Map_marker_x/Map_marker_y
  * (reset to (8, 0x60) while Hud_slide_positions_set is 0), the player's offset from the current stage's table entry in units of 0x200, and a
  * 0x36-square frame behind it (Map_draw_marker_frame). */
 void Map_stage_marker_draw(void) {
@@ -9648,7 +9648,7 @@ void Map_stage_marker_draw(void) {
     s32 row;
     s32 origin_x, origin_y;
 
-    if (D_800C1B69[0] != 0) {
+    if (Game_map_marker_hidden[0] != 0) {
         return;
     }
     if ((Map_overlay_flags & 2) == 0) {

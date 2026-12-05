@@ -1975,7 +1975,7 @@ void Actor_turn_heading(u8 *rec, s32 turn, s32 flag) {
 }
 
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
-extern s8 D_800C1B66[]; /* inside Game_work (+0x56): a signed flag byte */
+extern s8 Game_manual_aim_forced[]; /* inside Game_work (+0x56): a signed flag byte */
 
 /* A nonzero return selects manual aim even with a target available. One parameter: the body never reads a1 (it loads +0x11C into a1 first) and its one caller passes
  * only the record (Actor_action_aim_target's call slot holds `move a0,s0`, no a1 load).
@@ -1985,7 +1985,7 @@ s32 Actor_manual_aim_requested(u8 *actor) {
     u32 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
     s32 lock_mode;
 
-    if (D_800C1B66[0] == 0) {
+    if (Game_manual_aim_forced[0] == 0) {
         lock_mode = D_800C1B93[0];
         if (lock_mode != 0 || (held_buttons & *(u16 *)(actor + 0x13E)) == 0) { /* PS1-layout */
             if (lock_mode != 1 || (held_buttons & *(u16 *)(actor + 0x140)) != 0) { /* PS1-layout */
@@ -3583,7 +3583,7 @@ void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side) {
     *(u16 *)(rec + 0x56) += *(u16 *)(rec + 0x116);
 }
 
-extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words below (see game.c, where it is cleared) */
+extern s8 Game_aim_pitch_button_select[]; /* a game_work byte: the mode selector of the pad words below (see game.c, where it is cleared) */
 
 /* Manual aim. If either pitch button is held, use the direction selected
  * by Game_work +0x55 for Actor_aim_pitch_step. Otherwise clear pitch speed. */
@@ -3593,7 +3593,7 @@ void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit) {
     u16 second_pitch_mask = *(u16 *)(actor + 0x126); /* u16: as u32 or s32, 4 differing lines */
 
     if (*(u16 *)(actor + 0x11C) & (first_pitch_mask | second_pitch_mask)) { /* PS1-layout */
-        Actor_aim_pitch_step(actor, accel_step, speed_limit, D_800C1B65[0] == 0 ? first_pitch_mask : second_pitch_mask);
+        Actor_aim_pitch_step(actor, accel_step, speed_limit, Game_aim_pitch_button_select[0] == 0 ? first_pitch_mask : second_pitch_mask);
     } else {
         *(u16 *)(actor + 0x10C) = 0; /* PS1-layout */
     }

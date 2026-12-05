@@ -1585,31 +1585,31 @@ Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 +    s32 x, y, h, v;
 @@ -9136,2 +9136,5 @@
 -    x2 = x;
--    Hud_draw_sprite(D_8008D610, x2, y, 0);
+-    Hud_draw_sprite(Hud_weapon_gauge_base_sprite, x2, y, 0);
 +    {
 +    struct { s16 x, y; } inner;
 +    inner.x = x;
 +    inner.y = y;
-+    Hud_draw_sprite(D_8008D610, inner.x, inner.y, 0);
++    Hud_draw_sprite(Hud_weapon_gauge_base_sprite, inner.x, inner.y, 0);
 @@ -9143 +9146 @@
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + PS1_SRAV((s32)PS1_SLLV(1u, sh), 16)) << 16), sh);
 @@ -9145,3 +9148,3 @@
--        Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
+-        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
 -    } else {
 -        v = (s32)((u32)v << 16) >> sh;
-+        Hud_draw_sprite(D_8008D674, inner.x, (s16)(y + h), 0);
++        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, inner.x, (s16)(y + h), 0);
 +    } else {
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
 @@ -9150,4 +9153,5 @@
--            Hud_draw_sprite(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
--            Hud_draw_sprite(D_8008D638 + 0x14, x2, (s16)top, 0);
+-            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
+-            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites + 0x14, x2, (s16)top, 0);
 -        }
--        Hud_draw_sprite(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
-+            Hud_draw_sprite(D_8008D638, inner.x, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
-+            Hud_draw_sprite(D_8008D638 + 0x14, inner.x, (s16)top, 0);
+-        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
++            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites, inner.x, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
++            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites + 0x14, inner.x, (s16)top, 0);
 +        }
-+        Hud_draw_sprite(D_8008D660, inner.x, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
++        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, inner.x, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
 +    }
 ```
 
@@ -1658,18 +1658,18 @@ Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 @@ -9135,0 +9136 @@
 +    baseline = y + h;
 @@ -9145 +9146 @@
--        Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
-+        Hud_draw_sprite(D_8008D674, x2, (s16)baseline, 0);
+-        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
++        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)baseline, 0);
 @@ -9149 +9150 @@
 -            top = (y + h) - r;
 +            top = baseline - r;
 @@ -9153,3 +9154,3 @@
--        Hud_draw_sprite(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+-        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
 -    }
--    Hud_draw_sprite(D_8008D624, x, (s16)((y + h) - v), 0);
-+        Hud_draw_sprite(D_8008D660, x2, (s16)(baseline - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+-    Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)((y + h) - v), 0);
++        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)(baseline - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
 +    }
-+    Hud_draw_sprite(D_8008D624, x, (s16)(baseline - v), 0);
++    Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)(baseline - v), 0);
 ```
 
 ### table-slot-encoded-address

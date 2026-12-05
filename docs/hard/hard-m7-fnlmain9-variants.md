@@ -2755,23 +2755,23 @@ Individual link: 49 / 1583 / 492:520. Physical linked words different: 129.
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + PS1_SRAV((s32)PS1_SLLV(1u, sh), 16)) << 16), sh);
 @@ -9142,3 +9144,3 @@
--        Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
+-        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
 -    } else {
 -        v = (s32)((u32)v << 16) >> sh;
-+        Hud_draw_sprite(D_8008D674, x2, (s16)bottom, 0);
++        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)bottom, 0);
 +    } else {
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
 @@ -9146 +9148 @@
 -            top = (y + h) - r;
 +            top = bottom - r;
 @@ -9150,3 +9152,4 @@
--        Hud_draw_sprite(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+-        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
 -    }
--    Hud_draw_sprite(D_8008D624, x, (s16)((y + h) - v), 0);
-+        Hud_draw_sprite(D_8008D660, x2, (s16)(bottom - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+-    Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)((y + h) - v), 0);
++        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)(bottom - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
 +    }
 +    }
-+    Hud_draw_sprite(D_8008D624, x, (s16)(bottom - v), 0);
++    Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)(bottom - v), 0);
 ```
 
 ## Contact_test_object

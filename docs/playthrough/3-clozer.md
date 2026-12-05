@@ -1429,7 +1429,7 @@ Zenny, inventory, weapon, flags and chapter; the next leg replays state for stat
 too: it is not on a card, the Continue starts it at 0 from either). Saved bytes compared (m7-pcplay69, old card from release run
 vi64f5nx, new from zjedh2qs, checksum words left out): the boss card differs in life (+0x1CC) and image +0x18D2..+0x18E1; the
 console card in life, the play time (+0x35..+0x37, +0x107..+0x108) and image +0x18A7, +0x18D2..+0x18E1 and +0x1918..+0x191A.
-The +0x18xx bytes are the map visit record (m7-pcplay69fix): image +0x1280..+0x1C7F is `D_800BC9B8`, the sub-ruin maps'
+The +0x18xx bytes are the map visit record (m7-pcplay69fix): image +0x1280..+0x1C7F is `Map_visit_words`, the sub-ruin maps'
 visited-cell bitmaps (`docs/key-facts.md`). +0x18A7 lies in stage 19 area 5's map, +0x18D2..+0x18E1 in area 7's, +0x1918..+0x191A
 in area 9's: the new runs walked other cells there. Only `Map_clear_near_bits` writes the bits (the 3x3 cells around the player, each
 frame) and only the SELECT screen's map (`Map_view_draw_cells`) reads them; no enemy, pickup, door or event code does.

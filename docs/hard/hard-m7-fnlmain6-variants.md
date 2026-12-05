@@ -9095,7 +9095,7 @@ Individual link 49 / 1663 / 504 of 520 B.
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((u32)(t + (PS1_SLLV(1, sh) >> 16)) << 16, sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((u32)v << 16, sh);
@@ -9131,7 +9131,7 @@ Individual link 26 / 838 / 516 of 520 B.
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
@@ -9159,7 +9159,7 @@ Individual link 48 / 1268 / 504 of 520 B.
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
@@ -9183,7 +9183,7 @@ Individual link 48 / 1268 / 504 of 520 B.
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);
@@ -9215,7 +9215,7 @@ Individual link 26 / 838 / 516 of 520 B.
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
      if (v == 0x7FFF) {
-         Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
+         Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
      } else {
 -        v = (s32)((u32)v << 16) >> sh;
 +        v = PS1_SRAV((s32)((u32)v << 16), sh);

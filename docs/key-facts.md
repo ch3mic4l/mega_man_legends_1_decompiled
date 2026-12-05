@@ -24,7 +24,7 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   `Moji_work` 0x800BB6B8, `Scene_work` 0x800C4C48 (0xA8 B, `SceneRec` in `include/scene.h`; main's label is `D_800C4C48`, and
   `Scene_work` is the overlays' second link name for it, `config/link_aliases.us.txt`, m7-sceneal1).
 
-- Map visit record: `D_800BC9B8` (0xA00, saved at image +0x1280..+0x1C7F; loaded back from the image's copy `Save_image_map_visits` =
+- Map visit record: `Map_visit_words` (0xA00, saved at image +0x1280..+0x1C7F; loaded back from the image's copy `Save_image_map_visits` =
   `Cd_sector_ring` +0x1280 by `func_8005DBB4` mode 1, filled with -1 at mode 0, new game) is the sub-ruin maps' visited-cell
   bitmaps, one bit per 0x200-unit cell, rows of `width` bits. The stage table `Map_stage_rows` (12-byte rows: stage, area, width,
   height, bitmap pointer, origin x/z) points each ruin area's map into it (39 populated rows, indices 0..38, then the 0xFF sentinel at index 39; areas of stages 0x00, 0x09, 0x0E, 0x13, 0x14, 0x1A).
