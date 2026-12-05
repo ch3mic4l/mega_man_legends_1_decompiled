@@ -4708,7 +4708,8 @@ PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not 
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
- * 0x84 entries before the table's first handler. */
+ * 0x84 entries before the table's first handler. Linked extent (m7-namepass31fix1): commands 0x84..0xED at 0x8008AB2C..0x8008ACD3, draws
+ * 0x84..0xED at 0x8008ACD4..0x8008AE7B (back to back; an opcode above 0xED would read the next table). */
 extern u32 Moji_command_handlers[], Moji_draw_handlers[], D_8008AAE4[];
 extern u8 Moji_glyph_advances[];   /* glyph advance, per opcode */
 extern u16 Moji_colour_cluts[];  /* clut per colour */
@@ -4937,7 +4938,7 @@ u32 Moji_read_u32(u8 *bytes) {
     return (u32)bytes[0] + ((u32)bytes[1] << 8) + ((u32)bytes[2] << 16) + ((u32)bytes[3] << 24);
 }
 
-extern u32 D_8008AAC0[]; /* the draw handlers (Moji_draw_handlers), indexed from 1 by the sub-opcode */
+extern u32 D_8008AAC0[]; /* draw handlers (MojiDrawFn) indexed from 1 by the sub-opcode; its entry 1 is the address the biased base Moji_draw_handlers names */
 
 /* A MojiCmdFn, the wait command: on the first entry (flag 0x1000000) the delay counter (+4) is loaded from the byte after the command; flag
  * 0x10000000 is set; the counter runs down by 1 a call and the call returns 0. With the counter spent flag 0x20000 is set and, with flag
@@ -10122,7 +10123,7 @@ void Start_init_menu_state(void) {
     Start_menu_snapshot[3] = D_800B5320[0];
 }
 
-extern u32 Start_menu_step_handlers[]; /* per step number: PS1 code address of the step routine (no bounds check) */
+extern u32 Start_menu_step_handlers[]; /* per step number 0..8: PS1 code address of the step routine (no bounds check; Debug_menu_phase_handlers follows) */
 
 /* Run the active START menu step after drawing the backdrop.
  * The signed state byte selects a StateStepFn from Start_menu_step_handlers.
