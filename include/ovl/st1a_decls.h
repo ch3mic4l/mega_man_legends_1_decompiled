@@ -317,55 +317,55 @@ extern u8 D_800C4C48[];
 extern u8 D_800C4C4E;
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
-extern StgPos D_80100004;
+extern StgPos St1a_area_01_swap_tile_point;
 extern VECTOR D_8010069C;
 extern u32 St1a_pool_20_handler_rows[], St1a_pool_40_handler_rows[], St1a_pool_60_handlers[], St1a_effect_kind_handlers[], St1a_pool_C0_handlers[], St1a_pool_E0_handlers[];
 extern u32 St1a_area_handler_rows[];
-extern s32 D_8012E944;
+extern s32 St1a_area_02_spawn_list;
 extern u32 St1a_area_1_intro_phases[];
-extern u8 D_8012E958[];
+extern u8 St1a_area_1_intro_spawn_records[];
 extern u32 St1a_sequence_pair_first_scripts_9700[];
 extern u32 St1a_sequence_pair_second_scripts_9700[];
-extern u8 D_8012F710[];
-extern u8 D_8012F7A4[0x14]; /* a 0x14-byte spawn record */
-extern u8 D_8012F7B8[];
-extern u8 D_8012F7CC[0x14]; /* a 0x14-byte spawn record */
-extern u8 D_8012F7E0[0x14]; /* a 0x14-byte spawn record */
-extern u8 D_8012F7F4[0x14]; /* a 0x14-byte spawn record */
-extern u8 D_8012F808[];
-extern u8 D_8012F894[];
-extern u8 D_8012FE48[];
+extern u8 St1a_screen_flash_shade_rows[];
+extern u8 St1a_arena_intro_spawn_record[0x14]; /* a 0x14-byte spawn record */
+extern u8 St1a_arena_cue_06_spawn_record[];
+extern u8 St1a_arena_cue_08_spawn_record[0x14]; /* a 0x14-byte spawn record */
+extern u8 St1a_arena_cue_09_spawn_record[0x14]; /* a 0x14-byte spawn record */
+extern u8 St1a_arena_cue_0A_spawn_record[0x14]; /* a 0x14-byte spawn record */
+extern u8 St1a_arena_cue_0C_spawn_records[];
+extern u8 St1a_arena_intro_camera_commands[];
+extern u8 St1a_arena_intro_scene_cues[];
 extern u32 St1a_arena_intro_phases[];
 extern u32 St1a_sequence_pair_first_scripts_9714[];
 extern u32 St1a_sequence_pair_second_scripts_9714[];
-extern u8 D_8012FF78[0x14]; /* a 0x14-byte spawn record */
-extern u8 D_8012FF8C[];
+extern u8 St1a_title_cue_03_spawn_record[0x14]; /* a 0x14-byte spawn record */
+extern u8 St1a_title_cue_05_spawn_record[];
 extern u32 St1a_title_sequence_phases[];
 extern u32 St1a_finale_scene_phases[];
-extern u8 D_80130520[];
-extern u8 D_80130534[0x14]; /* a 0x14-byte spawn record */
-extern u8 D_801305FC[0x14]; /* a 0x14-byte spawn record */
-extern u8 D_80130610[];
-extern u8 D_80130624[0x14]; /* a 0x14-byte spawn record */
-extern u8 D_8013064C[];
-extern u8 D_80130674[];
-extern u8 D_80131270[];
+extern u8 St1a_finale_spawn_records[];
+extern u8 St1a_finale_second_spawn_records[0x14]; /* a 0x14-byte spawn record */
+extern u8 St1a_finale_cue_06_spawn_record[0x14]; /* a 0x14-byte spawn record */
+extern u8 St1a_finale_cue_0E_spawn_record[];
+extern u8 St1a_finale_cue_14_spawn_record[0x14]; /* a 0x14-byte spawn record */
+extern u8 St1a_finale_cue_1B_spawn_records[];
+extern u8 St1a_finale_camera_commands[];
+extern u8 St1a_finale_scene_cues[];
 extern u32 St1a_sequence_pair_first_scripts[];
 extern u32 St1a_sequence_pair_second_scripts[];
 extern u32 St1a_actor_mode_handlers[];
-extern u8 D_801315F8[];
-extern u8 D_80131610[];
-extern u8 D_8013161C[];
-extern StgPos D_8013162C;
+extern u8 St1a_hopping_actor_ground_probe_vector[];
+extern u8 St1a_forward_hop_steps[];
+extern u8 St1a_slow_forward_hop_steps[];
+extern StgPos St1a_take_hit_bearing_origin;
 extern u8 St1a_near_walk_speeds[];
 extern u8 D_80131B84[];
 extern u32 St1a_near_actor_handlers[];
 extern u32 St1a_idle_state_handlers[];
 extern u32 St1a_near_mode1_state_handlers[];
-extern u8 D_80131C3C[];
-extern u8 D_80131C9C[];
+extern u8 St1a_near_mode1_action_choices[];
+extern u8 St1a_near_mode1_turn_delays[];
 extern u32 St1a_near_mode2_state_handlers[];
-extern u8 D_80131CC8[];
+extern u8 St1a_near_mode2_action_choices[];
 extern u32 St1a_wander_state_handlers[];
 extern u32 St1a_near_mode4_step_handlers[];
 extern u32 St1a_near_mode5_step_handlers[];
@@ -374,38 +374,38 @@ extern u32 St1a_near_mode7_step_handlers[];
 extern u32 St1a_near_mode8_step_handlers[];
 extern u32 St1a_actor_slot_handlers[];
 extern u32 St1a_interactive_object_handlers[];
-extern u8 D_80131E2C[];
-extern u8 D_80131E38[];
+extern u8 St1a_interactive_object_reach_box[];
+extern u8 St1a_interactive_object_ground_probe_vector[];
 extern u32 St1a_chase_actor_states[];
 extern u32 St1a_chase_actor_modes[];
 extern u32 St1a_dash_states[];
 extern u32 St1a_ground_object_modes[];
-extern u8 D_80131E8C[];
+extern u8 St1a_ground_object_ground_probe_vector[];
 extern u32 St1a_ground_object_mode2_phases[];
 extern u32 St1a_ground_object_mode3_phases[];
 extern u32 St1a_ground_object_mode5_phases[];
 extern u32 St1a_ground_object_mode6_phases[];
-extern u8 D_80131EFC[]; /* 3-byte entries; D_80131EFD and D_80131EFE are the same table, each cc1 symbol named for its byte */
-extern u8 D_80131EFD[];
-extern u8 D_80131EFE[];
+extern u8 St1a_table_object_kinds[]; /* 3-byte entries; St1a_table_object_variants and St1a_table_object_draw_parameters are the same table, each cc1 symbol named for its byte */
+extern u8 St1a_table_object_variants[];
+extern u8 St1a_table_object_draw_parameters[];
 extern u32 St1a_gunner_handlers[];
 extern u32 St1a_gunner_mode_handlers[];
-extern u8 St1a_gunner_burst_point_indices[16]; /* 8 pairs (u8, u8): D_80131F45 is the second byte of each pair */
-extern u8 D_80131F45[15];
+extern u8 St1a_gunner_burst_point_indices[16]; /* 8 pairs (u8, u8): St1a_gunner_burst_effect_parameters is the second byte of each pair */
+extern u8 St1a_gunner_burst_effect_parameters[15];
 extern u16 St1a_burst_heading_offsets[];
 extern u32 St1a_two_cursor_scene_actor_states[];
 extern u32 St1a_first_script_cursor_scripts[];
 extern u32 St1a_second_script_cursor_scripts[];
-extern u16 D_80132130[];
-extern u16 D_80132132[]; /* PS1-layout: the y and z columns of the 8-byte rows of D_80132130, symbols of their own */
-extern u16 D_80132134[];
+extern u16 St1a_kind_5_effect_offset_x[];
+extern u16 St1a_kind_5_effect_offset_y[]; /* PS1-layout: the y and z columns of the 8-byte rows of St1a_kind_5_effect_offset_x, symbols of their own */
+extern u16 St1a_kind_5_effect_offset_z[];
 extern u32 St1a_script_track_0_scripts_a[];
 extern u32 St1a_script_track_1_scripts_a[];
 extern u32 St1a_actor_track_cue_handlers[];
 extern u32 St1a_actor_track_states[];
 extern u32 St1a_scripted_text_actor_states[];
 extern u32 St1a_actor_cue_phases[];
-extern u32 D_8013231C[];
+extern u32 St1a_start_cursor_scripts[];
 extern u32 St1a_script_actor_variant_cue_tables[];
 extern u32 St1a_first_script_cursor_scripts_b[];
 extern u32 St1a_second_script_cursor_scripts_b[];
@@ -417,7 +417,7 @@ extern u32 St1a_kind_0B_actor_states[];
 extern u32 St1a_first_script_cursor_scripts_e[];
 extern u32 St1a_second_script_cursor_scripts_e[];
 extern u32 St1a_actor_chaser_states[];
-extern u8 D_80132AE0[];
+extern u8 St1a_actor_chaser_ground_probe_vector[];
 extern u32 St1a_actor_chaser_phases[7];
 extern u32 St1a_fall_and_recover_states[];
 extern u32 St1a_script_track_0_scripts_b[];
@@ -451,16 +451,16 @@ extern u32 St1a_carried_shot_effect_states[];
 extern u32 St1a_watch_handlers[];
 extern u32 St1a_kind_26_quad_actor_states[];
 extern u32 St1a_quad_actor_subtypes[];
-extern u16 D_80133264[];
+extern u16 St1a_quad_actor_variant_z_angles[];
 extern u32 St1a_kind_31_vertical_effect_states[];
 extern u32 St1a_kind_31_vertical_effect_subtypes[];
 extern u32 St1a_kind_36_tile_pair_states[];
 extern u32 St1a_kind_36_tile_pair_init_subtypes[];
 extern u32 St1a_kind_36_tile_pair_step_subtypes[];
-extern u8 D_8013361C[];
-extern u8 D_80133624[];
-extern u8 D_8013362C[];
-extern u8 D_8013363C[];
+extern u8 St1a_key_shutter_0_tile_point[];
+extern u8 St1a_key_shutter_1_tile_point[];
+extern u8 St1a_key_shutter_2_tile_point[];
+extern u8 St1a_south_shutter_tile_point[];
 extern u32 St1a_kind_37_contact_states[];
 extern u32 St1a_kind_37_init_subtypes[];
 extern u32 St1a_kind_37_step_subtypes[];
@@ -506,28 +506,28 @@ extern u16 D_8013961C[];
 extern u32 St1a_anim_handlers[];
 extern u32 St1a_trigger_states[];
 extern u32 St1a_trigger_subtypes[];
-extern s16 D_801396F4;
-extern s32 D_801396FC;
-extern u8 D_80139700;
-extern u8 D_80139701;
-extern u8 D_80139702;
-extern u8 D_80139703;
-extern u8 D_80139704;
-extern u8 D_80139705;
-extern u32 D_80139708;
-extern u32 D_8013970C;
-extern u32 D_80139710;
-extern u8 D_80139714;
-extern u8 D_80139715;
-extern u8 D_80139716;
-extern u8 D_80139717;
-extern u8 D_80139718;
-extern u8 D_80139719;
-extern u32 D_8013971C;
-extern u32 D_80139720;
+extern s16 St1a_area_1_intro_tile;
+extern s32 St1a_arena_intro_flags;
+extern u8 St1a_sequence_pair_cursor_9700;
+extern u8 St1a_sequence_pair_first_previous_value_9700;
+extern u8 St1a_sequence_pair_first_position_9700;
+extern u8 St1a_sequence_pair_second_value_9700;
+extern u8 St1a_sequence_pair_second_previous_value_9700;
+extern u8 St1a_sequence_pair_second_position_9700;
+extern u32 St1a_sequence_pair_first_script_9700;
+extern u32 St1a_sequence_pair_second_script_9700;
+extern u32 St1a_title_flags;
+extern u8 St1a_sequence_pair_cursor_9714;
+extern u8 St1a_sequence_pair_first_previous_value_9714;
+extern u8 St1a_sequence_pair_first_position_9714;
+extern u8 St1a_sequence_pair_second_value_9714;
+extern u8 St1a_sequence_pair_second_previous_value_9714;
+extern u8 St1a_sequence_pair_second_position_9714;
+extern u32 St1a_sequence_pair_first_script_9714;
+extern u32 St1a_sequence_pair_second_script_9714;
 /* PS1-layout: two sequence cursors in one block: the data address (data0 / data1), then bytes 8..D of state (f08, f09, signed index f0A; f0B, f0C, signed index f0D) */
 typedef struct {
-    u32 data0;  /* 0x00 D_80139724 */
+    u32 data0;  /* 0x00 St1a_sequence_pair_cursors */
     u32 data1;  /* 0x04 D_80139728 */
     u8 f08;     /* D_8013972C */
     u8 f09;
@@ -536,11 +536,11 @@ typedef struct {
     u8 f0C;
     s8 f0D;
 } SeqPair;
-extern SeqPair D_80139724;
-extern s8 D_80139734;
+extern SeqPair St1a_sequence_pair_cursors;
+extern s8 St1a_screen_fade_frames;
 extern u8 St1a_idle_wait_delays[][16];
-extern u8 D_80131C7C[][16];
-extern u8 D_80131CD8[][16];
+extern u8 St1a_near_mode1_delays[][16];
+extern u8 St1a_near_mode2_delays[][16];
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32);
@@ -1050,9 +1050,9 @@ extern s32 D_80138CEC[3];
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 extern u8 D_80138CDC[0x10];
 extern u8 D_80138CDD[];
-extern u8 D_80131604[];
-extern u8 D_80131605[]; /* the asm reaches the second byte of the table through its own symbol */
-extern u32 D_80131634[][3];
+extern u8 St1a_backward_hop_steps[];
+extern u8 St1a_back_hop_vertical_steps[]; /* the asm reaches the second byte of the table through its own symbol */
+extern u32 St1a_near_actor_draw_parameters[][3];
 extern u32 St1a_near_actor_mode_handlers[];
 extern u8 St1a_turn_choice_weights[];
 
