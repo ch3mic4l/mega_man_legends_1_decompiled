@@ -378,6 +378,8 @@ def snapshot_submit(mirror, monkeypatch, tmp_path, servbot_out):
     (source / 'requirements.txt').write_text('')
     mjs_run.git('add', 'requirements.txt', cwd=source)
     sha = commit(source, 'snapshot')
+    git = mjs_run.git
+    monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
     store = tmp_path / 'verdicts'
     monkeypatch.setattr(mjs_run.verdicts, 'STORE', store)
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
@@ -439,6 +441,8 @@ def test_without_the_option_no_servbot_and_no_snapshot_env(mirror, monkeypatch):
     (source / 'requirements.txt').write_text('')
     mjs_run.git('add', 'requirements.txt', cwd=source)
     sha = commit(source, 'plain')
+    git = mjs_run.git
+    monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))

@@ -1798,7 +1798,10 @@ def test_evidsnap_content_address_mismatch_is_live(tmp_path, capsys, monkeypatch
     assert code == 0, out                                                # a matching content address reads
     p.write_bytes(good + b" ")
     code, out, table = check(repo, base, capsys, "--servbot-state", t, "--servbot-tips", str(p), rule="23")
-    assert code == 1 and "content does not match" in table[0], out
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "unknown = LIVE" in table[0], out
+    from types import SimpleNamespace
+    _tasks, err, _tips, _terr = namepreflight.claim_state(SimpleNamespace(servbot_state=t, servbot_tips=str(p)))
+    assert "content does not match its content address" in err
 
 
 def test_evidsnap_tips_without_tasks_is_a_usage_error(tmp_path, capsys, monkeypatch):
