@@ -832,16 +832,16 @@ void Stg_throwable_run(ObjHdr *h) {
     if (*(s8 *)&rec->f0F == 6) {
         rec->f0F = 0;
     }
-    src[0] = *(u16 *)((u8 *)rec + 0x90); /* PS1-layout */
-    src[1] = *(u16 *)((u8 *)rec + 0x92); /* PS1-layout */
-    src[2] = *(u16 *)((u8 *)rec + 0x94); /* PS1-layout */
+    src[0] = ((St09Tail90 *)rec)->f90;
+    src[1] = ((St09Tail90 *)rec)->f92;
+    src[2] = ((St09Tail90 *)rec)->f94;
     PS1_RESIDUE(src[3]);
     if (!(rec->f03 & 1)) {
         /* the call is repeated in each arm: one call with a shared mode local compiles differently */
         if (rec->state != 0) {
-            func_800341BC((u8 *)src, 0x20, 0, 0x4000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+            func_800341BC((u8 *)src, 0x20, 0, 0x4000, rec->f01, (u8 *)&((St09Tail90 *)rec)->f9C, 0x08000000, 0, 0x80);
         } else {
-            func_800341BC((u8 *)src, 0x20, 0, 0x8000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+            func_800341BC((u8 *)src, 0x20, 0, 0x8000, rec->f01, (u8 *)&((St09Tail90 *)rec)->f9C, 0x08000000, 0, 0x80);
         }
         Hit_queue_target((u8 *)rec);
     }
@@ -881,29 +881,29 @@ void Stg_throwable_launch(StgRec *r) {
     r->accel_y = 0x200;
     r->f8C = 0x2C808080;
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x34) = r->f1C - ((u32)r->vel_x << 10); /* PS1-layout */
+    r->f34 = r->f1C - ((u32)r->vel_x << 10);
     STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, r->f20);
     STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, r->f24 - ((u32)r->vel_z << 10));
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     r->f78 = 0;
     if (r->f03 & 0x80) {
         /* kept as written: reread `r->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
-        *((u8 *)r + 0x96) = St09_launched_mask80_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St09_launched_mask80_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St09Tail90 *)r)->f96 = St09_launched_mask80_shape_u[*(s8 *)&r->f0F * 2];
+        ((St09Tail90 *)r)->f97 = St09_launched_mask80_shape_v[*(s8 *)&r->f0F * 2];
     } else {
-        *((u8 *)r + 0x96) = St09_launched_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St09_launched_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St09Tail90 *)r)->f96 = St09_launched_shape_u[*(s8 *)&r->f0F * 2];
+        ((St09Tail90 *)r)->f97 = St09_launched_shape_v[*(s8 *)&r->f0F * 2];
     }
-    *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
+    ((St09Tail90 *)r)->f98 = 0x20;
     r->f74 = 1;
     r->f00 |= 2;
     if ((s16)Stg_throwable_hit_bounce(r)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         r->f08 = 3;
         r->f0D = 0;
     }
-    *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
+    ((St09Tail90 *)r)->f90 = r->pos.x;
+    ((St09Tail90 *)r)->f92 = r->pos.y - 0x10;
+    ((St09Tail90 *)r)->f94 = r->pos.z;
     r->f0E &= 0xFB;
     r->f08++;
 }
@@ -1000,20 +1000,20 @@ void Stg_throwable_break(StgRec *r) {
     r->f88 = 0x3D48000E;
     r->f8C = 0x2C808080;
     r->pos.x = x;
-    *(u16 *)((u8 *)r + 0x90) = x; /* PS1-layout */
+    ((St09Tail90 *)r)->f90 = x;
     r->pos.y = y;
-    *(u16 *)((u8 *)r + 0x92) = y; /* PS1-layout */
+    ((St09Tail90 *)r)->f92 = y;
     r->pos.z = z;
-    *(u16 *)((u8 *)r + 0x94) = z; /* PS1-layout */
+    ((St09Tail90 *)r)->f94 = z;
     /* f0F is read again for each lookup: caching it in a local changes 44 lines and grows the function from 268 to 276 bytes */
     if (r->f03 & 0x80) {
-        *((u8 *)r + 0x96) = St09_launched_mask80_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St09_launched_mask80_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St09Tail90 *)r)->f96 = St09_launched_mask80_shape_u[*(s8 *)&r->f0F * 2];
+        ((St09Tail90 *)r)->f97 = St09_launched_mask80_shape_v[*(s8 *)&r->f0F * 2];
     } else {
-        *((u8 *)r + 0x96) = St09_launched_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St09_launched_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St09Tail90 *)r)->f96 = St09_launched_shape_u[*(s8 *)&r->f0F * 2];
+        ((St09Tail90 *)r)->f97 = St09_launched_shape_v[*(s8 *)&r->f0F * 2];
     }
-    *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
+    ((St09Tail90 *)r)->f98 = 0x20;
     fx = func_80031618();
     if (fx != 0) {
         Stg_throwable_set_break_fx(r, (StgFx *)fx);
@@ -1142,22 +1142,22 @@ void Stg_throwable_draw_still(StgRec *r) {
     r->f88 = 0x3D48000E;
     r->f8C = 0x2C808080;
     r->f7C = 0;
-    *((u8 *)r + 0x76) = 0; /* PS1-layout */
+    r->f76 = 0;
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
-    *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
+    ((St09Tail90 *)r)->f90 = r->pos.x;
+    ((St09Tail90 *)r)->f92 = r->pos.y - 0x10;
+    ((St09Tail90 *)r)->f94 = r->pos.z;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     /* f0F is read again for each lookup: caching it in a local changes 31 lines and grows the function from 332 to 336 bytes */
     if (r->f03 & 0x80) {
-        *((u8 *)r + 0x96) = St09_launched_mask80_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St09_launched_mask80_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St09Tail90 *)r)->f96 = St09_launched_mask80_shape_u[*(s8 *)&r->f0F * 2];
+        ((St09Tail90 *)r)->f97 = St09_launched_mask80_shape_v[*(s8 *)&r->f0F * 2];
     } else {
-        *((u8 *)r + 0x96) = St09_launched_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St09_launched_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St09Tail90 *)r)->f96 = St09_launched_shape_u[*(s8 *)&r->f0F * 2];
+        ((St09Tail90 *)r)->f97 = St09_launched_shape_v[*(s8 *)&r->f0F * 2];
     }
-    *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
+    ((St09Tail90 *)r)->f98 = 0x20;
     r->f00 |= 2;
 }
 
