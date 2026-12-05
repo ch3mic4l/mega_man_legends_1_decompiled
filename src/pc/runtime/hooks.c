@@ -168,6 +168,11 @@ int pc_hook_st06_ray_hit(void *rec) {
     return PS1_FN(St06_ray_hit_fn, ST06_RAY_HIT_FN)((struct StgRec *)rec);
 }
 
+/* The chain-head word of Model_draw_entry_mode0 / mode2 / mode3 while no head face has been drawn (include/pc_hooks.h): its start value 1 is no primitive's address. */
+int pc_hook_model_chain_no_head(unsigned head) {
+    return head == 1;
+}
+
 /* Stg_spawn_type_0B of the stage-18 overlay, through the R4 lookup. */
 typedef void St18_pool_slot_make_fn(void);
 
