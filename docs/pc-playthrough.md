@@ -1639,7 +1639,7 @@ them stay forged.
 **Stage 9's holes (r1).** A hole is a collision trigger, not an object. `func_800514FC` finds a part whose halfword +4 is 0x100 or
 more in the cells around the player (scratchpad 0x4C, `tools/pc/stage_collision.py` decodes them from a RAM and scratchpad
 snapshot); bit 15 of its halfword +6 makes the probe the point 0x40 ahead of the player. `func_80050C2C` cases 0x61..0x64 pass
-the gate `func_80051970` and show message `Stage_trigger_requests_by_type[type] + (param & 0xF)` with `func_80063BC8(0, 0x10, 0, ...)`. Type 0x64's
+the gate `func_80051970` and show message `D_8008AA58[type] + (param & 0xF)` with `func_80063BC8(0, 0x10, 0, ...)`. Type 0x64's
 base is 0x1E, so parameter N shows `st09_00.msg` 0x1E + N. ST09.BIN holds ten such parts (type 0x64, parameters 0..9, file
 offset 0x41B90). Each is the only part of one box, and each box sits in one cell. The areas come from the map tables of
 ST09.BIN's rectangle list at 0x25804 (count 9; mx, mz, width, height, map pointer), which cells index:

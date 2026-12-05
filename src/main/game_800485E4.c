@@ -3253,7 +3253,7 @@ PS1_LAYOUT(Stg_ent, 0x18);
  * lives in s3 here and in s4 in the original, so its every use differs by a register name, and case 3's loop has a0 and a1 swapped (the entry pointer
  * and the hit's z). Not moved by where the type is read (four forms), q's type (four), case 3's tests (five forms) or the locals' order (41 orders);
  * the farm permuter (20 min, 8 cores, 38329 iterations) got 180 against its base 235 only inside a `do { } while (0)`, which is not kept. */
-extern u8 Stage_trigger_requests_2F[], Stage_trigger_requests_44[], Stage_trigger_requests_by_type[], Stage_trigger_requests_38[], Stage_trigger_requests_3B[], Stage_trigger_requests_2C[], Stage_trigger_requests_60[]; /* by type, or by the parameter's low nibble */
+extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble: views of one byte table whose reachable bytes overlap (D_8008AA58 is indexed by the type, 0x20..0x64) */
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out);
@@ -3406,38 +3406,38 @@ u16 Stage_trigger_test(u8 *rec) {
     case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40: case 0x41: case 0x42: case 0x43: case 0x45: case 0x46:
     case 0x47: case 0x48: case 0x49: case 0x55:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, Stage_trigger_requests_by_type[type] + (par & 0xF));
+            func_80063BC8(0, 0, 0, D_8008AA58[type] + (par & 0xF));
         }
         break;
     case 0x61: case 0x62: case 0x63: case 0x64:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0x10, 0, Stage_trigger_requests_by_type[type] + (par & 0xF));
+            func_80063BC8(0, 0x10, 0, D_8008AA58[type] + (par & 0xF));
         }
         break;
     case 0x2C:
     case 0x2D:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, Stage_trigger_requests_2C[par & 0xF]);
+            func_80063BC8(0, 0, 0, D_8008AA6C[par & 0xF]);
         }
         break;
     case 0x2F:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, Stage_trigger_requests_2F[par & 0xF]);
+            func_80063BC8(0, 0, 0, D_8008AA44[par & 0xF]);
         }
         break;
     case 0x38:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, Stage_trigger_requests_38[par & 0xF]);
+            func_80063BC8(0, 0, 0, D_8008AA60[par & 0xF]);
         }
         break;
     case 0x3B:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, Stage_trigger_requests_3B[par & 0xF]);
+            func_80063BC8(0, 0, 0, D_8008AA68[par & 0xF]);
         }
         break;
     case 0x44:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, Stage_trigger_requests_44[par & 0xF]);
+            func_80063BC8(0, 0, 0, D_8008AA50[par & 0xF]);
         }
         break;
     case 0x50:
@@ -3510,7 +3510,7 @@ u16 Stage_trigger_test(u8 *rec) {
         break;
     case 0x60:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0x10, 0, Stage_trigger_requests_60[par & 0xF]);
+            func_80063BC8(0, 0x10, 0, D_8008AA70[par & 0xF]);
         }
         break;
     }
