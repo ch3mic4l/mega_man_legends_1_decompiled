@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, row offsets and kinds derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_lake_trigger_row_reached` of the st0b overlay (src/ovl/st0b/text_80116A88.c; the C symbol of the PC build is st0b__Stg_lake_trigger_row_reached): the
  * trigger-row test. The expectation comes from the original asm (Stg_lake_trigger_row_reached.s of the matching build's split, 316 bytes), read instruction by instruction:
- *   - the row is 6 bytes at base + 6 * (signed byte 0xC of the record); base is D_8011C190 (mode 0), D_8011C1E4 (mode 1), D_8011C1F0 (any other mode);
+ *   - the row is 6 bytes at base + 6 * (signed byte 0xC of the record); base is St0b_lake_trigger_rows_0 (mode 0), St0b_lake_trigger_rows_1 (mode 1), St0b_lake_trigger_rows_2 (any other mode);
  *   - row byte 0 == 0xFF: result 0. Kind 1: the z test (below). Kind 0: x test (halfword +2 < the player's x, D_800B51C4); any other kind: x test the other way
  *     round (the player's x < halfword +2); a failed x test gives 0, then row byte 1 == 3: z test (halfword +4 < D_800B51C8), == 5: the z test the other way round
  *     (D_800B51C8 < halfword +4), any other byte 1 gives 1 without a z test. Kind 1 with byte 1 == 3 uses the first z test, any other byte 1 the second.
  * Expectations: (1) the result is 0 or 1 and memory is unchanged. (2) `sp_model()`: the asm on a shadow image gives the same result. Model-only controls (each must
  * differ from the asm model on at least three cases): modes 0 and 1 swapped, the record byte read unsigned, the stride 3, the kind-0 x test inverted, the other kinds'
- * x test inverted, the first z test inverted, byte 1 == 5 giving 1, kind 1 with byte 1 == 3 on the second z test, the 0xFF check dropped, mode 2 on D_8011C1E4, the
+ * x test inverted, the first z test inverted, byte 1 == 5 giving 1, kind 1 with byte 1 == 3 on the second z test, the 0xFF check dropped, mode 2 on St0b_lake_trigger_rows_1, the
  * x test dropped. */
 #include "functest.h"
 
@@ -22,9 +22,9 @@
 
 s32 st0b__Stg_lake_trigger_row_reached(void *rec, s32 mode);
 
-#define TAB0_OFF 0x0011C190u /* D_8011C190 */
-#define TAB1_OFF 0x0011C1E4u /* D_8011C1E4 */
-#define TAB2_OFF 0x0011C1F0u /* D_8011C1F0 */
+#define TAB0_OFF 0x0011C190u /* St0b_lake_trigger_rows_0 */
+#define TAB1_OFF 0x0011C1E4u /* St0b_lake_trigger_rows_1 */
+#define TAB2_OFF 0x0011C1F0u /* St0b_lake_trigger_rows_2 */
 #define PX_OFF 0x000B51C4u   /* D_800B51C4 (s16) */
 #define PZ_OFF 0x000B51C8u   /* D_800B51C8 (s16) */
 #define REC_OFF 0x000C0000u  /* a scratch record: byte 0xC is the row index */

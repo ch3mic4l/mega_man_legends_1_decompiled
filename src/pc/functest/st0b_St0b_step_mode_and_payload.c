@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <string.h>
 void st0b__St0b_step_mode_and_payload(ObjHdr *);
-extern u32 D_8011A938[];
+extern u32 St0b_payload_script_actor_mode_handlers[];
 extern u8 D_800C4C4F;
 #define REC 0x140000u
 #define SIZE (sizeof(StgRec)+32)
@@ -65,10 +65,10 @@ void functest_st0b_St0b_step_mode_and_payload(void) {
     u8 saved_gate=D_800C4C4F;
     FtGenHook *saved_hook=ft_gen_hook;
     unsigned slot,b,d,g,n;
-    memcpy(saved,ps1ram+REC-16,SIZE);memcpy(table_saved,D_8011A938,sizeof(table_saved));
+    memcpy(saved,ps1ram+REC-16,SIZE);memcpy(table_saved,St0b_payload_script_actor_mode_handlers,sizeof(table_saved));
     memcpy(table_expected,table_saved,sizeof(table_saved));
     for(slot=0;slot<N;slot++) { u32 value=HBASE+slot*4;memcpy(table_expected+slot*4,&value,4); }
-    memcpy(D_8011A938,table_expected,sizeof(table_expected));
+    memcpy(St0b_payload_script_actor_mode_handlers,table_expected,sizeof(table_expected));
     ft_gen_hook=hook;pc_r4_install(&table);
     for(slot=0;slot<N;slot++) for(b=0;b<5;b++) for(d=0;d<5;d++) for(g=0;g<5;g++) {
         for(n=0;n<SIZE;n++) expected[n]=(u8)(n*37+slot+b*13+d);
@@ -81,8 +81,8 @@ void functest_st0b_St0b_step_mode_and_payload(void) {
         st0b__St0b_step_mode_and_payload((ObjHdr *)(ps1ram+REC));
         FT_CHECK(seen==count);FT_CHECK(memcmp(ps1ram+REC-16,expected,SIZE)==0);
         FT_CHECK(D_800C4C4F==model_gate);
-        FT_CHECK(memcmp(D_8011A938,table_expected,sizeof(table_expected))==0);
+        FT_CHECK(memcmp(St0b_payload_script_actor_mode_handlers,table_expected,sizeof(table_expected))==0);
     }
     ft_gen_hook=saved_hook;pc_r4_install(NULL);D_800C4C4F=saved_gate;
-    memcpy(ps1ram+REC-16,saved,SIZE);memcpy(D_8011A938,table_saved,sizeof(table_saved));
+    memcpy(ps1ram+REC-16,saved,SIZE);memcpy(St0b_payload_script_actor_mode_handlers,table_saved,sizeof(table_saved));
 }

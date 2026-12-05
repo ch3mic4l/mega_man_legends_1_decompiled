@@ -726,3 +726,146 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0b 0x8011B610` | `St0b_homing_shot_states` (proposed for `D_8011B610`) | data | `Stg_dispatch_homing_shot_state` indexes three linked handlers by `f08`. Slots 0, 1 and 2 select `Stg_homing_shot_init`, `Stg_homing_shot_step` and `Stg_idle_homing_shot_2`, as in st06 and st10. (`src/ovl/st0b/text_8010A110.c:2592`) |
+
+### m7-namepass40 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x80119068` | `St0b_pool_20_kind_2B_subhandlers` (was `D_80119068`) | data | row 0x2B of `St0b_pool_20_handler_rows` points here. (`src/ovl/st0b/text.c:60` stores the row table; entries named at `src/ovl/st0b/text_8010A110.c:751`) |
+| `st0b 0x8011908C` | `St0b_pool_40_kind_09_subhandlers` (was `D_8011908C`) | data | row 0x09 of `St0b_pool_40_handler_rows` points here. (`src/ovl/st0b/text.c:61` stores the row table; entries named at `src/ovl/st0b/text_80101270.c:912`) |
+| `st0b 0x801190B4` | `St0b_pool_40_kind_0B_subhandlers` (was `D_801190B4`) | data | row 0x0B of `St0b_pool_40_handler_rows` points here. (`src/ovl/st0b/text.c:61` stores the row table) |
+| `st0b 0x801190D0` | `St0b_pool_40_kind_0C_subhandlers` (was `D_801190D0`) | data | row 0x0C of `St0b_pool_40_handler_rows` points here. (`src/ovl/st0b/text.c:61` stores the row table) |
+| `st0b 0x80119890` | `St0b_entry_2_spawn_list` (was `D_80119890`) | data | list the entry 2 handlers of areas 6 to 15 give to `Scene_spawn_list`. (`src/ovl/st0b/text.c:192`) |
+| `st0b 0x80119898` | `St0b_area_6_entry_2_flag_54_clear_spawn_list` (was `D_80119898`) | data | list the area 6 entry 2 handler uses instead when flag 0x27 is set and flag 0x54 is clear. (`src/ovl/st0b/text.c:192`) |
+| `st0b 0x801198A0` | `St0b_lake_entry_scene_phases` (was `D_801198A0`) | data | handlers by f04: `Stg_step_lake_entry_cd`, the script run, the stage reload request. (`src/ovl/st0b/text.c:223`) |
+| `st0b 0x801198AC` | `St0b_lake_entry_scene_spawn_records` (was `D_801198AC`) | data | 0x14-byte records the scene gives to `Scene_spawn_record`. (`src/ovl/st0b/text.c:265`) |
+| `st0b 0x801198FC` | `St0b_lake_entry_scene_cue_spawn_records` (was `D_801198FC`) | data | five 0x14-byte records one cue of the scene spawns. (`src/ovl/st0b/text.c:465`) |
+| `st0b 0x80119960` | `St0b_lake_entry_scene_camera_commands` (was `D_80119960`) | data | address stored in `D_800BC7F0` in the scene's first step. (`src/ovl/st0b/text.c:263`) |
+| `st0b 0x801199B0` | `St0b_lake_entry_scene_after_load_camera_commands` (was `D_801199B0`) | data | address stored in `D_800BC7F0` after the CD request starts reading. (`src/ovl/st0b/text.c:299`) |
+| `st0b 0x80119C9C` | `St0b_lake_entry_scene_cues` (was `D_80119C9C`) | data | address stored in fA4 in the scene's first step. (`src/ovl/st0b/text.c:264`) |
+| `st0b 0x80119CAC` | `St0b_lake_entry_scene_after_load_cues` (was `D_80119CAC`) | data | address stored in fA4 after the CD request starts reading. (`src/ovl/st0b/text.c:300`) |
+| `st0b 0x80119D04` | `St0b_scene_overlay_level` (was `D_80119D04`) | data | level passed as all three colour arguments of the overlay; one cue counts it down. (`src/ovl/st0b/text.c:307`) |
+| `st0b 0x80119D08` | `St0b_boat_arrival_scene_phases` (was `D_80119D08`) | data | handlers by f04: `St0b_step_lake_scene_intro`, `St0b_step_skippable_boat_arrival_scene`, `St0b_finish_lake_boat_arrival`. (`src/ovl/st0b/text.c:633`) |
+| `st0b 0x80119D14` | `St0b_boat_arrival_scene_spawn_records` (was `D_80119D14`) | data | 0x14-byte records the scene gives to `Scene_spawn_record`. (`src/ovl/st0b/text_80101270.c:159`) |
+| `st0b 0x80119D28` | `St0b_boat_arrival_second_spawn_record` (was `D_80119D28`) | data | record at +0x14 of the same block, spawned alone by a cue. (`src/ovl/st0b/text_80101270.c:480`) |
+| `st0b 0x80119D3C` | `St0b_boat_arrival_third_spawn_record` (was `D_80119D3C`) | data | record at +0x28 of the same block, spawned by the disc transition (with the one 0x8C further on). (`src/ovl/st0b/text_80101270.c:443`) |
+| `st0b 0x80119D50` | `St0b_boat_arrival_fourth_spawn_record` (was `D_80119D50`) | data | record at +0x3C of the same block, spawned alone by a cue. (`src/ovl/st0b/text_80101270.c:398`) |
+| `st0b 0x80119D64` | `St0b_boat_arrival_disc_transition_spawn_records` (was `D_80119D64`) | data | four records spawned in a loop by the disc transition. (`src/ovl/st0b/text_80101270.c:441`) |
+| `st0b 0x80119DDC` | `St0b_boat_arrival_scene_camera_commands` (was `D_80119DDC`) | data | address stored in `D_800BC7F0` in the scene's first step. (`src/ovl/st0b/text_80101270.c:138`) |
+| `st0b 0x80119E2C` | `St0b_boat_arrival_scene_after_load_camera_commands` (was `D_80119E2C`) | data | address stored in `D_800BC7F0` after the CD request starts reading. (`src/ovl/st0b/text_80101270.c:170`) |
+| `st0b 0x8011A238` | `St0b_boat_arrival_scene_cues` (was `D_8011A238`) | data | address stored in fA4 in the scene's first step. (`src/ovl/st0b/text_80101270.c:139`) |
+| `st0b 0x8011A248` | `St0b_boat_arrival_scene_after_load_cues` (was `D_8011A248`) | data | address stored in fA4 after the CD request starts reading. (`src/ovl/st0b/text_80101270.c:171`) |
+| `st0b 0x8011A2C0` | `St0b_flash_cue_camera_y_offsets` (was `D_8011A2C0`) | data | by frame & 3, the camera y offset `D_800BC7D4`. (`src/ovl/st0b/text_80101270.c:294`) |
+| `st0b 0x8011A2C8` | `St0b_jitter_cue_camera_y_offsets` (was `D_8011A2C8`) | data | by frame & 3, the camera y offset `D_800BC7D4`. (`src/ovl/st0b/text_80101270.c:329`) |
+| `st0b 0x8011A2D0` | `St0b_lake_scene_effect_positions` (was `D_8011A2D0`) | data | position each scene effect starts from, before the random part. (`src/ovl/st0b/text_80101270.c:663`) |
+| `st0b 0x8011A2E8` | `St0b_boat_shop_scene_phases` (was `D_8011A2E8`) | data | handlers by f04, the last `St0b_finish_scene_and_request_boat_shop`. (`src/ovl/st0b/text_80101270.c:695`) |
+| `st0b 0x8011A2F8` | `St0b_boat_shop_scene_spawn_record` (was `D_8011A2F8`) | data | record the scene gives to `Scene_spawn_record`. (`src/ovl/st0b/text_80101270.c:731`) |
+| `st0b 0x8011A30C` | `St0b_boat_shop_scene_after_fade_camera_commands` (was `D_8011A30C`) | data | address stored in `D_800BC7F0` when `Fade_timer` is 0. (`src/ovl/st0b/text_80101270.c:750`) |
+| `st0b 0x8011A394` | `St0b_boat_shop_scene_after_fade_cues` (was `D_8011A394`) | data | address stored in fA4 when `Fade_timer` is 0. (`src/ovl/st0b/text_80101270.c:751`) |
+| `st0b 0x8011A3C4` | `St0b_boat_shop_scene_camera_commands` (was `D_8011A3C4`) | data | address stored in `D_800BC7F0` before the fade. (`src/ovl/st0b/text_80101270.c:739`) |
+| `st0b 0x8011A410` | `St0b_boat_shop_scene_cues` (was `D_8011A410`) | data | address stored in fA4 before the fade. (`src/ovl/st0b/text_80101270.c:740`) |
+| `st0b 0x8011A520` | `St0b_first_model_row_sequences` (was `D_8011A520`) | data | sequence addresses loaded into f0C of the cursor; family stem. (`src/ovl/st0b/text_80101270.c:1067`) |
+| `st0b 0x8011A548` | `St0b_second_model_row_sequences` (was `D_8011A548`) | data | sequence addresses loaded into f10 of the cursor; family stem. (`src/ovl/st0b/text_80101270.c:1068`) |
+| `st0b 0x8011A6E4` | `St0b_first_model_row_sequences_b` (was `D_8011A6E4`) | data | as `St0b_first_model_row_sequences`, for `Stg_init_script_pair_cursor_b`. (`src/ovl/st0b/text_80101270.c:1276`) |
+| `st0b 0x8011A720` | `St0b_second_model_row_sequences_b` (was `D_8011A720`) | data | as `St0b_second_model_row_sequences`, for `Stg_init_script_pair_cursor_b`. (`src/ovl/st0b/text_80101270.c:1277`) |
+| `st0b 0x8011A8D0` | `St0b_first_model_row_sequences_c` (was `D_8011A8D0`) | data | as `St0b_first_model_row_sequences`, for `Stg_init_script_pair_cursor_c`. (`src/ovl/st0b/text_80101270.c:1534`) |
+| `st0b 0x8011A904` | `St0b_second_model_row_sequences_c` (was `D_8011A904`) | data | as `St0b_second_model_row_sequences`, for `Stg_init_script_pair_cursor_c`. (`src/ovl/st0b/text_80101270.c:1535`) |
+| `st0b 0x8011A938` | `St0b_payload_script_actor_mode_handlers` (was `D_8011A938`) | data | handlers by f09 of `St0b_step_mode_and_payload`. (`src/ovl/st0b/text_80101270.c:1595`) |
+| `st0b 0x8011AA90` | `St0b_first_model_row_sequences_d` (was `D_8011AA90`) | data | as `St0b_first_model_row_sequences`, for `Stg_init_script_pair_cursor_d`. (`src/ovl/st0b/text_80101270.c:1812`) |
+| `st0b 0x8011AAC0` | `St0b_second_model_row_sequences_d` (was `D_8011AAC0`) | data | as `St0b_second_model_row_sequences`, for `Stg_init_script_pair_cursor_d`. (`src/ovl/st0b/text_80101270.c:1813`) |
+| `st0b 0x8011AB48` | `St0b_lake_multipart_actor_collision_bounds` (was `D_8011AB48`) | data | address stored in f78. (`src/ovl/st0b/text_80101270.c:2023`) |
+| `st0b 0x8011AB54` | `St0b_lake_multipart_companion_offset` (was `D_8011AB54`) | data | forward, up and side offset of the companion record. (`src/ovl/st0b/text_80101270.c:2213`) |
+| `st0b 0x8011AB5C` | `St0b_waypoint_component_start_pose` (was `D_8011AB5C`) | data | x, y, z and yaw the walk starts from. (`src/ovl/st0b/text_80101270.c:2589`) |
+| `st0b 0x8011ABA4` | `St0b_waypoint_component_stages` (was `D_8011ABA4`) | data | per stage the count and the list of parts whose status it clears. (`src/ovl/st0b/text_80101270.c:2628`) |
+| `st0b 0x8011ABC4` | `St0b_turret_turn_steps` (was `D_8011ABC4`) | data | signed turn per frame by the low three bits of f382. (`src/ovl/st0b/text_80101270.c:2718`) |
+| `st0b 0x8011ABCC` | `St0b_turret_shot_offset` (was `D_8011ABCC`) | data | forward, up and side offset of the shot. (`src/ovl/st0b/text_80101270.c:2745`) |
+| `st0b 0x8011ABD4` | `St0b_lake_child_forward_offset` (was `D_8011ABD4`) | data | forward offset of the spawned child. (`src/ovl/st0b/text_80101270.c:2872`) |
+| `st0b 0x8011ABD6` | `St0b_lake_child_up_offset` (was `D_8011ABD6`) | data | up offset of the spawned child. (`src/ovl/st0b/text_80101270.c:2872`) |
+| `st0b 0x8011ABD8` | `St0b_lake_child_side_offset` (was `D_8011ABD8`) | data | side offset of the spawned child. (`src/ovl/st0b/text_80101270.c:2872`) |
+| `st0b 0x8011ABDC` | `St0b_part_damage_flash_points` (was `D_8011ABDC`) | data | index into f180 of the point whose fourth halfword is set to 0x7FFF when a part is damaged. (`src/ovl/st0b/text_80101270.c:2986`) |
+| `st0b 0x8011ABE4` | `St0b_offset_child_forward_offset` (was `D_8011ABE4`) | data | forward offset of the child. (`src/ovl/st0b/text_80101270.c:3131`) |
+| `st0b 0x8011ABE6` | `St0b_offset_child_up_offset` (was `D_8011ABE6`) | data | up offset of the child. (`src/ovl/st0b/text_80101270.c:3131`) |
+| `st0b 0x8011ABE8` | `St0b_offset_child_side_offset` (was `D_8011ABE8`) | data | side offset of the child, negated for the other side. (`src/ovl/st0b/text_80101270.c:3131`) |
+| `st0b 0x8011B3A8` | `St0b_spark_group_kinds` (was `D_8011B3A8`) | data | handlers by f03 of `Stg_spark_class_run`; family stem. (`src/ovl/st0b/text_80101270.c:4908`) |
+| `st0b 0x8011B3D8` | `St0b_aged_spark_texture_u` (was `D_8011B3D8`) | data | byte picked by life / 4 for the texture words of the sprite packet; stem of st17. (`src/ovl/st0b/text_8010A110.c:632`) |
+| `st0b 0x8011B3EC` | `St0b_phase_and_animate_a_handlers` (was `D_8011B3EC`) | data | handlers by f09 of `St0b_step_phase_and_animate_a`. (`src/ovl/st0b/text_8010A110.c:756`) |
+| `st0b 0x8011B3FC` | `St0b_phase_and_animate_b_handlers` (was `D_8011B3FC`) | data | handlers by f09 of `St0b_step_phase_and_animate_b`. (`src/ovl/st0b/text_8010A110.c:841`) |
+| `st0b 0x8011B404` | `St0b_lake_actor_handlers` (was `D_8011B404`) | data | handlers by f08 of `St0b_step_lake_actor_dispatch`. (`src/ovl/st0b/text_8010A110.c:901`) |
+| `st0b 0x8011B410` | `St0b_lake_actor_mode_handlers` (was `D_8011B410`) | data | handlers by f09 of `St0b_step_lake_actor_states`. (`src/ovl/st0b/text_8010A110.c:1079`) |
+| `st0b 0x8011B424` | `St0b_lake_actor_rise_shade_heights` (was `D_8011B424`) | data | height above which each of the four points is shaded. (`src/ovl/st0b/text_8010A110.c:1575`) |
+| `st0b 0x8011B42C` | `St0b_lake_multipart_companion_handlers` (was `D_8011B42C`) | data | handlers by f08. (`src/ovl/st0b/text_8010A110.c:1703`) |
+| `st0b 0x8011B438` | `St0b_lake_multipart_companion_mode_handlers` (was `D_8011B438`) | data | handlers by f09. (`src/ovl/st0b/text_8010A110.c:1765`) |
+| `st0b 0x8011B43C` | `St0b_ground_probe_actor_handlers` (was `D_8011B43C`) | data | handlers by f08. (`src/ovl/st0b/text_8010A110.c:1824`) |
+| `st0b 0x8011B448` | `St0b_ground_probe_actor_mode_handlers` (was `D_8011B448`) | data | handlers by f09. (`src/ovl/st0b/text_8010A110.c:1958`) |
+| `st0b 0x8011B454` | `St0b_ground_probe_actor_collision_bounds` (was `D_8011B454`) | data | address stored in f78. (`src/ovl/st0b/text_8010A110.c:1901`) |
+| `st0b 0x8011B460` | `St0b_lean_sway_angles` (was `D_8011B460`) | data | rot_z by counter mod 36. (`src/ovl/st0b/text_8010A110.c:2159`) |
+| `st0b 0x8011B4A8` | `St0b_lake_sway_phase_handlers` (was `D_8011B4A8`) | data | handlers by f0C. (`src/ovl/st0b/text_8010A110.c:2465`) |
+| `st0b 0x8011B4BC` | `St0b_homing_shot_kinds` (was `D_8011B4BC`) | data | row byte stored in f02; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2650`) |
+| `st0b 0x8011B4BE` | `St0b_homing_shot_speeds` (was `D_8011B4BE`) | data | row halfword: start speed; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2640`) |
+| `st0b 0x8011B4C0` | `St0b_homing_shot_accelerations` (was `D_8011B4C0`) | data | row halfword added to the speed; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2646`) |
+| `st0b 0x8011B4C2` | `St0b_homing_shot_max_speeds` (was `D_8011B4C2`) | data | row halfword limiting the speed; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2735`) |
+| `st0b 0x8011B4C4` | `St0b_homing_shot_turn_side_components` (was `D_8011B4C4`) | data | row word: fourth argument of `Math_steer_direction`; stem of st19. (`src/ovl/st0b/text_8010A110.c:2726`) |
+| `st0b 0x8011B4C8` | `St0b_homing_shot_turn_dot_limits` (was `D_8011B4C8`) | data | row word: fifth argument of `Math_steer_direction`; stem of st19. (`src/ovl/st0b/text_8010A110.c:2727`) |
+| `st0b 0x8011B4CC` | `St0b_homing_shot_collision_bounds` (was `D_8011B4CC`) | data | row address stored in f78; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2629`) |
+| `st0b 0x8011B4D8` | `St0b_homing_shot_cue_indices` (was `D_8011B4D8`) | data | row byte: index of the launch and flight cues; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2671`) |
+| `st0b 0x8011B4DC` | `St0b_homing_shot_homing_frames` (was `D_8011B4DC`) | data | row byte stored in f0B; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2669`) |
+| `st0b 0x8011B4DD` | `St0b_homing_shot_near_entry_bits` (was `D_8011B4DD`) | data | row byte put into the `func_800341BC` argument word; stem of the other named copy. (`src/ovl/st0b/text_8010A110.c:2811`) |
+| `st0b 0x8011B4DE` | `St0b_homing_shot_damage` (was `D_8011B4DE`) | data | row byte: second argument of `Contact_probe_and_damage`; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2699`) |
+| `st0b 0x8011B4E0` | `St0b_homing_shot_end_masks` (was `D_8011B4E0`) | data | row word tested against fC4; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2704`) |
+| `st0b 0x8011B608` | `St0b_homing_shot_quad_uvs` (was `D_8011B608`) | data | u and v per quad; stem of st06 and st19. (`src/ovl/st0b/text_8010A110.c:2870`) |
+| `st0b 0x8011B610` | `St0b_homing_shot_states` (was `D_8011B610`) | data | handlers by f08; family stem, the name proposed by m7-xfamname2. (`src/ovl/st0b/text_8010A110.c:2592`) |
+| `st0b 0x8011B61C` | `St0b_sprite_drop_flag8_clear_frame_bytes_96` (was `D_8011B61C`) | data | byte +0x96 per frame with mask 0x08 of f0F clear; stem of st19. (`src/ovl/st0b/text_8010A110.c:2921`) |
+| `st0b 0x8011B61D` | `St0b_sprite_drop_flag8_clear_frame_bytes_97` (was `D_8011B61D`) | data | byte +0x97 per frame with mask 0x08 of f0F clear; stem of st19. (`src/ovl/st0b/text_8010A110.c:2922`) |
+| `st0b 0x8011B628` | `St0b_sprite_drop_flag8_set_frame_bytes_96` (was `D_8011B628`) | data | byte +0x96 per frame with mask 0x08 of f0F set; stem of st19. (`src/ovl/st0b/text_8010A110.c:2924`) |
+| `st0b 0x8011B629` | `St0b_sprite_drop_flag8_set_frame_bytes_97` (was `D_8011B629`) | data | byte +0x97 per frame with mask 0x08 of f0F set; stem of st19. (`src/ovl/st0b/text_8010A110.c:2925`) |
+| `st0b 0x8011B640` | `St0b_homing_orb_near_entry_bits` (was `D_8011B640`) | data | bits by f0D put into the `func_800341BC` argument word; stem of st19. (`src/ovl/st0b/text_8010A110.c:3223`) |
+| `st0b 0x8011B64C` | `St0b_homing_orb_damage` (was `D_8011B64C`) | data | second argument of `Stage_idx_damage_hit_mask` by f0D; stem of st19. (`src/ovl/st0b/text_8010A110.c:3171`) |
+| `st0b 0x8011B668` | `St0b_ring_emission_rows` (was `D_8011B668`) | data | 24 rows of start count, radius, angle and height; stem of st19. (`src/ovl/st0b/text_8010A110.c:3320`) |
+| `st0b 0x8011B728` | `St0b_launched_shape_u` (was `D_8011B728`) | data | shape byte +0x96 per frame, mask 0x80 of f03 clear; family stem. (`src/ovl/st0b/text_8010A110.c:3496`) |
+| `st0b 0x8011B72A` | `St0b_launched_shape_v` (was `D_8011B72A`) | data | shape byte +0x97 per frame, mask 0x80 of f03 clear; family stem. (`src/ovl/st0b/text_8010A110.c:3497`) |
+| `st0b 0x8011B740` | `St0b_launched_mask80_shape_u` (was `D_8011B740`) | data | shape byte +0x96 per frame, mask 0x80 of f03 set; family stem. (`src/ovl/st0b/text_8010A110.c:3493`) |
+| `st0b 0x8011B742` | `St0b_launched_mask80_shape_v` (was `D_8011B742`) | data | shape byte +0x97 per frame, mask 0x80 of f03 set; family stem. (`src/ovl/st0b/text_8010A110.c:3494`) |
+| `st0b 0x8011B778` | `St0b_slot0_follower_scale` (was `D_8011B778`) | data | vector given to `ScaleMatrix`; stem of st06. (`src/ovl/st0b/text_8010A110.c:3912`) |
+| `st0b 0x8011BC40` | `St0b_homing_trail_collision_bounds` (was `D_8011BC40`) | data | address stored in f78. (`src/ovl/st0b/text_8010A110.c:4569`) |
+| `st0b 0x8011BC4C` | `St0b_homing_trail_uvs` (was `D_8011BC4C`) | data | u and v pair per trail entry. (`src/ovl/st0b/text_8010A110.c:4589`) |
+| `st0b 0x8011BC58` | `St0b_homing_trail_handlers` (was `D_8011BC58`) | data | handlers by f08: init, step. (`src/ovl/st0b/text_8010A110.c:4552`) |
+| `st0b 0x8011BC60` | `St0b_particle_handlers` (was `D_8011BC60`) | data | handlers by f08; family stem. (`src/ovl/st0b/text_8010A110.c:4772`) |
+| `st0b 0x8011BC6C` | `St0b_colour_pulse_fx_handlers` (was `D_8011BC6C`) | data | handlers by f08; family stem. (`src/ovl/st0b/text_8010A110.c:4871`) |
+| `st0b 0x8011BC7C` | `St0b_colour_pulse_steps` (was `D_8011BC7C`) | data | amount by f0E added to or taken from the word at +0x18; stem of st00. (`src/ovl/st0b/text_8010A110.c:4931`) |
+| `st0b 0x8011BCD0` | `St0b_matrix_effect_scale_xz_speeds` (was `D_8011BCD0`) | data | start value at +0x2C, which the fading step adds to the x and z scale. (`src/ovl/st0b/text_8010A110.c:5453`) |
+| `st0b 0x8011BCE8` | `St0b_matrix_effect_scale_xz_accelerations` (was `D_8011BCE8`) | data | start value at +0x2E, which the fading step adds to the x and z scale speed. (`src/ovl/st0b/text_8010A110.c:5454`) |
+| `st0b 0x8011BD00` | `St0b_matrix_effect_scale_y_speeds` (was `D_8011BD00`) | data | start value at +0x32, which the fading step adds to the y scale. (`src/ovl/st0b/text_8010A110.c:5456`) |
+| `st0b 0x8011BD18` | `St0b_matrix_effect_scale_y_accelerations` (was `D_8011BD18`) | data | start value at +0x34, which the fading step adds to the y scale speed. (`src/ovl/st0b/text_8010A110.c:5457`) |
+| `st0b 0x8011BD30` | `St0b_spinning_effect_y_scales` (was `D_8011BD30`) | data | by f09, the y scale in units of 0x10. (`src/ovl/st0b/text_8010A110.c:5628`) |
+| `st0b 0x8011BD50` | `St0b_matrix_effect_handlers` (was `D_8011BD50`) | data | handlers by f08 of `St0b_dispatch_matrix_effect`. (`src/ovl/st0b/text_8010A110.c:5405`) |
+| `st0b 0x8011BD6C` | `St0b_spark_burst_kind_0_rows` (was `D_8011BD6C`) | data | 0x10-byte row by index when kind is 0: speeds and sprite words of each spark. (`src/ovl/st0b/text_8010A110.c:5824`) |
+| `st0b 0x8011BE0C` | `St0b_spark_burst_rows` (was `D_8011BE0C`) | data | 0x14-byte row by index when kind is not 0. (`src/ovl/st0b/text_8010A110.c:5817`) |
+| `st0b 0x8011BE20` | `St0b_rising_sprite_effect_states` (was `D_8011BE20`) | data | handlers by f08; stem of st0e. (`src/ovl/st0b/text_8010A110.c:5674`) |
+| `st0b 0x8011BE30` | `St0b_spiral_emitter_distances` (was `D_8011BE30`) | data | distance along the target's heading by f0D. (`src/ovl/st0b/text_8010A110.c:5975`) |
+| `st0b 0x8011BE38` | `St0b_spiral_emitter_packet_word_6_bases` (was `D_8011BE38`) | data | start value of packet word 6 by f0D. (`src/ovl/st0b/text_8010A110.c:6052`) |
+| `st0b 0x8011BE40` | `St0b_spiral_emitter_heights` (was `D_8011BE40`) | data | amount taken from y by f0D. (`src/ovl/st0b/text_8010A110.c:5978`) |
+| `st0b 0x8011BE48` | `St0b_emitter_variant_handlers` (was `D_8011BE48`) | data | handlers by f03: spiral, spread and single emitter. (`src/ovl/st0b/text_8010A110.c:5895`) |
+| `st0b 0x8011BE78` | `St0b_phased_sprite_fx_frame_bytes_22` (was `D_8011BE78`) | data | byte +0x22 by phase. (`src/ovl/st0b/text_8010A110.c:6286`) |
+| `st0b 0x8011BE79` | `St0b_phased_sprite_fx_frame_bytes_23` (was `D_8011BE79`) | data | byte +0x23 by phase. (`src/ovl/st0b/text_8010A110.c:6287`) |
+| `st0b 0x8011BE84` | `St0b_phased_sprite_fx_phase_frames` (was `D_8011BE84`) | data | frames each phase lasts (f0B). (`src/ovl/st0b/text_8010A110.c:6289`) |
+| `st0b 0x8011BE8C` | `St0b_phased_sprite_fx_sizes` (was `D_8011BE8C`) | data | f24 by f09; half of it is taken from y. (`src/ovl/st0b/text_8010A110.c:6288`) |
+| `st0b 0x8011C178` | `St0b_lake_boat_encounter_mode_handlers` (was `D_8011C178`) | data | handlers by f09 of `Stg_lake_step_run`. (`src/ovl/st0b/text_8010A110.c:6539`) |
+| `st0b 0x8011C190` | `St0b_lake_trigger_rows_0` (was `D_8011C190`) | data | trigger rows for table index 0. (`src/ovl/st0b/text_80116A88.c:1032`) |
+| `st0b 0x8011C1E4` | `St0b_lake_trigger_rows_1` (was `D_8011C1E4`) | data | trigger rows for table index 1. (`src/ovl/st0b/text_80116A88.c:1033`) |
+| `st0b 0x8011C1F0` | `St0b_lake_trigger_rows_2` (was `D_8011C1F0`) | data | trigger rows for the other table indices (the callers pass 2). (`src/ovl/st0b/text_80116A88.c:1034`) |
+| `st0b 0x8011C204` | `St0b_encounter_kind_2C_spawn_poses` (was `D_8011C204`) | data | position and yaw per kind 0x2C actor. (`src/ovl/st0b/text_80116A88.c:423`) |
+| `st0b 0x8011C2D4` | `St0b_encounter_kind_32_spawn_poses` (was `D_8011C2D4`) | data | position and yaw per kind 0x32 actor. (`src/ovl/st0b/text_80116A88.c:473`) |
+| `st0b 0x8011C314` | `St0b_encounter_kind_32_bytes_0C` (was `D_8011C314`) | data | byte +0x0C of each kind 0x32 actor. (`src/ovl/st0b/text_80116A88.c:1121`) |
+| `st0b 0x8011C315` | `St0b_encounter_kind_32_bytes_0D` (was `D_8011C315`) | data | byte +0x0D of each kind 0x32 actor. (`src/ovl/st0b/text_80116A88.c:1122`) |
+| `st0b 0x8011C316` | `St0b_encounter_kind_32_bytes_0E` (was `D_8011C316`) | data | byte +0x0E of each kind 0x32 actor. (`src/ovl/st0b/text_80116A88.c:1123`) |
+| `st0b 0x8011C334` | `St0b_encounter_kind_2C_setups` (was `D_8011C334`) | data | byte +3 and bytes +0x0C to +0x0F of each kind 0x2C actor. (`src/ovl/st0b/text_80116A88.c:1109`) |
+| `st0b 0x801200D8` | `St0b_stage_start_spawn_records` (was `D_801200D8`) | data | 0x14-byte records given to `Scene_spawn_record`. (`src/ovl/st0b/text_80116A88.c:1691`) |
+| `st0b 0x80120114` | `St0b_stage_start_other_camera_commands` (was `D_80120114`) | data | address stored in `D_800BC7F0` in every stage but 0x0B. (`src/ovl/st0b/text_80116A88.c:1687`) |
+| `st0b 0x80120214` | `St0b_stage_start_lake_jyun_camera_commands` (was `D_80120214`) | data | address stored in `D_800BC7F0` in stage 0x0B. (`src/ovl/st0b/text_80116A88.c:1685`) |
+| `st0b 0x80120324` | `St0b_stage_start_scene_cues` (was `D_80120324`) | data | address stored in fA4. (`src/ovl/st0b/text_80116A88.c:1689`) |
+| `st0b 0x8012034C` | `St0b_boat_shop_scene_actor_offset` (was `D_8012034C`) | data | forward offset of the scene actor, ramped down and up. (`src/ovl/st0b/text_80101270.c:726`) |
+| `st0b 0x80120350` | `St0b_lake_multipart_companion_fix_position` (was `D_80120350`) | data | 16.16 position the companion init fills. (`src/ovl/st0b/text_8010A110.c:1732`) |
+| `st0b 0x80120364` | `St0b_kind_12_actor` (was `D_80120364`) | data | address of the record `St0b_spawn_kind_12_actor` takes. (`src/ovl/st0b/text_8010A110.c:6512`) |
+| `st0b 0x80120368` | `St0b_kind_0C_actor` (was `D_80120368`) | data | address of the record `St0b_spawn_kind_C_actor` takes. (`src/ovl/st0b/text_80116A88.c:848`) |
+| `st0b 0x8012036C` | `St0b_encounter_kind_2C_actors` (was `D_8012036C`) | data | address of each kind 0x2C actor. (`src/ovl/st0b/text_80116A88.c:1107`) |
+| `st0b 0x801203D4` | `St0b_encounter_kind_32_actors` (was `D_801203D4`) | data | address of each kind 0x32 actor. (`src/ovl/st0b/text_80116A88.c:483`) |
