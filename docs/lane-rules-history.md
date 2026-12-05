@@ -1227,3 +1227,18 @@ live, never-replayed fields on this card" (the charged `card-lake-earned-mb-stre
 ruling). The re-rooted card stands at the committed place (x, z, yaw 5188, -1787, 3894), but the committed card was saved during the
 stage-clear message box (`msg` 16, `txt` 1388983) and one CD request later (`cd` 14 -> 15), which no save at that place can catch.
 Nothing starts from the card. It unblocked the charge flip (CC2-Q1 (b), at 373/373).
+
+2026-12-02, user 22:4x, OF3-Q1 (a) (asked in m7-opusform3's report; rule added in m7-of3arg1): an unused trailing parameter is an
+admitted MATCHING form under four conditions (callee never reads the register; each caller passes its own named value that its asm
+holds there; one shared prototype; a comment names the evidence): [M43], the reverse of [M7]'s fewer arguments. First use:
+st1a `St1a_init_record_eighth_scale(record, owner)`.
+
+2026-12-03, user 15:0x, F090-Q1 (b) (asked in m7-mojicmd1fix1's report): a byte value tested for zero through `(u32)x << 24` is an
+admitted MATCHING form when the target shows `lbu` + `sll 24` with no `sra` (width evidence, in the spirit of the 2026-10-24
+narrow-counter ruling) and a comment cites the asm: [M44]. First use: main `Moji_cmd_E9_number_entry`.
+
+2026-12-04, user 14:3x, RETRO-Q1 yes (retro 2026-12-04 proposal 2; rule added in m7-retrodocs1): a commit that changes only documents
+(`docs/` files, nothing that is a `make check` input) may skip its own `make check`, as long as the next code commit and the tip are
+green: [C1], golden rule 3 and the Reviewer rules. reportlint [H1] already worked that way (`covered()` in `tools/reportaudit.py` decides
+which paths are inputs); the written rules still said "before every commit", so reviews of m7-of3arg1, m7-fp7symview1 and
+m7-lane6carry1 raised P2s for such commits.

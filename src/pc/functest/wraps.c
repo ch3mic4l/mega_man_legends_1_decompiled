@@ -1738,9 +1738,9 @@ _Static_assert(FT_SAME_TYPE(__real_Math_pitch_between_positions, Math_pitch_betw
 /* St05_init_mode_object's step (its test was removed by eaa2f76679 at MATCHING): the overlay's step (the double and its real alias) has the production type St05_update_mode_object (include/ovl/st05obj.h), the dispatch type of the state table */
 _Static_assert(FT_SAME_TYPE(st05__Stg_run_queued_obj_handlers, Stg_run_queued_obj_handlers), "st05__Stg_run_queued_obj_handlers (the FTG_D double) vs Stg_run_queued_obj_handlers");
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_run_queued_obj_handlers, Stg_run_queued_obj_handlers), "__real_st05__Stg_run_queued_obj_handlers vs Stg_run_queued_obj_handlers");
-_Static_assert(FT_SAME_TYPE(Stg_roamer_frame, ObjCall), "Stg_roamer_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
-_Static_assert(FT_SAME_TYPE(St05_step_paired_actor_frame, ObjCall), "St05_step_paired_actor_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D960");
-_Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
+_Static_assert(FT_SAME_TYPE(Stg_roamer_frame, ObjCall), "Stg_roamer_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of St05_pool_20_kind_00_subhandlers");
+_Static_assert(FT_SAME_TYPE(St05_step_paired_actor_frame, ObjCall), "St05_step_paired_actor_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of St05_pool_20_kind_1C_subhandlers");
+_Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of St05_pool_20_kind_1A_subhandlers");
 _Static_assert(FT_SAME_TYPE(Stg_eighth_scale_actor_frame_update, ObjCall), "Stg_eighth_scale_actor_frame_update (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
 _Static_assert(FT_SAME_TYPE(St05_defer_record_10C_free_2C34, StgFn), "St05_defer_record_10C_free_2C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
 _Static_assert(FT_SAME_TYPE(st05__St05_update_mode_object, St05_update_mode_object), "st05__St05_update_mode_object (the FTG_D double) vs St05_update_mode_object");
@@ -2044,7 +2044,7 @@ void __wrap_StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 
 /* st1a actor-entry tests: preserve the production signatures, including the
  * two void-pointer arguments of the sub-record handler. */
-FTG_D(FTG_ST1A_7AB4, st1a__St1a_init_record_eighth_scale, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_7AB4, st1a__St1a_init_record_eighth_scale, (StgRec *a, void *b), (a, b), a, 0, 0)
 FTG_D(FTG_ST1A_8138, st1a__MainGate_step_kind_13_scene_indexed_mode, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7910, st1a__St1a_start_script_track_0_b, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7930, st1a__St1a_start_script_track_1_b, (void *a, s32 b), (a, b), a, b, 0)

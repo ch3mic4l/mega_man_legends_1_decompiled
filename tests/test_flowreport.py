@@ -155,6 +155,39 @@ def test_running_pane_idle_threshold(minutes, alerts):
     assert a == ([("task_pane_idle_minutes", "stuck", "pane coder (done) idle for 31.0m (limit 30m)")] if alerts else [])
 
 
+@pytest.mark.parametrize("visible,alerts,listed", [
+    ("■ You’ve hit your usage limit. Try again at Dec 9th.\n\n› Ask Codex\n", False, True),
+    ("✻ Crunched for 1m 7s · 1 shell still running\n❯\n", False, False),
+    ("❯\n", True, False)])
+def test_a_limited_or_shell_waiting_pane_is_no_idle_alert(visible, alerts, listed):
+    running, pane = running_pane()
+    plain = data(tasks=[running], idle_panes=[pane])
+    first, _ = fr.compute(plain, NOW - H, TH)
+    f, a = fr.compute(data(tasks=[running], idle_panes=[dict(pane, visible=visible)]), NOW, TH, previous_panes=first["task_panes"])
+    assert [k for k, *_ in a] == (["task_pane_idle_minutes"] if alerts else [])
+    md = fr.render_md(f, a, NOW)
+    assert ("Usage-limited panes" in md) == listed == ("stuck on coder: You’ve hit your usage limit. Try again at Dec 9th." in md)
+
+
+def test_read_visible_reads_only_running_tasks_panes_and_survives_a_failure(monkeypatch):
+    running, pane = running_pane()
+    other = dict(pane, name="other", pane_id="w1:p9")
+    calls = []
+
+    def fake(cmd, **kw):
+        calls.append((cmd, kw))
+        return 0, "text", ""
+    monkeypatch.setattr(fr, "_run", fake)
+    assert fr.read_visible([pane, other], [running]) == [dict(pane, visible="text"), other]
+    assert calls == [(["herdr", "agent", "read", "coder", "--source", "visible"], {"timeout": 5})]
+
+    def broken(cmd, **kw):
+        raise fr.CollectError("timeout")
+    monkeypatch.setattr(fr, "_run", broken)
+    assert fr.read_visible([pane], [running]) == [dict(pane, visible="")]
+    assert fr.read_visible(None, [running]) is None
+
+
 @pytest.mark.parametrize("changed", ["open job", "pane", "sequence", "terminal", "session", "attempt", "unavailable", "working"])
 def test_running_pane_idle_alert_requires_same_idle_pane_and_no_open_job(changed):
     running, pane = running_pane()

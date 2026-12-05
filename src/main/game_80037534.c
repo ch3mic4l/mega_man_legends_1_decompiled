@@ -1582,38 +1582,38 @@ void Stage_idx_hed_init(void) {
     Light_stage_models();
 }
 
-extern u8 D_80098858, D_80098859[], D_8009885A[], D_8009885C[], D_8009885D[], D_8009885E[], D_80098860[], D_80098861[], D_80098862[];
-extern s16 D_80098870, D_80098872[], D_80098874[], D_80098878[], D_8009887A[], D_8009887C[], D_80098880[], D_80098882[], D_80098884[];
-extern s32 D_80098900, D_80098904[], D_80098908[];
+extern u8 Light0_colour_r, Light0_colour_g[], Light0_colour_b[], Light1_colour_r[], Light1_colour_g[], Light1_colour_b[], Light2_colour_r[], Light2_colour_g[], Light2_colour_b[];
+extern s16 Light0_dir_x, Light0_dir_y[], Light0_dir_z[], Light1_dir_x[], Light1_dir_y[], Light1_dir_z[], Light2_dir_x[], Light2_dir_y[], Light2_dir_z[];
+extern s32 Light_back_colour_r, Light_back_colour_g[], Light_back_colour_b[];
 
-/* Loads the default scene lighting that Light_stage_models hands to the GTE: the light matrix (nine halfwords from D_80098870: light 0 along
- * (0x93C, 0x93C, 0x93C), light 1 along (0x93C, 0x93C, -0x93C), light 2 zero), the colour matrix bytes from D_80098858 (light 0 grey 0xA0,
- * light 1 grey 0x60, light 2 black; Light_stage_models scales them by 16) and the back colour words from D_80098900 (0xA0 each). The [] externs
+/* Loads the default scene lighting that Light_stage_models hands to the GTE: the light matrix (nine halfwords from Light0_dir_x: light 0 along
+ * (0x93C, 0x93C, 0x93C), light 1 along (0x93C, 0x93C, -0x93C), light 2 zero), the colour matrix bytes from Light0_colour_r (light 0 grey 0xA0,
+ * light 1 grey 0x60, light 2 black; Light_stage_models scales them by 16) and the back colour words from Light_back_colour_r (0xA0 each). The [] externs
  * are objects outside the -G32 gp window that the original reaches through lui.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the one differing line was the bytes' type (s8 loads 0xA0 as -0x60); the colour bytes are u8,
  * as Light_stage_models reads them, and the [] externs are the form docs/compiler.md ("Extern redeclaration") prescribes. */
 void Light_reset_defaults(void) {
-    D_80098870 = 0x93C;
-    D_80098872[0] = 0x93C;
-    D_80098874[0] = 0x93C;
-    D_80098878[0] = 0x93C;
-    D_8009887A[0] = 0x93C;
-    D_8009887C[0] = -0x93C;
-    D_80098858 = 0xA0;
-    D_80098859[0] = 0xA0;
-    D_8009885A[0] = 0xA0;
-    D_8009885C[0] = 0x60;
-    D_8009885D[0] = 0x60;
-    D_8009885E[0] = 0x60;
-    D_80098880[0] = 0;
-    D_80098882[0] = 0;
-    D_80098884[0] = 0;
-    D_80098860[0] = 0;
-    D_80098861[0] = 0;
-    D_80098862[0] = 0;
-    D_80098900 = 0xA0;
-    D_80098904[0] = 0xA0;
-    D_80098908[0] = 0xA0;
+    Light0_dir_x = 0x93C;
+    Light0_dir_y[0] = 0x93C;
+    Light0_dir_z[0] = 0x93C;
+    Light1_dir_x[0] = 0x93C;
+    Light1_dir_y[0] = 0x93C;
+    Light1_dir_z[0] = -0x93C;
+    Light0_colour_r = 0xA0;
+    Light0_colour_g[0] = 0xA0;
+    Light0_colour_b[0] = 0xA0;
+    Light1_colour_r[0] = 0x60;
+    Light1_colour_g[0] = 0x60;
+    Light1_colour_b[0] = 0x60;
+    Light2_dir_x[0] = 0;
+    Light2_dir_y[0] = 0;
+    Light2_dir_z[0] = 0;
+    Light2_colour_r[0] = 0;
+    Light2_colour_g[0] = 0;
+    Light2_colour_b[0] = 0;
+    Light_back_colour_r = 0xA0;
+    Light_back_colour_g[0] = 0xA0;
+    Light_back_colour_b[0] = 0xA0;
 }
 
 /* Loads the scene's GTE lighting and walks linked model blocks in STAGE_HED.
@@ -1624,26 +1624,26 @@ void Light_stage_models(void) {
     HedRecord *entry;
     u32 slot_index;
 
-    SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
-    matrix.m[0][0] = D_80098870;
-    matrix.m[0][1] = D_80098872[0];
-    matrix.m[0][2] = D_80098874[0];
-    matrix.m[1][0] = D_80098878[0];
-    matrix.m[1][1] = D_8009887A[0];
-    matrix.m[1][2] = D_8009887C[0];
-    matrix.m[2][0] = D_80098880[0];
-    matrix.m[2][1] = D_80098882[0];
-    matrix.m[2][2] = D_80098884[0];
+    SetBackColor(Light_back_colour_r, Light_back_colour_g[0], Light_back_colour_b[0]);
+    matrix.m[0][0] = Light0_dir_x;
+    matrix.m[0][1] = Light0_dir_y[0];
+    matrix.m[0][2] = Light0_dir_z[0];
+    matrix.m[1][0] = Light1_dir_x[0];
+    matrix.m[1][1] = Light1_dir_y[0];
+    matrix.m[1][2] = Light1_dir_z[0];
+    matrix.m[2][0] = Light2_dir_x[0];
+    matrix.m[2][1] = Light2_dir_y[0];
+    matrix.m[2][2] = Light2_dir_z[0];
     SetLightMatrix(&matrix);
-    matrix.m[0][0] = D_80098858 << 4;
-    matrix.m[1][0] = D_80098859[0] << 4;
-    matrix.m[2][0] = D_8009885A[0] << 4;
-    matrix.m[0][1] = D_8009885C[0] << 4;
-    matrix.m[1][1] = D_8009885D[0] << 4;
-    matrix.m[2][1] = D_8009885E[0] << 4;
-    matrix.m[0][2] = D_80098860[0] << 4;
-    matrix.m[1][2] = D_80098861[0] << 4;
-    matrix.m[2][2] = D_80098862[0] << 4;
+    matrix.m[0][0] = Light0_colour_r << 4;
+    matrix.m[1][0] = Light0_colour_g[0] << 4;
+    matrix.m[2][0] = Light0_colour_b[0] << 4;
+    matrix.m[0][1] = Light1_colour_r[0] << 4;
+    matrix.m[1][1] = Light1_colour_g[0] << 4;
+    matrix.m[2][1] = Light1_colour_b[0] << 4;
+    matrix.m[0][2] = Light2_colour_r[0] << 4;
+    matrix.m[1][2] = Light2_colour_g[0] << 4;
+    matrix.m[2][2] = Light2_colour_b[0] << 4;
     SetColorMatrix(&matrix);
     /* NEEDED: caching entry->node changes 35 lines, 524 -> 504 B (formlint). */
     for (entry = MEMMAP_PTR(STAGE_HED); entry->node != 0; entry++) {
@@ -1674,26 +1674,26 @@ void Light_fixed_models(void) {
     u32 address_mask = PSX_TAG_ADDR_MASK; /* Header address bits; const: 6 differing lines, 468 -> 468 B. */
     u32 *header_slot = MEMMAP_PTR(DRAW_LIST_FIRST);
 
-    SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
-    matrix.m[0][0] = D_80098870;
-    matrix.m[0][1] = D_80098872[0];
-    matrix.m[0][2] = D_80098874[0];
-    matrix.m[1][0] = D_80098878[0];
-    matrix.m[1][1] = D_8009887A[0];
-    matrix.m[1][2] = D_8009887C[0];
-    matrix.m[2][0] = D_80098880[0];
-    matrix.m[2][1] = D_80098882[0];
-    matrix.m[2][2] = D_80098884[0];
+    SetBackColor(Light_back_colour_r, Light_back_colour_g[0], Light_back_colour_b[0]);
+    matrix.m[0][0] = Light0_dir_x;
+    matrix.m[0][1] = Light0_dir_y[0];
+    matrix.m[0][2] = Light0_dir_z[0];
+    matrix.m[1][0] = Light1_dir_x[0];
+    matrix.m[1][1] = Light1_dir_y[0];
+    matrix.m[1][2] = Light1_dir_z[0];
+    matrix.m[2][0] = Light2_dir_x[0];
+    matrix.m[2][1] = Light2_dir_y[0];
+    matrix.m[2][2] = Light2_dir_z[0];
     SetLightMatrix(&matrix);
-    matrix.m[0][0] = D_80098858 << 4;
-    matrix.m[1][0] = D_80098859[0] << 4;
-    matrix.m[2][0] = D_8009885A[0] << 4;
-    matrix.m[0][1] = D_8009885C[0] << 4;
-    matrix.m[1][1] = D_8009885D[0] << 4;
-    matrix.m[2][1] = D_8009885E[0] << 4;
-    matrix.m[0][2] = D_80098860[0] << 4;
-    matrix.m[1][2] = D_80098861[0] << 4;
-    matrix.m[2][2] = D_80098862[0] << 4;
+    matrix.m[0][0] = Light0_colour_r << 4;
+    matrix.m[1][0] = Light0_colour_g[0] << 4;
+    matrix.m[2][0] = Light0_colour_b[0] << 4;
+    matrix.m[0][1] = Light1_colour_r[0] << 4;
+    matrix.m[1][1] = Light1_colour_g[0] << 4;
+    matrix.m[2][1] = Light1_colour_b[0] << 4;
+    matrix.m[0][2] = Light2_colour_r[0] << 4;
+    matrix.m[1][2] = Light2_colour_g[0] << 4;
+    matrix.m[2][2] = Light2_colour_b[0] << 4;
     SetColorMatrix(&matrix);
     for (; slot_index < 12; slot_index++, header_slot++) {
         u32 *words = PS1_KUSEG_P(u32, *header_slot & address_mask);

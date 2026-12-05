@@ -835,8 +835,8 @@ extern s16 D_800AD146;
 void St05_step_timed_trial_opening(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void St05_spawn_kind_1F_rows(StgRec *);
-extern u8 D_801378BC[];
-extern u8 D_801378BD[];
+extern u8 St05_trial_setup_messages[];
+extern u8 St05_trial_setup_choice_entries[];
 #ifdef NON_MATCHING
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
 typedef struct {
@@ -871,7 +871,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         /* NEEDED (formlint): reread `obj->f0E` x2 cached in a new local of the field's own type: 5 differing
          * lines. */
-        func_80053A08(0, D_801378BC[(s8)obj->f0E * 5]);
+        func_80053A08(0, St05_trial_setup_messages[(s8)obj->f0E * 5]);
         obj->state += 1;
         return;
     case 1:
@@ -880,7 +880,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
             /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line. */
             u32 pick = D_80098A58 & 0xFF;
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            u8 *row = (s8)obj->f0E * 5 + D_801378BD;
+            u8 *row = (s8)obj->f0E * 5 + St05_trial_setup_choice_entries;
             /* NEEDED (formlint): local `entry`: u8 -> u32: 22 differing lines, size 584 -> 580 B. */
             /* NEEDED (formlint): local `entry`: u8 -> s32: 22 differing lines, size 584 -> 580 B. */
             u8 entry = row[pick]; /* narrow: a u32 or s32 local drops the `andi` that narrows the entry before the 0xFF test (22 differing lines, 584 -> 580 B) */
@@ -1237,12 +1237,12 @@ void St05_step_message_4D(StgRec *trial) {
     }
 }
 
-extern u32 D_80137A80[];
+extern u32 St05_message_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80137A80 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St05_message_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *obj) {
-    PS1_FN(StgFn, D_80137A80[obj->state])(obj);
+    PS1_FN(StgFn, St05_message_state_handlers[obj->state])(obj);
 }
 
 void Moji_set_timer_value(s32);
@@ -1312,20 +1312,20 @@ void St05_update_timed_trial_object(ObjHdr *h) {
     *(Bytes8 *)((u8 *)obj + 0x14) = *(Bytes8 *)D_800B51DC;
 }
 
-extern u32 D_80137AB0[];
-extern u32 D_80137AC0[];
+extern u32 St05_puff_emitters[];
+extern u32 St05_puff_particles[];
 
-/* Calls the function at index f03 of D_80137AB0 when f0D is 0, otherwise of D_80137AC0, with the record.
+/* Calls the function at index f03 of St05_puff_emitters when f0D is 0, otherwise of St05_puff_particles, with the record.
  * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
 void Stg_puff_fx_step(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        PS1_FN(StgFn, D_80137AB0[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St05_puff_emitters[((StgRec *)h)->f03])((StgRec *)h);
     } else {
-        PS1_FN(StgFn, D_80137AC0[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St05_puff_particles[((StgRec *)h)->f03])((StgRec *)h);
     }
 }
 
-/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+/* The effect-record steps below are entries of the tables St05_puff_emitters and St05_puff_particles (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
 
 /* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): every 4th count of its age (f09 below 7) it takes a free record
@@ -1483,7 +1483,7 @@ void Stg_puff_emit_continuous(StgRec *rec) {
     }
 }
 
-/* Step of a rising kind-3 trail record (called through the tables D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
+/* Step of a rising kind-3 trail record (called through the tables St05_puff_emitters and St05_puff_particles as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
  * position values f1C and f20 (X, Z) each drop by a random 0..7, f1E (Y) drops by 10 plus a random 0..7, so the puff rises (negative Y is up,
  * `docs/naming.md`, "Vertical direction"), the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
  * life counts down. At 0 the record frees itself (func_80031988). */
@@ -1604,20 +1604,20 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step((StgAnim *)rec);
 }
 
-extern u16 D_80137CF4[];
-extern u16 D_80137CF6[];
-extern u16 D_80137CF8[];
+extern u16 St05_anim_palette_bases[];
+extern u16 St05_anim_palette_counts[];
+extern u16 St05_anim_palette_fades[];
 
-/* The palette step of an animation slot (called by Stg_anim_update after the tick): the table entry D_80137CF4[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
+/* The palette step of an animation slot (called by Stg_anim_update after the tick): the table entry St05_anim_palette_bases[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
  * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). A zero entry_ticks traps (break 7) in the asm; the game never gives one. */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 base = D_80137CF4[a->script_id * 3];
-    s32 fade = D_80137CF8[a->script_id * 3];
-    s32 n = D_80137CF6[a->script_id * 3];
+    s32 base = St05_anim_palette_bases[a->script_id * 3];
+    s32 fade = St05_anim_palette_fades[a->script_id * 3];
+    s32 n = St05_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {

@@ -404,7 +404,7 @@ s32 Game_zenny_add(s32 amount, s32 mode, s32 which) {
     }
 }
 
-extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
+extern s32 Game_life_lost_total[]; /* inside Game_work (+0x4C) */
 
 /* Adds an amount to the selected player's life and caps the signed result
  * at that player's maximum. The HUD reads slot 0's life at the same offset.
@@ -420,7 +420,7 @@ void Player_change_life(s32 amount, s32 player_slot) {
         player->life = max_life;
     }
     if (amount < 0 && player_slot == 0) {
-        D_800C1B5C[0] -= amount;
+        Game_life_lost_total[0] -= amount;
     }
 }
 

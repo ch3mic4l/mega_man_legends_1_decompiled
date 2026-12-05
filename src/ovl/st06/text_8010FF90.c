@@ -451,8 +451,8 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
     Shadow_queue_at_ground((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
 }
 
-extern u8 D_8012526C[];
-extern u8 D_80125278[];
+extern u8 St06_scene_path_actor_collision_bounds[];
+extern u8 St06_scene_path_points[];
 
 /* Register the actor, initialize scale and hit points, and select its
  * path data by bank slot. Choose the initial mode from the spawn
@@ -475,10 +475,10 @@ void St06_init_scene_path_actor(StgRec *actor) {
     STG_SET_HALF_PAIR(actor->f354.x, actor->f354.y, 0, 0);
     *(u8 *)&actor->f36C = 0;
     actor->f36B = 0;
-    STG_SET_HALF_PAIR_WORD(actor->f364, actor->f366, PS1_A(D_80125278) + actor->f03 * 0x50);
+    STG_SET_HALF_PAIR_WORD(actor->f364, actor->f366, PS1_A(St06_scene_path_points) + actor->f03 * 0x50);
     actor->f36A = actor->f32E & 1;
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] * 0x10;
-    actor->f78 = PS1_A(D_8012526C);
+    actor->f78 = PS1_A(St06_scene_path_actor_collision_bounds);
     actor->f6E = hit_points;
     actor->fB0 = hit_points;
     actor->fB2 = hit_points;

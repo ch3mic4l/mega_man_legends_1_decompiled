@@ -734,7 +734,7 @@ extern u32 St05_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* Saves pos2, fix2 and rot2; calls St05_actor_slot_handlers[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0).
- * Entry of the kind table D_8012D944: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+ * Entry of the kind table St05_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     s32 context_address;
@@ -752,9 +752,9 @@ void Stg_actor_slot_run(ObjHdr *h) {
     }
 }
 
-extern u8 D_80131374[];
+extern u8 St05_talk_npc_collision_bounds[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
- * f78 = D_80131374, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * f78 = St05_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup and st08 Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *obj) {
@@ -768,7 +768,7 @@ void Stg_talk_npc_setup(StgRec *obj) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->f78 = PS1_A(D_80131374);
+    obj->f78 = PS1_A(St05_talk_npc_collision_bounds);
     height = func_80048E6C((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;

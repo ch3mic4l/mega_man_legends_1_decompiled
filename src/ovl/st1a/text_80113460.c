@@ -2388,8 +2388,10 @@ void MainGate_step_kind_13_script_pair(StgRec *record, s32 cur) {
 }
 
 /* Shared set-up of a stage record: f00 mask 0x02, func_8002F9C4(record, 0), scale 0x200 (an eighth of
- * 0x1000) on all three axes, colour 0x4210, f78 = 0. Called by St1a_actor_init_with_owner. */
-void St1a_init_record_eighth_scale(StgRec *record) {
+ * 0x1000) on all three axes, colour 0x4210, f78 = 0. Called by St1a_actor_init_with_owner and
+ * St1a_init_actor_owner_states. [M43] `owner` is never read: this asm sets a1 to 0 for func_8002F9C4
+ * before any read of it, and both callers' asm still holds their own incoming owner in a1 at the jal. */
+void St1a_init_record_eighth_scale(StgRec *record, void *owner) {
     record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);
     record->scale_xy = 0x02000200;
@@ -2401,17 +2403,13 @@ void St1a_init_record_eighth_scale(StgRec *record) {
 /* Initializes a record through St1a_init_record_eighth_scale, advances its phase byte f08,
  * then passes the record and owner to MainGate_step_kind_13_scene_indexed_mode. Used as a two-argument
  * stage handler; the initializer may change f08 before the increment. */
-#ifdef NON_MATCHING
 void St1a_actor_init_with_owner(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
 
-    St1a_init_record_eighth_scale(rec);
+    St1a_init_record_eighth_scale(rec, owner);
     rec->f08++;
     MainGate_step_kind_13_scene_indexed_mode(rec, owner);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
-#endif
 
 /* Starts both script tracks and animation 0x11 on entry.
  * Advances the actor to its next cue. */

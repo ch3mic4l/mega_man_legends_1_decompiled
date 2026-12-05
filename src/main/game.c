@@ -77,9 +77,9 @@ typedef struct {
 } PadState;
 PS1_LAYOUT(PadState, 0x168);
 
-extern u8 D_800C0C5C[]; /* the first GameDB's .draw; extent unknown, incomplete array keeps absolute addressing */
+extern u8 Game_db0_draw[]; /* the first GameDB's .draw; extent unknown, incomplete array keeps absolute addressing */
 
-extern u8 D_800C0C00[], D_800C0D68[]; /* two PadState; incomplete arrays keep absolute addressing */
+extern u8 D_800C0C00[], Pad_state_port2[]; /* two PadState; incomplete arrays keep absolute addressing */
 void Pad_double_tap_update(PadState *pad);
 
 void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
@@ -104,7 +104,7 @@ extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to
 extern s32 Frame_skip_draw_otag[];                 /* nonzero: skip DrawOTag */
 extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
-extern u32 D_800A4D40[], D_8009BF88[], D_8009AE48[]; /* ordering tables, ClearOTagR'd (two buffers each) */
+extern u32 D_800A4D40[], Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, ClearOTagR'd (two buffers each) */
 void __main(void);
 void Debug_install_crash_handler(void);
 void Thread_open_slot(s32 slot_index, void (*entry)(void));
@@ -171,8 +171,8 @@ void Game_run_frame_loop(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
         ClearOTagR(D_800A4D40 + (*cur_buf << 12), 0x1000);
-        ClearOTagR(D_8009BF88 + (*cur_buf << 9), 0x200);
-        ClearOTagR(D_8009AE48 + (*cur_buf << 9), 0x200);
+        ClearOTagR(Player0_ordering_tables + (*cur_buf << 9), 0x200);
+        ClearOTagR(Player1_ordering_tables + (*cur_buf << 9), 0x200);
         row = D_800806EC + D_80098864[0] * 2;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
         Thread_slots_run();
@@ -218,9 +218,9 @@ void Game_system_init(void) {
     SetGeomOffset(0xA0, 0x78);
     SetGeomScreen(0x180);
     Memory_range_zero(D_800C0C00, D_800C0C00 + 0x4C8);
-    Memory_range_zero(D_800C0D68, D_800C0D68 + 0x4C8);
+    Memory_range_zero(Pad_state_port2, Pad_state_port2 + 0x4C8);
     Memory_range_zero(D_800C0FC0, D_800C0FC0 + 0x4C8);
-    InitPAD(D_800C0C00, 8, D_800C0D68, 8);
+    InitPAD(D_800C0C00, 8, Pad_state_port2, 8);
     D_800C0C34[0] = 0x4001;
     D_800C0D9C[0] = 0x4001;
     angle = 0;
@@ -252,10 +252,10 @@ void Game_display_setup(void) {
     GameDB *db0;
     GameDB *db1;
 
-    SetDefDrawEnv(D_800C0C5C, 0, 0, 0x140, 0xF0);
-    db0 = (GameDB *)(&PS1_RAM_REF(u8, D_800C0C5C[0]) - 0x14); /* PS1-layout: D_800C0C5C is db0->draw */
+    SetDefDrawEnv(Game_db0_draw, 0, 0, 0x140, 0xF0);
+    db0 = (GameDB *)(&PS1_RAM_REF(u8, Game_db0_draw[0]) - 0x14); /* PS1-layout: Game_db0_draw is db0->draw */
     SetDefDispEnv(db0, 0, 0x100, 0x140, 0xF0);
-    SetDefDrawEnv(D_800C0C5C + sizeof(GameDB), 0, 0x100, 0x140, 0xF0); /* PS1-layout: db1->draw */
+    SetDefDrawEnv(Game_db0_draw + sizeof(GameDB), 0, 0x100, 0x140, 0xF0); /* PS1-layout: db1->draw */
     db1 = db0 + 1;
     SetDefDispEnv(db1, 0, 0, 0x140, 0xF0);
     Game_buf_reset(db0);
@@ -307,7 +307,7 @@ void Pad_update(PadState *pad) {
 void Pads_update(void) {
     PC_HOOK(pads_update);
     Pad_update((PadState *)D_800C0C00);
-    Pad_update((PadState *)D_800C0D68);
+    Pad_update((PadState *)Pad_state_port2);
 }
 
 /* Runs the double-tap detection for six buttons: the masks 0x10, 0x40, 0x80, 0x20, 0x400 and 0x800 as slots 0..5. */
@@ -345,7 +345,7 @@ s32 Frame_vsync_cb(void) {
     return Frame_vsync_count;
 }
 
-extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and D_800C0D68; [] keeps lui addressing (outside the gp window) */
+extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and Pad_state_port2; [] keeps lui addressing (outside the gp window) */
 /* Toggles the debug flag when pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000.
  * The caller of this pad chord check remains unknown. */
 void Debug_toggle_trap_flag(void) {
@@ -363,7 +363,7 @@ PS1_LAYOUT(CrashRow, 8);
 extern CrashRow Debug_crash_register_labels[]; /* the 37 fixed labels of the register page */
 extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
 extern u8 Debug_crash_hex_format[]; /* "%08x" */
-extern u16 D_800C0D92[];      /* pad bits of the second PadState record (D_800C0D68 + 0x2A): bit 0 pages, bit 0x1000 toggles */
+extern u16 D_800C0D92[];      /* pad bits of the second PadState record (Pad_state_port2 + 0x2A): bit 0 pages, bit 0x1000 toggles */
 extern s8 D_800987D4[];
 extern u32 Debug_exception_name_table[];      /* 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
@@ -786,7 +786,7 @@ extern DR_MODE Fade_overlay_draw_modes[]; /* two draw-mode packets, then the two
 extern TILE Fade_overlay_tiles[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern u16 D_800C1B28[];
-extern s16 D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
+extern s16 D_800C1B2A[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
 extern u8 D_800C1B65[], D_800C1B68[], D_800C1B69[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
@@ -825,9 +825,9 @@ void Boot_init_task(TaskStateRec *rec) {
     D_800C1B65[0] = 0;
     D_800C1B68[0] = 0;
     D_800C1B69[0] = 0;
-    D_800C1B80[0] = -1;
-    D_800C1B82[0] = -1;
-    D_800C1B84[0] = -1;
+    Game_sound_last_headwear[0] = -1;
+    Game_sound_last_mode[0] = -1;
+    Game_sound_last_slot[0] = -1;
     D_800C1B86[0] = -1;
     rec->state++;
 }

@@ -116,12 +116,6 @@ def test_matcher_shared_names_need_unit():
     assert m.keys_in("Stg_copy_like_extra Flipped2") == set()         # whole words only
 
 
-def test_own_fids_skips_other_tasks_rows():
-    text = "1. F010 `src/main/game.c`\n3. Live work: astrafar3: F002 `game.c`; astrafar5: F055.\n4. F011 and namepass22 F012"
-    assert fnlcensus.own_fids(text, "namepass22", {"namepass22", "astrafar3", "astrafar5"}) == {"F010", "F011", "F012"}
-    assert fnlcensus.task_stem("mml-m7-astrafar3-r1") == "astrafar3"
-
-
 def test_figure_columns():
     cols, measured = fnlcensus.figure_columns(["ID", "Unit and function", "Bytes", "Job", "Best score", "Outcome"])
     assert cols[0] == 4 and measured == [4]
@@ -129,41 +123,48 @@ def test_figure_columns():
     cols, measured = fnlcensus.figure_columns(["Unit and function", "Best observed and stopping reason"])
     assert cols[0] == 1 and measured == [1]
     assert fnlcensus.figure_columns(["Row", "Tried", "Why stopped / next lever", "Final farm job"])[0][0] == 2
-    assert fnlcensus.figure_columns(["Row", "Farm client UTC start -> stop", "Farm job / best permuter score"])[0][0] == 2
-    assert fnlcensus.figure_columns(["Function", "Bytes", "Sweep evidence", "Honest comparison"])[0] == [2]
+    assert fnlcensus.figure_columns(["Row", "Farm client UTC start -> stop", "Farm job / best permuter score"])[0] == [2]
+    assert fnlcensus.figure_columns(["Function", "Bytes", "Sweep evidence", "Honest comparison"])[0] == []     # no figure header: unparsed
     assert fnlcensus.figure_columns(["#", "function", "result", "what was tried"])[0][0] == 2
 
 
-# --- brief Rows: affirmative assignments only (censustool1fix1) ----------------------------------------------------------------
+# --- brief Rows and claims scopes: fixed fields only (retro 2026-12-03 #2) -----------------------------------------------------
 
 ROWS = """\
-Read the cited hard-log line first. Before each row, skip it if another task's LIVE claim names that function (astrafar2 holds
-F040 in game_800203A8.c: keep your hunks to your function).
+Read the cited hard-log line first (astrafar2 holds F040 in game_800203A8.c).
 1. F248 `src/ovl/support/text.c` `Support_draw_weapon_gauge` (187 / 892 B; `hard-m7-fnlstage11.md:68`).
 2. F002 `src/main/game.c` `Debug_draw_crash_screen` (196 / 1,228 B; fablepass6 took F037 there).
-3. family `Stg_copy_like` (st0c, st10; best 15 each).
-Stretch: F031 `src/main/game_800203A8.c` `Tile_split_quad` (284 / 1,344 B); it and F042 are near siblings
-(astrafar2 holds F040/F042, so stop at F031).
+3. F101 taken by astrafar4
+Stretch: F031 `src/main/game_800203A8.c` `Tile_split_quad` (284 / 1,344 B).
 Not yours: F217 (st19) and F202 (st13) wait for the decomp tip; F055 (actor_anim.c) waits for lane8's tip.
 """
 
 
-def test_assigned_keys_skip_negative_mentions():
-    keys = ["support/text:Support_draw_weapon_gauge", "main/game:Debug_draw_crash_screen", "main/game_800203A8:Tile_split_quad",
-            "main/game_800203A8:Model_draw_entry_mode2", "main/game_800203A8:Model_draw_entry_mode0",
-            "main/game_800203A8:Model_draw_entry_mode3", "st19/text:St19_step_aim_release_child",
-            "st13/text_80104F90:Stg_spawn_pass", "main/actor_anim:Actor_anim_decode_frames",
-            "st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like", "st0d/text_80104C9C:Stg_copy_like"]
-    fids = ["F248", "F002", "F031", "F040", "F037", "F042", "F217", "F202", "F055", "F100", "F101", "F102"]
-    m = fnlcensus.Matcher(keys, dict(zip(keys, fids)))
-    got = {m.ids[k] for k in fnlcensus.assigned_keys(ROWS, "astrafar3", {"astrafar2", "astrafar3", "fablepass6"}, m)}
-    assert got == {"F248", "F002", "F100", "F101", "F031"}, got
-    # the real line of m7-astrafar3-r1-task.md:37, alone or after the items: none of its three rows is held
-    real = "Not yours: F217 (st19) and F202 (st13) wait for the decomp tip; F055 (actor_anim.c) waits for lane8's tip.\n"
-    assert fnlcensus.assigned_keys(real, "astrafar3", {"astrafar3"}, m) == set()
-    assert fnlcensus.assigned_keys("1. F248 here\n" + real, "astrafar3", {"astrafar3"}, m) == {keys[0]}
-    for line in ("- F217 taken by astrafar4", "- F202: decomp's row, not yours", "* F055 belongs to lane8 (later batch)"):
-        assert fnlcensus.assigned_keys(line, "astrafar3", {"astrafar3"}, m) == set(), line
+def test_row_fields_take_the_fixed_item_form_only(tmp_path):
+    """m7-censustool1 review #1: the real `Not yours` line (m7-astrafar3-r1-task.md:37) and other owners' rows are no holds."""
+    ids = {"support/text:Support_draw_weapon_gauge": "F248", "main/game:Debug_draw_crash_screen": "F002",
+           "main/game_800203A8:Tile_split_quad": "F031", "main/game_800203A8:Model_draw_entry_mode2": "F040",
+           "main/game:Other": "F037", "main/game:Camera_build_eye": "F101", "st19/text:St19_step_aim_release_child": "F217",
+           "st13/text_80104F90:Stg_spawn_pass": "F202", "main/actor_anim:Actor_anim_decode_frames": "F055",
+           "main/game:Untouched": "F060"}
+    m = fnlcensus.Matcher(ids, ids)
+    assert {ids[k] for k in fnlcensus.row_fields(ROWS, m)} == {"F248", "F002", "F031"}
+    assert fnlcensus.row_fields("1. F248 `src/main/game.c` `Debug_draw_crash_screen`", m) == set()     # F-id and name disagree
+    brief = tmp_path / "x-task.md"
+    brief.write_text("# Task x\n\n## Rows\n" + ROWS + "\n## Do\nF060 is context.\n")
+    held, loose = fnlcensus.task_holds([{"id": "mml-x-r1", "state": "queued", "role": "code", "brief": str(brief)}], m)
+    assert {ids[k] for k in held} == {"F248", "F002", "F031"}
+    assert {ids[k] for k in loose} == {"F040", "F037", "F101", "F217", "F202", "F055", "F060"}
+
+
+def test_scope_fields():
+    keys = ["main/game:Aa", "main/game:Bb", "main/game_80012345:Cc", "st10/text:Dd"]
+    f = lambda scope: fnlcensus.scope_fields(scope, keys)
+    assert f("m7-x r1 (mml-x-r1): `docs/claims.md` (own row), `src/main/game.c` (Aa, Bb), `src/main/game_80012345.c` (Cc body only)") \
+        == {"main/game:Aa", "main/game:Bb", "main/game_80012345:Cc"}
+    assert f("m7-x r1 (mml-x-r1, branch `decomp`): `src/ovl/st10/text.c` `Dd`") == {"st10/text:Dd"}
+    assert f("x: `src/main/game.c` (data identifiers outside Aa and Bb)") == set()
+    assert f("x: everything except `src/main/game.c` (Aa), `src/main/game_80012345.c` (Cc)") == set()
 
 
 # --- a synthetic repo: newest pass, exclusions, holds ---------------------------------------------------------------------------
@@ -262,12 +263,13 @@ def test_synthetic_census_counts_and_passes(repo):
     assert by["main/game_80012345:Flipped"]["newest"] == "hard-m7-new.md:8 5"
     s = fnlcensus.summary(sha, rows, helpers, False)
     # 5 census rows (Two_a/Two_b and New_since_census have no ID), F002 R, F003 R4; helpers: 3 in SRC, 1 per stage file
-    assert s.endswith(": 5 census rows / 2 excluded (R 1, R4 1) / 3 open; 3 uncensused; 5 helpers skipped; 0 open exhausted"), s
+    assert s.endswith(": 5 census rows / 2 excluded (R 1, R4 1) / 3 open; 3 uncensused; 5 helpers skipped; 0 open exhausted"
+                      "; unparsed: 0 newest figures, 0 pass efforts, 0 exhausted flags"), s
 
 
 def test_synthetic_holds(repo, tmp_path):
     brief = tmp_path / "x2-task.md"
-    brief.write_text("# Task x2\n\n## Rows\n- `Real_after_helper` in main\n\n## Do\nF004\n")
+    brief.write_text("# Task x2\n\n## Rows\n- F001 `src/main/game_80012345.c` `Real_after_helper` (30)\n\n## Do\nF004\n")
     old = tmp_path / "x3-task.md"
     old.write_text("# Task x3: F004\n\n## Do\n1. F003 here; x2: F005\n")
     tasks = [{"id": "mml-x2-r1", "state": "running", "role": "code", "brief": str(brief), "lane": "laneB"},
@@ -275,14 +277,15 @@ def test_synthetic_holds(repo, tmp_path):
              {"id": "mml-x4-r1", "state": "done", "role": "code", "brief": str(brief)},
              {"id": "mml-x2-review-r1", "state": "running", "role": "review", "brief": str(old)}]
     sha, rows, helpers, notes = fnlcensus.census("master", holds=True, lanes=["laneB"], root=repo, tasks=tasks)
-    by = {r["key"]: r["holds"] for r in rows}
-    assert by["main/game_80012345:Real_after_helper"] == ["task:x2-r1"]           # Rows by name; F004 in Do ignored
-    assert by["st0c/text_80105868:Stg_copy_like"] == ["task-do:x3-r1", "promoted:laneB"]
-    assert by["st10/text_8010558C:Stg_copy_like"] == ["claim:laneB"]                 # F005 after "x2:" is not x3's
-    assert by["main/game_80017618:Hand_asm"] == ["task-do:x3-r1"]
+    by = {r["id"]: (r["holds"], r["unparsed"], fnlcensus.state_of(r)) for r in rows}
+    assert by["F001"] == (["task:x2-r1"], [], "held")
+    # a title (x3) and `## Do` text beside a `## Rows` item (x2) name it: no hold
+    assert by["F004"] == (["promoted:laneB"], ["unparsed:task:x2-r1", "unparsed:task:x3-r1"], "held")
+    assert by["F005"] == (["claim:laneB"], ["unparsed:task:x3-r1"], "held")
+    assert by["F003"] == ([], ["unparsed:task:x3-r1"], "excluded R4")
     assert notes == []                      # a task's queue lane that names no ref is skipped silently (censustool2)
     s = fnlcensus.summary(sha, rows, helpers, True)
-    assert "/ 3 open / 3 held / 0 open not held;" in s, s
+    assert "/ 3 open / 3 held / 0 unparsed / 0 open not held;" in s, s
 
 
 def test_cli_summary_and_md(repo, monkeypatch, capsys):
@@ -301,8 +304,8 @@ def test_cli_summary_and_md(repo, monkeypatch, capsys):
 @pytest.mark.skipif(not has_commit(PIN), reason=f"needs this repo's commit {PIN}")
 def test_pinned_counts_at_ca63dca0a1():
     sha, rows, helpers, _ = fnlcensus.census(PIN)
-    assert fnlcensus.summary(sha, rows, helpers, False) == (
-        "fnlcensus: REV ca63dca0a1: 219 census rows / 75 excluded (R 58, R4 17) / 144 open; 0 uncensused; 33 helpers skipped; 0 open exhausted")
+    assert fnlcensus.summary(sha, rows, helpers, False).startswith(
+        "fnlcensus: REV ca63dca0a1: 219 census rows / 75 excluded (R 58, R4 17) / 144 open; 0 uncensused; 33 helpers skipped; 0 open exhausted;")
     keys = {r["key"]: r["id"] for r in rows}
     # the 10 rows m7-backlogplan2's hand census lost behind a helper (first definition per block): all present
     for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/game_8002D004:func_8002EA50", "F111"),
@@ -330,52 +333,59 @@ def test_claim_live():
     assert not fnlcensus.claim_live("done", claimslint)
 
 
-# --- prose holds, effort, lanes (m7-censustool2) ---------------------------------------------------------------------------
+# --- unparsed prose, effort, lanes (m7-censustool2, retro 2026-12-03 #2) ---------------------------------------------------------------------------
 
-def test_ticked_names_slash_families():
-    names = fnlcensus.ticked_names("F038/F041 `Model_split_quad`/`_copy` (15/17), F035/F036 `Map_walk_models_mode01/23` (20)")
-    assert {"Model_split_quad", "Model_split_quad_copy", "Map_walk_models_mode01", "Map_walk_models_mode23"} <= names
-
-
-def test_synthetic_prose_holds(repo, tmp_path):
+def test_prose_names_are_unparsed_never_holds(repo, tmp_path):
+    """m7-censustool2 review #2: `F152 is a context reference (`Name` is held by fablepass6)` is no hold; neither is any prose."""
     brief = tmp_path / "x5-task.md"
-    brief.write_text("# Task x5\n\n## Why\nRows: F001 main `Real_after_helper` 30 -> 20 (x0, 25 min), F004 st0c "
-                     "`Stg_copy_like` (5).\nContext only: fablepass5's F005 method; st10 `Stg_copy_like` is cited.\n\n"
-                     "F002 `Flipped` is held by x9.\n\n## Do\n1. Start after x9 (F003).\n")
-    tasks = [{"id": "mml-x5-r1", "state": "queued", "role": "code", "brief": str(brief)},
-             {"id": "mml-x9-r1", "state": "done", "role": "code", "brief": str(brief)}]
-    sha, rows, _, _ = fnlcensus.census("master", holds=True, lanes=[], root=repo, tasks=tasks)
-    by = {r["key"]: r for r in rows}
-    assert by["main/game_80012345:Real_after_helper"]["holds"] == ["task-why:x5-r1"]
-    assert by["main/game_80012345:Real_after_helper"]["why"] == ["x5-task.md:4"]
-    # F004 stands beside its function; F005 (st10, the same name) only in a sentence of its own with no backticked name;
-    # F002 is "held by x9"; F003 in Do has no backticked name (and the Do fallback skips it after x9's name)
-    assert by["st0c/text_80105868:Stg_copy_like"]["holds"] == ["task-why:x5-r1"]
-    assert by["st10/text_8010558C:Stg_copy_like"]["holds"] == []
-    assert by["main/game_80012345:Flipped"]["holds"] == []
-    assert by["main/game_80017618:Hand_asm"]["holds"] == []
+    brief.write_text("# Task x5\n\n## Why\nF002 is a context reference (`Flipped` is held by x9).\n\n"
+                     "F001 main `Real_after_helper` is this pass's row.\n")
+    tasks = [{"id": "mml-x5-r1", "state": "queued", "role": "code", "brief": str(brief)}]
+    sha, rows, helpers, _ = fnlcensus.census("master", holds=True, lanes=[], root=repo, tasks=tasks)
+    by = {r["id"]: r for r in rows}
+    assert not any(r["holds"] for r in rows)
+    assert by["F001"]["unparsed"] == by["F002"]["unparsed"] == ["unparsed:task:x5-r1"]
+    assert by["F001"]["why"] == ["x5-task.md:6"] and fnlcensus.state_of(by["F001"]) == "unparsed"
+    assert "/ 3 open / 0 held / 1 unparsed / 2 open not held;" in fnlcensus.summary(sha, rows, helpers, True)
+
+
+def test_a_rows_item_hides_no_prose_mention(repo, tmp_path):
+    """m7-retrotool19 review #2: F001 in `## Rows` is held, F004 in `## Do` prose stays unparsed (row and summary)."""
+    brief = tmp_path / "x6-task.md"
+    brief.write_text("# Task x6\n\n## Rows\n1. F001 `src/main/game_80012345.c` `Real_after_helper`\n\n"
+                     "## Do\nF002 and F004 need another attempt; F001 first.\n")
+    tasks = [{"id": "mml-x6-r1", "state": "queued", "role": "code", "brief": str(brief)}]
+    sha, rows, helpers, _ = fnlcensus.census("master", holds=True, lanes=[], root=repo, tasks=tasks)
+    by = {r["id"]: r for r in rows}
+    assert by["F001"]["holds"] == ["task:x6-r1"] and by["F001"]["unparsed"] == []
+    assert by["F002"]["unparsed"] == by["F004"]["unparsed"] == ["unparsed:task:x6-r1"]
+    assert fnlcensus.state_of(by["F004"]) == "unparsed" and by["F004"]["why"] == ["x6-task.md:7"]
+    assert "/ 3 open / 1 held / 1 unparsed / 1 open not held;" in fnlcensus.summary(sha, rows, helpers, True)
 
 
 def test_synthetic_effort_and_exhausted(repo):
     write(repo, "docs/hard/hard-m7-passa.md",
-          "| Row | Function | Before -> best | Minutes | What was tried | Result |\n|---|---|---|---|---|---|\n"
-          "| F004 | `Stg_copy_like` | 9 -> 5 | 30 | About 12 forms of the copy. | Stopped. |\n"
-          "| F001 | `Real_after_helper` | 30 -> 20 | 40 | Twelve forms. | Stopped. |\n"
-          "| F005 | `Stg_copy_like` | 9 -> 9 | 25 + permuter | Nothing counted. | Stopped. |\n")
+          "| Row | Function | Before -> best | Active minutes | Forms | Result |\n|---|---|---|---|---|---|\n"
+          "| F004 | `Stg_copy_like` | 9 -> 5 | 30 | 12 | Stopped. |\n"
+          "| F001 | `Real_after_helper` | 30 -> 20 | ~40 min | 12 | Stopped. |\n"
+          "| F005 | `Stg_copy_like` | 9 -> 9 | 25 + permuter | about 12 forms | Stopped. |\n")
     commit(repo, "pass a", "2026-11-04T00:00:00")
     git(repo, "checkout", "-q", "laneB")
     write(repo, "docs/hard/hard-m7-passb.md",
-          "| ID | Function | Before -> best | Minutes (approx.) | Trials | Stopping point |\n|---|---|---|---|---|---|\n"
+          "| ID | Function | Before -> best | Form minutes (estimated) | Trials | Stopping point |\n|---|---|---|---|---|---|\n"
           "| F004 | `Stg_copy_like` | 5 -> 4 | 26 | 31 | Scheduling. |\n"
+          "| F005 | `Stg_copy_like` | 5 -> 4 | 26 | 31 | Scheduling. |\n"
           "| F001 | `Real_after_helper` | 20 -> 20 | 10 | 40 | Under the floor. |\n")
     commit(repo, "pass b on the lane", "2026-11-05T00:00:00")
     git(repo, "checkout", "-q", "master")
     sha, rows, helpers, _ = fnlcensus.census("master", holds=True, lanes=["laneB"], root=repo, tasks=[])
     by = {r["id"]: r for r in rows}
-    assert fnlcensus.effort_text(by["F004"]["effort"]) == "passa 30m/12f; passb 26m/31f" and by["F004"]["exhausted"]
-    assert fnlcensus.effort_text(by["F001"]["effort"]) == "passa 40m/12f; passb 10m/40f" and not by["F001"]["exhausted"]
-    assert fnlcensus.effort_text(by["F005"]["effort"]) == "passa 25m/?f" and not by["F005"]["exhausted"]
-    assert fnlcensus.summary(sha, rows, helpers, True).endswith("; 1 open exhausted")
+    assert fnlcensus.effort_text(by["F004"]["effort"]) == "passa 30m/12f; passb 26m/31f" and by["F004"]["exhausted"] is True
+    assert fnlcensus.effort_text(by["F001"]["effort"]) == "passa 40m/12f; passb 10m/40f" and by["F001"]["exhausted"] is False
+    # cells that are not plain numbers: no figure, and the flag they would decide is unparsed
+    assert fnlcensus.effort_text(by["F005"]["effort"]) == "passa ?m/?f; passb 26m/31f" and by["F005"]["exhausted"] is None
+    assert fnlcensus.summary(sha, rows, helpers, True).endswith(
+        "; 1 open exhausted; unparsed: 0 newest figures, 1 pass efforts, 1 exhausted flags")
     # without --holds only REV's logs count: passb is on the lane alone
     _, rows, _, _ = fnlcensus.census("master", root=repo)
     assert fnlcensus.effort_text({r["id"]: r for r in rows}["F004"]["effort"]) == "passa 30m/12f"
@@ -388,47 +398,21 @@ ASTRA9_KEYS = {"main/game_800203A8:Model_draw_jointed_pools": "F048", "st05/text
 
 @pytest.mark.skipif(not ASTRA9.exists(), reason="needs docs/hard/hard-m7-astrapass9.md")
 def test_effort_astrapass9_queue_minutes_section():
-    """m7-censustool2fix1 finding 1: the fix-round table's prose says its minutes include queued and running farm time, so
-    F048/F147/F152 keep their active 3/3/2 minutes, not 35/34/31."""
+    """m7-censustool2 review #1: the log's plain `Minutes` columns hold queue time in one table, so none gives a figure."""
     m = fnlcensus.Matcher(list(ASTRA9_KEYS), ASTRA9_KEYS)
-    got = {ASTRA9_KEYS[k]: mins for k, _, mins, _ in fnlcensus.effort_rows(str(ASTRA9), ASTRA9.read_text(), m)}
-    assert got == {"F048": 3, "F147": 3, "F152": 2}
+    got = fnlcensus.effort_rows(str(ASTRA9), ASTRA9.read_text(), m)
+    assert {ASTRA9_KEYS[k] for k, *_ in got} == {"F048", "F147", "F152"} and all(mins is None for _, _, mins, _ in got)
 
 
-def test_effort_rejects_queue_and_wall_minutes():
-    m = fnlcensus.Matcher(["main/u:Fa", "main/u:Fb"], {"main/u:Fa": "F001", "main/u:Fb": "F002"})
-    labelled = ("| ID | Function | Queue minutes | Forms |\n|---|---|---|---|\n| F001 | `Fa` | 40 | 12 |\n\n"
-                "| ID | Function | Wall minutes | Trials |\n|---|---|---|---|\n| F002 | `Fb` | 40 | 12 |\n")
-    assert fnlcensus.effort_rows("docs/hard/hard-m7-q.md", labelled, m) == []
-    prose = ("## Fix round\n\nTimes are approximate minutes of row work, including each farm client's queue and run time.\n\n"
-             "| ID | Function | Minutes | Forms |\n|---|---|---|---|\n| F001 | `Fa` | 40 | 12 |\n\n"
-             "Active trial minutes only.\n\n| ID | Function | Minutes | Forms |\n|---|---|---|---|\n| F002 | `Fb` | 30 | 7 |\n")
-    assert fnlcensus.effort_rows("docs/hard/hard-m7-q.md", prose, m) == [("main/u:Fb", "q", 30, 7)]
-
-
-def test_queue_minutes_never_reach_exhausted(repo):
-    """An explicit `Queue minutes` table with a qualifying forms count is no pass toward the exhaustion floor."""
-    write(repo, "docs/hard/hard-m7-passa.md",
-          "| Row | Function | Minutes | Forms |\n|---|---|---|---|\n| F004 | `Stg_copy_like` | 30 | 12 |\n")
-    write(repo, "docs/hard/hard-m7-passq.md",
-          "| Row | Function | Queue minutes | Forms |\n|---|---|---|---|\n| F004 | `Stg_copy_like` | 60 | 31 |\n")
-    commit(repo, "passes", "2026-11-04T00:00:00")
-    _, rows, _, _ = fnlcensus.census("master", root=repo)
-    f004 = {r["id"]: r for r in rows}["F004"]
-    assert fnlcensus.effort_text(f004["effort"]) == "passa 30m/12f" and not f004["exhausted"]
-
-
-def test_prose_holds_name_from_excluded_clause(repo, tmp_path):
-    """m7-censustool2fix1 finding 2: a backticked name in a dropped clause cannot pair with an F-id in a kept one."""
-    brief = tmp_path / "x5-task.md"
-    brief.write_text("# Task x5\n\n## Why\nF002 is a context reference (`Flipped` is held by x9).\n\n"
-                     "F001 main `Real_after_helper` is this pass's row.\n")
-    tasks = [{"id": "mml-x5-r1", "state": "queued", "role": "code", "brief": str(brief)},
-             {"id": "mml-x9-r1", "state": "done", "role": "code", "brief": str(brief)}]
-    _, rows, _, _ = fnlcensus.census("master", holds=True, lanes=[], root=repo, tasks=tasks)
-    by = {r["key"]: r for r in rows}
-    assert by["main/game_80012345:Flipped"]["holds"] == []
-    assert by["main/game_80012345:Real_after_helper"]["holds"] == ["task-why:x5-r1"]       # positive control
+def test_effort_minutes_labels():
+    m = fnlcensus.Matcher(["main/u:Fa"], {"main/u:Fa": "F001"})
+    table = "| ID | Function | %s | Forms |\n|---|---|---|---|\n| F001 | `Fa` | 40 | 12 |\n"
+    rows = lambda label: fnlcensus.effort_rows("docs/hard/hard-m7-q.md", table % label, m)
+    for label in ("Queue minutes", "Wall minutes", "Active queue minutes"):
+        assert rows(label) == [], label
+    assert rows("Minutes") == [("main/u:Fa", "q", None, 12)]
+    for label in ("Active min", "Minutes of form work", "Minutes of C form work", "Form work (min)", "Form minutes (estimated)"):
+        assert rows(label) == [("main/u:Fa", "q", 40, 12)], label
 
 
 def test_resolve_lanes(repo, monkeypatch):
@@ -446,7 +430,7 @@ def test_resolve_lanes(repo, monkeypatch):
 
 def test_cli_why_and_tasks_file(repo, tmp_path, monkeypatch, capsys):
     brief = tmp_path / "x6-task.md"
-    brief.write_text("# Task x6\n\n## Why\nF001 `Real_after_helper` (30 -> 20).\n")
+    brief.write_text("# Task x6\n\n## Rows\n1. F001 `src/main/game_80012345.c` `Real_after_helper` (30 -> 20).\n")
     saved = tmp_path / "ls.json"
     saved.write_text('[{"id": "mml-x6-r1", "state": "ready", "role": "code", "brief": "%s"}]' % brief)
     monkeypatch.setattr(fnlcensus, "ROOT", repo)
@@ -454,68 +438,4 @@ def test_cli_why_and_tasks_file(repo, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(fnlcensus.census, "__defaults__", (False, None, repo, None, None))
     assert fnlcensus.main(["master", "--holds", "--why", "--tasks", str(saved)]) == 0
     line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("F001\t"))
-    assert line.split("\t")[4:] == ["task-why:x6-r1", "hard-m7-old.md:3 30 -> 20", "-", "-", "x6-task.md:4"]
-
-
-# The m7-backlogplan3 acceptance (m7-censustool2): at master c1fdd97e59, with farmhits pinned at its 2026-12-02 14:35 tip, the
-# three briefs that name their rows in prose (their `## Why` paragraphs as dispatched, and opusform2's first `## Do` item) hold
-# exactly their rows; a context mention holds nothing; F101 and F062 are the open rows flagged exhausted. The full 108 -> 86
-# count needs every live brief of that hour (report m7-censustool2-r1, pinned servbot fixture outside git).
-ACC_REV, ACC_FARMHITS = "c1fdd97e59", "0050c9dd7f9d7523f3c359c1cff10ca175d9ea84"
-WHY_OPUSFORM1 = (
-    'After the near-row retries (nearretry1-4) and fnlstage10/11, nine stage rows sit at 2-5 lines with a named '
-    'cause, and none has had a second hand pass with the newer levers: [M42] is not relevant to them; the levers '
-    "are the recorded best forms plus `cc1 -da` loop-pass dumps (fablepass5's F233 method). Rows (census ID, unit, "
-    'function, best and source): F175/F187/F195 `Stg_track_player_pitch` family st0a/st0c/st10 (5 lines each, '
-    'nearretry2), F149 st05 `St05_step_dash_to_point_face_player` (4 in its normal unit, nearretry2), F148 st05 '
-    '`Stg_landing_sequence_step` (4), F246 shl_0d `Shl_append_beam_segments` (4), F210 st14 '
-    '`St14_step_walk_and_turn` (4, fnlstage11:19), F179 st0b `Stg_update_multi_part_actor` (2) and F237 st1d '
-    '`St1d_step_damage_dispatch` (2).'
-)
-WHY_OPUSFORM2 = (
-    'Six mid rows got a large one-pass drop that the next pass never followed up: F101 main `Camera_build_eye` 63 '
-    '-> 6 (astrapass8, 39 min), F147 st05 `Stg_route_choose_move_state` 73 -> 15 (astrapass9), F060 main '
-    '`Stage_idx_apply_choices` 52 -> 16 (astrapass7), F062 main `StgFx_step_effect` 43 -> 16 (fablepass5, '
-    'experiment only, the switch and distance findings recorded), F152 st05 `Stg_hit_spin_step` 75 -> 23 '
-    '(astrapass9), F049 main `Model_draw_jointed_block` 147 -> 38 (astrafar1, lane8). The recorded best form is the'
-    ' seed, and Opus is the type for the hard last lines.'
-)
-DO_OPUSFORM2 = (
-    '1. Start after permsweep3 (skip rows it promoted) and after astrafar1 merges (F049; skip F049 if not merged at'
-    " start). Rebuild each row's best from its hard-log entry and measure it (`tools/diff.py FUNC --nonmatching`, "
-    'then the normal unit), recording before -> rebuilt.\n2. As draft 2 items 2-3, hard log '
-    '`docs/hard/hard-m7-opusform2.md`. Note F101: astrapass8 says the farm score 20 used an uninitialized third '
-    'argument, which is refused. Keep the call contract.\nChecks and review focus: as draft 2.'
-)
-WHY_FABLEPASS8 = (
-    'Ten main rows at 6-20 lines have had only the fnlmain10/11 trials and one nearretry batch, with no measured '
-    'hand pass at the effort floor: F108 `Model_draw_jointed_unflagged` (6), F058 `Camera_scene_reset` (8), F115 '
-    '`func_80031D5C` (8), F083 `Contact_test_object` (11), F072 `func_80049C54` (15), F038/F041 '
-    '`Model_split_quad`/`_copy` (15/17, one shape), F119 `Player_start_hit_effect` (17), F028 `Tile_draw_by_depth` '
-    '(19), F035/F036 `Map_walk_models_mode01/23` (20, one shape). Fable form work suits this band (fablepass3/5 '
-    'closed rows of this size).'
-)
-CONTEXT = "## Why\nfablepass6 holds st13 `Stg_watch_update` and game_800203A8.c `Scene_draw_step`; F240 waits.\n"
-
-
-@pytest.mark.skipif(not (has_commit(ACC_REV) and has_commit(ACC_FARMHITS)), reason="needs this repo's history")
-def test_acceptance_prose_holds_at_c1fdd97e59(tmp_path):
-    briefs = {"opusform1": "## Why\n" + WHY_OPUSFORM1 + "\n## Do\n",
-              "opusform2": "## Why\n" + WHY_OPUSFORM2 + "\n## Do\n" + DO_OPUSFORM2 + "\n",
-              "fablepass8": "## Why\n" + WHY_FABLEPASS8 + "\n", "namectx1": CONTEXT}
-    tasks = []
-    for name, body in briefs.items():
-        p = tmp_path / f"m7-{name}-r1-task.md"
-        p.write_text(f"# Task m7-{name}\n\n{body}")
-        tasks.append({"id": f"mml-m7-{name}-r1", "state": "queued", "role": "code", "brief": str(p)})
-    sha, rows, _, _ = fnlcensus.census(ACC_REV, holds=True, lanes=["farmhits=" + ACC_FARMHITS], tasks=tasks)
-    held = {}
-    for r in rows:
-        for h in r["holds"]:
-            if h.startswith("task"):
-                held.setdefault(h.split(":")[1].split("-")[1], set()).add(r["id"])
-    assert held == {
-        "opusform1": {"F148", "F149", "F175", "F179", "F187", "F195", "F210", "F237", "F246"},
-        "opusform2": {"F049", "F060", "F062", "F101", "F147", "F152"},
-        "fablepass8": {"F028", "F035", "F036", "F038", "F041", "F058", "F072", "F083", "F108", "F115", "F119"}}
-    assert {r["id"] for r in rows if r["exhausted"] and not r["excluded"]} == {"F062", "F101"}
+    assert line.split("\t")[4:] == ["task:x6-r1", "hard-m7-old.md:3 30 -> 20", "-", "-", "x6-task.md:4"]

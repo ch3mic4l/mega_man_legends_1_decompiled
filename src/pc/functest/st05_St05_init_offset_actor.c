@@ -2,7 +2,7 @@
 /* Equivalence test of st05's St05_init_offset_actor (text_8010AECC.c): the record set-up. Modelled from the asm, in its order:
  * lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sh 0 at +0x368,
  * sw 0 at +0x36C; the words +0x1C..+0x28 (read after the call) to a stack buffer; 8 bytes +0x14..+0x1B copied to +0x374;
- * jal Position_add_rotated_offset(rec + 0x374, buffer, lh +0x56, 0x100, 0, 0); sh 0x80 at +0x6E/+0xB0/+0xB2, sw &D_80130B18 at +0x78, sw 0 at
+ * jal Position_add_rotated_offset(rec + 0x374, buffer, lh +0x56, 0x100, 0, 0); sh 0x80 at +0x6E/+0xB0/+0xB2, sw &St05_offset_actor_collision_bounds at +0x78, sw 0 at
  * +0x10, sh 0 at +0x54/+0x58, sw 0 at +0x44/+0x48, sb 1 at +8, sb 0 at +9, sh 0 at +0xA; jal func_800322A8(rec, 0, 0);
  * jal St05_offset_actor_frame_update(rec). All four callees are recording doubles (order, arguments, the record at each call; Position_add_rotated_offset through
  * its own hook, which copies the stack buffer); func_8002F9C4 rewrites the fields read after it (+0x14..+0x2B, +0x56) and each
@@ -18,7 +18,7 @@ void st05__St05_init_offset_actor(StgRec *);
 enum { K_FFC4 = FTG_N };
 typedef struct { u16 off, size; u32 val; } St;
 
-/* the stores after func_8002F9C4 and after Position_add_rotated_offset, in asm order (&D_80130B18 set at run time) */
+/* the stores after func_8002F9C4 and after Position_add_rotated_offset, in asm order (&St05_offset_actor_collision_bounds set at run time) */
 static const St s1[] = {{0x158, 4, 0x02000200u}, {0x15C, 4, 0x200}, {0x15E, 2, 0x4210}, {0x368, 2, 0}, {0x36C, 4, 0}};
 static St s2[] = {{0x6E, 2, 0x80}, {0xB0, 2, 0x80}, {0xB2, 2, 0x80}, {0x78, 4, 0}, {0x10, 4, 0}, {0x54, 2, 0}, {0x58, 2, 0},
                   {0x44, 4, 0}, {0x48, 4, 0}, {8, 1, 1}, {9, 1, 0}, {0xA, 2, 0}};
@@ -70,7 +70,7 @@ void functest_st05_St05_init_offset_actor(void) {
     u8 *r = ps1ram + REC;
     unsigned i, k, n = 0;
     memcpy(saved, r, sizeof saved);
-    s2[3].val = PS1_A(ps1ram + 0x130B18u); /* &D_80130B18 (overlay data lives in ps1ram) */
+    s2[3].val = PS1_A(ps1ram + 0x130B18u); /* &St05_offset_actor_collision_bounds (overlay data lives in ps1ram) */
     ft_hook_Position_add_rotated_offset = h_ffc4;
     for (i = 0; i < 6; i++) for (k = 0; k < 4; k++, n++) {
         for (unsigned q = 0; q < sizeof e14; q++) e14[q] = (u8)(0x31 * n + 7 * q + 1 + (k == 3 ? 0x80 : 0));

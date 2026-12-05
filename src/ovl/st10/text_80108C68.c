@@ -1137,7 +1137,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
 }
 
 typedef void StgFnArgs3(StgRec *, u32, u32);
-extern u32 D_801148CC[];
+extern u32 St10_yass_scaled_actor_handlers[];
 
 /* Copies the current fixed position, position and rotation to the actor's saved fields.
  * Dispatches through the actor state table with the saved Z and f28 word. */
@@ -1158,7 +1158,7 @@ void Stg_snapshot_yass_actor_motion(ObjHdr *header) {
     actor->f40 = saved_f28;
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    PS1_FN(StgFnArgs3, D_801148CC[actor->f08])(actor, fixed_z, saved_f28);
+    PS1_FN(StgFnArgs3, St10_yass_scaled_actor_handlers[actor->f08])(actor, fixed_z, saved_f28);
 }
 
 

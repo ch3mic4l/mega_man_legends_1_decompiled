@@ -1354,7 +1354,7 @@ Redux's run (`build/pc/p27/jrx/`) has the same end: stage 6 area 4 at (0, -1, -1
 
 `config/pc_play_forest_entrance.press` (release-check `card-forest-entrance`, from the forged `card-woods-boss-604`, chain copy)
 continues route-woods_exit_license (its 692 presses to 15500, City Hall area 4, chapter 1, pending 2) with a `doorroute.py walk` along
-the door tables (`decode`: st06 `D_80122208`, 6 areas; st05 `D_8012E1F4`, 5; st04 `D_8010AC4C`, 6), with no message on the way:
+the door tables (`decode`: st06 `St06_entry_scratchpad50_words`, 6 areas; st05 `D_8012E1F4`, 5; st04 `St04_entry_scratchpad50_words`, 6), with no message on the way:
 - City Hall area 4 door 0 (CIRCLE, yaw 0): the area install at **16364 makes the pending chapter current (2/2)**; arrival on the plaza
   (stage 6 area 0) at 16376;
 - the plaza's door 2 to Downtown (stage 5) at 17498; Downtown's door 0 to the Market (stage 4) at 18620;
@@ -2643,7 +2643,7 @@ J
     --no-audio --jev-log $R/rp-up.jev --jev-from 71270 --jev-step 6     # husband: --frames 47210; cityhall: --frames 75960
 # 26-29 (m7-pcplay7; R=build/pc/play/p7). gdb probes as in 21-25 (PROBEWRAP: `gdb -q -batch -x PROBE.gdb --args build/pc/pc_game "$@"`,
 # break at `pc_hook_frame if frame_calls == N`, print the door list at scratchpad 0x50 and Sce_flag / events / lock byte, dump ps1ram);
-# the actors from the dump: st06 D_8012BE88 (slots) or st05 D_80138038, kind = byte +2, f04 = byte +4, pos at +0x14.
+# the actors from the dump: st06 St06_spawned_slot_actors (slots) or st05 D_80138038, kind = byte +2, f04 = byte +4, pos at +0x14.
 .venv/bin/python tools/pc/game_run.py --press-file config/pc_play_cityhall.press --frames 75960 --timeout 1900 --save-at pass:75950 0 \
     --save-card p7hall.mcd --log $R/hgen.log -- --no-audio
 # hall.press: the six Continue presses (as in 17), then cd:12+600/800/950 CIRCLE (the door's line); off4.press: the six, then

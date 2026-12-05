@@ -23,7 +23,7 @@ void Scene_idle_handler_s32(s32 *arg0) {
 }
 
 /* st11:Stg_spawn_clozer_entry_flag_records (src/ovl/st11/text.c) returns s32 (a void body differs from the asm by 2 lines) and is reached through the StgFn table
- * D_80109944, whose type returns void: the twin calls it and drops the result. It is an overlay function, so the table names its prefixed symbol. */
+ * St11_entry_scene_handlers, whose type returns void: the twin calls it and drops the result. It is an overlay function, so the table names its prefixed symbol. */
 void func_80100578_stg(StgRec *h) {
     (void)st11__Stg_spawn_clozer_entry_flag_records(h);
 }

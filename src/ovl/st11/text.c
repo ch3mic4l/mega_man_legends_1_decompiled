@@ -113,14 +113,14 @@ void Stg_entry_finish_tracking_and_flags(void) {
 }
 
 extern TitleCtl D_800989F8[];
-extern u32 St11_area_handler_rows[], D_80109944[];
+extern u32 St11_area_handler_rows[], St11_entry_scene_handlers[];
 
 /* Calls the handler of the title controller D_800989F8 for the current screen: when Sce_flag_test(0x1FF) is zero the handler
- * D_80109944[D_800C1B61[0]], otherwise the one in the table St11_area_handler_rows[D_800C1B62] at the index D_800C1B61[0]. What the flag
+ * St11_entry_scene_handlers[D_800C1B61[0]], otherwise the one in the table St11_area_handler_rows[D_800C1B62] at the index D_800C1B61[0]. What the flag
  * test checks is not read yet. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
-        PS1_FN(StgFn, D_80109944[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, St11_entry_scene_handlers[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FFU) != 0) {
         PS1_FN(StgFn, PS1_P(u32, St11_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
