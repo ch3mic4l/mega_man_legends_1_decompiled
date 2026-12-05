@@ -4046,6 +4046,23 @@ def test_checksumjob1_u1_accepts_a_finished_mjs_job_record(tree, monkeypatch, tm
     assert sorted(r for r, _ in found) == ["K4", "U1"] and "recorded exit 1" in found[1][1] + found[0][1], found
 
 
+def test_checksumjob1fix1_u1_k4_a_failed_job_with_exit_0_is_no_pass(tree, monkeypatch, tmp_path):
+    """m7-checksumjob1 r1 review P2 #1: a job MJS marked `failed` with exit 0 backs neither `make check: PASS` nor `exit 0`
+    (U1, and K4 for the failed-closed run no line states); the same job `done` with exit 0 backs both."""
+    head = git(tree, "rev-parse", "HEAD")
+    brief = "Checks: `make check`.\n"
+    p = mjs_record(tree, monkeypatch, tmp_path, "jF", head, state="failed", exit=0)
+    cite = f"`.team/{p.name}`"
+    for line in ("- make check: PASS\n", f"- make check: exit 0 ({cite})\n"):
+        found, _ = new_rules(tree, line, brief)
+        assert "U1" in {r for r, _ in found} and all("MJS job jF is failed" in x for r, x in found if r == "U1"), (line, found)
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert sorted(r for r, _ in found) == ["K4", "U1"], found
+    mjs_record(tree, monkeypatch, tmp_path, "jF", head)
+    for line in ("- make check: PASS\n", f"- make check: exit 0 ({cite})\n"):
+        assert new_rules(tree, line, brief)[0] == [], line
+
+
 def test_checksumjob1_u1_flags_unfinished_missing_or_foreign_job_records(tree, monkeypatch, tmp_path):
     """A record whose job is not finished (a hand-edited `mjs state`), a missing record of a required check, and a record of a
     revision the tip does not contain each leave `make check: PASS` a U1 finding."""

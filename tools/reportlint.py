@@ -94,8 +94,9 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         claim says BASE) is non-zero, failed closed, or, for a check the brief requires, missing. A claim it
                         cannot check (no recorded runs, a check the brief does not require) is printed as unchecked.
                         An MJS job's record (`tools/checksummary.py record --mjs-job ID`, the same record header with `mjs job`
-                        and `mjs state`) counts like a `run` record; one with no finished result, or at a revision the tip does
-                        not contain, is no pass (m7-checksumjob1 r1).
+                        and `mjs state`) counts like a `run` record; one with no finished result, one in state `failed` (any exit
+                        code, 0 included; m7-checksumjob1fix1), or at a revision the tip does not contain, is no pass
+                        (m7-checksumjob1 r1).
   [U2] chronology       "A before/then/precedes/followed by/after/first B" about commits named by sha: checked by ancestry, else
                         commit date; a strong order claim it cannot tie to two commits is printed as unchecked.
   [F1] final-tip farm   With a brief that requires a farm check: a passing, non-dirty farm run of the tip (or of a commit with

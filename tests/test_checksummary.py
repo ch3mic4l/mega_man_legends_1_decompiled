@@ -416,6 +416,24 @@ def test_record_keeps_a_failed_job_as_a_failure(tree, mjs):
     assert code == 1 and "1 failed" in out[-1], out
 
 
+def test_checksumjob1fix1_a_failed_job_with_exit_0_is_no_pass(tree, mjs):
+    """m7-checksumjob1 r1 review P2 #1: MJS marks a job `failed` when it cannot collect its results, exit code 0 or not. `record`
+    keeps it failed closed (exit 1) and `summary` counts it failed; a `done` job with exit 0 still passes."""
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "jf", head, state="failed", exit=0)
+    code, out = record(tree, "jf")
+    assert code == 1 and "FAILED CLOSED: MJS job jf is failed (recorded exit 0)" in out[0], out
+    fields, _ = cs.read_header((tree / ".team/m7-x-r1-make-check.txt").read_text())
+    assert (fields["mjs state"], fields["exit"]) == ("failed", "0"), fields
+    (tree / ".team/m7-x-r1-task.md").write_text("Checks: `make check`.\n")
+    code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
+    assert code == 1 and "1 failed" in out[-1] and "MJS job jf is failed" in "\n".join(out), out
+    fake_job(mjs, "jf", head, state="done", exit=0)
+    assert record(tree, "jf")[0] == 0
+    code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
+    assert "0 failed" in out[-1], out
+
+
 def test_record_needs_a_revision_the_tip_contains(tree, mjs):
     """A job at a commit HEAD does not contain is refused; so is one that names no revision unless --rev gives it (and --rev
     must agree with the revision the job names). An ancestor of HEAD is accepted."""

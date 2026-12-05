@@ -18,9 +18,11 @@ same record header a `run` writes: it reads the job through the `mjs` client (`m
 revision it ran at (the `/opt/mml/entry.sh SHA` argument or the job log's `mjs-entry: rev=` / `code-entry: rev=` line; `--rev`
 when the job names none, and it must agree when the job names one) and its log tail (`--tail N`, 400 lines). It refuses (exit 2,
 nothing written) a job that is not finished (state `done` or `failed` with an exit code), a revision it cannot tell or that
-disagrees with `--rev`, and a revision that is not HEAD or an ancestor of HEAD. Exit 0 when the job exited 0, 1 when it did not
-(the record is kept: a failed job is a result). A record whose `mjs state` is not finished, or whose revision the tip does not
-contain, is no pass (`failed closed`) for `summary` and tools/reportlint.py alike.
+disagrees with `--rev`, and a revision that is not HEAD or an ancestor of HEAD. Exit 0 only when the job is `done` with exit 0;
+1 otherwise (the record is kept: a failed job is a result). A job in state `failed` is recorded failed closed whatever its exit
+code, 0 included (MJS marks a job failed when it cannot collect its results; m7-checksumjob1fix1). A record whose `mjs state` is
+not finished or is `failed`, or whose revision the tip does not contain, is no pass (`failed closed`) for `summary` and
+tools/reportlint.py alike.
 
 m7-retrotool4 (retro 2026-11-25 #3): check names are canonical (CHECK_ALIASES: `pc-san-test-farm`, `farm-test`, `make pc-test-farm`
 ... are all `farm`; the quick farm run is `make pc-test-quick-farm`; `pc-check` is `make pc-check`), the same when recording, when
@@ -176,17 +178,23 @@ MEMCAP_FAILED_RE = re.compile(r"^mergetests: (?:SETUP FAILED: (no memory cap[^\n
 
 
 MJS_FINISHED = ("done", "failed")
+MJS_PASSING = "done"     # m7-checksumjob1fix1: only `done` with exit 0 passes; `failed` is the scheduler's failure verdict
 
 
 def failed_closed(fields, body):
-    """Why the run failed closed (its record's `failed closed` field, a memory cap the output says was not set, or an MJS job
-    record with no finished result); None."""
+    """Why the run failed closed (its record's `failed closed` field, a memory cap the output says was not set, an MJS job
+    record with no finished result, or an MJS job the scheduler marked `failed`, whatever its exit code); None."""
     if fields.get("failed closed"):
         return fields["failed closed"]
     if fields.get("mjs job"):
         state = fields.get("mjs state") or UNRECORDED
         if state not in MJS_FINISHED or not re.fullmatch(r"-?\d+", fields.get("exit") or ""):
             return f"MJS job {fields['mjs job']} is {state} with no exit code, not a finished result"
+        if state != MJS_PASSING:
+            # m7-checksumjob1 r1 review P2 #1: MJS marks a job failed when it cannot collect its results or the exit file is
+            # missing, so a zero exit with state `failed` is no pass (probe 261204-222336-73e011)
+            return (f"MJS job {fields['mjs job']} is {state} (recorded exit {fields['exit']}): the scheduler's verdict is a "
+                    "failure, whatever the exit code")
     m = MEMCAP_FAILED_RE.search(body)
     if m:
         return f"memory cap not established ({(m.group(1) or m.group(2) or '').strip()[:160]})"
@@ -679,7 +687,7 @@ def cmd_record(a):
     os.replace(tmp, out)
     o = parse_output(out, out.read_text(errors="replace"), tree, None)
     print(canonical(o, tree))
-    return 0 if status == 0 and not o["failed_closed"] else 1
+    return 0 if state == MJS_PASSING and status == 0 and not o["failed_closed"] else 1
 
 
 def mem_cap(size):
