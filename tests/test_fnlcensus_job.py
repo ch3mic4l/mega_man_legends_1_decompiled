@@ -261,6 +261,7 @@ def test_backlogplan4_pinned_acceptance(tmp_path):
     for name, ids in HOLDS.items():
         for fid in ids.split():
             assert "task:m7-" + name + "-r1" in by_id["F" + fid]["holds"]
+    # Their passes' tables say plain `Minutes`, which 5681dbddc9 reads as unparsed, so neither true nor false.
     for fid in ("F101", "F062"):
-        assert by_id[fid]["exhausted"]
+        assert by_id[fid]["exhausted"] is None
         assert any(label == "opusform2" for label, _, _ in by_id[fid]["effort"])
