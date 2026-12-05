@@ -1391,3 +1391,7 @@ Leftover `D_` data of st1a and st00, identifier-only, byte-identical; evidence p
   (comments call one a state handler row; no family name), the ruin object's +0x10 words (class E0, the reach-box reader is proven for
   class 0x20 only), `Stg_dispatch_state*` tables, `Stg_child_actor_step` and `Stg_shootable_object_*` words, the
   title, effect and sprite-sequence data, `D_8011CF2C` (the word script 1 switches to): no reader names their role yet.
+
+## m7-astramax2 r1
+
+`St1a_step_spinning_fade` at `0x80121ED4` is slot 2 of `St1a_velocity_trail_states` at `0x8013310C`. The promotion keeps the identifier applied by m7-stgfn1. The byte `nextYaw` advances `f09`, which supplies the angle to `RotMatrixY`. The signed halfword `nextSize` takes `f6E - 0x200` before the value is clamped to 0 through 0x1000 and passed as the Y scale. For kind zero the draw depth at +0xAE falls by 0x80. The fade reloads the size after `ScaleMatrix` and packs the resulting shade into the color at +0xB4.
