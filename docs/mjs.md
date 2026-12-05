@@ -90,6 +90,21 @@ on the submitting host is left out and the job fails as a local run would.
 No other `.team/` file, game data or asm is published. Entries are never
 deleted; a changed verdict file gets a new object.
 
+## Servbot snapshot
+
+A job has no Servbot. `run.py REV --servbot-snapshot ...` (opt-in,
+m7-evidsnap1) runs the read-only `servbot ls --all --json` and
+`servbot tip ls --all --json` on the submitting host, publishes each output
+unchanged and write-once at `/mjs/data/mml-verdicts/servbot/<sha256>.json`
+(the verdict store above) and gives the job `MML_SERVBOT_TASKS`,
+`MML_SERVBOT_TIPS` (those paths) and `MML_SERVBOT_CAPTURED` (UTC capture
+time). `tools/namepreflight.py` takes them as the defaults of
+`--servbot-state` / `--servbot-tips`, checks each file's hash against its
+name, and names the snapshot and its capture time in its heading. A failed
+capture or publication is a submit error (exit 2, nothing submitted). Use it
+for a naming report's `namepreflight --evidence` or `--manifest` run in MJS;
+the nonportable route only (a portable kind refuses it).
+
 ## Job environment
 
 The entry gives jobs a generic git identity (`MML MJS job <mjs@localhost>`,
