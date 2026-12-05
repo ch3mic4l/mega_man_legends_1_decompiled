@@ -1670,8 +1670,8 @@ void Moji_format_clear_time(void) {
 }
 
 extern u8 Play_time_digit_hours_tens[], Play_time_digit_hours_ones[], Play_time_digit_minutes_tens[], Play_time_digit_minutes_ones[], Play_time_digit_seconds_tens[], Play_time_digit_seconds_ones[]; /* the six digits */
-extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
-extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
+extern u16 Save_title_digit_glyphs[], Save_title_slot_glyphs[]; /* two names of one halfword table (the second is its entry 1) */
+extern u16 Save_title_slot_glyph[], Save_title_hours_tens_glyph[], Save_title_hours_ones_glyph[], Save_title_minutes_tens_glyph[], Save_title_minutes_ones_glyph[], Save_title_seconds_tens_glyph[], Save_title_seconds_ones_glyph[]; /* seven halfword results; incomplete arrays keep absolute addressing */
 
 /* Encode the save slot and six play-time digits into the save title.
  * The slot uses entry n + 1 of the halfword glyph table. The digits
@@ -1681,13 +1681,13 @@ extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[],
 void Save_encode_title_glyphs(void) {
     u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
 
-    D_8008FA84[0] = D_80098126[Save_selected_slot];
-    D_8008FA96[0] = D_80098124[Play_time_digit_seconds_ones[0]];
-    D_8008FA94[0] = D_80098124[Play_time_digit_seconds_tens[0]];
-    D_8008FA90[0] = D_80098124[Play_time_digit_minutes_ones[0]];
-    D_8008FA8E[0] = D_80098124[Play_time_digit_minutes_tens[0]];
-    D_8008FA8A[0] = D_80098124[Play_time_digit_hours_ones[0]];
-    D_8008FA88[0] = D_80098124[Play_time_digit_hours_tens[0]];
+    Save_title_slot_glyph[0] = Save_title_slot_glyphs[Save_selected_slot];
+    Save_title_seconds_ones_glyph[0] = Save_title_digit_glyphs[Play_time_digit_seconds_ones[0]];
+    Save_title_seconds_tens_glyph[0] = Save_title_digit_glyphs[Play_time_digit_seconds_tens[0]];
+    Save_title_minutes_ones_glyph[0] = Save_title_digit_glyphs[Play_time_digit_minutes_ones[0]];
+    Save_title_minutes_tens_glyph[0] = Save_title_digit_glyphs[Play_time_digit_minutes_tens[0]];
+    Save_title_hours_ones_glyph[0] = Save_title_digit_glyphs[Play_time_digit_hours_ones[0]];
+    Save_title_hours_tens_glyph[0] = Save_title_digit_glyphs[Play_time_digit_hours_tens[0]];
 }
 
 /* Sce_flag_init sets these four defaults after clearing the flags on a

@@ -520,8 +520,8 @@ static const struct {
  *   - the packed ring: the packer's 0x1F00 bytes pinned by PK_HASH (the production packer is run on the pre-image for them and for nothing else), then the 28 literal
  *     checksum words over it;
  *   - the packer's OFF-ring effects, each an explicit delta written from the asm and checked against the pre-image, never taken from what the production packer did:
- *       Save_encode_title_glyphs (Save_encode_title_glyphs.s) stores seven halfwords of the title: D_8008FA84 := the table D_80098124's entry [Save_selected_slot + 1], D_8008FA88 := [Play_time_digit_hours_tens],
- *       D_8008FA8A := [Play_time_digit_hours_ones], D_8008FA8E := [Play_time_digit_minutes_tens], D_8008FA90 := [Play_time_digit_minutes_ones], D_8008FA94 := [Play_time_digit_seconds_tens], D_8008FA96 := [Play_time_digit_seconds_ones] (the bytes index
+ *       Save_encode_title_glyphs (Save_encode_title_glyphs.s) stores seven halfwords of the title: Save_title_slot_glyph := the table Save_title_digit_glyphs's entry [Save_selected_slot + 1], Save_title_hours_tens_glyph := [Play_time_digit_hours_tens],
+ *       Save_title_hours_ones_glyph := [Play_time_digit_hours_ones], Save_title_minutes_tens_glyph := [Play_time_digit_minutes_tens], Save_title_minutes_ones_glyph := [Play_time_digit_minutes_ones], Save_title_seconds_tens_glyph := [Play_time_digit_seconds_tens], Save_title_seconds_ones_glyph := [Play_time_digit_seconds_ones] (the bytes index
  *       the halfword table; the pre-image holds the table and the bytes);
  *       Stage_idx_save_choices (the group walk): with Game_stage not 5 or 6 (Stage_prepare_downtown_city_hall does nothing) and a non-negative group byte it stores 1 in the word of the first record
  *       (D_8015C008), and stops at the second record whose address word is 0 (pre-image: zero): the word stays 1 and the group words are not stored.

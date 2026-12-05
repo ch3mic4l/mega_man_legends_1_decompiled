@@ -184,9 +184,9 @@ void Screen_fx_stop(s32 slot) {
 }
 
 /* The table of effect presets, 8 bytes a row: the handler kind and a parameter as halfwords, then a word (three symbols, one per field: the code adds the row offset to each) */
-extern u8 D_8008ECDC[], D_8008ECDE[], D_8008ECE0[];
+extern u8 Screen_fx_preset_kinds[], Screen_fx_preset_params[], Screen_fx_preset_words[];
 
-/* Starts the screen effect `slot` (0..3) from the preset `preset_mode & 0xFF` of the table D_8008ECDC: marks the slot active and fills its kind, parameter and word from the row and its mode byte from `preset_mode >> 16`.
+/* Starts the screen effect `slot` (0..3) from the preset `preset_mode & 0xFF` of the table Screen_fx_preset_kinds: marks the slot active and fills its kind, parameter and word from the row and its mode byte from `preset_mode >> 16`.
  * With a non-negative `preset_mode` it also marks the slot started and calls func_8002EE90(0x3FF, 1); a negative `preset_mode` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */
 /* PS1-layout: the preset row is addressed by its byte offset */
 void Screen_fx_start(s32 slot, s32 preset_mode) {
@@ -195,9 +195,9 @@ void Screen_fx_start(s32 slot, s32 preset_mode) {
 
     rec->active = 1;
     rec->mode = preset_mode >> 16;
-    rec->param = *(u16 *)(D_8008ECDE + off);
-    rec->kind = *(u16 *)(D_8008ECDC + off);
-    rec->word = *(s32 *)(D_8008ECE0 + off);
+    rec->param = *(u16 *)(Screen_fx_preset_params + off);
+    rec->kind = *(u16 *)(Screen_fx_preset_kinds + off);
+    rec->word = *(s32 *)(Screen_fx_preset_words + off);
     if (preset_mode >= 0) {
         rec->started = 1;
         func_8002EE90(0x3FF, 1);
