@@ -596,7 +596,7 @@ s32 func_8004B414(u8 *);
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
  * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9. */
 void Stg_actor_hops_forward(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 movement;
     s32 probe;
     s32 countdown;
@@ -606,45 +606,44 @@ void Stg_actor_hops_forward(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 0xC;
-        *(s16 *)(group + 8) = 0; /* PS1-layout: group record offset */
-        *(u16 *)group &= 0xFFF7;
+        group->f08 = 0;
+        group->f00 &= 0xFFF7;
         if (rec->f03 & 0x40) {
             rec->vel_x = 8;
             steps = St00_slow_forward_hop_steps;
-            *(u32 *)(group + 0x3C) = PS1_A(steps); /* PS1-layout: group record offset */
+            group->f3C = PS1_A(steps);
             /* Carry Q1 (user 2026-11-11): steps may alias group. The asm reads *steps
              * before group+2; a later byte load cannot move above that store. */
-            *(u16 *)(group + 4) = *steps; /* PS1-layout: group counter at +4 */
-            *(s16 *)(group + 2) = 7; /* PS1-layout: group record offset */
-            /* PS1-layout: s16 at group + 0x6 and group + 0x8 */
-            *(s16 *)(group + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(group + 6) * 16 + 0xB]; /* PS1-layout: group record offset */
+            rec->f32C = *steps;
+            *(s16 *)((u8 *)group + 2) = 7; /* PS1-layout: group record offset */
+            group->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xB];
         } else {
             rec->vel_x = 0x10;
-            *(u32 *)(group + 0x3C) = PS1_A(St00_forward_hop_steps); /* PS1-layout: group record offset */
-            *(u16 *)(group + 4) = St00_forward_hop_steps[0]; /* PS1-layout: group record offset */
+            group->f3C = PS1_A(St00_forward_hop_steps);
+            rec->f32C = St00_forward_hop_steps[0];
         }
-        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
-            *(u16 *)group &= 0xFFFB;
+        if (rec->f6E <= 0) {
+            group->f00 &= 0xFFFB;
         }
     case 1:
-        if (*(s16 *)(group + 4) < 0) { /* PS1-layout: group record offset */
+        if (group->f04 < 0) {
             rec->state = 2;
         }
     case 2:
-        countdown = *(u16 *)(group + 4) - 1; /* PS1-layout: group record offset */
-        *(s16 *)(group + 4) = countdown; /* PS1-layout: group record offset */
-        movement = PS1_P(u8, *(u32 *)(group + 0x3C))[rec->f0B + 1] - countdown; /* PS1-layout */
+        countdown = rec->f32C - 1;
+        group->f04 = countdown;
+        movement = PS1_P(u8, group->f3C)[rec->f0B + 1] - countdown;
         rec->vel_y = movement * 8;
         func_8002FEA4((u8 *)rec, rec->vel_x * 16, rec->vel_y * 16, 0);
         probe = func_8004B414((u8 *)rec);
-        *(s32 *)(group + 0x48) = probe; /* PS1-layout: group record offset */
+        group->f48 = probe;
         if (probe == 0) {
             return;
         }
         if (probe & 0xF00) {
             rec->vel_x = 0;
         }
-        if (*(s32 *)(group + 0x48) & 0x1000) { /* PS1-layout: group record offset */
+        if (group->f48 & 0x1000) {
             func_8001A050(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
@@ -655,27 +654,26 @@ void Stg_actor_hops_forward(StgRec *rec) {
                 } else {
                     rec->vel_x = 0x10;
                 }
-                /* PS1-layout: s16 at group + 0x4, word at group + 0x3C */
-                *(s16 *)(group + 4) = PS1_P(u8, *(u32 *)(group + 0x3C))[rec->f0B]; /* PS1-layout: group record offset */
-                *(u16 *)group |= 8;
-            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
-                *(u16 *)group |= 1;
+                group->f04 = PS1_P(u8, group->f3C)[rec->f0B];
+                group->f00 |= 8;
+            } else if (rec->f6E <= 0) {
+                group->f00 |= 1;
             } else {
                 rec->state = 3;
                 rec->anim_id = 0x11;
-                *(s16 *)(group + 4) = 0x12; /* PS1-layout: group record offset */
+                group->f04 = 0x12;
             }
         }
         break;
     case 3:
-        *(u16 *)(group + 4) -= 1; /* PS1-layout: group record offset */
+        rec->f32C -= 1;
         /* NEEDED: signed countdown test; without (s16), 22 listing lines differ, 716 -> 680 B. */
-        if ((s16)*(u16 *)(group + 4) < 0) { /* PS1-layout: group record offset */
-            *(u16 *)group |= 9;
+        if ((s16)*(u16 *)((u8 *)group + 4) < 0) { /* PS1-layout: group record offset */
+            group->f00 |= 9;
             return;
         }
-        *(s16 *)(group + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80); /* PS1-layout */
-        rec->f56 = (rec->f56 + *(s16 *)(group + 0x44)) & 0xFFF; /* PS1-layout */
+        group->f44 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+        rec->f56 = (rec->f56 + group->f44) & 0xFFF;
         break;
     }
 }
