@@ -764,12 +764,12 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         fx->f0B--;
         /* the matrix is initialised by word stores over pairs of halfwords (+0x18 .. +0x28); splitting the +0x18 word into its two matrix halfword stores changes 15 lines and the size */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
+        obj->f24 = 0;
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
+        obj->f20 = 0x1000;
+        obj->f28 = 0x1000;
         fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */
-        RotMatrixY(((u32)(s32)*(s8 *)((u8 *)obj + 0xC) /* PS1-layout */) << 0xA, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout: the signed byte shifted as an unsigned word */
+        RotMatrixY(((u32)(s32)obj->f0C) << 0xA, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout: the signed byte shifted as an unsigned word */
         /* separate offset counters (tbl_off = 4 * i, prim_off = 0xC * i) kept as the original computes them; offsets derived from i change 32 lines and the size */
         i = 0;
         tbl_off = 0;
@@ -786,7 +786,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         } while (i < 4);
         return;
     }
-    ((u8 *)obj)[8]++; /* PS1-layout */
+    obj->f08++;
 }
 
 /* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0, f08++.
