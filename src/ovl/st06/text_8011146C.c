@@ -401,7 +401,7 @@ void St06_init_offset_waypoint_actor(StgRec *rec) {
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
-    rec->f78 = PS1_A(&D_80125384);
+    rec->f78 = PS1_A(&St06_offset_waypoint_collision_bounds);
     rec->f352 = 0;
     rec->rot_x = 0;
     rec->rot_z = 0;
@@ -584,7 +584,7 @@ s32 St06_unbind_player_and_set_flag_605(s32 value) {
     return 1;
 }
 
-/* Per-frame handler. Copies pos to pos2, fix.x/y/z to fix2, f28 to fix2.w and rot to rot2; calls the handler D_801253BC[f03]
+/* Per-frame handler. Copies pos to pos2, fix.x/y/z to fix2, f28 to fix2.w and rot to rot2; calls the handler St06_scene_dialog_subtype_handlers[f03]
  * (record, f28). When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When f09 is non-zero calls
  * func_80032488(record), else sets f09 = 1. */
 void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
@@ -598,7 +598,7 @@ void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     fix_w = ((StgRec *)h)->f28;
     ((StgMove *)((StgRec *)h))->fix2.w = fix_w;
     ((StgMove *)((StgRec *)h))->rot2 = ((StgMove *)((StgRec *)h))->rot;
-    PS1_FN(StgFnArg, D_801253BC[((StgRec *)h)->f03])(((StgRec *)h), fix_w);
+    PS1_FN(StgFnArg, St06_scene_dialog_subtype_handlers[((StgRec *)h)->f03])(((StgRec *)h), fix_w);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
@@ -778,7 +778,7 @@ void St06_init_dialog_npc_on_floor(StgRec *r) {
     r->f09 = 0;
 }
 
-/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st08, st0a, st0c, st10, st11, st12, st1b and st06's own Stg_talk_npc_wait_select. The third copy in st06 (the suffix rule, docs/naming.md), with its own camera target D_8012BA60. */
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st08, st0a, st0c, st10, st11, st12, st1b and st06's own Stg_talk_npc_wait_select. The third copy in st06 (the suffix rule, docs/naming.md), with its own camera target St06_talk_npc_c_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
@@ -797,10 +797,10 @@ s32 Stg_talk_npc_wait_select_c(StgRec *r) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_8012BA60[0] = r->f180[0].vx;
-        D_8012BA60[1] = r->f180[0].vy - 0x20;
-        D_8012BA60[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA60, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        St06_talk_npc_c_camera_target[0] = r->f180[0].vx;
+        St06_talk_npc_c_camera_target[1] = r->f180[0].vy - 0x20;
+        St06_talk_npc_c_camera_target[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(St06_talk_npc_c_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -882,7 +882,7 @@ void St06_talker_init_53D0(StgRec *rec) {
 /* When D_800B5334 equals this record's address: clears D_800B5334, clears mask 0x02 of pl->f00,
  * sets mask 0x80 of pl->fBD, calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(player
  * pos, record pos) + 0x800, D_800A396C) with v = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), then
- * func_800322A8(record, 1, 0), D_8012BA70 = Bearing_between_svec(record pos, player pos), f08 = 2.
+ * func_800322A8(record, 1, 0), St06_talker_53D0_player_bearing = Bearing_between_svec(record pos, player pos), f08 = 2.
  * Otherwise func_80032488(record) when f0D is 0, else func_800322A8(record, (s8)f0E, 0) and f0D =
  * 0. */
 void Stg_talker_wait_select_53D0(StgRec *r) {
@@ -902,7 +902,7 @@ void Stg_talker_wait_select_53D0(StgRec *r) {
         v[2] = *(s16 *)&r->f180[0].vz;
         Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA70 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
+        St06_talker_53D0_player_bearing = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }
@@ -968,13 +968,13 @@ void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
 }
 
 /* Slot 2 of the talker step table St06_facing_talker_handlers_c (after Stg_talker_wait_select_53D0, which stored the bearing to the player
- * in D_8012BA70). Turns f56 toward it by func_80031D5C(D_8012BA70, f56, f64), masked 0xFFF; once the turn's
+ * in St06_talker_53D0_player_bearing). Turns f56 toward it by func_80031D5C(St06_talker_53D0_player_bearing, f56, f64), masked 0xFFF; once the turn's
  * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_53DC); otherwise ticks the animation. Copies: _513C, _51A4. */
 void Stg_talker_turn_to_player_request_53DC(StgRec *rec) {
     s32 delta;
 
-    delta = func_80031D5C((s32)D_8012BA70, (s32)rec->f56, (s32)rec->f64);
+    delta = func_80031D5C((s32)St06_talker_53D0_player_bearing, (s32)rec->f56, (s32)rec->f64);
     rec->f56 = (rec->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
@@ -1021,7 +1021,7 @@ extern u32 St06_talk_npc_13_subtype_handlers[];
 
 /* A per-frame handler of the record: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the step the state byte f03 picks from
  * St06_talk_npc_13_subtype_handlers (St06_talk_npc_13_init_mode, St06_step_talk_npc_message_13), then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2,
- * calls func_8002C8CC with the radius 0x50 (and 0x200). Class handler (D_80121B48 last entry), the npc-13 twin of St06_step_talk_npc_14. */
+ * calls func_8002C8CC with the radius 0x50 (and 0x200). Class handler (St06_pool_20_kind_25_subhandlers last entry), the npc-13 twin of St06_step_talk_npc_14. */
 void St06_step_talk_npc_13(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
     u8 anim; /* a u8 local: the field fAC itself is loaded signed */

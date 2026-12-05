@@ -419,7 +419,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
 }
 
-/* Copies pos, fix, rot and f28 (+0x28, into fix2.w) to the pos2/fix2/rot2 fields, calls the handler D_80125184[f03] (f03 at
+/* Copies pos, fix, rot and f28 (+0x28, into fix2.w) to the pos2/fix2/rot2 fields, calls the handler St06_conversation_subtype_handlers[f03] (f03 at
  * +0x03) with the record and f28, and when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0). A non-zero f09
  * (+0x09) calls func_80032488(record); otherwise f09 becomes 1. */
 void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
@@ -433,7 +433,7 @@ void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     fix_w = ((StgRec *)h)->f28;
     ((StgMove *)((StgRec *)h))->fix2.w = fix_w;
     ((StgMove *)((StgRec *)h))->rot2 = ((StgMove *)((StgRec *)h))->rot;
-    PS1_FN(StgFnArg, D_80125184[((StgRec *)h)->f03])(((StgRec *)h), fix_w);
+    PS1_FN(StgFnArg, St06_conversation_subtype_handlers[((StgRec *)h)->f03])(((StgRec *)h), fix_w);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }

@@ -20,12 +20,12 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8010A570[];
-extern u8 D_8010A6F0[];
-extern u8 D_8010A6F4[];
-extern u8 D_8010A7A8[];
-extern u8 D_8010A7AC[];
-extern u8 D_8010A808[];
+extern u8 St04_pool_20_handler_rows[];
+extern u8 St04_pool_40_handler_rows[];
+extern u8 St04_pool_60_handlers[];
+extern u8 St04_effect_kind_handlers[];
+extern u8 St04_pool_C0_handlers[];
+extern u8 St04_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32 arg0);
 void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
@@ -35,8 +35,8 @@ extern s8 D_800C1B62[];
 extern s32 D_800989FC;
 void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
-extern u32 D_8010AEEC[];
-extern u32 D_8010AF2C[];
+extern u32 St04_area_handler_rows[];
+extern u32 St04_flag_1FF_clear_entry_handlers[];
 extern u8 D_800989F8[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
@@ -108,12 +108,12 @@ void St04_spawn_area_list_38(StgRec *arg0);
 void St04_spawn_area_list_39(StgRec *arg0);
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *h);
 s32 Stg_flag_1FF_set(StgRec *h);
-extern u32 D_8010AFC0[];
+extern u32 St04_player_message_scene_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 Pool_class_of_id(u32 arg0);
-extern s32 D_8010AFBC;
-extern u32 D_80111D98[];
+extern s32 St04_spawned_slot_mask;
+extern u32 St04_spawned_slot_actors[];
 extern u32 St04_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *arg0);
@@ -129,10 +129,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St04_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010C828[][16];
-extern u8 D_8010C7E8[];
+extern u8 St04_near_mode1_delays[][16];
+extern u8 St04_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010C848[];
+extern u8 St04_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -148,8 +148,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St04_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8010C884[][16];
-extern u8 D_8010C874[];
+extern u8 St04_near_mode2_delays[][16];
+extern u8 St04_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -244,7 +244,7 @@ extern u32 St04_held_player_message_music_handlers[];
 void St04_dispatch_held_player_message_music(ObjHdr *arg0);
 void Stg_set_mode_1(StgRec *arg0);
 extern u8 D_800987B5;
-extern u8 D_80111CE0[];
+extern u8 St04_request_selections[];
 void St04_read_request_selection(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
 void Sound_request_mix_fade(u8 value);
@@ -256,11 +256,11 @@ extern u8 D_80098788;
 extern s16 D_800AD146;
 extern u16 D_800C0C26;
 extern u32 St04_held_message_cd_chunks[];
-extern u8 D_80111D0C[];
+extern u8 St04_held_message_audio_levels[];
 
 /* The stage-4 player cutscene stepper (state in obj->f09): 0 waits for func_80042238 to release the player and sets him to kind 3
  * (f09, and f0C..f0F cleared), 1 puts him in pose 0x30, 2 waits for sound flag 0x08000000 to clear (a low byte set skips to
- * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from D_80111D0C[f0C]
+ * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from St04_held_message_audio_levels[f0C]
  * and the CD chunk St04_held_message_cd_chunks[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
  * Cd_is_reading is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
@@ -295,7 +295,7 @@ void St04_step_held_player_message_music(StgRec *obj) {
     case 3:
         if (D_80098788 == 0) {
             func_80053A08(0, 0xB);
-            D_800AD146 = D_80111D0C[obj->f0C];
+            D_800AD146 = St04_held_message_audio_levels[obj->f0C];
             Cd_enqueue_4_id(St04_held_message_cd_chunks[obj->f0C]);
             obj->f09++;
         }

@@ -348,7 +348,7 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
 
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
  * calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C) with v = (f180[0].vx,
- * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores Bearing_between_svec(pos, Player_work pos) in D_8012BA30 and
+ * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores Bearing_between_svec(pos, Player_work pos) in St06_talker_5198_player_bearing and
  * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
  * and clears f0D. */
 void Stg_talker_wait_select_5198(StgRec *r) {
@@ -368,7 +368,7 @@ void Stg_talker_wait_select_5198(StgRec *r) {
         v[2] = *(s16 *)&r->f180[0].vz;
         Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA30 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
+        St06_talker_5198_player_bearing = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }
@@ -435,13 +435,13 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
 }
 
 /* Slot 2 of the talker step table St06_facing_talker_handlers_b (after Stg_talker_wait_select_5198, which stored the bearing to the player
- * in D_8012BA30). Turns f56 toward it by func_80031D5C(D_8012BA30, f56, f64), masked 0xFFF; once the turn's
+ * in St06_talker_5198_player_bearing). Turns f56 toward it by func_80031D5C(St06_talker_5198_player_bearing, f56, f64), masked 0xFFF; once the turn's
  * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_51A4); otherwise ticks the animation. Copies: _513C, _53DC. */
 void Stg_talker_turn_to_player_request_51A4(StgRec *rec) {
     s32 delta;
 
-    delta = func_80031D5C((s32)D_8012BA30, (s32)rec->f56, (s32)rec->f64);
+    delta = func_80031D5C((s32)St06_talker_5198_player_bearing, (s32)rec->f56, (s32)rec->f64);
     rec->f56 = (rec->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
@@ -486,17 +486,17 @@ void Stg_talker_turn_back_release_51A4(StgRec *r) {
     func_80032488(r);
 }
 
-extern u32 D_801251E0[];
+extern u32 St06_contribution_dialogue_subtype_handlers[];
 
 /* Sets f15E = 0x4210; when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
- * D_801251E0[f03 & 0xF] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f0B (+0x0B) is non-zero, else
+ * St06_contribution_dialogue_subtype_handlers[f03 & 0xF] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f0B (+0x0B) is non-zero, else
  * func_80051B68(record, 1, -1, 0). */
 void St06_step_mode_actor_with_shadow(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    PS1_FN(StgFn, D_801251E0[((StgRec *)h)->f03 & 0xF])((StgRec *)h);
+    PS1_FN(StgFn, St06_contribution_dialogue_subtype_handlers[((StgRec *)h)->f03 & 0xF])((StgRec *)h);
     /* one call per arm: a shared a1 local compiles to the other branch layout */
     if (((StgRec *)h)->f0B != 0) {
         func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
@@ -512,7 +512,7 @@ void St06_dispatch_city_hall_contribution_dialogue(StgRec *obj) {
 
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
  * calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C) with v = (f180[0].vx,
- * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores Bearing_between_svec(pos, Player_work pos) in D_8012BA38 and
+ * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores Bearing_between_svec(pos, Player_work pos) in St06_talker_51CC_player_bearing and
  * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
  * and clears f0D. */
 void Stg_talker_wait_select_51CC(StgRec *r) {
@@ -532,7 +532,7 @@ void Stg_talker_wait_select_51CC(StgRec *r) {
         v[2] = *(s16 *)&r->f180[0].vz;
         Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA38 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
+        St06_talker_51CC_player_bearing = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }
@@ -594,7 +594,7 @@ s32 Stg_city_hall_flag_contribution_options(void);
 void St06_select_city_hall_contribution_dialogue(StgRec *actor) {
     s32 turn;
 
-    turn = func_80031D5C((s32)D_8012BA38, (s32)actor->f56, (s32)actor->f64);
+    turn = func_80031D5C((s32)St06_talker_51CC_player_bearing, (s32)actor->f56, (s32)actor->f64);
     actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
     if ((((u32)turn << 0x10) == 0) && (func_8003A13C() == 0)) {
         if (actor->f03 & 0x80) {

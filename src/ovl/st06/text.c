@@ -10,19 +10,19 @@
 #include "ovl/st06_decls.h"
 #include "ovl/stgrect.h"
 
-/* Stores the addresses of D_80121BD8, D_80121D14, D_80121D4C, D_80121E0C, D_80121E40 and
- * D_80121E64 into the six scratchpad words at offsets 0x58 through 0x6C. */
+/* Stores the addresses of St06_pool_20_handler_rows, St06_pool_40_handler_rows, St06_pool_60_handlers, St06_effect_kind_handlers, St06_pool_C0_handlers and
+ * St06_pool_E0_handlers into the six scratchpad words at offsets 0x58 through 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80121BD8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80121D14);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80121D4C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80121E0C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_80121E40);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80121E64);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St06_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St06_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St06_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St06_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St06_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St06_pool_E0_handlers);
 }
 
-extern u32 D_80121EE4[], D_801220A0[], D_80122208[], D_801224F0[];
-extern u8 D_80122220[], D_80122310[];
+extern u32 St06_entry_backdrop_lists[], St06_entry_spawn_lists[], St06_entry_scratchpad50_words[], St06_entry_environment_indices[];
+extern u8 St06_entry_environment_records[], St06_environment_blocks[];
 extern s8 D_800B55FE[];
 void St06_setup_area_locks(void);
 
@@ -32,7 +32,7 @@ void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry, rec;
-    Backdrop_load_layers(PS1_P(u32, D_80121EE4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St06_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     off = entry * 8;
     w = STAGE_RECT_W(off);
@@ -53,10 +53,10 @@ void Stg_entry_setup(void) {
     } else {
         D_800B55FE[0] = 0;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80122208[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_801220A0[D_800C1B61[0]]), D_800C356D);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St06_entry_scratchpad50_words[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, St06_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&D_80122310[D_801224F0[rec] * 8], &D_80122220[rec * 40]);
+    Scene_apply_environment(&St06_environment_blocks[St06_entry_environment_indices[rec] * 8], &St06_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     St06_setup_area_locks();
 }
@@ -84,17 +84,17 @@ void St06_setup_area_locks(void) {
     D_800989FC = 0;
 }
 
-/* When Sce_flag_test(0x1FF) is 0, calls D_80122650[D_800C1B61[0]](&D_800989F8). When it is nonzero, calls the handler D_80122610[D_800C1B62[0]][D_800C1B61[0]](&D_800989F8). */
+/* When Sce_flag_test(0x1FF) is 0, calls St06_flag_1FF_clear_entry_handlers[D_800C1B61[0]](&D_800989F8). When it is nonzero, calls the handler St06_area_handler_rows[D_800C1B62[0]][D_800C1B61[0]](&D_800989F8). */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
-        PS1_FN(TitleFnR, D_80122650[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(TitleFnR, St06_flag_1FF_clear_entry_handlers[D_800C1B61[0]])(&D_800989F8);
     }
     if (Sce_flag_test(0x1FFU) != 0) {
-        PS1_FN(TitleFn, PS1_P(u32, D_80122610[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(TitleFn, PS1_P(u32, St06_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
     }
 }
 
-/* Switch on f04. Case 0: Sce_flag_test(0x47) set: St06_spawn_list_into_slots(1), f04 = 0xFF; else Sce_flag_test(2) set: Scene_start_transition(0x62), func_8001DA8C(0x47), f04 = 0xFF; else St06_spawn_list_into_slots(0), f04 = 1. Case 1: for the two records D_8012BE94 (f03 = 1) and D_8012BE98 (f03 = 0): f04 = 3 and the words at +0x8 and +0xC cleared; f04 = 2. Case 2: when Sce_flag_test(0x605) is set, Scene_start_transition(0xD), SCENE_STATE_BYTE = 0, f04 = 3. */
+/* Switch on f04. Case 0: Sce_flag_test(0x47) set: St06_spawn_list_into_slots(1), f04 = 0xFF; else Sce_flag_test(2) set: Scene_start_transition(0x62), func_8001DA8C(0x47), f04 = 0xFF; else St06_spawn_list_into_slots(0), f04 = 1. Case 1: for the two records St06_spawned_slot_3_actor (f03 = 1) and St06_spawned_slot_4_actor (f03 = 0): f04 = 3 and the words at +0x8 and +0xC cleared; f04 = 2. Case 2: when Sce_flag_test(0x605) is set, Scene_start_transition(0xD), SCENE_STATE_BYTE = 0, f04 = 3. */
 /* Select the opening scene setup by story progress, then wait for event
  * 0x605 to start scene 0. */
 void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
@@ -116,12 +116,12 @@ void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
         }
         break;
     case 1:
-        actor = PS1_P(StgRec, D_8012BE94);
+        actor = PS1_P(StgRec, St06_spawned_slot_3_actor);
         actor->f03 = 1;
         actor->f04 = 3;
         STG_SET_BYTE_QUAD(actor->f08, actor->f09, actor->state, actor->f0B, 0, 0, 0, 0); /* a word over f08..f0B */
         STG_SET_BYTE_QUAD(actor->f0C, actor->f0D, actor->f0E, actor->f0F, 0, 0, 0, 0); /* a word over f0C..f0F */
-        actor = PS1_P(StgRec, D_8012BE98);
+        actor = PS1_P(StgRec, St06_spawned_slot_4_actor);
         actor->f04 = 3;
         actor->f03 = 0;
         STG_SET_BYTE_QUAD(actor->f08, actor->f09, actor->state, actor->f0B, 0, 0, 0, 0); /* a word over f08..f0B */
@@ -138,13 +138,13 @@ void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
     }
 }
 
-/* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls St06_spawn_actor_pair_from_sources(D_8012271C), else func_8001DA8C(2) and Scene_start_transition(0xB). Then f04 = 0xFF. */
+/* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records), else func_8001DA8C(2) and Scene_start_transition(0xB). Then f04 = 0xFF. */
 void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
         if (Sce_flag_test(0x2CU) == 0) {
             if (Sce_flag_test(2U) != 0) {
-                St06_spawn_actor_pair_from_sources(D_8012271C);
+                St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records);
             } else {
                 func_8001DA8C(2U);
                 Scene_start_transition(0xB);
@@ -212,7 +212,7 @@ void St06_start_scene_12_once_by_flag_630(TitleCtl *h) {
     }
 }
 
-/* Area 0 handler of the City Hall area table D_80122520 (D_80122610[1]): on its first step (f04 = 0) spawns list 2
+/* Area 0 handler of the City Hall area table St06_chapter_1_area_handlers (St06_area_handler_rows[1]): on its first step (f04 = 0) spawns list 2
  * through St06_spawn_list_into_slots and marks the step 0xFF (done), then starts slot actor 3 when the map cell under point St06_slot_probe_point_a
  * has attribute 0x4B (Map_cell_tile_attr), else slot 2. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2 and runs its
  * class handler. */
@@ -225,8 +225,8 @@ void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *ctl) {
     }
 }
 
-/* Slot 1 of the area handler table D_80122520 (slot 4 is the copy St06_start_scene_1A_or_spawn_pair_once_b, identical asm). */
-/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(St06_cutscene_spawn_records + 0x50), else St06_spawn_actor_pair_from_sources(D_8012271C). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(D_8012271C). Then f04 = 0xFF. */
+/* Slot 1 of the area handler table St06_chapter_1_area_handlers (slot 4 is the copy St06_start_scene_1A_or_spawn_pair_once_b, identical asm). */
+/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(St06_cutscene_spawn_records + 0x50), else St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -244,14 +244,14 @@ void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
             }
         } else {
 title_default:
-            St06_spawn_actor_pair_from_sources(D_8012271C);
+            St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records);
         }
         stg->f04 = 0xFF;
     }
 }
 
-/* Slot 4 of the area handler table D_80122520 (slot 1 is St06_start_scene_1A_or_spawn_pair_once_a). */
-/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(St06_cutscene_spawn_records + 0x50), else St06_spawn_actor_pair_from_sources(D_8012271C). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(D_8012271C). Then f04 = 0xFF. */
+/* Slot 4 of the area handler table St06_chapter_1_area_handlers (slot 1 is St06_start_scene_1A_or_spawn_pair_once_a). */
+/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(St06_cutscene_spawn_records + 0x50), else St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -269,13 +269,13 @@ void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
             }
         } else {
 title_default:
-            St06_spawn_actor_pair_from_sources(D_8012271C);
+            St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records);
         }
         stg->f04 = 0xFF;
     }
 }
 
-/* Area 0 handler of the City Hall area tables D_80122538, D_80122550, D_80122568 and D_80122580 (D_80122610[2 to 5]):
+/* Area 0 handler of the City Hall area tables St06_chapter_2_area_handlers, St06_chapter_3_area_handlers, St06_chapter_4_area_handlers and St06_chapter_5_area_handlers (St06_area_handler_rows[2 to 5]):
  * on its first step (f04 = 0) spawns list 3 through St06_spawn_list_into_slots, then starts slot actor 3 when the map cell under point
  * St06_slot_probe_point_a has attribute 0x4B (Map_cell_tile_attr), else slot 2; slot 5 also starts unless the cell under St06_slot_probe_point_b is 0x4B.
  * Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2 and runs its class handler. Then it marks the step 0xFF. */
@@ -296,7 +296,7 @@ void St06_spawn_area_list_03_and_start_slot_actors(TitleCtl *ctl) {
 }
 
 /* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
- * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step tables: D_80122538 and its seven siblings to D_801225E0, slots 1 and 4. */
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step tables: St06_chapter_2_area_handlers and its seven siblings to St06_chapter_10_area_handlers, slots 1 and 4. */
 void Stg_area_step_mark_done(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
@@ -304,7 +304,7 @@ void Stg_area_step_mark_done(TitleCtl *h) {
     }
 }
 
-/* Area 0 handler of the City Hall area table D_80122598 (D_80122610[6 and 7]): on its first step (f04 = 0) spawns list 4 through St06_spawn_list_into_slots,
+/* Area 0 handler of the City Hall area table St06_chapter_6_area_handlers (St06_area_handler_rows[6 and 7]): on its first step (f04 = 0) spawns list 4 through St06_spawn_list_into_slots,
  * then starts slot actor 5 when the map cell under point St06_slot_probe_point_a has attribute 0x4B (Map_cell_tile_attr), else slot 1;
  * slot 3 also starts unless the cell under St06_slot_probe_point_c is 0x4B. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2
  * and runs its class handler. Then it marks the step 0xFF (done). */
@@ -324,7 +324,7 @@ void St06_spawn_area_list_04_and_start_slot_actors(TitleCtl *ctl) {
     }
 }
 
-/* Area 0 handler of the City Hall area table D_801225B0 (D_80122610[8]): on its first step (f04 = 0) spawns list 5 through St06_spawn_list_into_slots,
+/* Area 0 handler of the City Hall area table St06_chapter_8_area_handlers (St06_area_handler_rows[8]): on its first step (f04 = 0) spawns list 5 through St06_spawn_list_into_slots,
  * then starts slot actor 5 when the map cell under point St06_slot_probe_point_a has attribute 0x4B (Map_cell_tile_attr), else slot 1;
  * slot 3 also starts unless the cell under St06_slot_probe_point_c is 0x4B. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2
  * and runs its class handler. Then it marks the step 0xFF (done). */
@@ -344,7 +344,7 @@ void St06_spawn_area_list_05_and_start_slot_actors(TitleCtl *ctl) {
     }
 }
 
-/* Area 0 handler of the City Hall area table D_801225C8 (D_80122610[9]): on its first step (f04 = 0) spawns list 6 through St06_spawn_list_into_slots,
+/* Area 0 handler of the City Hall area table St06_chapter_9_area_handlers (St06_area_handler_rows[9]): on its first step (f04 = 0) spawns list 6 through St06_spawn_list_into_slots,
  * then starts slot actor 5 when the map cell under point St06_slot_probe_point_a has attribute 0x4B (Map_cell_tile_attr), else slot 1;
  * slot 3 also starts unless the cell under St06_slot_probe_point_c is 0x4B. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2
  * and runs its class handler. Then it marks the step 0xFF (done). */
@@ -364,7 +364,7 @@ void St06_spawn_area_list_06_and_start_slot_actors(TitleCtl *ctl) {
     }
 }
 
-/* Area 0 handler of the City Hall area table D_801225E0 (D_80122610[10]): on its first step (f04 = 0) spawns list 7 through St06_spawn_list_into_slots,
+/* Area 0 handler of the City Hall area table St06_chapter_10_area_handlers (St06_area_handler_rows[10]): on its first step (f04 = 0) spawns list 7 through St06_spawn_list_into_slots,
  * then starts slot actor 5 when the map cell under point St06_slot_probe_point_a has attribute 0x4B (Map_cell_tile_attr), else slot 1;
  * slot 3 also starts unless the cell under St06_slot_probe_point_c is 0x4B. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2
  * and runs its class handler. Then it marks the step 0xFF (done). */
@@ -384,7 +384,7 @@ void St06_spawn_area_list_07_and_start_slot_actors(TitleCtl *ctl) {
     }
 }
 
-/* Area 0 of the City Hall flag table D_80122650 (Stg_area_handler_run), a Stg_flag_1FF_set variant: on its first step, with scene
+/* Area 0 of the City Hall flag table St06_flag_1FF_clear_entry_handlers (Stg_area_handler_run), a Stg_flag_1FF_set variant: on its first step, with scene
  * flag 0x236 set it sets flags 0x7E1, 0x7E3, 0x7E4 and 0x7E5, and with 0x243, 0x244 or 0x245 set before scene 0xB it starts
  * transition 0x59. It always sets 0x1FF and returns 0. */
 s32 St06_flag_1FF_set_with_flags_7E1_7E5(TitleCtl *h) {
@@ -404,7 +404,7 @@ s32 St06_flag_1FF_set_with_flags_7E1_7E5(TitleCtl *h) {
     return 0;
 }
 
-/* On-disc source record D_80122688 (0x1C bytes). */
+/* On-disc source record St06_scene_2_spawn_source (0x1C bytes). */
 typedef struct {
     u8 pad0;
     u8 f01;
@@ -419,14 +419,14 @@ typedef struct {
 PS1_LAYOUT(St06SpawnSource, 0x1C);
 STATIC_ASSERT(STG_OFF(St06SpawnSource, f08) == 0x8, st06_spawn_source_off_f08);
 STATIC_ASSERT(STG_OFF(St06SpawnSource, pos) == 0xC, st06_spawn_source_off_pos);
-extern St06SpawnSource D_80122688;
+extern St06SpawnSource St06_scene_2_spawn_source;
 void St06_spawn_actor_from_source(St06SpawnSource *);
 
-/* Areas 1 and 4 of the flag table D_80122650, a Stg_flag_1FF_set variant: from scene 2 on it spawns the actor of the source
- * record D_80122688 (St06_spawn_actor_from_source). It always sets 0x1FF and returns 0. */
+/* Areas 1 and 4 of the flag table St06_flag_1FF_clear_entry_handlers, a Stg_flag_1FF_set variant: from scene 2 on it spawns the actor of the source
+ * record St06_scene_2_spawn_source (St06_spawn_actor_from_source). It always sets 0x1FF and returns 0. */
 s32 St06_flag_1FF_set_with_scene_2_spawn(TitleCtl *ctl) {
     if (D_800C1B62[0] >= 2) {
-        St06_spawn_actor_from_source(&D_80122688);
+        St06_spawn_actor_from_source(&St06_scene_2_spawn_source);
     }
     func_8001DA8C(0x1FF);
     return 0;
@@ -461,7 +461,7 @@ void St06_spawn_actor_pair_from_sources(u8 *base) {
         if (d != NULL) {
             m = (StgMove *)d;
             p = &src->pos;
-            D_8012BEC8[i] = PS1_A(d);
+            St06_actor_pair[i] = PS1_A(d);
             d->f00 = 1;
             d->f02 = src->f01;
             d->f04 = src->f02;
@@ -506,10 +506,10 @@ void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
     }
 }
 
-/* func_80031824 on both records stored in D_8012BEC8. */
+/* func_80031824 on both records stored in St06_actor_pair. */
 void St06_release_record_pair(void) {
-    func_80031824(PS1_P(u8, D_8012BEC8[0]));
-    func_80031824(PS1_P(u8, D_8012BEC8[1]));
+    func_80031824(PS1_P(u8, St06_actor_pair[0]));
+    func_80031824(PS1_P(u8, St06_actor_pair[1]));
 }
 
 /* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise Stg_city_hall_step_sprite_dialogue(r). */
@@ -521,8 +521,8 @@ void St06_setup_or_step_sprite_dialogue(StgRec *r) {
     Stg_city_hall_step_sprite_dialogue((TitleCtl *)r);
 }
 
-extern u8 D_80122744[];
-extern u32 D_80122894;
+extern u8 St06_sprite_dialogue_start_scene_cues[];
+extern u32 St06_sprite_dialogue_camera_list_0;
 
 /* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
  * for St06_release_record_pair and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
@@ -538,12 +538,12 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
     switch (controller->f05) {
     case 0:
         Camera_init_scene_motion(0, 0, 0);
-        D_800BC7F0 = D_80122894;
-        *(u32 *)((u8 *)controller + 0xA4) = PS1_A(D_80122744); /* PS1-layout */
-        Scene_spawn_record(D_8012271C);
-        Scene_spawn_record(D_8012271C + 0x14);
-        D_8012BEC8[0] = *(u32 *)((u8 *)controller + 0x24); /* PS1-layout */
-        D_8012BEC8[1] = *(u32 *)((u8 *)controller + 0x28); /* PS1-layout */
+        D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
+        *(u32 *)((u8 *)controller + 0xA4) = PS1_A(St06_sprite_dialogue_start_scene_cues); /* PS1-layout */
+        Scene_spawn_record(St06_actor_pair_spawn_records);
+        Scene_spawn_record(St06_actor_pair_spawn_records + 0x14);
+        St06_actor_pair[0] = *(u32 *)((u8 *)controller + 0x24); /* PS1-layout */
+        St06_actor_pair[1] = *(u32 *)((u8 *)controller + 0x28); /* PS1-layout */
         controller->state = 0;
         controller->f0B = 0;
         STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0); /* a word over f0C..f0F */
@@ -572,15 +572,15 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
     Scene_step_script_record();
 }
 
-extern u8 D_80122754[];
-extern u32 D_80122898;
-extern u32 D_8012289C;
-extern u32 D_801228A0;
+extern u8 St06_sprite_dialogue_scene_cues[];
+extern u32 St06_sprite_dialogue_camera_list_1;
+extern u32 St06_sprite_dialogue_camera_list_2;
+extern u32 St06_sprite_dialogue_camera_list_3;
 
 /* The state machine of an opening scene controlled by TitleCtl `h` (two sprite objects, h->obj and h->f28; the step number is h->sub, 0..22; the scene is not
  * identified). Steps 0, 1, 4, 7, 14 and 17 run word 1 of the current callback record h->cb on the controller; step 0 moves on when D_800C1B11 is 2 and both sprite objects
  * have started (f08), the others when the record's first byte is 0xFF (step 4 clears bit 1 of the player's f00, step 7 sets it). Steps 3, 6, 13 and 16 wait for pad bit 27 of
- * D_80098A58 to clear and then, like step 0, call Scene_reset_script_counters and select a new D_800BC7F0 value and the record D_80122754 (step 16 also clears the player byte +0x448); steps 9 and
+ * D_80098A58 to clear and then, like step 0, call Scene_reset_script_counters and select a new D_800BC7F0 value and the record St06_sprite_dialogue_scene_cues (step 16 also clears the player byte +0x448); steps 9 and
  * 11 only wait for the pad bit. Steps 2, 5, 8, 10, 12, 15 and 18 start one of the sounds func_80053A08(0, 0xC..0x12) and note which sprite object (h->f0A, 1 or 2) speaks.
  * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for Fade_timer to reach 0, calls Fade_start_task(1) and goes on; step 21 waits for it again;
  * step 22 shuts the scene down (frees both sprite objects, runs St06_spawn_actor_pair_from_sources, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
@@ -591,8 +591,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
         if ((D_800C1B11 == 2) && (PS1_P(StgRec, h->obj)->f08 != 0) && (PS1_P(StgRec, h->f28)->f08 != 0)) {
             Scene_reset_script_counters();
-            D_800BC7F0 = D_80122894;
-            h->cb = PS1_A(D_80122754);
+            D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
+            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
@@ -610,8 +610,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Scene_reset_script_counters();
-            D_800BC7F0 = D_80122898;
-            h->cb = PS1_A(D_80122754);
+            D_800BC7F0 = St06_sprite_dialogue_camera_list_1;
+            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
@@ -630,8 +630,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             Scene_reset_script_counters();
-            D_800BC7F0 = D_8012289C;
-            h->cb = PS1_A(D_80122754);
+            D_800BC7F0 = St06_sprite_dialogue_camera_list_2;
+            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
@@ -670,8 +670,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     case 13:
         if (!(D_80098A58 & 0x08000000)) {
             Scene_reset_script_counters();
-            D_800BC7F0 = D_801228A0;
-            h->cb = PS1_A(D_80122754);
+            D_800BC7F0 = St06_sprite_dialogue_camera_list_3;
+            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
@@ -690,8 +690,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         if (!(D_80098A58 & 0x08000000)) {
             ((PL_WORK *)D_800B51B0)->f448 = 0;
             Scene_reset_script_counters();
-            D_800BC7F0 = D_80122894;
-            h->cb = PS1_A(D_80122754);
+            D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
+            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
@@ -730,7 +730,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         Camera_reset_to_player();
         func_80031824(PS1_P(u8, h->obj));
         func_80031824(PS1_P(u8, h->f28));
-        St06_spawn_actor_pair_from_sources(D_8012271C);
+        St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records);
         h->f00 = 0;
         break;
     }
@@ -769,9 +769,9 @@ typedef void ObjSlotFn(ObjSlot *);
 void St06_step_scene_and_object_slots(StgHdlRec *h) {
     ObjSlot *s;
 
-    s = (ObjSlot *)D_8012B990; /* PS1-layout: the byte table viewed as its 8 slots of 12 bytes */
+    s = (ObjSlot *)St06_scene_slots; /* PS1-layout: the byte table viewed as its 8 slots of 12 bytes */
     PS1_FN(StgHdlFn, St06_scene_step_handlers[((StgRec *)h)->f04])(h);
-    while (s < (ObjSlot *)D_8012B990 + 8) {
+    while (s < (ObjSlot *)St06_scene_slots + 8) {
         if (s->flags & 1) {
             PS1_FN(ObjSlotFn, s->fn)(s);
         }
@@ -779,7 +779,7 @@ void St06_step_scene_and_object_slots(StgHdlRec *h) {
     }
 }
 
-/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: Scene_reset_script_counters(), Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), Sce_flag_clear on 0x607, 0x608, 0x609 and 0x604, Stg_scene_slots_reset(), Stg_scene_slot_start(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, Sce_flag_clear(0x604), Fade_start_task(0xA), f06 += 1. Case 3: when Fade_timer is 0: Stg_scene_slot_stop(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and Scene_check_skip_request() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23(), func_8001DA8C(0x604), f06 = 2. */
+/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: Scene_reset_script_counters(), Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = St06_three_actor_scene_camera_commands, fA4 = St06_three_actor_scene_cues, func_80053A08(0, 0xA), Sce_flag_clear on 0x607, 0x608, 0x609 and 0x604, Stg_scene_slots_reset(), Stg_scene_slot_start(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, Sce_flag_clear(0x604), Fade_start_task(0xA), f06 += 1. Case 3: when Fade_timer is 0: Stg_scene_slot_stop(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and Scene_check_skip_request() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23(), func_8001DA8C(0x604), f06 = 2. */
 /* Open the scene and spawn three actors after the player is staged.
  * Handle dialogue or skip, then release the slots and restore player control. */
 void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
@@ -790,8 +790,8 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
         if (func_80042238((u8 *)player) != 0) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
-            D_800BC7F0 = PS1_A(D_80123140);
-            controller->fA4 = PS1_A(D_80123130);
+            D_800BC7F0 = PS1_A(St06_three_actor_scene_camera_commands);
+            controller->fA4 = PS1_A(St06_three_actor_scene_cues);
             func_80053A08(0, 0xA);
             Sce_flag_clear(0x607U);
             Sce_flag_clear(0x608U);

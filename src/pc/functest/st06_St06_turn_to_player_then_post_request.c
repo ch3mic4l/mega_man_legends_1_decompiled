@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record, no game data.
- * st06 St06_turn_to_player_then_post_request (168 B asm, MATCHING; m7-stgapply68 r1): t = 1D5C(lh D_8012BA88, lh +0x56, lh +0x64);
+ * st06 St06_turn_to_player_then_post_request (168 B asm, MATCHING; m7-stgapply68 r1): t = 1D5C(lh St06_talker_5418_player_bearing, lh +0x56, lh +0x64);
  * lhu +0x56 (after the call) + t, & 0xFFF, sh +0x56. When t << 16 is 0 and A13C() is 0: 63BC8(rec + 0x14 as a
  * PS1 address, 1, 0, lb +0xC (after A13C)), 22A8(rec, 8, 0), sb 1 to +9, lbu +8 (after the call) + 1, sb +8.
  * Else 2488(rec). Every callee rewrites the record, so each reload after a call shows; images at each call check order. */
@@ -11,7 +11,7 @@
 #include <string.h>
 
 void st06__St06_turn_to_player_then_post_request(StgRec *);
-extern s16 D_8012BA88;
+extern s16 St06_talker_5418_player_bearing;
 #define REC 0x140000u
 #define WIN 0x200
 static u8 *active, expected[WIN];
@@ -48,7 +48,7 @@ void functest_st06_St06_turn_to_player_then_post_request(void) {
     static const u32 busys[] = {0, 1, 1u << 31}; /* the top bit alone */
     static const u16 angles[] = {0, 0xFFF, 0x1000, 0x8000, 0xFFFF, 0x0123};
     u8 saved[WIN];
-    s16 oldtarget = D_8012BA88;
+    s16 oldtarget = St06_talker_5418_player_bearing;
     FtGenHook *oldhook = ft_gen_hook;
     FtBusyQuery *oldbusy = ft_hook_func_8003A13C;
     unsigned t, b, an, tg, i;
@@ -60,9 +60,9 @@ void functest_st06_St06_turn_to_player_then_post_request(void) {
             u8 *e = expected;
             for (i = 0; i < WIN; i++) e[i] = (u8)(i * 37 + t * 13 + b * 5 + an * 3 + tg + mode * 7);
             put16(e + 0x56 /* PS1-layout */, angles[an]); put16(e + 0x64 /* PS1-layout */, angles[(an + tg + 1) % 6]);
-            D_8012BA88 = (s16)(tg == 0 ? 0 : tg == 1 ? 0x7FFF : -0x1234);
+            St06_talker_5418_player_bearing = (s16)(tg == 0 ? 0 : tg == 1 ? 0x7FFF : -0x1234);
             memcpy(active, e, WIN); count = cursor = 0; turn = turns[t]; busy = busys[b];
-            emit(FTG_TURN1D5C, D_8012BA88, (s16)get16(e + 0x56 /* PS1-layout */), (s16)get16(e + 0x64 /* PS1-layout */));
+            emit(FTG_TURN1D5C, St06_talker_5418_player_bearing, (s16)get16(e + 0x56 /* PS1-layout */), (s16)get16(e + 0x64 /* PS1-layout */));
             put16(e + 0x56 /* PS1-layout */, (u16)((get16(e + 0x56 /* PS1-layout */) + (u32)turn) & 0xFFF));
             if (((u32)turn << 16) == 0) {
                 emit(FTG_BUSY3A13C, 0, 0, 0);
@@ -80,6 +80,6 @@ void functest_st06_St06_turn_to_player_then_post_request(void) {
             st06__St06_turn_to_player_then_post_request((StgRec *)active);
             FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         }
-    ft_gen_hook = oldhook; ft_hook_func_8003A13C = oldbusy; D_8012BA88 = oldtarget;
+    ft_gen_hook = oldhook; ft_hook_func_8003A13C = oldbusy; St06_talker_5418_player_bearing = oldtarget;
     memcpy(active, saved, WIN);
 }

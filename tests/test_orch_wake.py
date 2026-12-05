@@ -292,6 +292,14 @@ CODEX_LIMIT = ("• Ran git status\n\n■ You’ve hit your usage limit. Visit h
     (CODEX_LIMIT, "You’ve hit your usage limit. Visit https://chatgpt.com/settings/ usage to purchase more credits or try again at Dec 9th, 2026 11:27 PM."),
     ("  ⎿\xa0 You've hit your weekly limit · resets 1pm\n\n❯\n", "You've hit your weekly limit · resets 1pm"),
     ("● You're out of extra usage · resets 3pm\n", "You're out of extra usage · resets 3pm"),
+    # the status texts of Claude Code 2.1.337 (review m7-waitlimit1 finding 1)
+    ("● Usage limit reached\n", "Usage limit reached"),
+    ("Usage limit reached · set to continue automatically at 3pm\n", "Usage limit reached · set to continue automatically at 3pm"),
+    ("  Usage limit reached again · set to continue automatically at 3pm\n", "Usage limit reached again · set to continue automatically at 3pm"),
+    ("  ⎿\xa0 Fable limit reached · continuing on Opus 5.5 uses usage credits\n", "Fable limit reached · continuing on Opus 5.5 uses usage credits"),
+    ("● The wake says Usage limit reached when a pane stops on its limit\n", None),          # the same words mid-sentence
+    ("Context limit reached · /clear to continue\n", None),                                 # stuck, but not on usage: STALLED says it
+    ("Fast limit reached, fast mode paused · resets in 10m\n", None),
     ("  the regex looks for You've hit your usage limit\n", None),                        # prose that quotes it
     ("You've used 90% of your weekly limit\n", None),                                      # a warning, the pane still works
     (CODEX_LIMIT + "later work\n" * 15, None),                                             # history
@@ -328,6 +336,27 @@ def test_a_pane_that_worked_again_and_hits_the_limit_again_wakes_again(world):
     assert w.poll() is None
     sh.status["mml-coder8"] = "idle"
     assert w.poll().startswith("LIMITED ")
+
+
+def test_another_task_on_a_limited_pane_wakes_again(world):
+    sh, w, root, clock = limited_world(world)
+    assert "mml-m7-pcplay62-r1 on mml-coder8" in w.poll()
+    assert all(w.poll() is None for _ in range(20))                                         # the same task stays silent
+    sh.tasks["mml-m7-pcplay62-r1"].update(state="queued", pane=None)
+    sh.tasks["mml-z"] = task("mml-z", pane="mml-coder8")
+    text = w.poll()
+    assert text.startswith("LIMITED ") and "mml-z on mml-coder8" in text and "pcplay62" not in text
+    w = ow.Watcher(sh, root=root, now=lambda: clock[0])
+    assert all(w.poll() is None for _ in range(20))
+
+
+def test_an_old_pane_only_limited_state_is_read_and_dropped(world):
+    sh, w, root, clock = limited_world(world)
+    w.limited = {"mml-coder8"}                                                              # as m7-waitlimit1 saved it
+    w._save_state()
+    w = ow.Watcher(sh, root=root, now=lambda: clock[0])
+    assert w.poll().startswith("LIMITED ") and w.limited == {"mml-m7-pcplay62-r1 mml-coder8"}
+    assert all(w.poll() is None for _ in range(20))
 
 
 def test_a_limited_pane_does_not_hide_another_panes_stall(world):
