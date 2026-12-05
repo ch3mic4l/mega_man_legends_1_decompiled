@@ -503,7 +503,7 @@ void Camera_replace_queued_command(s32 command_address);
 extern s32 D_80098670, D_80098674, D_8009867C, D_80098680, D_80098698;
 extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44;
 extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
-extern s32 D_8009A55C[16]; /* the 16 words after the saved copy D_8009A478: cleared below, no reader known */
+extern s32 D_8009A55C[16]; /* the 16 words after the saved copy Camera_saved_work: cleared below, no reader known */
 extern u8 D_80097D58[];
 void Camera_distances_reset(void);
 
@@ -944,7 +944,7 @@ extern s8 Camera_blend_ticks[], D_800A3959[];
 extern s32 D_80097D2C;
 extern u8 D_800A395E[];
 extern s8 D_800A3961[];
-extern s32 Camera_yaw[], D_800A397C[], D_800A3980[], D_800A3984[], D_800A3994[], D_800A3998[], D_800A399C[];
+extern s32 Camera_yaw[], Camera_move_start_distance[], Camera_move_start_yaw[], Camera_move_start_pitch[], Camera_move_destination_distance[], Camera_move_destination_yaw[], Camera_move_destination_pitch[];
 extern s32 D_800A39A4[], D_800A39A8[];
 /* A view of the camera's two position triples: the camera position at D_800A39C0 and the target at D_800A39E0 (0x20 further), in one block. The asm reaches them by lui/lw per
  * access, which an incomplete-array extern of this view gives; the view covers the 0x30 bytes the code uses (the 16-byte vector copies reach the target's fourth word tw), and the backing
@@ -1160,11 +1160,11 @@ void Camera_run_queued_command(void) {
         Camera_work.follow_state = 0;
         break;
     case 3:
-        D_8009A478 = Camera_work;
+        Camera_saved_work = Camera_work;
         Camera_work.follow_state = 6;
         break;
     case 4:
-        Camera_work = D_8009A478;
+        Camera_work = Camera_saved_work;
         Camera_work.follow_state = 4;
         break;
     case 2:
@@ -1217,29 +1217,29 @@ void Camera_set_follow_pose(s32 *position, s32 distance, s32 yaw, s32 pitch) {
 
 extern s32 D_800A39D0[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3988[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A398C[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A3990[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_follow_blend_yaw[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_follow_blend_pitch[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Copy the origin position and store its distance, yaw and pitch. The scene
  * step blends this pose with the current follow pose when its weight is set. */
 void Camera_set_follow_blend_origin(s32 *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39D0, position, 16);
     D_800A3988[0] = distance;
-    D_800A398C[0] = yaw;
-    D_800A3990[0] = pitch;
+    Camera_follow_blend_yaw[0] = yaw;
+    Camera_follow_blend_pitch[0] = pitch;
 }
 
-extern s32 D_800A397C[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_start_distance[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_start_yaw[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_start_pitch[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Copy the starting position and set the distance, yaw and pitch for
  * the camera move. The st05 title setup calls this at player handoff. */
 void Camera_set_move_start(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39C0, position, 16);
-    D_800A397C[0] = distance;
-    D_800A3980[0] = yaw;
-    D_800A3984[0] = pitch;
+    Camera_move_start_distance[0] = distance;
+    Camera_move_start_yaw[0] = yaw;
+    Camera_move_start_pitch[0] = pitch;
 }
 
 extern s32 D_800A39B0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1257,18 +1257,18 @@ void func_80039CA0(s32 *vector, s32 word, s32 yaw_offset, s32 pitch_offset) {
     D_800A3978[0] = pitch_offset;
 }
 
-extern s32 D_800A3994[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A3998[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_destination_distance[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_destination_yaw[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_destination_pitch[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Copy the destination vector and set the distance, yaw and pitch used
  * by Camera_scene_step's move interpolation. The vector copy starts at
  * CamPos.tx and spans the whole 16-byte destination. */
 void Camera_set_move_destination(s32 *target, s32 distance, s32 yaw, s32 pitch) {
     memcpy(&D_800A39C0[0].tx, target, 16);
-    D_800A3994[0] = distance;
-    D_800A3998[0] = yaw;
-    D_800A399C[0] = pitch;
+    Camera_move_destination_distance[0] = distance;
+    Camera_move_destination_yaw[0] = yaw;
+    Camera_move_destination_pitch[0] = pitch;
 }
 
 /* Adds the displacement at `disp` (three halfwords) to both camera triples: the position D_800A39C0 and the target D_800A39E0 (CamPos). */

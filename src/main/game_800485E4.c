@@ -54,7 +54,7 @@ void Scene_door_dispatch(u8 *scene) {
     PS1_FN(TransFn, Scene_door_phase_handlers[scene[4]])(scene);  /* PS1-layout: the phase byte +4 */
 }
 
-extern u32 D_8008A9D4[]; /* per transfer kind (the top six bits of the request's h10): a word for D_800BC7F0 */
+extern u32 Scene_door_start_camera_scripts[]; /* per transfer kind (the top six bits of the request's h10): a word for D_800BC7F0 */
 extern u32 Scene_door_handler_rows[]; /* the routine table the record's +0xA4 is set to */
 extern u8 D_800BC730[]; /* an object record (game_80017618.c); its word +0xC0 is the camera script pointer D_800BC7F0 (PS1-layout) */
 s32 func_80042238(u8 *rec);
@@ -74,7 +74,7 @@ void Scene_door_phase0(u8 *scene) {
         /* fallthrough */
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
-            *(u32 *)(D_800BC730 + 0xC0) = D_8008A9D4[(s16)request->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
+            *(u32 *)(D_800BC730 + 0xC0) = Scene_door_start_camera_scripts[(s16)request->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
             *(u32 *)(scene + 0xA4) = PS1_A(Scene_door_handler_rows); /* PS1-layout */
             *(u32 *)(scene + 0xC) = 0; /* PS1-layout */
             scene[5] = 0;  /* PS1-layout */
@@ -86,7 +86,7 @@ void Scene_door_phase0(u8 *scene) {
 
 extern s8 D_800C356C[]; /* the request record's bytes mode, b18 and b19, by name: unsized, beyond the gp window */
 extern u8 D_800C3571[];
-extern u32 D_8008A9E4[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
+extern u32 Scene_door_end_camera_scripts[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
 void Scene_door_wait_fade(u8 *rec);
 void Camera_init_scene_motion(s32 x, s32 y, s32 z);
 void Camera_step_scene_script(void);
@@ -147,7 +147,7 @@ void Scene_door_phase1(u8 *rec) {
         break;
     case 8:
         if (D_800C356C[0] == 0) {
-            *(u32 *)(D_800BC730 + 0xC0) = D_8008A9E4[(s16)req->ang >> 10]; /* PS1-layout: D_800BC7F0 */
+            *(u32 *)(D_800BC730 + 0xC0) = Scene_door_end_camera_scripts[(s16)req->ang >> 10]; /* PS1-layout: D_800BC7F0 */
             Camera_init_scene_motion(req->dst[0], req->dst[1], req->dst[2]);
             pl->kind = 3;
             pl->f09 = 1;
@@ -6414,7 +6414,7 @@ s32 Moji_cmd_BB_request_text_if_var(MojiSlot *slot) {
     return 1;
 }
 
-extern u8 Moji_price_item, D_80098B6C; /* in the $gp window */
+extern u8 Moji_price_item, Moji_price_unaffordable; /* in the $gp window */
 
 /* Parser opcode 0xBC selects a shop price from the current list entry
  * and the script operand. If scene flag 0x2EE is clear, tries to pay
@@ -6422,9 +6422,9 @@ extern u8 Moji_price_item, D_80098B6C; /* in the $gp window */
 s32 Moji_cmd_BC_try_pay_list_price(MojiSlot *slot) {
     Moji_price_item = Moji_list_items[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
     if (Sce_flag_test(0x2EE) == 0 && Game_zenny_cannot_pay(-Moji_price_table[Moji_price_item]) != 0) {
-        D_80098B6C = 1;
+        Moji_price_unaffordable = 1;
     } else {
-        D_80098B6C = 0;
+        Moji_price_unaffordable = 0;
     }
     slot->w6C += 2;
     return 1;

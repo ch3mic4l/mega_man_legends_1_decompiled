@@ -552,7 +552,7 @@ void Fog_restore_stage(void) {
     *(Bytes40 *)Fog_active_record = *(Bytes40 *)(&PS1_RAM_REF(u8, Fog_stage_far_red[0]) - 0x20); /* PS1-layout: the record at Fog_stage_record, addressed from Fog_stage_far_red (the symbol Fog_stage_record gives 260 B against 272) */
 }
 
-extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
+extern u8 Nearobj_list_addresses[]; /* the word +0x10 of the first 0x14-byte entry */
 
 /* Adds an entry to the near-object list Nearobj_list (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
  * the four already or the count Nearobj_list_count is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
@@ -581,7 +581,7 @@ void Nearobj_list_add(u32 id, u32 addr) {
         for (; i < 4; i++) {
             if (p[0] == 0) {
                 p[0] = id;
-                *(u32 *)(D_8009A310 + off) = addr;
+                *(u32 *)(Nearobj_list_addresses + off) = addr;
                 if (f[0] != 0) {
                     f[0] = 0;
                 } else {
