@@ -2094,7 +2094,6 @@ typedef struct {
     u32 reverbCur; /* 0x20: the one in effect */
 } SndCtl;
 PS1_LAYOUT(SndCtl, 0x24); /* the view's extent (the fields the mixer uses from Sound_control), not the size of the whole object */
-extern s8 Game_sound_mono[];
 extern s8 Sound_player_slot_mode[];
 extern u8 Sound_player_slot_sequence[];
 void func_80070974(s32 arg0);

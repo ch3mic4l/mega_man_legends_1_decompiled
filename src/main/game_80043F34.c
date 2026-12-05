@@ -1717,7 +1717,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         rec[3] = 1;
         rec[2] = 0x87;
         rand();
-        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
+        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry); /* PS1-layout */
         rec[9] = 0;
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         type_roll = rand();
