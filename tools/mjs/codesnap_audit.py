@@ -11,9 +11,12 @@ Headerless sound: `ADPCM`, 16-byte frames at one of four phases, >= 98% with a v
 at least half with a non-empty body.
 Windows of one repeated byte carry no information and are skipped. Then the gaps (m7-toolcarry8): a window at every half
 step (offset 4096k + 2048) and one ending at the section's end, tested where they overlap no flagged window and neither
-half is one repeated byte. So any headerless run of 6,143 bytes or more holds a whole window that is tested (or overlaps
-a flagged one), and so does a run of 4,096 or more that ends its section; shorter data, and every section under 4,096
-bytes, gets no headerless test (headers are still found). Controls count the aligned windows only. Candidates
+half is one repeated byte. So a headerless run of 6,143 bytes or more holds a whole window that is tested (or overlaps
+a flagged one), and so does a run of 4,096 or more that ends its section, both subject to the two exclusions (a window
+of one repeated byte, a gap window with a half of one repeated byte, are skipped). A run of 4,096 to 6,142 bytes has no
+alignment-independent guarantee: it is tested only where its offset puts a whole window inside it. A run under 4,096
+bytes, and every section under 4,096 bytes, cannot hold a whole tested window and gets no headerless test (headers are
+still found). Controls count the aligned windows only. Candidates
 need a look at their symbols: byte tables and strings are flagged too. `controls` measures the recall on the LOGO
 pictures (TIM headers skipped) and the disc's own textures and VABs, and the false alarms on `.text`.
 """

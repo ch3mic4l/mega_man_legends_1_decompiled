@@ -210,10 +210,14 @@ also measures itself on known data (MJS 261204-171136-6c1ee3):
 Windows are aligned to the section start; then gap windows (m7-toolcarry8) test one window
 at each half step (offset 4096k + 2048) and one ending at the section's end, where they
 overlap no flagged window and neither half is one repeated byte (a hit names its `window`:
-`half-step` or `end`). The floor, exactly: a headerless run of 6,143 bytes or more always
+`half-step` or `end`). The floor, exactly: a headerless run of 6,143 bytes or more
 holds a whole window that is tested (or overlaps a flagged one), and so does a run of
-4,096 bytes or more that ends its section; shorter data, and every section under 4,096
-bytes, gets no headerless test (headers are still found). The controls above count
+4,096 bytes or more that ends its section, both subject to the exclusions above (a window
+of one repeated byte, a gap window with a half of one repeated byte, are skipped). A run
+of 4,096 to 6,142 bytes has no alignment-independent guarantee: it is tested only where
+its offset puts a whole window inside it. A run under 4,096 bytes, and every section under
+4,096 bytes, cannot hold a whole tested window and gets no headerless test (headers are
+still found). The controls above count
 aligned windows only. It also cannot see compressed data that looks like
 neither, or a flat picture. Byte tables and scripts are flagged too: inspect each
 candidate's symbols before publishing (a picture is one long unbroken symbol). The
