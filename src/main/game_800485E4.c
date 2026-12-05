@@ -5706,12 +5706,12 @@ s32 Moji_cmd_A9_clear_bit16(MojiSlot *slot) {
     return 1;
 }
 
-extern u32 D_8008D0D4[]; /* the game variables the script commands name by index: the address of a byte each */
+extern u32 Moji_variable_addresses[]; /* the game variables the script commands name by index: the address of a byte each */
 
-/* A MojiCmdFn of opcode 0xAC: [cmd, variable, value]: stores the byte at +2 into the game variable whose address is entry (byte at +1) of D_8008D0D4; the parse position steps by 3. Returns 1. */
+/* A MojiCmdFn of opcode 0xAC: [cmd, variable, value]: stores the byte at +2 into the game variable whose address is entry (byte at +1) of Moji_variable_addresses; the parse position steps by 3. Returns 1. */
 s32 Moji_cmd_AC_var_set(MojiSlot *slot) {
     u8 *cmd = PS1_P(u8, slot->w6C);
-    *PS1_P(u8, D_8008D0D4[cmd[1]]) = cmd[2];
+    *PS1_P(u8, Moji_variable_addresses[cmd[1]]) = cmd[2];
     slot->w6C += 3;
     return 1;
 }
@@ -5727,7 +5727,7 @@ s32 Moji_cmd_AD_choice_toggle(MojiSlot *slot) {
 
 /* A MojiDrawFn of opcode 0xAD (entry 0xAD of D_8008AAC4): the on/off menu cursor of a message script (the 7-byte sibling of Moji_draw_96_choice_cursor, which it copies in the cursor moves: the pad edge halfword +0xBA and the held word +0xB8 with the repeat
  * counter +0xBC move the cursor byte +0x71 by the targets in the bytes at +2 of the script at the draw position +0x14). The pad edge bits 0x80 and 0x20 (not held, and not on the last entry +0x72 - 1) also set the
- * game variable whose address is entry (byte +3) of D_8008D0D4 to 0 or to 1, with the cue 0x82 when it changes; 0x4000 toggles it (cue 0x82, and clears the edge bit, unless on the last entry).
+ * game variable whose address is entry (byte +3) of Moji_variable_addresses to 0 or to 1, with the cue 0x82 when it changes; 0x4000 toggles it (cue 0x82, and clears the edge bit, unless on the last entry).
  * Then it starts the text of the entry through func_8005382C: the byte +4 is the window, the text address the slot's +0x44 (with the entry in the byte at variable + 5 as the index) or, without it, the entry
  * D_8008CACC[that byte]; sets the draw byte +7 (0xED, then 0x60), flag bit 0x800000, the cue 0x81 when the cursor moved, and ends with the draw position stepping by 7. */
 void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
@@ -5770,21 +5770,21 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
             } else if (edge & 0x80) {
                 slot->hBC = 0;
                 if (slot->b71 != (s8)slot->b72 - 1) {
-                    if (*PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]) == 1) {
+                    if (*PS1_P(u8, Moji_variable_addresses[PS1_P(u8, slot->draw)[3]]) == 1) {
                         Sound_queue_command(0x82, 1, 0);
                     }
-                    *PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]) = 0;
+                    *PS1_P(u8, Moji_variable_addresses[PS1_P(u8, slot->draw)[3]]) = 0;
                 }
             } else if (edge & 0x20) {
                 slot->hBC = 0;
                 if (slot->b71 != (s8)slot->b72 - 1) {
-                    if (*PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]) == 0) {
+                    if (*PS1_P(u8, Moji_variable_addresses[PS1_P(u8, slot->draw)[3]]) == 0) {
                         Sound_queue_command(0x82, 1, 0);
                     }
-                    *PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]) = 1;
+                    *PS1_P(u8, Moji_variable_addresses[PS1_P(u8, slot->draw)[3]]) = 1;
                 }
             } else if (edge & 0x4000) {
-                var = PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]);
+                var = PS1_P(u8, Moji_variable_addresses[PS1_P(u8, slot->draw)[3]]);
                 *var ^= 1;
                 if (slot->b71 != (s8)slot->b72 - 1) {
                     Sound_queue_command(0x82, 1, 0);
@@ -5797,13 +5797,13 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
         if (text != 0) {
             u8 *d = PS1_P(u8, slot->draw);
 
-            code = d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5];
+            code = d[*PS1_P(u8, Moji_variable_addresses[d[3]]) + 5];
             /* PS1-layout: draw (the slot's draw record: +3 the variable, +4 the window, +5 the entries) */
             func_8005382C(d[4], text, code);
         } else {
             u8 *d = PS1_P(u8, slot->draw);
 
-            text = D_8008CACC[d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5]];
+            text = D_8008CACC[d[*PS1_P(u8, Moji_variable_addresses[d[3]]) + 5]];
             /* PS1-layout: draw (the slot's draw record: +3 the variable, +4 the window, +5 the entries) */
             func_8005382C(d[4], text, code);
         }
@@ -5823,13 +5823,13 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
 }
 
 /* A MojiDrawFn of opcode 0xAE (entry 0xAE of D_8008AAC4; its command is Moji_cmd_skip3, the script is [opcode, variable, value]): the shade byte +0x78 becomes 0x80 when the game variable whose address is entry (byte +1)
- * of D_8008D0D4 equals the byte at +2, else 0x40 (the entries of the on/off menu are drawn dim or bright by it); the draw position steps by 3. */
+ * of Moji_variable_addresses equals the byte at +2, else 0x40 (the entries of the on/off menu are drawn dim or bright by it); the draw position steps by 3. */
 void Moji_draw_AE_var_shade(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->draw);
     int same;
     /* codegen: no behaviour change; the do { } while (0) and the int temporary keep the shade in v0 and the store ahead of the reload of draw */
     do {
-        same = *PS1_P(u8, D_8008D0D4[script[1]]) == script[2]; /* PS1-layout: the script bytes +1 and +2 of the opcode */
+        same = *PS1_P(u8, Moji_variable_addresses[script[1]]) == script[2]; /* PS1-layout: the script bytes +1 and +2 of the opcode */
         slot->shade = same ? 0x80 : 0x40;
     } while (0);
     slot->draw += 3;
@@ -6011,11 +6011,11 @@ void Moji_draw_DE_list_text_request(MojiSlot *slot) {
 }
 
 extern u8 Moji_scenario_list[];
-extern u32 D_8008CAC8[];
+extern u32 Moji_scenario_texts[];
 
 /* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of Moji_draw_E5_short_list_text_request: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
  * (the byte at +2) plus the list entry Moji_scenario_list[b71 + D_8009899C] (b71 signed): when the slot's message data word (+0x44) is set, that data with the sum less 1 as the entry (a byte); else the
- * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (one shared call after the if is the other spelling; the twins use this form). */
+ * text Moji_scenario_texts[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (one shared call after the if is the other spelling; the twins use this form). */
 void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
@@ -6035,14 +6035,14 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     } else {
         cmd = PS1_P(u8, slot->draw);
         num = cmd[1]; /* PS1-layout */
-        func_8005382C(num, D_8008CAC8[cmd[2] + Moji_scenario_list[slot->b71 + D_8009899C]], 0xFF); /* PS1-layout */
+        func_8005382C(num, Moji_scenario_texts[cmd[2] + Moji_scenario_list[slot->b71 + D_8009899C]], 0xFF); /* PS1-layout */
     }
     slot->draw += 3;
 }
 
 /* A MojiDrawFn of opcode 0xE5 (draw table slot 0x8008AE58, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an entry), the twin of Moji_draw_D6_text_request whose index is the entry of the 3-byte list Moji_scenario_short_list picked by the signed byte +0x71:
  * starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
- * else the text D_8008CAC8[the byte at +2 plus the list entry] with no entry (0xFF). Steps the draw position by 3. */
+ * else the text Moji_scenario_texts[the byte at +2 plus the list entry] with no entry (0xFF). Steps the draw position by 3. */
 void Moji_draw_E5_short_list_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
@@ -6060,7 +6060,7 @@ void Moji_draw_E5_short_list_text_request(MojiSlot *slot) {
         func_8005382C(num, text, entry);
     } else {
         /* one call per branch (cc1 merges the two), the draw word read again for each byte: a cached pointer or a shared call takes other registers */
-        func_8005382C(PS1_P(u8, slot->draw)[1], D_8008CAC8[PS1_P(u8, slot->draw)[2] + Moji_scenario_short_list[slot->b71]], 0xFF); /* PS1-layout */
+        func_8005382C(PS1_P(u8, slot->draw)[1], Moji_scenario_texts[PS1_P(u8, slot->draw)[2] + Moji_scenario_short_list[slot->b71]], 0xFF); /* PS1-layout */
     }
     slot->draw += 3;
 }
@@ -6403,7 +6403,7 @@ s32 Moji_cmd_BB_request_text_if_var(MojiSlot *slot) {
     u32 text;
 
     slot->w6C += 5;
-    if (*PS1_P(u8, D_8008D0D4[variable]) == value) {
+    if (*PS1_P(u8, Moji_variable_addresses[variable]) == value) {
         text = slot->w44;
         if (text != 0) {
             func_8005382C((s8)slot_no, text, entry);
@@ -6979,10 +6979,10 @@ extern u16 D_8008D8EC[];
 extern u8 D_8008D029[];
 extern u8 D_800B56A4[];
 extern u8 D_800B56AC[];
-extern u8 D_80097FDC[];
-extern u8 D_80097FE2[];
-extern u8 D_80097FE4[];
-extern u8 D_80097FEC[];
+extern u8 Moji_weapon_text_value[];
+extern u8 Moji_weapon_text_value_glyph[];
+extern u8 Moji_weapon_text_no_entry[];
+extern u8 Moji_weapon_text_no_row[];
 
 /* Parse opcode 0xD1 in D_8008A91C. Chooses a template using the weapon bank and row, then
  * overwrites the eight bytes after the command. Advances the parse position by two and returns 1. */
@@ -7000,12 +7000,12 @@ s32 Moji_cmd_D1_patch_weapon_text(MojiSlot *slot) {
         pick = (s8 *)(D_800B56A4 + entry);
     }
     if (*PS1_P(u16, row) == 0) {
-        src = D_80097FEC;
+        src = Moji_weapon_text_no_row;
     } else if (*PS1_P(u16, row + (u32)(s32)*pick * 2) == 0) {
-        src = D_80097FE4;
+        src = Moji_weapon_text_no_entry;
     } else {
-        src = D_80097FDC;
-        D_80097FE2[0] = *PS1_P(u8, PS1_A(D_8008D029) + (u32)(s32)*pick);
+        src = Moji_weapon_text_value;
+        Moji_weapon_text_value_glyph[0] = *PS1_P(u8, PS1_A(D_8008D029) + (u32)(s32)*pick);
     }
     for (i = 0; i < 8; i++) {
         PS1_P(u8, slot->w6C)[2 + i] = src[i];
@@ -8546,7 +8546,7 @@ void Moji_set_text_param(s32 value) {
     D_800989D4 = value;
 }
 
-/* The HUD block: six 0x24-byte records (Hud_step); D_800BBD9C is record 1. */
+/* The HUD block: six 0x24-byte records (Hud_step); Hud_row1_flags is record 1. */
 typedef struct {
     u8 flags; /* bit 0 = update, bit 1 = draw */
     u8 pad1[7];
@@ -8584,7 +8584,7 @@ typedef union {
 } Hud;
 PS1_LAYOUT(Hud, 0xD8);
 extern Hud Hud_work[]; /* one block; an incomplete array keeps the absolute addressing and passes it as an address */
-extern u8 D_800BBD9C[]; /* extent unknown; an incomplete array preserves absolute addressing */
+extern u8 Hud_row1_flags[]; /* extent unknown; an incomplete array preserves absolute addressing */
 extern s32 D_80098AF0, Hud_slide_step, Hud_slide_scene_byte, Hud_slide_positions_set;
 
 /* Resets the six HUD records when the title task starts and enables its first
@@ -8593,7 +8593,7 @@ extern s32 D_80098AF0, Hud_slide_step, Hud_slide_scene_byte, Hud_slide_positions
 void Hud_reset_work(void) {
     Memory_range_zero((u8 *)Hud_work, (u8 *)Hud_work + 0xD4); /* PS1-layout: a 0xD8-byte state block */
     Hud_work[0].rec[0].flags = 3;
-    D_800BBD9C[0] = 3;
+    Hud_row1_flags[0] = 3;
     D_80098AF0 = 0;
     Hud_slide_step = 5;
     D_800C4C48[0] = 0;
@@ -9345,18 +9345,18 @@ void Hud_rows_clear(void) {
 /* The sixth 0x24-byte row of the Hud_work table of Hud_row_take (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by Hud_row5_setup and cleared by
  * Hud_row5_clear, which writes its words +0 ... +0x1C. Separate unsized symbols: a sized one lands in $gp and the original has a lui per store. The word symbols are viewed as bytes/halfwords
  * where Hud_row5_setup stores them. */
-extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[], D_800BBE40[], D_800BBE44[], D_800BBE48[];
+extern s32 Hud_row5_mode[], D_800BBE30[], D_800BBE34[], Hud_row5_value[], D_800BBE3C[], D_800BBE40[], Hud_row5_x[], D_800BBE48[];
 extern s8 D_800BBE39[];
-extern s16 D_800BBE46[];
+extern s16 Hud_row5_y[];
 
 /* Set up HUD row 5 in mode 3 with the supplied position halfwords and stage
  * value. Set the byte at +0xD to 1. Both stage callers load the value with
  * lbu (st0b Stg_setup_lake_boat_encounter and st17 Stg_spawn_linked_records). */
 void Hud_row5_setup(s16 x, s16 y, u8 row_value) {
-    *(s8 *)D_800BBE2C = 3;
-    *(s16 *)D_800BBE44 = x;
-    D_800BBE46[0] = y;
-    *(s8 *)D_800BBE38 = row_value;
+    *(s8 *)Hud_row5_mode = 3;
+    *(s16 *)Hud_row5_x = x;
+    Hud_row5_y[0] = y;
+    *(s8 *)Hud_row5_value = row_value;
     D_800BBE39[0] = 1;
 }
 
@@ -9364,13 +9364,13 @@ void Hud_row5_setup(s16 x, s16 y, u8 row_value) {
  * zero the first eight words, including the mode, and keep the object word
  * at +0x20. Hud_row5_setup sets up the same row. */
 void Hud_row5_clear(void) {
-    D_800BBE2C[0] = 0;
+    Hud_row5_mode[0] = 0;
     D_800BBE30[0] = 0;
     D_800BBE34[0] = 0;
-    D_800BBE38[0] = 0;
+    Hud_row5_value[0] = 0;
     D_800BBE3C[0] = 0;
     D_800BBE40[0] = 0;
-    D_800BBE44[0] = 0;
+    Hud_row5_x[0] = 0;
     D_800BBE48[0] = 0;
 }
 
@@ -9742,7 +9742,7 @@ void Map_view_update(void) {
 }
 
 extern s16 D_800B5206[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked by the scratchpad byte 0 */
+extern RECT Map_view_draw_areas[]; /* the two draw-area rectangles (8 bytes each), picked by the scratchpad byte 0 */
 
 /* The split stores preserve the original packet words on PS1 and write the named byte and halfword fields on PC.
  * The retained fixture Map_view_draw_cells checks the original packet bytes, OT links, alias-sensitive load order,
@@ -9751,7 +9751,7 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
  * (the stage's map is the row Map_stage_rows[Map_overlay_stage_row] of the stage table: width at +2, height at +3), `frame` the frame's draw area (x, y, w, h;
  * nothing is drawn when x + w is negative). It links these into the display buffer's ordering table (D_80098934's head at +0x78), in this
  * order: a gouraud quad (0x24 bytes, code 0x38) at the player's position in the map, turned by the angle -D_800B5206 about the cursor
- * (corners at the angles -0x40, +0x40, +0x600, -0x600 with radius 6, 6, 4, 4); a draw-area packet from D_80098050[scratchpad byte 0]; one
+ * (corners at the angles -0x40, +0x40, +0x600, -0x600 with radius 6, 6, 4, 4); a draw-area packet from Map_view_draw_areas[scratchpad byte 0]; one
  * textured quad (0x28 bytes, code 0x2E) of Map_view_cell_size pixels for every cell of the window that lies in the map and whose visited bit in the
  * bitmap Map_overlay_visited_address is clear (bitmap and tile map Map_overlay_tile_address: `width` cells per row, the tile 0..19 picks the texture cell, any other is 0);
  * last the draw area `frame` with its y moved down by 0x100 times the scratchpad byte 0. */
@@ -9814,7 +9814,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
         u32 packet_address = *MOJI_PRIM_PTR;
         *MOJI_PRIM_PTR = PS1_A(PS1_P(DR_AREA, packet_address) + 1);
         area = PS1_P(DR_AREA, packet_address);
-        SetDrawArea(area, &D_80098050[spad0]);
+        SetDrawArea(area, &Map_view_draw_areas[spad0]);
         PS1_ORDER();
         ot = &PS1_P(DispBuf, D_80098934)->ot;
         addPrim(ot, area);

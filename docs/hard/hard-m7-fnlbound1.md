@@ -86,7 +86,7 @@ list exchanges are accounted for separately above. Scene camera opcodes in
 `game_8001DDE4.c:549-669` write fixed camera/scene offsets; `Scene_step_script_record`
 updates selector counters and its script cursor, not player-tail data.
 
-Moji AC variable-set and AD toggle store through `D_8008D0D4`. Conservatively
+Moji AC variable-set and AD toggle store through `Moji_variable_addresses`. Conservatively
 reading **all 256 byte-addressable table words**, beyond its declared logical
 extent, found zero pointers to either target and zero into weapon slots
 0x800B56A4..0x800B5723. Thus those two opcode families do not directly select a
@@ -147,7 +147,7 @@ unchanged). `audit.py` traversed `src/main/*.c` and `src/ovl/**/*.c`: **226 C fi
 5,335 candidate lines**. Line predicate (Python raw regex):
 
 ```text
-D_800B5[1-7][0-9A-Fa-f]{2}|\bPlayer_work\b|f4F4|f53C|0x(?:4[Ff][4-9A-Fa-f]|5[0-6][0-9A-Fa-f]|57[0-4])\b|PlayerSlot|memcpy|memmove|bzero|Memory_.*(?:copy|clear|zero)|func_800176DC|func_800176B4|D_8008D0D4
+D_800B5[1-7][0-9A-Fa-f]{2}|\bPlayer_work\b|f4F4|f53C|0x(?:4[Ff][4-9A-Fa-f]|5[0-6][0-9A-Fa-f]|57[0-4])\b|PlayerSlot|memcpy|memmove|bzero|Memory_.*(?:copy|clear|zero)|func_800176DC|func_800176B4|Moji_variable_addresses
 ```
 
 For each `asm/us/**/*.s` except paths containing `/data/`, match instruction rows
@@ -163,7 +163,7 @@ Supplement with these searches (and follow callees / typed views):
 rg -n 'D_800B56|f53C|f51E|w4F4|PlayerSlot' src/main src/ovl
 rg -n 'D_800B51B0|Player_work|PL_WORK' src/main src/ovl
 rg -n 'memcpy|memmove|memset|bzero|Memory_|func_800176DC|Stage_copy_halfwords' src/main src/ovl
-rg -n 'D_8008D0D4|D_800B560[04]|20000|FFFDFFFF' src/main/game_800485E4.c
+rg -n 'Moji_variable_addresses|D_800B560[04]|20000|FFFDFFFF' src/main/game_800485E4.c
 ```
 
 Extract figures with pyelftools from `build/us/main.elf` and

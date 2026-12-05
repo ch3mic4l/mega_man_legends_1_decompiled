@@ -9,7 +9,7 @@ Converted (MATCHING, 13 functions after the merge with master (r2): 11 by hand a
 
 What made the matches:
 
-- **`func_8005D844` / `func_8005D87C`** write the same 0x24-byte row (the sixth of the `Hud_work` table of `Hud_row_take`, at `D_800BBE2C`): one `lui` per store, so each field is its own *unsized* symbol (a sized
+- **`func_8005D844` / `func_8005D87C`** write the same 0x24-byte row (the sixth of the `Hud_work` table of `Hud_row_take`, at `Hud_row5_mode`): one `lui` per store, so each field is its own *unsized* symbol (a sized
   one lands in `$gp`: the link fails with a truncated `GPREL16`). The two functions touch the same symbols with different widths, so the symbols are declared once as `s32 []` and `func_8005D844` views them
   as `s8`/`s16` where it stores them.
 - **`func_8005753C`** needs the result in a fresh pointer (`next`), not `p += ...` (the registers differ by 3 lines). **`Moji_draw_E7_call_stock_choice`**: the byte after the command is read into an `s32` before the push

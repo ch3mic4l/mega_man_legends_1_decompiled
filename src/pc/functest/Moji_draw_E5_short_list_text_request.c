@@ -3,7 +3,7 @@
  * (include/mojislot.h) whose draw position (+0x14) points at the 3-byte command [code, slot number, entry]. The asm is Moji_draw_E5_short_list_text_request.s of the matching build's split, in the order of its accesses (b = the slot):
  *
  *   - if the word +0x44 is nonzero: pos = the word +0x14; the byte +0x71 as a SIGNED byte, the list byte l = Moji_scenario_short_list[that] (unsigned); entry = (pos[2] + l - 1) & 0xFF; num = pos[1]; text = the word +0x44;
- *     else: pos = the word +0x14; the same signed byte and list byte; num = pos[1]; text = the word D_8008CAC8[pos[2] + l] (a 32-bit word table, the index 0..510); entry = 0xFF;
+ *     else: pos = the word +0x14; the same signed byte and list byte; num = pos[1]; text = the word Moji_scenario_texts[pos[2] + l] (a 32-bit word table, the index 0..510); entry = 0xFF;
  *   - func_8005382C(num, text, entry), the text starter: num the unsigned byte, text and entry as computed;
  *   - then the word +0x14 is read AGAIN (the call may have moved it) and stored + 3.
  *
@@ -25,7 +25,7 @@
 /* the function is the handler at D_8008AE1C of the draw table: the one handler type MojiDrawFn */
 _Static_assert(FT_SAME_TYPE(Moji_draw_E5_short_list_text_request, MojiDrawFn), "Moji_draw_E5_short_list_text_request vs MojiDrawFn");
 
-#define OFF_CACC 0x0008CAC8u /* D_8008CAC8 */
+#define OFF_CACC 0x0008CAC8u /* Moji_scenario_texts */
 #define OFF_LIST 0x000B5600u /* Moji_scenario_short_list, the 3-byte list (indexed by a signed byte here) */
 #define ROW_SLOT 0x00130000u
 #define ROW_CMD 0x00140000u

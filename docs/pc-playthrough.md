@@ -2881,7 +2881,7 @@ u16 entry-offset table to bound each entry, then inspection of `9C` (flag branch
 `AC` (variable write) and `BF` (entry jump) against the corresponding Moji command
 handlers in `src/main/game_800485E4.c` (scratch decoder:
 `build/pc/segroute17/route-roll.py` (private, uncommitted)).
-`D_8008D0D4[1D]` points to SUPPORT result byte `D_801DC2A8`.
+`Moji_variable_addresses[1D]` points to SUPPORT result byte `D_801DC2A8`.
 `func_801D8448` returns that byte through `D_801DC210`; `Support_screen_state`
 (`src/main/game_800155A4.c:549`) passes destination 2 to `func_80016434`, which
 requests stage 24 / area 0. The input route below follows Lake reward →

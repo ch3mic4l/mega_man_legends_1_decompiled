@@ -10302,7 +10302,7 @@ Individual link 160 / 2675 / 1132 of 1128 B.
      u32 i;
 +    extern s16 Player_invulnerability_timer[], Player_camouflage_timer[];
 
-     Hud_weapon_charge_dispatch(D_800BBD9C);
+     Hud_weapon_charge_dispatch(Hud_row1_flags);
 -    if (Hud_work[0].rec[0].count0 > 0) {
 -        Hud_work[0].rec[0].count0 -= 1;
 -    }

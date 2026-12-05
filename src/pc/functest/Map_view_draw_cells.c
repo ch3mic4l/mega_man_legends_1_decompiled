@@ -16,7 +16,7 @@
  *     s1 + 0x40 at +0x10, +0x12, and the same with * 4 for s1 + 0x600 at +0x18, +0x1A and s1 - 0x600 at +0x20, +0x22, the low 16 bits stored (sh);
  *   - every packet is linked the same way (a whole-word read of D_80098934's display buffer pointer each time): the packet's word 0 = (its word 0 & top byte) | the head's
  *     link, the head word at the buffer + 0x78 = (its top byte) | the packet's address masked to 24 bits;
- *   - the draw-area packets call SetDrawArea(p, rect): the first with the rect D_80098050 + 8 * (the scratchpad byte 0), the last with the halfwords (d.x, d.y + (byte 0 << 8),
+ *   - the draw-area packets call SetDrawArea(p, rect): the first with the rect Map_view_draw_areas + 8 * (the scratchpad byte 0), the last with the halfwords (d.x, d.y + (byte 0 << 8),
  *     d.w, d.h) built on the stack; the library sets the packet's length byte to 2 and the words 1 and 2 to GP0(E3h) / GP0(E4h) (measured by pc-gpusoft's comparison with
  *     Redux: top left with the coordinates clamped to x 0..1023, y 0..511, bottom right inclusive, the sums in 16 bits);
  *   - the cells: for row t2 = 0 .. lh(b.y) - 1 (the bound is read again each time), the row is skipped unless the unsigned value lh(c.y) + t2 is below sp30 (sltu); for column
@@ -25,7 +25,7 @@
  *     textured quad (tag 0x09000000, +4 = 0x2EC0C0C0): a0 = a.x + t1 * scale, a1 = a.y - t2 * scale; the words at +8 / +0x10 / +0x18 / +0x20 are (a1 - scale) << 16 | a0 & 0xFFFF,
  *     (a1 - scale) << 16 | (a0 + scale) & 0xFFFF, a1 << 16 | a0 & 0xFFFF, a1 << 16 | (a0 + scale) & 0xFFFF; the tile = the byte at Map_overlay_tile_address + cell picks, by a 20-entry jump table
  *     (0..19; everything else, taken as unsigned, is the first block, the same as 0), the words +0xC / +0x14 / +0x1C / +0x24 = TW[tile] below;
- *   - the scratchpad byte 0 and all other scratchpad words, every other byte of RAM, and the 8 rects D_80098050.. keep their values.
+ *   - the scratchpad byte 0 and all other scratchpad words, every other byte of RAM, and the 8 rects Map_view_draw_areas.. keep their values.
  * The only departure of the PC build: the primitive pointer word is stored by PS1_A, in the KSEG0 form (docs/pc-port.md, "the way back is always KSEG0"); a pointer
  * given in the KSEG1 form is expected back in its KSEG0 form (the packets are at the same addresses and the links are the same 24 bits).
  *
@@ -97,7 +97,7 @@ typedef struct {
 static const Win WIN[NW] = {
     {PS1_SCRATCH_BASE, 0x80u},                    /* the scratchpad's first 0x80 bytes: byte 0, the word at 0x70 */
     {SINE - MG, 0x802u + 2 * MG},                 /* the 1,025-entry quarter-wave table */
-    {0x00098000u, 0x110u},                        /* Map_view_cell_size, D_80098050 .. (and the words below, where a row starts the primitives) */
+    {0x00098000u, 0x110u},                        /* Map_view_cell_size, Map_view_draw_areas .. (and the words below, where a row starts the primitives) */
     {0x00098780u, 0x1E0u},                        /* Map_overlay_tile_address, Map_overlay_stage_row, Map_overlay_visited_address, D_80098934 (and primitives on it) */
     {STG - 0xCu, 64u * 12u + 0x18u},              /* 64 stage rows */
     {0x000B51A0u, 0x80u},                         /* D_800B51C4, D_800B51C8, D_800B5206 (and primitives on them) */
