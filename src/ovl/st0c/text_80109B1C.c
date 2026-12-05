@@ -242,7 +242,7 @@ void Stg_route_actor_check_links(StgRec *rec) {
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler St0c_facing_actor_handlers[f08](fx). RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C), ScaleMatrix(that matrix, 0x200 on each axis),
  * the position at 0xAC = pos. When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x20000008). When mask 2 is set: func_8002C8CC(fx, 0x104, 0x200, 1).
- * Kind 1 of the two-entry kind table D_8010D6FC (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+ * Kind 1 of the two-entry kind table St0c_route_and_facing_actor_subtypes (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *fx) {
     s32 scale[3];
 
@@ -278,7 +278,7 @@ void Stg_facing_actor_init(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f78 = (s32)PS1_A(D_8010D7AC);
+    rec->f78 = (s32)PS1_A(St0c_route_and_facing_collision_bounds);
     rec->f10 = (s32)PS1_A(D_8010D7B8);
     if (rec->f0D != 0) {
         rec->f08 = 3;
@@ -371,9 +371,9 @@ void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     Hit_queue_target((u8 *)(StgRec *)h);
 }
 
-extern u8 D_8010D7C4[];
+extern u8 St0c_shot_collision_bounds[];
 
-/* The set-up of a shot (entry 0 of the table St0c_aimed_shot_handlers; the same function as st05's Stg_shot_init, identical asm: tools/families.py): points the record at its table D_8010D7C4 (+0x78), clears +0xC4 and +0xC8,
+/* The set-up of a shot (entry 0 of the table St0c_aimed_shot_handlers; the same function as st05's Stg_shot_init, identical asm: tools/families.py): points the record at its table St0c_shot_collision_bounds (+0x78), clears +0xC4 and +0xC8,
  * aims it with a pitch (the player's heading, or +0x66 for the shots with bit 6 of the byte +3) and a yaw (+0x64) each spread by a random amount (by the level D_800B56B8 unless
  * bit 6), turns the unit vector (0, 0, -0x1000) with the matrix at +0x8C and takes 15/2 (25/4 for the shots with bit 6, or while D_800B56B7 is below 3) of it as the velocity
  * (+0x44, +0x46, +0x48). The shots with bit 6 start 0x1C0 velocities ahead. The position halfwords come from the high halves of the fixed-point words, the words 0x1C..0x28 are
@@ -388,7 +388,7 @@ void Stg_shot_init(StgRec *r) {
 
     r->fC4 = 0;
     *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
-    r->f78 = PS1_A(D_8010D7C4);
+    r->f78 = PS1_A(St0c_shot_collision_bounds);
     r->f00 |= 6;
     r->f06 |= 0x20;
     if (r->f03 & 0x40) {
@@ -636,8 +636,8 @@ void Stg_colour_pulse_emit_step(StgRec *rec) {
     a->f0B++;
 }
 
-/* By f3. 0: when f0B is below 0x3F and below 0x21, f18 -= D_8010D7E8[(s8)f0E] * 4; when f0B is 0x3F or more, f18 += D_8010D7E8[(s8)f0E] * 8.
- * 1: when f0B is 0xE1 or more, f18 += D_8010D7E8[(s8)f0E] * 8. Then, for every f3, f0B--, and f08++ when f0B reaches 0. */
+/* By f3. 0: when f0B is below 0x3F and below 0x21, f18 -= St0c_colour_pulse_fade_steps[(s8)f0E] * 4; when f0B is 0x3F or more, f18 += St0c_colour_pulse_fade_steps[(s8)f0E] * 8.
+ * 1: when f0B is 0xE1 or more, f18 += St0c_colour_pulse_fade_steps[(s8)f0E] * 8. Then, for every f3, f0B--, and f08++ when f0B reaches 0. */
 void Stg_colour_pulse_step(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
 
@@ -646,15 +646,15 @@ void Stg_colour_pulse_step(StgRec *rec) {
         if (fx->f0B < 0x3F) {
             if (fx->f0B < 0x21) {
                 /* matching form: `fx->f0E` read 3 times (cached in a local: 13 differing lines, 212 -> 200 B) */
-                fx->f18 -= D_8010D7E8[(s8)fx->f0E] * 4;
+                fx->f18 -= St0c_colour_pulse_fade_steps[(s8)fx->f0E] * 4;
             }
         } else {
-            fx->f18 += D_8010D7E8[(s8)fx->f0E] * 8;
+            fx->f18 += St0c_colour_pulse_fade_steps[(s8)fx->f0E] * 8;
         }
         break;
     case 1:
         if (fx->f0B >= 0xE1) {
-            fx->f18 += D_8010D7E8[(s8)fx->f0E] * 8;
+            fx->f18 += St0c_colour_pulse_fade_steps[(s8)fx->f0E] * 8;
         }
         break;
     }
@@ -675,15 +675,15 @@ void St0c_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St0c_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E4);
+INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", St0c_sprite_fx_case3_f24_bytes);
 
-INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E8);
+INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", St0c_sprite_fx_case3_f0C_bytes);
 
 /* The set-up step of a short effect (the same function as st10 Stg_sprite_fx_init; the effect is not identified): the record is an
  * StgFx slot, its sub-type byte f3 picks the set-up. It always sets bit 1 of the kind byte, then fills the shape word f14, the colour word f18 (a 0x2E command with its
  * rgb), the two size bytes f22/f23, the lifetime/height f24, the colour step f26 and the state f08 (and f09 and the byte pair f0A/f0B): sub-type 0 and 1 make the plain
  * shapes (1 picks one of three colours by f0C: red, green, yellow), 2 the third shape, 3 the larger one: it reads a lifetime and a new f0C from the two byte triples
- * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit.
+ * St0c_sprite_fx_case3_f24_bytes/St0c_sprite_fx_case3_f0C_bytes indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit.
  * Slot 0 of the sprite effect's state table (by f08) St0c_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
@@ -744,8 +744,8 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
-        lifetimes = D_801000E4;
-        next_f0C = D_801000E8;
+        lifetimes = St0c_sprite_fx_case3_f24_bytes;
+        next_f0C = St0c_sprite_fx_case3_f0C_bytes;
         fx->f24 = (char)lifetimes.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
         fx->f0C = next_f0C.b[(s8)fx->f0C];
         fx->kind |= 0x20;
@@ -1002,12 +1002,12 @@ typedef struct {
 } StgFxRow;
 PS1_LAYOUT(StgFxRow, 8);
 extern StgFxRow St0c_hold_marker_stage_rows[];
-extern u8 D_8010D8E0[][4];
+extern u8 St0c_hold_marker_size_rows[][4];
 extern u8 D_8010D854[];
 
 /* Mask 2 of f00 is set. When f03 is 0: mask 6 set, func_8002F9C4(rec, &f03), the identity words (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) at 0x18 to 0x34, ScaleMatrix(0x300 on each axis),
  * RotMatrixX(0x400, the matrix at 0x18), f40 = 0x808080. Otherwise it searches St0c_hold_marker_stage_rows for the entry whose stage equals *Game_stage (a negative stage reached first: Pool_defer_classE0_free(rec) and return),
- * sets mask 0x28 of f00, the bytes at 0x22 and 0x23 and the halfwords at 0x24 and 0x26 from D_8010D8E0[f03][0..3], the word at 0x18 = 0x808080, the halfwords at 0x1C, 0x1E and 0x20 = f38.x, y and z.
+ * sets mask 0x28 of f00, the bytes at 0x22 and 0x23 and the halfwords at 0x24 and 0x26 from St0c_hold_marker_size_rows[f03][0..3], the word at 0x18 = 0x808080, the halfwords at 0x1C, 0x1E and 0x20 = f38.x, y and z.
  * The word at 0x14: for f03 other than 3, ((f6 << 6 | f4 / 16) << 16) | (f1 << 7 | f2 << 5 | f3) of the found entry; for f03 3, (f1 << 7 | f2 << 5 | f3) | 0x3EC00000, and the halfword at 0x1E -= the halfword at 0x24.
  * Then f10 = D_8010D854, the words at 0x48 and 0x4C = 0, f08++. */
 void Stg_hold_marker_init(StgRec *rec) {
@@ -1044,10 +1044,10 @@ void Stg_hold_marker_init(StgRec *rec) {
             idx++;
         }
         rec->f00 |= 0x28;
-        *(u8 *)((u8 *)rec + 0x22) = D_8010D8E0[rec->f03][0]; /* PS1-layout */
-        *(u8 *)((u8 *)rec + 0x23) = D_8010D8E0[rec->f03][1]; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x24) = D_8010D8E0[rec->f03][2]; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x26) = D_8010D8E0[rec->f03][3]; /* PS1-layout */
+        *(u8 *)((u8 *)rec + 0x22) = St0c_hold_marker_size_rows[rec->f03][0]; /* PS1-layout */
+        *(u8 *)((u8 *)rec + 0x23) = St0c_hold_marker_size_rows[rec->f03][1]; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x24) = St0c_hold_marker_size_rows[rec->f03][2]; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x26) = St0c_hold_marker_size_rows[rec->f03][3]; /* PS1-layout */
         STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x8080, 0x80);
         *(s16 *)((u8 *)rec + 0x1C) = rec->f38.x; /* PS1-layout */
         *(s16 *)((u8 *)rec + 0x1E) = rec->f38.y; /* PS1-layout */

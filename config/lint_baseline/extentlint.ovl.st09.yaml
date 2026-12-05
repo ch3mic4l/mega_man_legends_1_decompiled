@@ -10,7 +10,7 @@
   rule: "LINT"
   file: "src/ovl/st09/text_80103E80.c"
   function: "Stg_actor_take_hit"
-  text: "Stg_actor_take_hit: `extern StgPos D_8011DEA8;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_8011DEA8[];`, or the record type's array) and pass the array"
+  text: "Stg_actor_take_hit: `extern StgPos St09_hopping_actor_hit_origin;` is one scalar but its address is used: declare the real storage as an array (`extern u8 St09_hopping_actor_hit_origin[];`, or the record type's array) and pass the array"
   body_sha256: "d2667a18331e33a75aaae9a4a5411aacdbfedf6eed85fac23791edf90225ed85"
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"
