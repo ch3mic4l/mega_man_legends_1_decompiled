@@ -207,7 +207,14 @@ also measures itself on known data (MJS 261204-171136-6c1ee3):
 | Disc VAB sound (archive type 5) | 5,769 | 5,562 (5,441 as ADPCM) |
 | Code (`.text`) | 506 | 0 |
 
-It cannot see a picture much shorter than a window, compressed data that looks like
+Windows are aligned to the section start; then gap windows (m7-toolcarry8) test one window
+at each half step (offset 4096k + 2048) and one ending at the section's end, where they
+overlap no flagged window and neither half is one repeated byte (a hit names its `window`:
+`half-step` or `end`). The floor, exactly: a headerless run of 6,143 bytes or more always
+holds a whole window that is tested (or overlaps a flagged one), and so does a run of
+4,096 bytes or more that ends its section; shorter data, and every section under 4,096
+bytes, gets no headerless test (headers are still found). The controls above count
+aligned windows only. It also cannot see compressed data that looks like
 neither, or a flat picture. Byte tables and scripts are flagged too: inspect each
 candidate's symbols before publishing (a picture is one long unbroken symbol). The
 audit also inventories old snapshot directories without changing them; pre-fix
@@ -764,8 +771,10 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   Lane `.team` links resolving under `~/MML1/.team/` are staged from their guarded real paths,
   with regular copies at the cited aliases; all other links remain refused. Without `--tree`, the report's first-line
   `Worktree:` field selects the lane. Absolute host logs cited by changed documents outside `.team/` are never staged;
-  the clone names missing logs as unchecked [V1], which is no pass. Relative evidence outside `.team/`, release results
-  and every other unsafe input are still refused: exit 2,
+  `job.json` lists them as `unchecked_evidence`, the job prints one `reportlint-job: unchecked [V1] evidence PATH ...` line
+  each (inside what `--wait` prints) and the clone names them unchecked [V1], which is no pass (m7-toolcarry8). Such a log
+  that is not a file on the host, a log the report's own `Evidence:` line cites outside `.team/`, relative evidence outside
+  `.team/`, release results and every other unsafe input are still refused: exit 2,
   `reportlint-job: MJS GAP: ...`, nothing submitted. MJS does not check input contents; this guard is the only check, and the
   only route that gives an MML job `--input` (`tools/mjs/run.py` still refuses it).
 - **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
