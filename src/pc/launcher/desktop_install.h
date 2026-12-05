@@ -29,7 +29,10 @@ int pc_desktop_uninstall(char *err, size_t size);
  * root's icons/hicolor/256x256/apps/<PC_APP_ID>.png is the desktop icon (written when missing or different; the 48
  * and 128 ones are refreshed only when present) and, when gio is on $PATH and `gio info` does not already report it,
  * sets program's GVfs attribute metadata::custom-icon to that file's URI (`gio set`, no shell). Silent and best
- * effort: -1 an icon could not be written, 0 nothing to set or no gio, 1 gio set ran (whatever its result). */
+ * effort: -1 an icon could not be written, 0 nothing to set, no gio or `gio info` still running at the deadline, 1 gio
+ * set ran (whatever its result). Both gio calls together get PC_DESKTOP_GIO_DEADLINE_MS; one still running then is
+ * killed and reaped and the update skipped, so a stalled gio never holds up the launcher. */
+#define PC_DESKTOP_GIO_DEADLINE_MS 500
 int pc_desktop_file_icon_at(const char *root, const char *program);
 
 /* pc_desktop_file_icon_at for the running program (/proc/self/exe) in the user's data directory, on each interactive

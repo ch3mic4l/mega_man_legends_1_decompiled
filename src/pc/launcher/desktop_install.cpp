@@ -197,25 +197,44 @@ void run_quietly(const char **args)
     }
 }
 
-// Runs a desktop helper given by absolute path to its end; its output, or empty when it could not start.
-std::string run_output(const char **args)
+// Runs a desktop helper given by absolute path until it ends or SDL_GetTicks() reaches deadline (ms), whichever is
+// first; its output is appended to *output when given (SDL's pipe is non-blocking, so a read never waits). At the
+// deadline the helper is killed and reaped (no zombie left) and the result is false; false too when it could not start.
+bool run_until(const char **args, Uint64 deadline, std::string *output)
 {
     const SDL_PropertiesID options = SDL_CreateProperties();
     SDL_SetPointerProperty(options, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args);
-    SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+    SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER,
+                          output ? SDL_PROCESS_STDIO_APP : SDL_PROCESS_STDIO_NULL);
     SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDERR_NUMBER, SDL_PROCESS_STDIO_NULL);
     SDL_Process *process = SDL_CreateProcessWithProperties(options);
     SDL_DestroyProperties(options);
-    std::string output;
-    if (process) {
-        size_t size = 0;
-        if (char *data = static_cast<char *>(SDL_ReadProcess(process, &size, nullptr))) {
-            output.assign(data, size);
-            SDL_free(data);
+    if (!process)
+        return false;
+    SDL_IOStream *stream = output ? SDL_GetProcessOutput(process) : nullptr;
+    const auto drain = [&] {
+        char buffer[512];
+        size_t got;
+        while (stream && (got = SDL_ReadIO(stream, buffer, sizeof buffer)) > 0)
+            output->append(buffer, got);
+    };
+    bool ended = false;
+    for (;;) {
+        drain();
+        if (SDL_WaitProcess(process, false, nullptr)) {
+            drain();
+            ended = true;
+            break;
         }
-        SDL_DestroyProcess(process);
+        if (SDL_GetTicks() >= deadline) {
+            SDL_KillProcess(process, true);
+            SDL_WaitProcess(process, true, nullptr);
+            break;
+        }
+        SDL_Delay(2);
     }
-    return output;
+    SDL_DestroyProcess(process);
+    return ended;
 }
 
 // name's absolute path in a folder of $PATH (as SDL's environment holds it), or empty.
@@ -408,12 +427,17 @@ int pc_desktop_file_icon_at(const char *root, const char *program)
     const std::string gio = find_program("gio");
     if (gio.empty())
         return 0;
+    // Both gio calls share one deadline: a stalled gio is killed and the update skipped, so the launcher still starts.
+    const Uint64 deadline = SDL_GetTicks() + PC_DESKTOP_GIO_DEADLINE_MS;
     const std::string icon = file_uri(icon_path(root, 256).string());
     const char *info[] = {gio.c_str(), "info", "-a", "metadata::custom-icon", program, nullptr};
-    if (run_output(info).find("  metadata::custom-icon: " + icon + "\n") != std::string::npos)
+    std::string reported;
+    const bool answered = run_until(info, deadline, &reported);
+    if (reported.find("  metadata::custom-icon: " + icon + "\n") != std::string::npos ||
+        (!answered && SDL_GetTicks() >= deadline))
         return 0;
     const char *custom_icon[] = {gio.c_str(), "set", program, "metadata::custom-icon", icon.c_str(), nullptr};
-    run_quietly(custom_icon);
+    run_until(custom_icon, deadline, nullptr);
     return 1;
 }
 

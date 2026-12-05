@@ -4,6 +4,8 @@
 
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <cerrno>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -200,6 +202,59 @@ bool test_file_icon(const fs::path &smoke_directory)
     ok = ok && fs::remove(state, ec) && step(failing, 1, expected_log += "fail " + info + "fail set " + program.string() +
                                                           " metadata::custom-icon " + uri + "\n", "failing gio");
     ok = ok && step(none, 0, expected_log, "no gio") && contents(icon) == fresh;
+    // A gio that stalls in info, or in set (it records its pid, then blocks opening a FIFO nobody writes): the call
+    // returns soon after the deadline, with the stalled gio killed and reaped (its pid gone, not a zombie).
+    const auto stall_info = directory / "gio-stall-info", stall_set = directory / "gio-stall-set";
+    const auto fifo = directory / "gio.fifo", pid_file = directory / "gio.pid";
+    for (const auto &folder : {stall_info, stall_set})
+        fs::create_directories(folder, ec);
+    fs::remove(fifo, ec);
+    const std::string quoted_fifo = "'" + fifo.string() + "'", quoted_pid = "'" + pid_file.string() + "'";
+    const std::string stall = "echo $$ > " + quoted_pid + "; read -r v < " + quoted_fifo;
+    ok = ok && mkfifo(fifo.c_str(), 0600) == 0 &&
+         write_script(stall_info / "gio", "#!/bin/sh\ncase \"$1\" in\ninfo) " + stall + ";;\nesac\nexit 0\n") &&
+         write_script(stall_set / "gio", "#!/bin/sh\ncase \"$1\" in\nset) " + stall + ";;\nesac\nexit 0\n");
+    const auto stalled = [&](const fs::path &tools, int expected, const char *what, bool start_path) {
+        fs::remove(pid_file, ec);
+        if (!set_environment("PATH", tools.c_str()))
+            return false;
+        const Uint64 start = SDL_GetTicks();
+        const int result = start_path ? expected : pc_desktop_file_icon_at(root.c_str(), program.c_str());
+        if (start_path)
+            pc_desktop_file_icon();
+        const Uint64 elapsed = SDL_GetTicks() - start;
+        std::ifstream pid_in(pid_file);
+        long pid = 0;
+        const bool have_pid = static_cast<bool>(pid_in >> pid) && pid > 0;
+        const bool gone = have_pid && kill(static_cast<pid_t>(pid), 0) != 0 && errno == ESRCH;
+        const bool fine = result == expected && elapsed < PC_DESKTOP_GIO_DEADLINE_MS + 1500 && gone && contents(program) == "x";
+        if (!fine)
+            std::fprintf(stderr, "pc-launcher-demo: file icon (%s): result %d, %llu ms, pid %ld %s\n", what, result,
+                         static_cast<unsigned long long>(elapsed), pid, gone ? "reaped" : "still there or never ran");
+        return fine;
+    };
+    ok = ok && stalled(stall_info, 0, "gio info stalls", false) && stalled(stall_set, 1, "gio set stalls", false);
+    if (ok) {
+        // The launcher start path itself (pc_desktop_file_icon, as pc_main.c calls it before pc_launcher_run), made to
+        // run here: an interactive-looking session, its data directory inside the test folder.
+        const char *keys[] = {"MML_LAUNCHER_TEST", "SDL_VIDEO_DRIVER", "DISPLAY", "XDG_DATA_HOME"};
+        std::string saved[4];
+        bool had[4];
+        for (int i = 0; i < 4; i++) {
+            const char *value = SDL_getenv(keys[i]);
+            had[i] = value != nullptr;
+            saved[i] = value ? value : "";
+        }
+        const auto start_data = directory / "start-data";
+        ok = SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST") &&
+             set_environment("SDL_VIDEO_DRIVER", "x11") && set_environment("DISPLAY", had[2] ? saved[2].c_str() : ":0") &&
+             set_environment("XDG_DATA_HOME", start_data.c_str()) &&
+             stalled(stall_info, 0, "launcher start, gio info stalls", true) &&
+             fs::exists(start_data / "icons/hicolor/256x256/apps/" PC_APP_ID ".png", ec);
+        for (int i = 0; i < 4; i++)
+            ok = (had[i] ? set_environment(keys[i], saved[i].c_str())
+                         : SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), keys[i])) && ok;
+    }
     const auto other = directory / "icon-data-other";
     ok = ok && set_environment("PATH", good.c_str()) && set_environment("MML_LAUNCHER_TEST", "quit") &&
          set_environment("XDG_DATA_HOME", other.c_str());
