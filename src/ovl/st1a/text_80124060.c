@@ -24,8 +24,8 @@
 #include "gamehelpers.h"
 extern u8 D_800B526D[]; /* an array here (one shared address register); text.c and text_80103CB8.c read it as a byte */
 extern u8 St1a_watch_spawn_pairs[];
-extern u8 D_8013975D;
-extern u32 D_801331B4[];
+extern u8 St1a_watch_first_spawn_id;
+extern u32 St1a_watch_lists_by_stage[];
 void Stg_watch_update(StgRec *);
 
 /* Game_stage seen as a member of a one-byte record (PS1-layout), as in st09's Stg_watch_init (the same function): a member access is reloaded after the stores below,
@@ -35,8 +35,8 @@ PS1_LAYOUT(Stage1, 1);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* Init: f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = the word at index
- * D_800C1B61[0] of the table D_801331B4[Game_stage byte] (an address, followed with PS1_P), the
- * word at +0x18 = 0, St1a_watch_spawn_pairs = -1 (as s8), D_8013975D = 0xFF. Then a switch on the Game_stage
+ * D_800C1B61[0] of the table St1a_watch_lists_by_stage[Game_stage byte] (an address, followed with PS1_P), the
+ * word at +0x18 = 0, St1a_watch_spawn_pairs = -1 (as s8), St1a_watch_first_spawn_id = 0xFF. Then a switch on the Game_stage
  * byte calls Sce_flag_clear with 0x630 (0), 0x610 (9 and 14), 0x620 (19), 0x609 (20), 0x605 (26) or
  * 0x604 (29); other stages call nothing. Last: f08 = 1, Stg_watch_update(rec). */
 void Stg_watch_init(StgRec *record) {
@@ -44,10 +44,10 @@ void Stg_watch_init(StgRec *record) {
     record->f00 = 1;
     *((s8 *)record + 0x1D) = -1;
     *((s8 *)record + 0x1C) = -1;
-    *(u32 *)&record->pos = PS1_P(u32, D_801331B4[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
+    *(u32 *)&record->pos = PS1_P(u32, St1a_watch_lists_by_stage[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0, 0);
     *(s8 *)St1a_watch_spawn_pairs = -1;
-    D_8013975D = 0xFF;
+    St1a_watch_first_spawn_id = 0xFF;
     switch (((Stage1 *)&Game_stage)->v) {
     case 0:
         Sce_flag_clear(0x630);
@@ -82,11 +82,11 @@ extern u32 D_80098B20[];
 extern u32 D_8013974C, D_80139750, D_80139754, D_80139758;
 
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update, st1d's Stg_watch_update and st09's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St1a_watch_spawn_pairs
- * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8013975D, which is 0xFF for an empty list):
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is St1a_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8013975D is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or St1a_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -104,7 +104,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St1a_watch_spawn_pairs, D_8013975D != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St1a_watch_spawn_pairs, St1a_watch_first_spawn_id != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -159,7 +159,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = St1a_watch_spawn_pairs, D_8013975D != 0xFF) {
+            } else if (slot = St1a_watch_spawn_pairs, St1a_watch_first_spawn_id != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -387,7 +387,7 @@ void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_d
     transform->f00 = 0;
     transform->scale_y = 0x1000;
     transform->angle_y = 0;
-    transform->angle_z = D_80133264[actor->f03];
+    transform->angle_z = St1a_quad_actor_variant_z_angles[actor->f03];
     actor->f09 = 0;
     actor->f08 = actor->f08 + 1;
 }
@@ -1080,13 +1080,13 @@ void Stg_tile_trigger_restore_node(StgRec *door) {
     door->f08 = 0;
 }
 
-extern StgSpawnMap D_80133458[];
-extern StgSpawnTurn D_80133598[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
+extern StgSpawnMap St1a_spawn_maps[];
+extern StgSpawnTurn St1a_spawn_turn_offsets[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
 extern u8 D_800C1B8E[];
 
-/* Run by Stg_obj_squash_run when its object's f03 is 0xFF. When D_80133458 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
+/* Run by Stg_obj_squash_run when its object's f03 is 0xFF. When St1a_spawn_maps has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
  * for each tile whose node key a row of that entry's spawn list matches, makes two class-0x2F objects (Pool_take_classE0_object) at the tile's IDX position
- * plus the row's offsets and the turn's offsets (D_80133598), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
+ * plus the row's offsets and the turn's offsets (St1a_spawn_turn_offsets), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
  * The same loop as st1d Stg_spawn_pass (include/ovl/stgspawnpass.h). */
 void Stg_spawn_pass(void) {
     s32 row;
@@ -1100,9 +1100,9 @@ void Stg_spawn_pass(void) {
 
     rows = 1;
     found = 0;
-    for (map = 0; D_80133458[map].stage != 0xFF; map++) {
-        if (Game_stage[0] == D_80133458[map].stage && Game_stage[1] == D_80133458[map].entry) {
-            rows = D_80133458[map].rows;
+    for (map = 0; St1a_spawn_maps[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == St1a_spawn_maps[map].stage && Game_stage[1] == St1a_spawn_maps[map].entry) {
+            rows = St1a_spawn_maps[map].rows;
             found = 1;
             break;
         }
@@ -1131,8 +1131,8 @@ void Stg_spawn_pass(void) {
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
-                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows)[row].dx + D_80133598[obj->f0C].dx;
-                                    obj->f38.z = D_80133598[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows)[row].dz);
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows)[row].dx + St1a_spawn_turn_offsets[obj->f0C].dx;
+                                    obj->f38.z = St1a_spawn_turn_offsets[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows)[row].dz);
                                     obj->f38.y = IDX_TILES[tile_index].rec.b + PS1_P(StgSpawnRow, rows)[row].dy;
                                     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
                                     obj->f1C = 0;
@@ -1272,14 +1272,14 @@ void Stg_dispatch_subtype_c(StgRec *h) {
     PS1_FN(StgFxFn, St1a_kind_36_tile_pair_init_subtypes[fx->f3])(fx);
 }
 
-/* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: Stage_idx_swap_node(Map_cell_tile(D_8013361C),
- * 0x10060200) and the same with D_8013361C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
+/* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: Stage_idx_swap_node(Map_cell_tile(St1a_key_shutter_0_tile_point),
+ * 0x10060200) and the same with St1a_key_shutter_0_tile_point + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5A(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->vel_x, ((StgRec *)h)->vel_y, 0, 0);
     if (Sce_flag_test(0x5AU) != 0) {
-        Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
-        Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_key_shutter_0_tile_point), 0x10060200);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_key_shutter_0_tile_point + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
         return;
     }
@@ -1290,14 +1290,14 @@ void Stg_init_tile_pair_flag_5A(StgFx *h) {
     MainGate_spawn_companion_kind_36((StgRec *)h);
 }
 
-/* The word at +0x44 = 0. When Sce_flag_test(0x5B) != 0: Stage_idx_swap_node(Map_cell_tile(D_80133624),
- * 0x10060200) and the same with D_80133624 + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
+/* The word at +0x44 = 0. When Sce_flag_test(0x5B) != 0: Stage_idx_swap_node(Map_cell_tile(St1a_key_shutter_1_tile_point),
+ * 0x10060200) and the same with St1a_key_shutter_1_tile_point + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5B(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->vel_x, ((StgRec *)h)->vel_y, 0, 0);
     if (Sce_flag_test(0x5BU) != 0) {
-        Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133624), 0x10060200);
-        Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_key_shutter_1_tile_point), 0x10060200);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_key_shutter_1_tile_point + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
         return;
     }
@@ -1308,14 +1308,14 @@ void Stg_init_tile_pair_flag_5B(StgFx *h) {
     MainGate_spawn_companion_kind_36((StgRec *)h);
 }
 
-/* The word at +0x44 = 0. When Sce_flag_test(0x5C) != 0: Stage_idx_swap_node(Map_cell_tile(D_8013362C),
- * 0x10060200) and the same with D_8013362C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
+/* The word at +0x44 = 0. When Sce_flag_test(0x5C) != 0: Stage_idx_swap_node(Map_cell_tile(St1a_key_shutter_2_tile_point),
+ * 0x10060200) and the same with St1a_key_shutter_2_tile_point + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5C(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->vel_x, ((StgRec *)h)->vel_y, 0, 0);
     if (Sce_flag_test(0x5CU) != 0) {
-        Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
-        Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_key_shutter_2_tile_point), 0x10060200);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_key_shutter_2_tile_point + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
         return;
     }
@@ -1336,14 +1336,14 @@ void MainGate_init_kind_36_variant_3_and_companion(StgFx *h) {
     MainGate_spawn_companion_kind_36(((StgRec *)h));
 }
 
-/* The word at +0x44 = 0. When Sce_flag_test(0x56) != 0: Stage_idx_swap_node(Map_cell_tile(D_8013363C),
- * 0x10060100) and, with D_8013363C + 0x28, 0x10060102; f08 = 2; return. Otherwise: f02 = 0x2F,
+/* The word at +0x44 = 0. When Sce_flag_test(0x56) != 0: Stage_idx_swap_node(Map_cell_tile(St1a_south_shutter_tile_point),
+ * 0x10060100) and, with St1a_south_shutter_tile_point + 0x28, 0x10060102; f08 = 2; return. Otherwise: f02 = 0x2F,
  * MainGate_init_kind_36_common(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_56(StgFx *fx) {
     STG_SET_HALF_PAIR(((StgRec *)fx)->vel_x, ((StgRec *)fx)->vel_y, 0, 0);
     if (Sce_flag_test(0x56U) != 0) {
-        Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
-        Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_south_shutter_tile_point), 0x10060100);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_south_shutter_tile_point + 0x28)), 0x10060102);
         ((StgRec *)fx)->f08 = 2;
         return;
     }
@@ -1432,8 +1432,8 @@ void MainGate_step_key_shutter_0(StgFx *shutter) {
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             Sound_queue_command(0x185, 0, 0);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_key_shutter_0_tile_point), 0x10060200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_key_shutter_0_tile_point + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
             ((StgRec *)shutter)->f08 = 2;
         }
@@ -1486,8 +1486,8 @@ void MainGate_step_key_shutter_1(StgFx *shutter) {
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             Sound_queue_command(0x185, 0, 0);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133624), 0x10060200);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_key_shutter_1_tile_point), 0x10060200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_key_shutter_1_tile_point + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
             ((StgRec *)shutter)->f08 = 2;
         }
@@ -1540,8 +1540,8 @@ void MainGate_step_key_shutter_2(StgFx *shutter) {
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             Sound_queue_command(0x185, 0, 0);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_key_shutter_2_tile_point), 0x10060200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_key_shutter_2_tile_point + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
             ((StgRec *)shutter)->f08 = 2;
         }
@@ -1549,7 +1549,7 @@ void MainGate_step_key_shutter_2(StgFx *shutter) {
     }
 }
 
-extern u8 D_80133634[];
+extern u8 St1a_proximity_tile_pair_point[];
 /* Starts on trigger bit 0x08 and changes two tiles with timed sounds.
  * The tiles return to their initial values after the player moves away. */
 void MainGate_step_proximity_tile_pair(StgFx *fx) {
@@ -1569,16 +1569,16 @@ void MainGate_step_proximity_tile_pair(StgFx *fx) {
         record->f0E--;
         if ((s8)record->f0E == 0) { /* (s8) kept: plain u8 form changes 2 lines */
             Sound_queue_command(0x185, 0, 0);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133634), 0x10060200);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x10060300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_proximity_tile_pair_point), 0x10060200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_proximity_tile_pair_point + 0x28)), 0x10060300);
             record->f09++;
         }
         break;
     case 2:
         player_offset_z = D_800B51C8[0] - 0x500;
         if (player_offset_z >= 0 ? player_offset_z >= 0x201 : 0x500 - D_800B51C8[0] >= 0x201) {
-            Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133634), 0x63200);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x63300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_proximity_tile_pair_point), 0x63200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_proximity_tile_pair_point + 0x28)), 0x63300);
             record->f09++;
         }
         break;
@@ -1644,8 +1644,8 @@ void MainGate_step_south_shutter(StgFx *shutter) {
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             Sound_queue_command(0x185, 0, 0);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_south_shutter_tile_point), 0x10060100);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_south_shutter_tile_point + 0x28)), 0x10060102);
             ((StgRec *)shutter)->f08 = 2;
         }
         break;

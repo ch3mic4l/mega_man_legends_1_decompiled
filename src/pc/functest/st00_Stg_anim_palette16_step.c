@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 void st00__Stg_anim_palette16_step(StgAnim *);
-extern u16 D_8011CF38[], D_8011CF3A[];
+extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[];
 extern u8 D_800AD168[];
 #define REC 0x140010u
 #define PREV 0x142010u
@@ -58,7 +58,7 @@ static void palette_cases(void) {
         memset(anim,0xA5,sizeof(*anim));anim->script_id=(u8)id;
         anim->entry_ticks=phase?(s8)duration:0;anim->ticks_shown=(s8)ticks;
         anim->prev_image=PS1_KSEG0_BASE+PREV;anim->cur_image=phase?PS1_KSEG0_BASE+CUR:0;
-        D_8011CF38[id*2]=(u16)slot;D_8011CF3A[id*2]=flag;
+        St00_anim_palette16_slots[id*2]=(u16)slot;St00_anim_palette16_fade_flags[id*2]=flag;
         for(i=0;i<16;i++) {
             u16 a=(u16)(j*173+i*2017+phase*12345),b=(u16)(j*997+i*313-7);
             memcpy(ps1ram+PREV+2*i,&a,2);memcpy(ps1ram+CUR+2*i,&b,2);

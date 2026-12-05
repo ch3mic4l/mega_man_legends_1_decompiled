@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, flag numbers, in-use words and expected bytes of the truth table
  * (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `func_8002EE90` (src/main/game_8002E3D0.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
+/* Equivalence test of the MATCHING `func_8002EE90` (src/main/game_8002E3D0.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
  * boot rungs (called as func_8002EE90(0x56, 5), (0x56, 0x80), (0x200, 0x80), (2, 0x80), (0x3FE, 0x80)). Its callees run for real: Contact_clear_carry_links (the holders'
  * reference clear, tested by Contact_clear_carry_links.c), func_80031824 / Pool_defer_class40_free / func_800318D8 / Pool_defer_child_effect_free / func_80031988 / func_800319F4 / Pool_defer_classE0_free
  * (the pool frees, each with its own test), Pool_apply_hold_flags (plain C). The expectation comes from the original asm of func_8002EE90 (func_8002EE90.s of the
