@@ -2398,7 +2398,7 @@ typedef struct {
 } Stg09Eff;
 PS1_LAYOUT(Stg09Eff, 0x38);
 
-/* Per-frame run of a ground object (the single entry of D_8011CCB4; identical asm to st13 Stg_ground_obj_run and st1a Stg_ground_obj_run):
+/* Per-frame run of a ground object (the single entry of St09_pool_20_kind_43_subhandlers; identical asm to st13 Stg_ground_obj_run and st1a Stg_ground_obj_run):
  * saves pos/fix/rot to pos2/fix2/rot2, runs St09_ground_object_modes[f08] (entry 0 Stg_ground_obj_init), updates the animation, follows the ground
  * height while f74 is 0 (more than 0x100 off clears f03; below it, rises 0x28 a frame) and queues a shadow (func_8002C8CC); with mask
  * 1 / 2 of the effect group at +0x348 it starts the 0x6E effect at f180[0] and the 0x50 effect 100 units ahead, then clears both requests. */
@@ -3205,7 +3205,7 @@ typedef struct {
 } StgTabLink;
 PS1_LAYOUT(StgTabLink, 0x1C);
 
-/* Per-frame update of the two-child actor (kind table D_8011CCB8): copies pos, fix and rot to their second copies, sets the
+/* Per-frame update of the two-child actor (kind table St09_pool_40_kind_02_subhandlers): copies pos, fix and rot to their second copies, sets the
  * halfword at +0x15E to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode St09_two_child_actor_handlers[f08]; then animates (func_800322A8 on an fAC
  * change or func_80032488 with tail mask 0x10, else Actor_anim_unpack_pose and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */

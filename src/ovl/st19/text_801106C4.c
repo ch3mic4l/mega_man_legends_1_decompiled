@@ -1093,7 +1093,7 @@ void St19_load_stage_request(s32 idx, s32 entry) {
 
 extern u32 St19_script_pair_first_scripts[26];
 extern u32 St19_script_pair_second_scripts[26];
-extern s8 D_8011F4B8;
+extern s8 St19_script_pair_first_value;
 extern s8 St19_script_pair_first_previous_value;
 extern s8 St19_script_pair_first_position;
 extern s8 St19_script_pair_second_value;
@@ -1102,7 +1102,7 @@ extern s8 St19_script_pair_second_position;
 extern u32 St19_script_pair_first_script;
 extern u32 St19_script_pair_second_script;
 
-/* Clears St19_script_pair_first_position, St19_script_pair_first_previous_value, D_8011F4B8, St19_script_pair_second_position, St19_script_pair_second_previous_value and St19_script_pair_second_value, then loads
+/* Clears St19_script_pair_first_position, St19_script_pair_first_previous_value, St19_script_pair_first_value, St19_script_pair_second_position, St19_script_pair_second_previous_value and St19_script_pair_second_value, then loads
  * St19_script_pair_first_script from the word St19_script_pair_first_scripts[idx] and St19_script_pair_second_script from the word St19_script_pair_second_scripts[idx]. */
 /* FAKEMATCH(D7, carry-temp, reload-block, edited body): one-use address of a true 26-word table, carried first word and empty reload boundary (D7/D15/D1; allowed 2026-11-18). */
 void Stg_select_script_pair(s32 idx) {
@@ -1111,7 +1111,7 @@ void Stg_select_script_pair(s32 idx) {
     script_word = &St19_script_pair_first_scripts[idx];
     St19_script_pair_first_position = 0;
     St19_script_pair_first_previous_value = 0;
-    D_8011F4B8 = 0;
+    St19_script_pair_first_value = 0;
     t = *script_word;
     St19_script_pair_second_position = 0;
     St19_script_pair_second_previous_value = 0;
@@ -1121,7 +1121,7 @@ void Stg_select_script_pair(s32 idx) {
     St19_script_pair_second_script = St19_script_pair_second_scripts[idx];
 }
 
-/* The two-channel script cursor at D_8011F4B8 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
+/* The two-channel script cursor whose first byte is St19_script_pair_first_value (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {
     u8 f0;          /* 0x00 */
     u8 f1;          /* 0x01 */
@@ -1135,7 +1135,7 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
-/* Advances the script cursor D_8011F4B8 (StgScriptCur). Reads the s8 code at table St19_script_pair_first_script
+/* Advances the script cursor that starts at St19_script_pair_first_value (StgScriptCur). Reads the s8 code at table St19_script_pair_first_script
  * [St19_script_pair_first_position + 1]; when it is not 0x7E, St19_script_pair_first_position is set to 0 if the code is 0x7F and
  * incremented otherwise. Sets cur->f1 and cur->f0 from the byte of the f8 table at f2; then does
  * the same advance for cur->f5 over the fC table and sets cur->f4 and cur->f3 from the fC table
@@ -1144,7 +1144,7 @@ PS1_LAYOUT(StgScriptCur, 0x10);
 void Stg_script_pair_advance_player(u8 *pl) {
     s8 code;
     /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
-    StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_8011F4B8)); /* PS1-layout: D_8011F4B8 is the first byte of the 0x10-byte cursor */
+    StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&St19_script_pair_first_value)); /* PS1-layout: St19_script_pair_first_value is the first byte of the 0x10-byte cursor */
 
     code = PS1_P_LOW(s8, St19_script_pair_first_script)[St19_script_pair_first_position + 1];
     if (code != 0x7E) {

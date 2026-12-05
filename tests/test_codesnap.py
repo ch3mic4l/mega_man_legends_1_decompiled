@@ -147,6 +147,57 @@ def test_code_words_records_and_blank_space_are_not_candidates():
     assert codesnap_audit.headerless(code + records + bytes(8192) + b'\xff' * 4096) == []
 
 
+def invented_code(rng, words):
+    """Invented load/store/add words (opcode, two registers, small immediate)."""
+    return struct.pack(f'<{words}I', *(rng.choice((0x23, 0x2b, 0x09, 0x0f, 0x05)) << 26 | rng.randrange(1, 32) << 21
+                                       | rng.randrange(1, 32) << 16 | rng.randrange(0, 256, 4) for _ in range(words)))
+
+
+@pytest.mark.parametrize('size,want', [(3000, []), (4096, []), (6144, [(2048, 'half-step')]),
+                                       (7096, [(2048, 'half-step'), (3000, 'end')]), (8192, [(2048, 'half-step')]),
+                                       (12000, [(2048, 'half-step'), (6144, 'half-step'), (7904, 'end')])])
+def test_gap_windows_sit_at_half_steps_and_the_section_end(size, want):
+    """m7-toolcarry8 (codeentry1fix2 review P3): where the windows between and after the aligned ones lie."""
+    data = bytes(size)
+    got = codesnap_audit.gap_windows(data)
+    assert [(o, w) for o, _, w in got] == want and all(len(x) == 4096 for _, x, _ in got)
+
+
+def marked(rng, n):
+    """N invented bytes the stub detector below calls a picture (only 0xAA/0xAB, never one repeated byte)."""
+    return bytes(rng.choice((0xAA, 0xAB)) for _ in range(n))
+
+
+def filler(rng, n):
+    return bytes(rng.randrange(0xA0) for _ in range(n))
+
+
+def test_gap_windows_find_straddling_and_tail_data_and_skip_what_is_reported(monkeypatch):
+    """The window logic on a stub detector (a window is a picture when every byte is 0xAA/0xAB): data straddling two
+    aligned windows or filling the section's last part window is found by a gap window; a gap window overlapping a
+    flagged window, or with a half of one repeated byte, is not tested."""
+    monkeypatch.setattr(codesnap_audit, 'kinds', lambda w: ['bytes'] if set(w) <= {0xAA, 0xAB} else ['halfwords'] * (len(set(w)) <= 2))
+    rng = random.Random(4)
+    straddle = filler(rng, 2048) + marked(rng, 4096) + filler(rng, 2048)
+    assert [h for _, w in codesnap_audit.windows(straddle) if (h := codesnap_audit.kinds(w))] == []   # the aligned pass misses it
+    assert codesnap_audit.headerless(straddle) == [{'offset': 2048, 'size': 4096, 'kind': 'bytes', 'window': 'half-step'}]
+    tail = filler(rng, 3000) + marked(rng, 4096)
+    assert codesnap_audit.headerless(tail) == [{'offset': 3000, 'size': 4096, 'kind': 'bytes', 'window': 'end'}]
+    whole = marked(rng, 6144)                                   # reported by its aligned window: no second, overlapping hit
+    assert codesnap_audit.headerless(whole) == [{'offset': 0, 'size': 4096, 'kind': 'bytes'}]
+    seam = filler(rng, 2048) + bytes(2048) + b'\xff' * 2048 + filler(rng, 2048)   # padding then fill: two values, not tested
+    assert codesnap_audit.headerless(seam) == []
+
+
+def test_a_picture_straddling_two_aligned_windows_is_found():
+    """The real detector: a 4096-byte invented 4-bit picture between invented code, half in each aligned window."""
+    rng = random.Random(5)
+    data = invented_code(rng, 512) + picture(rng, 4) + invented_code(rng, 512)
+    assert [o for o, w in codesnap_audit.windows(data) if codesnap_audit.kinds(w)] == []
+    hit, = codesnap_audit.headerless(data)
+    assert hit['offset'] == 2048 and hit['window'] == 'half-step' and 'bytes' in hit['kind'].split('+')
+
+
 def test_the_logo_control_skips_tim_headers_and_palettes():
     pixels = bytes(range(8))
     tim = struct.pack('<IIIHHHH', 16, 8, 12 + 32, 0, 0, 16, 1) + b'\xaa' * 32 + struct.pack('<IHHHH', 20, 0, 0, 2, 2) + pixels
