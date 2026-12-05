@@ -1,0 +1,3 @@
+/* The icon resource of pc_game.exe (tools/pc/win/configure_win.py: windres, the icon file found on its include
+ * path build/win/gen/): Explorer, the desktop and the taskbar show the first icon group, white MML on blue. */
+1 ICON "pc_game.ico"

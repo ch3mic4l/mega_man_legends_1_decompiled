@@ -594,13 +594,15 @@ private:
     }
 
 #ifndef _WIN32
-    // The desktop entry that names the game in the dock and app grid: installed or removed only by this button.
+    // The desktop entry that names the game in the dock and app grid, and its shortcut on the desktop: installed or removed only
+    // by this button.
     void draw_app_menu(Script &script)
     {
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
-        text_wrapped("The app menu entry gives the dock and app grid the game's name and icon.");
+        text_wrapped("The app menu entry and the desktop shortcut give the dock, the app grid and the desktop the game's name "
+                     "and icon.");
         ImGui::BeginDisabled(dialog != nullptr);
         const char *label = pc_desktop_button_label(desktop);
         const bool clicked = ImGui::Button((std::string(label) + "###appmenu").c_str());
@@ -611,7 +613,7 @@ private:
             const bool remove = desktop == PC_DESKTOP_THIS;
             const bool done = (remove ? pc_desktop_uninstall(error, sizeof(error)) : pc_desktop_install(error, sizeof(error))) == 0;
             desktop_message = !done    ? std::string("Failed: ") + error
-                              : remove ? "Removed from the app menu."
+                              : remove ? "Removed from the app menu and the desktop."
                                        : "Installed. Restart the game if the dock still shows the old icon.";
 #ifdef PC_LAUNCHER_TEST
             // "label: message" of every click, one per line
