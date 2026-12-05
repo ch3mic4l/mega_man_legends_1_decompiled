@@ -46,8 +46,12 @@ which also holds their `-da` dumps). The getter is inlined, which puts the symbo
 the loop pass moves out of the loop. In F111 the
 pose's order explains the `+0x58` base: `rot.z` is the last field set, and the loop pass reduces the player's record address to that field.
 
-A whole-file `-G0` (the file has no `$gp` access, and its neighbours `pool_alloc.c` and `game_80031618.c` are `-G0`) gives the same two bodies; a
-linked build of that variant was not run. The per-symbol setting changes nothing else in the file.
+A whole-file `-G0` (the file has no `$gp` access, and its neighbours `pool_alloc.c` and `game_80031618.c` are `-G0`) gives the same two bodies, and it
+links: scratch commit `897293f031` (the promotion with `{g: 0}` in place of `absolute_externs`), MJS `261204-173348-4c2a28`: `make check` exit 0, both
+`tools/diff.py` MATCH. So the bytes do not tell the two settings apart. The user approved the per-symbol one (OF6-Q1), which changes nothing else in the file.
+
+Two more facts on the declaration: eight st00 files already declare the scalar `extern u32 D_8009888C;` (for example `src/ovl/st00/text.c:117`), and
+`src/main/game_800485E4.c:4088` keeps the `[]` form to stay out of the gp window.
 
 ## The promotion, when the setting is approved
 
