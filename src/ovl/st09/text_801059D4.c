@@ -735,7 +735,7 @@ extern s16 St09_linked_child_forward_offsets[];
 extern StgPos St09_link_step_saved_position;
 extern StgPos32 St09_link_step_saved_fixed_position;
 
-/* The per-frame kind entry of the actor with children (kind table word st09 D_8011CC98): saves the motion block, runs its mode
+/* The per-frame kind entry of the actor with children (kind table word St09_pool_20_kind_0E_subhandlers): saves the motion block, runs its mode
  * handler (St09_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
  * children at +0x378 and +0x37C to the points St09_linked_child_forward_offsets turned by its heading. */
@@ -2099,7 +2099,7 @@ extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 
 /* Per-frame update: pos2, fix2 and rot2 take pos, fix and rot; calls the handler St09_actor_slot_handlers[f03] with the record and fix.w; with f00 mask 2, func_8002C8CC (0xC, 0x200, 0).
- * Entry of the kind table D_8011CCA8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+ * Entry of the kind table St09_pool_20_kind_35_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
