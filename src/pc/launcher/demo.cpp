@@ -144,8 +144,10 @@ bool write_script(const fs::path &path, const std::string &text)
 // attribute like GVfs and logs its arguments, one that always fails, none. The 256-pixel icon is written (and a stale
 // one replaced), gio set runs only while gio info does not report the URI yet, and a failing or missing gio changes
 // nothing else. pc_desktop_file_icon itself does nothing under MML_LAUNCHER_TEST.
-bool test_file_icon(const fs::path &directory)
+bool test_file_icon(const fs::path &smoke_directory)
 {
+    // its own folder: the smoke's file browser cases list smoke_directory
+    const auto directory = smoke_directory / "file-icon";
     const auto root = directory / "icon-data", program = directory / "my games/Mega Man Legends";
     const auto good = directory / "gio-good", failing = directory / "gio-failing", none = directory / "gio-none";
     const auto log = directory / "gio.log", state = directory / "gio.state";
@@ -207,8 +209,8 @@ bool test_file_icon(const fs::path &directory)
         if (!ok)
             std::fprintf(stderr, "pc-launcher-demo: file icon ran under MML_LAUNCHER_TEST\n");
     }
-    return set_environment("PATH", old_path.c_str()) && set_environment("XDG_DATA_HOME", (directory / "data").c_str()) &&
-           ok;
+    return set_environment("PATH", old_path.c_str()) &&
+           set_environment("XDG_DATA_HOME", (smoke_directory / "data").c_str()) && ok;
 }
 
 bool test_identity()
