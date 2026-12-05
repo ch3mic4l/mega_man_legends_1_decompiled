@@ -27,7 +27,7 @@ extern u8 D_801067A4[];
 extern u8 D_80106844[];
 extern u8 D_80106864[];
 extern u8 D_80106868[];
-extern u8 St02_pool_C0_handlers[];
+extern u8 D_8010688C[];
 extern u8 St02_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void func_8001DA8C(u32 arg0);
