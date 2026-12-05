@@ -1103,7 +1103,7 @@ void Support_draw_weapon_list(void) {
         SH(primitive, tpage, 0xC);
         SH(primitive, y3, gauge_row * 12 + 0x68 + y);
         SH(primitive, y2, gauge_row * 12 + 0x68 + y);
-        display_buffer = sup_ld32(&D_80098934);
+        display_buffer = (sup_order(), D_80098934);
         sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
     if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
@@ -1154,7 +1154,7 @@ void Support_draw_weapon_list(void) {
         SH(primitive, clut, 0x3D08);
         SB(primitive, v3, tex_coord + 7);
         SB(primitive, v2, tex_coord + 7);
-        display_buffer = sup_ld32(&D_80098934);
+        display_buffer = (sup_order(), D_80098934);
         SH(primitive, tpage, 0xC);
         sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
@@ -1190,7 +1190,7 @@ void Support_draw_weapon_list(void) {
         SB(primitive, v0, 0);
         SB(primitive, v3, 0x5D);
         SB(primitive, v2, 0x5D);
-        display_buffer = sup_ld32(&D_80098934);
+        display_buffer = (sup_order(), D_80098934);
         SH(primitive, clut, 0x3D09);
         SH(primitive, tpage, 0xC);
         SH(primitive, y3, y2 + 0x5D);
@@ -1218,7 +1218,7 @@ void Support_draw_weapon_list(void) {
         SB(primitive, u0, 0x80);
         SB(primitive, v3, 0x50);
         SB(primitive, v2, 0x50);
-        display_buffer = sup_ld32(&D_80098934);
+        display_buffer = (sup_order(), D_80098934);
         SH(primitive, clut, 0x3D09);
         SH(primitive, tpage, 0xC);
         SH(primitive, y3, y2 + 0x50);
@@ -1246,7 +1246,7 @@ void Support_draw_weapon_list(void) {
         SB(primitive, v0, 0x5D);
         SB(primitive, v3, 0x9C);
         SB(primitive, v2, 0x9C);
-        display_buffer = sup_ld32(&D_80098934);
+        display_buffer = (sup_order(), D_80098934);
         SH(primitive, clut, 0x3D09);
         SH(primitive, tpage, 0xC);
         SH(primitive, y3, y2 + 0x9C);
