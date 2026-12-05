@@ -7,10 +7,10 @@
  *
  * From the original asm, read instruction by instruction (Player_draw_mesh_parts.s of the matching build's split):
  *   - the row is 0 when the signed byte +0x171 of the record is zero, else 1 when the signed byte +0x170 is nonzero, else 2; five groups k of the row; the group sets the word at
- *     scratchpad 0xE8 to D_800898EC[row * 5 + k] (also when its count D_80089928[row * 5 + k] is 0), then runs its count of parts;
- *   - a part (the running index j counts across all groups into D_80089938): control registers 0..4 from the five words of the parent matrix; per column c of the part's matrix
- *     (the halfwords at +0x1C8 + 32 * D_80089938[j] + 2c + {0, 6, 0xC}, zero-extended) into IR1..IR3, `mvmva 1,0,3,3,0` (the rotation times the IR vector), the three results as halfwords to
- *     0xC0 + 2c + {0, 6, 0xC}; control registers 0..4 again; the vector (the halfwords at +0x3A8 + 8 * D_80089938[j]) by `mvmva 1,0,0,3,0`, the three results to a stack
+ *     scratchpad 0xE8 to Player_mesh_row_addresses[row * 5 + k] (also when its count Player_mesh_row_counts[row * 5 + k] is 0), then runs its count of parts;
+ *   - a part (the running index j counts across all groups into Player_mesh_part_indices): control registers 0..4 from the five words of the parent matrix; per column c of the part's matrix
+ *     (the halfwords at +0x1C8 + 32 * Player_mesh_part_indices[j] + 2c + {0, 6, 0xC}, zero-extended) into IR1..IR3, `mvmva 1,0,3,3,0` (the rotation times the IR vector), the three results as halfwords to
+ *     0xC0 + 2c + {0, 6, 0xC}; control registers 0..4 again; the vector (the halfwords at +0x3A8 + 8 * Player_mesh_part_indices[j]) by `mvmva 1,0,0,3,0`, the three results to a stack
  *     triple; the translation words 0xD4, 0xD8, 0xDC = the parent's 0x1C, 0x20, 0x24 + the triple; control registers 0..7 from the eight words at 0xC0..0xDC; j + 1; then
  *     Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads with (the word at 0xE8, ot, that + 0xC), the word read again before each call, and the word + 0x10 after.
  *
@@ -25,7 +25,7 @@
 
 #define S_PL 0x00160000u
 #define S_PL_LEN 0x400u
-#define S_TBL 0x000898ECu /* D_800898EC (15 words), D_80089928 (15 bytes), D_80089938 (18 bytes) */
+#define S_TBL 0x000898ECu /* Player_mesh_row_addresses (15 words), Player_mesh_row_counts (15 bytes), Player_mesh_part_indices (18 bytes) */
 #define S_TBL_LEN 0x60u
 #define S_CNT (0x89928u - S_TBL)
 #define S_IDX (0x89938u - S_TBL)
@@ -171,7 +171,7 @@ typedef struct {
     const char *name;
     u8 b171, b170;
     u8 cnt[5];
-    u8 pidx[8];       /* D_80089938 entries (the first sum(cnt) are consumed) */
+    u8 pidx[8];       /* Player_mesh_part_indices entries (the first sum(cnt) are consumed) */
     s16 prot[9], mrot[9]; /* parent's and every part's matrix, row-major; all zero = identity */
     u8 mdist;         /* nonzero: part ix's matrix differs from mrot by 0x40 * (ix + 1) in element ix % 9 (so the table index chooses visibly) */
     s32 pt[3];

@@ -160,7 +160,7 @@ The old indexed/base-first mask variants, parked 0x80 combination and call-tail
 forms were not repeated alone. The uninitialized-local search hit stays refused.
 
 Fresh lead: the existing PL_WORK object at D_800B51B0 already contains both
-actual accesses: the 32-byte list `f454` (D_800B5604), and the byte at
+actual accesses: the 32-byte list `f454` (Moji_scenario_list), and the byte at
 `pad16C[0]` (D_800B531C), read signed as in the original. One typed whole-player
 pointer serves both distinct fields, covering the 10-26/11-02 honest typed
 record rule. No manufactured sub-record, new layout, scalar-for-array, or
@@ -215,7 +215,7 @@ No source, fixture or unsupported form is retained. No new ruling question.
 Earlier: `hard-m7-retry3a.md`, `hard-m7-mainsixteenth1.md`,
 `hard-m7-solsw26.md`, and `hard-m7-solsw56.md`.
 The sequence cursor ending at +36 remains excluded. Fresh alternatives use a
-truthful block-scope completion `s16 D_80098AF8[16]`: exactly 32 bytes for four
+truthful block-scope completion `s16 Sound_player_slots[16]`: exactly 32 bytes for four
 slots. Character indexing starts from the complete array's address, and an
 access-number cursor advances within the sixteen-element s16 array. No source
 pointer is formed beyond +32, and every mode/sequence read is at a live slot.

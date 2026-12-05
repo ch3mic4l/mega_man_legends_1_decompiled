@@ -2,8 +2,8 @@
 /* Equivalence test of `Music_request_area_sequence_change` (MATCHING since m7-swfix27) (src/main/game_80017618.c): the per-frame music hook of the area Stage_request_stage. Stage rung of
  * `build/pc/fncov/default.json` (the stop after Player_draw_prepare). The callee `Sound_request_mix_fade` runs for real (C); it is also what the hook entries point at.
  * The expectation comes from the original asm, read instruction by instruction (Music_request_area_sequence_change.s of the matching build's split). A = the byte Stage_request_stage,
- * E = the byte Stage_request_entry (both unsigned), S = the signed byte Game_stage, P = the signed byte D_800C1B61 (= Game_stage + 1), H = Stage_music_hooks[A] (a word), T = D_80082320[A],
- * U = D_80082320[S] (words, each a PS1 address of a halfword table, 0 = none):
+ * E = the byte Stage_request_entry (both unsigned), S = the signed byte Game_stage, P = the signed byte D_800C1B61 (= Game_stage + 1), H = Stage_music_hooks[A] (a word), T = Music_area_sequence_tables[A],
+ * U = Music_area_sequence_tables[S] (words, each a PS1 address of a halfword table, 0 = none):
  *
  *   - H nonzero: H is called with 1 (here only the game's own Sound_request_mix_fade, whose effect is the byte D_80098788 becoming the argument when it is 0);
  *   - then (A read again) need = T == 0, or the halfword id = T[E] is 0xFFFF, or the halfword U[P] differs from id (the compare is on the unsigned halfwords;
@@ -31,7 +31,7 @@
 void Music_request_area_sequence_change(void);
 void Sound_request_mix_fade(u8 arg0);
 
-#define WIN_LO 0x00082100u /* the tables D_80082320 (index S, signed bytes) and Stage_music_hooks (index A, 0..255) and their margins */
+#define WIN_LO 0x00082100u /* the tables Music_area_sequence_tables (index S, signed bytes) and Stage_music_hooks (index A, 0..255) and their margins */
 #define WIN_LEN 0x00000800u
 #define HOOKTAB 0x000823A0u
 #define STAGETAB 0x00082320u

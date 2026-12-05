@@ -1,5 +1,5 @@
 /* Equivalence test of `Sce_flag_clear` (MATCHING since m7-swfix21; src/main/game_80017618.c): clears scenario flag `arg0` in the bit area Sce_flag and, for
- * the flags 0x500..0x51F, removes its entry (arg0 - 0x4FF) from the two lists D_800B5604 (32 bytes) and D_800B5600 (3 bytes).
+ * the flags 0x500..0x51F, removes its entry (arg0 - 0x4FF) from the two lists Moji_scenario_list (32 bytes) and Moji_scenario_short_list (3 bytes).
  * The expectation comes from the original asm, read instruction by instruction (Sce_flag_clear.s of the matching build's split):
  *
  *   - the flag byte is Sce_flag + (arg0 >> 3) (logical shift of the whole 32-bit argument); the bit is 0x80 shifted right by arg0 & 7
@@ -9,7 +9,7 @@
  *     equal to the limit and fails); outside it the function returns after the flag store, the lists untouched;
  *   - inside it, e = arg0 - 0x4FF (1..0x20): the 32-byte list is scanned from its first byte with the byte compared to e as an unsigned value;
  *     the first equal byte is cleared and the scan ends (the second equal one stays); the loop covers 32 bytes, not the byte after them;
- *   - the scan of the 3-byte list at D_800B5600 runs next in every in-range case, also after a hit in the first list: the first equal byte of the
+ *   - the scan of the 3-byte list at Moji_scenario_short_list runs next in every in-range case, also after a hit in the first list: the first equal byte of the
  *     three is cleared and the scan ends; the loop covers 3 bytes (the byte after them, +3, is not part of the list and is left alone);
  *   - no value is returned.
  *
@@ -40,8 +40,8 @@
 void Sce_flag_clear(u32 arg0);
 
 #define FLAG_OFF 0x000BE378u   /* Sce_flag: the flag bits */
-#define LIST3_OFF 0x000B5600u  /* D_800B5600: 3 bytes */
-#define LIST32_OFF 0x000B5604u /* D_800B5604: 32 bytes (the short list's bytes are +0..+2, +3 is not part of it) */
+#define LIST3_OFF 0x000B5600u  /* Moji_scenario_short_list: 3 bytes */
+#define LIST32_OFF 0x000B5604u /* Moji_scenario_list: 32 bytes (the short list's bytes are +0..+2, +3 is not part of it) */
 #define AREA_F 0x000BE300u     /* the flag area with margins; covers the byte of every argument up to 0xFFF */
 #define AREA_F_LEN 0x400u
 #define AREA_L 0x000B5580u     /* the two lists with margins */

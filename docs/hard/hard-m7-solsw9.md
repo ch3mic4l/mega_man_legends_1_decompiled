@@ -119,7 +119,7 @@ void Stage_effect_pickup_test(u8 *rec) {
         address = entry + address;
         Game_zenny_add(*PS1_P(u16, address), 0, 0);
     } else {
-        address = PS1_A(D_8008A680) + D_800C1B6B[0] * 0x10;
+        address = PS1_A(Pickup_life_amounts) + D_800C1B6B[0] * 0x10;
         address = entry + address;
         func_80043340(*PS1_P(u16, address), 0);
     }

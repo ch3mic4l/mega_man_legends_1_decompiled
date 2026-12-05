@@ -2,15 +2,15 @@
 /* Equivalence test of the FUNCTIONAL `Hud_draw_weapon_gauge` (src/main/game_800485E4.c): the second gauge of an object, drawn with up to five calls of Hud_draw_sprite.
  * The asm is Hud_draw_weapon_gauge.s of the matching build's split. In words:
  *
- *   - D_80098B18 |= 2. x, y: (0x118, 0xBE), or the halfwords at +0x14 and +0x16 of the object `arg0` when its byte +0xE is nonzero; h = the halfword at +0x1A when the
- *     byte +0xD is nonzero, else 0. Call 1: sprite D_8008D610 at (x, y), size 0.
+ *   - Hud_drawn_gauges |= 2. x, y: (0x118, 0xBE), or the halfwords at +0x14 and +0x16 of the object `arg0` when its byte +0xE is nonzero; h = the halfword at +0x1A when the
+ *     byte +0xD is nonzero, else 0. Call 1: sprite Hud_weapon_gauge_base_sprite at (x, y), size 0.
  *   - i = the signed byte Player_work + 0x170; p = Player_work + 8 * i; v = the halfword at byte 8 * idx + 2 of the array the word D_80089EAC[i] addresses, idx = the
- *     signed byte p[0x4F5]; t = the halfword p[0x4FA] - 1; sh = the byte D_80089A8C[12 * i]; r = ((t + ((1 << sh) >> 16)) << 16) >> sh (arithmetic).
- *   - v == 0x7FFF: call D_8008D674 at (x, (s16)(y + h)), size 0. Otherwise v = (v << 16) >> sh (arithmetic); r != 0: call D_8008D638 at (x, (s16)(y + h - r + 1)) with
- *     the size (u16)(the halfword at D_8008D640 | ((r - 1) << 8)), then D_8008D638 + 0x14 at (x, (s16)(y + h - r)), size 0; then D_8008D660 at (x, (s16)(y + h - v)) with
+ *     signed byte p[0x4F5]; t = the halfword p[0x4FA] - 1; sh = the byte Weapon_gauge_shifts[12 * i]; r = ((t + ((1 << sh) >> 16)) << 16) >> sh (arithmetic).
+ *   - v == 0x7FFF: call Hud_weapon_gauge_unlimited_sprite at (x, (s16)(y + h)), size 0. Otherwise v = (v << 16) >> sh (arithmetic); r != 0: call Hud_weapon_gauge_fill_sprites at (x, (s16)(y + h - r + 1)) with
+ *     the size (u16)(the halfword at D_8008D640 | ((r - 1) << 8)), then Hud_weapon_gauge_fill_sprites + 0x14 at (x, (s16)(y + h - r)), size 0; then Hud_weapon_gauge_capacity_sprite at (x, (s16)(y + h - v)) with
  *     the size (u16)(the halfword at D_8008D668 | (v << 8)).
- *   - last: D_8008D624 at (x, (s16)(y + h - v)), size 0 (v is 0x7FFF in the first case).
- * The six sprite records are back to back from D_8008D610: ids 0 D_8008D610, 1 D_8008D624, 2 D_8008D638, 3 D_8008D64C, 4 D_8008D660, 5 D_8008D674; D_8008D640 and
+ *   - last: Hud_weapon_gauge_top_sprite at (x, (s16)(y + h - v)), size 0 (v is 0x7FFF in the first case).
+ * The six sprite records are back to back from Hud_weapon_gauge_base_sprite: ids 0 Hud_weapon_gauge_base_sprite, 1 Hud_weapon_gauge_top_sprite, 2 Hud_weapon_gauge_fill_sprites, 3 D_8008D64C, 4 Hud_weapon_gauge_capacity_sprite, 5 Hud_weapon_gauge_unlimited_sprite; D_8008D640 and
  * D_8008D668 are the +8 halfwords (tw) of records 2 and 4.
  *
  * The test runs the production Hud_draw_sprite (C, tested on its own), so what is compared is its output: the 0x28-byte primitives the calls leave at the scratchpad
@@ -18,7 +18,7 @@
  * distinct fields, so a primitive identifies its record, its position and its size.
  * The asm's order matters because the primitives are written into RAM the function itself reads: the flag word is stored first (before the object's fields are read), the
  * first call is made before the player/table/shift loads, D_8008D640 is read after it and D_8008D668 after the filler calls. Expectations: (1) literal rows: complete images
- * (the pre-image, D_80098B18 | 2, the calls as literal (record, x, y, size) tuples drawn into the pre-image in order). Every row's calls were derived by an independent script
+ * (the pre-image, Hud_drawn_gauges | 2, the calls as literal (record, x, y, size) tuples drawn into the pre-image in order). Every row's calls were derived by an independent script
  * (a byte-memory simulation of the asm in the asm's order with Hud_draw_sprite's effect written from its documented behaviour; it re-derives the first 16 rows unchanged and
  * the 11 overlap rows); the overlap rows lay the table on the first primitive (entries 0, 1, 4: the halfword the first draw wrote; entry 5: the second primitive's, not yet
  * drawn), the player block, the shift byte and records 1..4 under the primitives, and the object's fields on the flag word; (2) `model()`: the asm's steps in order on the image
@@ -255,7 +255,7 @@ static void draw(Img *m, const Call *c) {
     a += 0x28u;
     memcpy(sp(m), &a, 4);
 }
-/* the whole expected image of a literal row: D_80098B18 | 2, then the row's calls drawn in order (the calls themselves come from the independent script) */
+/* the whole expected image of a literal row: Hud_drawn_gauges | 2, then the row's calls drawn in order (the calls themselves come from the independent script) */
 static void expect(Img *m, const Call *c, int n) {
     int i;
 
@@ -633,7 +633,7 @@ static void random_par(Par *p) {
         else
             o = 0x28u + 4u * rnd(5);
         p->prim = 0x0008D624u + o;
-    } else { /* a field of the object is the flag word D_80098B18 (bytes +0xD/+0xE, halfwords +0x14/+0x16/+0x1A) */
+    } else { /* a field of the object is the flag word Hud_drawn_gauges (bytes +0xD/+0xE, halfwords +0x14/+0x16/+0x1A) */
         static const u32 offs[5] = {0xD, 0xE, 0x14, 0x16, 0x1A};
         u32 f = rnd(5), k = (offs[f] & 1u) + 2u * rnd(2); /* k has offs[f]'s parity: the object stays halfword aligned (the PS1 faults on a misaligned +0x14/+0x16/+0x1A load) */
 

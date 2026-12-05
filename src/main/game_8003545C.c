@@ -121,7 +121,7 @@ MATRIX *Player_build_view_matrix(MATRIX *out, s32 player_slot, s32 pitch) {
  * (2 differing lines); as one local of the function set in both arms, 11 lines differ and the size is 436 B (m7-fablepass8).
  * Test `src/pc/functest/Player_start_hit_effect.c`. */
 extern u32 D_800A2F50[]; /* 12-byte rows: the first word's low 23 bits are an address argument of Nearobj_slot_take */
-extern u8 D_80089A8B[]; /* the 12-byte rows of D_80089A84, byte +7 */
+extern u8 Weapon_hit_effect_types[]; /* the 12-byte rows of Weapon_attack_start_frames, byte +7 */
 
 void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     u8 *fx = Pool_take_child_effect_slot();
@@ -140,7 +140,7 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
         fx[0] = 1;
         if (side != 0) {
             hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
-            fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+            fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
             *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
             *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
             *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
@@ -153,7 +153,7 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
             }
         } else {
             hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
-            fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+            fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
             *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
             *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3E2);
             *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);

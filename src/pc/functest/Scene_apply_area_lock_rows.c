@@ -38,7 +38,7 @@
 #define FLAG_LO (FLAG_BASE + 0xE0u)
 #define FLAG_LEN 0x60u /* flag bytes 0xE0..0x13F: flags 0x700..0x9FF, covers 0x7C0..0x8BF */
 #define LST_LO 0x000B5300u
-#define LST_LEN 0x340u /* D_800B5300..D_800B563F: the sum byte D_800B531C, the lists D_800B5600 / D_800B5604 */
+#define LST_LEN 0x340u /* D_800B5300..D_800B563F: the sum byte D_800B531C, the lists Moji_scenario_short_list / Moji_scenario_list */
 
 /* the places of the two tables of the case under test; a case may put them inside the flag bytes the calls change (and on each other) */
 static u32 TAB_A = TAB_A_SEP, TAB_B = TAB_B_SEP;

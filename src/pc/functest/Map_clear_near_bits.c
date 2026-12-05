@@ -2,7 +2,7 @@
  * `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (Map_clear_near_bits.s of the matching build's split):
  *
- *   - the two lists of nine signed bytes (D_80098038 for the column offsets, D_80098044 for the row offsets) are always copied to the stack first; their only
+ *   - the two lists of nine signed bytes (Map_near_cell_dx for the column offsets, Map_near_cell_dy for the row offsets) are always copied to the stack first; their only
  *     use is to be read again in the loop, so the copies are not observable;
  *   - the gate: the word Map_overlay_flags and 1. Zero: nothing else happens, no store anywhere;
  *   - the row of the stage table: Map_overlay_stage_row (a signed word) times 12 (shift and add) plus the table's base. Its byte +2 is the map's width w, its byte +3
@@ -35,12 +35,12 @@
 
 void Map_clear_near_bits(void);
 
-#define OFF_LISTX 0x00098038u /* D_80098038: nine signed bytes */
-#define OFF_LISTY 0x00098044u /* D_80098044: nine signed bytes */
+#define OFF_LISTX 0x00098038u /* Map_near_cell_dx: nine signed bytes */
+#define OFF_LISTY 0x00098044u /* Map_near_cell_dy: nine signed bytes */
 #define OFF_GATE 0x00098004u  /* Map_overlay_flags */
 #define OFF_ROW 0x00098794u   /* Map_overlay_stage_row: the row index */
 #define OFF_BMP 0x0009882Cu   /* Map_overlay_visited_address: the bitmap's address */
-#define OFF_TAB 0x0008D19Cu   /* D_8008D19C: the stage table, 12-byte rows */
+#define OFF_TAB 0x0008D19Cu   /* Map_stage_rows: the stage table, 12-byte rows */
 #define OFF_PX 0x000B51C4u    /* D_800B51C4 */
 #define OFF_PZ 0x000B51C8u    /* D_800B51C8 */
 #define BM 0x00140000u

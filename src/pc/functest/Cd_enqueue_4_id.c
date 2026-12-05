@@ -5,8 +5,8 @@
  *
  *   1. node = Cd_request_tail; sel = (id >> 28) & 3; idx = (id << 4) >> 20; rec = id & 0xFFFF;
  *   2. D_800989B8 = id; node[0] = 4;
- *   3. node[1] = ((u32 *)D_80088F9C[sel])[idx];
- *   4. recs = ((u32 *)D_80088EF8[sel])[idx]; node[2] = recs[rec * 2]; node[3] = recs[rec * 2 + 1] | (id & 0x40000000)
+ *   3. node[1] = ((u32 *)Cd_chunk_file_tables[sel])[idx];
+ *   4. recs = ((u32 *)Cd_chunk_record_tables[sel])[idx]; node[2] = recs[rec * 2]; node[3] = recs[rec * 2 + 1] | (id & 0x40000000)
  *      (the second record word is loaded after the store of node[2]);
  *   5. cur = Cd_cur_request, loaded after the store of node[3]: D_800989BC = cur[2]; Cd_request_tail = node + 4; D_800989C0 = cur[3].
  *

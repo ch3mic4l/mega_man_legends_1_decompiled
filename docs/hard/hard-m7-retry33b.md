@@ -38,7 +38,7 @@ FAKEMATCH (all with their functests kept):
 | `func_80053B40` | main/game_800485E4 | 68 / 2515, 1976 / 1980 | 68 | measured only (a 1,500 s permuter in frc3: 2,615 to 2,155 only with a narrow temp) | scheduling and store order spread over 1,980 B |
 | `func_80040818` | main/game_8003BE40 | 123 / 4029, 760 / 724 | 93 / 4236, 760 / 724 | the first floor test inline with one `y` reused for the probed height (11-02; frame 0x38 as the original, 107 lines); the edge add as `((dir & 2) ? b2 + 1 + box : b2 - 1 + box) + dist` (93) | rec/y in s1/s0 swapped, and nine load-delay `nop`s from the box-word / stack load order |
 | `func_800238B4` | main/game_800203A8 | 94 / 4306 | 94 | measured only | the original passes the scratchpad matrix pointer in `t0` to the `gte_ctc2_rt`/`tr` sequences (the macros' register, not a C form); frame 0x38 against our 0x40 |
-| `func_80051BE4` | main/game_800485E4 | 133 / 12624, 704 / 804 | 118 / 6912, 636 / 804 | the work pointer `D_8009A784` set once at the top (the original holds it in s1); arg/val read before the switch (140) | the original's case 4..7 block is far longer (every store pair separate) |
+| `func_80051BE4` | main/game_800485E4 | 133 / 12624, 704 / 804 | 118 / 6912, 636 / 804 | the work pointer `Contact_queue_work` set once at the top (the original holds it in s1); arg/val read before the switch (140) | the original's case 4..7 block is far longer (every store pair separate) |
 
 Skipped without a try (measured where it builds):
 - st1e `func_80102FD8`: the row-zero `list[row - 1]` read is UB with a real array and has no ruling (hard-m7-retry26f.md); 62 lines,

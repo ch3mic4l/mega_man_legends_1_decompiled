@@ -14,7 +14,7 @@ coordinate extern overlap and pointers before `D_80082197` are not eligible.
 
 Isolated scratch C used the configured -G0 pipeline: a 40-byte quad record
 with real word/halfword/byte fields, one `Pt16` coordinate array, paired
-color words at `D_80097A60`, page words at `D_80097A78`, and indices based
+color words at `Load_screen_picture_colours`, page words at `Load_screen_picture_pages`, and indices based
 at the real `D_80082194` table. Mode and progress are reusable loaded values;
 both transform-call arms have their own arguments. These are isolated
 candidate distances, not byte-identity claims or adopted replacements.

@@ -3647,9 +3647,9 @@ PS1_LAYOUT(SVECTOR, 8);
 /* Equivalence test: src/pc/functest/Player_draw_mesh_parts.c. The original is C over Psy-Q-style inline sequences (the matrix by gte_ctc2_rt, the product one
  * column at a time by gte_mtc2_ircol / gte_mfc2_ircol, the translation by gte_ctc2_tr). The original's frame is 0x10 bytes larger, with 16 bytes below
  * v that nothing reads or writes: the unused `pad[4]` declared before v gives them (docs/hard/hard-m7-lane6.md, docs/hard/hard-m7-frc4.md). */
-extern u32 D_800898EC[][5]; /* three rows of five primitive-buffer addresses */
-extern u8 D_80089928[][5]; /* three rows of five counts (then a pad byte) */
-extern u8 D_80089938[];    /* the part indices, consumed in order across the rows */
+extern u32 Player_mesh_row_addresses[][5]; /* three rows of five primitive-buffer addresses */
+extern u8 Player_mesh_row_counts[][5]; /* three rows of five counts (then a pad byte) */
+extern u8 Player_mesh_part_indices[];    /* the part indices, consumed in order across the rows */
 PS1_LAYOUT(MATRIX, 32);
 
 /* Picks a draw row from the player's flags at +0x170 and +0x171. Each of its
@@ -3674,13 +3674,13 @@ void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
         row = 1;
     }
     for (k = 0, j = 0; k < 5; k++) {
-        n = D_80089928[row][k];
-        CUR = D_800898EC[row][k];
+        n = Player_mesh_row_counts[row][k];
+        CUR = Player_mesh_row_addresses[row][k];
         for (i = 0; i < n; i++) {
             /* the product with the part's matrix, one column (byte offset c) at a time */
             /* PS1-layout: pl + 0x1C8, the parts' matrices; byte offsets 0, 2, 4 of a matrix, its columns */
 #define MUL_COLUMN(c) \
-    gte_mtc2_ircol((u8 *)((MATRIX *)(pl + 0x1C8) + D_80089938[j]) + (c)); \
+    gte_mtc2_ircol((u8 *)((MATRIX *)(pl + 0x1C8) + Player_mesh_part_indices[j]) + (c)); \
     gte_ld_wait(); \
     gte_mvmva(1, 0, 3, 3, 0); \
     gte_mfc2_ircol((u8 *)OUT + (c))
@@ -3690,7 +3690,7 @@ void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
             MUL_COLUMN(4);
 #undef MUL_COLUMN
             gte_ctc2_rt(PAR);
-            gte_ldv0((SVECTOR *)(pl + 0x3A8) + D_80089938[j]); /* PS1-layout */
+            gte_ldv0((SVECTOR *)(pl + 0x3A8) + Player_mesh_part_indices[j]); /* PS1-layout */
             gte_ld_wait();
             gte_mvmva(1, 0, 0, 3, 0);
             gte_swc2_mac(v);

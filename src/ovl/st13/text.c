@@ -33,7 +33,7 @@ void Chase_init(u8 *, u8, u32);
 void Stage_pickup_drop_first(void *, void *);
 void func_800322A8(u8 *, s32, s32);
 extern u32 D_8009884C;
-extern u8 D_8011750C[];
+extern u8 St13_chaser_ground_probe_vector[];
 
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -235,25 +235,25 @@ void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *h) {
 void St13_idle_area_0A_and_0D(TitleCtl *h) {}
 
 void Scene_spawn_list(void *);
-extern u8 D_80117294[];
+extern u8 St13_area_11_spawn_list[];
 
-/* When state is 0: Scene_spawn_list(D_80117294) and state = 0xFF. */
+/* When state is 0: Scene_spawn_list(St13_area_11_spawn_list) and state = 0xFF. */
 void St13_spawn_list_set_FF_72A4_11(TitleCtl *h) {
     if (h->state == 0) {
-        Scene_spawn_list(D_80117294);
+        Scene_spawn_list(St13_area_11_spawn_list);
         h->state = 0xFF;
     }
 }
 
 void St13_clear_scene_flags_621_to_63A(void);
 
-extern s32 D_8011729C;
+extern s32 St13_area_12_spawn_list;
 
-/* Starts the scene script at D_8011729C and clears flags 0x621–0x63A.
+/* Starts the scene script at St13_area_12_spawn_list and clears flags 0x621–0x63A.
  * Marks the entry controller complete so it only runs once. */
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *controller) {
     if (controller->state == 0) {
-        Scene_spawn_list(&PS1_RAM_REF(s32, D_8011729C));
+        Scene_spawn_list(&PS1_RAM_REF(s32, St13_area_12_spawn_list));
         St13_clear_scene_flags_621_to_63A();
         controller->state = 0xFF;
     }
@@ -381,7 +381,7 @@ void St13_dispatch_actor_chaser(ObjHdr *hdr) {
 }
 
 /* Init: halfwords at +0x158 and +0x15A = 0x200, f15C = 0x200, f15E = 0x4210; zeroes f54, f58, f48, f46, f44, f50,
- * f4E, f4C; f00 |= 2; func_8002F9C4(rec, rec + 3); Chase_init(f4E0, 7, -0x60); f78 = address of D_8011750C. t =
+ * f4E, f4C; f00 |= 2; func_8002F9C4(rec, rec + 3); Chase_init(f4E0, 7, -0x60); f78 = address of St13_chaser_ground_probe_vector. t =
  * (byte +8 of the record that entry f02 of the word table D_8009884C points to) * 0x10 (halfword). fB2 = 0, f74 =
  * 0, words at +0x4F0, +0x4F4, +0x500, +0x504 and +0x510 = 0, fB0 = f6E = t; func_800322A8(rec, 3, 0); f08 = 1, f09
  * = 0, state = 0, f0B = 0. */
@@ -403,7 +403,7 @@ void Stg_actor_chaser_init(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3 /* PS1-layout */);
     Chase_init(rec->f4E0, 7, -0x60);
-    rec->f78 = (s32)PS1_A(&D_8011750C);
+    rec->f78 = (s32)PS1_A(&St13_chaser_ground_probe_vector);
     v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
     rec->f74 = 0;
@@ -1675,11 +1675,11 @@ void Stg_enemy_shot_init(StgRec *rec) {
     func_8001A050(0x1AF, &rec->pos);
 }
 
-extern u8 D_801175A4[8];
-extern u8 D_801175A5[7]; /* PS1-layout: the same 8-byte table as D_801175A4, from its element 1 (the state is 0, 2, 4 or 6, so the index stays inside it) */
+extern u8 St13_enemy_shot_frame_pairs[8];
+extern u8 St13_enemy_shot_frame_pairs_second[7]; /* PS1-layout: the same 8-byte table as St13_enemy_shot_frame_pairs, from its element 1 (the state is 0, 2, 4 or 6, so the index stays inside it) */
 
 /* Per-frame step of a moving stage record (rec) that leaves a trail: saves its previous position, then counts f0B down;
- * at 0 func_800318D8 ends it. Otherwise it cycles state through 0/2/4/6 (animation bytes from D_801175A4), moves by
+ * at 0 func_800318D8 ends it. Otherwise it cycles state through 0/2/4/6 (animation bytes from St13_enemy_shot_frame_pairs), moves by
  * f44/f46/f48 plus f4C/f50 (func_80030150) and every third frame spawns an StgFx (kind 1) at the last trail position.
  * Contact_probe_actor nonzero or f9C mask 0x02000000 sets f08 = 4; else, with f00 mask 0x01, it calls func_800341BC. Clears f9C.
  * Slot 1 of the enemy shot's state table (by f08) St13_enemy_shot_handlers. */
@@ -1704,8 +1704,8 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
             next = rec->state + 2;
         }
         rec->state = next;
-        *((u8 *)rec + 0x96) = D_801175A4[(u8)next]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_801175A5[rec->state]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_enemy_shot_frame_pairs[(u8)next]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_enemy_shot_frame_pairs_second[rec->state]; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
         ((StgMove *)rec)->fix.x += (u32)(rec->vel_x + rec->accel_x) << 16;
         ((StgMove *)rec)->fix.y += (u32)rec->vel_y << 16;
@@ -1739,7 +1739,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
 }
 
 /* Sets fix2 = fix, pos2 = pos and f0B -= 1. When f0B is then 0, calls func_800318D8(rec); otherwise: state = 0 if
- * it was 6 else state + 2, the bytes at +0x96/+0x97 = D_801175A4/D_801175A5[state], the +0x9A halfword = (+0x9A +
+ * it was 6 else state + 2, the bytes at +0x96/+0x97 = St13_enemy_shot_frame_pairs/St13_enemy_shot_frame_pairs_second[state], the +0x9A halfword = (+0x9A +
  * 8) & 0x3F, func_8002FEA4(rec, f44, f46, f48); when (s8)f0E is 0, or becomes 0 after f0E -= 1, allocates an StgFx
  * (kind 1, f2 0xF, f3 4, f0C = 0, f1C/f1E/f20 from the halfwords at +0x90/+0x92/+0x94) and, only when it is
  * non-NULL, sets f0E = 2; then copies pos.x/y/z into +0x90/+0x92/+0x94. Whichever branch ran: when
@@ -1764,8 +1764,8 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
             next = rec->state + 2;
         }
         rec->state = next;
-        *((u8 *)rec + 0x96) = D_801175A4[(u8)next]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_801175A5[rec->state]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_enemy_shot_frame_pairs[(u8)next]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_enemy_shot_frame_pairs_second[rec->state]; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
         func_8002FEA4((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E -= 1, *(s8 *)&rec->f0E == 0)) {
@@ -1797,7 +1797,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
 
 /* Same body as Stg_enemy_shot_fly_kind1: sets fix2 = fix, pos2 = pos and f0B -= 1. When f0B is then 0, calls
  * func_800318D8(rec); otherwise: state = 0 if it was 6 else state + 2, the bytes at +0x96/+0x97 =
- * D_801175A4/D_801175A5[state], the +0x9A halfword = (+0x9A + 8) & 0x3F, func_8002FEA4(rec, f44, f46, f48); when
+ * St13_enemy_shot_frame_pairs/St13_enemy_shot_frame_pairs_second[state], the +0x9A halfword = (+0x9A + 8) & 0x3F, func_8002FEA4(rec, f44, f46, f48); when
  * (s8)f0E is 0, or becomes 0 after f0E -= 1, allocates an StgFx (kind 1, f2 0xF, f3 4, f0C = 0, f1C/f1E/f20 from
  * the halfwords at +0x90/+0x92/+0x94) and, only when it is non-NULL, sets f0E = 2; then copies pos.x/y/z into
  * +0x90/+0x92/+0x94. Whichever branch ran: when Contact_probe_actor(rec) is nonzero or f9C has mask 0x02000000, f08 = 4
@@ -1821,8 +1821,8 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
             next = rec->state + 2;
         }
         rec->state = next;
-        *((u8 *)rec + 0x96) = D_801175A4[(u8)next]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_801175A5[rec->state]; /* PS1-layout */
+        *((u8 *)rec + 0x96) = St13_enemy_shot_frame_pairs[(u8)next]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = St13_enemy_shot_frame_pairs_second[rec->state]; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
         func_8002FEA4((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E -= 1, *(s8 *)&rec->f0E == 0)) {
@@ -1866,10 +1866,10 @@ void St13_dispatch_leaper(ObjHdr *hdr) {
     PS1_FN(StgFn, St13_leaper_handlers[obj->f08])(obj);
 }
 
-extern u8 D_801175B8[];
+extern u8 St13_leaper_ground_probe_vector[];
 void Stg_leaper_pick_action(StgRec *);
 /* Zeroes f54, f58, f48, f46, f44, f50, f4E, f4C and sets f00 |= 6; calls func_8002F9C4(rec, NULL) and
- * Chase_init(rec+0xD8, 9, -0x60). Sets f78 = PS1_A(&D_801175B8), f74 = 0, clears the byte at +0xCC, fE8, the
+ * Chase_init(rec+0xD8, 9, -0x60). Sets f78 = PS1_A(&St13_leaper_ground_probe_vector), f74 = 0, clears the byte at +0xCC, fE8, the
  * words at +0xEC, fF8 and +0xFC and the halfword at +0x108; f08 = 1, f09 = 0, state = 0, f0B = 0; then calls
  * Stg_leaper_pick_action(rec). */
 void Stg_leaper_init(StgRec *rec) {
@@ -1884,7 +1884,7 @@ void Stg_leaper_init(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
     Chase_init((u8 *)rec + 0xD8 /* PS1-layout */, 9, -0x60);
-    rec->f78 = (s32)PS1_A(&D_801175B8);
+    rec->f78 = (s32)PS1_A(&St13_leaper_ground_probe_vector);
     rec->f74 = 0;
     *(u8 *)((u8 *)rec + 0xCC) = 0; /* PS1-layout */
     rec->fE8 = 0;
@@ -2666,7 +2666,7 @@ void Stg_fx_spark_init(StgRec *h) {
 
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
-extern s32 D_80117654[3];
+extern s32 St13_spark_ground_probe_vector[3];
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */
 typedef struct {
@@ -2706,7 +2706,7 @@ typedef struct {
 } StgFxSparkTail;
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
 
-/* When func_80049C54(rec+0x1C, rec+0x1C, D_80117654, f01) is 0 and mask 0x02000000 of f30 is clear: f40 = 0x80
+/* When func_80049C54(rec+0x1C, rec+0x1C, St13_spark_ground_probe_vector, f01) is 0 and mask 0x02000000 of f30 is clear: f40 = 0x80
  * when the s16 at +0x2E is >= 6, else that value * 0x10; f18 = 0x2E000000 with f40 in each colour byte; steps the
  * byte at +0x41 (back to 0 at 7) and loads f22/f23 from St13_spark_frame_pairs/St13_spark_frame_pairs_second[that * 2]; f24 += 2; moves f1C/f20
  * by rsin/rcos terms and sets f1E from the halfword at +0x3A plus an rsin term (lowered to func_80048EA4's height
@@ -2721,7 +2721,7 @@ void Stg_spark_wander_step(StgRec *h) {
     s32 shade;
     s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
-    if (func_80049C54((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, D_80117654, fx->f01) == 0 && !(fx->f30 & 0x02000000)) {
+    if (func_80049C54((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, St13_spark_ground_probe_vector, fx->f01) == 0 && !(fx->f30 & 0x02000000)) {
         scale_input = fx->f2E;
         if (scale_input >= 6) {
             fx->f40 = 0x80;
@@ -2747,7 +2747,7 @@ void Stg_spark_wander_step(StgRec *h) {
         sp.y = fx->f1E;
         sp.z = fx->f20;
         PS1_RESIDUE(sp.w);
-        sp.y = func_80048EA4((u8 *)&sp, D_80117654, 0, fx->f01);
+        sp.y = func_80048EA4((u8 *)&sp, St13_spark_ground_probe_vector, 0, fx->f01);
         ground_height = sp.y;
         if (ground_height < (s16)fx->f1E) {
             fx->f1E = ground_height;

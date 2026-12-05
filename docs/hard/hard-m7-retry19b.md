@@ -10,7 +10,7 @@ Scores come from `tools/diff.py --nonmatching` (0 = byte-identical).
 | Function | Form | Note |
 | --- | --- | --- |
 | `func_8005EBE4` (`game_800485E4.c`, Pool B) | plain copy, carry temps dropped | no functest existed |
-| `func_8005DC10` (`game_800485E4.c`, Pool B) | typed reads through a 12-byte row struct (`D_8008D19C[row].word`), stores in the asm's order (`3`, `arg0`, `row`, word), `D_80098004` a scalar, carry temp dropped (r2; replaces r1's byte-offset cast read and moved word store) | functest removed (the MATCHING rule); it passed against this C first, 31392 checks |
+| `func_8005DC10` (`game_800485E4.c`, Pool B) | typed reads through a 12-byte row struct (`Map_stage_rows[row].word`), stores in the asm's order (`3`, `arg0`, `row`, word), `D_80098004` a scalar, carry temp dropped (r2; replaces r1's byte-offset cast read and moved word store) | functest removed (the MATCHING rule); it passed against this C first, 31392 checks |
 
 ## Retried, still FUNCTIONAL
 

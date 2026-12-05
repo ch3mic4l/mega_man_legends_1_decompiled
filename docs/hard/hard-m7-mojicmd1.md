@@ -27,7 +27,7 @@ one line is address drift from B8's smaller size). The table below and the secti
 
 | Function | Reads | Moves w6C |
 |---|---|---|
-| `Moji_run_windows` | `op` (below 0x84 a glyph, else the handler index into D_8008A91C) | +1 per glyph; the handlers move it for commands |
+| `Moji_run_windows` | `op` (below 0x84 a glyph, else the handler index into Moji_command_handlers) | +1 per glyph; the handlers move it for commands |
 | `Moji_cmd_B8_answer_list_build` | `arg[1]` (the entry of an empty list); the answer bytes before +7 of a list of 1..4 | +7 |
 | `Moji_cmd_CE_name_entry` | `arg[0]` (cell count, into b72); cells `glyph` and `colour` | +2 when the entry closes |
 | `Moji_cmd_E9_number_entry` | `arg[0]` (cell count, into b72); cells `glyph` and `colour` | +2 when the entry closes |
@@ -100,7 +100,7 @@ order is plain C ([M7]).
 Seeded from opuspass4's "F088 retained best" (docs/hard/hard-m7-opuspass4-variants.md: `u16 ret`, the cursor and pad-word loads in
 `do { } while (0)`, a `blink` local). That seed alone gave 25 here; with two forms of this task it gives 21:
 - `ret = 0` again as the last statement of the set-up block (the `ret` register's clear lands where the target has it): 41 → 40; with
-  `u16 ret` 34; with the glyph search written glyph-first (`cur != D_8008D0AC[i]`) 32; with the seed's devices and blink local 21.
+  `u16 ret` 34; with the glyph search written glyph-first (`cur != Moji_name_entry_glyphs[i]`) 32; with the seed's devices and blink local 21.
 - No effect: the cursor variants (`(s8)` casts, shifts, a separate glyph local), the view.
 - Worse: `ret` cleared on both arms of the set-up (35), the seed without the in-block clear (23 to 25), returning through a local mask (RET/RETM).
 
@@ -109,10 +109,10 @@ through the pad tests. The two scheduling devices are marked in the source.
 
 ## F086 Moji_cmd_B8_answer_list_build (64 → 49)
 
-42 forms. The gap at the start was one constant: cc1 hoists the `1` of the two list-number tests (`D_80098850 != 1` before the
+42 forms. The gap at the start was one constant: cc1 hoists the `1` of the two list-number tests (`Moji_list_index != 1` before the
 known/seen test, `== 1` in the add path) into `s5` for the whole loop, one more saved register (`s6`), where the target
 rematerialises `li v0,1` in a delay slot each time.
-- The `== 1` test written as a range, `D_80098850 >= 1 && D_80098850 <= 1` (committed, marked in the source): 64 → 49. The equal
+- The `== 1` test written as a range, `Moji_list_index >= 1 && Moji_list_index <= 1` (committed, marked in the source): 64 → 49. The equal
   forms `!(< 1 || > 1)` and `> 0 && < 2` give 49 too; the first test so written gives 50, both so written 55.
 - No effect: the test through a `switch`, the add path through a `goto`, the range tests as two compares, the base test inverted.
 - Worse: `^ 1` (52), the count `++` with `--` on a rejected entry (62), the add test negated (78), the loop counter `u32` (68) or
@@ -134,7 +134,7 @@ Left: the target loads the area into `v0` and copies it to `s1` in both clip blo
 
 ## F091 Moji_build_window_prims (50, kept)
 
-18 forms. Best: the gradient columns as byte arrays with a counter stepping by 4 (`D_80097F6C[12 + j]`, `D_80097F79[j]`, ...): 47 lines
+18 forms. Best: the gradient columns as byte arrays with a counter stepping by 4 (`Moji_window_colours[12 + j]`, `D_80097F79[j]`, ...): 47 lines
 but 564/556 B (target 556), and it walks the records by byte offset where the committed body reads typed `Gradient` records
 (rule C7), so it was not committed. Pointer walks, other loop counters and store orders: 53 to 54. The target walks four byte
 pointers (the last derived from the first) with no stack frame; every C form here keeps a frame and one more register.
