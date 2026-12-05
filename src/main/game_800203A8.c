@@ -3573,10 +3573,8 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
     } while (accumulated < 1024);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM.
- * m7-retry10d: 43 -> 33 differing lines, 500 / 500 B, with the frame slot shared with its siblings. What is left is the
- * timer address: the original loads D_800D9BE4 as a constant (lui/ori), which only a memmap.h constant would give (question). */
+/* Test: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM. The timer word is reached through PS1_DRAW_TIMER_LAST() throughout: the original
+ * holds its address in $s0 as a numeric constant (`lui` / `ori`) for all ten accesses (docs/hard/hard-m7-fablepass3.md, row F043). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
@@ -3592,6 +3590,7 @@ void Actor_draw_pool_50(void);
  * Player1_ordering_tables) and, when it returns nonzero, Player_draw_mesh_parts with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
  * Actor_draw_pool_50, Shadow_draw_queue and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): the timer word through PS1_DRAW_TIMER_LAST in all ten accesses ([M27] exception FP6S-Q1 (a), user 2026-12-03; refused by hand 2026-11-04); the unused pad[8] gives the original's 40 B frame (sp+16..23 unused; no C function of this file has that slot; refused 2026-11-04, 2026-11-07: same-file sibling only). Functest Actor_draw_all. */
 void Actor_draw_all(void) {
     PL_WORK *pl;
     /* unused frame slot shared with the sibling functions Model_draw_block_mode1, func_80015428 and func_80017ED0 (their asm): the same 40 B frame,
@@ -3601,37 +3600,35 @@ void Actor_draw_all(void) {
     if (D_80098824[0] != 0) {
         return;
     }
-    pl = (PL_WORK *)D_800B51B0;
+    pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (Player_draw_prepare((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare(pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             Player_draw_mesh_parts((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
-    pl = (PL_WORK *)D_800B57A4;
+    pl = PS1_P(PL_WORK, PS1_A(D_800B57A4));
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (Player_draw_prepare((u8 *)pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare(pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             Player_draw_mesh_parts((u8 *)pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
-    D_800D9BE4[0] = VSync(1);
+    /* each elapsed count below keeps the original's `andi` mask (formlint: without any one of the five, 9 differing lines, 500 -> 496 B) */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pools_10C();
-    D_800D9BF0[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
+    D_800D9BF0[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pool_48();
-    D_800D9BF4[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
+    D_800D9BF4[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pool_50();
-    D_800D9BF8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
+    D_800D9BF8[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Shadow_draw_queue();
-    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Effect_draw_queued_sprites();
-    D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE8[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Actor_draw_all);
-#endif
 
 extern s32 D_80098550; /* the ordering-table index bias (Player_draw_prepare sets it) */
 #ifdef NON_MATCHING
