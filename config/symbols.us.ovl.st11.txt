@@ -230,3 +230,5 @@ St11_area6_to_7_entry_handlers = 0x801098F0;
 St11_area8_entry_handlers = 0x801098F4;
 St11_area9_entry_handlers = 0x801098F8;
 St11_area10_entry_handlers = 0x801098FC;
+St11_vram_strip_scroll_rows = 0x8010E230;
+St11_hold_marker_kind_params = 0x8010E210;
