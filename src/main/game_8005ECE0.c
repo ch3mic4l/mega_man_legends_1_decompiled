@@ -1042,8 +1042,8 @@ s32 Start_pad_layout_step(u32 *state_word) {
     return 0;
 }
 
-extern u32 D_8008CE78;
-extern u32 D_8008CE84;
+extern u32 Start_title_confirm_prompt_1;
+extern u32 Start_title_confirm_prompt_2;
 void Title_run_task(void);
 void Thread_request_reopen(void (*fn)(void));
 void Card_clear_screen_work(void);
@@ -1059,14 +1059,14 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     Start_status_strip_draw();
     switch ((s8)state[1]) {
     case 0:
-        func_8005382C(0, D_8008CE78, -1);
+        func_8005382C(0, Start_title_confirm_prompt_1, -1);
         state[1]++;
         break;
     case 1:
         window_flags = D_80098A58;
         if (window_flags & 0x40000000) {
             if ((window_flags & 0xFF) == 0) {
-                func_8005382C(0, D_8008CE84, -1);
+                func_8005382C(0, Start_title_confirm_prompt_2, -1);
                 state[1]++;
             } else {
                 *state_word = 0;

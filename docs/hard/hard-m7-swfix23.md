@@ -41,7 +41,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `Stage_set_cardon_forest_sound_ids` (`game_8001F23C.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
   The if-chain laid the arms out in another order: 18 lines, 172 of 180 B. Both forms match: each arm writing its four stores, or one value
   local stored after the switch. The first, the sibling's form, is applied.
-- `func_800179FC` (`game_80017618.c`), 53 lines before. The run table `D_80097A38` is typed as `PalRun {u16 x, y}` and read per field, so
+- `func_800179FC` (`game_80017618.c`), 53 lines before. The run table `Fade_palette_runs` is typed as `PalRun {u16 x, y}` and read per field, so
   cc1 rebuilds each entry's address per load: 14 lines (cc1 computed the `lvl < 0x41` test once before the loops). Then the destination
   pointer is declared inside the inner loop, not beside `base`: MATCH, wherever in the loop body it is declared. This was the farm permuter's
   find (job `mtp1px39`, 155k iterations).

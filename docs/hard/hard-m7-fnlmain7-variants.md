@@ -9501,7 +9501,7 @@ Linked comparison: 129/4485, 800/796. Normal ELF: 5/200 words, 800/796 B, differ
      u32 col;
 @@ -9,7 +10,8 @@
 
-     corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
+     corner = (u8 (*)[4])&Load_screen_source_points[18]; /* PS1-layout: the corner table right after the 18 points */
 +    buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
      step = D_80098A6C;
      D_80098810 = 0;
@@ -9559,7 +9559,7 @@ Linked comparison: 145/6228, 788/796. Normal ELF: 2/199 words, 788/796 B, differ
      u32 col;
 @@ -9,7 +10,8 @@
 
-     corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
+     corner = (u8 (*)[4])&Load_screen_source_points[18]; /* PS1-layout: the corner table right after the 18 points */
 +    buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
      step = D_80098A6C;
      D_80098810 = 0;
@@ -9657,8 +9657,8 @@ Linked comparison: 137/2735, 1624/1624. Normal ELF: 175/406 words, 1624/1624 B, 
          }
          for (k = 0; k < 2; k++) {
 -            for (i = 0; i < 32; i++) {
--                q = &D_800991D8[k][i];
-+            for (i = 0, q = D_800991D8[k]; i < 32; ++i, ++q) {
+-                q = &Load_screen_ring_quads[k][i];
++            for (i = 0, q = Load_screen_ring_quads[k]; i < 32; ++i, ++q) {
 
                  /* no link, 8 words; command 0x3A, inner colours 0, outer white */
 -                ((u32 *)q)[0] = 0x08000000;
@@ -9688,8 +9688,8 @@ Linked comparison: 199/3893, 1648/1624. Normal ELF: 6/412 words, 1648/1624 B, di
          }
          for (k = 0; k < 2; k++) {
 -            for (i = 0; i < 32; i++) {
--                q = &D_800991D8[k][i];
-+            for (q = D_800991D8[k]; q != D_800991D8[k] + 32; ++q) {
+-                q = &Load_screen_ring_quads[k][i];
++            for (q = Load_screen_ring_quads[k]; q != Load_screen_ring_quads[k] + 32; ++q) {
 
                  /* no link, 8 words; command 0x3A, inner colours 0, outer white */
 -                ((u32 *)q)[0] = 0x08000000;

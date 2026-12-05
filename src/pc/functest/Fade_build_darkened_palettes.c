@@ -1,10 +1,10 @@
 /* Equivalence test of `Fade_build_darkened_palettes` (MATCHING since m7-swfix23) (src/main/game_80017618.c): writes the darkened copy of two 128-colour runs of the palette image
- * D_8008F168. The expectation comes from the original asm, read instruction by instruction (Fade_build_darkened_palettes.s of the matching build's split):
+ * Fade_palette_image. The expectation comes from the original asm, read instruction by instruction (Fade_build_darkened_palettes.s of the matching build's split):
  *
  *   - the fade level is a signed halfword (lh) at D_800C1B70; the two thresholds are unsigned compares (sltiu) against 0x41 and 0x21 of that
  *     sign-extended value, so a negative level is a huge unsigned one: the colours are copied unchanged, as for every level above 0x40;
- *   - the palette base is t4 = D_8008F168 and the destination base t5 = t4 + 0x4000 bytes (0x2000 colours on); two runs (t2 = 0, 1) of 128
- *     colours (a3 = 0..0x7F); the run's table entry is at D_80097A38 + 4 * run: a halfword x there and a halfword y at D_80097A3A + 4 * run
+ *   - the palette base is t4 = Fade_palette_image and the destination base t5 = t4 + 0x4000 bytes (0x2000 colours on); two runs (t2 = 0, 1) of 128
+ *     colours (a3 = 0..0x7F); the run's table entry is at Fade_palette_runs + 4 * run: a halfword x there and a halfword y at D_80097A3A + 4 * run
  *     (so the entry is {x, y, ...} at stride 4), and the colour index is (y << 8) + i + x, each halfword zero-extended (lhu), the address
  *     base + 2 * index, the same index into the destination;
  *   - the colour p (lhu): r = bits 0..4, g = 5..9, b = 10..14, the mask bit 0x8000 kept in t1; levels 0..0x40: level below 0x21 subtracts 0x12
@@ -30,8 +30,8 @@
 void Fade_build_darkened_palettes(void);
 
 #define LEVEL_OFF 0x000C1B70u /* D_800C1B70, s16 */
-#define ENTRY_OFF 0x00097A38u /* D_80097A38: {x0, y0, x1, y1} halfwords (D_80097A3A is +2) */
-#define PAL_OFF 0x0008F168u   /* D_8008F168 */
+#define ENTRY_OFF 0x00097A38u /* Fade_palette_runs: {x0, y0, x1, y1} halfwords (D_80097A3A is +2) */
+#define PAL_OFF 0x0008F168u   /* Fade_palette_image */
 #define AREA 0x8800u          /* up to colour 0x4400: ends before ENTRY_OFF */
 
 static u8 shadow[AREA];
@@ -55,7 +55,7 @@ static void wr16(u8 *p, u16 v) {
     memcpy(p, &v, 2);
 }
 
-static u16 entry(u32 k) { /* halfword k of the table at D_80097A38 */
+static u16 entry(u32 k) { /* halfword k of the table at Fade_palette_runs */
     return rd16(ps1ram + ENTRY_OFF + 2 * k);
 }
 
@@ -69,7 +69,7 @@ static void asm_model(u8 *img, u32 lvl16) {
         u32 t0 = t2 << 2;
         for (a3 = 0; a3 < 0x80; a3++) {
             u32 v0 = (u32)entry((t0 + 2) / 2) << 8; /* lhu D_80097A3A + t0 */
-            u32 v1 = a3 + entry(t0 / 2);            /* lhu D_80097A38 + t0 */
+            u32 v1 = a3 + entry(t0 / 2);            /* lhu Fade_palette_runs + t0 */
             u32 a1, a2, a0, t1;
             v0 += v1;
             v0 <<= 1;
@@ -222,7 +222,7 @@ void functest_Fade_build_darkened_palettes(void) {
         run_case(LEVELS[li], 0, 0, 0x80, 2, cols);
     }
 
-    /* the table's layout: x and y of each entry at stride 4 (D_80097A38 + 4 * run, D_80097A3A + 4 * run), the runs apart, swapped, overlapping */
+    /* the table's layout: x and y of each entry at stride 4 (Fade_palette_runs + 4 * run, D_80097A3A + 4 * run), the runs apart, swapped, overlapping */
     for (i = 0; i < 256; i++)
         cols[i] = (u16)(0x7FFF - 0x81 * i);
     init_area(tag++);
