@@ -139,7 +139,8 @@ bool write_script(const fs::path &path, const std::string &text)
     return chmod(path.c_str(), 0755) == 0;
 }
 
-// Files' icon on the program file (pc_desktop_file_icon_at) with stand-in gio programs on PATH: one that keeps the
+// Files' icon on the program file (pc_desktop_file_icon_at) with stand-in gio programs (shell builtins only: PATH holds
+// just their folder) on PATH: one that keeps the
 // attribute like GVfs and logs its arguments, one that always fails, none. The 256-pixel icon is written (and a stale
 // one replaced), gio set runs only while gio info does not report the URI yet, and a failing or missing gio changes
 // nothing else. pc_desktop_file_icon itself does nothing under MML_LAUNCHER_TEST.
@@ -158,7 +159,8 @@ bool test_file_icon(const fs::path &directory)
     const std::string quoted_log = "'" + log.string() + "'", quoted_state = "'" + state.string() + "'";
     if (!std::ofstream(program).put('x') ||
         !write_script(good / "gio", "#!/bin/sh\necho \"$*\" >> " + quoted_log + "\ncase \"$1\" in\n"
-                      "info) [ -f " + quoted_state + " ] && printf '  metadata::custom-icon: %s\\n' \"$(cat " + quoted_state + ")\";;\n"
+                      "info) if [ -f " + quoted_state + " ]; then IFS= read -r v < " + quoted_state +
+                      " || true; printf '  metadata::custom-icon: %s\\n' \"$v\"; fi;;\n"
                       "set) printf %s \"$4\" > " + quoted_state + ";;\nesac\nexit 0\n") ||
         !write_script(failing / "gio", "#!/bin/sh\necho \"fail $*\" >> " + quoted_log + "\nexit 1\n"))
         return false;
