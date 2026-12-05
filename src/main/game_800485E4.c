@@ -814,7 +814,10 @@ s32 Contact_probe_actor(u8 *rec) {
  * in s2 and the flag halfword in s5; cc1 swaps each pair). m7-mainsixteenth1: loading `part` before the box stores gives 15 differing lines, 1,028 B, score 320
  * (docs/hard/hard-m7-mainsixteenth1.md); left: the header's masked address in s4 instead of a temp, and the `part` load hoisted.
  * m7-retry41m: `part` read after the four box stores (the asm's order): 1,036 / 1,036 B, 15 differing lines in place, score 90, all register choice
- * (the masked header in s4 instead of a temp, s1/s2 swapped for the list cursor and `part`). Every game caller passes main-RAM records or stack locals, never scratchpad 0xC0..0xCF; the test passes 0xBC, 0xC0 and 0xC4, so both 8-byte copies go through a snapshot. */
+ * (the masked header in s4 instead of a temp, s1/s2 swapped for the list cursor and `part`). Every game caller passes main-RAM records or stack locals, never scratchpad 0xC0..0xCF; the test passes 0xBC, 0xC0 and 0xC4.
+ * m7-fp8form1 (FP8-Q1, user 2026-12-02): both 8-byte copies go straight from the arguments through PS1_COPY_OVERLAP (include/ps1ops.h: the original's struct assignment on the PS1, memmove on PC, which is
+ * right for the test's overlapping addresses): 26 differing lines at 1,036 / 1,036 B, score 145 (80 lines, 1,100 B, score 2,541 with the snapshot copies before it); what is left is register choice
+ * (docs/hard/hard-m7-fp8form1.md). */
 #define SP16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SPU16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -833,14 +836,11 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3]; /* the cell record's position */
     s32 n, flip;
-    Bytes8 point;
 
-    /* Each point through a snapshot, read just before its own store as the asm does: the test passes scratchpad 0xBC (overlapping 0xC0) for pos and
-     * 0xC0 or 0xC4 for pos2 (pos2 then reads the first copy; 0xC4 also overlaps 0xC8). */
-    point = *(Bytes8 *)pos;
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
-    point = *(Bytes8 *)pos2;
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC8)) = point;
+    /* Each point straight from its argument, as the original copies it, through the overlap-safe copy (FP8-Q1): the test passes scratchpad 0xBC
+     * (overlapping 0xC0) for pos and 0xC0 or 0xC4 for pos2 (pos2 then reads the first copy; 0xC4 also overlaps 0xC8). */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC8)), (Bytes8 *)pos2);
     if ((SPU16(0xC0) ^ SPU16(0xC8)) & 0x8000) {
         if (abs((s16)SPU16(0xC0)) > 0x4000) {
             return (s32)(1u << 31); /* bit 31: the step crosses the world's wrap */
