@@ -107,15 +107,21 @@ def controls(root):
 
 
 def symbols(elf, section, offset, size):
-    """Names of the data symbols a window covers, the one it starts inside included."""
+    """[name, bytes to the next name] of each data symbol a window covers, the one it starts inside included.
+
+    A picture is one long unbroken symbol; a window of many short ones is tables or scripts."""
     table = elf.get_section_by_name('.symtab')
     if not table:
         return []
     index, base = elf.get_section_index(section.name), section['sh_addr']
-    marks = sorted((s['st_value'] - base, s.name) for s in table.iter_symbols()
-                   if s['st_shndx'] == index and s.name and s['st_info']['type'] not in ('STT_SECTION', 'STT_FILE'))
-    before = [m for m in marks if m[0] <= offset][-1:]
-    return [name for _, name in before + [m for m in marks if offset < m[0] < offset + size]]
+    marks = {}
+    for s in table.iter_symbols():
+        if (s['st_shndx'] == index and s.name and not s.name.endswith('.NON_MATCHING')
+                and s['st_info']['type'] not in ('STT_SECTION', 'STT_FILE')):
+            marks.setdefault(s['st_value'] - base, s.name)
+    starts = sorted(marks)
+    spans = [(start, end, marks[start]) for start, end in zip(starts, starts[1:] + [section['sh_size']])]
+    return [[name, end - start] for start, end, name in spans if start < offset + size and end > offset]
 
 
 def audit(root):
