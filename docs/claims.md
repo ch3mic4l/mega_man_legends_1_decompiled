@@ -30,8 +30,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-toolcarry7fix2 r1 (mml-m7-toolcarry7fix2-r1): `docs/claims.md` (own row), `tools/reportlint.py` (u_run_label only), `tests/test_reportlint.py` (revision-label regressions), `docs/commands.md` (mjs_job.py row only) | released: quoted endpoint revision labels and timing snapshot documentation fixed; local test: lane tip (orchestrator) |
 | lane3 | m7-toolcarry6fix1 r1 (mml-m7-toolcarry6fix1-r1): `docs/claims.md` (own row), `tools/xdeclcheck.py`, `tools/extentlint.py`, `tools/ci_prune.sh`, `tests/test_xdeclcheck.py`, `tests/test_extentlint.py`, `tests/test_ci_prune.py`, `docs/commands.md` (changed tool rows only) | released: findings 1-5 repaired; carry 233 open; no game C; local test: lane tip (orchestrator) |
 | lane3 | m7-toolcarry6fix2 r1 (mml-m7-toolcarry6fix2-r1): `docs/claims.md` (own row), `tests/test_ci_prune.py` (restore module-wide xdist grouping only) | released: review P2 repair; carry 233 remains open; local test: lane tip (orchestrator) |
-| decomp | m7-waitlimit2 r1: `tools/orch_wake.py`, `tests/test_orch_wake.py`, `docs/commands.md` | released 2026-12-04 (done; local test: lane tip, orchestrator) |
-| lane4 | m7-retrodocs2 r1 (mml-m7-retrodocs2-r1): `docs/claims.md` (own row), `CLAUDE.md`, `docs/PLAN.md`, `docs/team.md`, `docs/lane-rules.md` | released: last stale `make check` wording fixed (RETRO-Q1 follow-up); local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
