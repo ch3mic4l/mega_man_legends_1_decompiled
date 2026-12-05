@@ -734,7 +734,9 @@ snapshot (a guarded `.team/*.txt` file); `--tree DIR` chooses the source repo;
 `--dry-run` prints the plan without staging or submitting.
 
 The wrapper imports reportlint_job's publish, staging, guard and terminal-state
-cleanup helpers. The integration and worktree branches, census REV and tool
+cleanup helpers. The plan selects the integration branch, existing branches in the census default
+lane list and branches named by live tasks in `run_lane` or `lane`. The caller prints
+a `note:` for each other worktree branch it skips. The selected tips, census REV and tool
 HEAD go under private `refs/mjs/fnlcensus-<hash>/...` refs in `/mjs/repos/mml.git`.
 Before publication, tips already ancestral to the plan's pinned integration
 tip are excluded: they contain no unmerged work. The output lists each excluded
