@@ -73,7 +73,11 @@ PS1_LAYOUT(StgDisp, 0x9A);
  * on an immediate contact. The flags byte at +0 is stored back unchanged
  * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: The signed player selector at +0x51E needs a proved 0..7 range for the tuning table. */
+/* FUNCTIONAL: MATCH as written (linked, m7-fabletest1 r1) with the ps1-split macros PS1_RESIDUE and PS1_GET_S8_SCALAR; the lints are
+ * clean with a FAKEMATCH(ps1-split, edited body) marker (docs/hard/hard-m7-fabletest1.md). Held on one question, as shl_09
+ * Shl09_update_attachment_matrix: the signed player byte +0x51E (PlTail.f51E) indexes the eight-row D_80089C6C, and no write path
+ * proves it 0..7 (user ruling 2026-11-29: FUNCTIONAL until the bound is proved). The PS1 build is INCLUDE_ASM; functest
+ * shl_05_Shl05_initialize_shot. */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
@@ -106,9 +110,10 @@ void Shl05_initialize_shot(StgRec *shot) {
     direction.vx = velocity.vx;
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
-    shot->vel_x = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
-    shot->vel_y = (direction.vy * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
-    shot->vel_z = (direction.vz * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
+    /* a scalar-view read of the signed player byte, as the original: it forms the byte's address once and loads the byte for each axis */
+    shot->vel_x = (direction.vx * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
+    shot->vel_y = (direction.vy * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
+    shot->vel_z = (direction.vz * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
     shot->accel_x = 0;
     shot->f50 = 0;
     shot->f7C = 0;
