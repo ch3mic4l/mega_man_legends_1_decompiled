@@ -243,7 +243,7 @@ extern u32 D_8010A5DC;
  * then interpolates their positions and shared phase during the first 180 frames.
  * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown.
  * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late (the original has it in the
- * load delay of the first display word, ahead of that word's store). m7-fablepass10 measured 132 forms, none
+ * load delay of the first display word, ahead of that word's store). m7-fablepass10 measured 156 forms and a permuter run, none
  * below 10: docs/hard/hard-m7-fablepass10.md. */
 #ifdef NON_MATCHING
 void Stg_scene_phase_step(StgHdlRec *scene) {
