@@ -82,7 +82,7 @@ def parity(wdir, mode, frames, dump, rerun=False):
                 args += ['--dump-frame', str(dump), 'build/release.frame']
                 outputs['release/build/release.frame'] = tmp / 'windows.frame'
             lines.append(fr'{location}\pc_game.exe ' + ' '.join(args))
-            rc, log = win.step(variant, wdir, lines, rerun=rerun, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
+            rc, log = win.step(variant, wdir, lines, home_only=True, rerun=rerun, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
             if rc or (mode == 'paths' and not any(s.startswith('pc-winpaths: PASS') for s in log)):
                 return 1
             for local in outputs.values():
@@ -135,7 +135,7 @@ def zip_proof(wdir, archive, linux, frames, rerun=False):
                  r'.\pc_game.exe ' + ' '.join(opts) + ' --ramhash build/zip.hash', 'if errorlevel 1 exit /b 1',
                  f'cd /d "{wdir}"']
         outputs = {f'zipproof/{top}/build/zip.hash': tmp / 'windows.hash'}
-        rc, log = win.step('zip', wdir, lines, rerun=rerun, inputs={f'zip/{archive.name}': archive, f'disc/{DISC.name}': DISC},
+        rc, log = win.step('zip', wdir, lines, home_only=True, rerun=rerun, inputs={f'zip/{archive.name}': archive, f'disc/{DISC.name}': DISC},
                            outputs=outputs, memory='2G', limit='30m')
         if rc:
             return 1

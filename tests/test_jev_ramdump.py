@@ -15,8 +15,22 @@ needs_game = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_game 
 
 def run(args, timeout=120):
     env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}
-    return subprocess.run([str(PROGRAM), "--card1-scratch", *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
+    return subprocess.run([str(PROGRAM), "--no-card1", *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
                           stdin=subprocess.DEVNULL)
+
+
+def test_run_never_reads_the_default_user_card(tmp_path, monkeypatch):
+    """Synthetic launcher records a default-card read unless card 1 is disabled."""
+    program = tmp_path / "pc_game"
+    read_marker = tmp_path / "card-read"
+    program.write_text('#!/bin/sh\nfor arg do\n  [ "$arg" != --no-card1 ] || exit 0\ndone\n'
+                       'printf "default card read\\n" >"$CARD_READ_MARKER"\n')
+    program.chmod(0o755)
+    monkeypatch.setitem(globals(), "PROGRAM", program)
+    monkeypatch.setenv("CARD_READ_MARKER", str(read_marker))
+    result = run(["--frames", "1"])
+    assert result.returncode == 0, result.stderr
+    assert not read_marker.exists()
 
 
 @needs_game

@@ -14,14 +14,15 @@ from pathlib import Path
 
 import pytest
 
+# These tests share the process table. Worlds committed in the same second can
+# have identical SHAs and tree names, so another worker's process can protect
+# this worker's tree. Keep the module on one worker with --dist loadgroup.
+# This does NOT close carry 233: its original failure occurred with grouping.
+pytestmark = pytest.mark.xdist_group("ci_prune")
+
 ROOT = Path(__file__).resolve().parent.parent
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
 OLD = "20200101-000000"
-
-# The prune scans every process in /proc (cwd, open files, command lines, live ci_local.sh and servbot_farmtest.sh runs), so
-# one test's helper processes count as "in use" in another's run. Under the merge's xdist run (tools/orch/mergetests.py,
-# -n 8 --dist loadgroup) they all go to one worker, one after another, as they ran serially (m7-ciprune2: 6 failed at BASE)
-pytestmark = pytest.mark.xdist_group("ci_prune_proc_scan")
 
 
 def run(cmd, **kw):
@@ -254,15 +255,17 @@ def test_in_use_open_file_kept(world):
         p.wait()
 
 
-def test_in_use_command_line_kept(world):
+@pytest.mark.parametrize("relative", [False, True])
+def test_in_use_command_line_kept(world, relative):
     w = world
     t = w.tree()
     other = w.tree(stamp="20200101-000001")
     # names the tree's log directory only: that is not a use of the tree
     q = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", f"{other}.logs/01-setup.log"], cwd=w.tmp)
-    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", f"{t}/build"], cwd=w.tmp)
+    arg = f"{t.name}/build" if relative else f"{t}/build"
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", arg], cwd=w.cache if relative else w.tmp)
     try:
-        assert wait_for(lambda: str(t) in Path(f"/proc/{p.pid}/cmdline").read_text())
+        assert wait_for(lambda: arg in Path(f"/proc/{p.pid}/cmdline").read_text())
         assert wait_for(lambda: str(other) in Path(f"/proc/{q.pid}/cmdline").read_text())
         r = w.prune()
         assert summary(r) == "ci_prune: removed 1, kept 1 in use, 0 recent"
@@ -283,7 +286,7 @@ def test_live_farm_run_of_the_commit_kept(world):
     fake.parent.mkdir()
     fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
     fake.chmod(0o755)
-    p = subprocess.Popen(["bash", str(fake), w.sha], cwd=w.repo)
+    p = subprocess.Popen(["bash", str(fake), w.sha], cwd=w.repo, env=w.env)
     try:
         assert wait_for(lambda: "servbot_farmtest.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
         r = w.prune()
@@ -291,6 +294,88 @@ def test_live_farm_run_of_the_commit_kept(world):
         assert t.is_dir() and t10.is_dir() and not unrelated.exists()
     finally:
         p.kill()
+        p.wait()
+
+
+def test_identical_tree_names_in_another_cache_do_not_protect_ours(world):
+    w = world
+    other = World(w.tmp / "other")
+    run(["git", "-C", str(other.repo), "fetch", "-q", str(w.repo), w.sha], check=True)
+    run(["git", "-C", str(other.repo), "checkout", "-q", "--detach", w.sha], check=True)
+    other.sha = w.sha
+    ours, theirs = w.tree(), other.tree()
+    assert ours.name == theirs.name
+    fake = other.tmp / "servbot_farmtest.sh"
+    fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", f"{theirs}/build"], cwd=other.tmp)
+    q = subprocess.Popen(["bash", str(fake), other.sha], cwd=other.repo, env=other.env)
+    try:
+        assert wait_for(lambda: str(theirs) in Path(f"/proc/{p.pid}/cmdline").read_text())
+        assert wait_for(lambda: "servbot_farmtest.sh" in Path(f"/proc/{q.pid}/cmdline").read_text())
+        r = w.prune()
+        assert r.returncode == 0, r.stderr
+        assert summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent", r.stdout + r.stderr
+        assert not ours.exists() and theirs.is_dir()
+        assert_disc_intact(w)
+        assert_disc_intact(other)
+    finally:
+        for proc in (p, q):
+            proc.kill()
+            proc.wait()
+
+
+@pytest.mark.parametrize("script", ["ci_local.sh", "servbot_farmtest.sh"])
+def test_run_exiting_after_command_line_scan_does_not_protect_ours(world, script):
+    w = world
+    ours = w.tree()
+    # The matching basename makes prune resolve this argument after reading the
+    # process's command line. The realpath shim stops it at that exact point.
+    other = w.tmp / "other" / ours.name / "build"
+    fifo = w.tmp / "run-input"
+    os.mkfifo(fifo)
+    fake = w.tmp / script
+    fake.write_text(f'#!/usr/bin/env bash\nread -r line < "{fifo}"\n')
+    p = subprocess.Popen(["bash", str(fake), w.sha, str(other)], cwd=w.repo,
+                         env=dict(w.env, XDG_CACHE_HOME=str(w.tmp / "other-cache")))
+    realpath = shutil.which("realpath")
+    shim = w.tmp / "shim"
+    shim.mkdir()
+    stopped = w.tmp / "stopped"
+    (shim / "realpath").write_text(f'''#!{sys.executable}
+import os
+from pathlib import Path
+import signal
+import sys
+import time
+if sys.argv[-1] == {str(other)!r}:
+    os.kill({p.pid}, signal.SIGTERM)
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        try:
+            state = Path('/proc/{p.pid}/stat').read_text().rsplit(') ', 1)[1].split()[0]
+        except FileNotFoundError:
+            break
+        if state in ('Z', 'X'):
+            break
+        time.sleep(0.01)
+    else:
+        raise SystemExit('fixture process did not exit')
+    Path({str(stopped)!r}).touch()
+os.execv({realpath!r}, [{realpath!r}, *sys.argv[1:]])
+''')
+    (shim / "realpath").chmod(0o755)
+    w.env["PATH"] = f"{shim}:{w.env['PATH']}"
+    try:
+        assert wait_for(lambda: script in Path(f"/proc/{p.pid}/cmdline").read_text())
+        r = w.prune()
+        assert stopped.exists(), r.stdout + r.stderr
+        assert r.returncode == 0, r.stderr
+        assert summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent", r.stdout + r.stderr
+        assert not ours.exists()
+        assert_disc_intact(w)
+    finally:
+        if p.poll() is None:
+            p.terminate()
         p.wait()
 
 
@@ -509,6 +594,38 @@ def test_farmtest_skips_prune_when_locked(world):
         assert r.returncode == 0
         assert "farmtest: prune skipped (another run is pruning)" in r.stdout
         assert "ci_prune:" not in r.stdout and t.is_dir()
+    finally:
+        p.kill()
+        p.wait()
+
+
+@pytest.mark.parametrize("form", ["option", "shell"])
+def test_toolcarry6fix1_embedded_relative_tree_kept(world, form):
+    w = world
+    tree = w.tree()
+    arg = f"--out={tree.name}/build" if form == "option" else f"cd {tree.name} && make"
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", arg], cwd=w.cache)
+    try:
+        assert wait_for(lambda: arg in Path(f"/proc/{p.pid}/cmdline").read_text())
+        r = w.prune()
+        assert tree.is_dir(), r.stdout + r.stderr
+        assert summary(r) == "ci_prune: removed 0, kept 1 in use, 0 recent", r.stdout + r.stderr
+    finally:
+        p.kill()
+        p.wait()
+
+
+def test_toolcarry6fix1_non_dry_failure_has_busy_reason(world):
+    w = world
+    tree = w.tree()
+    fake = w.tmp / "ci_local.sh"
+    fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
+    p = subprocess.Popen(["bash", str(fake)], cwd=w.repo, env=w.env)
+    try:
+        assert wait_for(lambda: "ci_local.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
+        r = w.prune()
+        assert tree.is_dir(), r.stdout + r.stderr
+        assert f"pid {p.pid} ci_local.sh run without a valid pin" in r.stderr, r.stdout + r.stderr
     finally:
         p.kill()
         p.wait()

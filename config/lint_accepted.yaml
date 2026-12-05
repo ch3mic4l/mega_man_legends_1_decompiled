@@ -4,6 +4,10 @@
 # commit that changed the definition; m7-linttool1fix3 #1). A changed body token or byte, a changed finding text or a different causal
 # commit set makes the finding count again, even with the same printed excerpt. Values are double-quoted JSON strings;
 # `.venv/bin/python tools/lint_accepted.py --body-hash FILE FUNC` (devicelint) and `--history-key FILE FUNC REV` (fakematch) print the keys.
+# A `rule: "fakematch marker-body"` entry instead accepts one immutable marker/body event: exact file, function, finding text and
+# full 40-digit `commit` (not body_sha256/commits), plus id, tool, review and ruling. A different key counts again; body-history
+# findings remain independent. `--marker-body-key FILE FUNC [REV]` prints the event's tool/rule/file/function/text/commit at REV
+# (default HEAD), or exits 2 if that commit has no such event. Add an entry only with the exact reviewer verdict and orchestrator ruling.
 # The history entries' keys are those of lane3's tip 9815873fc5 (the head the m7-stgpair4fix2 review cleared); at master the walk of
 # st09/st13 passes the merge's first parent and gives no finding, the body hashes are the same there.
 

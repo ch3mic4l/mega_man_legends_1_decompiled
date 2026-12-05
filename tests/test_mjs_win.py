@@ -175,3 +175,20 @@ def test_script_exists_when_mjs_takes_it(fake_mjs, monkeypatch):
 
     monkeypatch.setattr(mjs_win.subprocess, "run", checked)
     assert mjs_win.step("t", r"C:\MML1\mml-test", ["echo hi"])[0] == 0
+
+
+@pytest.mark.parametrize('home_only', [False, True])
+def test_disc_requirement_is_explicit_in_submit_list(fake_mjs, home_only):
+    # No new input: a gameplay step can use a disc staged by an earlier job.
+    assert mjs_win.step('disc-control', r'C:\MML1\mml-test', ['echo synthetic'], home_only=home_only)[0] == 0
+    submit = next(args for args in fake_mjs['argv'] if args[:2] == ['mjs', 'run'])
+    assert submit.count('--home-only') == int(home_only)
+    assert submit[submit.index('--os') + 1] == 'windows'
+    assert '--portable' not in submit
+
+
+def test_home_requirement_changes_key(fake_mjs):
+    for home_only in (False, True):
+        mjs_win.step('key-control', r'C:\MML1\mml-test', ['echo synthetic'], home_only=home_only)
+    submits = [args for args in fake_mjs['argv'] if args[:2] == ['mjs', 'run']]
+    assert submits[0][submits[0].index('--key') + 1] != submits[1][submits[1].index('--key') + 1]

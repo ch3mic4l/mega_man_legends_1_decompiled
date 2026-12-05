@@ -73,6 +73,9 @@ The user made one separate exception at 14:0x on 2026-12-02: a portable permuter
 job may send **one named function's** target assembly/object and the expected
 objects built from that function to the user's MJS farm. This kind stages only
 that function's `target.s`/`target.o`, its C and the pinned tool closure, with
-hashes and one-function boundary checks. Whole-unit assembly/expected objects,
-disc images and bulk game data remain excluded. This private job-input exception
-does not permit any generated assembly or game bytes in git or a release.
+hashes and one-function boundary checks. The user's later ruling of
+2026-12-02 15:3x permits code, disassembly/assembly, expected objects, compilers,
+built code and verdicts to leave home, including whole-unit code-only snapshots.
+Only the disc image, its audio and its graphics must stay home; jobs that read
+those resources also stay home. Neither ruling permits generated assembly or
+game bytes in git or a release.

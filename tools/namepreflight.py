@@ -121,6 +121,7 @@ import bisect
 import math
 import datetime
 import json
+from pathlib import Path
 import os
 import re
 import subprocess
@@ -543,6 +544,34 @@ def servbot_tips():
     """Every lane tip, closed ones too, read with `servbot tip ls --all --json` (m7-harden4 row 1, harden3 review P2 #3: a
     merged tip is a landing even when no master subject names its task). The tests replace this function with a fake."""
     return servbot_json("tip", "ls", "--all")
+
+
+def claim_state(a, rule="23"):
+    """Read a tasks-only snapshot without consulting live Servbot, or read live state."""
+    snapshot = getattr(a, "servbot_state", None)
+    if snapshot:
+        try:
+            tasks = json.loads(Path(snapshot).read_text())
+            if not isinstance(tasks, list) or any(
+                    not isinstance(t, dict) or not isinstance(t.get("id"), str)
+                    or not isinstance(t.get("state"), str) for t in tasks):
+                raise ValueError("expected a list of task objects with id and state strings")
+        except (OSError, ValueError) as e:
+            return [], f"Servbot snapshot {snapshot}: {e}", [], "tasks-only snapshot has no merged tips"
+        return tasks, None, [], "tasks-only snapshot has no merged tips"
+    try:
+        tasks, err = servbot_tasks(), None
+    except Error as e:
+        if rule != "23":
+            raise
+        tasks, err = [], str(e)
+    tips, tips_err = [], None
+    if rule == "23" and err is None:
+        try:
+            tips = servbot_tips()
+        except Error as e:
+            tips_err = str(e)
+    return tasks, err, tips, tips_err
 
 
 def bare_task(scope):
@@ -1403,20 +1432,8 @@ def run(a):
 def print_evidence(a, r, base, tip, own, reach, table):
     """The `--evidence` table: one row per (file, claim row) a rename reached, at the file's earliest rename commit.
     Returns (LIVE count, {verdict: count})."""
-    rule, err = getattr(a, "rule", "23"), None
-    if rule == "23":
-        try:
-            tasks = servbot_tasks()
-        except Error as e:        # ruling 23: an unreadable Servbot is the only unknown, and every row is LIVE
-            tasks, err = [], str(e)
-        tips, tips_err = [], None
-        if err is None:
-            try:
-                tips = servbot_tips()
-            except Error as e:    # no merged tip is proved: a CHANGES review without a master subject stays LIVE
-                tips_err = str(e)
-    else:
-        tasks, tips, tips_err = servbot_tasks(), [], None
+    rule = getattr(a, "rule", "23")
+    tasks, err, tips, tips_err = claim_state(a, rule)
     ev = Evidence(a.repo, a.master, tasks, a.late, base, tip, current=a.task, lane=own,
                   step0_base=getattr(a, "base", None), rule=rule, servbot_error=err, tips=tips, tips_error=tips_err)
     at_master, archived = {}, {}
@@ -2625,14 +2642,7 @@ def run_manifest(a, base, tip, own, r):
     print("\n## Competing claims (other lanes' rows on a manifest file at the rename's parent; caller coverage from each "
           "claiming task's own BASE..tip range and attempt; authority: ruling 23)\n")
     overrides = dict(x.split("=", 1) for x in (a.task_range or []))
-    try:
-        tasks, err = servbot_tasks(), None
-    except Error as ex:
-        tasks, err = [], str(ex)
-    try:
-        tips, terr = servbot_tips(), None
-    except Error as ex:
-        tips, terr = [], str(ex)
+    tasks, err, tips, terr = claim_state(a)
     ev = Evidence(a.repo, a.master, tasks, None, base, tip, current=a.task, lane=own, rule="23", servbot_error=err,
                   tips=tips, tips_error=terr)
     by_id = {t.get("id"): t for t in tasks if isinstance(t, dict)}
@@ -2836,6 +2846,9 @@ def main(argv=None, skipped_text=None):
     ap.add_argument("--evidence", action="store_true",
                     help="the stale-claim rule's verdict and citations per claim row (Servbot is read with "
                          "`servbot ls --all --json`; master subjects and landings from git)")
+    ap.add_argument("--servbot-state", metavar="FILE",
+                    help="read a tasks-only JSON snapshot from servbot ls --json instead of live Servbot "
+                         "(evidence and manifest); merged tips remain unproved")
     ap.add_argument("--late", metavar="STEP0",
                     help="with --evidence and --task: allow clause (iii), late release, through this fix round's own Step 0 "
                          "master merge STEP0")

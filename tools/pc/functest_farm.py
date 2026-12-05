@@ -5,7 +5,7 @@ The historical filename is retained for callers. One disc-reading build (or a
 verified caller binary) feeds portable plain batches; only the binary is staged.
 No farm/SSH/node-copy code is used by this entry point. Legacy protocol helpers
 remain below for synthetic regression controls and are not called by the CLI.
-The local backend requires --local or execution already inside an MJS job.
+The in-job backend requires --local and execution inside an MJS job.
 Dirty work, unavailable MJS and custom binaries otherwise stop with exit 2.
 """
 import argparse
@@ -1621,9 +1621,14 @@ def main(argv=None):
     try:
         if a.mjs_worker:
             return mjs_worker(a.mjs_worker)
+        if a.local:
+            if not mjs_binary.mjs_host.inside_job():
+                raise ValueError('--local is an explicit in-job backend; run it inside an MJS job')
+        else:
+            mjs_binary.mjs_host.require_caller('tools/pc/functest_farm.py')
         binary = Path(a.binary or ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest')
-        local_reason = 'requested' if a.local else 'inside MJS' if os.environ.get('MJS_NODE') else None
         standard_binary = ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest'
+        local_reason = 'requested' if a.local else None
         if not local_reason and binary.resolve() != standard_binary.resolve():
             local_reason = 'custom binary'
         if not local_reason:
@@ -1633,7 +1638,7 @@ def main(argv=None):
                 local_reason = 'uncommitted work'
             if not local_reason and not mjs_suite.reachable():
                 local_reason = 'MJS unavailable'
-        if local_reason and not (a.local or os.environ.get('MJS_NODE')):
+        if local_reason and not a.local:
             raise ValueError(f'MJS GAP: {local_reason}; function-test batches are MJS jobs only '
                              '(user 2026-12-01 22:11); report it')
         times = fp.confine_times(a.times or binary.parent / 'functest-times.json')
@@ -1649,10 +1654,12 @@ def main(argv=None):
             # Build before discovery: a missing/stale binary must not become a
             # local test run, nor be rebuilt once per submitted batch.
             binary = mjs_binary.ensure_binary(binary, rev, san=a.san, timeout=max(1, int(deadline - time.monotonic())))
-        with fp.Supervisor() as sup:
-            names, why = fp.discover(sup, binary, a.list_timeout, mem)
-        if names is None:
-            raise ValueError(str(why))
+            names = mjs_binary.prepared_names(binary, rev, san=a.san)
+        else:
+            with fp.Supervisor() as sup:
+                names, why = fp.discover(sup, binary, a.list_timeout, mem)
+            if names is None:
+                raise ValueError(str(why))
         if a.only:
             if len(a.only) != len(set(a.only)) or not set(a.only) <= set(names):
                 raise ValueError('--only names must be unique registered functions')
@@ -1663,19 +1670,22 @@ def main(argv=None):
             names, skipped, why = fp.quick_names(names, fp.load_times(times), a.since, a.slow_over)
             quick = (listed, skipped, why)
         caps = caps_for(names, load_farm_estimates(a.cap_times), a.timeout, a.cap_factor, a.deadline) if a.cap_times else {}
-        if local_reason or not names:
-            print('functest_mjs: local backend: ' + (local_reason or 'empty selection'), flush=True)
+        if local_reason:
+            print('functest_mjs: local backend: ' + local_reason, flush=True)
             with fp.Supervisor() as sup:
                 code, line = fp.run(sup, names, binary, a.jobs, a.timeout, mem, a.verbose, times,
                                     quick=quick, fail_on=fail_on, caps=caps)
             print(line or 'pc-functest: interrupted', flush=True)
             return code
+        if not names:
+            print('pc-functest MJS: NO VERDICT (empty selection)', flush=True)
+            return 2
         if any(not NAME_RE.fullmatch(n) for n in names) or len(names) != len(set(names)):
             raise ValueError('invalid or duplicate function names')
-        portable = not (a.san or a.non_portable or a.mem_gb > 5)
+        portable = not (a.non_portable or (not a.san and a.mem_gb > 5))
         # Reserve 1 GiB for Python/runtime overhead. Split portable work into
         # more batches when each job fits fewer children than a house job.
-        portable_cpus = min(a.jobs, max(1, int(5 / a.mem_gb))) if a.mem_gb else 1
+        portable_cpus = a.jobs if a.san else (min(a.jobs, max(1, int(5 / a.mem_gb))) if a.mem_gb else 1)
         batch_limit = a.max_jobs * max(1, a.jobs // portable_cpus) if portable else a.max_jobs
         # Keep longest-first packing: a dominant function bounds its own batch.
         estimates = {n: fp.load_times(times).get(n, 1) for n in names}
@@ -1684,11 +1694,13 @@ def main(argv=None):
         for batch in batches:
             spec = dict(names=batch, san=a.san, timeout=a.timeout, mem_gb=a.mem_gb,
                         verbose=a.verbose, caps={n: caps[n] for n in batch if n in caps})
+            if a.san:
+                spec.update(mem_gb=0, asan_options=env['ASAN_OPTIONS'], ubsan_options=env['UBSAN_OPTIONS'])
             payloads.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
         command = ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}']
         staged = mjs_binary.stage_binary(binary, rev, san=a.san)
-        if a.san:
-            print('functest_mjs: sanitizer batches nonportable: farm libasan/libubsan ABI unproved', flush=True)
+        if a.san and portable:
+            print('functest_mjs: portable sanitizer batches use the build runtime image', flush=True)
         token = secrets.token_hex(8)
         remaining = payloads
         summaries = []

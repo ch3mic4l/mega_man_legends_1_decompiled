@@ -29,9 +29,9 @@ def main():
     out = rr.ROOT / 'build/wincard1'
     out.mkdir(exist_ok=True)
 
-    def run(command, log, *, inputs=None, outputs=None):
+    def run(command, log, *, inputs=None, outputs=None, home_only=False):
         print(command, flush=True)
-        rc, lines = rr.win.step(log.split('.')[0], wdir, [command], rerun=args.rerun, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
+        rc, lines = rr.win.step(log.split('.')[0], wdir, [command], home_only=home_only, rerun=args.rerun, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
         (out / log).write_text('\n'.join(lines) + '\n')
         for line in lines:
             if any(s in line for s in ('PASS', 'FAIL', 'win-cardhost:', 'saved ', 'error:')):
@@ -62,7 +62,7 @@ def main():
               'config/pc_play_attack.press': rr.ROOT / 'config/pc_play_attack.press'}
     win_card = out / 'windows-save.mcd'
     run(prefix + ' '.join(common + ['--chd', 'disks/MEGAMAN_LEGENDS.chd'] + save), 'win-save.log',
-        inputs=inputs, outputs={card: win_card})
+        home_only=True, inputs=inputs, outputs={card: win_card})
     win = win_card.read_bytes()
     env = dict(os.environ, SDL_VIDEO_DRIVER='dummy', SDL_AUDIO_DRIVER='dummy')
     def linux(opts, log):
@@ -81,7 +81,7 @@ def main():
         raise RuntimeError('saved images differ')
     continued = out / 'windows-continued.mcd'
     run(prefix + ' '.join(common + ['--chd', 'disks/MEGAMAN_LEGENDS.chd'] + cont), 'win-continue.log',
-        inputs={card: win_card, 'config/pc_play_attack_card.press': rr.ROOT / 'config/pc_play_attack_card.press'},
+        home_only=True, inputs={card: win_card, 'config/pc_play_attack_card.press': rr.ROOT / 'config/pc_play_attack_card.press'},
         outputs={card: continued})
     linux(cont, 'linux-continue.log')
     if continued.read_bytes() != win or local_card.read_bytes() != lin:

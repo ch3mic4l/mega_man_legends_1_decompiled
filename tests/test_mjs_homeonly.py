@@ -1,0 +1,112 @@
+"""Home-data routing controls: synthetic inputs and fake submission only, no MJS calls."""
+import importlib.util
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools/mjs'))
+spec = importlib.util.spec_from_file_location('homeonly_runner', ROOT / 'tools/mjs/run.py')
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+SHA = 'a' * 40
+
+
+def has_home_path(text):
+    # Absolute paths may follow shell quotes, whitespace or an env assignment.
+    # A relative source path such as tools/mjs/portable_gte.sh is harmless.
+    return bool(re.search(r'(?<![\w./-])/(?:mjs|opt)(?=/|\b)', text)
+                or re.search(r'(?<![\w.-])\.\.(?=/|\b)', text))
+
+
+@pytest.mark.parametrize('text,expected', [
+    ('tools/mjs/portable_gte.sh', False),
+    ('sh tools/mjs/portable_entry.sh', False),
+    ('/mjs/data/mml/disks', True), ('DATA=/mjs', True),
+    ('"/opt/mml/entry.sh"', True), ('../disks', True),
+    ('tools/../disks', True),
+])
+def test_home_path_boundaries(text, expected):
+    assert has_home_path(text) == expected
+
+
+@pytest.fixture
+def submitted(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(runner, 'ROOT', tmp_path)
+    monkeypatch.setattr(runner, 'SHARE', tmp_path / 'share')
+    (tmp_path / 'requirements.txt').write_bytes(b'invented pins')
+    monkeypatch.setattr(runner, 'git', lambda *a: SHA)
+    monkeypatch.setattr(runner, 'image_tag', lambda: 'synthetic-image')
+    monkeypatch.setattr(runner, 'publish', lambda *a: None)
+    monkeypatch.setattr(runner, 'submodules', lambda *a: iter(()))
+    monkeypatch.setattr(runner.verdicts, 'publish_rev', lambda *a: (None, []))
+    monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a, **kw: b'invented pins')
+    monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw:
+                        calls.append(args) or subprocess.CompletedProcess(args, 0, 'job-synthetic\n'))
+    return calls
+
+
+@pytest.mark.parametrize('mode', [[], ['--map']])
+@pytest.mark.parametrize('flags', [[], ['--home-only'], ['--home-only', '--home-only'], ['--home-o']])
+def test_disc_entry_always_declares_once(submitted, mode, flags):
+    assert runner.main([*mode, 'HEAD', *flags, '-d', '-c', '1', '-m', '1G', '-t', '60',
+                        '--key', 'synthetic-key', '--', 'true']) == 0
+    args = submitted[0]
+    assert args[:2] == ['mjs', 'map' if mode else 'run']
+    assert args.count('--home-only') == 1
+    assert args[args.index('--') + 1:][:2] == ['/opt/mml/entry.sh', SHA]
+
+
+@pytest.mark.parametrize('flag', ['--home-only', '--home-o', '--home-only=true'])
+def test_kind_refuses_home_only_even_without_portable(submitted, flag):
+    with pytest.raises(ValueError, match='portable kind refuses --home-only'):
+        runner.main(['HEAD', '--kind', 'pc-gte-unit', flag, '--', *runner.portable.GTE_COMMAND])
+    assert not submitted
+
+
+def test_portable_submission_has_no_home_data(submitted, tmp_path, monkeypatch):
+    bundle = tmp_path / 'synthetic-bundle'
+    monkeypatch.setattr(runner.portable, 'bundle', lambda *a: (bundle, 'b' * 64))
+    monkeypatch.setattr(runner.portable, 'submitted', lambda *a: 0)
+    assert runner.main(['HEAD', '--kind', 'pc-gte-unit', '--portable', '-d', '-c', '1',
+                        '-m', '1G', '-t', '60', '--key', 'synthetic-portable',
+                        '--', *runner.portable.GTE_COMMAND]) == 0
+    args = submitted[0]
+    assert '--portable' in args and '--home-only' not in args
+    # --input is a submitting-host path, copied by MJS before the worker runs.
+    # A host scratch directory may contain "mjs" without requiring shared data.
+    worker_args = [arg for i, arg in enumerate(args)
+                   if i == 0 or args[i - 1] != '--input']
+    assert args[args.index('--input') + 1] == str(bundle)
+    assert not any(has_home_path(str(arg)) for arg in worker_args)
+    # The actual named entry, not just its argv, has no shared-data references.
+    for script in ('portable_entry.sh', 'portable_gte.sh'):
+        assert not has_home_path((ROOT / 'tools/mjs' / script).read_text())
+
+
+def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.codesnap, 'snapshot', lambda sha: tmp_path)
+    monkeypatch.setattr(runner.codesnap, 'metadata', lambda *a: ({}, 'b' * 64))
+    monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda *a: ['synthetic-code-entry'])
+    assert runner.main(['HEAD', '--code-only', '--', 'true']) == 0
+    assert '--home-only' not in submitted[0]
+    assert '/opt/mml/entry.sh' not in submitted[0]
+
+
+@pytest.mark.parametrize('flags,expected', [([], 'yes'), (['--code-only'], 'no'),
+    (['--kind', 'pc-gte-unit', '--portable', '-c', '1', '-m', '1G', '-t', '60', '--key', 'dry'], 'no')])
+def test_dry_run_discloses_home_requirement(submitted, capsys, flags, expected):
+    command = runner.portable.GTE_COMMAND if '--kind' in flags else ['true']
+    assert runner.main(['HEAD', *flags, '--dry-run', '--', *command]) == 0
+    assert 'home-only=' + expected in capsys.readouterr().out
+    assert not submitted
+
+
+def test_abbreviation_guard_knows_home_only():
+    assert '--home-only' in runner.MJS_LONG_OPTIONS
+    assert runner.mjs_option('--home-o') == '--home-only'
+    assert runner.mjs_option('--ho') == 'ambiguous'  # --host versus --home-only
