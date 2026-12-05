@@ -507,18 +507,15 @@ extern u32 St09_variant_actor_states[];
 /* Per-frame update: saves pos to +0x2C, f1C..f28 to +0x34..+0x40 and the position at +0x54 to +0x5C; f15E = 0x4210; f1DA = rand(). With f03 == 2 and f08 nonzero, f00 |= 2 before the dispatch. Calls the handler St09_variant_actor_states[f08]. With f03 == 2 and f08 nonzero afterwards: when the byte at +0x67 is nonzero and the byte at +0x64 is 0, sound 0x190 at pos and +0x67 = 0; when +0x67 is 0 and +0x64 is above 0, sound 0x191 and +0x67 = 1; when f15E is negative as a halfword and the byte at +0x66 is 0, f00 &= 0xFD. With f03 == 2, the word at +0x350 having the address mask sets f15E = 0x7FFF. The word at +0x350 is cleared. */
 void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *p348;
+    StgTail348 *p348;
     u8 *p64;
 
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x34) = rec->f1C; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x38) = rec->f20; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x3C) = rec->f24; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x40) = rec->f28; /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0x5C) = *(StgPos *)((u8 *)rec + 0x54); /* PS1-layout */
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->f1DA = rand();
-    p348 = (u8 *)rec + 0x348 /* PS1-layout */;
+    p348 = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     p64 = (u8 *)rec + 0x64 /* PS1-layout */;
     if (rec->f03 == 2) {
         if (rec->f08 != 0) { /* f08 is reread here and at the dispatch, not cached in a local: a local changes 27 lines and shrinks the function from 472 to 464 bytes */
@@ -544,11 +541,11 @@ void Stg_actor_variant_run(ObjHdr *h) {
                 rec->f00 &= 0xFD;
             }
         }
-        if ((rec->f03 == 2) && (*(u32 *)(p348 + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout */
+        if ((rec->f03 == 2) && (*(u32 *)((u8 *)p348 + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout: a word over f8 and fA */
             rec->f15E = 0x7FFF;
         }
     }
-    *(u32 *)(p348 + 8) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(p348->f8, p348->fA, 0, 0);
 }
 
 extern u8 St09_actor_variant_collision_bounds[];
@@ -703,9 +700,9 @@ void Stg_actor_variant_step(u8 *h) {
     } else {
         st = actor->f09;
         if (!(st >= 2 && st < 4) && !(st >= 4 && st < 6) && !(actor->fCA & 0x10) && st != 8) { /* Matching form: a u8 copy of f09 with range tests ((u32)(st - 2) < 2 adds a mask) */
-            s8 cd = *(s8 *)((u8 *)actor + 0x386); /* PS1-layout; matching form: a signed byte copy, an s32 local changes 34 listing lines and shrinks the function from 2324 to 2320 bytes */
+            s8 cd = actor->f386; /* matching form: a signed byte copy, an s32 local changes 34 listing lines and shrinks the function from 2324 to 2320 bytes */
             if (cd != 0) {
-                *(s8 *)((u8 *)actor + 0x386) = cd - 1; /* PS1-layout */
+                actor->f386 = cd - 1;
             }
             if (actor->fCA & 8) {
                 if (actor->f09 != 1) {
@@ -715,7 +712,7 @@ void Stg_actor_variant_step(u8 *h) {
                             actor->f09 = 1;
                             actor->state = 0;
                         } else {
-                            if (d <= 0x1E847 && *(s8 *)((u8 *)actor + 0x386) == 0) { /* PS1-layout */
+                            if (d <= 0x1E847 && actor->f386 == 0) {
                                 if (actor->f03 != 2) {
                                     actor->f09 = 3;
                                     actor->state = 0;
@@ -752,7 +749,7 @@ void Stg_actor_variant_step(u8 *h) {
                         }
                         actor->f382 = 0x10;
                         if ((u32)actor->f80 <= 0x1E847) {
-                            if (*(s8 *)((u8 *)actor + 0x386) == 0) { /* PS1-layout */
+                            if (actor->f386 == 0) {
                                 if (actor->f03 != 2) {
                                     actor->f09 = 3;
                                     actor->state = 0;
@@ -779,7 +776,7 @@ void Stg_actor_variant_step(u8 *h) {
                     actor->state = 0;
                     actor->f0F = 0;
                     actor->f385 = 0x78;
-                    *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+                    actor->f384 = 0;
                     actor->fCA &= 0x7E;
                 }
             }
@@ -801,14 +798,14 @@ void Stg_actor_variant_step(u8 *h) {
         }
         if (!(actor->f00 & 2)) { /* Matching form: the copy and the call are written in each arm (the arms differ in the last argument only) */
             *(StgPos *)tail = *(StgPos *)&actor->f180[0]; /* PS1-layout */
-            func_800341BC(tail, 0x50, 0, 0x8000, actor->f01, tail + 8 /* PS1-layout */, *(s8 *)((u8 *)actor + 0x73) | 0x04080000, 0x800000, 0x80); /* PS1-layout */
+            func_800341BC(tail, 0x50, 0, 0x8000, actor->f01, tail + 8 /* PS1-layout */, (s8)actor->f73 | 0x04080000, 0x800000, 0x80); /* PS1-layout */
         } else {
             *(StgPos *)tail = *(StgPos *)&actor->f180[0]; /* PS1-layout */
-            func_800341BC(tail, 0x50, 0, 0x8000, actor->f01, tail + 8 /* PS1-layout */, *(s8 *)((u8 *)actor + 0x73) | 0x04080000, 0x800000, 0); /* PS1-layout */
+            func_800341BC(tail, 0x50, 0, 0x8000, actor->f01, tail + 8 /* PS1-layout */, (s8)actor->f73 | 0x04080000, 0x800000, 0); /* PS1-layout */
         }
     } else {
         *(StgPos *)tail = *(StgPos *)&actor->f180[0]; /* PS1-layout */
-        func_800341BC(tail, 0x50, 0, 0x8000, actor->f01, tail + 8 /* PS1-layout */, *(s8 *)((u8 *)actor + 0x73) | 0x04080000, 0x800000, 0); /* PS1-layout */
+        func_800341BC(tail, 0x50, 0, 0x8000, actor->f01, tail + 8 /* PS1-layout */, (s8)actor->f73 | 0x04080000, 0x800000, 0); /* PS1-layout */
     }
     if (flags[6] & 2) { /* PS1-layout */
         local_off[0] = 0;
@@ -839,11 +836,11 @@ extern s8 Game_stage[];
 /* When f80 (as unsigned) <= 0x80000 or Game_stage (halfword) is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40; otherwise func_80032488 on the record. With f03 == 2: f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void Stg_actor_variant_wait_player_near(u8 *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *p64;
+    StgBytes64 *p64;
 
     void func_800322A8(u8 *rec, s32 arg1, s32 arg2);
 
-    p64 = (u8 *)rec + 0x64; /* PS1-layout */
+    p64 = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)&Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
@@ -856,9 +853,9 @@ void Stg_actor_variant_wait_player_near(u8 *h) {
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
-        p64[2] = 0; /* PS1-layout */
-        p64[1] = 0; /* PS1-layout */
-        p64[0] = 0; /* PS1-layout */
+        p64->f2 = 0;
+        p64->f1 = 0;
+        p64->f0 = 0;
     }
 }
 
@@ -1888,7 +1885,7 @@ void Stg_actor_update(StgRec *obj) {
     mv->rot2 = mv->rot;
     obj->f15E = 0x4210;
     obj->prev_anim_id = obj->anim_id;
-    *((u8 *)obj + 0x75) = obj->f74; /* PS1-layout */
+    obj->f75 = obj->f74;
     Stg_take_hit_stun_threshold(obj);
     if (obj->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)obj);
@@ -2478,7 +2475,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     rec->f64 = 0;
     rec->f66 = 0;
     rec->f74 = 0;
-    *(u8 *)((u8 *)rec + 0x75) = 0; /* PS1-layout */
+    rec->f75 = 0;
     rec->f00 |= 2;
     rec->f56 = ((u32)(s32)rec->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)rec, 0);
