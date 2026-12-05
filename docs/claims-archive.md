@@ -2668,3 +2668,4 @@ on master later, and for `--evidence` to cite where master now keeps a row. Ever
 | decomp | m7-waitlimit2 r1: `tools/orch_wake.py`, `tests/test_orch_wake.py`, `docs/commands.md` | released 2026-12-04 (done; local test: lane tip, orchestrator) |
 | lane4 | m7-retrodocs2 r1 (mml-m7-retrodocs2-r1): `docs/claims.md` (own row), `CLAUDE.md`, `docs/PLAN.md`, `docs/team.md`, `docs/lane-rules.md` | released: last stale `make check` wording fixed (RETRO-Q1 follow-up); local test: lane tip (orchestrator) |
 | farmhits | m7-of4latch1 r1 (mml-m7-of4latch1-r1, 2026-12-04, BASE `5543502d18`): `docs/claims.md` (own row), `func_80031D5C` in `src/main/game_80031618.c`, `src/pc/functest/func_80031D5C.c`, `docs/hard/hard-m7-opusform4.md` | released; local test: lane tip (orchestrator) |
+| lane4 | m7-waitlimit3 r1 (mml-m7-waitlimit3-r1): `docs/claims.md` (own row), `tools/orch_wake.py`, `tests/test_orch_wake.py` | released 2026-12-04 (done; local test: lane tip, orchestrator) |
