@@ -1,10 +1,10 @@
 /* app_ico OUT.ico: the Windows exe's icon (configure_win.py builds it with the host compiler and runs it; windres
  * embeds the result in pc_game.exe through src/pc/win/pc_game.rc). The drawing is pc_app_icon_pixels
- * (src/pc/sdl/app_identity.c, compiled here with PC_APP_ICON_PIXELS_ONLY): white MML on blue at 32, 48 and 256
- * pixels, and 16 as the 32 drawing halved (2x2 averages: the letters need 19 pixels). Each image is an uncompressed
- * 32-bit BMP (BITMAPINFOHEADER, rows bottom up in B, G, R, A, an all-clear AND mask), so the file holds no date,
- * name or path and is the same bytes on every build. Exit 0 written, 1 a write error, 2 usage. */
-#define PC_APP_ICON_PIXELS_ONLY
+ * (src/pc/sdl/app_identity.c; configure_win.py's host_cc rule passes -DPC_APP_ICON_PIXELS_ONLY to both files):
+ * white MML on blue at 32, 48 and 256 pixels, and 16 as the 32 drawing halved (2x2 averages: the letters need 19
+ * pixels). Each image is an uncompressed 32-bit BMP (BITMAPINFOHEADER, rows bottom up in B, G, R, A, an all-clear
+ * AND mask), so the file holds no date, name or path and is the same bytes on every build. Exit 0 written, 1 a write
+ * error, 2 usage. */
 #include "../../../src/pc/sdl/app_identity.h"
 
 #include <stdio.h>
