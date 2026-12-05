@@ -869,26 +869,26 @@ extern u32 St09_patrol_states[];
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
 void Stg_actor_patrol_step(StgRec *obj) {
-    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
+    StgBytes64 *chan = (StgBytes64 *)((u8 *)obj + 0x64); /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 red, green, blue;
 
     PS1_FN(StgFn, St09_patrol_states[obj->state])(obj);
     if (obj->f03 == 2) {
-        red = chan[0] & 0x1F; /* PS1-layout */
-        green = chan[1] & 0x1F; /* PS1-layout */
-        blue = chan[2] & 0x1F; /* PS1-layout */
+        red = chan->f0 & 0x1F;
+        green = chan->f1 & 0x1F;
+        blue = chan->f2 & 0x1F;
         obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
-        chan[0] -= 4; /* PS1-layout */
-        chan[1] -= 4; /* PS1-layout */
-        if ((s8)chan[0] < 0) { /* PS1-layout */
-            chan[0] = 0; /* PS1-layout */
-            chan[1] = 0; /* PS1-layout */
+        chan->f0 -= 4;
+        chan->f1 -= 4;
+        if (chan->f0 < 0) {
+            chan->f0 = 0;
+            chan->f1 = 0;
             obj->f15E |= 0x8000;
         }
         if ((s16)obj->f15E & 0x8000) {
-            chan[2]--; /* PS1-layout */
-            if ((s8)chan[2] < 0) { /* PS1-layout */
-                chan[2] = 0; /* PS1-layout */
+            chan->f2--;
+            if (chan->f2 < 0) {
+                chan->f2 = 0;
             }
         }
     }
@@ -919,9 +919,9 @@ void Stg_actor_patrol_walk(StgRec *r) {
         if (grp == 1) {
             if (!(r->f1DA & 1)) {
                 if (*(s8 *)&r->f0F == 0) {
-                    *(u8 *)((u8 *)r + 0x384) += 1; /* PS1-layout */
+                    r->f384 += 1;
                 }
-                if (*(u8 *)((u8 *)r + 0x384) != grp) { /* PS1-layout */
+                if (r->f384 != grp) {
                     r->f385 = 0x78;
                     r->f0F = 0;
                     return;
@@ -933,7 +933,7 @@ void Stg_actor_patrol_walk(StgRec *r) {
             r->f0F = 3;
             *(StgPos *)((u8 *)r + 0x378) = r->pos; /* PS1-layout */
             r->f385 = 0xA;
-            *(u8 *)((u8 *)r + 0x384) = 0; /* PS1-layout */
+            r->f384 = 0;
             r->f380 = r->f56;
         }
     } else {
@@ -1024,7 +1024,7 @@ void Stg_actor_patrol_turn_back(StgRec *h) {
         r->vel_x = 0x50;
         r->state = 0;
         r->f0F = 0;
-        *((u8 *)r + 0x384) = 0; /* PS1-layout */
+        r->f384 = 0;
         r->anim_id = 1;
         r->fCA = r->fCA & 0xFE;
         func_800322A8(raw, 1, 0);
@@ -1662,28 +1662,28 @@ extern u32 St09_actor_reaction_handlers[];
 
 /* Runs the handler St09_actor_reaction_handlers[state]. When f387 is 0 the bytes at +0x64..+0x66 do the same packing and countdown into f15E as Stg_actor_face_player_fadeout (without its f03 test); otherwise f387 counts down and f15E = 0x4210. */
 void Stg_actor_reaction_step(StgRec *rec) {
-    u8 *c = (u8 *)rec + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
+    StgBytes64 *c = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 r, g, b;
     s8 timer; /* narrow s8: an s32 local changes 10 lines and shrinks the function from 256 to 252 bytes */
 
     PS1_FN(StgU8Fn, St09_actor_reaction_handlers[rec->state])((u8 *)rec);
     timer = *(s8 *)&rec->f387;
     if (timer == 0) {
-        r = c[0] & 0x1F; /* PS1-layout */
-        g = c[1] & 0x1F; /* PS1-layout */
-        b = c[2] & 0x1F; /* PS1-layout */
+        r = c->f0 & 0x1F;
+        g = c->f1 & 0x1F;
+        b = c->f2 & 0x1F;
         rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c[0] -= 4; /* PS1-layout */
-        c[1] -= 4; /* PS1-layout */
-        if ((s8)c[0] < 0) { /* PS1-layout */
-            c[0] = 0; /* PS1-layout */
-            c[1] = 0; /* PS1-layout */
+        c->f0 -= 4;
+        c->f1 -= 4;
+        if (c->f0 < 0) {
+            c->f0 = 0;
+            c->f1 = 0;
             rec->f15E |= 0x8000;
         }
         if ((s16)rec->f15E & 0x8000) {
-            c[2]--; /* PS1-layout */
-            if ((s8)c[2] < 0) { /* PS1-layout */
-                c[2] = 0; /* PS1-layout */
+            c->f2--;
+            if (c->f2 < 0) {
+                c->f2 = 0;
             }
         }
     } else {
@@ -1778,7 +1778,7 @@ void Stg_actor_reaction_turn_back(u8 *h) {
         rec->f09 = 0;
         rec->state = 0;
         rec->f0F = 0;
-        *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->f384 = 0;
         rec->anim_id = 1;
         rec->fCA = rec->fCA & 0xFE;
         func_800322A8((u8 *)rec, 1, 0);
