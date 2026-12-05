@@ -3,15 +3,15 @@
  * 0x1000, 0, 0, 0 as words), RotMatrixY(yaw), ApplyMatrixSV on the halfwords +0x2C/+0x2E/+0x30; store the parent's
  * position high halves plus the result in +0x1C/+0x1E/+0x20; while the word +0x34 is at most 0x8FFFFF (signed) add
  * 0x170A3 to it, 0x8000 to the word +0x38 and -0x147A to the word +0x3C (the two D16 sites: STG_SET_HALF_PAIR_WORD
- * over f38.x/y and f38.z/w); step +0x26 mod 4, +0x24 = word +0x34 >> 16, +0x22/+0x23 from the tables D_80103C70 /
- * D_80103C71 at +0x26 * 4; +0xE++; when it reaches 4 (signed), take a record from func_80031618 and, if one comes,
+ * over f38.x/y and f38.z/w); step +0x26 mod 4, +0x24 = word +0x34 >> 16, +0x22/+0x23 from the tables St16_particle_emitter_sprite_frames /
+ * St16_particle_emitter_sprite_frames_f23 at +0x26 * 4; +0xE++; when it reaches 4 (signed), take a record from func_80031618 and, if one comes,
  * fill it (kind 1, the constants, two rand() values, the yaw, and the words +0x34/+0x38 copied from the emitter's
  * +0x38/+0x3C: the third D16 site, STG_SET_HALF_PAIR_WORD over the new record's f38.x/y), then +0xE = 0.
  * The test hooks RotMatrixY, ApplyMatrixSV (a synthetic result), rand (FTG_RAND) and the allocator (ft_hook_debris),
  * checks each call's arguments, and compares the emitter, the parent and the new record (bytes +0..+0x4F each) with a
  * model. Negative controls: models that update only the low halfword of +0x38 / +0x3C (16-bit sums), or copy only the
  * low halfword into the new record's +0x38, or write past +0x40, must each differ from the C's image (each counted).
- * Saved and put back: the three record windows and the table bytes (16 from D_80103C70: +0x26 * 4 + 1 reaches 13). */
+ * Saved and put back: the three record windows and the table bytes (16 from St16_particle_emitter_sprite_frames: +0x26 * 4 + 1 reaches 13). */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -21,8 +21,8 @@
 #include <string.h>
 
 void st16__StgFx_step_particle_emitter(StgFx *);
-extern u8 D_80103C70[];
-extern u8 D_80103C71[];
+extern u8 St16_particle_emitter_sprite_frames[];
+extern u8 St16_particle_emitter_sprite_frames_f23[];
 
 #define E_SELF 0x140000u
 #define E_SRC 0x140100u
@@ -82,9 +82,9 @@ void functest_st16_StgFx_step_particle_emitter(void) {
     FtApplySV *old_apply = ft_hook_ApplyMatrixSV;
     unsigned a, b, c, d, g, i, seed = 0, lo38 = 0, lo3C = 0, lofx = 0, spill = 0, spawned = 0;
 
-    FT_CHECK(D_80103C71 == D_80103C70 + 1);
+    FT_CHECK(St16_particle_emitter_sprite_frames_f23 == St16_particle_emitter_sprite_frames + 1);
     memcpy(save_self, ps1ram + E_SELF, E_WIN); memcpy(save_src, ps1ram + E_SRC, E_WIN); memcpy(save_fx, ps1ram + E_FX, E_WIN);
-    memcpy(save_t70, D_80103C70, 16); memcpy(save_t71, D_80103C71, 16);
+    memcpy(save_t70, St16_particle_emitter_sprite_frames, 16); memcpy(save_t71, St16_particle_emitter_sprite_frames_f23, 16);
     ft_gen_hook = e_gen; ft_hook_debris = e_pool; ft_hook_RotMatrixY = e_rot_hook; ft_hook_ApplyMatrixSV = e_apply_hook;
     for (a = 0; a < sizeof f34s / sizeof f34s[0]; a++)
     for (b = 0; b < sizeof w38s / sizeof w38s[0]; b++)
@@ -101,7 +101,7 @@ void functest_st16_StgFx_step_particle_emitter(void) {
             fx[i] = (u8)(i * 29 + seed * 13 + 1) | 0x40;
         }
         for (i = 0; i < 16; i++) {
-            D_80103C70[i] = (u8)(i * 17 + seed);
+            St16_particle_emitter_sprite_frames[i] = (u8)(i * 17 + seed);
         }
         wr32(self, 0x28, PS1_KSEG0_BASE + E_SRC);
         wr32(self, 0x34, f34s[a]); wr32(self, 0x38, w38s[b]); wr32(self, 0x3C, w3Cs[c]);
@@ -124,8 +124,8 @@ void functest_st16_StgFx_step_particle_emitter(void) {
         f26 = (u16)((rd16(self, 0x26) + 1) & 3);
         wr16(e_want_self, 0x26, f26);
         wr16(e_want_self, 0x24, (u16)((s32)f34 >> 16));
-        e_want_self[0x22] = D_80103C70[f26 * 4];
-        e_want_self[0x23] = D_80103C71[f26 * 4];
+        e_want_self[0x22] = St16_particle_emitter_sprite_frames[f26 * 4];
+        e_want_self[0x23] = St16_particle_emitter_sprite_frames_f23[f26 * 4];
         e_want_self[0xE] = (u8)(f0Es[d] + 1);
         if ((s8)e_want_self[0xE] == 4) {
             if (g) {
@@ -171,5 +171,5 @@ void functest_st16_StgFx_step_particle_emitter(void) {
     FT_CHECK(lo38 > 0 && lo3C > 0 && spill > 0 && lofx > 0 && spawned > 0);
     ft_gen_hook = old_gen; ft_hook_debris = old_pool; ft_hook_RotMatrixY = old_rot; ft_hook_ApplyMatrixSV = old_apply;
     memcpy(ps1ram + E_SELF, save_self, E_WIN); memcpy(ps1ram + E_SRC, save_src, E_WIN); memcpy(ps1ram + E_FX, save_fx, E_WIN);
-    memcpy(D_80103C70, save_t70, 16); memcpy(D_80103C71, save_t71, 16);
+    memcpy(St16_particle_emitter_sprite_frames, save_t70, 16); memcpy(St16_particle_emitter_sprite_frames_f23, save_t71, 16);
 }
