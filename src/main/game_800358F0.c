@@ -544,12 +544,12 @@ typedef struct {
 } Bytes40; /* byte-aligned: copied with a run-time alignment check */
 
 /* Reapplies the saved stage fog's far colour and near distance to the GTE.
- * Copies the 0x28-byte record from D_800BC7F8 into the active fog record.
+ * Copies the 0x28-byte record from Fog_stage_record into the active fog record.
  * The stage environment setup populates both of those records. */
 void Fog_restore_stage(void) {
     SetFarColor(Fog_stage_far_red[0], Fog_stage_far_green[0], Fog_stage_far_blue[0]);
     SetFogNear(Fog_stage_near_distance[0], 0x180);
-    *(Bytes40 *)Fog_active_record = *(Bytes40 *)(&PS1_RAM_REF(u8, Fog_stage_far_red[0]) - 0x20); /* PS1-layout: the record at D_800BC7F8, addressed from Fog_stage_far_red (the symbol D_800BC7F8 gives 260 B against 272) */
+    *(Bytes40 *)Fog_active_record = *(Bytes40 *)(&PS1_RAM_REF(u8, Fog_stage_far_red[0]) - 0x20); /* PS1-layout: the record at Fog_stage_record, addressed from Fog_stage_far_red (the symbol Fog_stage_record gives 260 B against 272) */
 }
 
 extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
@@ -730,7 +730,7 @@ s32 Chase_step_toward_object(u8 *chase) {
 #undef BX
 #undef OBJ_POS
 
-extern u8 D_800BADB0[], D_800BC7F8[], Fog_active_record[], D_800C0DC0[]; /* destinations (PS1-layout) */
+extern u8 D_800BADB0[], Fog_stage_record[], Fog_active_record[], D_800C0DC0[]; /* destinations (PS1-layout) */
 
 typedef struct {
     u8 b[0x28];
@@ -744,8 +744,8 @@ PS1_LAYOUT(Blk28, 0x28);
 void Scene_apply_environment(u8 *tile_texture_rows, u8 *fog_record) {
     /* PS1-layout: the record's raw byte offsets */
     func_800176DC(tile_texture_rows, D_800BADB0, 8);
-    *(Blk28 *)D_800BC7F8 = *(Blk28 *)fog_record;
-    *(Blk28 *)Fog_active_record = *(Blk28 *)D_800BC7F8;
+    *(Blk28 *)Fog_stage_record = *(Blk28 *)fog_record;
+    *(Blk28 *)Fog_active_record = *(Blk28 *)Fog_stage_record;
     SetFarColor(fog_record[0x20], fog_record[0x21], fog_record[0x22]);
     SetFogNear(*(u16 *)(fog_record + 0x24), 0x180); /* PS1-layout */
     *(Blk28 *)D_800C0DC0 = *(Blk28 *)fog_record;

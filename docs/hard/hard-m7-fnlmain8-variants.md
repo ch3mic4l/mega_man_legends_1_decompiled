@@ -2350,7 +2350,7 @@ Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-pa
 -    if (count > 0x10) {
 -        count = 0x10;
 -    }
-     step = D_80097EFA[count];
+     step = Stage_pickup_spray_angle_steps[count];
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -2544,7 +2544,7 @@ Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-pa
 -        count = 0x10;
 -    }
 +    count = count_a > 0x10 ? 0x10 : count_a;
-     step = D_80097EFA[count];
+     step = Stage_pickup_spray_angle_steps[count];
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
@@ -3958,9 +3958,9 @@ is the one commit 95387a62ac committed.
 
 -extern u8 Stage_pickup_spray_type_rows[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 +extern u8 Stage_pickup_spray_type_rows[][16]; /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
- extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
- extern s16 D_80097F1C[]; /* per type: the horizontal speed */
- extern u16 D_80097F24[]; /* per type: the vertical speed */
+ extern u16 Stage_pickup_spray_angle_steps[]; /* angle step per count (4096 / count) */
+ extern s16 Stage_pickup_spray_horizontal_speeds[]; /* per type: the horizontal speed */
+ extern u16 Stage_pickup_spray_vertical_speeds[]; /* per type: the vertical speed */
 ```
 
 # Part 2: remeasured forms (m7-fnlmain8fix1)

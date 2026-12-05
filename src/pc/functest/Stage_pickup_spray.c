@@ -3,14 +3,14 @@
  * the matching build's split. With pos (a0, 8 bytes read unaligned) and arg1 (a1): count1 = arg1 & 0xFF, row1 = (arg1 >> 8) & 0xFF, count2 = (arg1 >> 16) & 0xFF, row2 = arg1 >> 24; a count
  * above 0x10 is 0x10 (sltiu 0x11). In words:
  *
- *   - step1 = the halfword D_80097EFA[count1] (zero-extended), angle = rand() & 0xFFF (called even when count1 is 0).
+ *   - step1 = the halfword Stage_pickup_spray_angle_steps[count1] (zero-extended), angle = rand() & 0xFFF (called even when count1 is 0).
  *   - spray 1, count1 times: rec = func_80031618() (the 0x48-byte pool allocator, run for real); none: the step is skipped but the angle still grows by step1. Else: byte 0 = 0x15, byte 3 = 0,
  *     byte 2 = 0x87, a rand() thrown away, byte 9 = 0, the 8 bytes of pos to +0x38, the halfword +0x3A lowered by 0x14, r = rand(), type = Stage_pickup_spray_type_rows[row1 * 16 + (r & 0xF)]; type >= 5:
- *     func_80031988(rec) frees the record again (its pending bit, byte 0 cleared); else byte +0xA = type, the word +0x44 = the address D_8009A6C0 + 0x14 * type, +0x3E = the halfword D_80097EE0[type],
- *     +0xC = r & 0xFFF, +0xE = r >> 4, +0x2C = (rcos(angle) * (D_80097F1C[type] (signed) + (r & 3))) >> 12, +0x2E = D_80097F24[type] + (r & 3), +0x34 = 5, +0x32 = +0x36 = 0, the word +0x40 = 0x02808080,
+ *     func_80031988(rec) frees the record again (its pending bit, byte 0 cleared); else byte +0xA = type, the word +0x44 = the address Stage_pickup_spray_entries + 0x14 * type, +0x3E = the halfword Stage_pickup_spray_scales[type],
+ *     +0xC = r & 0xFFF, +0xE = r >> 4, +0x2C = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] (signed) + (r & 3))) >> 12, +0x2E = Stage_pickup_spray_vertical_speeds[type] + (r & 3), +0x34 = 5, +0x32 = +0x36 = 0, the word +0x40 = 0x02808080,
  *     the halfwords +0x1A, +0x1C, +0x1E, +0x22, +0x24, +0x26 = 0, +0x18, +0x20, +0x28 = the halfword at +0x3E, +0x30 = (rsin(angle) * (the same factor)) >> 12. angle += step1 after each.
- *   - then step2 = D_80097EFA[count2], angle = (angle + 0x800) & 0xFFF, and spray 2, count2 times, the same shape: byte 0 = 0x19, byte 3 = 1, byte 2 = 0x87, a thrown rand(), the word +0x44 = the address
- *     D_8009A710, byte 9 = 0, pos to +0x38 (NOT lowered), r = rand(), type from the row row2, >= 5 freed; else +0xA, +0x3E, +0xC, +0xE, +0x2C, +0x2E as above, +0x32 = +0x36 = 0, the word +0x40 = 0x02202020,
+ *   - then step2 = Stage_pickup_spray_angle_steps[count2], angle = (angle + 0x800) & 0xFFF, and spray 2, count2 times, the same shape: byte 0 = 0x19, byte 3 = 1, byte 2 = 0x87, a thrown rand(), the word +0x44 = the address
+ *     Stage_pickup_spray_second_entry, byte 9 = 0, pos to +0x38 (NOT lowered), r = rand(), type from the row row2, >= 5 freed; else +0xA, +0x3E, +0xC, +0xE, +0x2C, +0x2E as above, +0x32 = +0x36 = 0, the word +0x40 = 0x02202020,
  *     +0x34 = 5, +0x30 as above (the halfwords +0x18..+0x28 are not written).
  *
  * The memory the test works on is one image of seven windows (the table rows, the made-up tables, the in-use words, the pending words, the pool with a margin, the position) plus the whole scratchpad; `take`/`put` copy
@@ -42,12 +42,12 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it
 #define K(x) (SGN + (x))
 
 #define TAB1 0x0008A5A8u   /* Stage_pickup_spray_type_rows: fixture maps 256 synthetic rows of 16 type bytes */
-#define TAB_E0 0x00097EE0u /* D_80097EE0 */
-#define TAB_FA 0x00097EFAu /* D_80097EFA */
-#define TAB_1C 0x00097F1Cu /* D_80097F1C */
-#define TAB_24 0x00097F24u /* D_80097F24 */
-#define ENT1 0x0009A6C0u   /* D_8009A6C0 */
-#define ENT2 0x0009A710u   /* D_8009A710 */
+#define TAB_E0 0x00097EE0u /* Stage_pickup_spray_scales */
+#define TAB_FA 0x00097EFAu /* Stage_pickup_spray_angle_steps */
+#define TAB_1C 0x00097F1Cu /* Stage_pickup_spray_horizontal_speeds */
+#define TAB_24 0x00097F24u /* Stage_pickup_spray_vertical_speeds */
+#define ENT1 0x0009A6C0u   /* Stage_pickup_spray_entries */
+#define ENT2 0x0009A710u   /* Stage_pickup_spray_second_entry */
 #define USE0 0x00098838u   /* in-use words of the two banks */
 #define PEND0 0x000988C8u  /* pending words of the two banks */
 #define POOL 0x000A3B40u
@@ -418,7 +418,7 @@ static const Row rows[] = {
     {.name = "free record in bank 1", .sc = {0x00000001, 0, 0xFFFFFFFF, 0x7FFFFFFF, 0, 0}, .nr = 3, .r = {2, 2, 2}, .row = 8},
     /* 10: the position at an odd address */
     {.name = "position at an odd address", .sc = {0x00000001, 1, 0x7FFFFFFF, 0xFFFFFFFF, 0, 0}, .nr = 3, .r = {0x0400, 0xAAAA, 0x2131}, .row = 0},
-    /* type 5 is the first freed (row0[7] = 5), type 4 the last made (row0[4]): its factor is read past the 4-entry table D_80097F1C, from the first entry of D_80097F24 */
+    /* type 5 is the first freed (row0[7] = 5), type 4 the last made (row0[4]): its factor is read past the 4-entry table Stage_pickup_spray_horizontal_speeds, from the first entry of Stage_pickup_spray_vertical_speeds */
     {.name = "type 5 is freed", .sc = {0x00000001, 0, 0x7FFFFFFF, 0xFFFFFFFF, 0, 0}, .nr = 3, .r = {0x0000, 0x0001, 0x0007}, .row = 9},
     {.name = "type 4 is made", .sc = {0x00000001, 0, 0x7FFFFFFF, 0xFFFFFFFF, 0, 0}, .nr = 3, .r = {0x0000, 0x0001, 0x0004}, .row = 10},
     /* 11: pending words already set are kept (ORed) */

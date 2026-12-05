@@ -781,9 +781,9 @@ extern u8 D_800C3570[];
 extern u16 D_800B5EE0[], D_800B5EE2[], D_800B5F78[], D_800B5F80[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
 extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[], D_800C1B52[], D_800C1B54[], D_800C1B56[], D_800C1B58[];
 extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
-extern u8 Save_image_stage[], Save_image_stage_entry[], D_800B5F46[], Save_image_pending_chapter[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
+extern u8 Save_image_stage[], Save_image_stage_entry[], D_800B5F46[], Save_image_pending_chapter[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], Save_image_sound_mono[], D_800B5F4D[];
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
-extern u8 D_800C1B62[], Game_pending_chapter[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
+extern u8 D_800C1B62[], Game_pending_chapter[], D_800C1B65[], D_800C1B66[], Game_sound_mono[], D_800C1B69[], D_800C1B6A[];
 extern u8 D_800C1B88[];
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 extern s8 D_800C356D[];
@@ -839,7 +839,7 @@ void Game_restore_saved_work(void) {
     D_800C1B64[0] = D_800B5F48[0];
     D_800C1B65[0] = D_800B5F49[0];
     D_800C1B66[0] = D_800B5F4A[0];
-    D_800C1B68[0] = D_800B5F4C[0];
+    Game_sound_mono[0] = Save_image_sound_mono[0];
     D_800C1B69[0] = D_800B5F4D[0];
     D_800C1B6A[0] = D_800B5F4E[0];
     D_800C1B6B[0] = D_800B5F4F[0];

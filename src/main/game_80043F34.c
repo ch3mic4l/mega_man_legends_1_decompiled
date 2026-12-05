@@ -1148,7 +1148,7 @@ void StgFx_spray_test_reach(u8 *rec) {
 extern u16 StgFx_spray_angle_steps[]; /* angle step per count (4096 / count) */
 extern u8 StgFx_spray_type_rows[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
 extern s16 StgFx_spray_horizontal_speeds[]; /* per type: the horizontal speed */
-extern u16 D_80097EA8[]; /* per type: the vertical speed */
+extern u16 StgFx_spray_vertical_speeds[]; /* per type: the vertical speed */
 extern u32 D_8009A5A0[]; /* the five entries picked by the odds bytes */
 extern u32 D_8009A5D0[];
 extern u32 D_8009A600[];
@@ -1242,7 +1242,7 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
         rec->angle = roll & 0xFFF;
         rec->f0E = roll >> 4;
         rec->vel[0] = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] + (roll & 3))) >> 12;
-        rec->vel[1] = D_80097EA8[type] + (roll & 3);
+        rec->vel[1] = StgFx_spray_vertical_speeds[type] + (roll & 3);
         rec->vel[2] = (rsin(angle) * (StgFx_spray_horizontal_speeds[type] + (roll & 3))) >> 12;
         rec->accel[0] = 0;
         rec->accel[2] = 0;
@@ -1488,11 +1488,11 @@ void Stage_pickup_take_hop(u8 *rec) {
     rec[8]++;
 }
 
-extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
+extern u16 Stage_pickup_spray_scales[]; /* per type: the halfword +0x3E */
 
 /* The rising phase of a hopping effect record (the state after Stage_pickup_take_hop, which set the vertical speed +0x2E = -0x28 and the gravity +0x34 = 5): the
  * record's matrix at +0x18 is rebuilt each frame, scaled by the size halfword +0x3E (half of it on two axes, all of it on the third) and turned 0x180 about
- * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by D_80097EE0[type] / 8 (type = byte +0xA); once the speed is
+ * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by Stage_pickup_spray_scales[type] / 8 (type = byte +0xA); once the speed is
  * no longer negative (the top of the arc) the state byte +8 goes up. Which effect it is is not known. Reached by the variant START-SQUP-HOLD. */
 void Stage_pickup_take_rise(u8 *rec) {
     s32 half_size;
@@ -1513,7 +1513,7 @@ void Stage_pickup_take_rise(u8 *rec) {
     vspeed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
     *(s16 *)(rec + 0x2E) = vspeed;
     *(u16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + vspeed;
-    *(u16 *)(rec + 0x3E) = *(u16 *)(rec + 0x3E) - (D_80097EE0[rec[0xA]] >> 3);
+    *(u16 *)(rec + 0x3E) = *(u16 *)(rec + 0x3E) - (Stage_pickup_spray_scales[rec[0xA]] >> 3);
     if (*(s16 *)(rec + 0x2E) >= 0) {
         rec[8]++; /* PS1-layout */
     }
@@ -1583,18 +1583,18 @@ void Stage_pickup_spin(u8 *rec) {
 
 extern u16 Pickup_reach[];   /* rows of four halfwords per kind f03, entry f0A: the reach of the record's trigger box (flat: the entry is not bounded to 4) */
 extern u16 Pickup_amounts[]; /* rows of eight halfwords per mode byte D_800C1B6B: [0..3] the amount Game_zenny_add takes (kind 0) */
-extern u16 D_8008A680[];     /* the same rows from their halfword 4: the first argument of Player_change_life (other kinds) */
+extern u16 Pickup_life_amounts[];     /* the same rows from their halfword 4: the first argument of Player_change_life (other kinds) */
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-retry41mfix): builds byte-identical, but the indexes reach past the linked objects (bound-overrun, user 2026-11-01): the
  * mode byte D_800C1B6B (signed) times 8 leaves Pickup_amounts (four halfwords; mode 1 reads 0x8008A688) and the fixture's mode -2 reads
- * before D_8008A680; the entry f0A is not bounded (kind 1 entry 4 reads 0x80097EFC, inside the angle-step table D_80097EFA). No linked
+ * before Pickup_life_amounts; the entry f0A is not bounded (kind 1 entry 4 reads 0x80097EFC, inside the angle-step table Stage_pickup_spray_angle_steps). No linked
  * object covers those reads, so the flat tables are not an honest extent (m7-retry41m r1 review, finding 1).
  * The assembly-derived fixture is src/pc/functest/Stage_effect_pickup_test.c. */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
- * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
+ * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of Pickup_life_amounts
  * with Player_change_life. */
 void Stage_effect_pickup_test(u8 *rec) {
     u16 *table = Pickup_reach;
@@ -1621,7 +1621,7 @@ void Stage_effect_pickup_test(u8 *rec) {
         amounts = Pickup_amounts + D_800C1B6B[0] * 8;
         Game_zenny_add(amounts[entry], 0, 0);
     } else {
-        amounts = D_8008A680 + D_800C1B6B[0] * 8;
+        amounts = Pickup_life_amounts + D_800C1B6B[0] * 8;
         Player_change_life(amounts[entry], 0);
     }
 }
@@ -1631,11 +1631,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
 
 
 extern u8 Stage_pickup_spray_type_rows[][16]; /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
-extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
-extern s16 D_80097F1C[]; /* per type: the horizontal speed */
-extern u16 D_80097F24[]; /* per type: the vertical speed */
-extern u32 D_8009A6C0[]; /* 0x14-byte entries (five words) per type (the first spray) */
-extern u32 D_8009A710[]; /* the entry of the second spray */
+extern u16 Stage_pickup_spray_angle_steps[]; /* angle step per count (4096 / count) */
+extern s16 Stage_pickup_spray_horizontal_speeds[]; /* per type: the horizontal speed */
+extern u16 Stage_pickup_spray_vertical_speeds[]; /* per type: the vertical speed */
+extern u32 Stage_pickup_spray_entries[]; /* 0x14-byte entries (five words) per type (the first spray) */
+extern u32 Stage_pickup_spray_second_entry[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 /* Scatters two bursts of pickup drops around pos. The first word of the caller's selected row packs two byte pairs (count, type row), one pair for each burst.
@@ -1660,7 +1660,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
     } else {
         count = count_a;
     }
-    step = D_80097EFA[count];
+    step = Stage_pickup_spray_angle_steps[count];
     angle = rand() & 0xFFF;
     for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
@@ -1681,14 +1681,14 @@ void Stage_pickup_spray(void *pos, u32 spec) {
             continue;
         }
         rec[0xA] = type;
-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
+        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
+        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
         /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
         *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
         *(u16 *)(rec + 0xE) = type_roll >> 4;
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
+        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x34) = 5;
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
@@ -1706,7 +1706,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
     } else {
         count = count_b;
     }
-    step = D_80097EFA[count];
+    step = Stage_pickup_spray_angle_steps[count];
     angle = (angle + 0x800) & 0xFFF;
     for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
@@ -1717,7 +1717,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         rec[3] = 1;
         rec[2] = 0x87;
         rand();
-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
+        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);
         rec[9] = 0;
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         type_roll = rand();
@@ -1727,13 +1727,13 @@ void Stage_pickup_spray(void *pos, u32 spec) {
             continue;
         }
         rec[0xA] = type;
-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
+        *(u16 *)(rec + 0x3E) = Stage_pickup_spray_scales[type];
         /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
         *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
         *(u16 *)(rec + 0xE) = type_roll >> 4;
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
+        *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
         *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -1744,7 +1744,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
 extern u32 StgFx_spray_phase_words[]; /* four tables of 32 words, 0x80 bytes apart */
 extern u32 D_8008A578[]; /* six words */
 
-/* One entry of D_8009A6C0 (five words) from one table of 32 words: word j is word (phase + 10 * j) & 31.
+/* One entry of Stage_pickup_spray_entries (five words) from one table of 32 words: word j is word (phase + 10 * j) & 31.
  * Inlined four times by StgFx_refill_spray_entries; the 0x28-byte frame the original keeps there with nothing in it is
  * what cc1 2.7.2 leaves of the four inlined bodies (no other form gives it). */
 static inline void StgFx_fill_spray_entry(u32 *entry, u32 *table, u32 phase) {
@@ -1755,8 +1755,8 @@ static inline void StgFx_fill_spray_entry(u32 *entry, u32 *table, u32 phase) {
     entry[4] = table[(phase + 40) & 0x1F];
 }
 
-/* Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in StgFx_cached_spray_phase): word j of the entry of type k (D_8009A6C0, 0x14
- * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (StgFx_spray_phase_words); then the six entries of D_8009A710 (four words each) repeat the six words of
+/* Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in StgFx_cached_spray_phase): word j of the entry of type k (Stage_pickup_spray_entries, 0x14
+ * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (StgFx_spray_phase_words); then the six entries of Stage_pickup_spray_second_entry (four words each) repeat the six words of
  * D_8008A578, each four times (the asm loads the source word again before every store; the six source words and the 24 stores do not overlap). One entry pointer walks both tables. */
 void StgFx_refill_spray_entries(void) {
     u32 phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2));
@@ -1764,7 +1764,7 @@ void StgFx_refill_spray_entries(void) {
     u32 i;
 
     StgFx_cached_spray_phase = phase;
-    entry = D_8009A6C0;
+    entry = Stage_pickup_spray_entries;
     StgFx_fill_spray_entry(entry, StgFx_spray_phase_words, phase);
     entry += 5;
     StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x20, phase);
@@ -1772,7 +1772,7 @@ void StgFx_refill_spray_entries(void) {
     StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x40, phase);
     entry += 5;
     StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x60, phase);
-    entry = D_8009A710;
+    entry = Stage_pickup_spray_second_entry;
     for (i = 0; i < 6; i++) {
         entry[0] = D_8008A578[i];
         entry[1] = D_8008A578[i];

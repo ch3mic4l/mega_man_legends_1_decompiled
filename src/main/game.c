@@ -787,7 +787,7 @@ extern TILE Fade_overlay_tiles[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
-extern u8 D_800C1B65[], D_800C1B68[], D_800C1B69[];
+extern u8 D_800C1B65[], Game_sound_mono[], D_800C1B69[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void Card_clear_screen_work(void);
@@ -823,7 +823,7 @@ void Boot_init_task(TaskStateRec *rec) {
     D_800C1B2A[0] = 0;
     D_800C1B64[0] = 0;
     D_800C1B65[0] = 0;
-    D_800C1B68[0] = 0;
+    Game_sound_mono[0] = 0;
     D_800C1B69[0] = 0;
     Game_sound_last_headwear[0] = -1;
     Game_sound_last_mode[0] = -1;
@@ -932,7 +932,7 @@ void Title_toggle_stage(u8 *task) {
     Thread_request_reopen(Game_run_main_task);
 }
 
-extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
+extern u8 Title_scene_kind_handlers[], Title_scene_environment[], Title_scene_texture_rows[]; /* the first scene's data tables (extents unknown) */
 void Pool_reset_actor_pools(s32 arg0);
 void Fog_first_setup(void);
 void Stage_reset_low_work(void);
@@ -953,7 +953,7 @@ void Title_start_scene(u8 *task) {
             Pool_reset_actor_pools(1);
             Fog_first_setup();
             Stage_reset_low_work();
-            Scene_apply_environment(D_800808D0, Title_scene_environment);
+            Scene_apply_environment(Title_scene_texture_rows, Title_scene_environment);
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Title_scene_kind_handlers);
             task[1]++; /* PS1-layout */
         }

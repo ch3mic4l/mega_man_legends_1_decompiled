@@ -1705,7 +1705,7 @@ s32 Sound_find_sequence_slot(s32 sequence_id) {
     return -1;
 }
 
-extern s8 D_800C1B68[];
+extern s8 Game_sound_mono[];
 s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1);
 
 extern s16 Sound_source_level[], Sound_source_fade;
@@ -1715,7 +1715,7 @@ extern u32 Sound_listener_actor;
  * source record (byte 0: kind; words +4 and +8: the pan and the attenuation for kind 0, the position (halfwords +4, +8) for kind 1). Kind 0 pans by
  * the word at +4 (positive: left reduced, else right reduced) and attenuates both by the word at +8; kind 1 (only when `dist` is nonzero) pans by
  * the cosine of the source's bearing from the player (Sound_listener_actor's actor) and attenuates both by (5000 - dist) / 5000; kind 1 with `dist` 0
- * leaves both at the full level and stops. In mono (D_800C1B68) both take the larger. Every other path ends by scaling both by the two master levels
+ * leaves both at the full level and stops. In mono (Game_sound_mono) both take the larger. Every other path ends by scaling both by the two master levels
  * Sound_source_level and Sound_source_fade (7-bit, / 127). */
 void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
     s16 level = vol * 129;
@@ -1733,7 +1733,7 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
             *left = level;
             *right = (u16)level * (u16)(*(s32 *)(src + 4) + 0x80) / 128; /* PS1-layout */
         }
-        if (D_800C1B68[0] != 0) {
+        if (Game_sound_mono[0] != 0) {
             /* NEEDED: the (u16) reads (without either cast: 1 differing line) */
             l = (u16)*left;
             r = (u16)*right;
@@ -1769,7 +1769,7 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
             *left = (u16)level * c / 128;
             *right = level;
         }
-        if (D_800C1B68[0] != 0) {
+        if (Game_sound_mono[0] != 0) {
             /* NEEDED: the (u16) reads (without either cast: 1 differing line) */
             l = (u16)*left;
             r = (u16)*right;
@@ -2094,7 +2094,7 @@ typedef struct {
     u32 reverbCur; /* 0x20: the one in effect */
 } SndCtl;
 PS1_LAYOUT(SndCtl, 0x24); /* the view's extent (the fields the mixer uses from Sound_control), not the size of the whole object */
-extern s8 D_800C1B68[];
+extern s8 Game_sound_mono[];
 extern s8 Sound_player_slot_mode[];
 extern u8 Sound_player_slot_sequence[];
 void func_80070974(s32 arg0);
@@ -2132,7 +2132,7 @@ void Sound_mixer_step(void) {
     if (!(s->flags & 0x8000)) {
         svol = (s16)s->level6 * (s16)s->fadeE / 127;
         SsSetSerialVol(0, svol, svol);
-        if (D_800C1B68[0] != 0) {
+        if (Game_sound_mono[0] != 0) {
             s->atv.val0 = 0x7F;
             s->atv.val1 = 0x7F;
             s->atv.val2 = 0x7F;
@@ -2145,7 +2145,7 @@ void Sound_mixer_step(void) {
         }
         CdMix(&s->atv);
     }
-    if (D_800C1B68[0] != 0) {
+    if (Game_sound_mono[0] != 0) {
         SsSetMono();
     } else {
         SsSetStereo();
