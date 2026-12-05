@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are angle values (4096 = a full turn), halfword masks and offsets derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80031D5C` (src/main/game_80031618.c since the m7-userpath24 cut; m7-card-t9n): the signed step from one angle to another, limited.
+/* Equivalence test of the FAKEMATCH(narrow-latch) `func_80031D5C` (src/main/game_80031618.c; m7-card-t9n, m7-of4latch1): the signed step from one angle to another, limited.
  * The asm (func_80031D5C.s of the matching build's split), step by step, with a0 = target, a1 = current, a2 = limit (full 32-bit registers, no stack, no memory, no call):
  *   - v1 = a2; a0 = a0 - a1; v0 = a0 << 16; if v0 >= 0 (signed) a1 = a0, else a1 = a0 + 0x1000 [the delay slot of the bgez moves a0 into a1 on both paths];
  *   - a0 = (a1 << 16) >> 16 (arithmetic) [the difference as a signed halfword, t]; if t >= 0x800 goto B;
@@ -144,6 +144,19 @@ static const Row rows[] = {
     {"mid angles forward", 0xA00, 0x900, 0x200, 0x100},
 };
 
+/* the limit at both ends of s16 and one step outside each (the low halfword alone counts, so 0x8000 acts as -0x8000 and -0x8001 as 0x7FFF);
+ * by hand from the steps in the header. The construction does not cover a negative or wide limit. */
+static const Row limit_rows[] = {
+    {"limit 0x7FFF, forward", 0x100, 0x000, 0x7FFF, 0x100},
+    {"limit 0x7FFF, back", 0x000, 0x100, 0x7FFF, -0x100},
+    {"limit -0x8000, forward", 0x100, 0x000, -0x8000, -0x8000},
+    {"limit -0x8000, back (the negated limit wraps)", 0x000, 0x100, -0x8000, -0x8000},
+    {"limit 0x8000, forward", 0x100, 0x000, 0x8000, -0x8000},
+    {"limit 0x8000, back", 0x000, 0x100, 0x8000, -0x8000},
+    {"limit -0x8001, forward", 0x100, 0x000, -0x8001, 0x100},
+    {"limit -0x8001, back", 0x000, 0x100, -0x8001, -0x100},
+};
+
 static u32 grid_vals(u32 *v) {
     static const u32 edge[] = {0x000, 0x001, 0x002, 0x3FF, 0x400, 0x7FE, 0x7FF, 0x800, 0x801, 0x802, 0xBFF, 0xC00, 0xFFD, 0xFFE, 0xFFF};
     u32 n = 0, i;
@@ -187,6 +200,15 @@ void functest_func_80031D5C(void) {
         if (!ok)
             fprintf(stderr, "func_80031D5C row \"%s\": got %d want %d\n", rows[r].name, (int)got, (int)rows[r].result);
         FT_CHECK(ok);
+    }
+
+    for (r = 0; r < sizeof limit_rows / sizeof limit_rows[0]; r++) {
+        const Row *row = &limit_rows[r];
+        s32 got = func_80031D5C(row->target, row->current, row->limit);
+
+        if (got != row->result)
+            fprintf(stderr, "func_80031D5C row \"%s\": got %d want %d\n", row->name, (int)got, (int)row->result);
+        FT_CHECK(got == row->result && asm_model((u32)row->target, (u32)row->current, (u32)row->limit) == row->result);
     }
 
     /* the angle domain: a grid of targets x currents x limits, the C against the asm model and the construction; the flawed models are run on the same cases */

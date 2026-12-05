@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic actor images, table bytes and effect records. m7-mainname33 r1: st06 Stg_hopper_bounce_drop, the
  * state 4 path whose three effect position stores lost their `(u16)` casts (formlint PLAIN MATCHES). ASM (state 4, the word
- * +0x35C without mask 0x20000000): when lh +0x34C equals lbu D_80124984[f0B] and lh +0x37C < 3, up to four times: fx :=
- * func_80031618(), NULL ends the loop; fx+0 := 3, fx+2 := 0x83, fx+3 := 0; with j := lbu D_80124988[f0B * 4 + i], the
+ * +0x35C without mask 0x20000000): when lh +0x34C equals lbu St06_hopper_puff_frames[f0B] and lh +0x37C < 3, up to four times: fx :=
+ * func_80031618(), NULL ends the loop; fx+0 := 3, fx+2 := 0x83, fx+3 := 0; with j := lbu St06_hopper_puff_points[f0B * 4 + i], the
  * halfwords fx+0x1C := lhu +0x180 + 8j, fx+0x1E := lhu +0x182 + 8j - 0xC * i, fx+0x20 := lhu +0x184 + 8j; after the loop
  * (also after a NULL) f0B := (f0B + 1) & 3. Then always +0x34C := (lhu +0x34C + 1) & 0x3F and f15E := 0x190C. The test
  * plans the allocator calls and checks the whole record window, the effect records and the tables afterwards. Its
@@ -17,7 +17,7 @@
 #include <string.h>
 
 void st06__Stg_hopper_bounce_drop(StgRec *);
-extern u8 D_80124984[], D_80124988[];
+extern u8 St06_hopper_puff_frames[], St06_hopper_puff_points[];
 
 #define HD_REC 0x140000u
 #define HD_WIN 0x400u /* the record (0x380) and a margin */
@@ -74,7 +74,7 @@ void functest_st06_Stg_hopper_bounce_drop(void) {
     u8 *rec = ps1ram + HD_REC, *fx = ps1ram + HD_FX;
 
     memcpy(saved, rec, HD_WIN); memcpy(saved_fx, fx, HD_FXWIN);
-    memcpy(s84, D_80124984, 4); memcpy(s88, D_80124988, 16);
+    memcpy(s84, St06_hopper_puff_frames, 4); memcpy(s88, St06_hopper_puff_points, 16);
     ft_hook_debris = hd_debris;
     for (f0B = 0; f0B < 4; f0B++)
     for (k = 0; k < sizeof f37C / sizeof f37C[0]; k++)
@@ -99,7 +99,7 @@ void functest_st06_Stg_hopper_bounce_drop(void) {
         }
         if (round == 1) for (i = 0; i < 16; i++) p16(rec, 0x180 + 8 * t88[i] + 2, (u16)(0x8000 | hd_next())); /* high vy */
         if (round == 2) for (i = 0; i < 16; i++) p16(rec, 0x180 + 8 * t88[i] + 2, (u16)(hd_next() % 0x30)); /* borrow */
-        memcpy(D_80124984, t84, 4); memcpy(D_80124988, t88, 16);
+        memcpy(St06_hopper_puff_frames, t84, 4); memcpy(St06_hopper_puff_points, t88, 16);
         memcpy(want, rec, HD_WIN); memcpy(want_fx, fx, HD_FXWIN);
         hd_null_at = nul;
         calls = hd_model(want, want_fx, t84, t88);
@@ -108,12 +108,12 @@ void functest_st06_Stg_hopper_bounce_drop(void) {
         FT_CHECK(hd_calls == calls);
         FT_CHECK(memcmp(rec, want, HD_WIN) == 0);
         FT_CHECK(memcmp(fx, want_fx, HD_FXWIN) == 0);
-        FT_CHECK(memcmp(D_80124984, t84, 4) == 0 && memcmp(D_80124988, t88, 16) == 0);
+        FT_CHECK(memcmp(St06_hopper_puff_frames, t84, 4) == 0 && memcmp(St06_hopper_puff_points, t88, 16) == 0);
         loops++;
         if (calls > 1) hits++;
     }
     FT_CHECK(loops == 4 * 6 * 5 * 4 * 3 && hits > 0);
     ft_hook_debris = o1;
-    memcpy(D_80124984, s84, 4); memcpy(D_80124988, s88, 16);
+    memcpy(St06_hopper_puff_frames, s84, 4); memcpy(St06_hopper_puff_points, s88, 16);
     memcpy(rec, saved, HD_WIN); memcpy(fx, saved_fx, HD_FXWIN);
 }

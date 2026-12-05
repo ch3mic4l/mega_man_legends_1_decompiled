@@ -26,7 +26,7 @@ def prepare(a):
     rc, lines = remote.win.step('replay-setup', folder, [
         r'if not exist build\pc\cards mkdir build\pc\cards',
         fr'certutil -hashfile {disc.replace("/", chr(92))} SHA256',
-    ], rerun=a.rerun, inputs={disc: remote.DISC, 'bin/pc_game.exe': a.exe})
+    ], home_only=True, rerun=a.rerun, inputs={disc: remote.DISC, 'bin/pc_game.exe': a.exe})
     with remote.DISC.open('rb') as src:
         digest = hashlib.file_digest(src, 'sha256').hexdigest()
     if rc or digest not in [line.strip().lower() for line in lines]:
@@ -35,15 +35,16 @@ def prepare(a):
 
 
 def from_zip(path, scratch=None):
-    """The release zip's pc_game.exe (m7-winproof1): the archive must pass dist.py's gate (allow-list and build-path refusal); the
-    member is written once to a scratch folder named by its SHA-256 (a rerun reuses the file, so MJS sees the same input)."""
+    """The release zip's program, `Mega Man Legends.exe` (m7-winproof1; named so since m7-rel10name1): the archive must pass dist.py's
+    gate (allow-list and build-path refusal); the member is written once, as pc_game.exe (the name the Windows steps stage as
+    bin/pc_game.exe), to a scratch folder named by its SHA-256 (a rerun reuses the file, so MJS sees the same input)."""
     import zipfile
     import dist
     dist.check_archive(path)
     with zipfile.ZipFile(path) as z:
-        names = [n for n in z.namelist() if n.endswith('/pc_game.exe')]
+        names = [n for n in z.namelist() if n.endswith('/' + dist.RELEASE_EXE['windows'])]
         if len(names) != 1:
-            raise ValueError(f'{path.name}: no single pc_game.exe member')
+            raise ValueError(f"{path.name}: no single {dist.RELEASE_EXE['windows']} member")
         data = z.read(names[0])
     digest = hashlib.sha256(data).hexdigest()
     scratch = Path(scratch or os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'winreplay-exe' / digest[:16]
@@ -96,7 +97,7 @@ def play(args):
         raise ValueError('unsupported character in Windows replay argument')
     command = fr'bin\pc_game.exe --data-root {folder} ' + ' '.join(args)
     status, lines = remote.win.step('replay', folder, [*remote.DUMMY, 'set MML_PC_MISSING=abort', command],
-                                    rerun=os.environ.get('MML_REPLAY_RERUN') == '1', inputs=inputs, outputs=outputs, memory='2G', limit='30m')
+                                    home_only=True, rerun=os.environ.get('MML_REPLAY_RERUN') == '1', inputs=inputs, outputs=outputs, memory='2G', limit='30m')
     for line in lines:
         print(line)
     return status

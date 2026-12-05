@@ -33,8 +33,8 @@ void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 extern s32 D_800989FC;
-extern s32 D_80114EE8;
-extern s32 D_80114EF0;
+extern s32 St0a_area_lock_ids;
+extern s32 St0a_area_lock_flag_rows;
 extern s8 D_800C1B62[];
 void St0a_setup_area_locks(void);
 extern s8 D_800C1B61[];
@@ -46,21 +46,21 @@ void Scene_spawn_list(void *);
 s32 Sce_flag_test(u32 arg0);
 void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
-extern u8 D_80114EB8[];
+extern u8 St0a_area_1_entry_0_spawn_list[];
 void St0a_step_woods_entry_flags(StgRec *arg0);
 void St0a_idle_area_row_2(StgRec *arg0);
 void St0a_idle_area_row_3(StgRec *arg0);
 void St0a_idle_area_row_4(StgRec *arg0);
 void St0a_idle_area_row_5(StgRec *arg0);
-extern u8 D_80114EC8[];
+extern u8 St0a_areas_6_to_7_entry_0_spawn_list[];
 void St0a_spawn_list_set_FF_4AF4_0(StgRec *arg0);
-extern u8 D_80114ED0[];
+extern u8 St0a_area_8_entry_0_spawn_list[];
 void St0a_spawn_list_set_FF_4AF8_0(StgRec *arg0);
-extern u8 D_80114ED8[];
+extern u8 St0a_area_9_entry_0_spawn_list[];
 void St0a_spawn_list_set_FF_4AFC_0(StgRec *arg0);
-extern u8 D_80114EE0[];
+extern u8 St0a_area_10_entry_0_spawn_list[];
 void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
-extern u32 D_80114F50[];
+extern u32 St0a_cd_0A_scene_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
@@ -68,8 +68,8 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
-extern u8 D_80115044[];
-extern u8 D_80115470[];
+extern u8 St0a_cd_0A_scene_after_load_camera_commands[];
+extern u8 St0a_cd_0A_scene_after_load_cues[];
 void St0a_step_skippable_scene_after_cd_0A(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_queue_command(u16, s32, s32);
@@ -105,11 +105,11 @@ void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void St0a_idle_placement_cue_6(StgRec *arg0);
 void St0a_idle_placement_cue_7(StgRec *arg0);
-extern u32 D_801154C0[];
+extern u32 St0a_cd_09_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void Hud_rows_clear(void);
-extern u8 D_801155B4[];
-extern u8 D_801158BC[];
+extern u8 St0a_cd_09_scene_after_load_camera_commands[];
+extern u8 St0a_cd_09_scene_after_load_cues[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void Screen_fx_stop(s32 arg0);
@@ -119,7 +119,7 @@ extern s16 Fade_timer;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
 void Pool_defer_classE0_free(u8 *rec);
-extern u8 D_80115508[];
+extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 typedef struct {
     u8 pad0[0x6];
     u8 f06;         /* 0x06 */
@@ -146,8 +146,8 @@ void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
-extern u32 D_80115948[];
-/* The state handlers of D_80115948 and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+extern u32 St0a_woods_scene_actor_mode_handlers[];
+/* The state handlers of St0a_woods_scene_actor_mode_handlers and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -708,13 +708,13 @@ void Stg_step_woods_partner_descent(StgRec *actor, u8 *unused, s16 *counters) {
     }
 }
 
-extern u32 D_80115970[];
+extern u32 St0a_servbot_handlers[];
 
-/* Calls the function held in D_80115970[f08] with the record, then sets f33C = 0. */
+/* Calls the function held in St0a_servbot_handlers[f08] with the record, then sets f33C = 0. */
 void St0a_servbot_obj_call(ObjHdr *header) {
     StgRec *r = (StgRec *)header;
 
-    PS1_FN(StgU8Fn, D_80115970[r->f08])((u8 *)r);
+    PS1_FN(StgU8Fn, St0a_servbot_handlers[r->f08])((u8 *)r);
     r->f33C = 0;
 }
 
@@ -723,7 +723,7 @@ u8 *func_80036294(s32 id);
 void func_800322A8(u8 *, s32, s32);
 void St0a_servbot_run(u8 *);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
-extern u8 D_80115988[];
+extern u8 St0a_servbot_collision_bounds[];
 
 /* The area at 0x35C of this object's record as St0a_servbot_init fills it (PS1-layout: the bytes of StgRec's f35C..f362, f364, f366 and f368/f36A):
  * a position copied whole, two halfwords and the address of a record found by func_80036294. */
@@ -736,7 +736,7 @@ typedef struct {
 PS1_LAYOUT(St0aTail35C, 0x10);
 
 /* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4, the scale words, colour and f328 = 0xE, Chase_init on
- * +0x34C, pos copied to +0x35C, the record func_80036294(f0C) at +0x368, f6E/fB0/fB2 from byte 0x28 of its kind row, f78 = D_80115988,
+ * +0x34C, pos copied to +0x35C, the record func_80036294(f0C) at +0x368, f6E/fB0/fB2 from byte 0x28 of its kind row, f78 = St0a_servbot_collision_bounds,
  * mode 1 with f09 = 2, the work fields cleared; then animation 0 and St0a_servbot_run. */
 void St0a_servbot_init(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
@@ -763,7 +763,7 @@ void St0a_servbot_init(u8 *hdr) {
     STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
     tail->link = PS1_A(func_80036294(rec->f0C));
     entry28 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x28]; /* PS1-layout */
-    rec->f78 = PS1_A(D_80115988);
+    rec->f78 = PS1_A(St0a_servbot_collision_bounds);
     rec->f08 = 1;
     rec->f10 = 0;
     rec->f09 = 2;
@@ -781,11 +781,11 @@ s32 func_8003648C(void *, u8 *);
 s32 St0a_servbot_damage_take(u8 *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 D_8011597C[];
+extern u32 St0a_servbot_run_states[];
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout): remembers the animation (+0xAC into +0xAD), copies the motion block
  * (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, follows func_8003648C on +0x34C into group flag 0x10, runs
- * St0a_servbot_damage_take with group flag 4, the state handler (row D_8011597C), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
+ * St0a_servbot_damage_take with group flag 4, the state handler (row St0a_servbot_run_states), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
  * (func_80031824); then +0xA = 0 and the flag clears. Counts the halfword +0x332 down, restarts the animation (func_800322A8) if it changed or else steps it
  * (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
  * and starts the effect func_800341BC on it. */
@@ -807,7 +807,7 @@ void St0a_servbot_run(u8 *record_bytes) {
     if (*(u16 *)s & 4) {
         St0a_servbot_damage_take((u8 *)record_bytes);
     }
-    PS1_FN(StgFn, D_8011597C[((StgRec *)record_bytes)->f09])((StgRec *)record_bytes);
+    PS1_FN(StgFn, St0a_servbot_run_states[((StgRec *)record_bytes)->f09])((StgRec *)record_bytes);
     if (*(u16 *)s & 1) {
         switch (((StgRec *)record_bytes)->f09) {
         case 0:
@@ -2543,7 +2543,7 @@ extern u32 St0a_actor_slot_handlers[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls the function St0a_actor_slot_handlers[f03] holds with
  * the record, then, when mask 0x02 of f00 is set, func_8002C8CC(rec, 0xC, 0x200, 0).
- * Entry of the kind table D_8011468C: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+ * Entry of the kind table St0a_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
@@ -2557,9 +2557,9 @@ void Stg_actor_slot_run(ObjHdr *h) {
     }
 }
 
-extern u8 D_80116138[];
+extern u8 St0a_talk_npc_collision_bounds[];
 /* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
- * f78 = D_80116138; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
+ * f78 = St0a_talk_npc_collision_bounds; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
  * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92).
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *r) {
@@ -2573,7 +2573,7 @@ void Stg_talk_npc_setup(StgRec *r) {
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
-    r->f78 = PS1_A(D_80116138);
+    r->f78 = PS1_A(St0a_talk_npc_collision_bounds);
     height = func_80048E6C((u8 *)r);
     r->pos.y = height;
     r->f20 = (u32)(s32)(s16)height << 0x10;

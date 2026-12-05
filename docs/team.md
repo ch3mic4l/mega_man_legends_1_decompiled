@@ -611,7 +611,7 @@ Read after the Coder brief (the same rules apply; this section only changes wher
 The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/.team/`
 (e.g. `/home/chris/MML1/.team/foo-r1-report.md`): write the report there, not under the worktree's own
 `.team/`. Commit on `decomp` when (and only when) a task says so, following CLAUDE.md's commit rules, with
-`make check` green before each commit. Reply in this pane as the Coder brief says.
+`make check` green before each commit (docs-only commits exempt: golden rule 3). Reply in this pane as the Coder brief says.
 
 ## Coder 3 brief
 
@@ -620,7 +620,7 @@ Read after the Coder brief (the same rules apply; this section only changes wher
 Your tasks come from the shared queue (any kind its brief names). The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane3` when (and only when) a task
-says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
+says so, following CLAUDE.md's commit rules, with `make check` green before each commit (docs-only commits exempt: golden rule 3). Reply in this pane as the
 Coder brief says.
 
 ## Coder 4 brief
@@ -628,11 +628,11 @@ Coder brief says.
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane4`, on branch `lane4`; never touch `master` and never push.
 Your lane (revived 2026-10-23) takes the work the task briefs give it (the per-function loop is in `CLAUDE.md`).
-Heavy runs go through MJS (farm retired, user 2026-12-01; C20; no local fallback);
-`make check` and `make pc-check` stay local. The orchestrator's tasks
+Every job, however light (`make check` and `make pc-check` too), runs in MJS on a committed revision (user 2026-12-02; no local fallback).
+The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane4` when (and only when) a task
-says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
+says so, following CLAUDE.md's commit rules, with `make check` green before each commit (docs-only commits exempt: golden rule 3). Reply in this pane as the
 Coder brief says.
 
 ## Coder 5 brief
@@ -642,7 +642,7 @@ Read after the Coder brief (the same rules apply; this section only changes wher
 Your tasks come from the shared queue (any kind its brief names; the per-function loop is in `CLAUDE.md`). The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `swfix` when (and only when) a task
-says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
+says so, following CLAUDE.md's commit rules, with `make check` green before each commit (docs-only commits exempt: golden rule 3). Reply in this pane as the
 Coder brief says.
 
 ## Coder 6 brief
@@ -650,9 +650,9 @@ Coder brief says.
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane6`, on branch `lane6`; never touch `master` and never push.
 Your tasks come from the shared queue (any kind its brief names; the per-function loop is in `CLAUDE.md`).
-Heavy runs go through MJS (farm retired, user 2026-12-01; C20; no local fallback); `make check` and `make pc-check` stay local.
+Every job, however light (`make check` and `make pc-check` too), runs in MJS on a committed revision (user 2026-12-02; no local fallback).
 The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/.team/`: write the report there, not under the worktree's own
-`.team/`. Commit on `lane6` when (and only when) a task says so, following CLAUDE.md's commit rules, with `make check` green before each commit.
+`.team/`. Commit on `lane6` when (and only when) a task says so, following CLAUDE.md's commit rules, with `make check` green before each commit (docs-only commits exempt: golden rule 3).
 Reply in this pane as the Coder brief says.
 
 ## Servbot (the work queue)

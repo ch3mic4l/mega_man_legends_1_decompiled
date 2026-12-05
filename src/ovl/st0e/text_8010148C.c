@@ -504,8 +504,8 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
     actor->f08 = 1;
     actor->f15E = 0x4210;
     actor->f74 = 1;
-    actor->f78 = PS1_A(D_801102C8);
-    actor->f10 = PS1_A(D_801102C8);
+    actor->f78 = PS1_A(St0e_scene_actor_ground_probe_vector);
+    actor->f10 = PS1_A(St0e_scene_actor_ground_probe_vector);
     actor->anim_id = 0;
     actor->f6E = hit_points;
     actor->fB0 = hit_points;
@@ -522,7 +522,7 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; Contact_clear_carry_links(arg0); f08 = 2; returns.
  * Otherwise, when the scene flag 0x60C is set: if f09 is 0, func_8002FEA4(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, func_8001A050(0x187, &pos);
  * if f09 is not 0, func_8002FEA4(arg0, f44, f46, 0) and func_8004B414(arg0).
- * Then func_80032488(arg0); f78 = the address of D_801102D4; Stage_trigger_test(arg0); f78 = the address of D_801102C8; func_80051B68(arg0, 1, 0, 0).
+ * Then func_80032488(arg0); f78 = the address of St0e_scene_actor_trigger_probe_vector; Stage_trigger_test(arg0); f78 = the address of St0e_scene_actor_ground_probe_vector; func_80051B68(arg0, 1, 0, 0).
  * When f09 is not 0: when func_80048E6C(arg0) differs from the s16 at 0x2E, f46 += 0xC (once per call, not a loop); else, if f46 is non-zero, func_8001A050(0x187, &pos) and f46 = 0.
  * Switch on state, with pl = the player (D_800B51B0):
  * 0: when pl f184 is rec: pl f184 = 0, state = 2.
@@ -579,9 +579,9 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
         }
     }
     func_80032488(rec);
-    rec->f78 = PS1_A(D_801102D4);
+    rec->f78 = PS1_A(St0e_scene_actor_trigger_probe_vector);
     Stage_trigger_test((u8 *)rec);
-    rec->f78 = PS1_A(D_801102C8);
+    rec->f78 = PS1_A(St0e_scene_actor_ground_probe_vector);
     func_80051B68((u8 *)rec, 1, 0, 0);
     if (rec->f09 != 0) {
         if (func_80048E6C((u8 *)rec) != *(s16 *)((u8 *)rec + 0x2E) /* PS1-layout */) {
@@ -629,7 +629,7 @@ void St0e_free_actor_drop_selection(StgRec *h, s32 unused1, s32 unused2) {
 }
 
 /* Per-frame handler: the position at 0x2C = pos; fix2 = fix; rot2 = rot; f15E = 0x4210; f1DA = rand(). When f03 is 2 and f08 is non-zero: f00 |= 2.
- * Calls D_801102F8[f08](rec). When f03 is 2: for non-zero f08, the byte at 0x67 selects func_8001A050(0x190, &pos) (when it is non-zero and the byte at 0x64 is 0, then it is set to 0) or func_8001A050(0x191, &pos) (when it is 0 and the byte at 0x64 is above 0, then it is set to 1);
+ * Calls St0e_variant_actor_state_handlers[f08](rec). When f03 is 2: for non-zero f08, the byte at 0x67 selects func_8001A050(0x190, &pos) (when it is non-zero and the byte at 0x64 is 0, then it is set to 0) or func_8001A050(0x191, &pos) (when it is 0 and the byte at 0x64 is above 0, then it is set to 1);
  * and when f15E has mask 0x8000 and the byte at 0x66 is 0: f00 &= 0xFD. Then, when the word at 0x350 has any bit of PSX_TAG_ADDR_MASK: f15E = 0x7FFF. The word at 0x350 = 0 at the end. */
 void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -647,7 +647,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
     if (rec->f03 == 2 && rec->f08 != 0) {
         rec->f00 |= 2;
     }
-    PS1_FN(StgFn, D_801102F8[rec->f08])(rec);
+    PS1_FN(StgFn, St0e_variant_actor_state_handlers[rec->f08])(rec);
     if (rec->f03 == 2) {
         if (rec->f08 != 0) {
             if (colour_bytes[3] != 0 && colour_bytes[0] == 0) { /* PS1-layout: record +0x67: a byte inside f66; record +0x64: the byte at the start of f64 */
@@ -670,7 +670,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
 }
 
 extern u32 D_80098844;
-extern u8 D_801102EC[];
+extern u8 St0e_variant_actor_ground_probe_vector[];
 void Stg_actor_variant_step(StgRec *);
 void Actor_reset_13_joint_scales(u8 *);
 /* Initializes actor motion and reads hit flags and life from its descriptor.
@@ -687,7 +687,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     func_8002F9C4((u8 *)actor, 0);
     actor->scale_xy = 0x01000100;
     STG_SET_SCALEZ_COLOUR(actor, 0x100, 0);
-    actor->f78 = (s32)PS1_A(D_801102EC);
+    actor->f78 = (s32)PS1_A(St0e_variant_actor_ground_probe_vector);
     STG_SET_BYTE_QUAD(((StgVariantRec *)actor)->colour_r, ((StgVariantRec *)actor)->colour_g,
                       ((StgVariantRec *)actor)->colour_b, ((StgVariantRec *)actor)->sound_latch, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
@@ -735,7 +735,7 @@ void Stg_actor_ground_follow(StgRec *arg0);
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and Bearing_in_opposed_windows_vec, then runs
  * St0e_variant_actor_modes[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
- * Slot 1 of the actor variant's state table (D_801102F8), after Stg_actor_variant_init: the per-frame step. */
+ * Slot 1 of the actor variant's state table (St0e_variant_actor_state_handlers), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(StgRec *rec) {
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
@@ -1918,7 +1918,7 @@ void St0e_dispatch_spawned_child_actor_state(ObjHdr *hdr) {
 }
 
 /* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); Chase_init(the block at 0x348, 9, -0x60);
- * f78 = the address of D_801103A4; the s16 at 0x16 = -0x200; f74 = 1; the words at 0x358, 0x35C, 0x368, 0x36C and 0x370 = 0; f20 = 0xFE000000;
+ * f78 = the address of St0e_spawned_child_actor_ground_probe_vector; the s16 at 0x16 = -0x200; f74 = 1; the words at 0x358, 0x35C, 0x368, 0x36C and 0x370 = 0; f20 = 0xFE000000;
  * fB0 and f6E = byte 8 of the record D_80098844[f02] points to, shifted left by 4; func_800322A8(rec, 3, 0); f08 = 1; St0e_reset_move_state(rec). */
 void St0e_init_spawned_child_actor(StgRec *rec) {
     s32 m;
@@ -1939,7 +1939,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
     rec->accel_x = 0;
     func_8002F9C4((u8 *)rec, 0);
     Chase_init((u8 *)rec + 0x348 /* PS1-layout */, 9, -0x60);
-    rec->f78 = PS1_A(D_801103A4);
+    rec->f78 = PS1_A(St0e_spawned_child_actor_ground_probe_vector);
     m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: model record byte */
     *(s16 *)((u8 *)rec + 0x16) = -0x200; /* PS1-layout */
     rec->f74 = 1;
@@ -1958,7 +1958,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
 
 /* Frame step for the spawned child actor (St0e_spawned_child_actor_states[1]).
  * Saves motion and retires the actor when f80 exceeds 0x5F5E0F unless f06 has mask 0x80.
- * Otherwise applies hits, updates chase at +0x348 and dispatches D_801103B0[f09].
+ * Otherwise applies hits, updates chase at +0x348 and dispatches St0e_spawned_child_actor_mode_handlers[f09].
  * A live actor updates animation, contact, near objects and effects. */
 void St0e_step_spawned_child_actor(StgRec *obj) {
     u8 anim; /* u8, not u32/s32: an int-wide local costs 1 differing line */
@@ -1977,7 +1977,7 @@ void St0e_step_spawned_child_actor(StgRec *obj) {
     }
     St0e_apply_child_hit_damage(obj);
     chase->hit = func_8003648C(chase->chase, (u8 *)obj);
-    PS1_FN(StgFn, D_801103B0[obj->f09])(obj);
+    PS1_FN(StgFn, St0e_spawned_child_actor_mode_handlers[obj->f09])(obj);
     if (obj->f08 != 2) {
         anim = obj->anim_id;
         if (anim != obj->prev_anim_id) {
@@ -2228,7 +2228,7 @@ void St0e_reset_move_state(StgRec *rec) {
 }
 
 /* Called by St0e_step_child_rise_to_ceiling once fA7 is set: loads the countdown f376 = 0x80, fAC = 0 and switches to mode 1
- * of D_801103B0 (f09 = 1, state = 0), St0e_step_child_turn_countdown. */
+ * of St0e_spawned_child_actor_mode_handlers (f09 = 1, state = 0), St0e_step_child_turn_countdown. */
 void St0e_start_child_turn_countdown(StgRec *rec) {
     rec->f376 = 0x80;
     rec->anim_id = 0;
@@ -2314,9 +2314,9 @@ void Stg_eighth_scale_actor_frame_update(ObjHdr *h) {
     }
 }
 
-extern u8 D_801103F0[];
+extern u8 St0e_eighth_scale_actor_ground_probe_vector[];
 /* Init: the position at 0xAC = pos; the words at 0x54, 0x58, 0x44, 0x48, 0x64 and 0x74 and f70 = 0; f54 = 0x400; f58 = 0; f00 |= 6; f56 = (f0C << 9) & 0xE00; func_8002F9C4(rec, 0);
- * fBC = 0; fC0 = 0; RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x200, 0x200, 0x200)); f78 = the address of D_801103F0; f6E = 0x400; f10 = 0; f08 = 1; f09 = 1; state and f0B = 0; fB4 = 0x808080. */
+ * fBC = 0; fC0 = 0; RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x200, 0x200, 0x200)); f78 = the address of St0e_eighth_scale_actor_ground_probe_vector; f6E = 0x400; f10 = 0; f08 = 1; f09 = 1; state and f0B = 0; fB4 = 0x808080. */
 void Stg_eighth_scale_actor_init(StgRec *rec) {
     s32 matrix_scale[3];
     MATRIX *mtx;
@@ -2342,7 +2342,7 @@ void Stg_eighth_scale_actor_init(StgRec *rec) {
     matrix_scale[1] = 0x200;
     matrix_scale[2] = 0x200;
     ScaleMatrix(mtx, (VECTOR *)matrix_scale);
-    rec->f78 = (s32)PS1_A(D_801103F0);
+    rec->f78 = (s32)PS1_A(St0e_eighth_scale_actor_ground_probe_vector);
     rec->f6E = 0x400;
     rec->f10 = 0;
     rec->f08 = 1;

@@ -78,17 +78,17 @@ void St06_defer_record_3C0_free_4430(StgRec *r, s32 spare) {
     func_80031824((u8 *)r);
 }
 
-/* Calls the handler D_8012547C[f3](record); f3 is the index byte of the StgFx header. */
+/* Calls the handler St06_timed_animation_actor_subtypes[f3](record); f3 is the index byte of the StgFx header. */
 void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx_rec = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8012547C[fx_rec->f3])(fx_rec);
+    PS1_FN(StgFxFn, St06_timed_animation_actor_subtypes[fx_rec->f3])(fx_rec);
 }
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
- * Calls the handler D_80125480[f08](record), then St06_step_actor_scene_trigger(record). */
+ * Calls the handler St06_timed_animation_actor_states[f08](record), then St06_step_actor_scene_trigger(record). */
 void Stg_dispatch_and_queue_contact(StgFx *h) {
     StgRec *stg_rec = (StgRec *)h;
-    PS1_FN(StgFn, D_80125480[stg_rec->f08])(stg_rec);
+    PS1_FN(StgFn, St06_timed_animation_actor_states[stg_rec->f08])(stg_rec);
     St06_step_actor_scene_trigger(stg_rec);
 }
 
@@ -668,10 +668,10 @@ void St06_step_forward_motion_and_place_follower(StgRec *r) {
     func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values);
 }
 
-/* Calls the handler D_80125568[f3](record); f3 is the index byte of the StgFx header. */
+/* Calls the handler St06_scene_effect_model_subtypes[f3](record); f3 is the index byte of the StgFx header. */
 void Stg_dispatch_subtype_c(ObjHdr *h) {
     StgFx *fx_rec = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80125568[fx_rec->f3])(fx_rec);
+    PS1_FN(StgFxFn, St06_scene_effect_model_subtypes[fx_rec->f3])(fx_rec);
 }
 
 /* Sets up the effect model on its first step, then updates fFC
@@ -700,16 +700,16 @@ void St06_step_scene_effect_model(StgFx *effect) {
     func_80032488((u8 *)actor);
 }
 
-extern u32 D_8012556C[];
+extern u32 St06_shadow_and_hit_actor_states[];
 
-/* Sets f15E = 0x4210; when f00 has the mask 0x02 set it calls func_8002C8CC(r, 0x30, 0x200, 0); calls the handler D_8012556C[f08](record);
+/* Sets f15E = 0x4210; when f00 has the mask 0x02 set it calls func_8002C8CC(r, 0x30, 0x200, 0); calls the handler St06_shadow_and_hit_actor_states[f08](record);
  * then calls func_80051B68(r, 3, -1, 0) when f09 is nonzero and func_80051B68(r, 1, -1, 0) otherwise. */
 void Stg_actor_step_shadow_and_hit(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    PS1_FN(StgFn, D_8012556C[((StgRec *)h)->f08])(((StgRec *)h));
+    PS1_FN(StgFn, St06_shadow_and_hit_actor_states[((StgRec *)h)->f08])(((StgRec *)h));
     /* the call sits in both arms: one call with a selected a1 (s32 local) moves the a0 copy out of the branch delay slot (4 lines differ) */
     if (((StgRec *)h)->f09 != 0) {
         func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
@@ -770,7 +770,7 @@ void Stg_move_forward_and_animate_e(StgRec *r) {
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler St06_leash_obj_handlers[f08](record, fix.w);
  * when f00 has the mask 0x02 set calls func_8002C8CC(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1.
- * The leashed object's per-frame wrapper (entry of D_80121BCC): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+ * The leashed object's per-frame wrapper (entry of St06_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *obj) {
     s32 fx, fy, fz;
     s32 fw;
@@ -927,7 +927,7 @@ void Stg_leash_obj_pick_wander(StgRec *r) {
     r->f66 = (rand() & 0xF) - 8;
 }
 
-/* Per-frame update of the table-cue actor (state table St06_table_cue_actor_mode_handlers, entry 0 St06_init_table_cue_actor); slot 0 of D_80121BB4. */
+/* Per-frame update of the table-cue actor (state table St06_table_cue_actor_mode_handlers, entry 0 St06_init_table_cue_actor); slot 0 of St06_pool_40_kind_0B_subhandlers. */
 /* An ObjCall handler: runs the state handler St06_table_cue_actor_mode_handlers[f09], calls func_80032488(rec) when f0D is 0, then calls Stg_step_model_row_halfword_script_pair_2A_40(rec, &f4E0). */
 /* FAKEMATCH(D7, edited body): hold f4E0's address across the state handler and optional update (R2 scope 2026-11-11). */
 void St06_table_cue_actor_update(ObjHdr *hdr) {
@@ -1263,7 +1263,7 @@ void St06_start_anim_F_once(StgRec *r) {
     }
 }
 
-/* Resets the StgTabRec tab_rec: f00 = f04 = f06 = f0A = 0, f02 = f08 = -1, then f0C = D_801257A4[tab_idx] and f10 = D_80125810[tab_idx] (two table pointers picked by index). spare is unused. */
+/* Resets the StgTabRec tab_rec: f00 = f04 = f06 = f0A = 0, f02 = f08 = -1, then f0C = St06_first_model_row_sequences[tab_idx] and f10 = St06_second_model_row_sequences[tab_idx] (two table pointers picked by index). spare is unused. */
 void Stg_init_script_pair_cursor(void *spare, StgTabRec *tab_rec, s32 tab_idx) {
     tab_rec->f04 = 0;
     tab_rec->f00 = 0;
@@ -1271,8 +1271,8 @@ void Stg_init_script_pair_cursor(void *spare, StgTabRec *tab_rec, s32 tab_idx) {
     tab_rec->f06 = 0;
     tab_rec->f08 = -1;
     tab_rec->f02 = -1;
-    tab_rec->f0C = D_801257A4[tab_idx];
-    tab_rec->f10 = D_80125810[tab_idx];
+    tab_rec->f0C = St06_first_model_row_sequences[tab_idx];
+    tab_rec->f10 = St06_second_model_row_sequences[tab_idx];
 }
 
 /* Steps the two sequences of the StgTabRec arg1 (arg0 is the StgRec owning it). Each sequence is a u16 list reached through f0C (cursor f04, current value f00, last value f02) and f10 (cursor f0A, value f06, last value f08). Per list: unless the next entry is 0x3FFF, advance the cursor, wrapping it to 0 when the next entry is 0x7FFF; load the entry at the cursor; when it differs from the last value, Model_rows_copy_with_delta(arg0->f88, 0x110010 (0x130012 for the f10 list), Math_pack_divmod_scaled(value, 0x2A, 0x40, 6)); then save the value as the last one. */

@@ -158,7 +158,7 @@ def test_card_route(monkeypatch, tmp_path):
     labels = []
 
     def step(label, folder, commands, *, inputs, outputs, **kw):
-        assert folder == DIR and kw == {'rerun': False, 'memory': '2G', 'limit': '30m'}
+        assert folder == DIR and kw == {'home_only': True, 'rerun': False, 'memory': '2G', 'limit': '30m'}
         labels.append(label)
         cardpath = 'build/pc/cards/' + name
         if label == 'win-save':
@@ -186,7 +186,8 @@ def test_first_look_staging(monkeypatch, tmp_path):
     monkeypatch.setattr(rr, 'BUILD', tmp_path)
     monkeypatch.setattr(win_window, 'OUT', tmp_path)
 
-    def step(label, folder, commands, *, inputs, rerun):
+    def step(label, folder, commands, *, inputs, rerun, home_only):
+        assert home_only is True
         assert (label, folder, commands) == ('first-look', DIR, ['exit /b 0'])
         assert set(inputs) == {'bin/pc_game.exe', 'disks/' + rr.DISC.name, 'first_look.bat'}
         return 0, []
@@ -267,13 +268,13 @@ def test_zip_proof(tmp_path, monkeypatch, capsys, hashes, readme, expected):
     top = 'mml-pc-1.0-windows-x86_64'
     archive = tmp_path / (top + '.zip')
     with zipfile.ZipFile(archive, 'w') as z:
-        z.writestr(top + '/pc_game.exe', b'MZ')
+        z.writestr(top + '/Mega Man Legends.exe', b'MZ')     # the release zip's program name (m7-rel10name1)
     unpacked = tmp_path / 'unpacked'
     unpacked.mkdir()
     seen = []
 
     def linux(cmd, **kw):
-        assert cmd[0] == str(unpacked / 'pc_game') and cmd[cmd.index('--frames') + 1] == '300'
+        assert cmd[0] == str(unpacked / 'Mega Man Legends') and cmd[cmd.index('--frames') + 1] == '300'
         out = Path(cmd[cmd.index('--ramhash') + 1])
         assert out.is_relative_to(unpacked / 'build')
         out.write_bytes(hashes[0])
@@ -284,7 +285,8 @@ def test_zip_proof(tmp_path, monkeypatch, capsys, hashes, readme, expected):
         assert folder == DIR and inputs == {f'zip/{archive.name}': archive, f'disc/{rr.DISC.name}': rr.DISC}
         text = '\n'.join(commands)
         assert f"Expand-Archive -LiteralPath 'zip\\{archive.name}' -DestinationPath 'zipproof'" in text
-        assert fr'disks\us\{rr.DISC.name}' in text and r'.\pc_game.exe --play --headless --frames 2 --card1-scratch' in text
+        assert fr'disks\us\{rr.DISC.name}' in text and r'".\Mega Man Legends.exe" --play --headless --frames 2 --card1-scratch' in text
+        assert r'if not exist "zipproof\mml-pc-1.0-windows-x86_64\Mega Man Legends.exe" exit /b 1' in text
         assert '--frames 300 --ramhash build/zip.hash' in text and commands[-1] == f'cd /d "{DIR}"'
         assert list(outputs) == [f'zipproof/{top}/build/zip.hash']
         for path in outputs.values():
@@ -293,7 +295,7 @@ def test_zip_proof(tmp_path, monkeypatch, capsys, hashes, readme, expected):
 
     monkeypatch.setattr(rr.subprocess, 'run', linux)
     monkeypatch.setattr(win, 'step', step)
-    assert rr.main(['--dir', DIR, '--zip', str(archive), '--linux', str(unpacked / 'pc_game')]) == expected
+    assert rr.main(['--dir', DIR, '--zip', str(archive), '--linux', str(unpacked / 'Mega Man Legends')]) == expected
     assert seen == ['zip']
     out = capsys.readouterr().out
     assert ('zip hash vs Linux: IDENTICAL (--frames 300)' in out) == (hashes[0] == hashes[1])
@@ -305,3 +307,10 @@ def test_zip_proof_refusals(tmp_path):
         rr.main(['--dir', DIR, '--zip', str(tmp_path / 'other.zip'), '--tests'])
     with pytest.raises(SystemExit):
         rr.main(['--dir', DIR, '--linux', 'pc_game'])
+
+
+def test_zip_program_name_is_dist_s():
+    # m7-rel10name1: the zip proof looks for the program dist.py ships
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/pc'))
+    import dist
+    assert rr.RELEASE_EXE == dist.RELEASE_EXE['windows']

@@ -30,7 +30,7 @@ void st00__St00_wait_player_near_set_flag_607(StgRec *a);
 
 #define FLAG_OFF 0x000BE438u /* Sce_flag + 0xC0: the byte of the scene flag 0x607 */
 #define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
-#define QBASE 0x000BE4F8u    /* D_800BE4F8: the request records */
+#define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
 #define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel */
 #define PX_OFF 0x000B51C4u   /* D_800B51C4 */
 #define PY_OFF 0x000B51C6u   /* D_800B51C6 */

@@ -252,7 +252,7 @@ flag override for a split-out file, or leave as `INCLUDE_ASM`.
 Under `-O2 -fno-expensive-optimizations` (scratch compile of the file, not enabled for it; `docs/compiler.md`,
 "-fno-expensive-optimizations, observed and not adopted") this C **matches exactly**, the two compared variables being `u32`
 (a signed type gives a signed comparison). It needs these externs next to the ones the file already declares (`Cd_error_flags`,
-`D_80098964`, `Cd_mode`, `D_800989C8`, `Cd_state`, `D_800988D0`, `D_80098A98`, `D_80098AB8`, `Cd_cur_request`,
+`Cd_drive_paused`, `Cd_mode`, `Cd_chunk_substate`, `Cd_state`, `D_800988D0`, `D_80098A98`, `D_80098AB8`, `Cd_cur_request`,
 `Cd_control_b_retry`, `CdReset` and the Cd callbacks):
 
 ```c
@@ -266,10 +266,10 @@ void Cd_enqueue_4_id(u32 id);
 
 void func_8001C95C(void) {
     if (Cd_error_flags != 0) {
-        D_80098964 = 0;
+        Cd_drive_paused = 0;
         Cd_mode = 0;
         Cd_error_flags = 0;
-        D_800989C8 = 0;
+        Cd_chunk_substate = 0;
         Cd_state = 0;
         CdSyncCallback(NULL);
         CdReadyCallback(NULL);
@@ -303,7 +303,7 @@ natural form, and `CD60` lies between `CC7C` and `CF98`, which want the flag, so
 Starts a sector-by-sector read of file `arg0` (file table entry at `Cd_file_table`, 12 bytes each) into the buffer `arg1`:
 sets the state bytes, converts the file's start address to a position, sets the remaining-size word from the entry,
 installs `Cd_ready_cb_buffer` as the ready callback and issues the seek and read commands. The position conversion has to
-take the table load directly as its argument while the same value is stored to `D_80098A7C`; the original keeps it in a
+take the table load directly as its argument while the same value is stored to `Cd_read_next_lba`; the original keeps it in a
 scratch value across the store and the call, where cc1 keeps it in a saved register and moves it into the argument later
 (best 7 differing lines under `-fno-expensive-optimizations`, 18 lines and 232 against 228 bytes at the file's flags). Tried: a `lba`
 local, the assignment folded into the call argument, a different order for the two file-table reads. The permuter (10 min,
@@ -312,18 +312,18 @@ None of the forms tried matched. Not a global-addressing failure.
 
 Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the file; `docs/compiler.md`,
 "-fno-expensive-optimizations, observed and not adopted") it reaches 7 differing lines (score 330): the original builds the
-address of `D_80098814` ahead of the file-table index arithmetic and cc1 places it after it, and the table load goes into
+address of `Cd_read_loc` ahead of the file-table index arithmetic and cc1 places it after it, and the table load goes into
 the position conversion's argument register directly in the original where cc1 moves it in the call's delay slot. The
 permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with valid C.
 
-m7-mainsecond3 r1 (2026-10-28), four more forms at the file's flags, none better: `D_80098814` held in a `pos` local before the table load
-(also after it), the two final calls passing `D_80098814` directly, the assignment folded into the call (`CdIntToPos(D_80098A7C = ...lba, ...)`) and
-a `CdFileEntry *ent` pointer (31 lines). The first three give 22 differing lines, 232 against 228 bytes (score 1248): cc1 keeps `D_80098814`,
-`D_80098A98` and `dest` in `s1`, `s0`, `s2`, where the original uses only `s0` (the table offset `file * 12`) and `s1` (`dest`), loads `D_80098814` into
+m7-mainsecond3 r1 (2026-10-28), four more forms at the file's flags, none better: `Cd_read_loc` held in a `pos` local before the table load
+(also after it), the two final calls passing `Cd_read_loc` directly, the assignment folded into the call (`CdIntToPos(Cd_read_next_lba = ...lba, ...)`) and
+a `CdFileEntry *ent` pointer (31 lines). The first three give 22 differing lines, 232 against 228 bytes (score 1248): cc1 keeps `Cd_read_loc`,
+`D_80098A98` and `dest` in `s1`, `s0`, `s2`, where the original uses only `s0` (the table offset `file * 12`) and `s1` (`dest`), loads `Cd_read_loc` into
 `a1` first of all and rebuilds both addresses before each later call. Left as `INCLUDE_ASM` (a functest would need the three CD calls mocked).
 
 ### Cd_ring_read_start (`src/main/game_80017618.c`, 0xE0 bytes)
-**MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `D_80098814` held in a local before the flag-clearing loop. The history follows.
+**MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `Cd_read_loc` held in a local before the flag-clearing loop. The history follows.
 
 FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C; the ring flags are cleared by index; the match state below stands).
 
@@ -344,7 +344,7 @@ FUNCTIONAL since decomp7-r1: the typed rewrite in the file (record words as `rec
 
 The loader's chunk dispatcher: an outer switch on `Cd_state` (states 0 to 3: start the first read, wait, forward the
 request, then the record reader), whose last state loops while the current sector's flag in `Cd_ring_flags` is 1, and
-runs an inner switch on `D_800989C8` (ten sub-states: read a record header from the sector buffer `Cd_sector_ring`,
+runs an inner switch on `Cd_chunk_substate` (ten sub-states: read a record header from the sector buffer `Cd_sector_ring`,
 copy its fields into the work block at `D_800C5604` per record type, upload image and sound data in chunks through
 `LoadImage`, `func_800176A4`, `func_800176DC` and the `SsVab*` calls, and count down `D_800C5608`). Three jump tables
 (`jtbl_80010244`, `jtbl_8001025C`, `jtbl_80010284`) match in their own file now, so this is not a rodata block. First
@@ -371,7 +371,7 @@ assigned at the top of the loop body, next to the work-block pointers (the hoist
 order); in type 1, the store of the field at +40 before the two stores of zero (a store to a scalar global is not moved
 past a store through an in-struct pointer, so source order decides); the three inner conditions written as
 `(u32)w[0] >= 0x800` with the large-chunk branch first and the copy loop in the else branch (the biggest single step,
-244 to 146 together with the previous one); every sector address written as `(u8 *)((D_800987A8 << 11) + (s32)buf)`
+244 to 146 together with the previous one); every sector address written as `(u8 *)((Cd_ring_read_slot << 11) + (s32)buf)`
 (operand order of the sum follows the cast form); in type 3, the field at +24 stored before the zero stores and the
 rectangle size stores; the tail of inner case 1 decrementing `D_800C5608` through a pointer and testing the same
 pointer; `D_80098AD4` declared as a flat `s32` array and indexed through a byte-offset cast (`* 8`), with cases 7 and 8
@@ -400,7 +400,7 @@ What remains at 88 lines, by cause: (1) about 45 lines, one register-assignment 
 the record pointer and the first index (the field at +12) sit in swapped registers relative to the original, and it
 carries into the second texture-page computation (different registers for the page value and the shift amount);
 (2) about 18 lines, the three copy loops (inner cases 1, 8, 9): the count and the destination pointer are in swapped
-registers; (3) about 6 lines, in the types 4/9/10 `D_80098A54 == 10` path the constant store lands before the
+registers; (3) about 6 lines, in the types 4/9/10 `Cd_chunk_type == 10` path the constant store lands before the
 multiplication result is read instead of after; (4) 4 lines, case 5: the VAB base address is rebuilt before the call
 where the original keeps it in a register; (5) 2 lines, case 2: the original stores the rectangle x before loading the
 next global, ours after; (6) the rest, branch-target and size consequences of the above (8 bytes of size difference).
@@ -611,11 +611,11 @@ It is now FUNCTIONAL (m7-stage20 r1): `NON_MATCHING` C with the plain `INCLUDE_A
 ### func_8002C794 (stage rung, m7-stage20 r1)
 The queue-one-record function (312 bytes, `src/main/game_8001F23C.c`, next to the FUNCTIONAL `func_8002C8CC`). FUNCTIONAL (`NON_MATCHING` C, plain `INCLUDE_ASM` in the `#else`), test `src/pc/functest/func_8002C794.c` on the real callee chain of the height probe (`func_80048E6C` and everything under it is C). Match attempt: 316 bytes against 312, 63 differing lines; the target keeps the count `n` and `n * 12` live across the call to `func_80048E6C` (six saved registers, frame 0x30), cc1 re-derives them from the count word and spends a different register set. Separate `extern` symbols per halfword field (as the asm names them) make the relocations agree, the allocation does not. Permuter 30 minutes (`-j3`): best score 1475, no near-match.
 
-**m7-card-t9zm, after the `-G0` cut (`src/main/game_8002C794.c`, `docs/compiler.md` "ninth" amendment):** still FUNCTIONAL, now measured at `-G0` with the count as a scalar and the field-array spelling that matched `func_8002CA10` (`D_800ACE00` as `u16 *` and `D_800ACE02/04/06/08/0A[n * 6]`): 52 differing lines, 304 B against 312 (the cut makes it better, not equal: the target keeps `n * 12` in `$s0` across the probe call and recomputes the other offsets from `n` in `$a0`, cc1 keeps a single offset). Permuter, 25 minutes (`-j6`), best score 315 on an edit that moves the `D_800ACE02[n * 6] = h;` store into the probe's branch (not equivalent: the other branch would not store the height); the score-336 form with that edit is 24 lines. Its test needs the count read through an unsized view (`D_800987D8_view[]`, an asm label on the same symbol): through the `-G0` scalar gcc assumes the halfword at `A+0x16` cannot be the count word and moves the count's store above that read, which fails the test's overlap row (`A+0x16` on the count) though no actor record lies there in the game.
+**m7-card-t9zm, after the `-G0` cut (`src/main/game_8002C794.c`, `docs/compiler.md` "ninth" amendment):** still FUNCTIONAL, now measured at `-G0` with the count as a scalar and the field-array spelling that matched `func_8002CA10` (`Shadow_queue` as `u16 *` and `Shadow_queue_ground_y/04/06/08/0A[n * 6]`): 52 differing lines, 304 B against 312 (the cut makes it better, not equal: the target keeps `n * 12` in `$s0` across the probe call and recomputes the other offsets from `n` in `$a0`, cc1 keeps a single offset). Permuter, 25 minutes (`-j6`), best score 315 on an edit that moves the `Shadow_queue_ground_y[n * 6] = h;` store into the probe's branch (not equivalent: the other branch would not store the height); the score-336 form with that edit is 24 lines. Its test needs the count read through an unsized view (`Shadow_queue_count_view[]`, an asm label on the same symbol): through the `-G0` scalar gcc assumes the halfword at `A+0x16` cannot be the count word and moves the count's store above that read, which fails the test's overlap row (`A+0x16` on the count) though no actor record lies there in the game.
 
 ### `main:func_8002C8CC` (m7-card-t9zm, after the `-G0` cut)
 `func_8002CB18`, measured with it below, is MATCHING since m7-mainrule1 r2 (`docs/hard/hard-m7-mainrule1.md`).
-`func_8002C8CC` stays FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; test `src/pc/functest/func_8002C8CC.c`) in `src/main/game_8002C794.c` (`-G0`). Measured with the count as a plain scalar (the `func_8002CB18` figures are the historical attempts from before its match): **`func_8002C8CC`** (324 B) 20 differing lines, 320 B, with the same field-array spelling as `func_8002CA10` and the `+0x16` halfword read after the probe call (the target keeps `n * 12` in `$s1` and `n` in `$s2`, mine the reverse and a `sll $a0, n, 1` hoisted above the branch: the shared `n * 6` the later stores reuse). **`func_8002CB18`** (196 B): 32 differing lines, 200 B; the target walks the records with three pointers (`$s2` the record, `$s1` the record's +6 halfword, `$s0` a byte offset into `D_800ACE08/0A`) and loops with `slt` on a count that is live in `$s3`; every spelling tried (`rec++` with an index, a byte offset advanced by 12, do-while, declaration orders: all 24 permutations of the four locals with three initialisation orders) kept `+0x16`-style reads in `$a3` and a different order of the three `andi`s before the call. Permuter, 20 minutes each (`-j6`): `func_8002C8CC` best 270 (a `s8 *` temp for `arg0 + 0x76`), `func_8002CB18` best 1120. No near-match; not pursued further (time box).
+`func_8002C8CC` stays FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; test `src/pc/functest/func_8002C8CC.c`) in `src/main/game_8002C794.c` (`-G0`). Measured with the count as a plain scalar (the `func_8002CB18` figures are the historical attempts from before its match): **`func_8002C8CC`** (324 B) 20 differing lines, 320 B, with the same field-array spelling as `func_8002CA10` and the `+0x16` halfword read after the probe call (the target keeps `n * 12` in `$s1` and `n` in `$s2`, mine the reverse and a `sll $a0, n, 1` hoisted above the branch: the shared `n * 6` the later stores reuse). **`func_8002CB18`** (196 B): 32 differing lines, 200 B; the target walks the records with three pointers (`$s2` the record, `$s1` the record's +6 halfword, `$s0` a byte offset into `Shadow_queue_radius_bits/0A`) and loops with `slt` on a count that is live in `$s3`; every spelling tried (`rec++` with an index, a byte offset advanced by 12, do-while, declaration orders: all 24 permutations of the four locals with three initialisation orders) kept `+0x16`-style reads in `$a3` and a different order of the three `andi`s before the call. Permuter, 20 minutes each (`-j6`): `func_8002C8CC` best 270 (a `s8 *` temp for `arg0 + 0x76`), `func_8002CB18` best 1120. No near-match; not pursued further (time box).
 
 ### func_80027F78 (stage rung, m7-stage20 r1)
 The vertex projection and ordering-table hook of a player record (932 bytes, `src/main/game_8001F23C.c`, called by `func_80027678`). FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`), test `src/pc/functest/func_80027F78.c` (GTE through `include/gte.h`, the OT links through `getaddr`/`setaddr`/`catPrim`). Short match attempt only (the function is over 400 bytes, the rule is a short try): the C compiles to 896 bytes against 932 with 174 differing lines; the original is hand-scheduled (the matrix words go through `$t4`-`$t7`, the ordering-table arithmetic through `$t0`-`$t2` and `$t6`, a loop counter in `$a3`) and the C's allocation differs from the first RTPS on. Not pursued with the permuter (time box).
@@ -711,7 +711,7 @@ Moved to `docs/hard-ptrorder.md` (the whole section, unchanged: the ordering aud
 - **Next:** merge the `func_80048A40` patch (with `D_800B51B8` settled), then walk on in the new area (more presses: the stairs' top, objects, an exit back), `st00:func_801073F0`, states 3 and 7.
 
 ### `main:func_8002CA10` (m7-card-t9zl; MATCHING since m7-card-t9zm)
-Was FUNCTIONAL (`NON_MATCHING` C, test `src/pc/functest/func_8002CA10.c`, 264 B) at the main `-G32`: the count word `D_800987D8` had to be `extern s32 D_800987D8[]` there (a scalar would be `$gp`-relative; the PC link needed the `[]` too), and cc1 then kept one address register for it, the same class as `Frame_vsync_cb`, `func_8002C794`, `func_8002C8CC`, `func_8002CB18`. **Measured on the committed T9zl source (the `QueueRec`-field spelling with the count as `D_800987D8[]`): `tools/diff.py func_8002CA10 --nonmatching` is 49 differing lines, 236 B against 264, score 3227, at the configured `-G32` and at `-G 0` alike** (the 31 lines / 272 B this paragraph first quoted for the T9zl form were not reproducible on the committed source). **MATCHING now**, after the approved `-G0` cut of `game_8001F23C.c` (D1 amendment 2026-10-18, ninth, `src/main/game_8002C794.c`, `docs/compiler.md`): with the count as a plain scalar (`extern s32 D_800987D8;`, read three times by its full address: `lui`/`lw` each time) it matches byte for byte **only in the field-array respelling** (`D_800ACE00` as `u16 *` and the five `D_800ACE02/04/06/08/0A[n * 6]` halfword stores, in the load / store order of the old C, with the scalar count). The T9zl report's "matches at `-G0`" was a `diff.py func_8002CA10 -G 0` without `--nonmatching`, which only compares the `INCLUDE_ASM` with itself; the committed T9zl `QueueRec` spelling is 49 lines off at `-G0` as it is at `-G32` (above), and the field-array respelling is what matches at `-G0`. The same respelling at the main `-G32` is not a match either (`tools/diff.py func_8002CA10 -G 32`: 15 differing lines, 252 B against 264, score 375: the scalar is `$gp`-relative there), so the cut is needed. The test stays as a regression test.
+Was FUNCTIONAL (`NON_MATCHING` C, test `src/pc/functest/func_8002CA10.c`, 264 B) at the main `-G32`: the count word `Shadow_queue_count` had to be `extern s32 Shadow_queue_count[]` there (a scalar would be `$gp`-relative; the PC link needed the `[]` too), and cc1 then kept one address register for it, the same class as `Frame_vsync_cb`, `func_8002C794`, `func_8002C8CC`, `func_8002CB18`. **Measured on the committed T9zl source (the `QueueRec`-field spelling with the count as `Shadow_queue_count[]`): `tools/diff.py func_8002CA10 --nonmatching` is 49 differing lines, 236 B against 264, score 3227, at the configured `-G32` and at `-G 0` alike** (the 31 lines / 272 B this paragraph first quoted for the T9zl form were not reproducible on the committed source). **MATCHING now**, after the approved `-G0` cut of `game_8001F23C.c` (D1 amendment 2026-10-18, ninth, `src/main/game_8002C794.c`, `docs/compiler.md`): with the count as a plain scalar (`extern s32 Shadow_queue_count;`, read three times by its full address: `lui`/`lw` each time) it matches byte for byte **only in the field-array respelling** (`Shadow_queue` as `u16 *` and the five `Shadow_queue_ground_y/04/06/08/0A[n * 6]` halfword stores, in the load / store order of the old C, with the scalar count). The T9zl report's "matches at `-G0`" was a `diff.py func_8002CA10 -G 0` without `--nonmatching`, which only compares the `INCLUDE_ASM` with itself; the committed T9zl `QueueRec` spelling is 49 lines off at `-G0` as it is at `-G32` (above), and the field-array respelling is what matches at `-G0`. The same respelling at the main `-G32` is not a match either (`tools/diff.py func_8002CA10 -G 32`: 15 differing lines, 252 B against 264, score 375: the scalar is `$gp`-relative there), so the cut is needed. The test stays as a regression test.
 
 ### `main:func_8002FBF4` (now `Pool_free_below_entry_area`; m7-card-t9zl)
 FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/Pool_free_below_entry_area.c`, 640 B): the pools' clean-up (six loops over the live slots of D_8009F108, D_800C3580, D_800BFB20, D_8009CF88, Pool_class80_records (two banks) and Pool_classE0_records; a live slot whose pointer word is at most `ENTRY_AREA_BELOW` gets `func_80052528` (not for Pool_class80_records) and the pool's release). **Committed form, `tools/diff.py Pool_free_below_entry_area --nonmatching` on a fully built tree (the linked ELF resolves the relocations; the fix-round tip, with the unused `u8 *` parameter): 30 differing lines, 620 B against 640, score 675** (the T9zl review measured 31 lines, 620 B, score 680 on `f84e098e`; the 19 lines / 610 quoted in T9zm r1 reproduce only when the diff cannot resolve relocations from the ELF, a comparison mode and not a source change). The five in-use words (`Pool_child_effect_in_use`, `D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989CC`) are **scalar `u32`** in the committed source, which loads them `$gp`-relative where the asm uses `lui`/`lw`. **Experiment, not committed:** declaring them `u32 []` (the asm reads them by `lui`/`lw`; it would touch only the NON_MATCHING-only `func_8002E7A8`, `func_8002EE90`, `func_8002F420`) gave 9 differing lines, score 60, size equal (640 B) (measured in T9zl/T9zm r1 without the linked ELF's relocations; not re-run on the fix-round tip); everything tried below was tried on that experimental form. The only difference left there is in the bank loop of Pool_class80_records: the original keeps the record pointer in `$s2` and the slot counter in `$s0`, mine the reverse. Tried without effect: four declaration orders, a separate `rec2`, advancing `rec` at the loop's end, do-while forms, `rec = base + i * 0x900` (668 B), `u32 j`, `j != 0x20`, a per-loop limit variable; the `j = ENTRY_AREA_BELOW;` before the first loop's `if` (a permuter find) fixed the first loop's `$s1`/`$s2` swap, and indexing the bank words (`Pool_class80_in_use[i]`) rather than stepping a pointer fixed the `lui` order. Permuter: 25 minutes on the first version (best 180) and 10 on the score-60 version (no improvement). A register choice of cc1 in one loop, not a layout question. **Update (m7-lane6big1, 2026-10-23): MATCHING** (`docs/hard/hard-m7-lane6.md`): the in-use words as `[]` externs, the bank loop with a record pointer of its own, the first loop's `j = ENTRY_AREA_BELOW` device dropped; the test stays (PASS).

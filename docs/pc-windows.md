@@ -451,8 +451,19 @@ allow-list check refuses a stray file, duplicate, symlink, oversized member,
 invalid executable or non-text notice. Synthetic controls live beside Linux's
 in `tests/test_pc_dist.py`.
 
-The zip contains one folder with exactly `pc_game.exe`, `THIRD_PARTY_NOTICES.txt`,
-`LICENSE` and `README-FIRST.txt`. Expand it into a writable folder. Put the
+The same commit, version and toolchain give the same zip, byte for byte: the release link writes no link time
+into the PE header (`--no-insert-timestamp`, m7-winrepro1). Another MinGW version may give other bytes.
+
+The zip contains one folder with exactly `Mega Man Legends.exe` (the release
+`pc_game.exe` under the player's name; the build output keeps its name, which the
+tools and tests use; m7-rel10name1), `THIRD_PARTY_NOTICES.txt`, `LICENSE` and
+`README-FIRST.txt`. Both `pc_game.exe` programs carry an icon resource, so Explorer,
+the desktop and the taskbar show white MML on blue: `tools/pc/win/app_ico.c`, built
+and run with the host gcc, writes `build/win/gen/pc_game.ico` (16, 32, 48 and 256
+pixels; 16 is the 32 drawing halved) from the window icon's drawing
+(`pc_app_icon_pixels`, `src/pc/sdl/app_identity.c`), and MinGW's `windres` compiles
+`src/pc/win/pc_game.rc` with it into `build/win/obj/gen/pc_game_rc.o`. The icon file
+and the resource hold no date or path. Expand it into a writable folder. Put the
 user-owned CHD in `disks/us/MEGAMAN_LEGENDS.chd` beside the executable (or select
 a CHD/CUE with the launcher); the default data root is the executable's folder.
 The embedded Windows README explains first run, player settings/cards and

@@ -37,7 +37,7 @@ void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
-extern u8 D_80119D28[];
+extern u8 St0b_boat_arrival_second_spawn_record[];
 extern u8 St0b_pool_20_handler_rows[];
 extern u8 St0b_pool_40_handler_rows[];
 extern u8 St0b_pool_60_handlers[];
@@ -57,9 +57,9 @@ s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
 void Scene_spawn_list(void *);
-extern u8 D_80119890[];
+extern u8 St0b_entry_2_spawn_list[];
 void St0b_spawn_list_set_FF_97D4_2(StgRec *arg0);
-extern u32 D_801198A0[];
+extern u32 St0b_lake_entry_scene_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
@@ -76,14 +76,14 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
-extern u8 D_80119D04;
+extern u8 St0b_scene_overlay_level;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
 void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h);
 void Pool_defer_class40_free(u8 *arg0);
 void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
-extern u8 D_801198FC[];
+extern u8 St0b_lake_entry_scene_cue_spawn_records[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
-extern u8 D_801198AC[];
+extern u8 St0b_lake_entry_scene_spawn_records[];
 void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h);
 void St0b_cue_clear_f0D_at_0A(StgHdlRec *h);
 void St0b_cue_set_two_actor_modes(StgHdlRec *h);
@@ -96,7 +96,7 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-extern u32 D_80119D08[];
+extern u32 St0b_boat_arrival_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void St0b_cue_set_actor_mode_2(StgHdlRec *h);
 void St0b_step_cue_set_child_mode_2(StgHdlRec *h);
@@ -105,17 +105,17 @@ void St0b_cue_set_actor_mode_4(StgHdlRec *h);
 void Fade_start_task(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
 void St0b_load_lake_stage_request(s8 arg0);
-extern u8 D_80119D50[];
+extern u8 St0b_boat_arrival_fourth_spawn_record[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);
 void St0b_cue_increment_actor_f0D(StgHdlRec *h);
 void func_800318D8(u8 *rec);
-extern u8 D_80119D14[];
+extern u8 St0b_boat_arrival_scene_spawn_records[];
 void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h);
 void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h);
-extern u8 D_80119D3C[];
+extern u8 St0b_boat_arrival_third_spawn_record[];
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
-extern u32 D_8011A2E8[];
+extern u32 St0b_boat_shop_scene_phases[];
 void Stg_dispatch_f04_c(StgRec *arg0);
 void Stg_scene_run_until_fade_done(StgRec *h);
 void St0b_advance_scene_script_record_26E4(StgHdlRec *arg0);
@@ -130,8 +130,8 @@ void St0b_step_animation_9_script_rows_1_2_5(StgRec *arg0);
 void St0b_step_animation_0a_script_cues(StgRec *actor);
 extern u8 D_800C4C51;
 void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
-extern u32 D_8011A520[];
-extern u32 D_8011A548[];
+extern u32 St0b_first_model_row_sequences[];
+extern u32 St0b_second_model_row_sequences[];
 void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *, void *);
 extern u32 D_8011A570[];
 void St0b_script_actor_A570_update(ObjHdr *h);
@@ -139,8 +139,8 @@ void St0b_step_animation_1_script_rows_1_0(StgRec *arg0);
 void St0b_start_mode_3_anim_2_script_row_B(StgRec *arg0);
 void St0b_idle_animation_script_4(StgRec *arg0);
 void St0b_step_animation_3_script_cues(StgRec *arg0);
-extern u32 D_8011A6E4[];
-extern u32 D_8011A720[];
+extern u32 St0b_first_model_row_sequences_b[];
+extern u32 St0b_second_model_row_sequences_b[];
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
 extern u32 D_8011A75C[];
 void St0b_lake_cued_actor_update(ObjHdr *h);
@@ -149,11 +149,11 @@ void St0b_start_animation_A_script_row_3(StgRec *arg0);
 void St0b_step_animation_B_script_rows_4_5(StgRec *arg0);
 void Stg_step_lake_actor_timed_cues(StgRec *arg0);
 void St0b_idle_lake_cued_actor_7(StgRec *arg0);
-extern s32 D_8011A8D0[];
-extern s32 D_8011A904[];
+extern s32 St0b_first_model_row_sequences_c[];
+extern s32 St0b_second_model_row_sequences_c[];
 void Stg_step_model_row_halfword_script_pair_2A_40_b(void *, void *);
 extern u8 D_800C4C4F;
-extern u32 D_8011A938[];
+extern u32 St0b_payload_script_actor_mode_handlers[];
 void St0b_step_mode_and_payload(ObjHdr *h);
 void St0b_step_animation_1_script_cues(StgRec *arg0);
 void St0b_step_animation_2_script_rows_3_2(StgRec *arg0);
@@ -166,8 +166,8 @@ void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
 void St0b_step_animation_7_script_rows_9_B(StgRec *arg0);
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void St0b_start_animation_0_script_row_0(StgRec *arg0);
-extern s32 D_8011AA90[];
-extern s32 D_8011AAC0[];
+extern s32 St0b_first_model_row_sequences_d[];
+extern s32 St0b_second_model_row_sequences_d[];
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St0b_spawn_burst_at_sub_point(StgRec *arg0);
 void St0b_on_part_4_destroyed(StgRec *arg0);
@@ -261,7 +261,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 St0b_near_walk_speeds[];
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
-extern u32 D_8011B3A8[];
+extern u32 St0b_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
 typedef void StgSubFn(StgRec *, s32);
 typedef void StgSubFn2(s32, s32);
@@ -269,13 +269,13 @@ extern u32 St0b_spark_motion_handlers[];
 extern u32 St0b_spark_packet_writers[];
 void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *);
-extern u32 D_8011B3EC[];
+extern u32 St0b_phase_and_animate_a_handlers[];
 void St0b_step_phase_and_animate_a(ObjHdr *h);
 void Stg_start_animation_2(StgRec *arg0);
 void St0b_start_anim_3_once(StgRec *arg0);
 extern u32 Scene_slot_actors[];
 void St0b_place_below_first_spawned_actor(StgRec *arg0);
-extern u32 D_8011B3FC[];
+extern u32 St0b_phase_and_animate_b_handlers[];
 void St0b_step_phase_and_animate_b(ObjHdr *h);
 void St0b_init_actor_anim_1_mode_1(StgRec *arg0);
 void Stg_start_animation_1(StgRec *arg0);
@@ -285,15 +285,15 @@ void St0b_step_lake_actor_chase(StgRec *arg0, s32 *arg1);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 void St0b_step_lake_actor_shoot(StgRec *arg0, s32 *arg1);
 void St0b_defer_record_3C0_free_CC38(StgRec *h, s32 *arg1);
-extern u32 D_8011B42C[];
+extern u32 St0b_lake_multipart_companion_handlers[];
 void St0b_dispatch_lake_multipart_companion(ObjHdr *arg0);
 void St0b_step_lake_multipart_companion(StgRec *);
-extern StgPos32Arr D_80120350[];
+extern StgPos32Arr St0b_lake_multipart_companion_fix_position[];
 void St0b_init_lake_multipart_companion(StgRec *arg0);
-extern u32 D_8011B438[];
+extern u32 St0b_lake_multipart_companion_mode_handlers[];
 void St0b_defer_record_3C0_free_CEA0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
-extern u32 D_8011B43C[];
+extern u32 St0b_ground_probe_actor_handlers[];
 void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yaw(u8 *arg0);
@@ -309,7 +309,7 @@ void St0b_step_lake_sway_phase_1(StgRec *actor);
 void St0b_step_lake_sway_phase_2(StgRec *actor);
 void St0b_step_lake_sway_phase_3(StgRec *actor);
 void Stg_start_animation_0(StgRec *arg0);
-extern u32 D_8011B610[];
+extern u32 St0b_homing_shot_states[];
 void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
 void Stg_idle_homing_shot_2(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
@@ -319,7 +319,7 @@ void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void St0b_spawn_kind5_effect_at_pos_F1B4(StgRec *arg0);
 void St0b_spawn_kind5_effect_at_pos_F1D4(StgRec *arg0);
 extern u8 D_8011B4DB[];
-extern u8 D_8011B4DD[];
+extern u8 St0b_homing_shot_near_entry_bits[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 extern u32 St0b_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
@@ -341,17 +341,17 @@ void Stg_actor_queue_near_pair(StgRec *, s32 *);
 extern u32 St0b_aim_state_handlers[];
 void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
 void St0b_register_homing_trail_near(StgRec *);
-extern u32 D_8011BC58[];
+extern u32 St0b_homing_trail_handlers[];
 void St0b_homing_trail_obj_call(ObjHdr *h);
 extern u32 D_80098928;
 void Stg_particle_start(StgRec *arg0);
 void St0b_defer_record_48_free_34D0(StgRec *arg0);
-extern u32 D_8011BC60[];
+extern u32 St0b_particle_handlers[];
 void Stg_particle_emitter_run(ObjHdr *h);
-extern u32 D_8011BC6C[];
+extern u32 St0b_colour_pulse_fx_handlers[];
 extern u32 St0b_colour_pulse_source_handlers[];
 void StgFx_dispatch_source_or_child(ObjHdr *h);
-extern s32 D_8011BC7C[];
+extern s32 St0b_colour_pulse_steps[];
 void Stg_colour_pulse_step(StgRec *arg0);
 void St0b_defer_record_48_free_3A40(StgRec *h);
 extern u32 St0b_puff_emitters[];
@@ -360,7 +360,7 @@ void Stg_puff_fx_step(ObjHdr *h);
 extern u32 St0b_sprite_fx_handlers[];
 void St0b_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
-extern u32 D_8011BD50[];
+extern u32 St0b_matrix_effect_handlers[];
 void St0b_dispatch_matrix_effect(ObjHdr *arg0);
 void St0b_defer_record_48_free_4B24(StgRec *arg0);
 void St0b_defer_record_48_free_4E3C(StgRec *arg0);
@@ -381,7 +381,7 @@ void Stg_anim_palette_step(StgAnim *);
 void Stg_anim_update(StgRec *arg0);
 extern u32 St0b_lake_boat_encounter_handlers[];
 void St0b_dispatch_lake_boat_encounter(ObjHdr *arg0);
-extern u32 D_8011C178[];
+extern u32 St0b_lake_boat_encounter_mode_handlers[];
 void Stg_lake_step_run(StgRec *arg0);
 void St0b_defer_record_24_free_6A68(StgRec *arg0);
 void Stg_spawn_lake_encounter_actor(StgRec *, s32, s32, u8 *);
@@ -392,11 +392,11 @@ void Moji_stop_slot(s32);
 void Sound_queue_command(u16, s32, s32);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
-extern u8 D_8011C204[0xD0];
-extern u8 D_8011C2D4[0x40];
-extern u32 D_801203D4[8];
+extern u8 St0b_encounter_kind_2C_spawn_poses[0xD0];
+extern u8 St0b_encounter_kind_32_spawn_poses[0x40];
+extern u32 St0b_encounter_kind_32_actors[8];
 
-/* A 16-state sequence: from state 1 on each step waits for Stg_lake_trigger_row_reached, then hands a run of 8-byte table entries (D_8011C204: kind 0x2C; D_8011C2D4: kind 0x32) to Stg_spawn_lake_encounter_actor and moves on. Every step ends with the same tail (clear f1C, count f0C, next state), written out in each case because the compiler merges them. */
+/* A 16-state sequence: from state 1 on each step waits for Stg_lake_trigger_row_reached, then hands a run of 8-byte table entries (St0b_encounter_kind_2C_spawn_poses: kind 0x2C; St0b_encounter_kind_32_spawn_poses: kind 0x32) to Stg_spawn_lake_encounter_actor and moves on. Every step ends with the same tail (clear f1C, count f0C, next state), written out in each case because the compiler merges them. */
 /* Progress through the spawn tables when the encounter is ready for another wave.
  * Play the timed cues and hand off to the scene exit after the last group. */
 void Stg_lake_step_spawn_waves(StgRec *owner) {
@@ -420,7 +420,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 1:
         if (ready != 0) {
-            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0, (&PS1_RAM_REF(u8, D_8011C204[0])));
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])));
             owner->f0C = (u8)owner->f0C + 1;
             owner->f1C = 0;
             if (D_80098A58 & 0x800000) {
@@ -458,7 +458,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 5:
         if (ready != 0) {
             for (slot = 1; slot < 4; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -467,10 +467,10 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 6:
         if (ready != 0) {
             for (slot = 4; slot < 7; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
             for (slot = 0; slot < 4; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x32, slot, D_8011C2D4 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x32, slot, St0b_encounter_kind_32_spawn_poses + slot * 8);
             }
             func_80053A08(4, 0x19);
             owner->f0C = (u8)owner->f0C + 1;
@@ -480,13 +480,13 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 7:
         if (ready != 0) {
             for (slot = 0; slot < 4; slot++) {
-                active_object = PS1_P(u8, D_801203D4[slot]);
+                active_object = PS1_P(u8, St0b_encounter_kind_32_actors[slot]);
                 if ((*(s8 *)active_object != 0) && (active_object[2] == 0x32)) { /* PS1-layout: the stage object record, kind byte 2 */
                     func_80031824(active_object);
                 }
             }
             for (slot = 7; slot < 0xA; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -506,7 +506,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         }
         if (ready != 0) {
             for (slot = 4; slot < 8; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x32, slot, D_8011C2D4 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x32, slot, St0b_encounter_kind_32_spawn_poses + slot * 8);
             }
             func_80053A08(4, 0x1B);
             owner->f1C = 0;
@@ -517,7 +517,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 9:
         if (ready != 0) {
             for (slot = 0xA; slot < 0xD; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -528,7 +528,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 10:
         if (ready != 0) {
             for (slot = 0xD; slot < 0x11; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
             func_80053A08(4, 0x19);
             owner->f1C = 0;
@@ -550,7 +550,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         }
         if (ready != 0) {
             for (slot = 0x11; slot < 0x14; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -561,7 +561,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 12:
         if (ready != 0) {
             for (slot = 0x14; slot < 0x18; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
@@ -570,7 +570,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 13:
         if (ready != 0) {
-            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x18, (&PS1_RAM_REF(u8, D_8011C204[0])) + 0x18 * 8);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x18, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + 0x18 * 8);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -578,9 +578,9 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 14:
         if (ready != 0) {
-            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x19, (&PS1_RAM_REF(u8, D_8011C204[0])) + 0x19 * 8);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x19, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + 0x19 * 8);
             for (slot = 4; slot < 8; slot++) {
-                u8 *ending_object = PS1_P(u8, D_801203D4[slot]); /* A separate local preserves the loop registers. Reusing active_object swaps them. */
+                u8 *ending_object = PS1_P(u8, St0b_encounter_kind_32_actors[slot]); /* A separate local preserves the loop registers. Reusing active_object swaps them. */
                 if ((*(s8 *)ending_object != 0) && (ending_object[2] == 0x32)) { /* PS1-layout: the stage object record */
                     ending_object[0xF] = 1; /* PS1-layout */
                 }
@@ -609,7 +609,7 @@ void Sound_request_mix_fade(u8);
 void func_8001DA8C(u32);
 extern u8 D_80098788;
 
-/* Stg_lake_finish_spawn_waves, row 1 of the lake encounter table D_8011C178 (after Stg_lake_step_spawn_waves): once the
+/* Stg_lake_finish_spawn_waves, row 1 of the lake encounter table St0b_lake_boat_encounter_mode_handlers (after Stg_lake_step_spawn_waves): once the
  * health bar locks it starts message 2, waits for the message window, plays sound 0x101, waits for Fade_timer and D_80098788
  * to clear, clears HUD row 5, releases the player with its motion fields cleared and sets flag 0x1B; else f09 = 5. */
 /* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
@@ -811,9 +811,9 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void Hud_row_remove_object(void *);
 void St0b_step_encounter_sound_cue(StgRec *);
-extern u32 D_80120368;
+extern u32 St0b_kind_0C_actor;
 
-/* Steps by state (pl is the player; R is the record at D_80120368). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 2) is not 0: func_80053A08(4, 7),
+/* Steps by state (pl is the player; R is the record at St0b_kind_0C_actor). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 2) is not 0: func_80053A08(4, 7),
  * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, Moji_stop_slot(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
  * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: St0b_step_encounter_sound_cue(rec); once R f6E is 0 or below: when Stg_health_bar_lock_if_alive() is not 0
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
@@ -845,8 +845,8 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
                 Cd_enqueue_2(0, 1, 0);
             }
             func_80053A08(4, 9);
-            Hud_row_take(PS1_P(u8, D_80120368), 0, 0, 0x50, 0x2C400040);
-            PS1_P(StgRec, D_80120368)->f0E = 1;
+            Hud_row_take(PS1_P(u8, St0b_kind_0C_actor), 0, 0, 0x50, 0x2C400040);
+            PS1_P(StgRec, St0b_kind_0C_actor)->f0E = 1;
             controller->f1C = 0;
             controller->f0B = 0;
             controller->f0C = controller->f0C + 1;
@@ -855,7 +855,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         break;
     case 3:
         St0b_step_encounter_sound_cue(controller);
-        if (PS1_P(StgRec, D_80120368)->f6E <= 0) {
+        if (PS1_P(StgRec, St0b_kind_0C_actor)->f6E <= 0) {
             if (Stg_health_bar_lock_if_alive() != 0) {
                 if (D_80098A58 & 0x800000) {
                     Moji_stop_slot(4);
@@ -885,9 +885,9 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         break;
     case 6:
         if ((Fade_timer == 0) && (D_80098788 == 0)) {
-            PS1_P(StgRec, D_80120368)->f08 = 2;
+            PS1_P(StgRec, St0b_kind_0C_actor)->f08 = 2;
             Hud_row5_clear();
-            Hud_row_remove_object(PS1_P(u8, D_80120368));
+            Hud_row_remove_object(PS1_P(u8, St0b_kind_0C_actor));
             controller->state = controller->state + 1;
         }
         break;
@@ -945,10 +945,10 @@ void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
 }
 
 u8 *func_80031518(void);
-extern u32 D_80120364;
+extern u32 St0b_kind_12_actor;
 
 /* Allocates the kind 0x12 actor and places it at the start pose for
- * the caller variant. Publishes the initialized record in D_80120364. */
+ * the caller variant. Publishes the initialized record in St0b_kind_12_actor. */
 void St0b_spawn_kind_12_actor(StgRec *parent) {
     u8 *temp_v0;
 
@@ -980,14 +980,14 @@ void St0b_spawn_kind_12_actor(StgRec *parent) {
         ((StgMove *)temp_v0)->pos2 = ((StgMove *)temp_v0)->pos;
         ((StgMove *)temp_v0)->fix2 = ((StgMove *)temp_v0)->fix;
         ((StgMove *)temp_v0)->rot2 = ((StgMove *)temp_v0)->rot;
-        D_80120364 = PS1_A(temp_v0);
+        St0b_kind_12_actor = PS1_A(temp_v0);
     }
 }
 
 u8 *Pool_take_class40_actor(void);
 
 /* Takes a record from Pool_take_class40_actor(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
- * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of Stg_setup_lake_boat_encounter, passed in a0) is unused. */
+ * f0C = byte 1 of the record at St0b_kind_12_actor, f0F = 1, and St0b_kind_0C_actor = the record's address. `caller` (the record of Stg_setup_lake_boat_encounter, passed in a0) is unused. */
 void St0b_spawn_kind_C_actor(StgRec *caller) {
     StgRec *r;
 
@@ -1004,16 +1004,16 @@ void St0b_spawn_kind_C_actor(StgRec *caller) {
         r->f1C = (s32)((u32)r->pos.x << 0x10);
         r->f20 = (u32)r->pos.y << 0x10;
         r->f24 = (u32)r->pos.z << 0x10;
-        r->f0C = PS1_P(u8, D_80120364)[1];
+        r->f0C = PS1_P(u8, St0b_kind_12_actor)[1];
         r->f0F = 1; /* store order kept for the match: with f0F before f0C cc1 hoists the store and the pointer lands in a0 */
-        D_80120368 = PS1_A(r);
+        St0b_kind_0C_actor = PS1_A(r);
     }
 }
 
-extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
+extern u8 St0b_lake_trigger_rows_0[], St0b_lake_trigger_rows_1[], St0b_lake_trigger_rows_2[];
 
-/* Whether the player has reached the trigger row of record `rec` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
- * D_8011C1F0 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
+/* Whether the player has reached the trigger row of record `rec` (row f0C of 6 bytes in St0b_lake_trigger_rows_0 for mode 0, St0b_lake_trigger_rows_1 for mode 1,
+ * St0b_lake_trigger_rows_2 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
  * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8. */
 typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
 STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
@@ -1029,9 +1029,9 @@ s32 Stg_lake_trigger_row_reached(StgRec *rec, s32 table_index) {
 
     /* NEEDED (formlint): caching the row index costs 19 differing lines (316 to 304 bytes). */
     switch (table_index) {
-    case 0: row = (StgTriggerRow *)D_8011C190 + rec->f0C; break;
-    case 1: row = (StgTriggerRow *)D_8011C1E4 + rec->f0C; break;
-    default: row = (StgTriggerRow *)D_8011C1F0 + rec->f0C; break;
+    case 0: row = (StgTriggerRow *)St0b_lake_trigger_rows_0 + rec->f0C; break;
+    case 1: row = (StgTriggerRow *)St0b_lake_trigger_rows_1 + rec->f0C; break;
+    default: row = (StgTriggerRow *)St0b_lake_trigger_rows_2 + rec->f0C; break;
     }
     kind = row->kind;
     if (kind == 0xFF) return 0;
@@ -1068,9 +1068,9 @@ done:
 }
 
 u8 *Pool_take_class20_actor(void);
-extern u8 D_8011C314[];
-extern u8 D_8011C315[]; /* the original addresses each byte of the 4-byte rows as its own symbol (a lui each); one base would share the address */
-extern u8 D_8011C316[];
+extern u8 St0b_encounter_kind_32_bytes_0C[];
+extern u8 St0b_encounter_kind_32_bytes_0D[]; /* the original addresses each byte of the 4-byte rows as its own symbol (a lui each); one base would share the address */
+extern u8 St0b_encounter_kind_32_bytes_0E[];
 typedef struct StgSpawnEnt {
     s32 f0;
     u8 f4;
@@ -1079,12 +1079,12 @@ typedef struct StgSpawnEnt {
     u8 f7;
 } StgSpawnEnt;
 PS1_LAYOUT(StgSpawnEnt, 8);
-extern StgSpawnEnt D_8011C334[];
-extern u32 D_8012036C[];
+extern StgSpawnEnt St0b_encounter_kind_2C_setups[];
+extern u32 St0b_encounter_kind_2C_actors[];
 
 /* Takes a record from Pool_take_class20_actor(); when it is not NULL: byte 0 = 1, pos.x, pos.y, pos.z and rot.y = the halfwords at +0, +2, +4 and +6 of spawn_entry, fix = pos << 16 per axis,
- * rot.x = rot.z = 0. When kind is 0x2C: D_8012036C[index] = the record's address, byte 2 = 0x2C, byte 4 = 0, byte 3 = D_8011C334[index].f0, bytes 0xC to 0xF = its f4 to f7.
- * Otherwise: D_801203D4[index] = the address, byte 2 = 0x32, byte 3 = 0, byte 4 = 2, bytes 0xC to 0xE = D_8011C314, D_8011C315 and D_8011C316 at index index * 4.
+ * rot.x = rot.z = 0. When kind is 0x2C: St0b_encounter_kind_2C_actors[index] = the record's address, byte 2 = 0x2C, byte 4 = 0, byte 3 = St0b_encounter_kind_2C_setups[index].f0, bytes 0xC to 0xF = its f4 to f7.
+ * Otherwise: St0b_encounter_kind_32_actors[index] = the address, byte 2 = 0x32, byte 3 = 0, byte 4 = 2, bytes 0xC to 0xE = St0b_encounter_kind_32_bytes_0C, St0b_encounter_kind_32_bytes_0D and St0b_encounter_kind_32_bytes_0E at index index * 4.
  * The word at 0x308 = owner's address. */
 void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spawn_entry) {
     u8 *rec;
@@ -1104,9 +1104,9 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
         ((StgMove *)rec)->rot.x = 0;
         ((StgMove *)rec)->rot.y = *(u16 *)(spawn_entry + 6);
         if (kind == 0x2C) {
-            D_8012036C[index] = PS1_A(rec);
+            St0b_encounter_kind_2C_actors[index] = PS1_A(rec);
             rec[2] = 0x2C; /* PS1-layout */
-            e = &D_8011C334[index];
+            e = &St0b_encounter_kind_2C_setups[index];
             rec[4] = 0; /* PS1-layout */
             rec[3] = e->f0; /* PS1-layout */
             rec[0xC] = e->f4; /* PS1-layout */
@@ -1114,13 +1114,13 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
             rec[0xE] = e->f6; /* PS1-layout */
             rec[0xF] = e->f7; /* PS1-layout */
         } else {
-            D_801203D4[index] = PS1_A(rec);
+            St0b_encounter_kind_32_actors[index] = PS1_A(rec);
             rec[2] = 0x32; /* PS1-layout */
             rec[3] = 0; /* PS1-layout */
             rec[4] = 2; /* PS1-layout */
-            rec[0xC] = D_8011C314[index * 4]; /* PS1-layout */
-            rec[0xD] = D_8011C315[index * 4]; /* PS1-layout */
-            rec[0xE] = D_8011C316[index * 4]; /* PS1-layout */
+            rec[0xC] = St0b_encounter_kind_32_bytes_0C[index * 4]; /* PS1-layout */
+            rec[0xD] = St0b_encounter_kind_32_bytes_0D[index * 4]; /* PS1-layout */
+            rec[0xE] = St0b_encounter_kind_32_bytes_0E[index * 4]; /* PS1-layout */
         }
         *(u32 *)(rec + 0x308) = PS1_A(owner); /* PS1-layout */
     }
@@ -1319,7 +1319,7 @@ void Stg_scroll_vram_strips(StgRec *obj) {
 }
 
 
-/* Slot 0 of the turn z offset xplus table D_8011C40C returns without updating the record. */
+/* Slot 0 of the turn z offset xplus table St0b_turn_z_offset_xplus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xplus_0(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
@@ -1334,7 +1334,7 @@ void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     }
 }
 
-/* Slot 2 of the turn z offset xplus table D_8011C40C returns without updating the record. */
+/* Slot 2 of the turn z offset xplus table St0b_turn_z_offset_xplus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xplus_2(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
@@ -1350,17 +1350,17 @@ void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
     }
 }
 
-extern u32 D_8011C40C[];
+extern u32 St0b_turn_z_offset_xplus_phases[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C40C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_turn_z_offset_xplus_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_dispatch_turn_z_offset_xplus_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C40C[obj->f09])(obj);
+    PS1_FN(StgFn, St0b_turn_z_offset_xplus_phases[obj->f09])(obj);
 }
 
-/* Slot 0 of the turn z offset xminus table D_8011C41C returns without updating the record. */
+/* Slot 0 of the turn z offset xminus table St0b_turn_z_offset_xminus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xminus_0(StgRec *unused) {}
 
-/* f09 phase 1 of the turn object's variant 1 (D_8011C41C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
+/* f09 phase 1 of the turn object's variant 1 (St0b_turn_z_offset_xminus_phases[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
  * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
  * to the empty hold phase 2. Stg_turn_z_offset_return_xplus_up (phase 3) slides it back. */
 void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
@@ -1376,7 +1376,7 @@ void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
     }
 }
 
-/* Slot 2 of the turn z offset xminus table D_8011C41C returns without updating the record. */
+/* Slot 2 of the turn z offset xminus table St0b_turn_z_offset_xminus_phases returns without updating the record. */
 void Stg_idle_turn_z_offset_xminus_2(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
@@ -1388,11 +1388,11 @@ void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
     }
 }
 
-extern u32 D_8011C41C[];
+extern u32 St0b_turn_z_offset_xminus_phases[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C41C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_turn_z_offset_xminus_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C41C[obj->f09])(obj);
+    PS1_FN(StgFn, St0b_turn_z_offset_xminus_phases[obj->f09])(obj);
 }
 
 /* Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. */
@@ -1414,9 +1414,9 @@ void Stg_turn_z_unless_mode_0(StgRec *r) {
     }
 }
 
-extern u32 D_8011C42C[];
+extern u32 St0b_turn_z_variant_handlers[];
 
-/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler D_8011C42C[f03](arg0), stores the words
+/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler St0b_turn_z_variant_handlers[f03](arg0), stores the words
  * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
 /* FAKEMATCH(frame-pad): the two unused frame locals give the original's 152 B frame (sp+28..39 and sp+72..135 unused); its frame sibling is in another overlay (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -1436,7 +1436,7 @@ void Stg_turn_z_variant_update(ObjHdr *arg0) {
         ((StgRec *)arg0)->f40 = 0x808080;
         ((StgRec *)arg0)->f08 = ((StgRec *)arg0)->f08 + 1;
     }
-    PS1_FN(StgFn, D_8011C42C[((StgRec *)arg0)->f03])((StgRec *)arg0);
+    PS1_FN(StgFn, St0b_turn_z_variant_handlers[((StgRec *)arg0)->f03])((StgRec *)arg0);
     mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout: matrix view at +0x18 (8 words) */
     *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
     ((StgRec *)arg0)->f1C = 0;
@@ -1534,11 +1534,11 @@ void Stg_cue_player_clear_script_bytes(StgRec *rec) {
     }
 }
 
-extern u32 D_80120314[];
+extern u32 St0b_scene_player_handlers[];
 
-/* Calls the handler D_80120314[f0C](player), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
+/* Calls the handler St0b_scene_player_handlers[f0C](player), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
 void Stg_cue_player_run(u8 *player) {
-    PS1_FN(StgFn, D_80120314[((StgRec *)player)->f0C])((StgRec *)player);
+    PS1_FN(StgFn, St0b_scene_player_handlers[((StgRec *)player)->f0C])((StgRec *)player);
     func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
@@ -1666,13 +1666,13 @@ void Stg_cue_request_entry_two_links(StgHdlRec *h) {
 
 void Camera_init_scene_motion(s32, s32, s32);
 extern u32 D_800BC7F0;
-extern u8 D_80120214[];
-extern u8 D_80120114[];
-extern u8 D_80120324[];
-extern u8 D_801200D8[10 * 0x14];
+extern u8 St0b_stage_start_lake_jyun_camera_commands[];
+extern u8 St0b_stage_start_other_camera_commands[];
+extern u8 St0b_stage_start_scene_cues[];
+extern u8 St0b_stage_start_spawn_records[10 * 0x14];
 /* Step 3 of the stage-start scene: sets up its cue script. Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80), the
- * camera stop-word address D_800BC7F0 = D_80120214 at Lake Jyun (stage 0xB), else D_80120114; the cue script D_80120324 goes
- * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at D_801200D8; then
+ * camera stop-word address D_800BC7F0 = St0b_stage_start_lake_jyun_camera_commands at Lake Jyun (stage 0xB), else St0b_stage_start_other_camera_commands; the cue script St0b_stage_start_scene_cues goes
+ * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at St0b_stage_start_spawn_records; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0c (family 907). */
 void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     PL_WORK *pl;
@@ -1682,13 +1682,13 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     Camera_init_scene_motion(0, 0, 0);
     func_8002EE90(0x56, 0x80);
     if (*Game_stage == STAGE_LAKE_JYUN) {
-        D_800BC7F0 = PS1_A(D_80120214);
+        D_800BC7F0 = PS1_A(St0b_stage_start_lake_jyun_camera_commands);
     } else {
-        D_800BC7F0 = PS1_A(D_80120114);
+        D_800BC7F0 = PS1_A(St0b_stage_start_other_camera_commands);
     }
-    handler->fA4 = PS1_A(D_80120324);
+    handler->fA4 = PS1_A(St0b_stage_start_scene_cues);
     i = 0;
-    p = D_801200D8;
+    p = St0b_stage_start_spawn_records;
     do {
         Scene_spawn_record(p);
         i += 1;

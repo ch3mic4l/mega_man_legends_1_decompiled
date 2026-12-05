@@ -19,7 +19,7 @@ stay FUNCTIONAL.
 | `func_80051F08` | main/game_800485E4 | 47 lines | an unused 8-byte pad at each of the 13 declaration positions | best 26 lines (pad after `rot`); scheduling differences remain |
 | `func_8005CCF4` | main/game_800485E4 | size | an 8-byte pad at each declaration position | 504 vs 520 B with every pad |
 | `func_80017B24` | main/game_80017618 | 21 lines | `buf` as `u32`, `s32`, declared before `db` | 21 lines and 260 vs 268 B each time (`a2`/`a3` swapped) |
-| `func_8001AA8C` | main/game_80017618 | 5 lines | `s16 *state = D_800AD152` held across the `SsSeqPlay` calls (addr-across-call) | 5 lines, as with the plain store. The documented match uses `*(s16 *)(snd + 0x12)` with `snd = D_800AD140`, a `u8[]`: a cast store wider than the object (D16) |
+| `func_8001AA8C` | main/game_80017618 | 5 lines | `s16 *state = Sound_sequence_fade` held across the `SsSeqPlay` calls (addr-across-call) | 5 lines, as with the plain store. The documented match uses `*(s16 *)(snd + 0x12)` with `snd = Sound_control`, a `u8[]`: a cast store wider than the object (D16) |
 | `func_80100A7C` | st16/text | 14 lines | the `~2` mask parked in a local (parked-const), at entry (`u32`, `s32`) and in the branch | size change at entry; 14 lines in the branch |
 
 ## Rows left FUNCTIONAL without a try (the triage)

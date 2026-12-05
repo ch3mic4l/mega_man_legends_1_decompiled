@@ -11,7 +11,7 @@
 #include <string.h>
 
 void st10__St10_step_message_scene_player_cues(StgRec *);
-extern u8 D_8011013C[], D_8011014C[];
+extern u8 St10_message_scene_cues[], St10_message_scene_camera_commands[];
 extern u8 D_800A395C;
 extern u32 D_80098A58;
 extern u32 D_800BC7F0[];
@@ -102,8 +102,8 @@ static void model(CueImage *image, u32 countdown, u32 flags, int ready, u8 kind,
         if (ready) {
             expect(image, FTG_1F1DC, 0, 0, 0, 0);
             expect(image, FTG_E6C0, 0, 0, 0, 0);
-            image->script = PS1_A(D_8011014C);
-            put32(image->record + 0xA4, PS1_A(D_8011013C));
+            image->script = PS1_A(St10_message_scene_camera_commands);
+            put32(image->record + 0xA4, PS1_A(St10_message_scene_cues));
             image->player[8] = 3;
             image->player[9] = 1;
             put32(image->player + 0x428, (u32)-0x1000000);
@@ -156,7 +156,7 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
 
     memcpy(saved.record, RECORD, sizeof saved.record);
     memcpy(saved.player, D_800B51B0, sizeof saved.player);
-    memcpy(saved_table, D_8011013C, sizeof saved_table);
+    memcpy(saved_table, St10_message_scene_cues, sizeof saved_table);
     saved.script = D_800BC7F0[0];
     saved.release = D_800A395C;
     ft_gen_hook = observe;
@@ -176,9 +176,9 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
             wanted.release = 0x5B;
             clear_phase_on_release = (options & 16) != 0;
             put32(wanted.record + 0xC, countdowns[i]);
-            put32(wanted.record + 0xA4, phase == 0 ? 0 : PS1_A(D_8011013C));
-            put32(D_8011013C, 0x12A56E00u | kind);
-            put32(D_8011013C + 4, HANDLER_ADDRESS);
+            put32(wanted.record + 0xA4, phase == 0 ? 0 : PS1_A(St10_message_scene_cues));
+            put32(St10_message_scene_cues, 0x12A56E00u | kind);
+            put32(St10_message_scene_cues + 4, HANDLER_ADDRESS);
             memcpy(RECORD, wanted.record, sizeof wanted.record);
             memcpy(D_800B51B0, wanted.player, sizeof wanted.player);
             D_800BC7F0[0] = wanted.script;
@@ -189,7 +189,7 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
             st10__St10_step_message_scene_player_cues((StgRec *)RECORD);
             FT_CHECK(next == count && D_80098A58 == flags);
             check_image(&wanted);
-            FT_CHECK(memcmp(D_8011013C, (u8[]){kind, 0x6E, 0xA5, 0x12}, 4) == 0);
+            FT_CHECK(memcmp(St10_message_scene_cues, (u8[]){kind, 0x6E, 0xA5, 0x12}, 4) == 0);
         }
     }
 
@@ -198,10 +198,10 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
     D_80098A58 = saved_flags;
     D_800BC7F0[0] = saved.script;
     D_800A395C = saved.release;
-    memcpy(D_8011013C, saved_table, sizeof saved_table);
+    memcpy(St10_message_scene_cues, saved_table, sizeof saved_table);
     memcpy(D_800B51B0, saved.player, sizeof saved.player);
     memcpy(RECORD, saved.record, sizeof saved.record);
     check_image(&saved);
     FT_CHECK(D_80098A58 == saved_flags);
-    FT_CHECK(memcmp(D_8011013C, saved_table, sizeof saved_table) == 0);
+    FT_CHECK(memcmp(St10_message_scene_cues, saved_table, sizeof saved_table) == 0);
 }

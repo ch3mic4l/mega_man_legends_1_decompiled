@@ -186,12 +186,12 @@ void Stg_area_start_transition_0_on_flag_7B0(StgRec *r) {
     }
 }
 
-extern u32 D_8011DD64[];
+extern u32 St09_scene_f04_handlers[];
 
-/* Calls the handler D_8011DD64[f04] with the record. */
+/* Calls the handler St09_scene_f04_handlers[f04] with the record. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *rec) {
-    PS1_FN(StgFn, D_8011DD64[rec->f04])(rec);
+    PS1_FN(StgFn, St09_scene_f04_handlers[rec->f04])(rec);
 }
 
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
@@ -208,9 +208,9 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 extern u32 D_800BC7F0;
-extern u8 D_8011DD7C[];
-extern u8 D_8011DD8C[];
-extern u32 D_8011EA60[];
+extern u8 St09_junk_shop_scene_cues[];
+extern u8 St09_junk_shop_camera_commands[];
+extern u32 St09_spawned_slot_actors[];
 
 /* The cutscene controller record (PS1-layout: overlaps StgRec's f0C and fA4, so it is its own type): a phase byte at 6, a frame counter at 0xC and the
  * address of its table of handler entries at 0xA4. */
@@ -233,13 +233,13 @@ typedef struct {
 } Stg09HdlEnt;
 PS1_LAYOUT(Stg09HdlEnt, 8);
 
-/* The junk shop husband's cutscene (scene 0x17, after his talk, event 0x60C; the scene handler D_8011DD64 points at): walks
+/* The junk shop husband's cutscene (scene 0x17, after his talk, event 0x60C; the scene handler St09_scene_f04_handlers points at): walks
  * the player in, turns him toward the husband once flag 0x60D is set and, once flag 0xC is set, releases the player and puts
  * him back at the fixed position (docs/pc-playthrough.md P12).
- * Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if Scene_check_skip_request() is then nonzero it stops sounds and Moji (Stg_run_queued_obj_handlers, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
+ * Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record St09_spawned_slot_actors[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if Scene_check_skip_request() is then nonzero it stops sounds and Moji (Stg_run_queued_obj_handlers, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
 void Stg_step_junk_shop_husband_scene(StgRec *h) {
     Stg09Cut *cut = (Stg09Cut *)h; /* PS1-layout */
-    StgRec *scene = PS1_P(StgRec, D_8011EA60[0]);
+    StgRec *scene = PS1_P(StgRec, St09_spawned_slot_actors[0]);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (cut->f06) {
@@ -247,8 +247,8 @@ void Stg_step_junk_shop_husband_scene(StgRec *h) {
         if (func_80042238((u8 *)pl) != 0) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
-            D_800BC7F0 = PS1_A(D_8011DD8C);
-            cut->fA4 = PS1_A(D_8011DD7C);
+            D_800BC7F0 = PS1_A(St09_junk_shop_camera_commands);
+            cut->fA4 = PS1_A(St09_junk_shop_scene_cues);
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedFix.x = 0x58620000;
@@ -340,41 +340,41 @@ typedef struct {
     u8 pad1[0x13];
 } DispEnt; /* 0x14-byte entry, byte 0 is the actor slot */
 PS1_LAYOUT(DispEnt, 0x14);
-extern DispEnt D_8011DD68[];
+extern DispEnt St09_entry_slot_spawn_record[];
 u8 *Scene_spawn_record(u8 *arg0);
-extern s32 D_8011DD60;
+extern s32 St09_spawned_slot_mask;
 
-/* Clears D_8011DD60; if mode is 0, for the one entry D_8011DD68[0]: calls Scene_spawn_record on it, sets D_8011EA60[slot] = Scene_slot_actors[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in D_8011DD60. */
+/* Clears St09_spawned_slot_mask; if mode is 0, for the one entry St09_entry_slot_spawn_record[0]: calls Scene_spawn_record on it, sets St09_spawned_slot_actors[slot] = Scene_slot_actors[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in St09_spawned_slot_mask. */
 void St09_load_entry_actor_slots(s8 mode) {
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 slot;
     u32 addr;
 
-    D_8011DD60 = 0;
+    St09_spawned_slot_mask = 0;
     if (mode == 0) {
         i = 0;
         do {
-            slot = D_8011DD68[i].slot;
-            Scene_spawn_record((u8 *)&D_8011DD68[i]);
+            slot = St09_entry_slot_spawn_record[i].slot;
+            Scene_spawn_record((u8 *)&St09_entry_slot_spawn_record[i]);
             i++;
-            addr = D_8011EA60[slot] = Scene_slot_actors[slot];
+            addr = St09_spawned_slot_actors[slot] = Scene_slot_actors[slot];
             PS1_P(StgRec, addr)->f06 &= 0xDF;
-            D_8011DD60 |= (1U << 31) >> slot;
+            St09_spawned_slot_mask |= (1U << 31) >> slot;
         } while (i <= 0);
     }
 }
 
 s32 Pool_class_of_id(u32 arg0);
 
-/* Runs the queued stage objects: each set bit of the queue mask (D_8011DD60, bit 31 first) names a record in D_8011EA60; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
+/* Runs the queued stage objects: each set bit of the queue mask (St09_spawned_slot_mask, bit 31 first) names a record in St09_spawned_slot_actors; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
 void Stg_run_queued_obj_handlers(void) {
     s32 i = 0;
 
-    if (D_8011DD60 != 0) {
+    if (St09_spawned_slot_mask != 0) {
         do {
-            if (D_8011DD60 & ((1u << 31) >> i)) {
+            if (St09_spawned_slot_mask & ((1u << 31) >> i)) {
                 /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-                u8 *p = PS1_P(u8, D_8011EA60[i]);
+                u8 *p = PS1_P(u8, St09_spawned_slot_actors[i]);
 
                 switch (Pool_class_of_id(p[1])) { /* PS1-layout */
                 case 0x20:
@@ -386,23 +386,23 @@ void Stg_run_queued_obj_handlers(void) {
                     PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
                     break;
                 }
-                D_8011DD60 &= ~((1u << 31) >> i);
+                St09_spawned_slot_mask &= ~((1u << 31) >> i);
             }
             i++;
-        } while (D_8011DD60 != 0);
+        } while (St09_spawned_slot_mask != 0);
     }
 }
 
 
-/* If the flag (0x80000000 >> slot) is set in D_8011DD60: takes the record D_8011EA60[slot], and if Pool_class_of_id(f01) returns 0x20 or 0x60 sets f08 = 2 and calls the handler tab[f04], where tab = the table at word f02 of the table whose address is in scratchpad 0x58. Then clears the flag. */
+/* If the flag (0x80000000 >> slot) is set in St09_spawned_slot_mask: takes the record St09_spawned_slot_actors[slot], and if Pool_class_of_id(f01) returns 0x20 or 0x60 sets f08 = 2 and calls the handler tab[f04], where tab = the table at word f02 of the table whose address is in scratchpad 0x58. Then clears the flag. */
 void Stg_spawn_queue_run_slot(s8 slot) {
     s32 kind;
     StgRec *rec;
     u32 *disp;
     u32 *tab;
 
-    if (D_8011DD60 & ((1U << 31) >> slot)) {
-        rec = PS1_P(StgRec, D_8011EA60[slot]);
+    if (St09_spawned_slot_mask & ((1U << 31) >> slot)) {
+        rec = PS1_P(StgRec, St09_spawned_slot_actors[slot]);
         kind = Pool_class_of_id(rec->f01);
         if ((kind == 0x20) || (kind == 0x60)) {
             rec->f08 = 2;
@@ -410,7 +410,7 @@ void Stg_spawn_queue_run_slot(s8 slot) {
             tab = PS1_P(u32, disp[rec->f02]);
             PS1_FN(ObjCall, tab[rec->f04])((ObjHdr *)rec);
         }
-        D_8011DD60 &= ~((1U << 31) >> slot);
+        St09_spawned_slot_mask &= ~((1U << 31) >> slot);
     }
 }
 
@@ -442,7 +442,7 @@ typedef struct {
 } Stg09GrpFx;
 PS1_LAYOUT(Stg09GrpFx, 0x50);
 
-extern u32 D_8011DDD4[];
+extern u32 St09_obj_links_handlers[];
 extern s16 St09_child_side_offsets[];
 extern StgPos St09_child_step_saved_position;
 extern StgPos32 St09_child_step_saved_fixed_position;
@@ -451,7 +451,7 @@ void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yaw(u8 *);
 
 /* The linked-object actor's per-frame entry (the one-word kind table st09 D_8011CC8C): saves the motion block, runs its mode
- * handler (D_8011DDD4[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
+ * handler (St09_obj_links_handlers[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
  * (Actor_anim_step_pose / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
  * St09_child_side_offsets[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
 void Stg_obj_links_update(ObjHdr *h) {
@@ -464,7 +464,7 @@ void Stg_obj_links_update(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     obj->f32A = rand();
-    PS1_FN(StgFn, D_8011DDD4[obj->f08])(obj);
+    PS1_FN(StgFn, St09_obj_links_handlers[obj->f08])(obj);
     grp = (Stg09GrpFx *)((u8 *)obj + 0x328); /* PS1-layout */
     if (obj->prev_anim_id != *(u8 *)&obj->anim_id) {
         Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->anim_id, 0);
@@ -506,7 +506,7 @@ void Stg_obj_links_update(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
-extern u8 D_8011DE20[]; /* the overlay table whose address f78 holds */
+extern u8 St09_linked_actor_collision_bounds[]; /* the overlay table whose address f78 holds */
 
 /* The two record addresses at 0x368 of this object's record (PS1-layout: the bytes of StgRec's f368..f36E; the third address is f370;
  * the st1d copy's St1dLinks). */
@@ -551,7 +551,7 @@ void Stg_obj_init_links(StgRec *obj) {
     links->link_b = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
     obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, links->link_a)[0xE])); /* PS1-layout */
     scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
-    obj->f78 = PS1_A(D_8011DE20);
+    obj->f78 = PS1_A(St09_linked_actor_collision_bounds);
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;
@@ -1682,7 +1682,7 @@ s32 Stg_branch_pick_weighted(StgRec *r) {
     return s->f4C;
 }
 
-extern u8 D_8011DE34[];
+extern u8 St09_linked_actor_hit_origin[];
 
 /* The hit check of the linked-object actor, run by Stg_obj_links_step_head_track and Stg_obj_links_step_spin on group flag 2
  * (same asm as the st1d copy). Takes the count in f33C & PSX_TAG_ADDR_MASK (stored at +0x374); if nonzero and mask 0x38000000 of f33C is set: saves f6E in fB2, subtracts the count from f6E (when f6E <= 0 sets mask 0x820 and clears mask 2 of the group flags, count = byte +9 of the descriptor D_80098844[f02]), and if mask 0x20 is set adds the count to f332 and, when mask 0x20000000 is set or f332 has reached byte +9 of the descriptor, plays func_8001A050(0xA2), turns the record toward the source (Bearing_between_svec, f09 = 6 or 7, f56 set from the bearing) and clears the halfwords at +0xA and +0x332; otherwise plays 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF whether or not mask 0x20 was set. If the count is nonzero but mask 0x38000000 is clear it plays 0xA3; with a zero count nothing happens. Returns 1. */
@@ -1715,7 +1715,7 @@ s32 Stg_obj_links_check_hit(StgRec *r) {
                             r->f56 = ((u16)r->f64 + 0x800) & 0xFFF;
                         }
                     } else {
-                        r->f64 = Bearing_between_svec((SVECTOR *)D_8011DE34, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
+                        r->f64 = Bearing_between_svec((SVECTOR *)St09_linked_actor_hit_origin, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
                         if ((((r->f64 - r->f56) + 0x400) & 0xFFF) < 0x800) {
                             r->f09 = 7;
                             r->f56 = r->f64;
@@ -1780,10 +1780,10 @@ void Stg_actor_frame_update(ObjHdr *h) {
     grp->f14 = 0;
 }
 
-extern u8 D_8011DE74[];
+extern u8 St09_hopping_actor_collision_bounds[];
 /* Outer handler 0 (init) of the hopping +0x328 actor: clears the motion words and the group, sets the size words 0x200, group
  * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (Chase_init,
- * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st09 D_8011DE74 (a data row; its use is not read here).
+ * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st09 St09_hopping_actor_collision_bounds (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
  * negative Y is up) and animation 0xC; else mode 0 (Stg_actor_wait_or_wake) on the ground (func_80048E6C) with animation 0. */
 void Stg_actor_setup(u8 *h) {
@@ -1825,7 +1825,7 @@ void Stg_actor_setup(u8 *h) {
     group->f48 = 0;
     hit_points = (PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1);
     rec->f10 = 0;
-    rec->f78 = PS1_A(D_8011DE74);
+    rec->f78 = PS1_A(St09_hopping_actor_collision_bounds);
     rec->f6E = hit_points;
     rec->fB0 = hit_points;
     rec->fB2 = hit_points;

@@ -30,12 +30,12 @@ void Scene_step_script_record(void);
 
 void Stg_leash_obj_hover(StgRec *);
 
-extern u8 D_80110054[];
+extern u8 St10_spawn_list_0054[];
 
-extern u8 D_80110084[];
+extern u8 St10_spawn_list_0084[];
 
 void Scene_spawn_list(void *);
-extern u8 D_8011005C[];
+extern u8 St10_spawn_list_005C[];
 
 void func_80031988(u8 *arg0);
 
@@ -73,18 +73,18 @@ extern u32 St10_entry_scratchpad50_words[];
 extern u8 St10_entry_environment_records[];
 extern u8 St10_environment_blocks[];
 extern u32 St10_entry_environment_indices[];
-extern StgBlob24 D_8010F5D4;
-extern StgBlob24 D_8010F5EC;
-extern StgBlob24 D_8010F604;
-extern s16 D_8010F90C[];
+extern StgBlob24 St10_entry_0_swap_block;
+extern StgBlob24 St10_flag_218_swap_block;
+extern StgBlob24 St10_flag_21B_swap_block;
+extern s16 St10_entry_0_swap_cell[];
 void Stg_reset_tracking_and_set_yass_entry_flags(void);
 
 /* The set-up of the entry D_800C1B61 selects (the family skeleton, see st1b Stg_entry_setup): the list Backdrop_load_layers gets from St10_entry_backdrop_lists, the
  * entry's row of the rectangle table to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and St10_entry_scratchpad50_words's word to 0x50, then
  * the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the next step Stg_reset_tracking_and_set_yass_entry_flags. The entry-specific part:
  * scene flags 0x21B and 0x218 are set once the earlier flag 0x21A / 0x217 is set and the scene D_800C1B72 is 0xB or later; in entry 0 the player's
- * f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes D_8010F604 (else D_8010F5EC) are copied to D_8010F5D4
- * and Stage_idx_swap_node gets Map_cell_tile(D_8010F90C) with 0x180300 (else 0x180200). */
+ * f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes St10_flag_21B_swap_block (else St10_flag_218_swap_block) are copied to St10_entry_0_swap_block
+ * and Stage_idx_swap_node gets Map_cell_tile(St10_entry_0_swap_cell) with 0x180300 (else 0x180200). */
 void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
@@ -116,11 +116,11 @@ void Stg_entry_setup(void) {
     }
     if (D_800C1B61[0] == 0) {
         if (Sce_flag_test(0x21B) != 0) {
-            D_8010F5D4 = D_8010F604;
-            Stage_idx_swap_node(Map_cell_tile(D_8010F90C), 0x180300);
+            St10_entry_0_swap_block = St10_flag_21B_swap_block;
+            Stage_idx_swap_node(Map_cell_tile(St10_entry_0_swap_cell), 0x180300);
         } else if (Sce_flag_test(0x218) != 0) {
-            D_8010F5D4 = D_8010F5EC;
-            Stage_idx_swap_node(Map_cell_tile(D_8010F90C), 0x180200);
+            St10_entry_0_swap_block = St10_flag_218_swap_block;
+            Stage_idx_swap_node(Map_cell_tile(St10_entry_0_swap_cell), 0x180200);
         }
         pl->f44E = 1;
     } else {
@@ -137,36 +137,36 @@ void Stg_entry_setup(void) {
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern u8 D_80110094[];
-extern u8 D_8011009C[];
+extern u8 St10_scene_lock_slot_ids[];
+extern u8 St10_area_lock_flag_rows[];
 
 /* Clears the scene actor tracking state and applies the current
  * Yass entry's eight-byte flag row. */
 void Stg_reset_tracking_and_set_yass_entry_flags(void) {
     D_800989FC = 0;
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows(D_80110094, D_8011009C + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows(St10_scene_lock_slot_ids, St10_area_lock_flag_rows + D_800C1B62[0] * 8);
 }
 
 extern TitleCtl D_800989F8[];
-extern u32 D_8010FA04[];
-extern u32 D_8010FA44[];
-typedef s32 TitleFnR(TitleCtl *); /* the handlers of D_8010FA44 return a value (the dispatcher drops it) */
+extern u32 St10_area_handler_rows[];
+extern u32 St10_entry_scene_handlers[];
+typedef s32 TitleFnR(TitleCtl *); /* the handlers of St10_entry_scene_handlers return a value (the dispatcher drops it) */
 
-/* The title-style screen dispatch (the family of st03 Stg_area_handler_run): when the scene flag 0x1FF is clear, the handler D_8010FA44[stage] runs on the title controller;
- * when it is set, the handler at index stage of the row D_8010FA04[sub-stage] does. */
+/* The title-style screen dispatch (the family of st03 Stg_area_handler_run): when the scene flag 0x1FF is clear, the handler St10_entry_scene_handlers[stage] runs on the title controller;
+ * when it is set, the handler at index stage of the row St10_area_handler_rows[sub-stage] does. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
-        PS1_FN(TitleFnR, D_8010FA44[D_800C1B61[0]])(D_800989F8);
+        PS1_FN(TitleFnR, St10_entry_scene_handlers[D_800C1B61[0]])(D_800989F8);
     }
     if (Sce_flag_test(0x1FF) != 0) {
-        PS1_FN(TitleFn, PS1_P(u32, D_8010FA04[D_800C1B62[0]])[D_800C1B61[0]])(D_800989F8);
+        PS1_FN(TitleFn, PS1_P(u32, St10_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])(D_800989F8);
     }
 }
 
 u8 *Scene_spawn_record(u8 *rec);
-extern u8 D_8011004C[];
-extern u8 D_801101B4[];
+extern u8 St10_yass_entry_spawn_list[];
+extern u8 St10_yass_later_visit_spawn_record[];
 
 /* Spawns the entry actor list and runs cue 0x63 if flag 0x48 is clear.
  * On later visits, spawns the alternate record and clears its flag bit 5. */
@@ -175,86 +175,86 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     u8 *actor_bytes;
 
     if (controller->f04 == 0) {
-        Scene_spawn_list(D_8011004C);
+        Scene_spawn_list(St10_yass_entry_spawn_list);
         if (Sce_flag_test(0x48U) == 0) {
             Scene_start_transition(0x63);
             func_8001DA8C(0x48U);
         } else {
-            actor_bytes = Scene_spawn_record(D_801101B4);
+            actor_bytes = Scene_spawn_record(St10_yass_later_visit_spawn_record);
             actor_bytes[6] = actor_bytes[6] & 0xDF; /* PS1-layout: the flag byte +6 */
         }
         controller->f04 = controller->f04 + 1;
     }
 }
 
-/* The Yass area tables reuse this empty handler in slots 1 through 3 of D_8010F914 and its sibling tables. */
+/* The Yass area tables reuse this empty handler in slots 1 through 3 of St10_area1_entry_handlers and its sibling tables. */
 void St10_idle_yass_area_entry(TitleCtl *record) {}
 
-/* While f04 == 0: Scene_spawn_list(D_8011005C), f04 += 1. */
+/* While f04 == 0: Scene_spawn_list(St10_spawn_list_005C), f04 += 1. */
 void St10_spawn_list_005C_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8011005C);
+        Scene_spawn_list(St10_spawn_list_005C);
         obj->f04++;
     }
 }
 
-/* While f04 == 0: Scene_spawn_list(D_80110084), f04 += 1. */
+/* While f04 == 0: Scene_spawn_list(St10_spawn_list_0084), f04 += 1. */
 void St10_spawn_list_0084_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80110084);
+        Scene_spawn_list(St10_spawn_list_0084);
         obj->f04++;
     }
 }
 
-/* While f04 == 0: Scene_spawn_list(D_80110054), f04 += 1. */
+/* While f04 == 0: Scene_spawn_list(St10_spawn_list_0054), f04 += 1. */
 void St10_spawn_list_0054_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80110054);
+        Scene_spawn_list(St10_spawn_list_0054);
         obj->f04++;
     }
 }
 
-/* Slot 4 of D_8010F92C and D_8010F944 selects this second empty Yass area handler. */
+/* Slot 4 of St10_area2_entry_handlers and St10_area3_entry_handlers selects this second empty Yass area handler. */
 void St10_idle_yass_area_entry_b(TitleCtl *record) {}
 
-extern u8 D_80110064[];
+extern u8 St10_spawn_list_F98C_0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80110064 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St10_spawn_list_F98C_0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St10_spawn_list_set_FF_F98C_0(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80110064);
+        Scene_spawn_list(St10_spawn_list_F98C_0);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_8011008C[];
+extern u8 St10_spawn_list_F98C_4[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011008C with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St10_spawn_list_F98C_4 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St10_spawn_list_set_FF_F98C_4(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8011008C);
+        Scene_spawn_list(St10_spawn_list_F98C_4);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_8011006C[];
+extern u8 St10_spawn_list_F9A4_0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011006C with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St10_spawn_list_F9A4_0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St10_spawn_list_set_FF_F9A4_0(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8011006C);
+        Scene_spawn_list(St10_spawn_list_F9A4_0);
         obj->f04 = 0xFF;
     }
 }
 
 /* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
- * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: slot 4 of D_8010F9A4, D_8010F9BC and D_8010F9D4. */
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: slot 4 of St10_area8_entry_handlers, St10_area9_entry_handlers and St10_area10_entry_handlers. */
 void Stg_area_step_mark_done(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -262,75 +262,75 @@ void Stg_area_step_mark_done(TitleCtl *h) {
     }
 }
 
-extern u8 D_80110074[];
+extern u8 St10_spawn_list_F9BC_0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80110074 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St10_spawn_list_F9BC_0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St10_spawn_list_set_FF_F9BC_0(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80110074);
+        Scene_spawn_list(St10_spawn_list_F9BC_0);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_8011007C[];
+extern u8 St10_spawn_list_F9D4_0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011007C with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St10_spawn_list_F9D4_0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St10_spawn_list_set_FF_F9D4_0(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8011007C);
+        Scene_spawn_list(St10_spawn_list_F9D4_0);
         obj->f04 = 0xFF;
     }
 }
 
 u8 *Scene_spawn_preserving_slot(u8 *);
-extern u8 D_801149C0[];
+extern u8 St10_flag_21B_spawn_record[];
 
 /* When the low byte of D_800989FC is 0, scene flag 0x21B is set and flag 0x229 is clear:
- * Scene_spawn_preserving_slot(D_801149C0). Always sets scene flag 0x1FF, returns 0. */
+ * Scene_spawn_preserving_slot(St10_flag_21B_spawn_record). Always sets scene flag 0x1FF, returns 0. */
 s32 St10_flag_1FF_set_with_flag_21B_spawn(TitleCtl *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x229U) == 0)) {
-        Scene_spawn_preserving_slot(D_801149C0);
+        Scene_spawn_preserving_slot(St10_flag_21B_spawn_record);
     }
     func_8001DA8C(0x1FFU);
     return 0;
 }
 
-extern u8 D_801100FC[];
+extern u8 St10_yass_flag_1E_spawn_records[];
 
 /* Spawns the three Yass entry records if scene flag 0x1E is set.
  * Always sets the entry-dispatched flag 0x1FF and returns zero. */
 s32 Stg_spawn_yass_flag_1E_records(TitleCtl *unused) {
     if (Sce_flag_test(0x1EU) != 0) {
-        Scene_spawn_preserving_slot(D_801100FC);
-        Scene_spawn_preserving_slot(D_801100FC + 0x14);
-        Scene_spawn_preserving_slot(D_801100FC + 0x28);
+        Scene_spawn_preserving_slot(St10_yass_flag_1E_spawn_records);
+        Scene_spawn_preserving_slot(St10_yass_flag_1E_spawn_records + 0x14);
+        Scene_spawn_preserving_slot(St10_yass_flag_1E_spawn_records + 0x28);
     }
     func_8001DA8C(0x1FFU);
     return 0;
 }
 
-/* The area handler in slots 2 and 3 of D_8010FA44 (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
+/* The area handler in slots 2 and 3 of St10_entry_scene_handlers (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
  * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }
 
-/* The area handler in slots 4 and 5 of D_8010FA44 (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
+/* The area handler in slots 4 and 5 of St10_entry_scene_handlers (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
  * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }
 
-extern u32 D_80110138[];
+extern u32 St10_scene_f04_handlers[];
 
-/* Runs the handler of a stage record: calls the function that the table D_80110138 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St10_scene_f04_handlers holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_80110138[obj->f04])(obj);
+    PS1_FN(StgFn, St10_scene_f04_handlers[obj->f04])(obj);
 }
 
 void Scene_reset_script_counters(void);
@@ -341,12 +341,12 @@ extern u8 D_800B51B9;
 extern u8 D_800A395C;
 extern u32 D_800BC7F0;
 extern u32 D_80098A58;
-extern u8 D_8011013C[];
-extern u8 D_8011014C[];
+extern u8 St10_message_scene_cues[];
+extern u8 St10_message_scene_camera_commands[];
 
 /* Switch on f06. 0: once func_80042238(player) is non-zero, sets up the player (kind 3, f09 =
  * 1, saved fixed position and rotation, f448 = 0x30), points D_800BC7F0 and the word at +0xA4
- * at D_8011014C / D_8011013C, word +0xC = 0xA, f06 = 1, func_80053A08(1, 0). 1: counts the word
+ * at St10_message_scene_camera_commands / St10_message_scene_cues, word +0xC = 0xA, f06 = 1, func_80053A08(1, 0). 1: counts the word
  * +0xC down; below 0 f448 = 0x32, f06 = 2. 2: when player fA7 < 0 reloads word +0xC with
  * (rand() & 0x1F) + 0x10, f06 = 1. Cases 1 and 2 also, when (s32) D_80098A58 >= 0: D_800A395C =
  * 1, f00 = 0, func_80042314(player). Then while f06 != 0 and the first byte of the table at
@@ -362,8 +362,8 @@ void St10_step_message_scene_player_cues(StgRec *rec) {
 
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
-            D_800BC7F0 = PS1_A(D_8011014C);
-            table_address = PS1_A(D_8011013C);
+            D_800BC7F0 = PS1_A(St10_message_scene_camera_commands);
+            table_address = PS1_A(St10_message_scene_cues);
             PS1_SET_BYTE_QUAD_WORD(rec->fA4, rec->fA5, rec->fA6, rec->fA7, table_address);
             pl->kind = 3;
             pl->f09 = 1;
@@ -427,7 +427,7 @@ void Stg_step_camera_and_scene_scripts(StgHdlRec *obj) {
     Scene_step_script_record();
 }
 
-/* Stg_init_yass_scene_controller installs D_801101C8. Its first two cue rows share this empty callback. */
+/* Stg_init_yass_scene_controller installs St10_yass_scene_cues. Its first two cue rows share this empty callback. */
 void St10_idle_yass_scene_cue(StgHdlRec *unused) {}
 
 void func_8001F158(void);
@@ -512,32 +512,32 @@ void Stg_step_yass_player_cue_sequence(StgRec *record) {
     }
 }
 
-extern u32 D_801101E0[];
+extern u32 St10_scene_player_handlers[];
 
-/* Calls the handler D_801101E0[f0C] with the record, then func_80030150 with the words at +0x428 and
+/* Calls the handler St10_scene_player_handlers[f0C] with the record, then func_80030150 with the words at +0x428 and
  * the halfwords at +0x438, and again with the words at +0x1C and pos. */
 void Stg_cue_player_run(StgRec *rec) {
-    PS1_FN(StgFn, D_801101E0[rec->f0C])(rec);
+    PS1_FN(StgFn, St10_scene_player_handlers[rec->f0C])(rec);
     func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
 extern s32 D_800B51BC;
-extern u8 D_80110174[];
-extern u8 D_801101A0[];
-extern u8 D_801101C8[];
+extern u8 St10_yass_scene_camera_commands[];
+extern u8 St10_yass_scene_spawn_records[];
+extern u8 St10_yass_scene_cues[];
 
-/* Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = the address of D_80110174, the word at +0xA4 = the address
- * of D_801101C8; clears mask 0x20 of byte +6 of the records Scene_spawn_record returns for D_801101A0
- * and D_801101A0 + 0x14; player kind = 3, f09 = 0, D_800B51BC = 0. */
+/* Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = the address of St10_yass_scene_camera_commands, the word at +0xA4 = the address
+ * of St10_yass_scene_cues; clears mask 0x20 of byte +6 of the records Scene_spawn_record returns for St10_yass_scene_spawn_records
+ * and St10_yass_scene_spawn_records + 0x14; player kind = 3, f09 = 0, D_800B51BC = 0. */
 void Stg_init_yass_scene_controller(void *obj) {
     u8 *base;
     u8 *linked_record;
 
     Camera_init_scene_motion(0, 0, 0);
-    base = D_801101A0;
-    D_800BC7F0 = PS1_A(D_80110174);
-    *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_801101C8); /* PS1-layout */
+    base = St10_yass_scene_spawn_records;
+    D_800BC7F0 = PS1_A(St10_yass_scene_camera_commands);
+    *(u32 *)((u8 *)obj + 0xA4) = PS1_A(St10_yass_scene_cues); /* PS1-layout */
     linked_record = Scene_spawn_record(base);
     linked_record[6] &= 0xDF; /* PS1-layout: fields of the enclosing record */
     linked_record = Scene_spawn_record(base + 0x14);
@@ -626,11 +626,11 @@ void Stg_run_state_clear_f35C(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
-extern u8 D_80113EA4[]; /* data whose address goes to +0x78 */
+extern u8 St10_hopper_collision_bounds[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
 /* Entry 0 of the mode table St10_hopper_handlers: set-up of the object the throw makes (st05 Stg_step_companion_throw). Sets the scale words, colour, sub flags
- * 0x10E, f37E = 0x12C, f78 = D_80113EA4 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
+ * 0x10E, f37E = 0x12C, f78 = St10_hopper_collision_bounds and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
  * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 Stg_hopper_init.
  * Slot 0 of the hopping actor's three-entry state table St10_hopper_handlers (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(u8 *hdr) {
@@ -658,7 +658,7 @@ void Stg_hopper_init(u8 *hdr) {
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
-        obj->f78 = PS1_A(D_80113EA4);
+        obj->f78 = PS1_A(St10_hopper_collision_bounds);
         obj->f6E = entry18;
         obj->fB0 = entry18;
         obj->fB2 = entry18;
@@ -913,8 +913,8 @@ void Stg_hopper_hop_back(StgRec *obj) {
     }
 }
 
-extern u8 D_80113EB0[4];
-extern u8 D_80113EB4[4][4];
+extern u8 St10_hopper_puff_frames[4];
+extern u8 St10_hopper_puff_points[4][4];
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 
 /* The block at 0x348 of the record as this handler keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub.flags,
@@ -934,8 +934,8 @@ typedef struct {
 PS1_LAYOUT(St10Tail348b, 0x38);
 
 /* Switch on state, then f15E = 0x190C after every case. 4: while mask 0x20000000 of the sub
- * word at +0x14 is clear: when sub f4 == D_80113EB0[f0B] and f34 < 3 it
- * spawns up to four StgFx (func_80031618) from f180 rows D_80113EB4[f0B] and f0B = (f0B + 1) &
+ * word at +0x14 is clear: when sub f4 == St10_hopper_puff_frames[f0B] and f34 < 3 it
+ * spawns up to four StgFx (func_80031618) from f180 rows St10_hopper_puff_points[f0B] and f0B = (f0B + 1) &
  * 3; then, compared or not, sub f4 = (f4 + 1) & 0x3F. With that mask set it turns f56 by func_80031F84, clears state
  * and f0B and enters case 0,
  * which falls into 1/2. 0: fAC = 4, f110 = 7, f0B = 0, state++, sub f8 and f4 = 0, sub flags = (flags | 0x20) &
@@ -955,7 +955,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
     switch (obj->state) {
     case 4:
         if (!(t->f14 & 0x20000000)) {
-            if (t->f4 == D_80113EB0[obj->f0B]) {
+            if (t->f4 == St10_hopper_puff_frames[obj->f0B]) {
                 if (t->f34 < 3) {
                     i = 0;
                     do {
@@ -966,9 +966,9 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = obj->f180[D_80113EB4[obj->f0B][i]].vx;
-                        fx->f1E = obj->f180[D_80113EB4[obj->f0B][i]].vy - i * 0xC;
-                        fx->f20 = obj->f180[D_80113EB4[obj->f0B][i]].vz;
+                        fx->f1C = obj->f180[St10_hopper_puff_points[obj->f0B][i]].vx;
+                        fx->f1E = obj->f180[St10_hopper_puff_points[obj->f0B][i]].vy - i * 0xC;
+                        fx->f20 = obj->f180[St10_hopper_puff_points[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
                     obj->f0B = (obj->f0B + 1) & 3;
@@ -1083,7 +1083,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
     }
 }
 
-extern u8 D_80113EC4[4];
+extern u8 St10_hopper_burst_points[4];
 
 /* Damage handler of the shadow actor, called by its per-frame step when the sub flags have both bits of mask 0x104;
  * always returns 1. The damage is the low 24 bits of the word at +0x35C. With word mask 0x38000000 it moves f6E to fB2,
@@ -1122,9 +1122,9 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
                     fx->f3 = 3;
-                    fx->f1C = obj->f180[D_80113EC4[i]].vx;
-                    fx->f1E = (u16)obj->f180[D_80113EC4[i]].vy - i * 0xC;
-                    fx->f20 = obj->f180[D_80113EC4[i]].vz;
+                    fx->f1C = obj->f180[St10_hopper_burst_points[i]].vx;
+                    fx->f1E = (u16)obj->f180[St10_hopper_burst_points[i]].vy - i * 0xC;
+                    fx->f20 = obj->f180[St10_hopper_burst_points[i]].vz;
                     i++;
                 } while (i < 4);
                 obj->f09 = 3;
@@ -2848,10 +2848,10 @@ void Stg_actor_slot_run(ObjHdr *h) {
     }
 }
 
-extern u8 D_8011468C[];
+extern u8 St10_talk_npc_collision_bounds[];
 
 /* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
- * f78 = D_8011468C; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
+ * f78 = St10_talk_npc_collision_bounds; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
  * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92).
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(u8 *rec) {
@@ -2866,7 +2866,7 @@ void Stg_talk_npc_setup(u8 *rec) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->f78 = PS1_A(D_8011468C);
+    obj->f78 = PS1_A(St10_talk_npc_collision_bounds);
     height = func_80048E6C((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;

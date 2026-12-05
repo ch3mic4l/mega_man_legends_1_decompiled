@@ -28,6 +28,8 @@ Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
                  (`config_said` in the state: task -> the row's `updated`), with the task, the exit status, the output file and the
                  held review
   STALLED        a running task's pane sat idle/done/blocked for 15 polls (not counting a pane waiting on its own background shell)
+  LIMITED        a running task's pane stopped on its provider's usage limit (m7-waitlimit1): said once per task and pane (`limited` in the
+                 state), then silent, never STALLED, until the pane works again or the limit text is gone
   TIMEOUT        --max seconds (default $MAX, else 10800) passed since this run started: time for the stuck-worker check
 
 Handled here, with no wake (each one a line in `.team/orch/wake-events.log`, printed at the next wake under "Handled without waking"):
@@ -75,7 +77,27 @@ REF_RE = re.compile(r"`([\w./-]+:\d+(?:-\d+)?)`")
 GATE_LOG_RE = re.compile(r"gate(\d+)\.log")
 GATE_END_RE = re.compile(r"GATE\d*\s+(?:(GREEN)\s+(\S+)|(FAILED))\s*$")
 VERDICT_RE = re.compile(r"^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$")
-WAITING_RE = re.compile(r"still running|shell.*monitor|monitor.*running")
+WAITING_RE = re.compile(r"still running|shell.*monitor|monitor.*running")      # also read by tools/flowreport.py, as limit_line() is
+# A pane stopped on its provider's usage limit: Codex "You've hit your usage limit. ..." (panes of 2026-12-04, with a curly apostrophe);
+# Claude Code 2.1.337's own list of limit-message prefixes ("You've hit your", "You've reached your", "You're out of usage credits",
+# "You're out of extra usage"), and its status texts "Usage limit reached[ again] · ..." and "Fable limit reached · ..." (same program;
+# review m7-waitlimit1 finding 1). No other "X limit reached": "Context limit reached" and "Fast limit reached" are no usage limit.
+# Only at the start of a line, after the transcript's own marker, so prose that quotes it does not match; the status texts also need their
+# own ending (" ·", "." or the end of the line), so a message that begins with the words does not match (review m7-waitlimit2 finding 1).
+LIMIT_RE = re.compile(r"^[\s■⎿●•]*(?:You['’]ve (?:hit|reached) your\b.*\blimit\b|You['’]re out of (?:extra usage|usage credits)"
+                      r"|(?:Usage|Fable) limit reached(?: again)?(?:\s*·|\.|$))")
+LIMIT_TAIL = 15       # the limit text counts only in the last non-blank lines (above the prompt box): older text is history
+
+
+def limit_line(visible):
+    """-> the usage-limit message at the end of a pane's visible text (its wrapped lines joined, 160 characters), or None."""
+    rows = [x.strip() for x in visible.splitlines()]
+    tail = [i for i, x in enumerate(rows) if x][-LIMIT_TAIL:]
+    for i in reversed(tail):
+        if LIMIT_RE.match(rows[i]):
+            end = next((j for j in range(i, len(rows)) if not rows[j]), len(rows))
+            return " ".join(rows[i:end]).lstrip("■⎿●• \xa0")[:160]
+    return None
 
 
 def short_name(task_id):
@@ -199,6 +221,9 @@ class Watcher:
         self.merge_said = dict(st.get("merge_said", {}))
         # PRE-REVIEW CONFIG ERROR once per prereview row update (m7-extfam3): code task -> the `updated` of the row said
         self.config_said = dict(st.get("config_said", {}))
+        # LIMITED once per task and pane: the "TASK PANE" strings already said, kept over restarts because every wake ends this process
+        # (a pane-only string of an older state matches no task and is dropped at the first poll)
+        self.limited = set(st.get("limited", []))
         # A set saved by the last run still holds what finished since; what is live now joins it, and the first poll reports the rest
         for cur, mine in ((self._live_tasks(), self.tasks), (self._open_jobs(), self.jobs)):
             if cur is not None:
@@ -220,7 +245,7 @@ class Watcher:
             write_atomic(self.state_path, json.dumps({"tasks": sorted(self.tasks), "jobs": sorted(self.jobs), "last_poll": self.now(),
                                                       "events_seen": self.events_seen, "gates_since": self.gates_since,
                                                       "gates_reported": self.gates_reported, "merge_said": self.merge_said,
-                                                      "config_said": self.config_said}))
+                                                      "config_said": self.config_said, "limited": sorted(self.limited)}))
 
     def _event_count(self):
         try:
@@ -425,18 +450,34 @@ class Watcher:
             out += [f"PRE-REVIEW CONFIG ERROR {hm}"] + cfg
         if out:
             return self._wake(out)
-        for r in (live or {}).values():
+        if live is not None:
+            self.limited &= {f"{r['id']} {r.get('pane')}" for r in live.values() if r.get("state") == "running"}
+        for r in (live or {}).values():                           # every pane is looked at before the one wake
             pane = r.get("pane")
             if r.get("state") != "running" or not pane:
                 continue
+            key = f"{r['id']} {pane}"
             s = self.sh.agent_status(pane)
             visible = self.sh.agent_visible(pane) if s in ("idle", "done", "blocked") else ""
+            limit = limit_line(visible)
+            if limit:
+                self.idle[pane] = 0
+                if key not in self.limited:
+                    self.limited.add(key)
+                    out.append(f"LIMITED {hm}: {r['id']} on {pane}: {limit}")
+                continue
+            if s == "working" or visible.strip():
+                self.limited.discard(key)
+            elif key in self.limited:
+                continue                                      # Herdr gave no status or no text: still limited as far as we know
             if s in ("idle", "done") and WAITING_RE.search(visible):
                 s = "waiting"                                 # a pane waiting on its own background shell is not stalled
             self.idle[pane] = self.idle.get(pane, 0) + 1 if s in ("idle", "done", "blocked") else 0
             if self.idle[pane] >= STALL_POLLS:
                 last = [x[:160] for x in visible.splitlines() if x.strip()][-6:]
-                return self._wake([f"STALLED {hm}: {r['id']} on {pane} is {s} for {STALL_POLLS} polls"] + last)
+                out += [f"STALLED {hm}: {r['id']} on {pane} is {s} for {STALL_POLLS} polls"] + last
+        if out:
+            return self._wake(out)
         ready = {x["id"]: x for x in self._tips() if x.get("status") == "ready"}
         self.ready_polls = {i: self.ready_polls.get(i, 0) + 1 for i in ready}
         stuck = [x for i, x in ready.items() if self.ready_polls[i] >= READY_POLLS]

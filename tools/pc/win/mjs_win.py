@@ -95,8 +95,12 @@ def script_lock(scratch):
             fcntl.flock(f, fcntl.LOCK_UN)
 
 
-def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory='1G', limit='10m', rerun=False):
-    """Run one game (or sequential tests). INPUTS/OUTPUTS map task-relative names to local paths."""
+def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory='1G', limit='10m', rerun=False,
+         home_only=False):
+    """Run one game (or sequential tests). Mark disc users, including already-staged discs, home_only.
+
+    INPUTS/OUTPUTS map task-relative names to local paths. Binary-only tests do not need home data.
+    """
     folder(wdir)
     inputs, outputs = inputs or {}, outputs or {}
     scratch = Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'winmjs1'
@@ -104,6 +108,8 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     submit = ['mjs', 'run', '-d', '--os', 'windows', '-c', '1', '-m', memory, '-t', limit,
               '-n', 'mml-win-' + label]
     metadata = []
+    if home_only:
+        submit.append('--home-only')
     if desktop:
         submit.append('--desktop')
     batch = ['@echo off', 'setlocal DisableDelayedExpansion', 'set "stage=%CD%"',
@@ -138,7 +144,7 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     batch.append('exit /b %result%')
     content = ('\r\n'.join(batch) + '\r\n').encode('ascii')
     nonce = uuid.uuid4().hex if rerun else None
-    digest = hashlib.sha256(content + json.dumps([wdir, metadata, desktop, memory, limit, nonce]).encode()).hexdigest()
+    digest = hashlib.sha256(content + json.dumps([wdir, metadata, desktop, memory, limit, nonce, home_only]).encode()).hexdigest()
     key = f'mml-win-{label}-{digest}'
     # MJS compares absolute input paths on a repeated key. Publish a complete
     # script at a stable path, including when two callers submit concurrently.

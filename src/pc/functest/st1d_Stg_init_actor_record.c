@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <string.h>
 void st1d__Stg_init_actor_record(StgRec *);
-extern u32 D_80098844, D_80114E20[];
+extern u32 D_80098844, St1d_actor_record_ground_probe_vector[];
 #define REC 0x140000u
 #define TABLE 0x150000u
 #define ALT 0x150400u
@@ -36,7 +36,7 @@ static long long call(int k,long long a,long long b,long long c) {
     } else if(phase==1) {
         FT_CHECK(k==FTG_6478 && a==(intptr_t)(ps1ram+REC+0x360) && b==7 && (u32)c==(u32)-0x60);
         poison();D_80098844=PS1_KSEG0_BASE+ALT;poke(2,(u8)(kind^0xA5));
-        expected[16+0xAC]=0;expected[16+8]=1;p16(0x15E,0x4210);p32(0x78,PS1_A(D_80114E20));
+        expected[16+0xAC]=0;expected[16+8]=1;p16(0x15E,0x4210);p32(0x78,PS1_A(St1d_actor_record_ground_probe_vector));
         expected[16+9]=expected[16+0x74]=expected[16+0xAD]=0;p16(0x44,0x140);
         p16(0x6E,(u16)(ps1ram[DESC+0x1000+(kind^0xA5)*16+8]<<5));
         p16(0xB0,g16(0x6E));p16(0xB2,g16(0x6E));

@@ -8,8 +8,8 @@
 #include <string.h>
 
 void st0b__St0b_step_turret_sweep_fire(StgRec *);
-extern u8 D_8011ABC4[8];
-extern s16 D_8011ABCC[3];
+extern u8 St0b_turret_turn_steps[8];
+extern s16 St0b_turret_shot_offset[3];
 static u8 *rec, *shot;
 static int turns, allocs, moves, sounds, randoms, alloc_ok;
 static s32 aim_result, heading, dx, dy, dz;
@@ -35,12 +35,12 @@ static s16 rd16(u8 *p) { s16 v; memcpy(&v, p, 2); return v; }
 static s32 rd32(u8 *p) { s32 v; memcpy(&v, p, 4); return v; }
 void functest_st0b_St0b_step_turret_sweep_fire(void) {
     u8 save_rec[0x1800], save_shot[0x200], save_player[8], save_tab[8];
-    s16 save_a = D_8011ABCC[0], save_b = D_8011ABCC[1], save_c = D_8011ABCC[2];
+    s16 save_a = St0b_turret_shot_offset[0], save_b = St0b_turret_shot_offset[1], save_c = St0b_turret_shot_offset[2];
     u8 *entry; int i, mode;
     rec = ps1ram + 0x150000; shot = ps1ram + 0x151000;
     memcpy(save_rec, rec - 0x800, sizeof save_rec); memcpy(save_shot, shot, sizeof save_shot);
-    memcpy(save_player, (u8 *)&((PL_WORK *)D_800B51B0)->pos, 8); memcpy(save_tab, D_8011ABC4, 8);
-    D_8011ABCC[0] = -2; D_8011ABCC[1] = 3; D_8011ABCC[2] = -4;
+    memcpy(save_player, (u8 *)&((PL_WORK *)D_800B51B0)->pos, 8); memcpy(save_tab, St0b_turret_turn_steps, 8);
+    St0b_turret_shot_offset[0] = -2; St0b_turret_shot_offset[1] = 3; St0b_turret_shot_offset[2] = -4;
     ft_gen_hook = random_hook; ft_hook_func_80031BEC = turn_hook; ft_hook_func_80031518 = alloc_hook;
     ft_hook_Position_add_rotated_offset = move_hook; ft_hook_func_8001A050 = sound_hook;
     for (i = 0; i < 256; i++) for (mode = 0; mode < 11; mode++) {
@@ -52,7 +52,7 @@ void functest_st0b_St0b_step_turret_sweep_fire(void) {
         entry = rec + 0x424 + 8 * i; entry[1] = mode == 0 ? 0 : mode == 6 ? 2 : 1; /* PS1-layout: turret entry and vertex fields */
         entry[2] = mode == 1 ? 2 : 0; entry[3] = mode == 2 ? 1 : 0; /* PS1-layout: turret entry and vertex fields */
         wr16(entry + 4 /* PS1-layout */, mode == 3 ? 0x200 : 0); wr16(entry + 6 /* PS1-layout */, 1); /* PS1-layout: turret entry and vertex fields */
-        D_8011ABC4[3] = 0xFE;
+        St0b_turret_turn_steps[3] = 0xFE;
         wr16(vertex, -12); wr16(vertex + 2 /* PS1-layout */, -40); wr16(vertex + 4 /* PS1-layout */, 7); wr16(vertex + 6 /* PS1-layout */, 0x321); /* PS1-layout: turret entry and vertex fields */
         wr16(rec + 0x16, 100); wr16((u8 *)&((PL_WORK *)D_800B51B0)->pos.y, -100);
         want_heading = (rd16(rec + 0x56) + 1 + 0x800) & 0xFFF;
@@ -85,6 +85,6 @@ void functest_st0b_St0b_step_turret_sweep_fire(void) {
     FT_CHECK(dx == -32 && dy == 48 && dz == -64);
     ft_gen_hook = NULL; ft_hook_func_80031BEC = NULL; ft_hook_func_80031518 = NULL; ft_hook_Position_add_rotated_offset = NULL; ft_hook_func_8001A050 = NULL;
     memcpy(rec - 0x800, save_rec, sizeof save_rec); memcpy(shot, save_shot, sizeof save_shot);
-    memcpy((u8 *)&((PL_WORK *)D_800B51B0)->pos, save_player, 8); memcpy(D_8011ABC4, save_tab, 8);
-    D_8011ABCC[0] = save_a; D_8011ABCC[1] = save_b; D_8011ABCC[2] = save_c;
+    memcpy((u8 *)&((PL_WORK *)D_800B51B0)->pos, save_player, 8); memcpy(St0b_turret_turn_steps, save_tab, 8);
+    St0b_turret_shot_offset[0] = save_a; St0b_turret_shot_offset[1] = save_b; St0b_turret_shot_offset[2] = save_c;
 }

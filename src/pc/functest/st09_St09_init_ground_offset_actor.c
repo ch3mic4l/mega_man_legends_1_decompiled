@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `St09_init_ground_offset_actor` of the st09 overlay (src/ovl/st09/text_80103E80.c; the C symbol of the PC build is st09__St09_init_ground_offset_actor): the set-up of a stage 9
  * actor (a 0x390-byte record). The asm (St09_init_ground_offset_actor.s of the matching build's split, 356 bytes), in its order, R the record (a0):
- *   - f00 is read, then the halfwords +0x54, +0x58 and the word +0x64 are cleared, then f00 | 2 is stored; s = (s8)R[0xD]; the scratchpad byte at 0x1F800000 is stored at D_8011E948 + 2 * s;
- *     R[0xD] is read AGAIN (lb) and the byte 0 stored at D_8011E949 + 2 * (that value);
+ *   - f00 is read, then the halfwords +0x54, +0x58 and the word +0x64 are cleared, then f00 | 2 is stored; s = (s8)R[0xD]; the scratchpad byte at 0x1F800000 is stored at St09_ground_offset_group_last_ticks + 2 * s;
+ *     R[0xD] is read AGAIN (lb) and the byte 0 stored at St09_ground_offset_group_timers + 2 * (that value);
  *   - func_8002F9C4(R, 0); the words +0x158 = 0x02000200, +0x15C = 0x200, +0x380 = 1, the halfword +0x348 = 0xEE; R[2] is read, +0x37C and +0x384 = 0x1000, +0x34C, +0x350 = 0, D_80098844 is read
  *     (the table of type records), +0x35C and +0x360 = 0, the type record is PS1_P(table[R[2]]);
  *   - Chase_init(R + 0x36C, type[0xF], -0x60); then R[2] and D_80098844 are read AGAIN and h = type'[8]; +0x78 = (PS1_KSEG0_BASE | 0x11DEE4u), +0x10 = 0, the halfwords +0x6E, +0xB0, +0xB2 = h (the last in the
@@ -10,7 +10,7 @@
  *     call), the word +0x20 = (s16)y << 16 (the delay slot of the next call), func_800322A8(R, 0xC, 0), and last the halfword +0x15E = 0x4210.
  *
  * The four callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only): one log record per call (callee, arguments as RAM offsets, a snapshot of
- * the record and of the 0x300 bytes around D_8011E948), then the case's scripted effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"); func_80048E6C
+ * the record and of the 0x300 bytes around St09_ground_offset_group_last_ticks), then the case's scripted effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"); func_80048E6C
  * returns the case's value. The expectation is `model()`, the asm in its order (the two reads of R[0xD], R[2] and D_80098844 are separate reads). The call log (count, order, arguments, snapshots) and the
  * final 2 MiB image and scratchpad must equal the C run's. Independent of the model: (1) **literal rows**: the call list and the stores as numbers, the expected complete image = the initial image
  * plus those stores, compared byte for byte with the C's result and the unflawed model's (a shared stray store must be rejected); (2) every byte outside the written ranges is unchanged.
@@ -35,7 +35,7 @@ void st09__St09_init_ground_offset_actor(StgRec *arg0);
 #define PT 0x001A0000u   /* the pointer table: one PS1 address per object type (256 entries) */
 #define PT2 0x001C0000u  /* a second pointer table (entries shifted by one type record): a scripted effect can repoint D_80098844 at it */
 #define RR 0x001B0000u   /* the type records, 16 of 0x10 bytes; PT[i] = (PS1_KSEG0_BASE | 0x1B0000U) + (i & 15) * 0x10 */
-#define TAB 0x0011E948u  /* D_8011E948: the byte pairs indexed by 2 * (s8)R[0xD] */
+#define TAB 0x0011E948u  /* St09_ground_offset_group_last_ticks: the byte pairs indexed by 2 * (s8)R[0xD] */
 #define SNAP_LO (TAB - 0x100u)
 #define SNAP_LEN 0x300u
 #define SZ_R 0x390u
@@ -98,7 +98,7 @@ enum {
     F_NONE, F_D_UNSIGNED, F_D_STALE, F_SB_ZERO, F_TAB_NOODD, F_CALL_ORDER, F_F00_AFTER, F_T_STALE, F_PTR_STALE, F_Y_31, F_F20_NOADD, F_F20_Y0, F_78_WRONG, F_0A_BYTE, F_HF_ZERO, F_HEIGHT_EARLY,
     F_38C_31, F_22A8_ARG, F_6478_ARG, F_FLAGS_E, F_NO_10, F_B2_ZERO, F_15E_EARLY, F_STRAY, F_NFLAW
 };
-static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xD read unsigned", "+0xD not read again (the stale value)", "scratchpad byte not stored (0)", "D_8011E949 byte not stored",
+static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xD read unsigned", "+0xD not read again (the stale value)", "scratchpad byte not stored (0)", "St09_ground_offset_group_timers byte not stored",
                                                "a callee called first", "f00 | 2 stored after the callee", "stale +2 for the height", "stale D_80098844 for the height", "y = ret + 0x31", "word +0x20 from ret (no +0x32)",
                                                "word +0x20 = 0", "+0x78 wrong", "+0xA stored as a byte", "Chase_init's byte argument 0", "height read before the call", "+0x38C = -0x31",
                                                "func_800322A8(rec, 0xB, 0)", "Chase_init(.., -0x5F)", "+0x348 = 0xE", "+0x10 not cleared", "+0xB2 not stored", "+0x15E stored before the call", "stray RAM store"};
@@ -594,7 +594,7 @@ static void sweep(u32 n) {
         case 1: cs.rec = 0x00100000u + ((r2 >> 8) & 0x3Cu); break;
         case 2: cs.rec = ((r2 >> 3) % 0x1F0000u) & ~3u; break;
         case 3: cs.rec = TAB - 0xDu + 2u * (u32)(s32)cs.d; break;           /* a table store lands on R[0xD] itself: always an odd record, so not under UBSan (SAN_ODD_REC) */
-        case 4: cs.rec = TAB - 0xCu + 2u * (u32)(s32)cs.d; break;           /* the zero of D_8011E949 lands on R[0xD] */
+        case 4: cs.rec = TAB - 0xCu + 2u * (u32)(s32)cs.d; break;           /* the zero of St09_ground_offset_group_timers lands on R[0xD] */
         default: cs.rec = 0x000B51B0u; break;                                /* the player record's address: other stage records overlay nothing the function reads */
         }
         if (cs.rec + SZ_R >= PS1_RAM_SIZE || (SAN_ODD_REC && (cs.rec & 3u) != 0u)) {

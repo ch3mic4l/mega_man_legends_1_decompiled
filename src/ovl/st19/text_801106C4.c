@@ -540,10 +540,10 @@ void St19_phase_00_cue_03_set_player_script(StgHdlRec *header) {
     Stg_script_pair_advance_player(D_800B51B0);
 }
 
-extern s32 D_8011851C;
+extern s32 St19_phase_00_cue_04_spawn_record;
 
 /* Cue 4 starts the two f2C/f30 actors and player script 9.
- * At tick 58 it passes D_8011851C to Scene_spawn_record and resets the f24 actor's mode and state. */
+ * At tick 58 it passes St19_phase_00_cue_04_spawn_record to Scene_spawn_record and resets the f24 actor's mode and state. */
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
     StgRec *scene = (StgRec *)cue;
     switch (scene->f10) {
@@ -557,7 +557,7 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
         Stg_select_script_pair(9);
         break;
     case 0x3A:
-        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8011851C));
+        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, St19_phase_00_cue_04_spawn_record));
         /* Re-read scene->f24 for the second store (7 diff lines, 184 to 176 bytes if cached). */
         PS1_P(StgRec, scene->f24)->f09 = 0;
         PS1_P(StgRec, scene->f24)->state = 0;
@@ -719,10 +719,10 @@ void St19_phase_00_cue_0D_set_saved_x_and_restart_actor(StgHdlRec *h) {
 }
 
 void Pool_defer_class40_free(u8 *arg0);
-extern u8 D_80118530[0x14];
+extern u8 St19_phase_00_cue_0E_spawn_record[0x14];
 
 /* D_80118DA8 phase 0 cue 0E: on its first tick sets the saved player Z to 0x12C (savedPos and savedFix),
- * player byte f448 to 0x84, restarts the f24 actor in mode 9 and spawns the actor entry D_80118530
+ * player byte f448 to 0x84, restarts the f24 actor in mode 9 and spawns the actor entry St19_phase_00_cue_0E_spawn_record
  * (Scene_spawn_record); at tick 0x262 it releases the actor linked at f28 (Pool_defer_class40_free). */
 void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
@@ -734,7 +734,7 @@ void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
            global stores (11 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24) /* PS1-layout */)->f09 = 9;
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24) /* PS1-layout */)->state = 0;
-        Scene_spawn_record(D_80118530);
+        Scene_spawn_record(St19_phase_00_cue_0E_spawn_record);
     }
     if (((StgRec *)h)->f10 == 0x262) {
         Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f28));
@@ -808,7 +808,7 @@ void St19_phase_00_cue_12_set_linked_actor_state_0D(StgHdlRec *h) {
 }
 u8 *func_80031618(void);
 extern s32 D_800BC7D4;
-extern s16 D_80118E88[];
+extern s16 St19_scene_eye_y_offsets[];
 
 /* Starts two linked actor states, spawns the paired effects at frame 10, and
  * enables the table-driven offset at frame 0x3C. */
@@ -854,7 +854,7 @@ void St19_phase_00_cue_13_spawn_opposed_effects(StgHdlRec *header) {
         break;
     }
     if (scene->f06 != 0) {
-        D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+        D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
     }
 }
 
@@ -862,7 +862,7 @@ void St19_load_stage_request(s32, s32);
 
 /* D_80118DA8 phase 1 (the row after phase 0's cues): on its first tick clears bit 0x02 of the first byte
  * of the actors linked at f2C and f30 (phase 3 sets it again) and requests stage 0x19 data row 0, entry 0
- * (St19_load_stage_request). Every tick it sets D_800BC7D4 from D_80118E88, indexed by the scratchpad
+ * (St19_load_stage_request). Every tick it sets D_800BC7D4 from St19_scene_eye_y_offsets, indexed by the scratchpad
  * halfword at 0x2 & 3, << 17. */
 void St19_step_phase_01_clear_actor_bits_and_request_stage(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
@@ -872,7 +872,7 @@ void St19_step_phase_01_clear_actor_bits_and_request_stage(StgHdlRec *h) {
         *(u8 *)PS1_P(StgRec, cue->f30) &= mask;
         St19_load_stage_request(0, 0);
     }
-    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
+    D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
 /* Phase 2 requests stage data at entry, selects player scripts and updates the scratchpad-selected value.
@@ -896,9 +896,9 @@ void St19_step_phase_02_stage_request(StgHdlRec *h) {
         break;
     }
     if (pl) {
-        D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+        D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
     } else {
-        D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+        D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
     }
     if (rec->f10 >= 0x33) {
         pl->savedPos.z += 3;
@@ -922,7 +922,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
         PS1_P(StgRec, ((StgRec *)cue)->f2C)->f09 = 3;
         PS1_P(StgRec, ((StgRec *)cue)->f2C)->state = 0;
     }
-    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
+    D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
 
@@ -950,7 +950,7 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
         Fade_start_task(0xE);
         break;
     }
-    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
+    D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
     /* PS1-layout: f10 read as a plain word, not a StgRec member: as a member cc1 hoists the load above the D_800BC7D4 store (3 instructions fewer) */
     if (*(s32 *)((u8 *)h + 0x10) > 0x50 && !(rand() & 7)) {
         Sound_queue_command(0xA1, 0, 0);
@@ -1020,14 +1020,14 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         }
         break;
     }
-    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10);
+    D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10);
     if (Scene_check_skip_request() != 0) {
         scene->state |= 1;
     }
 }
 
 /* When f10 is 1: St19_spawn_kind_1F_pair(1), and the records at f2C and f30 get f09 = 5 and state = 0. In
- * every case: D_800BC7D4 is set from D_80118E88 as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). */
+ * every case: D_800BC7D4 is set from St19_scene_eye_y_offsets as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). */
 void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 1) {
@@ -1040,11 +1040,11 @@ void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h) {
         PS1_P(StgRec, r->f30)->f09 = 5;
         PS1_P(StgRec, r->f30)->state = 0;
     }
-    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
+    D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
 /* When f10 is 0: func_8002EE90(0x60, 0x80) and St19_spawn_kind_1F_pair(2). When f10 is 0x46: f06 = 0 and
- * D_800BC7D4 = 0. When f06 is nonzero: D_800BC7D4 is set from D_80118E88 as in St19_step_phase_01_clear_actor_bits_and_request_stage but
+ * D_800BC7D4 = 0. When f06 is nonzero: D_800BC7D4 is set from St19_scene_eye_y_offsets as in St19_step_phase_01_clear_actor_bits_and_request_stage but
  * << 15. */
 void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -1056,7 +1056,7 @@ void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h) {
         D_800BC7D4 = 0;
     }
     if (((StgRec *)h)->f06 != 0) {
-        D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 15);
+        D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 15);
     }
 }
 
@@ -1068,15 +1068,15 @@ typedef struct {
     Stg3560Ent e[3];
 } Stg3560Tab;
 
-extern Stg3560Tab D_80100468;
+extern Stg3560Tab St19_stage_request_rows;
 extern u8 Stage_request_stage;
 extern u8 Stage_request_entry;
 
-/* Copies entry `idx` (four halfwords) of the table at D_80100468 to D_800C3560/3562/3564/356A and sets
+/* Copies entry `idx` (four halfwords) of the table at St19_stage_request_rows to D_800C3560/3562/3564/356A and sets
  * D_800C356C = -1, Stage_request_stage = 0x19, Stage_request_entry = the entry index `entry`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
  * Called by the f10 state handlers (St19_step_phase_02_stage_request and siblings). The stage request layout is in game_800485E4.c. */
 void St19_load_stage_request(s32 idx, s32 entry) {
-    Stg3560Tab tab = D_80100468;
+    Stg3560Tab tab = St19_stage_request_rows;
     s16 *row = tab.e[idx].v;
 
     D_800C356C = -1;
@@ -1094,31 +1094,31 @@ void St19_load_stage_request(s32 idx, s32 entry) {
 extern u32 St19_script_pair_first_scripts[26];
 extern u32 St19_script_pair_second_scripts[26];
 extern s8 D_8011F4B8;
-extern s8 D_8011F4B9;
-extern s8 D_8011F4BA;
-extern s8 D_8011F4BB;
-extern s8 D_8011F4BC;
-extern s8 D_8011F4BD;
-extern u32 D_8011F4C0;
-extern u32 D_8011F4C4;
+extern s8 St19_script_pair_first_previous_value;
+extern s8 St19_script_pair_first_position;
+extern s8 St19_script_pair_second_value;
+extern s8 St19_script_pair_second_previous_value;
+extern s8 St19_script_pair_second_position;
+extern u32 St19_script_pair_first_script;
+extern u32 St19_script_pair_second_script;
 
-/* Clears D_8011F4BA, D_8011F4B9, D_8011F4B8, D_8011F4BD, D_8011F4BC and D_8011F4BB, then loads
- * D_8011F4C0 from the word St19_script_pair_first_scripts[idx] and D_8011F4C4 from the word St19_script_pair_second_scripts[idx]. */
+/* Clears St19_script_pair_first_position, St19_script_pair_first_previous_value, D_8011F4B8, St19_script_pair_second_position, St19_script_pair_second_previous_value and St19_script_pair_second_value, then loads
+ * St19_script_pair_first_script from the word St19_script_pair_first_scripts[idx] and St19_script_pair_second_script from the word St19_script_pair_second_scripts[idx]. */
 /* FAKEMATCH(D7, carry-temp, reload-block, edited body): one-use address of a true 26-word table, carried first word and empty reload boundary (D7/D15/D1; allowed 2026-11-18). */
 void Stg_select_script_pair(s32 idx) {
     u32 *script_word;
     u32 t;
     script_word = &St19_script_pair_first_scripts[idx];
-    D_8011F4BA = 0;
-    D_8011F4B9 = 0;
+    St19_script_pair_first_position = 0;
+    St19_script_pair_first_previous_value = 0;
     D_8011F4B8 = 0;
     t = *script_word;
-    D_8011F4BD = 0;
-    D_8011F4BC = 0;
-    D_8011F4BB = 0;
+    St19_script_pair_second_position = 0;
+    St19_script_pair_second_previous_value = 0;
+    St19_script_pair_second_value = 0;
     do { } while (0);
-    D_8011F4C0 = t;
-    D_8011F4C4 = St19_script_pair_second_scripts[idx];
+    St19_script_pair_first_script = t;
+    St19_script_pair_second_script = St19_script_pair_second_scripts[idx];
 }
 
 /* The two-channel script cursor at D_8011F4B8 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
@@ -1135,8 +1135,8 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
-/* Advances the script cursor D_8011F4B8 (StgScriptCur). Reads the s8 code at table D_8011F4C0
- * [D_8011F4BA + 1]; when it is not 0x7E, D_8011F4BA is set to 0 if the code is 0x7F and
+/* Advances the script cursor D_8011F4B8 (StgScriptCur). Reads the s8 code at table St19_script_pair_first_script
+ * [St19_script_pair_first_position + 1]; when it is not 0x7E, St19_script_pair_first_position is set to 0 if the code is 0x7F and
  * incremented otherwise. Sets cur->f1 and cur->f0 from the byte of the f8 table at f2; then does
  * the same advance for cur->f5 over the fC table and sets cur->f4 and cur->f3 from the fC table
  * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. The script addresses are 0 until Stg_select_script_pair sets them,
@@ -1146,12 +1146,12 @@ void Stg_script_pair_advance_player(u8 *pl) {
     /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
     StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_8011F4B8)); /* PS1-layout: D_8011F4B8 is the first byte of the 0x10-byte cursor */
 
-    code = PS1_P_LOW(s8, D_8011F4C0)[D_8011F4BA + 1];
+    code = PS1_P_LOW(s8, St19_script_pair_first_script)[St19_script_pair_first_position + 1];
     if (code != 0x7E) {
         if (code == 0x7F) {
-            D_8011F4BA = 0;
+            St19_script_pair_first_position = 0;
         } else {
-            D_8011F4BA = D_8011F4BA + 1;
+            St19_script_pair_first_position = St19_script_pair_first_position + 1;
         }
     }
     cur->f1 = cur->f0 = PS1_P_LOW(u8, cur->f8)[cur->f2];
@@ -1197,10 +1197,10 @@ void St19_spawn_kind_41_actor(void) {
     }
 }
 
-extern u32 D_8011F4A8[];
+extern u32 St19_kind_1F_actors[];
 
 /* Spawn up to two scene actors of kind 0x1F. Keep each successful allocation
- * in D_8011F4A8 and start it in the caller's mode with its pair index. */
+ * in St19_kind_1F_actors and start it in the caller's mode with its pair index. */
 void St19_spawn_kind_1F_pair(s32 mode) {
     s32 i;
     StgRec *rec;
@@ -1209,7 +1209,7 @@ void St19_spawn_kind_1F_pair(s32 mode) {
     do {
         rec = (StgRec *)func_80031618();
         if (rec != NULL) {
-            D_8011F4A8[i] = PS1_A(rec);
+            St19_kind_1F_actors[i] = PS1_A(rec);
             rec->f00 = 1;
             rec->f02 = 0x1F;
             rec->f03 = mode;
@@ -1224,37 +1224,37 @@ void St19_spawn_kind_1F_pair(s32 mode) {
     } while (i < 2);
 }
 
-extern u8 D_8011F4D6;
-extern u8 D_8011F4D4;
-extern s8 D_8011F4D5;
-extern u32 D_801196B0[];
-extern u32 D_8011F4CC;
-/* Selects script idx for cursor 1 of the stage's two byte-string script cursors (the record D_8011F4C8):
- * f4 = D_801196B0[idx] (D_8011F4CC), position fE = 0, bytes fC = 0 and fD = -1. Stg_script_cursors_advance
+extern u8 St19_script_cursor1_position;
+extern u8 St19_script_cursor1_value;
+extern s8 St19_script_cursor1_previous_value;
+extern u32 St19_script_cursor1_scripts[];
+extern u32 St19_script_cursor1_script;
+/* Selects script idx for cursor 1 of the stage's two byte-string script cursors (the record St19_script_cursor_pair):
+ * f4 = St19_script_cursor1_scripts[idx] (St19_script_cursor1_script), position fE = 0, bytes fC = 0 and fD = -1. Stg_script_cursors_advance
  * then steps it each frame; the actor cues call this when a scene starts. */
 void Stg_script_cursor1_select(s32 idx) {
-    u32 *p = &D_801196B0[idx];
+    u32 *p = &St19_script_cursor1_scripts[idx];
 
-    D_8011F4D6 = 0;
-    D_8011F4D4 = 0;
-    D_8011F4D5 = -1;
-    D_8011F4CC = *p;
+    St19_script_cursor1_position = 0;
+    St19_script_cursor1_value = 0;
+    St19_script_cursor1_previous_value = -1;
+    St19_script_cursor1_script = *p;
 }
 
-extern u8 D_8011F4D9;
-extern u8 D_8011F4D7;
-extern s8 D_8011F4D8;
-extern u32 D_801197A8[];
-extern u32 D_8011F4D0;
-/* Selects script tbl_idx for cursor 2 of the record D_8011F4C8 (see Stg_script_cursor1_select): f8 =
- * D_801197A8[tbl_idx] (D_8011F4D0), position f11 = 0, bytes fF = 0 and f10 = -1. */
+extern u8 St19_script_cursor2_position;
+extern u8 St19_script_cursor2_value;
+extern s8 St19_script_cursor2_previous_value;
+extern u32 St19_script_cursor2_scripts[];
+extern u32 St19_script_cursor2_script;
+/* Selects script tbl_idx for cursor 2 of the record St19_script_cursor_pair (see Stg_script_cursor1_select): f8 =
+ * St19_script_cursor2_scripts[tbl_idx] (St19_script_cursor2_script), position f11 = 0, bytes fF = 0 and f10 = -1. */
 void Stg_script_cursor2_select(s32 tbl_idx) {
-    u32 *p = &D_801197A8[tbl_idx];
+    u32 *p = &St19_script_cursor2_scripts[tbl_idx];
 
-    D_8011F4D9 = 0;
-    D_8011F4D7 = 0;
-    D_8011F4D8 = -1;
-    D_8011F4D0 = *p;
+    St19_script_cursor2_position = 0;
+    St19_script_cursor2_value = 0;
+    St19_script_cursor2_previous_value = -1;
+    St19_script_cursor2_script = *p;
 }
 
 /* A script cursor pair of the stage (PS1-layout): the byte strings at f4 and f8 (PS1 addresses), a position byte in each (fE, f11), the byte last read from each (fC/fD, fF/f10). */
@@ -1271,23 +1271,23 @@ typedef struct StgByteCur {
 } StgByteCur;
 PS1_LAYOUT(StgByteCur, 0x14);
 
-extern StgByteCur D_8011F4C8[];
+extern StgByteCur St19_script_cursor_pair[];
 
-/* Advances the byte cursor D_8011F4C8 (StgByteCur) the way Stg_script_pair_advance_player advances its cursor, but
- * over the strings at f4 and f8 with the position bytes fE and f11 (D_8011F4D6 and D_8011F4CC
+/* Advances the byte cursor St19_script_cursor_pair (StgByteCur) the way Stg_script_pair_advance_player advances its cursor, but
+ * over the strings at f4 and f8 with the position bytes fE and f11 (St19_script_cursor1_position and St19_script_cursor1_script
  * reset by Stg_script_cursor1_select). Finally pl->f168 = cur->fC and pl->f169 = cur->fF. */
 void Stg_script_cursors_advance(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgByteCur *cur = D_8011F4C8;
+    StgByteCur *cur = St19_script_cursor_pair;
     s8 c; /* NEEDED: `c` stays s8: as s32 it changes 20 differing lines, size 232 -> 224 B */
     u32 b;
 
-    c = PS1_P(s8, D_8011F4CC)[*(s8 *)&PS1_RAM_REF(u8, D_8011F4D6) + 1];
+    c = PS1_P(s8, St19_script_cursor1_script)[*(s8 *)&PS1_RAM_REF(u8, St19_script_cursor1_position) + 1];
     if (c != 0x7E) {
         if (c == 0x7F) {
-            PS1_RAM_REF(u8, D_8011F4D6) = 0;
+            PS1_RAM_REF(u8, St19_script_cursor1_position) = 0;
         } else {
-            PS1_RAM_REF(u8, D_8011F4D6) = *(s8 *)&PS1_RAM_REF(u8, D_8011F4D6) + 1;
+            PS1_RAM_REF(u8, St19_script_cursor1_position) = *(s8 *)&PS1_RAM_REF(u8, St19_script_cursor1_position) + 1;
         }
     }
     cur->fD = cur->fC = PS1_P(u8, cur->f4)[cur->fE];
@@ -1830,20 +1830,20 @@ void St19_actor_cue_11_advance_three_linked_actors(StgHdlRec *header) {
 }
 
 extern u32 D_800BC7F0;
-extern u8 D_801190D8[];
-extern u8 D_801197C0[];
-extern u8 D_8011909C[];
+extern u8 St19_actor_cue_scene_camera_commands[];
+extern u8 St19_actor_cue_scene_cues[];
+extern u8 St19_actor_cue_scene_spawn_records[];
 
-/* Sets D_800BC7F0 = &D_801190D8 and h->fA4 = &D_801197C0. For i = 0..8 and then for i = 0..0xB:
+/* Sets D_800BC7F0 = &St19_actor_cue_scene_camera_commands and h->fA4 = &St19_actor_cue_scene_cues. For i = 0..8 and then for i = 0..0xB:
  * calls func_80031618 and, when non-NULL, sets f00 = 1, f02 = 0x1B, f03 = 0 (first loop) or 1
- * (second loop), f0C = i. Then three Scene_spawn_record calls on D_8011909C with stride 0x14. */
+ * (second loop), f0C = i. Then three Scene_spawn_record calls on St19_actor_cue_scene_spawn_records with stride 0x14. */
 void St19_setup_actor_cue_table(StgHdlRec *h) {
     s32 i;
     StgRec *p;
     u8 *s;
 
-    D_800BC7F0 = PS1_A(&D_801190D8);
-    h->fA4 = PS1_A(&D_801197C0);
+    D_800BC7F0 = PS1_A(&St19_actor_cue_scene_camera_commands);
+    h->fA4 = PS1_A(&St19_actor_cue_scene_cues);
     i = 0;
     do {
         p = (StgRec *)func_80031618();
@@ -1867,7 +1867,7 @@ void St19_setup_actor_cue_table(StgHdlRec *h) {
         i += 1;
     } while (i < 0xC);
     i = 0;
-    s = D_8011909C;
+    s = St19_actor_cue_scene_spawn_records;
     do {
         Scene_spawn_record(s);
         i += 1;
@@ -1882,4 +1882,4 @@ void Stg_run_row_handler(StgHdlRec *h) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/text_801106C4", D_80100468);
+INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/text_801106C4", St19_stage_request_rows);

@@ -2,15 +2,15 @@
 /* Test of the FUNCTIONAL `Cd_state_read_chunks` (src/main/game_80017618.c), the loader's chunk dispatcher, against a model of its asm (Cd_state_read_chunks.s of the matching
  * build's split, transcribed below in its own order, not taken from the C):
  *
- *   - Cd_state (`sltiu 5`: 5 and above do nothing) 0..2 fall through: 0 pauses the drive when D_80098964 is 0 and counts on; 1 returns while it is 0, else
+ *   - Cd_state (`sltiu 5`: 5 and above do nothing) 0..2 fall through: 0 pauses the drive when Cd_drive_paused is 0 and counts on; 1 returns while it is 0, else
  *     Cd_set_mode(0xA0) and counts on; 2 counts the delay D_80098828 down (returns) or opens the request's file (the word +4 of the record Cd_cur_request points at),
- *     clears D_800988D0, D_800987A8 and D_80098828 and counts on; 3 counts D_80098828 up (0x96: error bit 2, return) and consumes the ring while the slot's flag is
+ *     clears D_800988D0, Cd_ring_read_slot and D_80098828 and counts on; 3 counts D_80098828 up (0x96: error bit 2, return) and consumes the ring while the slot's flag is
  *     1; 4 finishes the request;
- *   - the consumer: the sub-state D_800989C8 (`sltiu 10`, others only step the ring) 0 reads the record header (type -1: Cd_state 4 and return, the flag left
+ *   - the consumer: the sub-state Cd_chunk_substate (`sltiu 10`, others only step the ring) 0 reads the record header (type -1: Cd_state 4 and return, the flag left
  *     set), stores the type, the byte and sector counts and per type the parameters, sets the sub-state to type + 1 (types 4, 9, 10: the image goes out at once,
  *     sub-state 0); 1, 8, 9 copy data (0x800 bytes by func_800176DC, the rest byte by byte, 8 and 9 only when their flag byte is set); 2 and 4 send one 32 x 32
  *     block per sector by LoadImage; 6 is the sound bank (header copy by Memory_copy_words and SsVabOpenHeadSticky, then SsVabTransBodyPartly until it answers the
- *     bank's own id, SsVabTransCompleted(1) after each); every sector clears its flag and steps D_800987A8 (10 wraps to 0).
+ *     bank's own id, SsVabTransCompleted(1) after each); every sector clears its flag and steps Cd_ring_read_slot (10 wraps to 0).
  *
  * The four CD routines, Sound_stop_used_slots and the five library calls are recorded (ft_hook_ldr, wraps.c), with Cd_state, the sub-state and the ring index at the
  * call and the rectangle LoadImage is given; the copy routines run for real in both runs. The model's and the C's whole RAM and call logs must agree, on
@@ -32,16 +32,16 @@ void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 void Memory_copy_blocks16(void *src, void *dst, s32 count);
 void func_800176DC(void *src, void *dst, s32 blocks);
 
-#define D7A8 0x0987A8u   /* D_800987A8: the ring slot being consumed */
+#define D7A8 0x0987A8u   /* Cd_ring_read_slot: the ring slot being consumed */
 #define D828 0x098828u   /* D_80098828: the delay / timeout counter */
-#define D868 0x098868u   /* D_80098868: the image pages marked */
+#define D868 0x098868u   /* Cd_image_marked_pages: the image pages marked */
 #define D8D0 0x0988D0u
 #define D958 0x098958u
 #define D964 0x098964u
 #define ERRF 0x09896Cu   /* Cd_error_flags */
 #define STATE 0x0989C4u  /* Cd_state */
-#define SUB 0x0989C8u    /* D_800989C8 */
-#define TYPE 0x098A54u   /* D_80098A54 */
+#define SUB 0x0989C8u    /* Cd_chunk_substate */
+#define TYPE 0x098A54u   /* Cd_chunk_type */
 #define CUR 0x098A84u    /* Cd_cur_request */
 #define SEQS 0x098AD0u   /* the four 8-byte sequence slots */
 #define FLAGS 0x098B38u  /* Cd_ring_flags */

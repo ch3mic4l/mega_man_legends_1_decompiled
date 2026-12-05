@@ -36,7 +36,7 @@ typedef void (*DoorFn)(StgRec *);
 
 #define FLAGS 0x000BE378u    /* Sce_flag: the scene flags */
 #define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
-#define QBASE 0x000BE4F8u    /* D_800BE4F8: the request records */
+#define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
 #define QSENT 0x000BE6D8u    /* D_800BE6D8: the queue's sentinel */
 #define PX_OFF 0x000B51C4u   /* D_800B51C4: the player's x; z at +4 */
 #define TBASE 0x001C0000u    /* the tile table */

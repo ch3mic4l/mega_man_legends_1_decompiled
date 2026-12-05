@@ -4,7 +4,7 @@
  * st1e/text_80102AFC.c; the C symbols of the PC build are <unit>__Stg_anim_palette_step; m7-demfunc1). Their asm is the 500-byte asm of st05's (tested by
  * st05_Stg_anim_palette_step.c, from which this file is derived) with only the table address changed (tools/families.py: one family of 16 copies, relocations
  * masked; a line diff of the split asm of each copy against st13's shows only the three table symbols). Each copy runs every case below against its own table:
- * st13 St13_anim_palette_bases, st14 St14_anim_palette_bases, st15 St15_anim_palette_bases, st16 D_80103EE4, st17 D_8011C4E4, st1a D_80139618, st1d St1d_anim_palette_bases, st1e St1e_anim_palette_bases (S at +0, N at +2, M at +4).
+ * st13 St13_anim_palette_bases, st14 St14_anim_palette_bases, st15 St15_anim_palette_bases, st16 D_80103EE4, st17 St17_anim_palette_bases, st1a D_80139618, st1d St1d_anim_palette_bases, st1e St1e_anim_palette_bases (S at +0, N at +2, M at +4).
  * The palette step of an animation slot (the slot record R: f03 the script number, fC the ticks of the entry, fD the ticks shown, f14 and f18 the addresses of two arrays of 15-bit colour words). The table
  * of the copy has three halfwords per script number: S (the first word of the image-word table D_800AD168 to write), N (how many words) and M (the mode). The expectation comes from the original
  * asm (Stg_anim_palette_step.s of the matching build's split of each copy), read instruction by instruction, in this order:
@@ -470,7 +470,7 @@ void functest_st16_Stg_anim_palette_step(void) {
 }
 
 void functest_st17_Stg_anim_palette_step(void) {
-    run_copy("st17", 0x0011C4E4u, st17__Stg_anim_palette_step); /* D_8011C4E4 */
+    run_copy("st17", 0x0011C4E4u, st17__Stg_anim_palette_step); /* St17_anim_palette_bases */
 }
 
 void functest_st1a_Stg_anim_palette_step(void) {

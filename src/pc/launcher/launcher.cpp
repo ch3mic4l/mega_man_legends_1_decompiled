@@ -1,3 +1,4 @@
+#include "desktop_install.h"
 #include "launcher.h"
 #include "../sdl/app_identity.h"
 #include "../sdl/pad_defaults.h"
@@ -134,7 +135,7 @@ enum class Target {
     Disc, Display, Audio, Controls, Cards, Advanced, Browse, DiscFile,
     ScaleUp, Fullscreen, Filter, Fit, Monitor, Latency, Volume, Mute,
     Key, Pad, KeyDefault, ResetAll, Card1, Card2, Card2Path, Renderer, Software, Skip,
-    Start, Quit, Escape, Close, QuitEvent, ReleaseDialog, CaptureKey, CapturePad, Count
+    AppMenu, Start, Quit, Escape, Close, QuitEvent, ReleaseDialog, CaptureKey, CapturePad, Count
 };
 
 // Demo scripts drive real ImGui mouse/key input over multiple frames. Widget rectangles are
@@ -162,6 +163,8 @@ public:
             steps = {Target::Browse, Target::Quit, Target::Escape, Target::Close, Target::ReleaseDialog, Target::Quit};
         else if (std::strcmp(mode, "pending-dialog-quit") == 0)
             steps = {Target::Browse, Target::QuitEvent};
+        else if (std::strcmp(mode, "app-menu") == 0)
+            steps = {Target::AppMenu, Target::AppMenu, Target::AppMenu, Target::Quit};
         else if (std::strcmp(mode, "quit") == 0)
             steps = {Target::Quit};
         else if (std::strcmp(mode, "escape") == 0)
@@ -584,7 +587,46 @@ private:
             text_wrapped(message.c_str());
         if (browser.shown)
             draw_browser(script);
+#ifndef _WIN32
+        else
+            draw_app_menu(script);
+#endif
     }
+
+#ifndef _WIN32
+    // The desktop entry that names the game in the dock and app grid, and its shortcut on the desktop: installed or removed only
+    // by this button.
+    void draw_app_menu(Script &script)
+    {
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+        text_wrapped("The app menu entry and the desktop shortcut give the dock, the app grid and the desktop the game's name "
+                     "and icon.");
+        ImGui::BeginDisabled(dialog != nullptr);
+        const char *label = pc_desktop_button_label(desktop);
+        const bool clicked = ImGui::Button((std::string(label) + "###appmenu").c_str());
+        script.track(Target::AppMenu);
+        ImGui::EndDisabled();
+        if (clicked) {
+            char error[512];
+            const bool remove = desktop == PC_DESKTOP_THIS;
+            const bool done = (remove ? pc_desktop_uninstall(error, sizeof(error)) : pc_desktop_install(error, sizeof(error))) == 0;
+            desktop_message = !done    ? std::string("Failed: ") + error
+                              : remove ? "Removed from the app menu and the desktop."
+                                       : "Installed. Restart the game if the dock still shows the old icon.";
+#ifdef PC_LAUNCHER_TEST
+            // "label: message" of every click, one per line
+            const char *log = SDL_getenv("MML_LAUNCHER_TEST_APP_MENU");
+            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_APP_MENU",
+                                       (std::string(log ? log : "") + label + ": " + desktop_message + "\n").c_str(), true);
+#endif
+            desktop = pc_desktop_state();
+        }
+        if (!desktop_message.empty())
+            text_wrapped(desktop_message.c_str());
+    }
+#endif
 
     void draw_browser(Script &script)
     {
@@ -827,6 +869,10 @@ private:
     std::shared_ptr<Dialog> dialog;
     SDL_Texture *banner = nullptr;
     ImVec2 banner_size;
+#ifndef _WIN32
+    PcDesktopState desktop = pc_desktop_state();
+    std::string desktop_message;
+#endif
 #ifdef PC_LAUNCHER_TEST
     int overflow = 0;
 #endif

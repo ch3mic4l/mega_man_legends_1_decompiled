@@ -43,12 +43,12 @@ extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
-extern u32 D_8011DD64[];
+extern u32 St09_scene_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 Pool_class_of_id(u32 arg0);
-extern s32 D_8011DD60;
-extern u32 D_8011EA60[];
+extern s32 St09_spawned_slot_mask;
+extern u32 St09_spawned_slot_actors[];
 void Stg_spawn_queue_run_slot(s8 arg0);
 void St09_defer_record_3C0_free_3A48(u8 *arg0);
 
@@ -393,10 +393,10 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
     }
 }
 
-extern u8 D_8011DE80[];
+extern u8 St09_back_hop_steps[];
 
-/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st09 St09_actor_mode_handlers): five hops backward over the byte table D_8011DE80. Each
- * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_8011DE80[f0B + 1] - counter) * 8,
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st09 St09_actor_mode_handlers): five hops backward over the byte table St09_back_hop_steps. Each
+ * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (St09_back_hop_steps[f0B + 1] - counter) * 8,
  * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
  * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
@@ -414,7 +414,7 @@ void Stg_actor_hops_back(StgRec *rec) {
         rec->anim_id = 7;
         rec->vel_x = -0x10;
         flags = rec->f328; /* read once and masked twice (the two stores use the same loaded word) */
-        rec->f32C = D_8011DE80[0]; /* stored before f330: the other order moves the f330 store above the loads (3 differing lines) */
+        rec->f32C = St09_back_hop_steps[0]; /* stored before f330: the other order moves the f330 store above the loads (3 differing lines) */
         rec->f330 = 0;
         rec->f328 = flags & 0xFFF7;
         if (rec->f6E <= 0) {
@@ -427,7 +427,7 @@ void Stg_actor_hops_back(StgRec *rec) {
     case 2:
         count = *(u16 *)&grp->f04 - 1; /* a local: re-reading grp->f04 below instead changes 21 lines and grows the function from 568 to 576 B (tools/formlint.py) */
         grp->f04 = count;
-        step = D_8011DE80[rec->f0B + 1] - count;
+        step = St09_back_hop_steps[rec->f0B + 1] - count;
         rec->vel_y = step * 8;
         func_8002FEA4((u8 *)rec, rec->vel_x * 16, rec->vel_y * 16, 0);
         hit = func_8004B414((u8 *)rec);
@@ -445,7 +445,7 @@ void Stg_actor_hops_back(StgRec *rec) {
                 rec->state = 1;
                 rec->vel_x = -0x10;
                 rec->anim_id += 1;
-                grp->f04 = D_8011DE80[rec->f0B];
+                grp->f04 = St09_back_hop_steps[rec->f0B];
                 grp->f00 |= 8;
             } else if (rec->f6E <= 0) {
                 grp->f00 |= 1;
@@ -766,7 +766,7 @@ void Stg_actor_spawn_shot(StgRec *rec) {
     }
 }
 
-extern StgPos D_8011DEA8;
+extern StgPos St09_hopping_actor_hit_origin;
 /* The take-hit step of the hopping +0x328 actor, run by its per-frame wrapper while group flag 2 is set; returns 1. The word +0x33C
  * holds the hit: amount = its low 24 bits (nothing when 0), any of mask 0x38000000 = it hurts (else only sound 0xA3). A hurting hit
  * keeps the old HP f6E in fB2 and takes the amount off f6E; when f6E <= 0 group flag 2 clears, flags 0x48 set and the amount becomes
@@ -823,7 +823,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                     }
                 } else {
                     /* PS1-layout: grp + 0x1C, + 0x44 */
-                    *(s16 *)(grp + 0x44) = Bearing_between_svec((SVECTOR *)&D_8011DEA8, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
+                    *(s16 *)(grp + 0x44) = Bearing_between_svec((SVECTOR *)&St09_hopping_actor_hit_origin, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
                     /* PS1-layout: grp +0x44 */
                     if ((((*(s16 *)(grp + 0x44) - rec->f56) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
                         rec->f09 = 8;
@@ -914,9 +914,9 @@ void St09_step_ground_offset_actor(ObjHdr *obj) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Chase_init(u8 *, u8, u32);
-extern u8 D_8011E948[];
-extern u8 D_8011E949[];
-extern u8 D_8011DEE4[];
+extern u8 St09_ground_offset_group_last_ticks[];
+extern u8 St09_ground_offset_group_timers[];
+extern u8 St09_ground_offset_actor_collision_bounds[];
 
 
 /* Initializes the actor's flags, collision tail and hit points from its kind
@@ -931,8 +931,8 @@ void St09_init_ground_offset_actor(StgRec *actor) {
     actor->rot_z = 0;
     STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
     actor->f00 |= 2;
-    D_8011E948[(s8)actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
-    D_8011E949[(s8)actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
+    St09_ground_offset_group_last_ticks[(s8)actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
+    St09_ground_offset_group_timers[(s8)actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
     func_8002F9C4((u8 *)actor, NULL);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
@@ -947,7 +947,7 @@ void St09_init_ground_offset_actor(StgRec *actor) {
     Chase_init((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
-    actor->f78 = PS1_A(D_8011DEE4);
+    actor->f78 = PS1_A(St09_ground_offset_actor_collision_bounds);
     actor->f10 = 0;
     actor->f6E = hit_points;
     actor->fB0 = hit_points;

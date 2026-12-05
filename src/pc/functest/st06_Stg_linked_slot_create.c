@@ -2,7 +2,7 @@
 /* Retained assembly-derived equivalence test of FUNCTIONAL `Stg_linked_slot_create` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_linked_slot_create): it takes a record from the pool
  * allocator Pool_take_class20_actor (pool D_8009F108, 16 slots of 0x3C0 bytes, in-use word D_800987E8) and links it to the record `arg0` of a stage object. The expectation comes from the original asm, read
  * instruction by instruction (func_80119B78.s of the matching build's split, 276 bytes). With o = the allocator's result (a full pool gives 0, and the asm then does nothing else), idx = (s16)arg1:
- *   - D_8012BAAC[idx] = o (the PS1 address); D_8012BAA0 (a u16) |= 1 << idx; the word at o + 0x328 = arg0;
+ *   - St06_city_hall_linked_slot_actors[idx] = o (the PS1 address); St06_linked_slot_mask (a u16) |= 1 << idx; the word at o + 0x328 = arg0;
  *   - o[0] = 1, o[2] = 0x20, o[4] = 0, o[3] = (u8)arg2, o[0xC] = 2, o[0xD] = (u8)(arg1 - 3) (taken from the unnarrowed argument), o[0xE] = 0, o[0xF] = 1;
  *   - the word at arg0 + 0x328 = o; o + 0x14/0x16/0x18 (halfwords) and o + 0x1C/0x20/0x24 (words) are copies of arg0's; the halfword at o + 0x56 is copied from arg0 + 0x56; o + 0x58 and o + 0x54 (halfwords) = 0.
  * The allocator is the real one (the test sets up the in-use word); its own writes (the slot's head cleared, o[6] = 3, the in-use bit) are part of the model.
@@ -29,8 +29,8 @@ void st06__Stg_linked_slot_create(StgRec *arg0, s32 arg1, s32 arg2);
 #define POOL_OFF 0x0009F108u  /* D_8009F108: the allocator's pool */
 #define SLOT 0x3C0u
 #define INUSE_OFF 0x000987E8u /* D_800987E8: the allocator's in-use word */
-#define MASK_OFF 0x0012BAA0u  /* D_8012BAA0: the u16 mask */
-#define TAB_OFF 0x0012BAACu   /* D_8012BAAC: the table of 7 words */
+#define MASK_OFF 0x0012BAA0u  /* St06_linked_slot_mask: the u16 mask */
+#define TAB_OFF 0x0012BAACu   /* St06_city_hall_linked_slot_actors: the table of 7 words */
 #define NFLAW 15
 
 static u8 keep_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE];

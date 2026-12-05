@@ -1415,8 +1415,8 @@ void Stg_path_load_row_and_target(u8 *rec) {
     *(u16 *)&rec[0x18] = *(u16 *)&Subcity_path_row_z[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x20] = (u32)*(s16 *)&rec[0x16] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x420] = *(u16 *)&rec[0x14] + *(u16 *)&D_80114AB4[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x424] = *(u16 *)&rec[0x18] + *(u16 *)&D_80114AB6[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x420] = *(u16 *)&rec[0x14] + *(u16 *)&St1d_path_target_x_offsets[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x424] = *(u16 *)&rec[0x18] + *(u16 *)&St1d_path_target_z_offsets[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
@@ -1512,7 +1512,7 @@ PS1_LAYOUT(St1dLinks, 8);
 
 /* First-mode handler of a stage record: func_8002F9C4, the scale, colour and group constants, Chase_init on +0x34C with byte 0xF of
  * its kind row (D_80098844[f02]), and three records found by func_80036294 (by f0D, then by the first one's bytes +0xD and +0xE) stored
- * at +0x368, +0x36C and f370. f6E/fB0/fB2 = the row's byte 8 * 0x10, f78 = D_80114BEC, mode 1, animation 0. The records are not known. */
+ * at +0x368, +0x36C and f370. f6E/fB0/fB2 = the row's byte 8 * 0x10, f78 = St1d_linked_object_ground_probe_vector, mode 1, animation 0. The records are not known. */
 void Stg_obj_init_links(StgRec *obj) {
     s32 scale;
     u8 *link_a;
@@ -1542,7 +1542,7 @@ void Stg_obj_init_links(StgRec *obj) {
     links->link_b = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
     obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, links->link_a)[0xE])); /* PS1-layout */
     scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
-    obj->f78 = PS1_A(D_80114BEC);
+    obj->f78 = PS1_A(St1d_linked_object_ground_probe_vector);
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;

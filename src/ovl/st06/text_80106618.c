@@ -61,12 +61,12 @@ void Stg_city_hall_step_scene_player(StgRec *player) {
     }
 }
 
-extern u32 D_801245AC[];
+extern u32 St06_city_hall_scene_player_handlers[];
 
-/* Calls the function D_801245AC[f0C] (f0C at +0x0C) with the record, then func_80030150 with the address of the record's
+/* Calls the function St06_city_hall_scene_player_handlers[f0C] (f0C at +0x0C) with the record, then func_80030150 with the address of the record's
  * s32 at +0x428 and of its s16 at +0x438, and again with the addresses of its fix and pos fields. */
 void Stg_cue_player_run(u8 *player) {
-    PS1_FN(StgFn, D_801245AC[((StgRec *)player)->f0C])((StgRec *)player);
+    PS1_FN(StgFn, St06_city_hall_scene_player_handlers[((StgRec *)player)->f0C])((StgRec *)player);
     func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
@@ -203,7 +203,7 @@ extern s8 D_800C1B88;
 /* When func_80042238(Player_work) is non-zero: scans the 16 slots of D_8009F108 (0x3C0 bytes each) for the first with a
  * non-zero first byte and byte 2 == 5 and stores the slot's address in f24 (+0x24) (the address past the 16th slot if none
  * matches). Then D_800C1B88 = 1, D_800C1B89[0] = 6, D_800C1B8A[0] = 0, ORs 0x20 into D_800B526D and clears 0x40, calls
- * func_8001DA8C with 0x318, 0x319 and 0x31A, sets D_8012BA00 = 0, clears f05, f06 and f07 and steps f04. */
+ * func_8001DA8C with 0x318, 0x319 and 0x31A, sets St06_scene_camera_moved = 0, clears f05, f06 and f07 and steps f04. */
 void St06_setup_city_hall_scene(StgRec *r) {
     s32 i;
     u8 *slot;
@@ -226,7 +226,7 @@ void St06_setup_city_hall_scene(StgRec *r) {
         func_8001DA8C(0x318);
         func_8001DA8C(0x319);
         func_8001DA8C(0x31A);
-        D_8012BA00 = 0;
+        St06_scene_camera_moved = 0;
         r->f05 = 0;
         r->f06 = 0;
         r->f07 = 0;
@@ -282,7 +282,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
              * out-of-bounds read the caller sweep found; route-attack's Camera_work +0x94 difference came from st05's paprika camera); zero there */
             PS1_RESIDUE(target[3]);
             Camera_move_start(target, 0, 0, 0);
-            D_8012BA00 = 1;
+            St06_scene_camera_moved = 1;
             scene->f05++;
         }
         break;
@@ -305,7 +305,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         if (*cue_counter == 2) {
             *cue_counter += 1;
             Camera_start_player();
-            D_8012BA00 = 0;
+            St06_scene_camera_moved = 0;
             scene->f05++;
         }
         break;
@@ -529,7 +529,7 @@ void St06_step_scene_player_restore(StgRec *scene) {
     case 1:
         transition = &D_800C356C;
         if (*transition == 2) {
-            if (D_8012BA00 != 0) {
+            if (St06_scene_camera_moved != 0) {
                 Camera_start_player();
             }
             *transition = *transition + 1;
@@ -542,10 +542,10 @@ void St06_step_scene_player_restore(StgRec *scene) {
     }
 }
 
-/* Runs the handler of a stage record: calls the function that the table D_801245F0 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St06_player_restore_scene_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_d(StgRec *obj) {
-    PS1_FN(StgFn, D_801245F0[obj->f04])(obj);
+    PS1_FN(StgFn, St06_player_restore_scene_phases[obj->f04])(obj);
 }
 
 /* At f10 (+0x10) == 0: Sce_flag_clear(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
@@ -562,25 +562,25 @@ void St06_cue_message_49_then_advance(StgHdlRec *h) {
     }
 }
 
-/* When Fade_timer is 0: Scene_spawn_record(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC from the 0x10-byte entry f06 of
- * the tables at D_801245FC/D_80124600/D_80124604, D_800B55D8/DC/E0 from the same words shifted left 16, and D_800B55F2 from
- * the entry in D_80124608. Then f07 = 1, Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_801247D8[f06], Fade_start_task(1) and
+/* When Fade_timer is 0: Scene_spawn_record(St06_selection_scene_spawn_records + f06 * 0x14); loads D_800B55E8/EA/EC from the 0x10-byte entry f06 of
+ * the tables at St06_selection_scene_player_x/St06_selection_scene_player_y/St06_selection_scene_player_z, D_800B55D8/DC/E0 from the same words shifted left 16, and D_800B55F2 from
+ * the entry in St06_selection_scene_player_yaw. Then f07 = 1, Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = St06_selection_scene_camera_commands[f06], Fade_start_task(1) and
  * func_8001F158(). */
 /* Load the scene entry selected by the controller.
  * Use its spawn coordinates, heading and camera before advancing the script. */
 void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
     if (Fade_timer == 0) {
-        Scene_spawn_record(D_80124634 + ((StgRec *)controller)->f06 * 0x14);
-        D_800B55E8 = *(s32 *)(D_801245FC + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: 0x10-byte entries indexed by f06, x/y/z/heading words at +0/+4/+8/+0xC (D_801245FC..D_80124608) */
-        D_800B55EA = *(s32 *)(D_80124600 + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
-        D_800B55EC = *(s32 *)(D_80124604 + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
-        D_800B55D8 = (s32)((u32)*(s32 *)(D_801245FC + (((StgRec *)controller)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
-        D_800B55DC = (s32)((u32)*(s32 *)(D_80124600 + (((StgRec *)controller)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
-        D_800B55E0 = (s32)((u32)*(s32 *)(D_80124604 + (((StgRec *)controller)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
-        D_800B55F2 = *(s32 *)(D_80124608 + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
+        Scene_spawn_record(St06_selection_scene_spawn_records + ((StgRec *)controller)->f06 * 0x14);
+        D_800B55E8 = *(s32 *)(St06_selection_scene_player_x + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: 0x10-byte entries indexed by f06, x/y/z/heading words at +0/+4/+8/+0xC (St06_selection_scene_player_x..St06_selection_scene_player_yaw) */
+        D_800B55EA = *(s32 *)(St06_selection_scene_player_y + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
+        D_800B55EC = *(s32 *)(St06_selection_scene_player_z + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
+        D_800B55D8 = (s32)((u32)*(s32 *)(St06_selection_scene_player_x + (((StgRec *)controller)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
+        D_800B55DC = (s32)((u32)*(s32 *)(St06_selection_scene_player_y + (((StgRec *)controller)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
+        D_800B55E0 = (s32)((u32)*(s32 *)(St06_selection_scene_player_z + (((StgRec *)controller)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
+        D_800B55F2 = *(s32 *)(St06_selection_scene_player_yaw + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
         ((StgRec *)controller)->f07 = 1;
         Camera_init_scene_motion(0, 0, 0);
-        D_800BC7F0 = D_801247D8[((StgRec *)controller)->f06];
+        D_800BC7F0 = St06_selection_scene_camera_commands[((StgRec *)controller)->f06];
         Fade_start_task(1U);
         func_8001F158();
     }
@@ -642,13 +642,13 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
     }
 }
 
-/* Stg_city_hall_start_selected_scene, the step (3, 1) entry of the scene script D_801247F4 (its last entry): the selection f06
+/* Stg_city_hall_start_selected_scene, the step (3, 1) entry of the scene script St06_selection_next_scene_cues (its last entry): the selection f06
  * is the index of the set flag among 0x243..0x245 (St06_find_set_flag_243_to_245); the step installs that entry's stage recipe,
  * spawn position, heading and camera, re-arms the script at fA4 and sets cue 0x243 + selection. */
 /* When Fade_timer is 0: func_80031824 on the record whose pointer is word f06 of the table at +0x24; f06 = St06_find_set_flag_243_to_245();
- * Scene_spawn_record(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
- * tables at D_801245FC..D_80124608 as in func_801075A0; calls Scene_reset_script_counters(), Camera_init_scene_motion(0, 0, 0), sets
- * D_800BC7F0 = D_801247D8[f06], Fade_start_task(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
+ * Scene_spawn_record(St06_selection_scene_spawn_records + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
+ * tables at St06_selection_scene_player_x..St06_selection_scene_player_yaw as in func_801075A0; calls Scene_reset_script_counters(), Camera_init_scene_motion(0, 0, 0), sets
+ * D_800BC7F0 = St06_selection_scene_camera_commands[f06], Fade_start_task(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &St06_selection_next_scene_cues and
  * Sce_flag_clear(f06 + 0x243). */
 void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
     u32 sel;
@@ -657,23 +657,23 @@ void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))); /* PS1-layout */
         sel = St06_find_set_flag_243_to_245();
         ((StgRec *)h)->f06 = sel;
-        Scene_spawn_record(D_80124634 + (sel & 0xFF) * 0x14);
-        D_800B55E8 = *(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4));
-        D_800B55EA = *(s32 *)(D_80124600 + (((StgRec *)h)->f06 << 4));
-        D_800B55EC = *(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4));
-        D_800B55D8 = (s32)((u32)*(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4)) << 16);
-        D_800B55DC = (s32)((u32)*(s32 *)(D_80124600 + (((StgRec *)h)->f06 << 4)) << 16);
-        D_800B55E0 = (s32)((u32)*(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4)) << 16);
-        D_800B55F2 = *(s32 *)(D_80124608 + (((StgRec *)h)->f06 << 4));
+        Scene_spawn_record(St06_selection_scene_spawn_records + (sel & 0xFF) * 0x14);
+        D_800B55E8 = *(s32 *)(St06_selection_scene_player_x + (((StgRec *)h)->f06 << 4));
+        D_800B55EA = *(s32 *)(St06_selection_scene_player_y + (((StgRec *)h)->f06 << 4));
+        D_800B55EC = *(s32 *)(St06_selection_scene_player_z + (((StgRec *)h)->f06 << 4));
+        D_800B55D8 = (s32)((u32)*(s32 *)(St06_selection_scene_player_x + (((StgRec *)h)->f06 << 4)) << 16);
+        D_800B55DC = (s32)((u32)*(s32 *)(St06_selection_scene_player_y + (((StgRec *)h)->f06 << 4)) << 16);
+        D_800B55E0 = (s32)((u32)*(s32 *)(St06_selection_scene_player_z + (((StgRec *)h)->f06 << 4)) << 16);
+        D_800B55F2 = *(s32 *)(St06_selection_scene_player_yaw + (((StgRec *)h)->f06 << 4));
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
-        D_800BC7F0 = D_801247D8[((StgRec *)h)->f06];
+        D_800BC7F0 = St06_selection_scene_camera_commands[((StgRec *)h)->f06];
         Fade_start_task(1U);
         ((StgRec *)h)->f04 = 3;
         ((StgRec *)h)->f08 = 1;
         ((StgRec *)h)->f10 = 0;
         ((StgRec *)h)->f09 = 0;
-        ((StgHdlRec *)h)->fA4 = PS1_A(D_801247F4);
+        ((StgHdlRec *)h)->fA4 = PS1_A(St06_selection_next_scene_cues);
         Sce_flag_clear(((StgRec *)h)->f06 + 0x243);
     }
 }

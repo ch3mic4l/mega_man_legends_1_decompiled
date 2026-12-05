@@ -567,7 +567,7 @@ void Stg_actor_variant_run(ObjHdr *hdr) {
     *(u32 *)(tail + 8) /* PS1-layout */ = 0;
 }
 
-extern u8 D_80115B28[];
+extern u8 St14_variant_actor_ground_probe_vector[];
 void Stg_actor_variant_step(u8 *);
 void Actor_reset_13_joint_scales(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
@@ -585,7 +585,7 @@ void Stg_actor_variant_init(u8 *obj) {
     func_8002F9C4((u8 *)actor, 0);
     actor->scale_xy = 0x01000100;
     STG_SET_SCALEZ_COLOUR(actor, 0x100, 0); /* f15E is stored again below: the original stores the word, then the colour */
-    actor->f78 = (s32)PS1_A(D_80115B28);
+    actor->f78 = (s32)PS1_A(St14_variant_actor_ground_probe_vector);
     STG_SET_BYTE_QUAD(((StgVariantRec *)actor)->colour_r, ((StgVariantRec *)actor)->colour_g,
                       ((StgVariantRec *)actor)->colour_b, ((StgVariantRec *)actor)->sound_latch, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
@@ -1892,7 +1892,7 @@ void Stg_actor_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St14_chase_actor_states[obj->f08])(obj);
 }
 
-extern u8 D_80115BE0[];
+extern u8 St14_actor_ground_probe_vector[];
 
 /* Sets shield and motion fields from the actor type descriptor, including life and flags.
  * Runs bank/model setup and the animation helper, then enters state 1. */
@@ -1916,7 +1916,7 @@ void Stg_actor_init(StgRec *actor) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
-    actor->f78 = PS1_A(D_80115BE0);
+    actor->f78 = PS1_A(St14_actor_ground_probe_vector);
     actor->f74 = 0;
     actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     actor->f6E = actor->fB0;
@@ -2520,7 +2520,7 @@ void Stg_snapshot_anim_step(ObjHdr *hdr) {
 
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
-extern u8 D_80115C4C[];
+extern u8 St14_lake_group_actor_ground_probe_vector[];
 
 /* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen): StgRec f350, f352, a word at +4 (StgRec f354.x/.y, which
  * Stg_init_lake_group_actor clears as one word) and, at +0x16, f366. */
@@ -2557,7 +2557,7 @@ void Stg_init_lake_group_actor(StgRec *actor) {
     group->f04 = 0;
     group->f16 = 0;
     life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] /* PS1-layout: descriptor byte +8 */ << 4;
-    actor->f78 = PS1_A(D_80115C4C);
+    actor->f78 = PS1_A(St14_lake_group_actor_ground_probe_vector);
     actor->f08 = 1;
     actor->f09 = 1;
     STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
