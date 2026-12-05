@@ -450,7 +450,7 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yaw(u8 *);
 
-/* The linked-object actor's per-frame entry (the one-word kind table st09 D_8011CC8C): saves the motion block, runs its mode
+/* The linked-object actor's per-frame entry (the one-word kind table St09_pool_20_kind_02_subhandlers): saves the motion block, runs its mode
  * handler (St09_obj_links_handlers[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
  * (Actor_anim_step_pose / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
  * St09_child_side_offsets[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */

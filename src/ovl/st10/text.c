@@ -2834,7 +2834,7 @@ extern u32 St10_actor_slot_handlers[];
 
 /* pos2/fix2/rot2 = pos/fix/rot, calls St10_actor_slot_handlers[f03](obj), and when f00 has mask 0x02 calls
  * func_8002C8CC(obj, 0xC, 0x200, 0).
- * Entry of the kind table D_8010F024: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+ * Entry of the kind table St10_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;

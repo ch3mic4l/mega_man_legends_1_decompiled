@@ -711,9 +711,9 @@ def test_a_bad_survey_value_is_loud(cprog):
 
 # --- the closure end to end on a scratch tree ---------------------------------------------------------------------------------
 
-def tiny_elf(tmp, funcs=None, name="main.elf"):
+def tiny_elf(tmp, funcs=None, name="main.elf", extra=()):
     """A 64-bit ELF with the function symbols and one data symbol of GAME/LIBRARY (or `funcs`) at their addresses (the closure reads names,
-    addresses and sizes only)."""
+    addresses and sizes only), and the asm lines `extra`."""
     asm = [".text"]
     for fname, (addr, size) in (funcs or {**GAME, **LIBRARY}).items():
         asm += [f".globl {fname}", f".type {fname},@function", f".size {fname},{size}", f"{fname} = {addr}"]
@@ -722,6 +722,7 @@ def tiny_elf(tmp, funcs=None, name="main.elf"):
                 "D_80001000 = 0x80001000"]
     else:
         asm += [".globl D_80100800", ".type D_80100800,@object", ".size D_80100800,4", "D_80100800 = 0x80100800"]
+    asm += list(extra)
     s = tmp / (name + ".s")
     s.write_text("\n".join(asm) + "\n")
     elf = tmp / name
@@ -730,7 +731,9 @@ def tiny_elf(tmp, funcs=None, name="main.elf"):
     return elf
 
 
-def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built, tmp_path, monkeypatch, capsys):
+def cli_tree(tmp_path, monkeypatch, st01_src=ST01, st01_elf_extra=()):
+    """The tree `closure.main` reads, under tmp_path (main_a/main_b, the three overlays; st01's source and extra asm lines of its ELF may be
+    given); returns the per-unit tiers the patched `source_tiers` serves."""
     for rel in ("src/main/main_a.c", "src/main/main_b.c", "src/ovl/st01/text.c", "src/ovl/st02/text.c", "src/ovl/shl_02/text.c"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text("int x;\n")
@@ -745,10 +748,10 @@ def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built
     (tmp_path / "build/us/ovl").mkdir(parents=True)
     make_archive(tmp_path / "build/pc", objs)
     make_archive(tmp_path / "build/pc", [compile_obj(tmp_path / "stage", "rt", "void hle_call(void) {}")], "libpcrt.a")
-    for oid, src in (("st01", ST01), ("st02", ST02), ("shl_02", SHL02)):
+    for oid, src in (("st01", st01_src), ("st02", ST02), ("shl_02", SHL02)):
         o = OVL_FUNCS[oid]
         subprocess.run(["gcc", *CFLAGS, "-x", "c", "-", "-o", str(tmp_path / f"build/pc/ovl/{oid}.o")], input=src, text=True, check=True)
-        shutil.copy(tiny_elf(tmp_path, o.funcs, f"{oid}.elf"), tmp_path / f"build/us/ovl/{oid}.elf")
+        shutil.copy(tiny_elf(tmp_path, o.funcs, f"{oid}.elf", st01_elf_extra if oid == "st01" else ()), tmp_path / f"build/us/ovl/{oid}.elf")
         (tmp_path / f"build/us/ovl/{oid}.bin").write_bytes(o.tag.to_bytes(4, "little") + b"\0" * 12)
     shutil.copy(tiny_elf(tmp_path), tmp_path / "build/us/main.elf")
     (tmp_path / "objdiff.json").write_text("{}")
@@ -761,6 +764,11 @@ def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built
     monkeypatch.setattr(closure.redux_fncov, "source_tiers", lambda unit, root=None: dict(tiers[unit]))
     monkeypatch.setattr(closure.redux_fncov, "hle_names", lambda *a: {"hle_call"})
     monkeypatch.setattr(closure, "host_libc_names", lambda: {"memcpy"})
+    return tiers
+
+
+def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built, tmp_path, monkeypatch, capsys):
+    tiers = cli_tree(tmp_path, monkeypatch)
     assert closure.main(["--entry", "entry_marker"]) == 0
     out = capsys.readouterr().out
     assert "5 game functions (3 C, 2 stubs), 2 library stubs, R4 table 6 entries" in out and "4 of 4 files rewritten" in out
@@ -791,6 +799,26 @@ def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built
     assert closure.main(["--entry", "entry_marker"]) == 2 and "st02.bin not found" in capsys.readouterr().err
     (tmp_path / "src/main/main_c.c").write_text("int y;\n")
     assert closure.main(["--entry", "entry_marker"]) == 2 and "stale archive" in capsys.readouterr().err
+
+
+# st01's C reads a renamed global of the overlay's data: splat's absolute NOTYPE symbol (0x80100900) of a name that is not `D_<ADDR>`
+# (m7-closurenamed2: namepass42's St03_paired_companions, read by st03 C, failed `make pc`)
+ST01_NAMED = ST01.replace("extern int D_80001000", "extern int St01_named_datum, D_80001000").replace(
+    "{ st01__func_80100010(); }", "{ St01_named_datum = st01__func_80100010(); }")
+NAMED_ABS = [".globl St01_named_datum", "St01_named_datum = 0x80100900"]
+
+
+def test_a_renamed_absolute_overlay_datum_is_data_when_a_symbols_file_names_it(ovl_built, tmp_path, monkeypatch, capsys):
+    assert "St01_named_datum = st01__func_80100010()" in ST01_NAMED
+    cli_tree(tmp_path, monkeypatch, ST01_NAMED, NAMED_ABS)
+    (tmp_path / "config/symbols.us.ovl.st01.txt").write_text("St01_named_datum = 0x80100900; // size:0x4\n")
+    assert closure.main(["--entry", "entry_marker"]) == 0, capsys.readouterr().err
+
+
+def test_a_renamed_absolute_overlay_datum_no_symbols_file_names_is_defined_nowhere(ovl_built, tmp_path, monkeypatch, capsys):
+    cli_tree(tmp_path, monkeypatch, ST01_NAMED, NAMED_ABS)
+    assert closure.main(["--entry", "entry_marker"]) == 1
+    assert "St01_named_datum: referenced by overlay st01" in (err := capsys.readouterr().err) and "defined nowhere" in err, err
 
 
 # --- the report ------------------------------------------------------------------------------------------------------------------
@@ -1440,18 +1468,3 @@ def test_coff_objects_give_the_elf_closure(ovl_built, tmp_path):
     assert not coff.errors
     assert outputs(coff)[:3] == outputs(elf)[:3]
     assert "memcpy" in closure.mingw_libc_names(str(MINGW))
-
-
-def test_an_overlays_named_absolute_datum_is_overlay_data(tmp_path):
-    """m7-gamedb1: an overlay's named absolute `NOTYPE` datum (outside its sections) is data when the symbols files name it, as
-    gen_syms.py reads it for syms.ld; before, the closure dropped it and stopped `make pc` with "defined nowhere"."""
-    src = tmp_path / "ovl.s"
-    src.write_text(".globl Support_model_a_step\nSupport_model_a_step = 0x801EE008\n"
-                   ".globl D_801EE808\nD_801EE808 = 0x801EE808\n")
-    elf = tmp_path / "ovl.o"
-    subprocess.run(["gcc", "-c", str(src), "-o", str(elf)], check=True)
-    main = {"D_80001000": (0x80001000, "ps1ram + 0x1000")}
-    got = closure.overlay_data(main, [str(elf)], {"Support_model_a_step"})
-    assert got["Support_model_a_step"][0] == 0x801EE008
-    assert got["D_801EE808"][0] == 0x801EE808 and got["D_80001000"] == main["D_80001000"]
-    assert "Support_model_a_step" not in closure.overlay_data(main, [str(elf)], set())   # unnamed: skipped, as before

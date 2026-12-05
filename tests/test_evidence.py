@@ -122,3 +122,24 @@ def test_evidence_prefix_accepts_a_complete_declaration(tmp_path):
     log(tmp_path)
     assert ev.check("- **Evidence:** `probe.log` passes 9600-19400: hits=2 hp@19336=16 (the walk)\n"
                     "Note: `probe.log` (a pointer to the walk).\n", tmp_path) == []
+
+
+def test_host_only_needs_a_job_an_absolute_path_outside_the_tree_and_no_file(tmp_path, monkeypatch):
+    """m7-toolcarry8: the logs an MJS job cannot read (another worktree's build/), for routelint's unchecked notes."""
+    tree, gone, there = tmp_path / "tree", tmp_path / "other/probe.log", tmp_path / "kept/probe.log"
+    tree.mkdir()
+    there.parent.mkdir()
+    there.write_text("S pass=1 stage=5\n")
+    monkeypatch.delenv("MJS_NODE", raising=False)
+    monkeypatch.delenv("MJS_JOB_ID", raising=False)
+    assert not ev.host_only(str(gone), tree)                                        # on the host: never
+    monkeypatch.setenv("MJS_JOB_ID", "j")
+    assert ev.host_only(str(gone), tree)
+    assert not ev.host_only(str(there), tree)                                       # readable: checked in full
+    assert not ev.host_only("build/probe.log", tree)                                # relative: the tree's own log
+    assert not ev.host_only(str(tree / "build/probe.log"), tree)                    # absolute but inside the tree
+    msg = f"entry e: evidence {gone} is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"
+    assert ev.unreachable(msg, tree) == str(gone)
+    assert ev.unreachable(f"evidence {gone} has no sample", tree) is None
+    found = ev.check(f"Evidence: {gone}: stage@end=5\n", tree)
+    assert len(found) == 1 and ev.unreachable(found[0][1], tree) == str(gone)       # check()'s own text is recognised
