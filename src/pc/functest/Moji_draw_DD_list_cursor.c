@@ -4,7 +4,7 @@
  * the five-byte record [code, up, down, left, right]; the byte d+5 is the colour), sh = the byte s+0x78, c = the byte s+0x71 (SIGNED when compared), n = the byte s+0x73 (signed in the first compare), G =
  * Moji_list_scroll (unsigned byte, the scroll offset), M = Moji_answer_marked_index, i = (s - Moji_work) / 0xC4 (the asm: the multiplication by 0x1A1F58D1 and an arithmetic shift of 2), bit = 0x20000 << (i & 31):
  *
- *   1. if M == (s8)n + G (M and G unsigned bytes, the sum an int) and D_80098960 & 1: d[5] = 0x60, sh = 0x10; else d[5] = 0xED, sh = 0.
+ *   1. if M == (s8)n + G (M and G unsigned bytes, the sum an int) and Moji_frame_counter & 1: d[5] = 0x60, sh = 0x10; else d[5] = 0xED, sh = 0.
  *   2. if (s8)c != (s8)n or s.flags & 0xC00000: go to 6. Else D_80098B30 &= ~bit; old = (s8)c; edge = the halfword s+0xBA, held = the word s+0xB8 (the halfwords +0xB8 and +0xBA).
  *   3. if edge & 0x4000: go to 5. If edge & 0x10: hBC = 0, c = d[1], go to U. If (held & 0x100010) == 0x10: if hBC < 13 (unsigned) then hBC = hBC + 1, go to 5; else hBC = 12, c = d[1], U: if old == (s8)c and G != 0:
  *      D_80098B30 |= bit, sound(0x81, 1, 0), G = G - 2 (a byte); go to 5.
@@ -40,7 +40,7 @@ _Static_assert(FT_SAME_TYPE(Moji_draw_DD_list_cursor, MojiDrawFn), "Moji_draw_DD
 enum {
     F_NONE,
     F_NO_SCROLL_SUM, /* the mark compare without G */
-    F_BIT0_IGNORED,  /* D_80098960 not tested */
+    F_BIT0_IGNORED,  /* Moji_frame_counter not tested */
     F_COLOR_61,      /* the colour 0x61 */
     F_SHADE_20,      /* the marked shade 0x20 */
     F_C_UNSIGNED,    /* c compared as an unsigned byte */
@@ -329,8 +329,8 @@ static const Row rows[] = {
     {"slot 1, edge right to byte 10: the bit 0x40000", ROW(1, 0, 5, 5, 3, 0, 0x20, 4, 0, 20, 0, 0xFFFFFFFFu, 7, 8, 9, 10), {TAIL(S1, 6, 0), {S1 + 0xBC, 2, 0}, {S1 + 0xBA, 2, 0x20}, {S1 + 0x71, 1, 10}}, 1},
     {"slot 3, nothing: the bit 0x100000 cleared", ROW(3, 0, 5, 5, 3, 0, 0, 4, 0, 20, 0, 0xFFFFFFFFu, 7, 8, 9, 10), {TAIL(SLOT0 + 3 * SLOTSZ, 6, 0), {B30, 4, 0xFFEFFFFFu}}, 0},
     {"flags 0x400000: the window is busy, only the first part and the end", ROW(0, 0x400000, 5, 5, 3, 0, 0x10, 4, 0, 20, 0, 0xFFFFFFFFu, 7, 8, 9, 10), {{CMD + 5, 1, 0xED}, {S0 + 0x78, 1, 0x50}, {S0 + 0x73, 1, 6}, {S0 + 0x14, 4, PS1(CMD + 5)}}, 0},
-    {"flags 0x800000: busy; marked (M = n + G = 9, bit 0 of D_80098960)", ROW(0, 0x800000, 5, 5, 3, 0, 0, 4, 9, 20, 1, 0xFFFFFFFFu, 7, 8, 9, 10), {{CMD + 5, 1, 0x60}, {S0 + 0x78, 1, 0x60}, {S0 + 0x73, 1, 6}, {S0 + 0x14, 4, PS1(CMD + 5)}}, 0},
-    {"marked, but D_80098960 bit 0 clear: unmarked", ROW(0, 0x800000, 5, 5, 3, 0, 0, 4, 9, 20, 2, 0xFFFFFFFFu, 7, 8, 9, 10), {{CMD + 5, 1, 0xED}, {S0 + 0x78, 1, 0x50}, {S0 + 0x73, 1, 6}, {S0 + 0x14, 4, PS1(CMD + 5)}}, 0},
+    {"flags 0x800000: busy; marked (M = n + G = 9, bit 0 of Moji_frame_counter)", ROW(0, 0x800000, 5, 5, 3, 0, 0, 4, 9, 20, 1, 0xFFFFFFFFu, 7, 8, 9, 10), {{CMD + 5, 1, 0x60}, {S0 + 0x78, 1, 0x60}, {S0 + 0x73, 1, 6}, {S0 + 0x14, 4, PS1(CMD + 5)}}, 0},
+    {"marked, but Moji_frame_counter bit 0 clear: unmarked", ROW(0, 0x800000, 5, 5, 3, 0, 0, 4, 9, 20, 2, 0xFFFFFFFFu, 7, 8, 9, 10), {{CMD + 5, 1, 0xED}, {S0 + 0x78, 1, 0x50}, {S0 + 0x73, 1, 6}, {S0 + 0x14, 4, PS1(CMD + 5)}}, 0},
     {"c != n: the cursor is another record's: only the first part and the end", ROW(0, 0, 6, 5, 3, 0, 0x10, 4, 0, 20, 0, 0xFFFFFFFFu, 7, 8, 9, 10), {{CMD + 5, 1, 0xED}, {S0 + 0x78, 1, 0x50}, {S0 + 0x73, 1, 6}, {S0 + 0x14, 4, PS1(CMD + 5)}}, 0},
     {"c = n = 0x80 (-128, signed): the main part; the count 0x81", ROW(0, 0, 0x80, 0x80, 3, 0, 0, 4, 0, 20, 0, 0xFFFFFFFFu, 7, 8, 9, 10), {TAIL(S0, 0x81, 0), {B30, 4, 0xFFFDFFFFu}}, 0},
     {"c = 0x80 moves to 0x7F-like byte 0x7F: the tail sound (signed compare of old and new)", ROW(0, 0, 0x80, 0x80, 3, 0, 0x10, 4, 0, 20, 0, 0xFFFFFFFFu, 0x7F, 8, 9, 10), {TAIL(S0, 0x81, 0), {S0 + 0xBC, 2, 0}, {S0 + 0xBA, 2, 0x10}, {S0 + 0x71, 1, 0x7F}}, 1},

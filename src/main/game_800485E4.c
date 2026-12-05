@@ -4555,14 +4555,14 @@ void Contact_read_part_positions(u32 object_addr, s32 *current_pos, s32 *previou
 }
 
 extern MojiSlot Moji_work[]; /* unsized: absolute addressing */
-extern s32 D_80098960, Moji_window_answers;
+extern s32 Moji_frame_counter, Moji_window_answers;
 void Cd_enqueue_6(s32 arg0);
 void Cd_wait_idle(void);
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
 
 /* Resets the five text windows of Moji_work: enqueues the CD command 6 (0x1E) and waits for the queue to drain, then for each window clears its flags and parse position,
- * sets its index (+6) to its number and its word at +0x48 to 0; Moji_window_answers, D_80098A58 and D_80098960 are cleared. */
+ * sets its index (+6) to its number and its word at +0x48 to 0; Moji_window_answers, D_80098A58 and Moji_frame_counter are cleared. */
 void Moji_work_reset(void) {
     s16 win_no; /* narrow: the asm re-extends it with an sll/sra pair by 0x10 on each use */
     MojiSlot *win;
@@ -4580,7 +4580,7 @@ void Moji_work_reset(void) {
     } while (win_no < 5);
     Moji_window_answers = 0;
     D_80098A58 = 0;
-    D_80098960 = 0;
+    Moji_frame_counter = 0;
 }
 
 extern s32 D_80098824[];
@@ -4852,7 +4852,7 @@ void Moji_run_windows(void) {
     MOJI_NEXT = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
     MOJI_LINK_OWN(3, mode)
-    D_80098960++;
+    Moji_frame_counter++;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_run_windows);
@@ -5540,7 +5540,7 @@ extern u8 Moji_wait_button_prompt[]; /* unsized: its address is an argument */
 
 /* A MojiCmdFn, the "wait for a button" command: on the first entry (flag 0x1000000) the counter (+4) is 10; flag 0x10000000 is set; the counter runs down by 1 a call;
  * when spent, with flag 0x40000 or a button of the mask 0xF000 in the pad word at +0xB8: D_80098A58 gets 0x80000, the flag 0x1000000 is cleared and the parse position steps by 1;
- * otherwise, if the low nibble of D_80098960 is under 8, D_800987D4 is cleared and Debug_text_append gets the window's origin (x and y less 4, 12-pixel cells
+ * otherwise, if the low nibble of Moji_frame_counter is under 8, D_800987D4 is cleared and Debug_text_append gets the window's origin (x and y less 4, 12-pixel cells
  * added) packed as x | (y << 9) and Moji_wait_button_prompt. Returns 0. */
 s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
     if (!(slot->flags & 0x1000000)) {
@@ -5550,7 +5550,7 @@ s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
     slot->flags |= 0x10000000;
     if (slot->cnt <= 0) {
         if (!(slot->flags & 0x40000) && !(slot->pad.h.hB8 & 0xF000)) {
-            if ((D_80098960 & 0xF) < 8U) {
+            if ((Moji_frame_counter & 0xF) < 8U) {
                 D_800987D4[0] = 0;
                 Debug_text_append(((s16)slot->x + slot->wcells * 0xC - 4) | (((s16)slot->y + slot->hcells * 0xC - 4) << 9), Moji_wait_button_prompt);
             }
@@ -7303,7 +7303,7 @@ void Moji_draw_DD_list_cursor(MojiSlot *slot) {
     u32 edge;
 
     /* NEEDED: +0x73 read here and again below, each (s8) (one cached s8 local: 22 differing lines, 1000 B) */
-    if (Moji_answer_marked_index == (s8)slot->b73 + Moji_list_scroll && (D_80098960 & 1)) {
+    if (Moji_answer_marked_index == (s8)slot->b73 + Moji_list_scroll && (Moji_frame_counter & 1)) {
         PS1_P(u8, slot->draw)[5] = 0x60;
         slot->shade = 0x10;
     } else {

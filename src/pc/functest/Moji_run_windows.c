@@ -19,7 +19,7 @@
  *         again for each), linked into ot[layer], then +0x10 += Moji_glyph_advances[c]; and +0x14 += 1 either way. Then a DR_AREA at P set to (x, y + (B << 8), +0x7E * 12, +0x7F * 12),
  *         linked; flags & 0x4000000: the handler D_8008AAE4[+0x7C] with R.
  *       Then, for i != 4: Moji_window_answers |= (lb R+0x71) << (i * 8). flags &= 0xAF7FFFFF.
- *   - A DR_MODE at P (P += 0xC) := SetDrawMode(0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL), linked into ot[3]; D_80098960 += 1.
+ *   - A DR_MODE at P (P += 0xC) := SetDrawMode(0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL), linked into ot[3]; Moji_frame_counter += 1.
  *
  * The handlers are recording doubles behind a private R4 table (fake addresses, pc_r4_install): eight command handlers, eight draw handlers and four end handlers, a fixed
  * behaviour each (`cmd_k`, `draw_k`, `end_k`); opcode c reaches the doubles numbered (c - 0x84) & 7 in both tables, so a wrong index calls a different double. Each call is logged
@@ -61,7 +61,7 @@ _Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows ta
 #define A58 0x00098A58u   /* D_80098A58 */
 #define A824 0x00098824u  /* D_80098824 */
 #define B2C 0x00098B2Cu   /* Moji_window_answers */
-#define W960 0x00098960u  /* D_80098960 */
+#define W960 0x00098960u  /* Moji_frame_counter */
 #define DBP 0x00098934u   /* D_80098934: the display buffer's address */
 #define CDST 0x00098AB8u  /* D_80098AB8: the drive status byte Cd_is_reading tests */
 #define PAD26 0x000C0C26u /* D_800C0C26 */
