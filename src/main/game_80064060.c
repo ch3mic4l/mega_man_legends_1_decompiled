@@ -607,7 +607,7 @@ s32 Card_write_sector_zero(s32 slot) {
 extern u8 Save_header_title[];  /* the title of the save */
 extern u8 Play_time_glyphs[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
-extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
+extern u8 Save_image_stage_label[];  /* one byte of the save image's source area */
 extern u8 D_800C1B10[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
 extern u8 Sce_flag[], Stage_choice_words[], D_800BC9B8[];
 typedef struct {
@@ -633,7 +633,7 @@ void Save_image_build(void) {
 
     Save_encode_title_glyphs();
     Save_header_build(image, Save_header_title);
-    D_800B5EB0[0] = Game_stage[0];
+    Save_image_stage_label[0] = Game_stage[0];
     for (glyph = 0; glyph < 8; glyph++) {
         (image + glyph)[0x101] = Play_time_glyphs[glyph];
     }
@@ -773,7 +773,7 @@ void Save_image_seal(void) {
  * then gives each access its own lui, as the asm has it. With the symbols D_800C1B74 / D_800C1B76 / D_800C1B77 throughout cc1 keeps each
  * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
-extern s32 D_800B5ED8[], D_800B5EDC[], D_800B5F30[], D_800B5F34[], D_800B5F38[], D_800B5F3C[], D_800B5F40[], D_800B5F90[], D_800B7AB0[];
+extern s32 D_800B5ED8[], D_800B5EDC[], Save_image_play_frames[], Save_image_zenny[], Save_image_zenny_spent_0[], Save_image_zenny_spent_1[], Save_image_life_lost_total[], D_800B5F90[], D_800B7AB0[];
 extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], D_800C1B2C[];
 extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], Game_life_lost_total[];
 extern u8 D_800B5F70[], D_800C3560[]; /* eight bytes each, copied unaligned */
@@ -781,7 +781,7 @@ extern u8 D_800C3570[];
 extern u16 D_800B5EE0[], D_800B5EE2[], D_800B5F78[], D_800B5F80[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
 extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[], D_800C1B52[], D_800C1B54[], D_800C1B56[], D_800C1B58[];
 extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
-extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
+extern u8 Save_image_stage[], Save_image_stage_entry[], D_800B5F46[], Save_image_pending_chapter[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
 extern u8 D_800C1B62[], Game_pending_chapter[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
 extern u8 D_800C1B88[];
@@ -796,10 +796,10 @@ void Game_restore_saved_work(void) {
     D_800C1B24[0] = D_800B5EDC[0];
     D_800C1B28[0] = D_800B5EE0[0];
     D_800C1B2A[0] = D_800B5EE2[0];
-    Game_play_frames[0] = D_800B5F30[0];
-    D_800C1B2C[0] = D_800B5F34[0];
-    D_800C1B30[0] = D_800B5F38[0];
-    D_800C1B34[0] = D_800B5F3C[0];
+    Game_play_frames[0] = Save_image_play_frames[0];
+    D_800C1B2C[0] = Save_image_zenny[0];
+    D_800C1B30[0] = Save_image_zenny_spent_0[0];
+    D_800C1B34[0] = Save_image_zenny_spent_1[0];
     D_800C1B38[0] = D_800B7AB0[0];
     D_800C1B3C[0] = D_800B7AB4[0];
     D_800C1B40[0] = D_800B7AB8[0];
@@ -812,11 +812,11 @@ void Game_restore_saved_work(void) {
     D_800C1B56[0] = D_800B7ACE[0];
     D_800C1B58[0] = D_800B7AD0[0];
     D_800C1B5A[0] = D_800B7AD2[0];
-    Game_life_lost_total[0] = D_800B5F40[0];
-    Game_stage[0] = Stage_request_stage[0] = D_800B5F44[0];
-    D_800C1B61[0] = Stage_request_entry[0] = D_800B5F45[0];
+    Game_life_lost_total[0] = Save_image_life_lost_total[0];
+    Game_stage[0] = Stage_request_stage[0] = Save_image_stage[0];
+    D_800C1B61[0] = Stage_request_entry[0] = Save_image_stage_entry[0];
     D_800C1B62[0] = D_800B5F46[0];
-    Game_pending_chapter[0] = D_800B5F47[0];
+    Game_pending_chapter[0] = Save_image_pending_chapter[0];
     D_800C1B70[0] = D_800B5F80[0];
     D_800C1B88[0] = D_800B5FB4[0];
     D_800C1B89[0] = D_800B5FB5[0];
@@ -1715,12 +1715,12 @@ extern u32 D_8008D034[]; /* nine pairs */
 extern u32 D_8008D07C[]; /* six pairs */
 extern u32 D_8009813C[]; /* three words */
 extern u32 D_80098148[]; /* three words */
-extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
+extern u8 Save_image_score_records[];  /* the saved copy of the fifteen records */
 void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
 /* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard/hard-m7-mainretry4.md.
  * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
- * from the saved copy D_800B7AF0. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init. The records are
+ * from the saved copy Save_image_score_records. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init. The records are
  * score records: word +0 is the value Moji_draw_CD_write_number_glyphs prints through Timer_write_glyphs, and the halfwords from +4 hold the
  * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
 void Score_records_init(s32 restore) {
@@ -1751,7 +1751,7 @@ void Score_records_init(s32 restore) {
             D_800C1B94[12 + i].zero = 0;
         }
     } else {
-        Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
+        Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
     }
 }
 
