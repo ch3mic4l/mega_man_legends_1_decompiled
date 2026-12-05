@@ -41,6 +41,6 @@ The ones that stay `INCLUDE_ASM`:
 ## Lessons
 
 - **A function stored in a dispatch table gets the table's handler type, even when it ignores the argument.** `Music_set_stage13_sequence`/`AA4`/`AE0` sit in `D_800823A0`, called through `StageHook` (`void (s32)`), and `func_8001FC50` in
-  `D_80089820`, called through `ObjCall` (`void (ObjHdr *)`); the r1 conversions took `(void)` and were incompatible indirect calls on the PC build (r2: `s32 unused`, `ObjHdr *unused`, same bytes). Check
+  `Actor_kind_handlers`, called through `ObjCall` (`void (ObjHdr *)`); the r1 conversions took `(void)` and were incompatible indirect calls on the PC build (r2: `s32 unused`, `ObjHdr *unused`, same bytes). Check
   `tools/tablecheck.py` (overlay tables), and for main's own tables the dispatcher's call type (`StageHook`, `ObjCall`, ...), before choosing a signature. tablecheck's normal scope does not cover main's own tables.
 - "projection distance", not "fog slope": the second argument of `SetFogNear(a, h)` is `h` (`include/psyq/libgte.h`); the depth-cue coefficient is computed from both.

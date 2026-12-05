@@ -149,18 +149,18 @@ void Stg_reset_tracking_and_set_yass_entry_flags(void) {
 }
 
 extern TitleCtl D_800989F8[];
-extern u32 D_8010FA04[];
-extern u32 D_8010FA44[];
-typedef s32 TitleFnR(TitleCtl *); /* the handlers of D_8010FA44 return a value (the dispatcher drops it) */
+extern u32 St10_area_handler_rows[];
+extern u32 St10_entry_scene_handlers[];
+typedef s32 TitleFnR(TitleCtl *); /* the handlers of St10_entry_scene_handlers return a value (the dispatcher drops it) */
 
-/* The title-style screen dispatch (the family of st03 Stg_area_handler_run): when the scene flag 0x1FF is clear, the handler D_8010FA44[stage] runs on the title controller;
- * when it is set, the handler at index stage of the row D_8010FA04[sub-stage] does. */
+/* The title-style screen dispatch (the family of st03 Stg_area_handler_run): when the scene flag 0x1FF is clear, the handler St10_entry_scene_handlers[stage] runs on the title controller;
+ * when it is set, the handler at index stage of the row St10_area_handler_rows[sub-stage] does. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
-        PS1_FN(TitleFnR, D_8010FA44[D_800C1B61[0]])(D_800989F8);
+        PS1_FN(TitleFnR, St10_entry_scene_handlers[D_800C1B61[0]])(D_800989F8);
     }
     if (Sce_flag_test(0x1FF) != 0) {
-        PS1_FN(TitleFn, PS1_P(u32, D_8010FA04[D_800C1B62[0]])[D_800C1B61[0]])(D_800989F8);
+        PS1_FN(TitleFn, PS1_P(u32, St10_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])(D_800989F8);
     }
 }
 
@@ -187,7 +187,7 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     }
 }
 
-/* The Yass area tables reuse this empty handler in slots 1 through 3 of D_8010F914 and its sibling tables. */
+/* The Yass area tables reuse this empty handler in slots 1 through 3 of St10_area1_entry_handlers and its sibling tables. */
 void St10_idle_yass_area_entry(TitleCtl *record) {}
 
 /* While f04 == 0: Scene_spawn_list(D_8011005C), f04 += 1. */
@@ -217,7 +217,7 @@ void St10_spawn_list_0054_once(TitleCtl *h) {
     }
 }
 
-/* Slot 4 of D_8010F92C and D_8010F944 selects this second empty Yass area handler. */
+/* Slot 4 of St10_area2_entry_handlers and St10_area3_entry_handlers selects this second empty Yass area handler. */
 void St10_idle_yass_area_entry_b(TitleCtl *record) {}
 
 extern u8 D_80110064[];
@@ -254,7 +254,7 @@ void St10_spawn_list_set_FF_F9A4_0(TitleCtl *hdr) {
 }
 
 /* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
- * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: slot 4 of D_8010F9A4, D_8010F9BC and D_8010F9D4. */
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: slot 4 of St10_area8_entry_handlers, St10_area9_entry_handlers and St10_area10_entry_handlers. */
 void Stg_area_step_mark_done(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -311,14 +311,14 @@ s32 Stg_spawn_yass_flag_1E_records(TitleCtl *unused) {
     return 0;
 }
 
-/* The area handler in slots 2 and 3 of D_8010FA44 (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
+/* The area handler in slots 2 and 3 of St10_entry_scene_handlers (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
  * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }
 
-/* The area handler in slots 4 and 5 of D_8010FA44 (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
+/* The area handler in slots 4 and 5 of St10_entry_scene_handlers (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
  * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h) {
     func_8001DA8C(0x1FF);
@@ -512,12 +512,12 @@ void Stg_step_yass_player_cue_sequence(StgRec *record) {
     }
 }
 
-extern u32 D_801101E0[];
+extern u32 St10_scene_player_handlers[];
 
-/* Calls the handler D_801101E0[f0C] with the record, then func_80030150 with the words at +0x428 and
+/* Calls the handler St10_scene_player_handlers[f0C] with the record, then func_80030150 with the words at +0x428 and
  * the halfwords at +0x438, and again with the words at +0x1C and pos. */
 void Stg_cue_player_run(StgRec *rec) {
-    PS1_FN(StgFn, D_801101E0[rec->f0C])(rec);
+    PS1_FN(StgFn, St10_scene_player_handlers[rec->f0C])(rec);
     func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }

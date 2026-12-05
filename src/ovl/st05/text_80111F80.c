@@ -409,11 +409,11 @@ void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 St05_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 extern u32 St05_chase_substate_handlers[];
-extern u32 D_80138078;
-extern u32 D_80138080;
+extern u32 St05_pair_action_on;
+extern u32 St05_pair_check_delay;
 /* Entry 1 of the mode table St05_actor_and_companion_handlers (the same step as St05_step_attack_mode_reset, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when Chase_step_toward_player_with_yaw
  * (the block at +0x34C, the object, the heading +0x56) says so and cleared otherwise, and the sub-state routine St05_chase_substate_handlers[f09] runs. When it left bit 0 of the flags set, the next sub-state is
- * chosen from the one just done: sub-states 0, 6 and 8 (7 first sets D_80138078 = 0 and D_80138080 = 0xF0) go to 6 when bit 0 of the byte +0xE, bit 8 of the flags or bit 0 of the byte +0xF is
+ * chosen from the one just done: sub-states 0, 6 and 8 (7 first sets St05_pair_action_on = 0 and St05_pair_check_delay = 0xF0) go to 6 when bit 0 of the byte +0xE, bit 8 of the flags or bit 0 of the byte +0xF is
  * set (that bit 0 of +0xF is then cleared), else back to 0; 1 and 3 go to 3 under the same condition (bit 0 of +0xF cleared), else to 1; any other sub-state keeps its number. The halfword
  * +0xA is cleared and bit 0 of the flags too. The two counters at sub-record +0xA and +0x38 count down to 0. */
 void St05_step_chase_mode(StgRec *obj) {
@@ -430,8 +430,8 @@ void St05_step_chase_mode(StgRec *obj) {
     if (sub->flags & 1) {
         switch (obj->f09) {
         case 7:
-            D_80138078 = 0;
-            D_80138080 = 0xF0;
+            St05_pair_action_on = 0;
+            St05_pair_check_delay = 0xF0;
         case 0:
         case 6:
         case 8:
@@ -543,7 +543,7 @@ void St05_turn_to_point_ahead_of_linked_object(StgRec *obj) {
     }
 }
 
-extern u32 D_80138094;
+extern u32 St05_paired_throw_object;
 void func_8002FEA4(u8 *, s32, s32, s32);
 u8 *func_80031618(void);
 /* Starts the throw animation and releases the linked companion when the countdown reaches 0x2B.
@@ -581,10 +581,10 @@ void Stg_step_companion_throw(StgRec *obj) {
         sub->f4.h--;
         if (sub->f4.h < 0) {
             if (obj->f0F & 0x40) {
-                PS1_P(u8, D_80138094)[9] = 3;
-                ((StgStateHw *)PS1_P(u8, D_80138094))->state_f0B = 0;
-                *(St05P8 *)(PS1_P(u8, D_80138094) + 0x14) = *(St05P8 *)&obj->pos; /* PS1-layout */
-                *(St05P16 *)(PS1_P(u8, D_80138094) + 0x1C) = *(St05P16 *)((u8 *)obj + 0x1C); /* PS1-layout: the four words at 0x1C..0x28 */
+                PS1_P(u8, St05_paired_throw_object)[9] = 3;
+                ((StgStateHw *)PS1_P(u8, St05_paired_throw_object))->state_f0B = 0;
+                *(St05P8 *)(PS1_P(u8, St05_paired_throw_object) + 0x14) = *(St05P8 *)&obj->pos; /* PS1-layout */
+                *(St05P16 *)(PS1_P(u8, St05_paired_throw_object) + 0x1C) = *(St05P16 *)((u8 *)obj + 0x1C); /* PS1-layout: the four words at 0x1C..0x28 */
             }
             sub->f4C = PS1_A(func_80031618());
             if (sub->f4C != 0) { /* NEEDED: `sub->f4C` reread x5: one cached local changes 67 differing lines, size 648 -> 636 B */
@@ -603,21 +603,21 @@ void Stg_step_companion_throw(StgRec *obj) {
     }
 }
 
-extern u32 D_801380A0[];
-extern u32 D_801380A4;
-extern u32 D_801380A8;
-extern s32 D_80138024;
-extern u8 D_801313D4[];
+extern u32 St05_paired_companions[];
+extern u32 St05_paired_companion_1;
+extern u32 St05_paired_companion_2;
+extern s32 St05_shooting_turn_kind;
+extern u8 St05_turn_shoot_delays[];
 extern u8 D_800B51B0[];
 /* Sub-state 3 of the sub-record at +0x328 (St05_chase_substate_handlers[3], f09 = 3; the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
  * of the player's record every frame. State 0 starts it: state 1, counter +8 cleared, flags bit 2, Chase_reset on the block at sub-record +0x24, the halfword +6 set to 0x5A, and bit 0 of the byte +0xF
- * of the three objects D_801380A0 / D_801380A4 / D_801380A8 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
+ * of the three objects St05_paired_companions / St05_paired_companion_1 / St05_paired_companion_2 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
  * vector index 3 (negative; the pitch angle is the halfword at sub-record +0x40) and 5 (the one at +0x42), whose address goes to +0x3C. State 2 turns the heading +0x56 (limit 0x20) and that pitch angle (Bearing_step_pitch,
- * limit 0x10) toward the vector at +0x3E8 of the player's record; when sub-record +0x38 is 0 and both turns came to less than their limits, state 3 and the countdown +4 is read from the byte table D_801313D4
- * by the byte +3. State 3 keeps turning the pitch; when D_80138024 equals the byte +3, +0x38 is 0 and +0x80 is below 0xC80000, a shot object (func_80031518: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41
+ * limit 0x10) toward the vector at +0x3E8 of the player's record; when sub-record +0x38 is 0 and both turns came to less than their limits, state 3 and the countdown +4 is read from the byte table St05_turn_shoot_delays
+ * by the byte +3. State 3 keeps turning the pitch; when St05_shooting_turn_kind equals the byte +3, +0x38 is 0 and +0x80 is below 0xC80000, a shot object (func_80031518: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41
  * by the side, the heading and the pitch angle plus 0x400 as +0x64 / +0x66, the vector copied as its position and as its 16.16 position, sound 0xE3) is made and +0x38 set to 5; then the countdown
- * +4 runs out, and either state 4 comes (+4 = 0x1E) or, when D_80138024 is another number, the flags bit 0 is set and the byte +0xF bit 0 cleared. State 4 counts +4 down and, below 0, sets the flags bit 0, steps
- * D_80138024 modulo 3 and clears the byte +0xF bit 0. Named Stg_turn_shoot_substate since m7-swfix16 (from the behaviour: it turns a vector of the object toward the player and drops a shot; which stage object this is
+ * +4 runs out, and either state 4 comes (+4 = 0x1E) or, when St05_shooting_turn_kind is another number, the flags bit 0 is set and the byte +0xF bit 0 cleared. State 4 counts +4 down and, below 0, sets the flags bit 0, steps
+ * St05_shooting_turn_kind modulo 3 and clears the byte +0xF bit 0. Named Stg_turn_shoot_substate since m7-swfix16 (from the behaviour: it turns a vector of the object toward the player and drops a shot; which stage object this is
  * is not known). Matching: the shot's byte +3 is stored in each branch of an if/else on the side (each branch reads the shot's address +0x50 again);
  * from a local after the if, the FUNCTIONAL form: 18 differing lines, 1156 vs 1164 B. Equivalence test (kept): src/pc/functest/st05_Stg_turn_shoot_substate.c. */
 void Stg_turn_shoot_substate(StgRec *obj) {
@@ -634,9 +634,9 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         sub->flags |= 4;
         Chase_reset((u8 *)sub + 0x24); /* PS1-layout */
         sub->f4.hs[1] = 0x5A;
-        PS1_P(u8, D_801380A0[0])[0xF] |= 1;
-        PS1_P(u8, D_801380A4)[0xF] |= 1;
-        PS1_P(u8, D_801380A8)[0xF] |= 1;
+        PS1_P(u8, St05_paired_companions[0])[0xF] |= 1;
+        PS1_P(u8, St05_paired_companion_1)[0xF] |= 1;
+        PS1_P(u8, St05_paired_companion_2)[0xF] |= 1;
     case 1:
         if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->player) + 0x14), obj->f56, 0x800) < 0) {
             sub->muzzle_index = 3;
@@ -657,7 +657,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
             if ((s16)yaw >= 0 ? (s16)yaw < 0x20 : -(s16)yaw < 0x20) {
                 if ((s16)pitch >= 0 ? (s16)pitch < 0x10 : -(s16)pitch < 0x10) {
                     obj->state = 3;
-                    sub->f4.h = D_801313D4[obj->f03];
+                    sub->f4.h = St05_turn_shoot_delays[obj->f03];
                 }
             }
         }
@@ -666,7 +666,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
         ang = PS1_P(u16, sub->aim_pitch_addr);
         *ang = (*ang + pitch) & 0xFFF;
-        if (D_80138024 == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
+        if (St05_shooting_turn_kind == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
             sub->shot = PS1_A(func_80031518());
             /* the shot's address is read from +0x50 again for every store, as the asm does (cached in a local: 50 differing lines, 1108 vs 1164 B; tools/diff.py on the built tree after that temporary edit) */
             if (sub->shot != 0) {
@@ -691,7 +691,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
             sub->f4.h--;
             break;
         }
-        if (D_80138024 == obj->f03) {
+        if (St05_shooting_turn_kind == obj->f03) {
             obj->state++;
             sub->f4.h = 0x1E;
             break;
@@ -703,15 +703,15 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         sub->f4.h--;
         if (sub->f4.h < 0) {
             sub->flags |= 1;
-            D_80138024 = (D_80138024 + 1) % 3;
+            St05_shooting_turn_kind = (St05_shooting_turn_kind + 1) % 3;
             obj->f0F &= 0xFE;
         }
         break;
     }
 }
 
-extern u32 D_801313C8[];
-extern u8 D_801313D8[];
+extern u32 St05_tracking_fire_f80_limits[];
+extern u8 St05_tracking_fire_delays[];
 /* Chooses a firing side, tracks the player and fires a burst. Starts the companion
  * sequence when the player enters the view cone. A full companion pool leaves a
  * zero link, which the original follows into low RAM (PS1_P_LOW, m7-lowram2). */
@@ -750,7 +750,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
             if ((s16)yaw >= 0 ? (s16)yaw < 0x20 : -(s16)yaw < 0x20) {
                 if ((s16)pitch >= 0 ? (s16)pitch < 0x10 : -(s16)pitch < 0x10) {
                     obj->state = 3;
-                    sub->f4.h = D_801313D8[obj->f03];
+                    sub->f4.h = St05_tracking_fire_delays[obj->f03];
                 }
             }
         }
@@ -759,7 +759,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(D_800B51B0 + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
         pitch_field = PS1_P(u16, sub->aim_pitch_addr);
         *pitch_field = (*pitch_field + pitch) & 0xFFF;
-        if (sub->f38 == 0 && (u32)obj->f80 < D_801313C8[obj->f03]) {
+        if (sub->f38 == 0 && (u32)obj->f80 < St05_tracking_fire_f80_limits[obj->f03]) {
             shot = func_80031518();
             sub->shot = PS1_A(shot);
             if (shot != 0) {
@@ -845,9 +845,9 @@ void Stg_step_tracking_fire(StgRec *obj) {
 }
 
 /* Sub-state 7 of the sub-record at +0x328 (St05_chase_substate_handlers[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of Stg_near_selected_mode_set and St05_paired_actor_take_hit belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
- * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
+ * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object St05_paired_companions holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
- * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record D_80138094 names, the byte +9 = 1 and the halfword +0xA = 0;
+ * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record St05_paired_throw_object names, the byte +9 = 1 and the halfword +0xA = 0;
  * state 4 counts the halfword +4 down and, below 0, clears the byte +0xAC and the bits 1 and 4 of the byte +0xE and sets the sub-record's flags bit 0. */
 void Stg_step_aimed_signal(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
@@ -860,7 +860,7 @@ void Stg_step_aimed_signal(StgRec *obj) {
         sub->f8 = 0;
     case 1:
         /* NEEDED (formlint): reread `obj->f0D` x2 cached in a new local of the field's own type: 30 differing lines, size 428 -> 436 B. */
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20);
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, St05_paired_companions[obj->f0D]) + 0x14), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         if ((s16)yaw < 0) {
             break;
@@ -871,7 +871,7 @@ void Stg_step_aimed_signal(StgRec *obj) {
         obj->state = 2;
         obj->f0E |= 0x10;
     case 2:
-        if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x10) {
+        if (PS1_P(u8, St05_paired_companions[obj->f0D])[0xE] & 0x10) {
             obj->state = 3;
         }
         if (*(s16 *)((u8 *)obj + 0xCA) != 0) { /* PS1-layout: the halfword countdown at +0xCA (fCA is its low byte) */
@@ -884,8 +884,8 @@ void Stg_step_aimed_signal(StgRec *obj) {
             obj->f0F |= 0x40;
             obj->anim_id = 2;
             sub->f4.h = 8;
-            PS1_P(u8, D_80138094)[9] = 1;
-            ((StgStateHw *)PS1_P(u8, D_80138094))->state_f0B = 0;
+            PS1_P(u8, St05_paired_throw_object)[9] = 1;
+            ((StgStateHw *)PS1_P(u8, St05_paired_throw_object))->state_f0B = 0;
         } else {
             *(s16 *)((u8 *)obj + 0xCA) = *(s16 *)((u8 *)obj + 0xCA) - 1; /* PS1-layout */
         }
@@ -917,12 +917,12 @@ void Stg_step_aimed_companion_release(StgRec *obj) {
         sub->f4.h = 8;
         obj->f0E |= 0x80;
     case 1:
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20); /* NEEDED: `obj->f0D` reread: one cached local changes 35 lines, 564 -> 556 B */
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, St05_paired_companions[obj->f0D]) + 0x14), obj->f56, 0x20); /* NEEDED: `obj->f0D` reread: one cached local changes 35 lines, 564 -> 556 B */
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         if (sub->f4.h == 0) {
             if ((s16)yaw >= 0) {
                 if ((s16)yaw == 0) {
-                    if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x50) {
+                    if (PS1_P(u8, St05_paired_companions[obj->f0D])[0xE] & 0x50) {
                         obj->state = 2;
                         PS1_P_LOW(StgRec, sub->companion)->f0E = obj->f0D; /* NEEDED: `sub->companion` reread at each follow: one cached local changes 37 differing lines, size 564 -> 532 B */
                         *(St05P8 *)(PS1_P_LOW(u8, sub->companion) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
@@ -1084,7 +1084,7 @@ PS1_LAYOUT(St05Rec308, 0x58);
 extern u32 St05_paired_actor_frame_handlers[];
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-/* Entry 0 of the dispatch table D_8012D960: the per-frame step of a stage object with a sub-record at +0x308 (the twin of Stg_roamer_frame for the +0x348 kind). It runs
+/* Entry 0 of the dispatch table St05_pool_20_kind_1C_subhandlers: the per-frame step of a stage object with a sub-record at +0x308 (the twin of Stg_roamer_frame for the +0x348 kind). It runs
  * the object's mode routine St05_paired_actor_frame_handlers[f08] (also once ahead of the first frame, when the mode is 0), copies the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets f15E to 0x4210 and f30A to a random number, then animates (Actor_anim_select_no_yaw_pose when the animation byte
  * fAC changed, else Actor_anim_step_pose), turns the angle at +0x4E of the sub-record by a quarter of the turn rate f44 (negated when bit 8 of the sub-record's flags is set),
@@ -1134,16 +1134,14 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
 u8 *func_80031518(void);
 extern u16 St05_route_walk_speeds[];
 extern u16 St05_route_walk_accels[];
-extern u16 D_801317AC[];
+extern u16 St05_route_walk_turn_limits[];
 extern u32 St05_route_walk_rows[];
-extern u8 D_801317B4[];
-extern u8 D_801317B7[];
-extern u8 D_801317BA[];
-extern u8 D_8013143C[];
-extern u32 D_801380A0[];
-extern u32 D_801380B8[];
-extern u32 D_801380A4;
-extern u32 D_80138020;
+extern u8 St05_route_walk_first_rows[];
+extern u8 St05_route_walk_start_directions[];
+extern u8 St05_route_walk_second_rows[];
+extern u8 St05_paired_actor_collision_bounds[];
+extern u32 St05_paired_actors[];
+extern u32 St05_pair_check_frame;
 
 /* Initializes the actor and companion from its kind/mode bits and table rows.
  * Records both objects, copies the source position and starts animation zero.
@@ -1199,12 +1197,12 @@ void Stg_init_actor_companion(StgRec *obj) {
     if (!(sub->flags & 0x200)) {
         obj->vel_x = St05_route_walk_speeds[obj->f03];
         obj->accel_x = St05_route_walk_accels[obj->f03];
-        obj->f66 = D_801317AC[obj->f03];
+        obj->f66 = St05_route_walk_turn_limits[obj->f03];
     }
     obj->f0C = obj->f0C & 0xF0;
     {
         s32 entry = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[obj->f03 + 0xA] << 5;
-        obj->f78 = PS1_A(D_8013143C);
+        obj->f78 = PS1_A(St05_paired_actor_collision_bounds);
         obj->f10 = 0;
         obj->f6E = entry;
         obj->fB0 = entry;
@@ -1226,25 +1224,25 @@ void Stg_init_actor_companion(StgRec *obj) {
     sub->flags |= 6;
     Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200); /* PS1-layout */
     if (!(sub->flags & 0x200)) {
-        sub->f38 = St05_route_walk_rows[obj->f03] + D_801317B4[obj->f03] * 0x14;
-        sub->f3C = St05_route_walk_rows[obj->f03] + D_801317BA[obj->f03] * 0x14;
+        sub->f38 = St05_route_walk_rows[obj->f03] + St05_route_walk_first_rows[obj->f03] * 0x14;
+        sub->f3C = St05_route_walk_rows[obj->f03] + St05_route_walk_second_rows[obj->f03] * 0x14;
         sub->f49 = 3;
         /* f38 read twice: caching it in a local gives 14 differing lines (1152 -> 1148 B) (formlint) */
         sub->f40 = PS1_P(u16, sub->f38)[2];
         sub->f42 = 0;
         sub->f44 = PS1_P(u16, sub->f38)[3];
-        sub->f4A = D_801317B7[obj->f03];
-        D_801380A0[obj->f03] = sub->comp;
-        D_801380B8[obj->f03] = PS1_A(obj);
-        D_80138080 = 0;
-        D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        sub->f4A = St05_route_walk_start_directions[obj->f03];
+        St05_paired_companions[obj->f03] = sub->comp;
+        St05_paired_actors[obj->f03] = PS1_A(obj);
+        St05_pair_check_delay = 0;
+        St05_pair_check_frame = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         if (obj->f03 == 2) {
-            D_80138094 = PS1_A(func_80031518());
-            if (D_80138094 != 0) {
-                PS1_P(u8, D_80138094)[0] = 1;
-                PS1_P(u8, D_80138094)[2] = 0xD;
-                PS1_P(u8, D_80138094)[3] = 0;
-                PS1_P(u8, D_801380A4)[0xF] |= 0x40;
+            St05_paired_throw_object = PS1_A(func_80031518());
+            if (St05_paired_throw_object != 0) {
+                PS1_P(u8, St05_paired_throw_object)[0] = 1;
+                PS1_P(u8, St05_paired_throw_object)[2] = 0xD;
+                PS1_P(u8, St05_paired_throw_object)[3] = 0;
+                PS1_P(u8, St05_paired_companion_1)[0xF] |= 0x40;
             }
         }
     }

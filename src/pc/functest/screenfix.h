@@ -219,11 +219,11 @@ static __attribute__((unused)) u32 sf_diff_img(SfImg *a, SfImg *b) {
 #define SF_Q 0x000A3A40u /* Cd_request_queue */
 #define SF_TAILW 0x000989A4u
 #define SF_FLAGS 0x00098A58u /* D_80098A58, the text slots' flag word */
-#define SF_CHOSEN 0x00098A48u /* D_80098A48 */
+#define SF_CHOSEN 0x00098A48u /* Card_selected_port */
 #define SF_BLOCK 0x00098824u /* D_80098824 */
 #define SF_WORK 0x00098910u /* the screens' work block */
 
-/* the windows of the text helpers: the five slots, the CD queue and its tail word, D_80098A58/D_80098A48 and D_80098824 with neighbours */
+/* the windows of the text helpers: the five slots, the CD queue and its tail word, D_80098A58/Card_selected_port and D_80098824 with neighbours */
 static __attribute__((unused)) void sf_add_text_windows(SfImg *m) {
     sf_add(m, SF_REC - 0x20u, 5u * SF_RECLEN + 0x40u);
     sf_add(m, SF_Q, 0x100u);

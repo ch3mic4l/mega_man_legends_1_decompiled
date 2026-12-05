@@ -356,12 +356,12 @@ void St08_finish_painter_lipstick_scene(StgRec *r) {
     }
 }
 
-extern u32 D_8011330C[];
+extern u32 St08_painter_scene_phases[];
 
-/* Runs the handler of a stage record: calls the function that the table D_8011330C holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St08_painter_scene_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_b(StgRec *obj) {
-    PS1_FN(StgFn, D_8011330C[obj->f04])(obj);
+    PS1_FN(StgFn, St08_painter_scene_phases[obj->f04])(obj);
 }
 
 extern u32 St08_near_actor_handlers[];
@@ -1949,12 +1949,12 @@ void Stg_step_looping_scene_actor(StgRec *actor) {
     func_8002C8CC((u8 *)actor, 0x50, 0x200, 0);
 }
 
-extern u32 D_80113AAC[];
+extern u32 St08_paired_mover_states[];
 
-/* Slot 0 of the mover table D_80113ACC (run by f08): runs the state by f09 (Stg_init_paired_mover, Stg_step_looping_scene_actor).
- * Runs the state handler of a stage record: calls the function that the table D_80113AAC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Slot 0 of the mover table St08_scene_mover_run_handlers (run by f08): runs the state by f09 (Stg_init_paired_mover, Stg_step_looping_scene_actor).
+ * Runs the state handler of a stage record: calls the function that the table St08_paired_mover_states holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_paired_mover_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80113AAC[obj->f09])(obj);
+    PS1_FN(StgFn, St08_paired_mover_states[obj->f09])(obj);
 }
 
 typedef struct {
@@ -2144,12 +2144,12 @@ void Stg_step_spinning_scene_departure(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
 }
 
-extern u32 D_80113AB4[];
+extern u32 St08_react_or_slide_states[];
 
-/* Slot 1 of the mover table D_80113ACC (run by f08): runs the state by f09 (state 1 is Stg_react_or_slide_actor).
- * Runs the state handler of a stage record: calls the function that the table D_80113AB4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Slot 1 of the mover table St08_scene_mover_run_handlers (run by f08): runs the state by f09 (state 1 is Stg_react_or_slide_actor).
+ * Runs the state handler of a stage record: calls the function that the table St08_react_or_slide_states holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_react_or_slide_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
+    PS1_FN(StgFn, St08_react_or_slide_states[obj->f09])(obj);
 }
 
 /* The +0x348 block as Stg_init_inward_slide resets it (PS1-layout). */
@@ -2305,23 +2305,23 @@ void Stg_step_inward_slide(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
 }
 
-extern u32 D_80113AC4[];
+extern u32 St08_inward_slide_states[];
 
-/* Slot 2 of the mover table D_80113ACC (run by f08): runs the state by f09 (Stg_init_inward_slide, then its step).
- * Runs the state handler of a stage record: calls the function that the table D_80113AC4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Slot 2 of the mover table St08_scene_mover_run_handlers (run by f08): runs the state by f09 (Stg_init_inward_slide, then its step).
+ * Runs the state handler of a stage record: calls the function that the table St08_inward_slide_states holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_inward_slide_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80113AC4[obj->f09])(obj);
+    PS1_FN(StgFn, St08_inward_slide_states[obj->f09])(obj);
 }
 
-extern u32 D_80113ACC[];
+extern u32 St08_scene_mover_run_handlers[];
 
-/* When SCENE_STATE_BYTE is 0xB, func_80031824(rec); otherwise calls D_80113ACC[f08](rec). */
+/* When SCENE_STATE_BYTE is 0xB, func_80031824(rec); otherwise calls St08_scene_mover_run_handlers[f08](rec). */
 void Stg_run_scene_object_until_phase_B_a(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
         func_80031824((u8 *)(StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, D_80113ACC[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St08_scene_mover_run_handlers[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 typedef void StgFnRecU32(StgRec *, u32);
@@ -2800,15 +2800,15 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     }
 }
 
-extern u32 D_80113AF4[];
-/* Copies pos, fix and rot to pos2, fix2 and rot2, calls D_80113AF4[f08](rec) and, when mask 0x02
+extern u32 St08_fade_message_actor_states[];
+/* Copies pos, fix and rot to pos2, fix2 and rot2, calls St08_fade_message_actor_states[f08](rec) and, when mask 0x02
  * of f00 is set, func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls
  * func_80032488(rec); else state++. */
 void Stg_state_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_80113AF4[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St08_fade_message_actor_states[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)(StgRec *)h, 0x30, 0x200, 0);
     }
@@ -2868,14 +2868,14 @@ void St08_init_fade_message_actor(StgRec *r) {
     r->state = 0;
 }
 
-extern u32 D_80113AF8[];
+extern u32 St08_introduction_actor_states[];
 
 typedef void StgFnPA(StgRec *, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *);
 
 /* Copies the eight bytes at +0x14 to +0x2C, fix to fix2, f28 to f40 and the eight bytes at +0x54
- * to +0x5C. Calls D_80113AF8[f08](rec, f28), then when mask 0x02 of f00 is set
+ * to +0x5C. Calls St08_introduction_actor_states[f08](rec, f28), then when mask 0x02 of f00 is set
  * func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls func_80032488(rec); else
  * state++. */
 void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
@@ -2896,7 +2896,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     ((StgMove *)obj)->fix2.z = fz;
     ((StgRec *)obj)->f40 = param;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFnPA, D_80113AF8[((StgRec *)obj)->f08])((StgRec *)obj, param);
+    PS1_FN(StgFnPA, St08_introduction_actor_states[((StgRec *)obj)->f08])((StgRec *)obj, param);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }

@@ -3,7 +3,7 @@
  * no callee but the library's AddPrim:
  *
  *   - the primitive cursor is the word at scratchpad 0x70 (s0); the first packet is at s0, the second at s0 + 0x28 (the packets are 0x28 bytes apart, only the first 0x18 are written), the cursor is
- *     stored back advanced by 0x50 (the last store); D = the halfword D_800C1B18 (lhu, read afresh before each use);
+ *     stored back advanced by 0x50 (the last store); D = the halfword Screen_curtain_gap (lhu, read afresh before each use);
  *   - packet 1: byte +3 the length 5, +7 the code 0x28 (read back, ANDed with 0xFD, stored: it stays 0x28), +4/+5/+6 the colour 0 0 0, halfwords x0 +8 = 0, y0 +0xA = 0, x1 +0xC = 0x140, y1 +0xE = 0,
  *     x2 +0x10 = 0, y2 +0x12 = 0x78 - D, x3 +0x14 = 0x140, y3 +0x16 = 0x78 - D (the low 16 bits of the subtraction);
  *   - packet 2: the same length, code and colour, x0 = 0, y0 +0xA = D + 0x77, x1 = 0x140, y1 +0xE = D + 0x77, x2 = 0, y2 = 0xF0, x3 = 0x140, y3 = 0xF0 (the low 16 bits of the sums);
@@ -32,7 +32,7 @@
 _Static_assert(FT_SAME_TYPE(Screen_curtain_draw, void(void)), "Screen_curtain_draw vs its declaration");
 
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address */
-#define OFF_D 0x000C1B18u   /* D_800C1B18 */
+#define OFF_D 0x000C1B18u   /* Screen_curtain_gap */
 #define SP_CUR 0x70u        /* scratchpad word: the primitive cursor */
 #define OT_ENT 0x74u        /* the entry in the display buffer */
 #define PWIN 0x50u          /* the two packets, 0x28 apart */

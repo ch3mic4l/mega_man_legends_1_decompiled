@@ -262,8 +262,8 @@ extern u32 St05_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-extern u8 D_80130AD8[4]; /* the f4 value that triggers the spawn, by f0B */
-extern u8 D_80130ADC[4][4]; /* four rows of four f180 indexes, by f0B */
+extern u8 St05_hopper_puff_frames[4]; /* the f4 value that triggers the spawn, by f0B */
+extern u8 St05_hopper_puff_points[4][4]; /* four rows of four f180 indexes, by f0B */
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
@@ -348,8 +348,8 @@ void Stg_hopper_hop_back(StgRec *obj) {
     }
 }
 
-/* Switch on state, with t = the group at +0x348. State 4: when the word at +0x35C has no mask 0x20000000: if t f4 (+0x34C) == D_80130AD8[f0B] and the halfword at +0x37C is < 3, up to 4 records
- * from func_80031618 (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[D_80130ADC[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3 (both tests gate the records and f0B only); t f4 = (t f4 + 1) & 0x3F runs whenever that mask is clear. With the mask set:
+/* Switch on state, with t = the group at +0x348. State 4: when the word at +0x35C has no mask 0x20000000: if t f4 (+0x34C) == St05_hopper_puff_frames[f0B] and the halfword at +0x37C is < 3, up to 4 records
+ * from func_80031618 (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[St05_hopper_puff_points[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3 (both tests gate the records and f0B only); t f4 = (t f4 + 1) & 0x3F runs whenever that mask is clear. With the mask set:
  * f56 turns toward the point at +0x364 (func_80031F84), the halfword at +0xA is cleared and state 0 follows. State 0: fAC = 4, f0B = 0, f110 = 7, state++, t f8 = t f4 = 0, t flags = (t flags | 0x20) & 0xFFB3,
  * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos), then the body shared by states 1 and 2 in the same call. States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
  * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls Stage_pickup_drop_row(rec, pos, 1), then sets t flag 0x80;
@@ -364,7 +364,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
     switch (obj->state) {
     case 4:
         if (!(*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000)) {
-            if (t->f4 == D_80130AD8[obj->f0B]) {
+            if (t->f4 == St05_hopper_puff_frames[obj->f0B]) {
                 if (*(s16 *)((u8 *)t + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
                     do {
@@ -375,9 +375,9 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = obj->f180[D_80130ADC[obj->f0B][i]].vx;
-                        fx->f1E = (u16)obj->f180[D_80130ADC[obj->f0B][i]].vy - i * 0xC;
-                        fx->f20 = obj->f180[D_80130ADC[obj->f0B][i]].vz;
+                        fx->f1C = obj->f180[St05_hopper_puff_points[obj->f0B][i]].vx;
+                        fx->f1E = (u16)obj->f180[St05_hopper_puff_points[obj->f0B][i]].vy - i * 0xC;
+                        fx->f20 = obj->f180[St05_hopper_puff_points[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
                     obj->f0B = (obj->f0B + 1) & 3;
@@ -509,9 +509,9 @@ turn: /* shared: snap back to the saved position and half-turn */
 extern u32 D_80098844;
 /* The damage handler of the object Stg_hopper_init sets up (called by St05_actor_shadow_step when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
  * hit it takes. The hit points +0x6E (the previous value goes to +0xB2) run out: the object's flags lose bits 2 and 3, four effect objects (func_80031618, kind 1, +2 = 0x83, +3 = 3) are made at the f180
- * positions D_80130AEC picks and the mode becomes 3. With flag bit 3 it adds the damage to the counter +0x352 and, when that reaches the limit (byte +0x19 of the record D_80098844 gives for f02) or the link
+ * positions St05_hopper_burst_points picks and the mode becomes 3. With flag bit 3 it adds the damage to the counter +0x352 and, when that reaches the limit (byte +0x19 of the record D_80098844 gives for f02) or the link
  * word's bit 29 is set, turns by the result of func_80031F84 (mode 1 or 2). Always returns 1. */
-extern u8 D_80130AEC[4]; /* the four f180 indexes the shower below takes its positions from */
+extern u8 St05_hopper_burst_points[4]; /* the four f180 indexes the shower below takes its positions from */
 s32 Stg_actor_shadow_take_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
@@ -541,9 +541,9 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
                     fx->f3 = 3;
-                    fx->f1C = obj->f180[D_80130AEC[i]].vx;
-                    fx->f1E = obj->f180[D_80130AEC[i]].vy - i * 0xC;
-                    fx->f20 = obj->f180[D_80130AEC[i]].vz;
+                    fx->f1C = obj->f180[St05_hopper_burst_points[i]].vx;
+                    fx->f1E = obj->f180[St05_hopper_burst_points[i]].vy - i * 0xC;
+                    fx->f20 = obj->f180[St05_hopper_burst_points[i]].vz;
                     i++;
                 } while (i < 4);
                 obj->f09 = 3;
@@ -572,7 +572,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
 }
 
 extern u32 St05_scene_cue_actor_handlers[];
-/* Per-frame entry of st05's scene-cue actor (slot 3 of the kind table D_8012D8C4): copies pos, fix and rot to pos2,
+/* Per-frame entry of st05's scene-cue actor (slot 3 of the kind table St05_pool_20_kind_00_subhandlers): copies pos, fix and rot to pos2,
  * fix2 and rot2, then runs mode f08 of its table St05_scene_cue_actor_handlers (St05_play_anim_C_on_ground_once,
  * St05_step_actor_animation_pair, then 0x8010BAD0: sets Scene_work byte 7 to 3 and frees the record). The st05 copy
  * of family 13 (Stg_npc_rise_away_run, Stg_sprite_drop_run). */
@@ -726,10 +726,10 @@ PS1_LAYOUT(St05Kind0Sub5Rec, 0x37C);
 STATIC_ASSERT(STG_OFF(St05Kind0Sub5Rec, fix) == 0x1C, st05_kind0sub5_fix);
 STATIC_ASSERT(STG_OFF(St05Kind0Sub5Rec, offset_position) == 0x374, st05_kind0sub5_offset_position);
 
-extern u8 D_80130B18[];
+extern u8 St05_offset_actor_collision_bounds[];
 void St05_offset_actor_frame_update(StgRec *arg0);
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by Position_add_rotated_offset (distance 0x100, direction f56);
- * f6E = fB0 = fB2 = 0x80; f78 = D_80130B18; f10 = f54 = f58 = 0; words at +0x44/+0x48 cleared; f08 = 1, f09 = 0, halfword at +0xA = 0; func_800322A8(rec, 0, 0); St05_offset_actor_frame_update(rec). */
+ * f6E = fB0 = fB2 = 0x80; f78 = St05_offset_actor_collision_bounds; f10 = f54 = f58 = 0; words at +0x44/+0x48 cleared; f08 = 1, f09 = 0, halfword at +0xA = 0; func_800322A8(rec, 0, 0); St05_offset_actor_frame_update(rec). */
 void St05_init_offset_actor(StgRec *obj) {
     StgPos32Arr fix;
 
@@ -746,7 +746,7 @@ void St05_init_offset_actor(StgRec *obj) {
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
-    obj->f78 = (s32)PS1_A(D_80130B18);
+    obj->f78 = (s32)PS1_A(St05_offset_actor_collision_bounds);
     obj->f10 = 0;
     ((St05Kind0Sub5Rec *)obj)->rot.x = 0;
     ((St05Kind0Sub5Rec *)obj)->rot.z = 0;

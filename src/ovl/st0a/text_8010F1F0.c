@@ -1157,7 +1157,7 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
 void St0a_prepare_pose_or_destroy(StgMove *arg0);
 void St0a_spawn_kind_5_fx_at_actor(StgRec *arg0);
 void St0a_register_woods_homing_object_near(StgRec *);
-extern u32 D_801164EC[];
+extern u32 St0a_woods_homing_object_states[];
 
 /* ObjCallR handler (objhdr.h): no result. */
 void St0a_woods_homing_object_obj_call(ObjHdr *h) {
@@ -1166,7 +1166,7 @@ void St0a_woods_homing_object_obj_call(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St0a_prepare_pose_or_destroy((StgMove *)h);
     }
-    PS1_FN(StgFn, D_801164EC[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St0a_woods_homing_object_states[((StgRec *)h)->f08])((StgRec *)h);
     St0a_register_woods_homing_object_near((StgRec *)h);
     ((StgRec *)h)->f88 = *(s32 *)((u8 *)(StgRec *)h + ((StgRec *)h)->state * 4 + 0xCC); /* PS1-layout: the word at 0xCC + 4 * state */
     tmp = ((StgRec *)h)->pos;
@@ -2383,12 +2383,12 @@ void St0a_defer_record_48_free_3A48(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 D_80116574[];
+extern u32 St0a_particle_handlers[];
 
-/* Dispatch by f08 through D_80116574.
+/* Dispatch by f08 through St0a_particle_handlers.
  * The handlers initialize the particle, fade it and defer release. */
 void Stg_dispatch_fading_particle_state(StgRec *obj) {
-    PS1_FN(StgFn, D_80116574[obj->f08])(obj);
+    PS1_FN(StgFn, St0a_particle_handlers[obj->f08])(obj);
 }
 
 /* f0B counts up; at 8 a func_80031618 effect (when not NULL) gets bytes 0 = 1, 3 = 1, 6 = f06, 0xC = 0, 0xD = (rand () & 7) * 2 + 0x40, the halfwords at +0x1C = the record's +0x1C + (rand () & 0xF), +0x1E = its +0x1E, +0x20 = its +0x20 + (rand () & 0xF), the word at +0x14 = 0x3D48004E, the byte at +0x22 = (rand () & 3) * 0x20 + 0x20, +0x23 = 0, the halfword at +0x24 = (s8) f0E, the byte at +0xF = f0F, the word at +0x28 = f28 and the word at +0x2C = the PS1 address of the record; Stg_dispatch_fading_particle_state (effect) runs once per count in the halfword at +0x26 of the record, which is then 0; f0B = rand () & 3. */

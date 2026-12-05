@@ -9,13 +9,13 @@
  *     (2, D_8008CAF4, -1); else (0, D_8008CB40, -1), (1, D_8008CB44, -1), (2, D_8008CB48, -1); then the byte +6 (lbu) + 1 is stored (sb) and the code runs on
  *     into the choice test;
  *   - the choice test: D_80098A58 is loaded again (after the calls) and ANDed with 0x40000000: clear: return 1; set: the low byte (andi 0xFF, so 0..255; the
- *     bltz after it never fires) is the choice: below 2 (slti): byte +5 := 1, halfword +6 := 0 (step and flag byte at once), byte D_80098A48 := the choice
+ *     bltz after it never fires) is the choice: below 2 (slti): byte +5 := 1, halfword +6 := 0 (step and flag byte at once), byte Card_selected_port := the choice
  *     (sb, gp); equal to 2: byte +4 := 3; anything else: nothing; every path returns 1.
  *
  * Two independent expectations per case: (1) by construction: "step 0 starts the screen's three texts after clearing the slots and moves on; step 1 (or 0
  * after starting) reads the choice: 0 or 1 selects that card (sub-state 1, step and flag cleared, choice remembered), 2 sets state 3"; (2) `asm_model()`, the
  * asm's loads and stores in the asm's order on a shadow image (Moji_work_stop_all and func_8005382C by screenfix.h's models, which follow their asm). Neither calls
- * the C. Windows: the work block with margins, the text slots, queue, tail word, D_80098A58/D_80098A48, D_80098824, the six text words; every byte of every
+ * the C. Windows: the work block with margins, the text slots, queue, tail word, D_80098A58/Card_selected_port, D_80098824, the six text words; every byte of every
  * window is compared after the call, and ALL of ps1ram and ALL of the scratchpad against the pre-image plus the expected changes (screenfix.h `sf_diff`, whose stray-store controls at 0x1EFFFF and in the
  * scratchpad go through the detection function and must return the injected byte's exact offset, on every case). The eight literal rows also compare the scratchpad
  * (a known pattern) against a pre-image taken immediately before each production call (`lit_call`), with three scratchpad stray-byte controls per row through the same
@@ -26,7 +26,7 @@
  * Cases: step in {0, 1, 2, 3, 127, -1, -128} x state in {1, 0, 2, 3, 4, -1} x the 256 choices x bit 30 set/clear x D_80098824 zero/nonzero x running texts, then a
  * seeded sweep; path counters; flawed-model controls. Bounds of the fixtures: a work block address other than D_80098910 is not tested (the screens always get
  * that one); the state takes the six listed values and the step the seven listed, not every byte; the full 256-choice sweep runs with bit 30 set and the other
- * flag-word bits clear (the seeded sweep varies the other bits); only choices 0 and 1 select a card here (the byte D_80098A48), so the selected-record and
+ * flag-word bits clear (the seeded sweep varies the other bits); only choices 0 and 1 select a card here (the byte Card_selected_port), so the selected-record and
  * card-operation paths of the chosen card belong to Card_load_slots's test; the queue starts empty (running texts are set per case, the queue is not varied).
  * The flag byte +7, the timer and the wait counter are carried through untouched on every path (the random block shows a store). */
 #include "functest.h"
@@ -347,7 +347,7 @@ static void literal_rows(void) {
         *(u8 *)(ps1ram + SF_CHOSEN) = 0xA5;
         ri_begin();
         if (r == 0) {
-            /* sub := 1, step and flag byte := 0 (one halfword store), D_80098A48 := the choice; everything else, D_80098A58 included, unchanged */
+            /* sub := 1, step and flag byte := 0 (one halfword store), Card_selected_port := the choice; everything else, D_80098A58 included, unchanged */
             ri_set8(WORK + 5, 1);
             ri_set16(WORK + 6, 0);
             ri_set8(SF_CHOSEN, 1);

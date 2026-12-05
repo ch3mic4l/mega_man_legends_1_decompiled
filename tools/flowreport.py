@@ -30,6 +30,7 @@ import yaml
 import cfgoverlay
 import flowstore
 from flowstore import StoreError
+from orch_wake import WAITING_RE, limit_line
 
 class AlertKey(Enum):
     """Keys emitted by compute() and accepted in realert_minutes."""
@@ -724,6 +725,25 @@ def idle_panes():
     return idle_agents(herdr_agents())
 
 
+def read_visible(panes, tasks):
+    """The idle agents `panes` (None stays None), those of a running task with their pane's `visible` text, read as orch_wake's
+    `agent_visible()` does, at most 5 s each. A pane that cannot be read gets no text, so it counts as plainly idle."""
+    if panes is None:
+        return None
+    running = [t for t in tasks if t.get("state") == "running"]
+    ids, names = {t.get("pane_id") for t in running}, {t.get("pane") for t in running if not t.get("pane_id")}
+    out = []
+    for a in panes:
+        if a["pane_id"] in ids or (isinstance(a.get("name"), str) and a["name"] in names):
+            try:
+                rc, text, _ = _run(["herdr", "agent", "read", a.get("name") or a["pane_id"], "--source", "visible"], timeout=5)
+            except CollectError:
+                rc, text = 1, ""
+            a = dict(a, visible="" if rc else text)
+        out.append(a)
+    return out
+
+
 def servbot_herdr():
     """Servbot's own `herdr` module (its one agent-record parser, `parse_agent`, and `Unusable`), found as `servbot_core()` finds `core`
     (read-only import). None when Servbot's source cannot be imported: `agent_states()` then uses `parse_agent_mirror()`."""
@@ -1175,7 +1195,7 @@ def collect(a, now, th_cfg):
             except OSError:
                 reviews_text[t["id"]] = None
     agents = herdr_agents()
-    panes = idle_agents(agents)
+    panes = read_visible(idle_agents(agents), tasks)
     carried = read_carried(orch, tasks)
     changes = unhandled_reviews(tasks, tips, now,
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
@@ -1335,7 +1355,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     for job in d["jobs"]:
         if job.get("state") == "open" and job.get("task") in by_id:
             open_jobs.setdefault(job["task"], []).append(job)
-    task_panes = None
+    task_panes, limited_panes = None, []
     if d.get("idle_panes") is not None:
         task_panes = {}
         by_pane = {a["pane_id"]: a for a in d["idle_panes"]}
@@ -1348,6 +1368,13 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             if a is None:
                 continue
             ident = t["id"]
+            visible = a.get("visible") or ""
+            limit = limit_line(visible)
+            if limit:                                             # stopped on its provider's usage limit: listed, no alert (m7-waitlimit1)
+                limited_panes.append({"id": ident, "pane": t.get("pane") or a["pane_id"], "line": limit})
+                continue
+            if WAITING_RE.search(visible):                        # waits on its own background shell: not idle, its clock starts again
+                continue
             session = a.get("agent_session")
             identity = [a["pane_id"], a["terminal_id"], a["state_change_seq"], t.get("started"),
                         session.get("value") if isinstance(session, dict) else None]
@@ -1521,6 +1548,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
     figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
                "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes,
+               "limited_panes": limited_panes,
                "free_coders": free_coders, "free_coders_unread": blockers_unread,
                "starved_coders": starved, "starved_herdr_unread": starved_herdr_unread, "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
     return figures, alerts
@@ -1691,6 +1719,9 @@ def render_md(f, alerts, now, trend=None):
     L.append("## 4. Idle lanes")
     if f.get("task_panes") is None:
         L.append("- Herdr unavailable: running-task pane idle check skipped.")
+    if f.get("limited_panes"):
+        L.append("- Usage-limited panes (a running task each, no idle alert):")
+        L.extend(f"  - {x['id']} on {x['pane']}: {x['line']}" for x in f["limited_panes"])
     for lane, x in f["idle"].items():
         if not x["active"]:
             L.append(f"- {lane}: inactive (no coder task started in the window)")

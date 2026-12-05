@@ -265,8 +265,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Fx_grid_draw);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u32 D_8009884C[1];
 extern u32 D_80098928[1];
-extern u32 D_8009892C[1];
-extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], D_8008F048[], D_8008F060[], D_8008F200[], D_8008F260[], D_8008F2E4[];
+extern u32 Stage_class_E0_kind_table[1];
+extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], Stage_class_E0_kinds_normal[], D_8008F060[], D_8008F200[], D_8008F260[], Stage_class_E0_kinds_mode2[];
 extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing */
 
 /* Selects the four tables of stage row lists, one per record class.
@@ -277,60 +277,60 @@ void Stage_select_kind_tables(void) {
         D_80098844 = PS1_A(D_8008F060);
         D_8009884C[0] = PS1_A(D_8008F200);
         D_80098928[0] = PS1_A(D_8008F260);
-        D_8009892C[0] = PS1_A(D_8008F2E4);
+        Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_mode2);
     } else {
         D_80098844 = PS1_A(D_8008EDC4);
         D_8009884C[0] = PS1_A(D_8008EF64);
         D_80098928[0] = PS1_A(D_8008EFC4);
-        D_8009892C[0] = PS1_A(D_8008F048);
+        Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_normal);
     }
 }
 
 /* The eight memory-card event handles (psx-spx, "BIOS Event Functions"): the software (0xF4000001) and hardware (0xF0000011)
  * card event classes, each opened for four specs; the original keeps them in gp-relative words. */
-extern s32 D_80098708, D_8009870C, D_80098710, D_80098714, D_80098718, D_8009871C, D_80098720, D_80098724;
+extern s32 Card_sw_event_ioe, Card_sw_event_error, Card_sw_event_timeout, Card_sw_event_new, Card_hw_event_ioe, Card_hw_event_error, Card_hw_event_timeout, Card_hw_event_new;
 
 /* Opens and enables the eight memory-card events (software class 0xF4000001 and hardware class 0xF0000011, four specs each) and starts the card BIOS (InitCARD(1), StartCARD, _bu_init). */
 void Card_init(void) {
     EnterCriticalSection();
-    D_80098708 = OpenEvent(0xF4000001, 0x4, 0x2000, 0);
-    D_8009870C = OpenEvent(0xF4000001, 0x8000, 0x2000, 0);
-    D_80098710 = OpenEvent(0xF4000001, 0x100, 0x2000, 0);
-    D_80098714 = OpenEvent(0xF4000001, 0x2000, 0x2000, 0);
-    D_80098718 = OpenEvent(0xF0000011, 0x4, 0x2000, 0);
-    D_8009871C = OpenEvent(0xF0000011, 0x8000, 0x2000, 0);
-    D_80098720 = OpenEvent(0xF0000011, 0x100, 0x2000, 0);
-    D_80098724 = OpenEvent(0xF0000011, 0x2000, 0x2000, 0);
+    Card_sw_event_ioe = OpenEvent(0xF4000001, 0x4, 0x2000, 0);
+    Card_sw_event_error = OpenEvent(0xF4000001, 0x8000, 0x2000, 0);
+    Card_sw_event_timeout = OpenEvent(0xF4000001, 0x100, 0x2000, 0);
+    Card_sw_event_new = OpenEvent(0xF4000001, 0x2000, 0x2000, 0);
+    Card_hw_event_ioe = OpenEvent(0xF0000011, 0x4, 0x2000, 0);
+    Card_hw_event_error = OpenEvent(0xF0000011, 0x8000, 0x2000, 0);
+    Card_hw_event_timeout = OpenEvent(0xF0000011, 0x100, 0x2000, 0);
+    Card_hw_event_new = OpenEvent(0xF0000011, 0x2000, 0x2000, 0);
     ExitCriticalSection();
-    EnableEvent(D_80098708);
-    EnableEvent(D_8009870C);
-    EnableEvent(D_80098710);
-    EnableEvent(D_80098714);
-    EnableEvent(D_80098718);
-    EnableEvent(D_8009871C);
-    EnableEvent(D_80098720);
-    EnableEvent(D_80098724);
+    EnableEvent(Card_sw_event_ioe);
+    EnableEvent(Card_sw_event_error);
+    EnableEvent(Card_sw_event_timeout);
+    EnableEvent(Card_sw_event_new);
+    EnableEvent(Card_hw_event_ioe);
+    EnableEvent(Card_hw_event_error);
+    EnableEvent(Card_hw_event_timeout);
+    EnableEvent(Card_hw_event_new);
     InitCARD(1);
     StartCARD();
     _bu_init();
 }
 
 /* The memory-card layer (docs/pc-card.md, "T7: card layer in C"). The eight event handles are the ones Card_init opened: the software
- * class D_80098708 IOE, D_8009870C ERROR, D_80098710 TIMEOUT, D_80098714 NEW, the hardware class D_80098718 IOE, D_8009871C ERROR,
- * D_80098720 TIMEOUT, D_80098724 NEW. The two waits poll their four events in a fixed order and return on the first hit (a hit consumes it),
+ * class Card_sw_event_ioe IOE, Card_sw_event_error ERROR, Card_sw_event_timeout TIMEOUT, Card_sw_event_new NEW, the hardware class Card_hw_event_ioe IOE, Card_hw_event_error ERROR,
+ * Card_hw_event_timeout TIMEOUT, Card_hw_event_new NEW. The two waits poll their four events in a fixed order and return on the first hit (a hit consumes it),
  * 0 IOE, 1 TIMEOUT, then NEW and ERROR: the software wait 2 NEW, 3 ERROR; the hardware wait 2 ERROR, 3 NEW. */
 s32 Card_wait_sw_event(void) {
     while (1) {
-        if (TestEvent(D_80098708) != 0) {
+        if (TestEvent(Card_sw_event_ioe) != 0) {
             return 0;
         }
-        if (TestEvent(D_80098710) != 0) {
+        if (TestEvent(Card_sw_event_timeout) != 0) {
             return 1;
         }
-        if (TestEvent(D_80098714) != 0) {
+        if (TestEvent(Card_sw_event_new) != 0) {
             return 2;
         }
-        if (TestEvent(D_8009870C) != 0) {
+        if (TestEvent(Card_sw_event_error) != 0) {
             return 3;
         }
     }
@@ -338,16 +338,16 @@ s32 Card_wait_sw_event(void) {
 
 s32 Card_wait_hw_event(void) {
     while (1) {
-        if (TestEvent(D_80098718) != 0) {
+        if (TestEvent(Card_hw_event_ioe) != 0) {
             return 0;
         }
-        if (TestEvent(D_80098720) != 0) {
+        if (TestEvent(Card_hw_event_timeout) != 0) {
             return 1;
         }
-        if (TestEvent(D_8009871C) != 0) {
+        if (TestEvent(Card_hw_event_error) != 0) {
             return 2;
         }
-        if (TestEvent(D_80098724) != 0) {
+        if (TestEvent(Card_hw_event_new) != 0) {
             return 3;
         }
     }
@@ -355,17 +355,17 @@ s32 Card_wait_hw_event(void) {
 
 /* The flushes: one TestEvent per event, which takes a ready one (software, then hardware). */
 void Card_flush_sw_events(void) {
-    TestEvent(D_80098708);
-    TestEvent(D_80098710);
-    TestEvent(D_8009870C);
-    TestEvent(D_80098714);
+    TestEvent(Card_sw_event_ioe);
+    TestEvent(Card_sw_event_timeout);
+    TestEvent(Card_sw_event_error);
+    TestEvent(Card_sw_event_new);
 }
 
 void Card_flush_hw_events(void) {
-    TestEvent(D_80098718);
-    TestEvent(D_80098720);
-    TestEvent(D_8009871C);
-    TestEvent(D_80098724);
+    TestEvent(Card_hw_event_ioe);
+    TestEvent(Card_hw_event_timeout);
+    TestEvent(Card_hw_event_error);
+    TestEvent(Card_hw_event_new);
 }
 
 /* Checks readiness before card file I/O or formatting. Queries the slot with _card_info,
@@ -583,21 +583,21 @@ s32 Card_format(s32 slot) {
     return Card_ready_check(slot) == 1 ? -1 : 0;
 }
 
-extern u8 D_8009AB30[], D_8009AB31[]; /* first two bytes of the sector write buffer */
+extern u8 Card_sector_buffer[], Card_sector_buffer_byte1[]; /* first two bytes of the sector write buffer */
 
 /* Marks the first two bytes of the buffer as 0xFF and writes sector 0.
  * Slot zero selects channel 0, and a nonzero slot selects 0x10.
  * Returns 1 when the hardware wait reports IOE (event result 0). */
 s32 Card_write_sector_zero(s32 slot) {
-    D_8009AB31[0] = 0xFF;
-    D_8009AB30[0] = 0xFF;
+    Card_sector_buffer_byte1[0] = 0xFF;
+    Card_sector_buffer[0] = 0xFF;
     Card_flush_hw_events();
     _new_card();
     /* codegen: one _card_write call per channel; a local channel or slot ? 0x10 : 0 builds it with sll/sltu (4 lines, 108 B) */
     if (slot == 0) {
-        _card_write(0, 0, D_8009AB30);
+        _card_write(0, 0, Card_sector_buffer);
     } else {
-        _card_write(0x10, 0, D_8009AB30);
+        _card_write(0x10, 0, Card_sector_buffer);
     }
     return Card_wait_hw_event() == 0;
 }
@@ -775,7 +775,7 @@ void Save_image_seal(void) {
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], D_800B5EDC[], D_800B5F30[], D_800B5F34[], D_800B5F38[], D_800B5F3C[], D_800B5F40[], D_800B5F90[], D_800B7AB0[];
 extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], D_800C1B2C[];
-extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], D_800C1B5C[];
+extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], Game_life_lost_total[];
 extern u8 D_800B5F70[], D_800C3560[]; /* eight bytes each, copied unaligned */
 extern u8 D_800C3570[];
 extern u16 D_800B5EE0[], D_800B5EE2[], D_800B5F78[], D_800B5F80[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
@@ -812,7 +812,7 @@ void Game_restore_saved_work(void) {
     D_800C1B56[0] = D_800B7ACE[0];
     D_800C1B58[0] = D_800B7AD0[0];
     D_800C1B5A[0] = D_800B7AD2[0];
-    D_800C1B5C[0] = D_800B5F40[0];
+    Game_life_lost_total[0] = D_800B5F40[0];
     Game_stage[0] = Stage_request_stage[0] = D_800B5F44[0];
     D_800C1B61[0] = Stage_request_entry[0] = D_800B5F45[0];
     D_800C1B62[0] = D_800B5F46[0];
@@ -1006,9 +1006,9 @@ extern u32 Save_slot_label_buffers[]; /* per slot: PS1 address of its 13-byte bu
 extern u32 Save_slot_time_buffers[]; /* per slot: PS1 address of its 8-byte buffer */
 extern u32 Save_file_names[]; /* per slot: PS1 address of the file name */
 extern u8 Save_location_labels[][13]; /* 13-byte rows, indexed by the slot's byte at +0x100 */
-extern u8 D_80097FAC[];  /* the 13-byte rows of a card with another game's files, a card to be formatted and a bad one */
-extern u8 D_80097FC0[];
-extern u8 D_80097FFC[];  /* the 8 default bytes */
+extern u8 Save_slot_no_space_label[];  /* the 13-byte rows of a card with another game's files, a card to be formatted and a bad one */
+extern u8 Save_slot_read_error_label[];
+extern u8 Save_slot_blank_time_glyphs[];  /* the 8 default bytes */
 extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte buffer */
 
 /* One step of the card screens: takes the mode, the pad edge word (D_800C0C2A) and the pad state word (D_800C0C26) into the work block and
@@ -1072,11 +1072,11 @@ s32 Card_close_screen(ScreenWork *screen) {
     return 1;
 }
 
-extern u8 D_80098A48;
+extern u8 Card_selected_port;
 extern s32 D_80098A58[];
 
 /* Sub-state 0, the card choice: step 0 clears the text slots and starts the three texts of the screen (the load or the save set, by the state
- * 1), step 1 waits for a choice in D_80098A58 (bit 30 with the choice in the low byte): 0 and 1 are the two slots (kept in D_80098A48, on to
+ * 1), step 1 waits for a choice in D_80098A58 (bit 30 with the choice in the low byte): 0 and 1 are the two slots (kept in Card_selected_port, on to
  * sub-state 1), 2 is back (state 3). Returns 1.
  * codegen (MATCHING since m7-swfix25): the choice as a switch on an s16 local gives the asm's bounds test, arm order and the two copies of the
  * byte (the switch's and the store's). */
@@ -1107,7 +1107,7 @@ s32 Card_choose_card(ScreenWork *w) {
             case 1:
                 w->sub = 1;
                 PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
-                D_80098A48 = choice;
+                Card_selected_port = choice;
                 break;
             case 2:
                 w->state = 3;
@@ -1125,7 +1125,7 @@ s32 Card_choose_card(ScreenWork *w) {
  * the wait down and, at 0, loads each slot's file (Card_file_read into the 0x180-byte record, its result one of -1 .. 4) and acts on the result:
  * -1 marks the record (+0x109) 1, 0 fills the slot's 13-byte buffer from the row for its +0x100 and its 8 bytes from the record's +0x101 and clears
  * +0x109, 1 leaves for sub-state 2, 2 (counted; the fifth time sub-state 3) resets the record to the defaults (+0x109 = 2, +0x100 = 0), 4 leaves for
- * sub-state 4, anything else (3) sets the defaults of D_80097FC0 with +0x109 = 3 and the flag at +7; after the five slots, state 2 with all five
+ * sub-state 4, anything else (3) sets the defaults of Save_slot_read_error_label with +0x109 = 3 and the flag at +7; after the five slots, state 2 with all five
  * -1 goes to sub-state 6, else on to step 2; step 2 shows D_8008CB38 and goes on when the flag at +7 is set, else to sub-state 5; step 3 goes to
  * sub-state 5 once D_80098A58 holds bit 19. Returns 0 when it leaves for another sub-state from step 1, else 1.
  * MATCHING (m7-lane6big2): the steps end in `break` to one `return 1` (the asm shares the step++ and sub-state 5 tails), case 5 follows the
@@ -1147,7 +1147,7 @@ s32 Card_load_slots(ScreenWork *w) {
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
         func_8005382C(2, D_8008CB00[0], -1);
         w->timer = 0xF;
         w->step++;
@@ -1162,7 +1162,7 @@ s32 Card_load_slots(ScreenWork *w) {
         n_missing = 0;
         for (i = 0; i < 5; i++) {
             rec = Save_slot_records + i * 0x180;
-            res = Card_file_read(D_80098A48, PS1_P(char, Save_file_names[i]), rec, 0x180) + 1;
+            res = Card_file_read(Card_selected_port, PS1_P(char, Save_file_names[i]), rec, 0x180) + 1;
             switch (res) {
             case 0:
                 rec[0x109] = 1;
@@ -1189,20 +1189,20 @@ s32 Card_load_slots(ScreenWork *w) {
                     return 0;
                 }
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, Save_slot_label_buffers[i])[j] = D_80097FAC[j];
+                    PS1_P(u8, Save_slot_label_buffers[i])[j] = Save_slot_no_space_label[j];
                 }
                 for (j = 0; j < 8; j++) {
-                    PS1_P(u8, Save_slot_time_buffers[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
+                    PS1_P(u8, Save_slot_time_buffers[i])[j] = (rec + j)[0x101] = Save_slot_blank_time_glyphs[j];
                 }
                 rec[0x109] = 2;
                 rec[0x100] = 0;
                 break;
             default:
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, Save_slot_label_buffers[i])[j] = D_80097FC0[j];
+                    PS1_P(u8, Save_slot_label_buffers[i])[j] = Save_slot_read_error_label[j];
                 }
                 for (j = 0; j < 8; j++) {
-                    PS1_P(u8, Save_slot_time_buffers[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
+                    PS1_P(u8, Save_slot_time_buffers[i])[j] = (rec + j)[0x101] = Save_slot_blank_time_glyphs[j];
                 }
                 w->flag7 = 1;
                 rec[0x109] = 3;
@@ -1252,7 +1252,7 @@ s32 Card_show_unavailable_step(ScreenWork *screen) {
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
         func_8005382C(2, Card_unavailable_message[0], -1);
         screen->step++;
         break;
@@ -1281,7 +1281,7 @@ s32 Card_show_no_space_step(ScreenWork *screen) {
             func_8005382C(0, D_8008CB40[0], -1);
             func_8005382C(2, Card_load_no_space_message[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
         screen->step++;
         break;
     case 1:
@@ -1303,7 +1303,7 @@ s32 Card_format_step(ScreenWork *w) {
     switch (w->step) {
     case 0:
         Moji_work_stop_all();
-        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
             func_8005382C(2, Card_format_prompt[0], -1);
@@ -1333,7 +1333,7 @@ s32 Card_format_step(ScreenWork *w) {
             w->wait--;
         } else {
             w->wait = 0x1E;
-            if (Card_probe(D_80098A48) == 0) {
+            if (Card_probe(Card_selected_port) == 0) {
                 w->sub = 2;
                 PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             }
@@ -1342,7 +1342,7 @@ s32 Card_format_step(ScreenWork *w) {
     case 2:
         w->timer--;
         if (w->timer == 0) {
-            s32 format_result = Card_format(D_80098A48);
+            s32 format_result = Card_format(Card_selected_port);
 
             w->step += 2 + format_result;
         }
@@ -1370,7 +1370,7 @@ s32 Card_format_step(ScreenWork *w) {
 }
 
 extern u32 D_8008CAEC[], D_8008CB20[], D_8008CB24[], D_8008CB28[], D_8008CB2C[], D_8008CB30[], D_8008CB34[], D_8008CB4C[], D_8008CB50[], D_8008CB54[], D_8008CB58[];
-extern u8 D_80098A04;
+extern u8 Save_selected_slot;
 extern u8 D_800C1B92[]; /* a byte of Game_work */
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 s32 Save_image_check(void);
@@ -1400,7 +1400,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
         func_8005382C(2, D_8008CB20[0], -1);
         w->wait = 0x1E;
         w->step++;
@@ -1408,7 +1408,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 1:
         sel = D_80098A58[0];
         if (sel & 0x60000000) {
-            D_80098A04 = sel;
+            Save_selected_slot = sel;
             if ((sel & 0xFF) == 5) {
                 w->sub = 0;
                 PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
@@ -1423,7 +1423,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 for (j = 0; j < 8; j++) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
-                PS1_P(u8, Save_slot_label_buffers[5])[-2] = D_8008D029[D_80098A04];
+                PS1_P(u8, Save_slot_label_buffers[5])[-2] = D_8008D029[Save_selected_slot];
                 func_8005382C(2, D_8008CB24[0], -1);
                 if (w->state == 1) {
                     func_8005382C(3, D_8008CB28[0], -1);
@@ -1441,7 +1441,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             w->wait--;
         } else {
             w->wait = 0x1E;
-            if (Card_probe(D_80098A48) == 0) {
+            if (Card_probe(Card_selected_port) == 0) {
                 w->sub = 2;
                 PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             }
@@ -1469,7 +1469,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             w->wait--;
         } else {
             w->wait = 0x1E;
-            if (Card_probe(D_80098A48) == 0) {
+            if (Card_probe(Card_selected_port) == 0) {
                 w->sub = 2;
                 PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             }
@@ -1481,7 +1481,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             Save_image_build();
             Save_image_seal();
             rec = Cd_sector_ring.bytes;
-            result = Card_file_write(D_80098A48, PS1_P(char, Save_file_names[D_80098A04]), rec, 0x1F00);
+            result = Card_file_write(Card_selected_port, PS1_P(char, Save_file_names[Save_selected_slot]), rec, 0x1F00);
             switch (result) {
             case 0:
                 for (j = 0; j < 13; j++) {
@@ -1522,7 +1522,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 10:
         w->timer--;
         if (w->timer == 0) {
-            result = Card_file_read(D_80098A48, PS1_P(char, Save_file_names[D_80098A04]), Cd_sector_ring.bytes, 0x1F00);
+            result = Card_file_read(Card_selected_port, PS1_P(char, Save_file_names[Save_selected_slot]), Cd_sector_ring.bytes, 0x1F00);
             if (result == 0) {
                 result = Save_image_check();
             }
@@ -1571,7 +1571,7 @@ s32 Card_show_no_saves_step(ScreenWork *screen) {
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
         func_8005382C(2, Card_no_saves_message[0], -1);
         screen->step++;
         break;
@@ -1603,7 +1603,7 @@ void Save_slots_init(void) {
             PS1_P(u8, Save_slot_label_buffers[slot])[byte_index] = Save_location_labels[((SaveSlotRecord *)slot_record)->location_label][byte_index];
         }
         for (byte_index = 0; byte_index < 8; byte_index++) {
-            PS1_P(u8, Save_slot_time_buffers[slot])[byte_index] = (slot_record + byte_index)[0x101] = D_80097FFC[byte_index];
+            PS1_P(u8, Save_slot_time_buffers[slot])[byte_index] = (slot_record + byte_index)[0x101] = Save_slot_blank_time_glyphs[byte_index];
         }
         PS1_P(u8, Save_slot_label_buffers[slot])[-2] = D_8008D029[slot];
     }
@@ -1681,7 +1681,7 @@ extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[],
 void Save_encode_title_glyphs(void) {
     u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
 
-    D_8008FA84[0] = D_80098126[D_80098A04];
+    D_8008FA84[0] = D_80098126[Save_selected_slot];
     D_8008FA96[0] = D_80098124[Play_time_digit_seconds_ones[0]];
     D_8008FA94[0] = D_80098124[Play_time_digit_seconds_tens[0]];
     D_8008FA90[0] = D_80098124[Play_time_digit_minutes_ones[0]];

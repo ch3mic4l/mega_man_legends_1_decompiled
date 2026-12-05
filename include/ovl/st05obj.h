@@ -57,10 +57,10 @@ void Stg_run_queued_obj_handlers(void);
 void Stg_run_queued_obj_slot_b(s8 slot);
 /* Its byte-identical twin just before it (src/ovl/st05/text.c), called by the stage scripts of text_801060D4.c and by text.c. */
 void Stg_run_queued_obj_slot_a(s8 slot);
-/* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_801060D4.c): an entry of the dispatch table D_8012D8C4, so ObjCall (it views the slot as an StgRec inside;
+/* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_801060D4.c): an entry of the dispatch table St05_pool_20_kind_00_subhandlers, so ObjCall (it views the slot as an StgRec inside;
  * src/pc/functest/wraps.c asserts this declaration against ObjCall). */
 void Stg_roamer_frame(ObjHdr *h);
-/* The per-frame wrapper of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80111F80.c): an entry of the dispatch table D_8012D960, so ObjCall (same assert). */
+/* The per-frame wrapper of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80111F80.c): an entry of the dispatch table St05_pool_20_kind_1C_subhandlers, so ObjCall (same assert). */
 void St05_step_paired_actor_frame(ObjHdr *h);
 
 /* The sub-record at +0x328 of the stage objects that Stg_update_actor_and_companion steps (src/ovl/st05/text_80110D38.c, text_80111F80.c; PS1-layout, 0x60 bytes seen). */
@@ -96,12 +96,12 @@ PS1_LAYOUT(St05Rec328, 0x60);
 void St05_turn_to_point_ahead_of_linked_object_2264(StgRec *obj);
 /* What it calls (src/ovl/st05/text_80111F80.c): the approach of the object to the object linked at +0x35C. */
 void St05_turn_to_point_ahead_of_linked_object(StgRec *obj);
-/* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */
+/* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table St05_pool_20_kind_1A_subhandlers, so ObjCall (same assert). */
 void Stg_update_actor_and_companion(ObjHdr *h);
 /* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */
 void Stg_eighth_scale_actor_frame_update(ObjHdr *h);
 
-/* One row of the st05 stage-entry table St05_timed_trial_courses (three rows, 0x34 bytes each, ending at D_80137A80; the index is the object's signed byte f0F).
+/* One row of the st05 stage-entry table St05_timed_trial_courses (three rows, 0x34 bytes each, ending at St05_message_state_handlers; the index is the object's signed byte f0F).
  * The list and pairs words are addresses read from the overlay's data (rule C1). */
 typedef struct {
     u32 list;     /* +0x00 address of the Ent6 list */
