@@ -56,7 +56,7 @@ void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
-extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
+extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
 extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
@@ -67,7 +67,7 @@ extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_pale
 extern u8 D_800AD168[]; /* main's image-word table */
 void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
-extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
+extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
@@ -1096,7 +1096,7 @@ typedef struct {
 PS1_LAYOUT(St00Patrol, 0x3E);
 
 extern s16 St00_arena_player_trigger_box[4];
-extern s16 D_8011C0C0[4];
+extern s16 St00_arena_walker_bounds[4];
 extern s16 St00_arena_player_bounds[4];
 
 /* Entry 8 of the two-child actor's f09 table: walks forward on the ground (footstep 0xC8) inside its area; the player in
@@ -1162,9 +1162,9 @@ void Stg_walk_in_arena(StgRec *rec) {
         ground_y = func_80048E6C((u8 *)rec);
         rec->pos.y = ground_y;
         ((StgMove *)rec)->fix.y = (u32)(s32)ground_y << 16;
-        dist_x = rec->pos.x - D_8011C0C0[0];
-        dist_z = rec->pos.z - D_8011C0C0[1];
-        if ((u32)D_8011C0C0[2] < dist_x || (u32)D_8011C0C0[3] < dist_z) {
+        dist_x = rec->pos.x - St00_arena_walker_bounds[0];
+        dist_z = rec->pos.z - St00_arena_walker_bounds[1];
+        if ((u32)St00_arena_walker_bounds[2] < dist_x || (u32)St00_arena_walker_bounds[3] < dist_z) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 0xB;
@@ -1278,8 +1278,8 @@ typedef struct {
     s16 f0A;        /* 0x0A */
 } StgSeqEnt;
 PS1_LAYOUT(StgSeqEnt, 0xC);
-extern u8 D_8011C0C8[];
-extern u8 D_8011C0F8[];
+extern u8 St00_four_point_route_high_heading[];
+extern u8 St00_four_point_route_low_heading[];
 extern s16 St00_four_point_route_effect_offsets[3];
 /* Entry 9 of the two-child actor's f09 table: walks a four-point route (one of two tables by its heading), turning in
  * each point's rectangle for 0x20 frames and walking on the ground between them; animation cues throw kind 5 effects with
@@ -1303,9 +1303,9 @@ void Stg_follow_four_point_route(StgRec *rec) {
         t->f3E = 0;
         t->f00 &= 0xFFFB;
         if (rec->f56 >= 0x801) {
-            t->f40 = PS1_A(D_8011C0C8);
+            t->f40 = PS1_A(St00_four_point_route_high_heading);
         } else {
-            t->f40 = PS1_A(D_8011C0F8);
+            t->f40 = PS1_A(St00_four_point_route_low_heading);
         }
         /* fall through */
     case 1:

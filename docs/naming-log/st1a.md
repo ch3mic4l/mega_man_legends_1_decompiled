@@ -1375,7 +1375,7 @@ Evidence per name (the selecting or reading function with file:line, and the wor
 ## m7-namepass43 r1
 
 Leftover `D_` data of st1a and st00, identifier-only, byte-identical; evidence per name (reader with file:line):
-[st1a rows](../naming/st1a.md#m7-namepass43-r1), [st00 rows](../naming/st00.md#m7-namepass43-r1). st1a: 101 names, st00: 48.
+[st1a rows](../naming/st1a.md#m7-namepass43-r1), [st00 rows](../naming/st00.md#m7-namepass43-r1). st1a: 101 names, st00: 56 (48 + a second round of 8).
 - st1a scene data, named after the function that installs it (the pattern of `St17_scene_03_*` and `St00_title_*`): camera scripts stored in
   `D_800BC7F0` → `St1a_<scene>_camera_commands`, cue tables stored as the controller's cue table → `St1a_<scene>_scene_cues`
   (`_after_load_cues` once `Cd_is_reading()`), `Scene_spawn_record` rows → `St1a_<scene>[_cue_NN]_spawn_record[s]`, for the
@@ -1389,5 +1389,5 @@ Leftover `D_` data of st1a and st00, identifier-only, byte-identical; evidence p
   reader). Every `D_` used in `text_80117BCC.c`, `text_8011C870.c`, `text_80127AE4.c` was skipped (fablepass11/12 claim those files).
 - Not named (st00): the +0x78 words of `St00_matrix_actor_setup`, `Stg_two_child_actor_init`, `Stg_actor4e0_init`, `Stg_child_actor_init`
   (comments call one a state handler row; no family name), the ruin object's +0x10 words (class E0, the reach-box reader is proven for
-  class 0x20 only), `Stg_dispatch_state*` tables, `Stg_child_actor_step` and `Stg_shootable_object_*` words, the four-point route,
-  arena walk, title, effect, palette and sprite-sequence data: no reader names their role yet.
+  class 0x20 only), `Stg_dispatch_state*` tables, `Stg_child_actor_step` and `Stg_shootable_object_*` words, the
+  title, effect and sprite-sequence data, `D_8011CF2C` (the word script 1 switches to): no reader names their role yet.

@@ -54,7 +54,7 @@ void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
-extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
+extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
 extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
@@ -65,7 +65,7 @@ extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_pale
 extern u8 D_800AD168[]; /* main's image-word table */
 void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
-extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
+extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
@@ -3127,8 +3127,8 @@ typedef struct {
     u32 f14;        /* 0x14 (0xD0), hit word */
 } StgTail114D5C;
 PS1_LAYOUT(StgTail114D5C, 0x18);
-extern StgPos D_801224C4;
-extern StgPos32 D_801224CC;
+extern StgPos St00_jump_saved_player_pos;
+extern StgPos32 St00_jump_saved_player_fix;
 extern s32 D_800B51CC[];
 /* Same function as st09's Stg_jump_toward_player_step (identical asm). The player is thrown aside by func_8002FEA4 and put back:
  * phase 0 stores the heading both ways and the step toward the player /32; phase 1 flies the record up and across; phase 2 spawns
@@ -3147,8 +3147,8 @@ void Stg_jump_toward_player_step(StgRec *rec) {
     case 0:
         /* pl->pos is read twice: one cached local is 66 differing lines, 836 -> 876 B (formlint). */
         rec->state = 1;
-        D_801224C4 = pl->pos;
-        D_801224CC = *PS1_P(StgPos32, PS1_A(D_800B51CC)); /* PS1-layout: Player_work + 0x1C */
+        St00_jump_saved_player_pos = pl->pos;
+        St00_jump_saved_player_fix = *PS1_P(StgPos32, PS1_A(D_800B51CC)); /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
         mypos = (SVECTOR *)&rec->pos;
         rot = pl->rot.y;
@@ -3164,8 +3164,8 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         }
         rec->vel_x = (pl->pos.x - rec->pos.x) / 32;
         rec->vel_z = (pl->pos.z - rec->pos.z) / 32;
-        pl->pos = D_801224C4;
-        pl->fix = D_801224CC;
+        pl->pos = St00_jump_saved_player_pos;
+        pl->fix = St00_jump_saved_player_fix;
         pl->rot.y = rot;
         tail->f04 = 0x15;
         tail->f08 = 0;
