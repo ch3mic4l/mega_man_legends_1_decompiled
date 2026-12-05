@@ -1174,51 +1174,51 @@ void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
     Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St00_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
-#ifdef NON_MATCHING
 /* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor St00_sequence_a_cursor / St00_sequence_b_cursor stays
  * on an entry for `ticks` calls (counter St00_sequence_a_tick_count / St00_sequence_b_tick_count), then moves to the next one and sets that entry's sprite id;
  * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
  * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
- * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
- * counter's address in a3 for its three accesses and updates the cursor through its address; reaching that needs an early
- * `&counter` local and a volatile cursor pointer (20 lines, docs/hard/hard-m7-swfix14.md), both devices. */
-void Stg_step_sequences_ab(StgRec *a) {
-    StgSeq *p;
-    u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */
-    s16 d;
-    u16 n;
-    d = PS1_P_LOW(StgSeq, St00_sequence_a_cursor)->ticks;
-    if (d <= 0) {
+ */
+/* The devices of the marker below, neither changing what runs: the counter is reached through `*(volatile u16 *)&counter`, which
+ * keeps its address in a3 for its three accesses, and the backward jump adds to the cursor through `*(u32 *)&cursor`, a plain
+ * (not volatile) view of the volatile slot, which keeps that address in v0 for the read and the store and lets the shift move
+ * into the branch's delay slot (the plain globals: 39 lines off, 356 B against 360 B; a volatile view of the cursor: 4 lines). */
+/* FAKEMATCH(volatile, edited body): volatile view of the counter and a plain view of the volatile cursor for the backward jump's add (m7-fablepass10; linked comparison MATCH; functest kept). */
+void Stg_step_sequences_ab(StgRec *rec) {
+    StgSeq *entry;
+    u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
+    s16 duration;
+    s32 count;
+
+    duration = PS1_P_LOW(StgSeq, St00_sequence_a_cursor)->ticks;
+    if (duration <= 0) {
         St00_sequence_a_tick_count = 0;
-        St00_sequence_a_cursor += d * 4;
+        *(u32 *)&St00_sequence_a_cursor += duration * 4;
     }
-    n = St00_sequence_a_tick_count + 1;
-    St00_sequence_a_tick_count = n;
-    c = St00_sequence_a_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        St00_sequence_a_cursor = c + 4;
-        St00_sequence_a_tick_count = 0;
-        Model_rows_copy_with_delta(a->f88, 0x110010, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
+    count = *(volatile u16 *)&St00_sequence_a_tick_count + 1;
+    *(volatile u16 *)&St00_sequence_a_tick_count = count;
+    cursor = St00_sequence_a_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        St00_sequence_a_cursor = cursor + 4;
+        *(volatile u16 *)&St00_sequence_a_tick_count = 0;
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
-    d = PS1_P_LOW(StgSeq, St00_sequence_b_cursor)->ticks;
-    if (d <= 0) {
+    duration = PS1_P_LOW(StgSeq, St00_sequence_b_cursor)->ticks;
+    if (duration <= 0) {
         St00_sequence_b_tick_count = 0;
-        St00_sequence_b_cursor += d * 4;
+        *(u32 *)&St00_sequence_b_cursor += duration * 4;
     }
-    n = St00_sequence_b_tick_count + 1;
-    St00_sequence_b_tick_count = n;
-    c = St00_sequence_b_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        St00_sequence_b_cursor = c + 4;
-        St00_sequence_b_tick_count = 0;
-        Model_rows_copy_with_delta(a->f88, 0x130012, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
+    count = *(volatile u16 *)&St00_sequence_b_tick_count + 1;
+    *(volatile u16 *)&St00_sequence_b_tick_count = count;
+    cursor = St00_sequence_b_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        St00_sequence_b_cursor = cursor + 4;
+        *(volatile u16 *)&St00_sequence_b_tick_count = 0;
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sequences_ab);
-#endif
 
 /* The two cursors St00_sequence_a_trigger_cursor / St00_sequence_b_trigger_cursor walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/Scene_script_second_selector_frames for the first list, the record
