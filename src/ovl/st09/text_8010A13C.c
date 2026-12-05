@@ -2448,11 +2448,11 @@ drop_target:
     func_8002C8CC((u8 *)rec, 0x80, 0x200, 0);
     if (fx->flags & 1) {
         fx->f18 = *(StgPos *)&rec->f180[0]; /* PS1-layout: the 8-byte vector at 0x180 */
-        func_800341BC((u8 *)fx + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, rec->f01, (u8 *)fx + 0x20 /* PS1-layout */, fx->f10 | 0x04880000, 0x800000, 0);
+        func_800341BC((u8 *)&fx->f18, 0x6E, 0, 0x8000, rec->f01, (u8 *)&fx->f20, fx->f10 | 0x04880000, 0x800000, 0);
         if (fx->flags & 2) {
             fx->f18.x = fx->f18.x + ((rsin(rec->f56 + 0x800) * 0x64) >> 12);
             fx->f18.z = (u16)fx->f18.z + ((rcos(rec->f56 + 0x800) * 0x64) >> 12);
-            func_800341BC((u8 *)fx + 0x18 /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)fx + 0x30 /* PS1-layout */, fx->f14 | 0x04880000, 0x800000, 0);
+            func_800341BC((u8 *)&fx->f18, 0x50, 0, 0x8000, rec->f01, (u8 *)&fx->f30, fx->f14 | 0x04880000, 0x800000, 0);
         }
     }
     fx->f20.w0 = 0;
@@ -2589,7 +2589,7 @@ void Stg_ground_obj_mode2_start(StgRec *r) {
         r->anim_id = 1;
         r->f350 = 0;
         n++;
-        r->sub.f4 = (*(u16 *)((u8 *)r + 0x34A) /* PS1-layout */ & 0x1F) + 0x1E;
+        r->sub.f4 = (STG_GET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt) & 0x1F) + 0x1E;
         r->f09 = n;
     }
 }
@@ -2620,7 +2620,7 @@ void Stg_ground_obj_mode2_aim_at_player(StgRec *r) {
 
     turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x34);
     r->f56 = ((u16) r->f56 + turn) & 0xFFF;
-    byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
+    byteA4 = r->fA4;
     if ((byteA4 == 5) || (byteA4 == 0x14)) {
         func_8001A050(0x1B6, &r->pos);
     }
@@ -2721,7 +2721,7 @@ void Stg_ground_obj_mode3_start(StgRec *rec) {
 
     rec->anim_id = 5;
     flags = rec->sub.flags;
-    seed = *(u16 *)((u8 *)rec + 0x34A); /* PS1-layout */
+    seed = STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt);
     next_step = next_step + 1;
     rec->sub.flags = flags | 2;
     rec->sub.f4 = (seed & 0x1F) + 0x1E;
@@ -3031,7 +3031,7 @@ void Stg_ground_obj_mode6_set_walk_frames(StgRec *r) {
                 sub->counters.f4 = vx;
             }
         } else {
-            r->sub.f4 = (*(u16 *)((u8 *)r + 0x34A) & 0x1F) + 0x1E; /* PS1-layout */
+            r->sub.f4 = (STG_GET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt) & 0x1F) + 0x1E;
         }
         r->anim_id = 8;
         r->f09 = r->f09 + 1;
