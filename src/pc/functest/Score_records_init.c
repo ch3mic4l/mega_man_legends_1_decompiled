@@ -5,10 +5,10 @@
  *   - arg0 is a 32-bit register tested against zero only: any nonzero value (negative, 0x80000000, 0x10000, ...) takes the restore path;
  *   - restore: Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 15): 15 blocks of 16 bytes, so 0xF0 bytes, nothing outside them;
  *   - fill, first loop, i = 0..8 (9 records starting at D_800C1B94, 16 bytes apart; a record is words r+0, +4, +8, +0xC from D_800C1B94 + i * 16): word 0
- *     = word i of D_8008FF64 (4 bytes apart); word 1 = the word at D_8008D034 + i * 8 and word 2 the word at D_8008D034 + i * 8 + 4; word 3 = 0;
- *   - fill, second loop, i = 0..2: record 9 + i (start D_800C1B94 + 0x90 + i * 16): word 0 = word i of D_8009813C, word 1 = D_8008D07C + i * 8, word 2 =
- *     D_8008D07C + i * 8 + 4, word 3 = 0; record 12 + i (start D_800C1B94 + 0xC0 + i * 16): word 0 = word i of D_80098148, word 1 = D_8008D07C +
- *     0x18 + i * 8 and word 2 the word at D_8008D07C + 0x1C + i * 8, word 3 = 0 (so the six pairs of D_8008D07C: pairs 0..2 for records 9..11 and 3..5
+ *     = word i of Score_default_values_0 (4 bytes apart); word 1 = the word at Score_default_names_0 + i * 8 and word 2 the word at Score_default_names_0 + i * 8 + 4; word 3 = 0;
+ *   - fill, second loop, i = 0..2: record 9 + i (start D_800C1B94 + 0x90 + i * 16): word 0 = word i of Score_default_values_9, word 1 = Score_default_names_9 + i * 8, word 2 =
+ *     Score_default_names_9 + i * 8 + 4, word 3 = 0; record 12 + i (start D_800C1B94 + 0xC0 + i * 16): word 0 = word i of Score_default_values_12, word 1 = Score_default_names_9 +
+ *     0x18 + i * 8 and word 2 the word at Score_default_names_9 + 0x1C + i * 8, word 3 = 0 (so the six pairs of Score_default_names_9: pairs 0..2 for records 9..11 and 3..5
  *     for 12..14);
  *   - bytes outside the 15 records are not written.
  *
@@ -29,11 +29,11 @@
 
 void Score_records_init(s32 arg0);
 
-#define T_FF64 0x0008FF64u /* D_8008FF64 */
-#define T_D034 0x0008D034u /* D_8008D034 */
-#define T_D07C 0x0008D07Cu /* D_8008D07C */
-#define T_813C 0x0009813Cu /* D_8009813C */
-#define T_8148 0x00098148u /* D_80098148 */
+#define T_FF64 0x0008FF64u /* Score_default_values_0 */
+#define T_D034 0x0008D034u /* Score_default_names_0 */
+#define T_D07C 0x0008D07Cu /* Score_default_names_9 */
+#define T_813C 0x0009813Cu /* Score_default_values_9 */
+#define T_8148 0x00098148u /* Score_default_values_12 */
 #define SAVED 0x000B7AF0u  /* Save_image_score_records */
 #define DEST 0x000C1B94u   /* D_800C1B94 */
 #define DEST_LEN 0xF0u
@@ -45,9 +45,9 @@ typedef struct {
 
 /* the windows (each also holds the tables' neighbours): sources with a margin, saved copy, destination */
 static const Win W[5] = {
-    {0x0008D000u, 0x100u},               /* D_8008D034 .. D_8008D07C + 0x30 and neighbours */
+    {0x0008D000u, 0x100u},               /* Score_default_names_0 .. Score_default_names_9 + 0x30 and neighbours */
     {T_FF64 - MARGIN, 9u * 4u + 2u * MARGIN},
-    {0x00098100u, 0x80u},                /* D_8009813C, D_80098148 */
+    {0x00098100u, 0x80u},                /* Score_default_values_9, Score_default_values_12 */
     {SAVED - MARGIN, DEST_LEN + 2u * MARGIN},
     {DEST - MARGIN, DEST_LEN + 2u * MARGIN},
 };
@@ -208,8 +208,8 @@ void functest_Score_records_init(void) {
     u32 i;
 
     ncalls = nrestore = 0;
-    /* a hand pin: tables of consecutive numbers, so a record's words show their sources directly: word i of D_8008FF64 = 0x1000 + i, D_8008D034's words
-     * 0x2000 + j, D_8008D07C's 0x3000 + j, D_8009813C's 0x4000 + i, D_80098148's 0x5000 + i; arg0 = 0: record 4 = {0x1004, 0x2008, 0x2009, 0}, record 9 =
+    /* a hand pin: tables of consecutive numbers, so a record's words show their sources directly: word i of Score_default_values_0 = 0x1000 + i, Score_default_names_0's words
+     * 0x2000 + j, Score_default_names_9's 0x3000 + j, Score_default_values_9's 0x4000 + i, Score_default_values_12's 0x5000 + i; arg0 = 0: record 4 = {0x1004, 0x2008, 0x2009, 0}, record 9 =
      * {0x4000, 0x3000, 0x3001, 0}, record 11 = {0x4002, 0x3004, 0x3005, 0}, record 12 = {0x5000, 0x3006, 0x3007, 0}, record 14 = {0x5002, 0x300A, 0x300B, 0} */
     {
         u32 j, w;

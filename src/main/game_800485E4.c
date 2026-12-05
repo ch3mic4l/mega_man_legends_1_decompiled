@@ -6375,7 +6375,7 @@ s32 Moji_cmd_B9_request_text_if_choice(MojiSlot *slot) {
 /* MojiCmdFn of opcode 0xBA: copies the Zenny word (Game_work + 0x1C) into the slot's +0x40 and steps the parse position by 1.
  * The draw twin Moji_draw_BA_copy_game_word does the same copy, then writes the digits. */
 s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
-    slot->w40 = D_800C1B2C[0];
+    slot->w40 = Game_zenny[0];
     slot->w6C++;
     return 1;
 }
@@ -6386,7 +6386,7 @@ void Moji_write_number(s32 mode, u32 value, s32 dst);
  * (Game_work + 0x1C) into the window's +0x40, steps the draw position by 1 (past the opcode) and has Moji_write_number fill the field there with the digits of that word (mode 0:
  * leading zeros blank). The glyph drawing that follows reads the digits from the text, so the number shows as the amount. */
 void Moji_draw_BA_copy_game_word(MojiSlot *slot) {
-    slot->w40 = D_800C1B2C[0];
+    slot->w40 = Game_zenny[0];
     slot->draw++;
     Moji_write_number(0, slot->w40, slot->draw);
 }
@@ -6622,7 +6622,7 @@ s32 Moji_cmd_C3_branch_on_funds(MojiSlot *slot) {
 
 /* Parser opcode 0xC4 charges the Zenny fee and saves the updated count.
  * Operand zero charges ten times the count difference. Other operands use
- * the separately computed fee from D_800C1B2C. Steps by two script bytes. */
+ * the separately computed fee from Game_zenny. Steps by two script bytes. */
 s32 Moji_cmd_C4_charge_count_fee(MojiSlot *slot) {
     u32 updated_count;
 
@@ -6630,7 +6630,7 @@ s32 Moji_cmd_C4_charge_count_fee(MojiSlot *slot) {
         Game_zenny_add(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10), 0, 0);
         updated_count = D_800C1B8D[0];
     } else {
-        Game_zenny_add(-D_800C1B2C[0], 0, 0);
+        Game_zenny_add(-Game_zenny[0], 0, 0);
         updated_count = D_800C1B8D[0];
     }
     D_800C1B8C[0] = updated_count;
@@ -6861,12 +6861,12 @@ fill:
 }
 
 #ifdef NON_MATCHING
-extern u8 D_8008D0AC[]; /* the 37 characters of the name entry ([]: lui addressing) */
-extern u8 D_800986E0;   /* the blinking colour of the current character (0x60..0x90) */
-extern u8 D_800986E4;   /* its step (+2 or -2) */
+extern u8 Moji_name_entry_glyphs[]; /* the 37 characters of the name entry ([]: lui addressing) */
+extern u8 Moji_name_entry_blink_colour;   /* the blinking colour of the current character (0x60..0x90) */
+extern u8 Moji_name_entry_blink_step;   /* its step (+2 or -2) */
 
 /* A MojiCmdFn (opcode 0xCE): the name entry. Byte +1 of the command is the name length; the characters are byte +2 of the 3-byte cells
- * before the parse position, cycled through D_8008D0AC by the pad while the current one blinks (D_800986E0). Returns 0 while editing,
+ * before the parse position, cycled through Moji_name_entry_glyphs by the pad while the current one blinks (Moji_name_entry_blink_colour). Returns 0 while editing,
  * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
  * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. m7-mainfm2: 41 differing lines, 1,308/1,316 B, score 833 (was 47, 1,473): register choice
  * all through (docs/hard/hard-m7-mainfm2.md). m7-mojicmd1: 48 -> 27 differing lines, by name 41 -> 21, 1,312/1,316 B: ret a u16 and cleared again
@@ -6888,10 +6888,10 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         slot->b73 = 0;
         slot->b71 = 0;
         slot->b72 = len;
-        D_800986E0 = 0x60;
-        D_800986E4 = 2;
+        Moji_name_entry_blink_colour = 0x60;
+        Moji_name_entry_blink_step = 2;
         for (i = 0; i < (s8)slot->b72; i++)
-            MOJI_ENTRY_CELL(slot, i)->glyph = D_8008D0AC[0];
+            MOJI_ENTRY_CELL(slot, i)->glyph = Moji_name_entry_glyphs[0];
         ret = 0; /* again: the clear cc1 schedules here */
     }
     do { cur = slot->b71; } while (0); /* scheduling device (opuspass4 F088 seed): the two loads stay in this order */
@@ -6909,7 +6909,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
             ret = 1;
         } else {
             cur = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph;
-            for (i = 0; i < 0x25 && cur != D_8008D0AC[i]; i++)
+            for (i = 0; i < 0x25 && cur != Moji_name_entry_glyphs[i]; i++)
                 ;
             slot->h86 = i;
         }
@@ -6919,7 +6919,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
             slot->b71 = cur - 1;
         Sound_queue_command(0x83, 1, 0);
         cur = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph;
-        for (i = 0; i < 0x25 && cur != D_8008D0AC[i]; i++)
+        for (i = 0; i < 0x25 && cur != Moji_name_entry_glyphs[i]; i++)
             ;
         slot->h86 = i;
     } else if (slot->pad.h.hBA & 0x10) {
@@ -6956,13 +6956,13 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
 
         for (i = 0; i < (s8)slot->b72; i++)
             MOJI_ENTRY_CELL(slot, i)->colour = 0x50;
-        MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph = D_8008D0AC[slot->h86];
-        MOJI_ENTRY_CELL(slot, (s8)slot->b71)->colour = D_800986E0;
-        blink = D_800986E0;
-        step = D_800986E4;
-        D_800986E0 = blink + step;
-        if (D_800986E0 == 0x90 || D_800986E0 == 0x60)
-            D_800986E4 = -step;
+        MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph = Moji_name_entry_glyphs[slot->h86];
+        MOJI_ENTRY_CELL(slot, (s8)slot->b71)->colour = Moji_name_entry_blink_colour;
+        blink = Moji_name_entry_blink_colour;
+        step = Moji_name_entry_blink_step;
+        Moji_name_entry_blink_colour = blink + step;
+        if (Moji_name_entry_blink_colour == 0x90 || Moji_name_entry_blink_colour == 0x60)
+            Moji_name_entry_blink_step = -step;
     } else {
         for (i = 0; i < (s8)slot->b72; i++)
             MOJI_ENTRY_CELL(slot, i)->colour = 0x80;
@@ -7726,7 +7726,7 @@ extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
 
 /* A MojiCmdFn (opcode 0xE9): the number entry. Byte +1 of the command is the cell count; the digits are byte +2 of the 3-byte cells
  * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to D_800987E0, capped at D_80098AF4 (or the Zenny
- * D_800C1B2C when Game_zenny_cannot_pay refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
+ * Game_zenny when Game_zenny_cannot_pay refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
  * Test: src/pc/functest/Moji_cmd_E9_number_entry.c. */
 s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     u16 i; /* the asm masks the counter with andi 0xFFFF at each loop test (as a u32 or s32: 177 to 180 differing lines, 1828 -> 1768 B) */
@@ -7830,7 +7830,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
             D_800987E0 *= 10;
             D_800987E0 += MOJI_ENTRY_CELL(slot, i)->glyph - Moji_digit_glyphs[0];
         }
-        lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? D_800C1B2C[0] : D_80098AF4;
+        lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? Game_zenny[0] : D_80098AF4;
         if ((u32)lim < (u32)D_800987E0) {
             Moji_write_number(2, lim, PS1_A(Moji_list_items));
             for (i = 0; i < (s8)slot->b72 - 1; i++)

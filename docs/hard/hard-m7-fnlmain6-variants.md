@@ -7565,11 +7565,11 @@ Individual link 33 / 1280 / 1316 of 1316 B.
          u8 len;
 
 @@ -7003,7 +7003,8 @@
-         D_800986E0 = 0x60;
-         D_800986E4 = 2;
+         Moji_name_entry_blink_colour = 0x60;
+         Moji_name_entry_blink_step = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
 +        for (i = active; i < (s8)slot->b72; i++)
-             NAME_CELL(i)[2] = D_8008D0AC[0];
+             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
      }
 +    ret = 0;
      cur = slot->b71;
@@ -7615,11 +7615,11 @@ Individual link 41 / 833 / 1308 of 1316 B.
          u8 len;
 
 @@ -7003,5 +7004,5 @@
-         D_800986E0 = 0x60;
-         D_800986E4 = 2;
+         Moji_name_entry_blink_colour = 0x60;
+         Moji_name_entry_blink_step = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
 +        for (i = active; i < (s8)slot->b72; i++)
-             NAME_CELL(i)[2] = D_8008D0AC[0];
+             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
      }
 @@ -7027,5 +7028,5 @@
          Sound_queue_command(0x82, 1, 0);
@@ -7647,7 +7647,7 @@ Individual link 33 / 1280 / 1316 of 1316 B.
      if (!(slot->flags & 0x1000000)) {
          u8 len;
 @@ -7006,4 +7005,5 @@
-             NAME_CELL(i)[2] = D_8008D0AC[0];
+             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
      }
 +    ret = 0;
      cur = slot->b71;
@@ -7674,11 +7674,11 @@ Individual link 41 / 833 / 1308 of 1316 B.
          u8 len;
 
 @@ -7003,5 +7004,5 @@
-         D_800986E0 = 0x60;
-         D_800986E4 = 2;
+         Moji_name_entry_blink_colour = 0x60;
+         Moji_name_entry_blink_step = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
 +        for (i = active; i < (s8)slot->b72; i++)
-             NAME_CELL(i)[2] = D_8008D0AC[0];
+             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
      }
 ```
 
@@ -7693,14 +7693,14 @@ Individual link 54 / 1746 / 1296 of 1316 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7003,6 +7003,11 @@
-         D_800986E0 = 0x60;
-         D_800986E4 = 2;
+         Moji_name_entry_blink_colour = 0x60;
+         Moji_name_entry_blink_step = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
--            NAME_CELL(i)[2] = D_8008D0AC[0];
+-            NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
 +        i = 0;
 +        if ((s8)slot->b72 > 0) {
 +            do {
-+                NAME_CELL(i)[2] = D_8008D0AC[0];
++                NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
 +                i++;
 +            } while (i < (s8)slot->b72);
 +        }
@@ -7725,7 +7725,7 @@ Individual link 33 / 1280 / 1316 of 1316 B.
      if (!(slot->flags & 0x1000000)) {
          u8 len;
 @@ -7006,4 +7005,5 @@
-             NAME_CELL(i)[2] = D_8008D0AC[0];
+             NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
      }
 +    ret = 0;
      cur = slot->b71;
@@ -7749,12 +7749,12 @@ Individual link 55 / 1293 / 1300 of 1316 B.
 
          slot->flags |= 0x1000000;
 @@ -7003,6 +7004,6 @@
-         D_800986E0 = 0x60;
-         D_800986E4 = 2;
+         Moji_name_entry_blink_colour = 0x60;
+         Moji_name_entry_blink_step = 2;
 -        for (i = 0; i < (s8)slot->b72; i++)
--            NAME_CELL(i)[2] = D_8008D0AC[0];
+-            NAME_CELL(i)[2] = Moji_name_entry_glyphs[0];
 +        for (cell = 0; cell < (s8)slot->b72; cell++)
-+            NAME_CELL(cell)[2] = D_8008D0AC[0];
++            NAME_CELL(cell)[2] = Moji_name_entry_glyphs[0];
      }
      cur = slot->b71;
 ```

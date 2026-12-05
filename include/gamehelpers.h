@@ -146,7 +146,7 @@ void Model_draw_jointed(u8 *obj);
 
 /* Four routines the SUPPORT screen's "Enhance Weapon" step Support_roll_enhance_weapon calls (the types are the ones its test wraps): Player_refill_selected_weapon (src/main/game_80037534.c, C, no arguments);
  * Moji_set_text_param (src/main/game_800485E4.c, C) takes a word and stores its low byte; Moji_stop_slot (game_800485E4.c, asm) takes the number of a message slot (its low byte); Game_zenny_add (game_800426F8.c, asm) takes an
- * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
+ * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny Game_zenny, clamped, and subtracts it from Game_zenny_spent_0 (selector 0) or Game_zenny_spent_1 */
 void Player_refill_selected_weapon(void);
 void Moji_set_text_param(s32 value);
 /* Sets the byte Moji_call_index from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
@@ -159,10 +159,10 @@ void Chase_reset(u8 *chase);
 /* Steps the stage actor's chase record using actor_yaw and reports contact.
  * Map probes and the camouflage timer can clear the chase. */
 s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw);
-/* Whether the Zenny D_800C1B2C fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
+/* Whether the Zenny Game_zenny fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
  * paid here); the SUPPORT screen's Support_roll_enhance_choice calls it. */
 s32 Game_zenny_cannot_pay(s32 cost);
-/* Adds amount to the Zenny D_800C1B2C when mode is 0 (a gain is clamped to 999,999; a payment is also counted in the spend counters Game_work + 0x20 / + 0x24 by which), and does nothing for another mode. The asm leaves a scratch value in v0: the s32 result is meaningless and declared only because Moji_cmd_C8_add_price_zenny / Moji_cmd_D2_pay_price_zenny match with it (void does not). */
+/* Adds amount to the Zenny Game_zenny when mode is 0 (a gain is clamped to 999,999; a payment is also counted in the spend counters Game_work + 0x20 / + 0x24 by which), and does nothing for another mode. The asm leaves a scratch value in v0: the s32 result is meaningless and declared only because Moji_cmd_C8_add_price_zenny / Moji_cmd_D2_pay_price_zenny match with it (void does not). */
 s32 Game_zenny_add(s32 amount, s32 mode, s32 which);
 /* Matching form of Game_zenny_add's spend counters (permuter, 12 min): the subtraction through an inline function keeps the load and the store of each counter from sharing one address register. (In a header:
  * tools/gprobe.py takes the C functions of a source file for its MATCHING ones and an inlined helper there is "not defined".) */

@@ -1653,7 +1653,7 @@ void Start_status_strip_draw(void) {
         prim->uv = uv;
         prim++;
     }
-    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x2400A4, Game_zenny[0], 0x306));
     prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x240106, Game_play_frames / 108000, 2));
     prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x24011A, (Game_play_frames / 1800) % 60, 2));
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);

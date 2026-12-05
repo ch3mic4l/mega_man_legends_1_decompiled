@@ -373,32 +373,32 @@ s32 Actor_has_weapon_action(s8 *actor) {
     return 0;
 }
 
-extern u32 D_800C1B2C[]; /* inside Game_work (+0x1C) */ /* extent unknown; incomplete array preserves absolute addressing */
+extern u32 Game_zenny[]; /* inside Game_work (+0x1C) */ /* extent unknown; incomplete array preserves absolute addressing */
 /* Returns -1 when the Zenny (Game_work + 0x1C) are fewer than the amount -`delta` (`delta` is a negative change), else 0: whether that payment cannot be made. */
 s32 Game_zenny_cannot_pay(s32 delta) {
-    return -(D_800C1B2C[0] < (u32)-delta);
+    return -(Game_zenny[0] < (u32)-delta);
 }
 
-extern s32 D_800C1B30[], D_800C1B34[]; /* inside Game_work (+0x20, +0x24) */
+extern s32 Game_zenny_spent_0[], Game_zenny_spent_1[]; /* inside Game_work (+0x20, +0x24) */
 /* Adds amount to the Zenny (Game_work + 0x1C) when mode is 0 and nothing else is done for any other mode. A gain (amount above 0) caps the Zenny at 999,999. A cost (amount 0 or below) wraps the unsigned
  * Zenny, and one that came out above 999,999 (a payment of more than the Zenny held) sets them to 0; the cost is also added up in the spend counter Game_work + 0x20 (which 0) or + 0x24 (which not 0): the counters
  * count the Zenny spent. The result is a scratch value (the declaration in gamehelpers.h says why it is s32). */
 s32 Game_zenny_add(s32 amount, s32 mode, s32 which) {
     if (mode == 0) {
         if (amount > 0) {
-            D_800C1B2C[0] += amount;
-            if (D_800C1B2C[0] > 999999) {
-                D_800C1B2C[0] = 999999;
+            Game_zenny[0] += amount;
+            if (Game_zenny[0] > 999999) {
+                Game_zenny[0] = 999999;
             }
         } else {
-            D_800C1B2C[0] += amount;
-            if (D_800C1B2C[0] > 999999) {
-                D_800C1B2C[0] = 0;
+            Game_zenny[0] += amount;
+            if (Game_zenny[0] > 999999) {
+                Game_zenny[0] = 0;
             }
             if (which != 0) {
-                D_800C1B34[0] = Zenny_spent_sub(D_800C1B34[0], amount);
+                Game_zenny_spent_1[0] = Zenny_spent_sub(Game_zenny_spent_1[0], amount);
             } else {
-                D_800C1B30[0] = Zenny_spent_sub(D_800C1B30[0], amount);
+                Game_zenny_spent_0[0] = Zenny_spent_sub(Game_zenny_spent_0[0], amount);
             }
         }
     }

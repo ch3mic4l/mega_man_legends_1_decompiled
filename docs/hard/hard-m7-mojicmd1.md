@@ -100,7 +100,7 @@ order is plain C ([M7]).
 Seeded from opuspass4's "F088 retained best" (docs/hard/hard-m7-opuspass4-variants.md: `u16 ret`, the cursor and pad-word loads in
 `do { } while (0)`, a `blink` local). That seed alone gave 25 here; with two forms of this task it gives 21:
 - `ret = 0` again as the last statement of the set-up block (the `ret` register's clear lands where the target has it): 41 → 40; with
-  `u16 ret` 34; with the glyph search written glyph-first (`cur != D_8008D0AC[i]`) 32; with the seed's devices and blink local 21.
+  `u16 ret` 34; with the glyph search written glyph-first (`cur != Moji_name_entry_glyphs[i]`) 32; with the seed's devices and blink local 21.
 - No effect: the cursor variants (`(s8)` casts, shifts, a separate glyph local), the view.
 - Worse: `ret` cleared on both arms of the set-up (35), the seed without the in-block clear (23 to 25), returning through a local mask (RET/RETM).
 

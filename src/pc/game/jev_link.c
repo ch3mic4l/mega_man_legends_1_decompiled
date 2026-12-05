@@ -178,7 +178,7 @@ static void append_route_facts(char *buf, size_t size) {
              " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d hp_max=%d flag523=%d"
              " flag537=%d flag538=%d flag539=%d sp_energy=%d flag68=%d flag618=%d canteen=%u canteen_max=%u units5=%u units6=%u wrcut=%d",
              Sce_flag_test(0x53D) != 0, Sce_flag_test(0x521) != 0,
-             (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)D_800C1B2C[0],
+             (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)Game_zenny[0],
              (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
              (unsigned)D_800B5600[0], (unsigned)D_800B5600[1], (unsigned)D_800B5600[2],
              Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0,

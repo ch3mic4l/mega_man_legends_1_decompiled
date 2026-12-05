@@ -716,7 +716,7 @@ for the current release criteria.
    f56, plus the selection `D_800B5334` by `Actor_seek_target`, range 0xD0) with a gdb watch on `D_800C1B91`, charge there, then walk
    Yass with full life (or KITE its records with `--foe-sel 0x33`).
    *Loadout before the uptown boss:* the live New Game route's card (`card-attack`, saved at 90028) holds no buster parts, life 30 of 80, items
-   0x527 and 0x52A, and 30 zenny (`D_800C1B2C`, gdb at 28300 on this route's card, which keeps card-attack's zenny). `uptown`
+   0x527 and 0x52A, and 30 zenny (`Game_zenny`, gdb at 28300 on this route's card, which keeps card-attack's zenny). `uptown`
    adds parts 0x502, 0x505 and 0x514 (three slots, flag 0x526), the life item 0x523 (96) and the damage cut (0x53A-0x53C).
    Measured on the boss with the same KITE leg: parts 0x502/0x505/0x514 alone (no life item, no cut) leave it at 2566 and the
    player dies; 0x502/0x505 in two slots, 1306, dead. Both trials drop the life item and the cut together, so they show only
@@ -946,7 +946,7 @@ and hp 11, no mine energy left. Next: a raid route for this loadout (its foes' l
 **The raid from the unforged route (m7-pcplay30): the gap is damage, not only life.** Measured from the shifted preamble
 (`route-attack_unforged`'s presses below 35908, then `route-cityhall_raid`'s from 12165 to 13990 shifted by 23,744: City Hall area 2
 at 37800, hp 11, max 80). What a player can own by then, from the code and gdb on this route (`build/pc/p30/`, not committed):
-- **Zenny 45** at 38190 (`D_800C1B2C`; card-attack's 20 plus robot 1856's 25 at 11296, the only `Game_zenny_add` call on the route,
+- **Zenny 45** at 38190 (`Game_zenny`; card-attack's 20 plus robot 1856's 25 at 11296, the only `Game_zenny_add` call on the route,
   `Stage_effect_pickup_test`'s pickup). Prices from the user's `ROCK_NEO.EXE` (`D_8008FD3C`): buster parts 0x502 960, 0x505 340, cut 0x53A 950; the
   life item at gauge 80 is entry 0x85 - (0xA0 - 80) / 16 = 0x80: **50 zenny** (maximum 96 and a full charge). Nothing is affordable;
   the shop that stocks the life item at chapter 0 is not located either (selling at a shop pays price >> 2, `game_800485E4.c:6573`).
@@ -1431,7 +1431,7 @@ re-placed onto the earned chain and
 checks).
 
 **Where the game gives the loadout** (m7-pcplay48 review P1, decoded in m7-pcplay49). Prices are `D_8008FD3C`'s words, tens of
-displayed zenny like the money word `D_800C1B2C` (P-S53). The mechanisms, all game code:
+displayed zenny like the money word `Game_zenny` (P-S53). The mechanisms, all game code:
 
 - **Shops.** `Moji_cmd_B8_answer_list_build` (`src/main/game_800485E4.c`) builds a shop's list from global flags, the same in every
   shop: list 0 (the menu's Parts) is item 0x500+i offered by flag 0x580+i (32 entries), list 1 (Item) is 0x520+i offered by

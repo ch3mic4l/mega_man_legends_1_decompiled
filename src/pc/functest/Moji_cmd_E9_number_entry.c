@@ -14,7 +14,7 @@
  *      down edge (hBA & 0x40) / down held (& 0x400040) == 0x40: the same with h - 1.
  *   3. h >= 10: h = 0; h < 0: h = 9.
  *   4. ret 0: cell k [1] = 0x50 for k < n, cell c [2] = D[h], cell c [1] = E8, E8 += EC (bytes), and EC = -EC when E8 is then 0x90 or 0x60; E0 = the decimal value of cell k [2] - D[0]
- *      for k < n - 1 (E0 * 10 + digit, wrapping); lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? D_800C1B2C : D_80098AF4; if (u32)lim < (u32)E0: Moji_write_number(2, lim, Moji_list_items),
+ *      for k < n - 1 (E0 * 10 + digit, wrapping); lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? Game_zenny : D_80098AF4; if (u32)lim < (u32)E0: Moji_write_number(2, lim, Moji_list_items),
  *      cell k [2] = Moji_list_items[1 + k] for k < n - 1, E0 = lim, h = (u16)(cell c [2] - D[0]).
  *      ret 1: Moji_write_number(2, E0, Moji_list_items), the same copy, cell k [1] = 0x80 for k < n, W += 2.
  *   5. flags |= 0x800000; return ret.

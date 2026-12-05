@@ -774,8 +774,8 @@ void Save_image_seal(void) {
  * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], D_800B5EDC[], Save_image_play_frames[], Save_image_zenny[], Save_image_zenny_spent_0[], Save_image_zenny_spent_1[], Save_image_life_lost_total[], D_800B5F90[], D_800B7AB0[];
-extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], D_800C1B2C[];
-extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], Game_life_lost_total[];
+extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], Game_zenny[];
+extern s32 Game_zenny_spent_0[], Game_zenny_spent_1[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], Game_life_lost_total[];
 extern u8 D_800B5F70[], D_800C3560[]; /* eight bytes each, copied unaligned */
 extern u8 D_800C3570[];
 extern u16 D_800B5EE0[], D_800B5EE2[], D_800B5F78[], D_800B5F80[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
@@ -797,9 +797,9 @@ void Game_restore_saved_work(void) {
     D_800C1B28[0] = D_800B5EE0[0];
     D_800C1B2A[0] = D_800B5EE2[0];
     Game_play_frames[0] = Save_image_play_frames[0];
-    D_800C1B2C[0] = Save_image_zenny[0];
-    D_800C1B30[0] = Save_image_zenny_spent_0[0];
-    D_800C1B34[0] = Save_image_zenny_spent_1[0];
+    Game_zenny[0] = Save_image_zenny[0];
+    Game_zenny_spent_0[0] = Save_image_zenny_spent_0[0];
+    Game_zenny_spent_1[0] = Save_image_zenny_spent_1[0];
     D_800C1B38[0] = D_800B7AB0[0];
     D_800C1B3C[0] = D_800B7AB4[0];
     D_800C1B40[0] = D_800B7AB8[0];
@@ -1710,11 +1710,11 @@ void Sce_flag_enable_initial_weapon(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Score_records_init.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 75 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
-extern u32 D_8008FF64[]; /* nine words */
-extern u32 D_8008D034[]; /* nine pairs */
-extern u32 D_8008D07C[]; /* six pairs */
-extern u32 D_8009813C[]; /* three words */
-extern u32 D_80098148[]; /* three words */
+extern u32 Score_default_values_0[]; /* nine words */
+extern u32 Score_default_names_0[]; /* nine pairs */
+extern u32 Score_default_names_9[]; /* six pairs */
+extern u32 Score_default_values_9[]; /* three words */
+extern u32 Score_default_values_12[]; /* three words */
 extern u8 Save_image_score_records[];  /* the saved copy of the fifteen records */
 void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
@@ -1733,21 +1733,21 @@ void Score_records_init(s32 restore) {
     if (restore == 0) {
         for (i = 0; i < 9; i++) {
             Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
-            D_800C1B94[i].a = D_8008FF64[i];
-            pair->b = D_8008D034[i * 2];
-            pair->c = D_8008D034[i * 2 + 1];
+            D_800C1B94[i].a = Score_default_values_0[i];
+            pair->b = Score_default_names_0[i * 2];
+            pair->c = Score_default_names_0[i * 2 + 1];
             D_800C1B94[i].zero = 0;
         }
         for (i = 0; i < 3; i++) {
             Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
             Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-            D_800C1B94[9 + i].a = D_8009813C[i];
-            pair->b = D_8008D07C[i * 2];
-            pair->c = D_8008D07C[i * 2 + 1];
+            D_800C1B94[9 + i].a = Score_default_values_9[i];
+            pair->b = Score_default_names_9[i * 2];
+            pair->c = Score_default_names_9[i * 2 + 1];
             D_800C1B94[9 + i].zero = 0;
-            D_800C1B94[12 + i].a = D_80098148[i];
-            tail->b = D_8008D07C[i * 2 + 6];
-            tail->c = D_8008D07C[i * 2 + 7];
+            D_800C1B94[12 + i].a = Score_default_values_12[i];
+            tail->b = Score_default_names_9[i * 2 + 6];
+            tail->c = Score_default_names_9[i * 2 + 7];
             D_800C1B94[12 + i].zero = 0;
         }
     } else {
