@@ -567,7 +567,7 @@ void Stg_spark_write_sprite_packet_B524(void *entry, s32 color) {
     packet[8] = 8;
 }
 
-extern u8 D_8011B534[];
+extern u8 St17_glow_spark_texture_u[];
 
 /* A 16-byte effect entry (PS1-layout: only the fields seen). */
 typedef struct {
@@ -583,13 +583,13 @@ typedef struct {
 PS1_LAYOUT(StgGlowEnt, 0x10);
 
 /* Fills a glow packet from Effect_take_sprite_primitive(): colour faded by f05, f0A | f0C << 16, f0E, f08,
- * and four words built from id = D_8011B534[f06 >> 2]. */
+ * and four words built from id = St17_glow_spark_texture_u[f06 >> 2]. */
 void Stg_spark_write_aged_sprite_packet_B524_slot1(void *h, s32 color) {
     StgGlowEnt *glow = (StgGlowEnt *)h;
     u32 id;
     u32 *packet;
 
-    id = D_8011B534[glow->f06 >> 2];
+    id = St17_glow_spark_texture_u[glow->f06 >> 2];
     packet = Effect_take_sprite_primitive();
     packet[1] = color - glow->f05 * 0x10101;
     packet[2] = glow->f0A | ((u32)glow->f0C << 16);
@@ -603,7 +603,7 @@ void Stg_spark_write_aged_sprite_packet_B524_slot1(void *h, s32 color) {
     packet[8] = 8;
 }
 
-/* Slot 2 of the packet writer table St17_glow_spark_packet_writers: the Stg_spark_write_aged_sprite_packet_B524_slot1 sprite packet (colour aged by f05, id from D_8011B534),
+/* Slot 2 of the packet writer table St17_glow_spark_packet_writers: the Stg_spark_write_aged_sprite_packet_B524_slot1 sprite packet (colour aged by f05, id from St17_glow_spark_texture_u),
  * only while the phase byte f04 < 2 (unsigned). The Stg_spark_write_aged_sprite_packet_early shape, with word 5's constant
  * 0x4E0000 (the ungated writers' value) instead of that family's 0x2E0000. */
 void St17_spark_write_aged_sprite_packet_early(void *h, s32 color) {
@@ -612,7 +612,7 @@ void St17_spark_write_aged_sprite_packet_early(void *h, s32 color) {
     u32 *packet;
 
     if (glow->f04 < 2U) {
-        id = D_8011B534[glow->f06 >> 2];
+        id = St17_glow_spark_texture_u[glow->f06 >> 2];
         packet = Effect_take_sprite_primitive();
         packet[1] = color - glow->f05 * 0x10101;
         packet[2] = glow->f0A | ((u32)glow->f0C << 16);
@@ -633,7 +633,7 @@ void Stg_spark_write_aged_sprite_packet_B524_slot3(void *h, s32 color) {
     u32 id;
     u32 *packet;
 
-    id = D_8011B534[glow->f06 >> 2];
+    id = St17_glow_spark_texture_u[glow->f06 >> 2];
     packet = Effect_take_sprite_primitive();
     packet[1] = color - glow->f05 * 0x10101;
     packet[2] = glow->f0A | ((u32)glow->f0C << 16);

@@ -193,10 +193,10 @@ void St17_step_flyby_bob_and_roll(StgRec *actor) {
     }
 }
 
-extern u16 D_8011AF0C[];
+extern u16 St17_flyby_roll_steps[];
 
 /* Bobs the flyby actor using the scratchpad phase. At scene cue counts, enables or
- * clears a roll adjustment from the four-entry D_8011AF0C table. */
+ * clears a roll adjustment from the four-entry St17_flyby_roll_steps table. */
 void St17_step_flyby_bob_and_rock(StgRec *actor) {
     u32 scratch_phase;
 
@@ -215,7 +215,7 @@ void St17_step_flyby_bob_and_rock(StgRec *actor) {
     scratch_phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     actor->pos.y += D_800BBCF8[scratch_phase & 0x3F] >> 10;
     if (actor->f0C != 0) {
-        actor->rot_z += D_8011AF0C[scratch_phase & 3];
+        actor->rot_z += St17_flyby_roll_steps[scratch_phase & 3];
     }
 }
 
