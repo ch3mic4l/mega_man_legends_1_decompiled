@@ -408,6 +408,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
     flip = (Pool_class_of_id(cls) == 0) << 15;
+    PS1_RESIDUE(prev); /* set at the loop's top; the lint's flow model does not credit a do body's set to its while (R2: nothing on the PS1) */
     do {
         prev = best;
         k = n;
@@ -422,7 +423,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
                     }
                 }
             } else {
-                MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+                MapCell *rec = PS1_P(MapCell, PS1_GET_SCRATCH_WORD(0x4C)) + tile;
                 MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
                 MapBox *ent;
 
@@ -606,14 +607,14 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
                     depth >>= 13;
                     h -= depth * 0x180;
                     h++;
-                    h -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
+                    h -= PS1_GET_BYTES_S16(MEMMAP_PTR(SCRATCHPAD(0x12C)));
                     if (best < h) {
                         best = h;
                     }
                 }
             }
         } else {
-            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            MapCell *rec = PS1_P(MapCell, PS1_GET_SCRATCH_WORD(0x4C)) + tile;
             MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
             MapBox *ent;
             if (rec->flags & 0xFFF) {
@@ -703,7 +704,7 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
         s32 tile = Map_tile_by_index(cell);
 
         if (tile > 0) {
-            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_CELLS))) + tile;
+            MapCell *rec = PS1_P(MapCell, PS1_GET_SCRATCH_WORD(MAPCOLL_SP_CELLS)) + tile;
             MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
             MapBox *ent;
 
@@ -719,10 +720,10 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
                 MapPart *part;
                 s32 cnt;
 
-                box[0] = org[0] + ent->x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-                box[1] = org[0] + ent->x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-                box[2] = org[2] + ent->z0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-                box[3] = org[2] + ent->z1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+                box[0] = org[0] + ent->x0 - PS1_GET_SCRATCH_HALF(0x126);
+                box[1] = org[0] + ent->x1 - PS1_GET_SCRATCH_HALF(0x124);
+                box[2] = org[2] + ent->z0 - PS1_GET_SCRATCH_HALF(0x12A);
+                box[3] = org[2] + ent->z1 - PS1_GET_SCRATCH_HALF(0x128);
                 part = PS1_P(MapPart, ent->parts);
                 switch (dir) {
                 case 0:
