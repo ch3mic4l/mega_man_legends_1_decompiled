@@ -495,3 +495,73 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x80114AFC` | `St0a_area9_entry_handlers` (was `D_80114AFC`) | data | Row of `St0a_area_handler_rows` for area 9 (its word 9 points here): `Stg_area_row_handler_run` at `src/ovl/st0a/text.c:121` calls the handler at `[area][entry]` while flag 0x1FF is set, so this row holds the per-entry handlers of that area; entries (asm data listing): [0] St0a_spawn_list_set_FF_4AFC_0; no C user (reached through the row table only); identifier-only |
 | `st0a 0x80114B00` | `St0a_area10_entry_handlers` (was `D_80114B00`) | data | Row of `St0a_area_handler_rows` for area 10 (its word 10 points here): `Stg_area_row_handler_run` at `src/ovl/st0a/text.c:121` calls the handler at `[area][entry]` while flag 0x1FF is set, so this row holds the per-entry handlers of that area; entries (asm data listing): [0] St0a_spawn_list_set_FF_4B00_0; no C user (reached through the row table only); identifier-only |
 | `st0a 0x80114B04` | `St0a_area11_to_15_entry_handlers` (was `D_80114B04`) | data | Row of `St0a_area_handler_rows` for areas 11, 12, 13, 14, 15 (its words 11, 12, 13, 14, 15 point here): `Stg_area_row_handler_run` at `src/ovl/st0a/text.c:121` calls the handler at `[area][entry]` while flag 0x1FF is set, so this row holds the per-entry handlers of those areas; entries (asm data listing): [0] Scene_idle_handler; no C user (reached through the row table only); identifier-only |
+
+### m7-namepass40 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x8011468C` | `St0a_pool_20_kind_10_subhandlers` (was `D_8011468C`) | data | row 0x10 of `St0a_pool_20_handler_rows` points here; its entry is `Stg_actor_slot_run`. (`src/ovl/st0a/text.c:50` stores the row table; entry named at `src/ovl/st0a/text_80103168.c:2546`) |
+| `st0a 0x80114698` | `St0a_pool_20_kind_4E_subhandlers` (was `D_80114698`) | data | row 0x4E of `St0a_pool_20_handler_rows` points here; its entry is `Stg_leash_obj_run`. (`src/ovl/st0a/text.c:50` stores the row table) |
+| `st0a 0x80114EB8` | `St0a_area_1_entry_0_spawn_list` (was `D_80114EB8`) | data | list the area 1 entry 0 handler gives to `Scene_spawn_list`. (`src/ovl/st0a/text.c:143`) |
+| `st0a 0x80114EC8` | `St0a_areas_6_to_7_entry_0_spawn_list` (was `D_80114EC8`) | data | list the area 6 and 7 entry 0 handler gives to `Scene_spawn_list`. (`src/ovl/st0a/text.c:202`) |
+| `st0a 0x80114ED0` | `St0a_area_8_entry_0_spawn_list` (was `D_80114ED0`) | data | list the area 8 entry 0 handler gives to `Scene_spawn_list`. (`src/ovl/st0a/text.c:212`) |
+| `st0a 0x80114ED8` | `St0a_area_9_entry_0_spawn_list` (was `D_80114ED8`) | data | list the area 9 entry 0 handler gives to `Scene_spawn_list`. (`src/ovl/st0a/text.c:222`) |
+| `st0a 0x80114EE0` | `St0a_area_10_entry_0_spawn_list` (was `D_80114EE0`) | data | list the area 10 entry 0 handler gives to `Scene_spawn_list`. (`src/ovl/st0a/text.c:232`) |
+| `st0a 0x80114EE8` | `St0a_area_lock_ids` (was `D_80114EE8`) | data | ID row (first argument) of `Scene_apply_area_lock_rows`; stem of st04, st05 and st06. (`src/ovl/st0a/text.c:110`) |
+| `st0a 0x80114EF0` | `St0a_area_lock_flag_rows` (was `D_80114EF0`) | data | flag rows (second argument, 8 bytes per area) of `Scene_apply_area_lock_rows`; stem of st04, st05 and st06. (`src/ovl/st0a/text.c:110`) |
+| `st0a 0x80114F50` | `St0a_cd_0A_scene_phases` (was `D_80114F50`) | data | handlers by f04: `St0a_step_scene_place_player_cd_0A`, its skippable step, then the finish. (`src/ovl/st0a/text.c:242`) |
+| `st0a 0x80114F5C` | `St0a_cd_0A_scene_spawn_records` (was `D_80114F5C`) | data | 0x14-byte records the scene gives to `Scene_spawn_record`. (`src/ovl/st0a/text.c:277`) |
+| `st0a 0x80114FE8` | `St0a_cd_0A_scene_camera_commands` (was `D_80114FE8`) | data | address stored in `D_800BC7F0` in the scene's first step. (`src/ovl/st0a/text.c:273`) |
+| `st0a 0x80115034` | `St0a_cd_0A_scene_cues` (was `D_80115034`) | data | address stored in the scene record's fA4 in its first step. (`src/ovl/st0a/text.c:274`) |
+| `st0a 0x80115044` | `St0a_cd_0A_scene_after_load_camera_commands` (was `D_80115044`) | data | address stored in `D_800BC7F0` after the CD request starts reading. (`src/ovl/st0a/text.c:343`) |
+| `st0a 0x80115470` | `St0a_cd_0A_scene_after_load_cues` (was `D_80115470`) | data | address stored in fA4 after the CD request starts reading; the step calls its word 1. (`src/ovl/st0a/text.c:344`) |
+| `st0a 0x801154C0` | `St0a_cd_09_scene_phases` (was `D_801154C0`) | data | handlers by f04: `St0a_step_scene_place_player_cd_09`, its skippable step, then the player restore. (`src/ovl/st0a/text.c:588`) |
+| `st0a 0x801154CC` | `St0a_cd_09_scene_spawn_records` (was `D_801154CC`) | data | 0x14-byte records the scene gives to `Scene_spawn_record`. (`src/ovl/st0a/text.c:644`) |
+| `st0a 0x80115508` | `St0a_cd_09_scene_replacement_spawn_records` (was `D_80115508`) | data | records spawned by the cue that frees the scene's earlier actors. (`src/ovl/st0a/text.c:867`) |
+| `st0a 0x80115558` | `St0a_cd_09_scene_camera_commands` (was `D_80115558`) | data | address stored in `D_800BC7F0` in the scene's first step. (`src/ovl/st0a/text.c:610`) |
+| `st0a 0x801155A4` | `St0a_cd_09_scene_cues` (was `D_801155A4`) | data | address stored in the scene record's fA4 in its first step. (`src/ovl/st0a/text.c:611`) |
+| `st0a 0x801155B4` | `St0a_cd_09_scene_after_load_camera_commands` (was `D_801155B4`) | data | address stored in `D_800BC7F0` after the CD request starts reading. (`src/ovl/st0a/text.c:671`) |
+| `st0a 0x801158BC` | `St0a_cd_09_scene_after_load_cues` (was `D_801158BC`) | data | address stored in fA4 after the CD request starts reading; the step calls its word 1. (`src/ovl/st0a/text.c:672`) |
+| `st0a 0x80115914` | `St0a_hopper_collision_bounds` (was `D_80115914`) | data | address stored in f78; family stem of st05 and st06. (`src/ovl/st0a/text.c:1125`) |
+| `st0a 0x80115920` | `St0a_hopper_puff_frames` (was `D_80115920`) | data | count at which each landing puff row starts; family stem of st05 and st06. (`src/ovl/st0a/text.c:1404`) |
+| `st0a 0x80115924` | `St0a_hopper_puff_points` (was `D_80115924`) | data | point indices of the puffs, four per row; family stem of st05 and st06. (`src/ovl/st0a/text.c:1415`) |
+| `st0a 0x80115934` | `St0a_hopper_burst_points` (was `D_80115934`) | data | point indices of the burst effects; family stem of st05 and st06. (`src/ovl/st0a/text.c:1565`) |
+| `st0a 0x80115948` | `St0a_woods_scene_actor_mode_handlers` (was `D_80115948`) | data | handlers by f08 of `St0a_step_woods_scene_actor_mode`. (`src/ovl/st0a/text.c:1683`) |
+| `st0a 0x80115970` | `St0a_servbot_handlers` (was `D_80115970`) | data | handlers by f08: `St0a_servbot_init`, `St0a_servbot_run`, release. (`src/ovl/st0a/text_80103168.c:717`) |
+| `st0a 0x80115988` | `St0a_servbot_collision_bounds` (was `D_80115988`) | data | address `St0a_servbot_init` stores in f78. (`src/ovl/st0a/text_80103168.c:766`) |
+| `st0a 0x80116138` | `St0a_talk_npc_collision_bounds` (was `D_80116138`) | data | address stored in f78; family stem. (`src/ovl/st0a/text_80103168.c:2576`) |
+| `st0a 0x80116144` | `St0a_spark_group_kinds` (was `D_80116144`) | data | handlers by f03 of `Stg_spark_class_run`; family stem. (`src/ovl/st0a/text_801077D4.c:801`) |
+| `st0a 0x80116174` | `St0a_aged_spark_texture_u` (was `D_80116174`) | data | byte picked by life / 4 for the texture words of the sprite packet; stem of st17. (`src/ovl/st0a/text_80108794.c:601`) |
+| `st0a 0x80116188` | `St0a_turning_actor_collision_bounds` (was `D_80116188`) | data | address stored in f78. (`src/ovl/st0a/text_80108794.c:735`) |
+| `st0a 0x801161F8` | `St0a_woods_boss_defeat_emitters` (was `D_801161F8`) | data | two rows of arguments for `Stg_particle_emitter_spawn_warmed` when the boss's health ends. (`src/ovl/st0a/text_80108794.c:3594`) |
+| `st0a 0x80116208` | `St0a_woods_boss_handlers` (was `D_80116208`) | data | handlers by f08: init, step, release, idle. (`src/ovl/st0a/text_80108794.c:2018`) |
+| `st0a 0x80116218` | `St0a_woods_boss_mode_handlers` (was `D_80116218`) | data | handlers by f09 of `Stg_woods_boss_step`. (`src/ovl/st0a/text_80108794.c:2227`) |
+| `st0a 0x80116248` | `St0a_woods_boss_orbit_center` (was `D_80116248`) | data | position the orbit steps start from before they add the rotated offset. (`src/ovl/st0a/text_80108794.c:2620`) |
+| `st0a 0x80116250` | `St0a_woods_boss_orbit_center_fix` (was `D_80116250`) | data | the same start position as the 16.16 words. (`src/ovl/st0a/text_80108794.c:2621`) |
+| `st0a 0x80116260` | `St0a_woods_boss_near_point_offsets` (was `D_80116260`) | data | rotated offsets of the six positions given to `func_800341BC`. (`src/ovl/st0a/text_80108794.c:2335`) |
+| `st0a 0x80116290` | `St0a_woods_boss_defeat_effect_forward_offsets` (was `D_80116290`) | data | forward offset of each defeat effect (step of four halfwords). (`src/ovl/st0a/text_80108794.c:3179`) |
+| `st0a 0x80116292` | `St0a_woods_boss_defeat_effect_up_offsets` (was `D_80116292`) | data | up offset of each defeat effect (step of four halfwords). (`src/ovl/st0a/text_80108794.c:3179`) |
+| `st0a 0x80116334` | `St0a_first_model_row_sequences` (was `D_80116334`) | data | sequence addresses loaded into f4 when f03 is 0; the script step reads them for the first model row pair. (`src/ovl/st0a/text_8010F1F0.c:558`) |
+| `st0a 0x80116360` | `St0a_second_model_row_sequences` (was `D_80116360`) | data | sequence addresses loaded into f8 when f03 is 0; the script step reads them for the second model row pair. (`src/ovl/st0a/text_8010F1F0.c:559`) |
+| `st0a 0x8011638C` | `St0a_variant_first_model_row_sequences` (was `D_8011638C`) | data | as `St0a_first_model_row_sequences`, when f03 is not 0. (`src/ovl/st0a/text_8010F1F0.c:561`) |
+| `st0a 0x80116398` | `St0a_variant_second_model_row_sequences` (was `D_80116398`) | data | as `St0a_second_model_row_sequences`, when f03 is not 0. (`src/ovl/st0a/text_8010F1F0.c:562`) |
+| `st0a 0x801163A4` | `St0a_scripted_actor_row_offsets` (was `D_801163A4`) | data | offsets added to the actor position for the six rows. (`src/ovl/st0a/text_8010F1F0.c:630`) |
+| `st0a 0x801163D4` | `St0a_sprite_drop_flag8_clear_frame_bytes_96` (was `D_801163D4`) | data | byte +0x96 per frame with mask 0x08 of f0F clear; stem of st19. (`src/ovl/st0a/text_8010F1F0.c:673`) |
+| `st0a 0x801163D5` | `St0a_sprite_drop_flag8_clear_frame_bytes_97` (was `D_801163D5`) | data | byte +0x97 per frame with mask 0x08 of f0F clear; stem of st19. (`src/ovl/st0a/text_8010F1F0.c:674`) |
+| `st0a 0x801163E0` | `St0a_sprite_drop_flag8_set_frame_bytes_96` (was `D_801163E0`) | data | byte +0x96 per frame with mask 0x08 of f0F set; stem of st19. (`src/ovl/st0a/text_8010F1F0.c:676`) |
+| `st0a 0x801163E1` | `St0a_sprite_drop_flag8_set_frame_bytes_97` (was `D_801163E1`) | data | byte +0x97 per frame with mask 0x08 of f0F set; stem of st19. (`src/ovl/st0a/text_8010F1F0.c:677`) |
+| `st0a 0x801163F8` | `St0a_homing_orb_near_entry_bits` (was `D_801163F8`) | data | bits by f0D put into the `func_800341BC` argument word; stem of st19. (`src/ovl/st0a/text_8010F1F0.c:964`) |
+| `st0a 0x80116404` | `St0a_homing_orb_damage` (was `D_80116404`) | data | second argument of `Stage_idx_damage_hit_mask` by f0D; stem of st19. (`src/ovl/st0a/text_8010F1F0.c:915`) |
+| `st0a 0x80116420` | `St0a_ring_emission_rows` (was `D_80116420`) | data | 24 rows of start count, radius, angle and height; stem of st19. (`src/ovl/st0a/text_8010F1F0.c:1059`) |
+| `st0a 0x801164E0` | `St0a_woods_homing_object_collision_bounds` (was `D_801164E0`) | data | address stored in f78. (`src/ovl/st0a/text_8010F1F0.c:1194`) |
+| `st0a 0x80116500` | `St0a_launched_shape_u` (was `D_80116500`) | data | shape byte +0x96 per frame, mask 0x80 of f03 clear; family stem. (`src/ovl/st0a/text_8010F1F0.c:1483`) |
+| `st0a 0x80116502` | `St0a_launched_shape_v` (was `D_80116502`) | data | shape byte +0x97 per frame, mask 0x80 of f03 clear; family stem. (`src/ovl/st0a/text_8010F1F0.c:1484`) |
+| `st0a 0x80116518` | `St0a_launched_mask80_shape_u` (was `D_80116518`) | data | shape byte +0x96 per frame, mask 0x80 of f03 set; family stem. (`src/ovl/st0a/text_8010F1F0.c:1480`) |
+| `st0a 0x8011651A` | `St0a_launched_mask80_shape_v` (was `D_8011651A`) | data | shape byte +0x97 per frame, mask 0x80 of f03 set; family stem. (`src/ovl/st0a/text_8010F1F0.c:1481`) |
+| `st0a 0x80116558` | `St0a_enemy_shot_frame_bytes_96` (was `D_80116558`) | data | byte +0x96 by state of the enemy shots. (`src/ovl/st0a/text_8010F1F0.c:1987`) |
+| `st0a 0x80116559` | `St0a_enemy_shot_frame_bytes_97` (was `D_80116559`) | data | byte +0x97 by state of the enemy shots. (`src/ovl/st0a/text_8010F1F0.c:1988`) |
+| `st0a 0x80116560` | `St0a_aimed_shot_collision_bounds` (was `D_80116560`) | data | address stored in f78; family stem. (`src/ovl/st0a/text_8010F1F0.c:2161`) |
+| `st0a 0x8011B5FC` | `St0a_woods_scene_height` (was `D_8011B5FC`) | data | height written to the linked scene actors' y. (`src/ovl/st0a/text.c:614`) |
+| `st0a 0x8011B600` | `St0a_woods_scene_height_step` (was `D_8011B600`) | data | step of `St0a_woods_scene_height`, chosen from the current height. (`src/ovl/st0a/text.c:615`) |
+| `st0a 0x8011B604` | `St0a_woods_scene_fade_frame` (was `D_8011B604`) | data | frame count of the scene fade; sets the tile's colour level. (`src/ovl/st0a/text.c:767`) |
+
