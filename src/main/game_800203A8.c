@@ -1621,12 +1621,9 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 #undef SP_U16
 #undef SP_U32
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. Linked outside the guard this body
- * is 8 lines from the target (`tools/diff.py Scene_draw_step`, m7-fp6split1), all of them the third timing: the original holds the timer word's
- * address in $s0 as a numeric constant (`lui` / `ori`, split around the block copy), and cc1 forms a symbol's address as one `la` (`lui` / `addiu`).
- * With that one address numeric the body is byte-identical, but [M27] refuses a game variable reached through a fixed address
- * (docs/hard/hard-m7-fablepass6.md, row F033). The scratchpad words and the slot's vector go through the ps1-split macros of FP6-Q1 (a). */
+/* Test: the scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. The third timing reaches the timer word through
+ * PS1_DRAW_TIMER_LAST(): the original holds its address in $s0 there as a numeric constant (`lui` / `ori`, split around the block copy), where its first
+ * two timings use the symbol (docs/hard/hard-m7-fablepass6.md, row F033; with the extern the third timing is 8 lines off). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
@@ -1644,6 +1641,7 @@ void Map_draw_visible_models(void);
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
  * into D_800D9BEC. D_800D9BE4 holds the last reading. */
+/* FAKEMATCH(ps1-split, edited body): scratchpad words and the slot's vector through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the pad unset (R2, user 2026-11-19); the third timing's word through PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Scene_draw_step. */
 void Scene_draw_step(void) {
     u8 *mode;
     s32 i;
@@ -1701,14 +1699,11 @@ void Scene_draw_step(void) {
     PS1_SET_SCRATCH_WORD(0x1BC, PS1_GET_SCRATCH_WORD(0x1C0) + 0x172);
     func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
-    D_800D9BE4[0] = VSync(1);
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Map_draw_visible_models();
-    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF;
 }
 
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Scene_draw_step);
-#endif
 
 void Map_walk_models_mode01(void *block, s32 mode);
 void Map_walk_models_mode23(void *block, s32 mode);
