@@ -4960,9 +4960,9 @@ void Stg_model_draw_colour_attributes(StgModelRec *rec, s32 flags) {
  * Culls nonpositive winding, allocates visible Gouraud packets and links
  * them by GTE depth through the scratchpad ordering table. */
 #include "psyq/libc.h"
-/* MATCHING (m7-fablepass9; FUNCTIONAL before, 151 differing lines): the three-vertex and the one-vertex load are each one statement of
- * gte.h (cc1 counts one instruction and one register reference a statement, and the register order follows); the tag word and the
- * link are built from the length and mask locals, the header is read through the parameter. Equivalence test kept:
+/* MATCHING (m7-fablepass9; FUNCTIONAL before): the three-vertex and the one-vertex load are each one statement of gte.h, as the
+ * original's inline sequences; the tag word and the link are built from the length and mask locals, the header is read through the
+ * parameter. Equivalence test kept:
  * src/pc/functest/Mesh_draw_colour_attributes.c. */
 void Mesh_draw_colour_attributes(u32 list, s32 attr_table) {
     u32 *attr = PS1_P(u32, (u32)attr_table);
@@ -4998,7 +4998,7 @@ void Mesh_draw_colour_attributes(u32 list, s32 attr_table) {
         gte_swc2(24, &nclip, 0);
         if (nclip > 0) {
             packet = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(packet) + 0x1C;
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x1C;
             gte_swc2(12, packet, 0x08); /* xy0 */
             gte_swc2(13, packet, 0x10); /* xy1 */
             gte_swc2(14, packet, 0x18); /* xy2 */
@@ -5037,7 +5037,7 @@ void Mesh_draw_colour_attributes(u32 list, s32 attr_table) {
         gte_swc2(24, &nclip, 0);
         if (nclip > 0) {
             packet = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(packet) + 0x24;
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x24;
             gte_swc2(12, packet, 0x08); /* xy0 */
             gte_swc2(13, packet, 0x10); /* xy1 */
             gte_swc2(14, packet, 0x18); /* xy2 */
