@@ -22,7 +22,10 @@ typedef enum {
 int pc_desktop_write(const char *root, const char *program, char *err, size_t size);
 
 /* The same files for the running program in the user's data directory ($XDG_DATA_HOME when absolute, else
- * $HOME/.local/share), then a best-effort refresh of the desktop's caches. Prints each path written or removed.
+ * $HOME/.local/share), then a best-effort refresh of the desktop's caches; install also writes the same entry,
+ * executable, as "<PC_APP_NAME>.desktop" on the user's desktop (xdg-user-dir DESKTOP's folder; a missing one is a
+ * printed skip), marked trusted for GNOME and with the 256-pixel icon set as the program file's own custom icon (gio,
+ * best effort); uninstall removes the shortcut too and unsets the custom icon. Prints each path written or removed.
  * 0, or -1 with a message. Nothing to remove is not an error. */
 int pc_desktop_install(char *err, size_t size);
 int pc_desktop_uninstall(char *err, size_t size);
