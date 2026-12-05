@@ -1,6 +1,8 @@
 """Snapshot boundaries and routing, using invented code and a fake scheduler only."""
 import json
+import math
 from pathlib import Path
+import random
 import shutil
 import struct
 import subprocess
@@ -78,13 +80,16 @@ def test_audit_scans_merged_linked_sections(tmp_path, monkeypatch):
             return tim
 
     class Linked:
+        def get_section_by_name(self, name):
+            return None
+
         def iter_sections(self):
             return [Section(sh_type='SHT_PROGBITS', sh_offset=52)]
 
     monkeypatch.setattr(codesnap_audit, 'ELFFile', lambda stream: Linked())
     row = codesnap_audit.audit(tmp_path)['st00']
     assert row['bytes'] == len(tim)
-    assert row['findings'] == [dict(offset=0, size=len(tim), kind='TIM',
+    assert row['findings'] == [dict(offset=0, size=len(tim), kind='TIM', symbols=[],
         file='build/us/ovl/st00.elf', section='.st00_text', file_offset=52)]
 
 
@@ -102,11 +107,50 @@ def test_unnamed_logo_function_needs_home(tmp_path):
     assert not cs.needs_home('Sce_flag_test', root=tmp_path)
 
 
-def test_headerless_pixel_triage_and_numeric_control():
-    assert not codesnap_audit.pixel_runs(bytes(8192))
-    # Invented smooth 8-bit ramp with 256 colours.
-    hits = codesnap_audit.pixel_runs(bytes(range(256)) * 16)
-    assert any(h['kind'] == '8-bit' and h['size'] == 4096 for h in hits)
+def picture(rng, depth):
+    """An invented 4096-byte picture: soft shapes, dithered, with noise; far from a clean ramp."""
+    width = {4: 256, 8: 128, 16: 64}[depth]
+    levels = []
+    for y in range(4096 * 8 // depth // width):
+        for x in range(width):
+            shade = 6 + 4 * math.sin(x / 19) + 3 * math.cos(y / 7) + rng.choice((-1.5, 0, 1.5)) * ((x ^ y) & 1)
+            levels.append(max(0, min(15, int(shade + rng.gauss(0, 1)))))
+    if depth == 4:
+        return bytes(a | b << 4 for a, b in zip(levels[::2], levels[1::2]))
+    if depth == 8:
+        return bytes(16 + v * 5 for v in levels)
+    return struct.pack('<2048H', *(v * 2 | (v + rng.randrange(2)) << 6 | (31 - v) << 10 for v in levels))
+
+
+@pytest.mark.parametrize('depth,kind', [(4, 'bytes'), (8, 'bytes'), (16, 'halfwords')])
+def test_a_headerless_dithered_picture_is_found(depth, kind):
+    data = bytes(4096) + picture(random.Random(1), depth)
+    hit, = codesnap_audit.headerless(data)
+    assert hit['offset'] == 4096 and kind in hit['kind'].split('+') and 'ADPCM' not in hit['kind']
+
+
+def test_headerless_adpcm_is_found_at_any_word_phase():
+    rng = random.Random(2)
+    frames = b''.join(bytes([rng.randrange(5) << 4 | rng.randrange(13), 0]) + rng.randbytes(14) for _ in range(256))
+    for phase in (0, 4, 8, 12):
+        hit, = codesnap_audit.headerless((bytes(phase) + frames)[:4096])
+        assert 'ADPCM' in hit['kind']
+
+
+def test_code_words_records_and_blank_space_are_not_candidates():
+    rng = random.Random(3)
+    # Invented load/store/add words (opcode, two registers, small immediate), then {pointer, s16, s16} records.
+    code = struct.pack('<1024I', *(rng.choice((0x23, 0x2b, 0x09, 0x0f, 0x05)) << 26 | rng.randrange(1, 32) << 21
+                                   | rng.randrange(1, 32) << 16 | rng.randrange(0, 256, 4) for _ in range(1024)))
+    records = b''.join(struct.pack('<IHH', 0x80000000 | rng.randrange(1 << 20), rng.randrange(300), rng.randrange(9))
+                       for _ in range(512))
+    assert codesnap_audit.headerless(code + records + bytes(8192) + b'\xff' * 4096) == []
+
+
+def test_the_logo_control_skips_tim_headers_and_palettes():
+    pixels = bytes(range(8))
+    tim = struct.pack('<IIIHHHH', 16, 8, 12 + 32, 0, 0, 16, 1) + b'\xaa' * 32 + struct.pack('<IHHHH', 20, 0, 0, 2, 2) + pixels
+    assert list(codesnap_audit.tim_pixels(bytes(12) + tim + bytes(5))) == [pixels]
 
 
 @pytest.mark.parametrize('magic', [b'VAGp', b'pBAV', b'pQES'])
