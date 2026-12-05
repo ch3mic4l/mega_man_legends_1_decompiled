@@ -24,7 +24,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_801067A4[];
-extern u8 St02_pool_40_handler_rows[];
+extern u8 D_80106844[];
 extern u8 St02_pool_60_handlers[];
 extern u8 St02_effect_kind_handlers[];
 extern u8 St02_pool_C0_handlers[];
