@@ -1676,20 +1676,20 @@ void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
 void Stg_retarget_angle_away(StgRec *, s16, s16);
 void Stg_retarget_angle_toward(StgRec *, s16, s16);
-/* Turn the stored pitch toward its target in steps of 0x20. When the watched
- * word changes, recalculate the target from the player position and speed;
- * retain the watched word for the next update. */
+/* Turn the stored pitch (f328) toward its target (f368) in steps of 0x20. When the distance word f80 differs from
+ * the copy kept at the last call (prev_f80), recompute the target from the player position (Math_compute_launch_pitch,
+ * with f366) and retarget instead; keep f80 for the next call. The four fields lie in the shooter region at +0x308. */
 void Stg_track_player_pitch(StgRec *r) {
-    StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
+    StgShooter308 *shooter = &((StgShooterRec *)r)->shooter;
     /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
      * the old pitch then the new target in the changed one. */
     s16 first, second;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (sh->prev_f80 == r->f80) {
-        if ((s16)sh->f368 != (s16)sh->f328) {
-            second = sh->f328 & 0xfff;
-            first = sh->f368 & 0xfff;
+    if (shooter->prev_f80 == r->f80) {
+        if ((s16)shooter->f368 != (s16)shooter->f328) {
+            second = shooter->f328 & 0xfff;
+            first = shooter->f368 & 0xfff;
             if (first >= 0 && first < 0x800) {
                 if (second >= 0x800 && second < 0xfff) {
                     Stg_step_angle_away(r, first, second);
@@ -1706,10 +1706,10 @@ void Stg_track_player_pitch(StgRec *r) {
             }
         }
     } else {
-        first = sh->f328 & 0xfff;
+        first = shooter->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        second = sh->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, sh->f366, 0, 0xac) & 0xfff;
-        sh->f328 = second;
+        second = shooter->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, shooter->f366, 0, 0xac) & 0xfff;
+        shooter->f328 = second;
         if (first >= 0 && first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
                 Stg_retarget_angle_away(r, first, second);
@@ -1725,7 +1725,7 @@ void Stg_track_player_pitch(StgRec *r) {
             }
         }
     }
-    sh->prev_f80 = r->f80;
+    shooter->prev_f80 = r->f80;
 }
 
 /* Writes f328 with current moved 0x20 away from target when their absolute difference

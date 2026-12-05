@@ -149,7 +149,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st0a 0x80110D60`, `st0b 0x80110540`, `st17 0x80111780`, `st19 0x8010ABC0` | `Stg_ring_rows_emit_fade` (was `func_8010ABC0`, `func_80110540`, `func_80110D60`, `func_80111780`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour (one family: identical asm, tools/families.py): new: emits and fades the active rows of the packet ring. |
 | `st0a 0x80110AC4`, `st0b 0x801102A4`, `st17 0x801114E4`, `st19 0x8010A924` | `Stg_ring_rows_emit_expand` (was `func_8010A924`, `func_801102A4`, `func_80110AC4`, `func_801114E4`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour (one family: identical asm, tools/families.py): new: emits packets for the active rows of the expanding ring. |
-| `st0a 0x8010B548`, `st0c 0x801084C8`, `st10 0x801081EC`, `st11 0x80106E04` | `Stg_track_player_pitch` (was `func_80106E04`, `func_801081EC`, `func_801084C8`, `func_8010B548`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour (one family: identical asm, tools/families.py): new: turns the stored pitch toward its target by 0x20 a call and recomputes the target from the player's position and speed when the watched word changes. |
+| `st0a 0x8010B548`, `st0c 0x801084C8`, `st10 0x801081EC`, `st11 0x80106E04` | `Stg_track_player_pitch` (was `func_80106E04`, `func_801081EC`, `func_801084C8`, `func_8010B548`) | func | m7-stgfn1 r1: behaviour (one family: identical asm, tools/families.py): new: turns the stored pitch toward its target by 0x20 a call and recomputes the target from the player's position and speed when the watched word changes. |
 
 ### m7-stgfn2 r1: stage FUNCTIONAL functions named
 

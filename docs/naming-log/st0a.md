@@ -243,3 +243,8 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - Left `D_`: `D_8010029C`, `D_801002A0`, `D_801002B8`, `D_801002BC`, `D_80100304` (rodata mentions); `D_80115EE4` (stored in
   f10, no reader found, as in namepass36); `D_8011551C` (comment only); `D_8011A5D4`, `D_80131CDC` (comment mentions; the
   latter is st05's).
+
+## m7-pitchtail1 r1
+- `Stg_track_player_pitch` (st0a, st0c, st10; MATCHING since m7-pitchtail1): name kept. The word at record 0x348 is the shooter
+  record's `StgShooter308.prev_f80` (named by m7-matchsweep4fix2); the body now reaches it, f328, f366 and f368 through `shooter`,
+  the record's real member. Locals: `sh` -> `shooter`; `first`, `second`, `pl` kept.
