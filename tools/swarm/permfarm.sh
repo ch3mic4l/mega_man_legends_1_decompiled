@@ -193,7 +193,9 @@ remote_run() {    # SLOT TREE FUNC ITEM LOG: everything of one near-miss on the 
   valid_func "$func" && valid_item "$item" || { echo "permfarm: bad function or item name" >> "$log"; REMOTE_FAIL=prepare; return 1; }
   id=$RUNID-s$n-$func; secs=$(secs_of "$TIME")
   valid_id "$id" && [[ $secs =~ ^[0-9]+$ ]] || { echo "permfarm: bad run id or time" >> "$log"; REMOTE_FAIL=prepare; return 1; }
-  # the local preparation (one token of the pool, then permute.sh --prepare) is a process group of its own, registered in slotN.pid BEFORE the wait for
+  # Historical farm route, kept for reference: permute.sh is now an MJS client.
+  # Current low-level preparation is tools/permute.py FUNC --prepare inside MJS (docs/mjs.md).
+  # The old preparation process group is registered in slotN.pid BEFORE the wait for
   # the token: STOP / Ctrl-C / SIGTERM end the wait itself (r2a P2 6), and nothing is uploaded or launched after a cancel
   rm -f "$prep"
   ( cd "$t" && exec setsid python3 "$HERE/jobpool.py" run 1 -- tools/permute.sh "$func" --unit "$item" --prepare ) > "$prep" 2>&1 &
@@ -312,6 +314,7 @@ job() {   # SLOT NMKEY   (NMKEY = <KEY>-<FUNC>)
       return
     fi
   else
+  # Historical invocation; current searches use tools/permute.sh --cores N (docs/mjs.md).
   cmd=(tools/permute.sh "$func" --unit "$item" --time "$TIME" -j "$JOBS" --stop-on-zero)
   if cgroup_ok; then runner=(systemd-run --user --scope -q -p MemoryMax=$MEM -p MemorySwapMax=0)
   else runner=(prlimit --as=$(( $(capbytes "$MEM") * 3 ))); fi

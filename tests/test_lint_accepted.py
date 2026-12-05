@@ -278,6 +278,140 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
     assert rc == 2 and "no reviewer verdict file" in err, out + err
 
 
+# --- marker/body events (invented source and history only) --------------------------------------------------------------------------------
+
+def marker_body_repo(tmp_path, restore=True, twin=False):
+    """One matching promotion, then a marker/body event. Restore only the body so the event is the only finding."""
+    paths = ["src/ovl/st05/text.c"] + (["src/ovl/st06/text.c"] if twin else [])
+    body = f"void func_A(StgRec *a) {{\n    a->f04 = 1;\n{TAIL}}}\n"
+    for path in paths:
+        src = tmp_path / path
+        src.parent.mkdir(parents=True)
+        src.write_text('#ifdef NON_MATCHING\n' + body + '#else\nINCLUDE_ASM("x", func_A);\n#endif\n')
+    reg = tmp_path / "src/pc/functest/main.c"
+    reg.parent.mkdir(parents=True)
+    reg.write_text('} tests[] = {\n    {"st05_func_A", t},\n    {"st06_func_A", t},\n')
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "base")
+    for path in paths:
+        (tmp_path / path).write_text(MARK + body)
+    git(tmp_path, "commit", "-qam", "promote unchanged body")
+    base = git(tmp_path, "rev-parse", "HEAD")
+    for path in paths:
+        (tmp_path / path).write_text(MARK.replace("pointer", "early pointer") + body.replace("f04 = 1", "f04 = 2"))
+    git(tmp_path, "commit", "-qam", "edit marker and body")
+    event = git(tmp_path, "rev-parse", "HEAD")
+    if restore:
+        for path in paths:
+            (tmp_path / path).write_text(MARK.replace("pointer", "early pointer") + body)
+        git(tmp_path, "commit", "-qam", "restore body alone")
+    return base, event
+
+
+def marker_body_check(tmp_path, base):
+    r = subprocess.run([sys.executable, str(FAKEMATCH), "--check", "--range", base], cwd=tmp_path, capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+
+
+def marker_body_entry(event):
+    return {"id": "t-event", "tool": "fakematch", "rule": "fakematch marker-body", "file": "src/ovl/st05/text.c",
+            "function": "func_A", "text": f"func_A: FAKEMATCH marker and body edited together after promotion in {event[:12]}",
+            "commit": event, "review": "review.md", "ruling": "synthetic test ruling"}
+
+
+def test_accepted_marker_body_event_is_printed_and_not_counted(tmp_path):
+    base, event = marker_body_repo(tmp_path)
+    rc, out, err = marker_body_check(tmp_path, base)
+    assert rc == 1 and "fakematch --check: 1 finding(s)" in err, out + err
+    entry = marker_body_entry(event)
+    assert out.strip() == f"{entry['file']}: {entry['text']}"
+    write_list(tmp_path, [entry])
+    rc, out, err = marker_body_check(tmp_path, base)
+    assert rc == 0 and "fakematch --check: 0 finding(s)" in err, out + err
+    assert out.strip() == f"ACCEPTED (t-event): {entry['file']}: {entry['text']}"
+
+
+@pytest.mark.parametrize("field", ["commit", "text", "file", "function"])
+def test_each_marker_body_key_field_must_match(tmp_path, field):
+    base, event = marker_body_repo(tmp_path)
+    entry = marker_body_entry(event)
+    # A different full SHA with the same printed 12-digit prefix must count again.
+    entry[field] = {"commit": event[:-1] + ("0" if event[-1] != "0" else "1"), "text": entry["text"] + ".",
+                    "file": "src/ovl/st06/text.c", "function": "func_B"}[field]
+    write_list(tmp_path, [entry])
+    rc, out, err = marker_body_check(tmp_path, base)
+    assert rc == 1 and "ACCEPTED" not in out and "fakematch --check: 1 finding(s)" in err, out + err
+
+
+def test_acceptance_does_not_cover_a_second_event_for_the_same_function(tmp_path):
+    base, event = marker_body_repo(tmp_path, restore=False)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(src.read_text().replace("early pointer", "pointer").replace("f04 = 2", "f04 = 1"))
+    git(tmp_path, "commit", "-qam", "restore both marker and body: another event")
+    second = git(tmp_path, "rev-parse", "HEAD")
+    write_list(tmp_path, [marker_body_entry(event)])
+    rc, out, err = marker_body_check(tmp_path, base)
+    assert rc == 1 and "fakematch --check: 1 finding(s)" in err, out + err
+    lines = out.splitlines()
+    assert len(lines) == 2 and lines[0].startswith("ACCEPTED (t-event):"), out
+    assert lines[1] == f"src/ovl/st05/text.c: {marker_body_entry(second)['text']}"
+
+
+def test_acceptance_does_not_cover_the_same_function_in_another_file(tmp_path):
+    base, event = marker_body_repo(tmp_path, twin=True)
+    write_list(tmp_path, [marker_body_entry(event)])
+    rc, out, err = marker_body_check(tmp_path, base)
+    assert rc == 1 and "fakematch --check: 1 finding(s)" in err, out + err
+    assert f"\nsrc/ovl/st06/text.c: {marker_body_entry(event)['text']}" in out, out
+    assert out.count("ACCEPTED (t-event):") == 1
+
+
+def test_marker_body_acceptance_does_not_accept_a_body_history_finding(tmp_path):
+    base, event = marker_body_repo(tmp_path, restore=False)
+    write_list(tmp_path, [marker_body_entry(event)])
+    rc, out, err = marker_body_check(tmp_path, base)
+    assert rc == 1 and "fakematch --check: 1 finding(s)" in err, out + err
+    assert "ACCEPTED (t-event):" in out and "body differs from the body promoted" in out, out
+
+
+@pytest.mark.parametrize("field,value,error", [
+    ("commit", None, "missing commit"), ("commit", "a" * 12, "full 40-digit"),
+    ("commit", "A" * 40, "lower-case"), ("body_sha256", "0" * 64, "unknown body_sha256"),
+    ("commits", "0" * 40, "unknown commits"), ("review", None, "missing review"),
+    ("review", "missing.md", "no reviewer verdict file"), ("ruling", " ", "ruling is empty"),
+    ("rule", "fakematch event", "fakematch rule must be"),
+])
+def test_malformed_marker_body_entry_is_an_error(tmp_path, field, value, error):
+    base, event = marker_body_repo(tmp_path)
+    entry = marker_body_entry(event)
+    if value is None:
+        del entry[field]
+    else:
+        entry[field] = value
+    write_list(tmp_path, [entry])
+    rc, out, err = marker_body_check(tmp_path, base)
+    assert rc == 2 and error in err and "ACCEPTED" not in out, out + err
+
+
+def test_marker_body_key_printer_names_the_exact_event_not_the_current_body(tmp_path):
+    _, event = marker_body_repo(tmp_path, restore=False)
+    command = [sys.executable, str(ROOT / "tools/lint_accepted.py"), "--marker-body-key", "src/ovl/st05/text.c", "func_A"]
+    r = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    key = {k: json.loads(v) for k, v in (line.split(": ", 1) for line in r.stdout.splitlines())}
+    assert key == {k: v for k, v in marker_body_entry(event).items() if k not in ("id", "review", "ruling")}
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(src.read_text().replace("f04 = 2", "f04 = 1"))
+    git(tmp_path, "commit", "-qam", "restore body alone")
+    r = subprocess.run(command + [event[:12]], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0 and f'commit: "{event}"' in r.stdout, r.stdout + r.stderr
+    for args in (command, command + ["HEAD~2"], command + ["HEAD~3"], command + ["missing-revision"],
+                 command[:-1] + ["func_B", event], command[:-2] + ["src/ovl/st06/text.c", "func_A", event]):
+        r = subprocess.run(args, cwd=tmp_path, capture_output=True, text=True)
+        assert r.returncode == 2 and not r.stdout and "no marker/body event" in r.stderr, r.stdout + r.stderr
+
+
 # --- the real list ------------------------------------------------------------------------------------------------------------------------
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
