@@ -872,4 +872,3 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0b 0x80120368` | `St0b_kind_0C_actor` (was `D_80120368`) | data | address of the record `St0b_spawn_kind_C_actor` takes. (`src/ovl/st0b/text_80116A88.c:848`) |
 | `st0b 0x8012036C` | `St0b_encounter_kind_2C_actors` (was `D_8012036C`) | data | address of each kind 0x2C actor. (`src/ovl/st0b/text_80116A88.c:1107`) |
 | `st0b 0x801203D4` | `St0b_encounter_kind_32_actors` (was `D_801203D4`) | data | address of each kind 0x32 actor. (`src/ovl/st0b/text_80116A88.c:483`) |
-

@@ -564,4 +564,3 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x8011B5FC` | `St0a_woods_scene_height` (was `D_8011B5FC`) | data | height written to the linked scene actors' y. (`src/ovl/st0a/text.c:614`) |
 | `st0a 0x8011B600` | `St0a_woods_scene_height_step` (was `D_8011B600`) | data | step of `St0a_woods_scene_height`, chosen from the current height. (`src/ovl/st0a/text.c:615`) |
 | `st0a 0x8011B604` | `St0a_woods_scene_fade_frame` (was `D_8011B604`) | data | frame count of the scene fade; sets the tile's colour level. (`src/ovl/st0a/text.c:767`) |
-
