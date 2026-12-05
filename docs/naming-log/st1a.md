@@ -1371,3 +1371,11 @@ Evidence per name (the selecting or reading function with file:line, and the wor
 - `Stg_wander_pick`'s five 16-byte rows in st12, st13, st19, st1a, on the namepass20 stems (`wander_action_choices`,
   `wander_kind_2A_action_choices`, `wander_fast_walk_choices`, `wander_kind_2A_fast_walk_choices`, `wander_delays`).
 - No function renamed; no cross-group family touched (data names are per overlay). Support, SHL and LOGO: no data named this round.
+
+## m7-fablepass11 r1 (2026-12-05): `St1a_choose_next_state` MATCHING (F224)
+
+- Name, parameter and locals kept (`choice`, `weights`, `weightSum`, `prefixWeight`, `weightIndex`, `stateIndex`): they already
+  say what the code does. The f6E/fB0 pair stays unnamed (life against its half is the reading, not attested), so the bank
+  names stay structural (`_a`, `_b`, `_b_alt`).
+- The comment now says why `choice->flags &= ~0x40` is written in both arms of the life choice ([M15]).
+- The five data rows' "The function is FUNCTIONAL" notes brought up to date.
