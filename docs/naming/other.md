@@ -233,7 +233,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `Effect_draw_radial_mesh` | `Effect_draw_radial_mesh` (proposed); readable parameters/locals kept | func | FUNCTIONAL; Allocates eleven rings of sixteen textured quads from the packet cursor. Projects radial coordinates through the sine/direction tables; only packets with every UV below 256 are linked to the active ordering table. Globals with unproved ownership/meaning retain address names. |
-| `Mesh_draw_colour_attributes` | `Model_draw_gouraud_attributes` (proposed); readable parameters/locals kept | func | FUNCTIONAL; Projects indexed triangles and quads with their supplied color attributes. Culls nonpositive winding, allocates visible Gouraud packets and links them by GTE depth through the scratchpad ordering table. Globals with unproved ownership/meaning retain address names. |
+| `Mesh_draw_colour_attributes` | `Model_draw_gouraud_attributes` (proposed); readable parameters/locals kept | func | MATCHING since m7-fablepass9 (FUNCTIONAL before); Projects indexed triangles and quads with their supplied color attributes. Culls nonpositive winding, allocates visible Gouraud packets and links them by GTE depth through the scratchpad ordering table. Globals with unproved ownership/meaning retain address names. |
 
 ### m7-stageasm34: actor initialiser family
 
