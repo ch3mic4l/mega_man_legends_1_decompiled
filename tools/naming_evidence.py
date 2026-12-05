@@ -221,7 +221,7 @@ def walk(img, names):
     if "St02_start_scene_cues" in inv:
         a0 = inv["St02_start_scene_cues"]
         nxt = next(a for a in img.addrs if a > a0)
-        a, rows, holds, code = a0, 0, 0, 0
+        a, rows, holds, zeros, code = a0, 0, 0, 0, 0
         while a + 8 <= nxt:
             b0, b1, dur, fn = struct.unpack("<BBhI", img.read(a, 8))
             rows += 1
@@ -229,12 +229,15 @@ def walk(img, names):
             if b0 == 0xFF:
                 break
             holds += dur == -1
+            zeros += dur <= 0 and dur != -1
             a += 8
         last = struct.unpack("<BBhI", img.read(a, 8))
         end = a + 8
+        dclass = "-1" if last[2] == -1 else "zero" if last[2] == 0 else "negative" if last[2] < 0 else "positive"
+        hclass = "zero" if last[3] == 0 else "st02 code" if img.is_code(last[3]) else "main code" if img.is_main_code(last[3]) else "other"
         print(f"walk: cues: stride 8 {{u8 sel1, u8 sel2, s16 duration, u32 handler}}; {rows} row(s) incl. the end row (byte 0 = 0xFF) at +0x{a - a0:X} "
-              f"(its duration {'-1' if last[2] == -1 else 'not -1'}, handler {'code' if img.is_code(last[3]) else 'not code'}); "
-              f"rows before it with duration -1: {holds}; handler words that are st02 code: {code}/{rows}; walk covers {end - a0} B; "
+              f"(its duration {dclass}, its handler word {hclass}); "
+              f"rows before it with duration -1: {holds}, with duration <= 0 otherwise: {zeros}; handler words that are st02 code: {code}/{rows}; walk covers {end - a0} B; "
               f"backing to next label {nxt - a0} B; {'whole backing interval' if end == nxt else 'GAP ' + str(nxt - end) + ' B'}")
 
 
