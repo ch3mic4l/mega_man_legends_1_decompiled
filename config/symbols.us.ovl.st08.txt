@@ -417,3 +417,5 @@ St08_two_tile_base_v0 = 0x80118500;
 St08_two_tile_base_v1 = 0x80118501;
 St08_two_tile_base_v2 = 0x80118502;
 St08_two_tile_base_v3 = 0x80118503;
+St08_trial_time_rank = 0x80118598;
+St08_trial_round_time_limits = 0x80114230;
