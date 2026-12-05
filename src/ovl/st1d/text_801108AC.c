@@ -69,7 +69,7 @@ void Stg_watch_init(StgRec *obj) {
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_watch_update.c, its third unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[]; /* declared again below */
-extern u32 D_8011A6C8, D_8011A6CC, D_8011A6D0, D_8011A6D4;
+extern u32 St1d_watch_previous_pool_40_mask, St1d_watch_previous_pool_20_mask, St1d_watch_previous_pool_60_mask, St1d_watch_previous_pool_E0_mask;
 void func_8001DA8C(u32);
 
 /* The same function as st00's Stg_watch_update and st13's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St1d_watch_spawn_pairs
@@ -103,7 +103,7 @@ void Stg_watch_update(StgRec *rec) {
                             switch (Pool_class_of_id(code[0])) {
                             case 0x20:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800987E8, D_8011A6CC, code[0]) != 0) {
+                                if (STG_EDGE(D_800987E8, St1d_watch_previous_pool_20_mask, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -112,7 +112,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             case 0x40:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_80098B20[0], D_8011A6C8, code[0]) != 0) {
+                                if (STG_EDGE(D_80098B20[0], St1d_watch_previous_pool_40_mask, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -121,7 +121,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             case 0x60:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800987CC, D_8011A6D0, code[0]) != 0) {
+                                if (STG_EDGE(D_800987CC, St1d_watch_previous_pool_60_mask, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -130,7 +130,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             case 0xE0:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
+                                if (STG_EDGE(D_800989CC, St1d_watch_previous_pool_E0_mask, code[0]) != 0) {
                                 notify:
                                     code += 2;
                                     func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -158,19 +158,19 @@ void Stg_watch_update(StgRec *rec) {
                     switch (Pool_class_of_id(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
-                        prev = D_8011A6CC;
+                        prev = St1d_watch_previous_pool_20_mask;
                         break;
                     case 0x40:
                         cur = D_80098B20[0];
-                        prev = D_8011A6C8;
+                        prev = St1d_watch_previous_pool_40_mask;
                         break;
                     case 0x60:
                         cur = D_800987CC;
-                        prev = D_8011A6D0;
+                        prev = St1d_watch_previous_pool_60_mask;
                         break;
                     case 0xE0:
                         cur = D_800989CC;
-                        prev = D_8011A6D4;
+                        prev = St1d_watch_previous_pool_E0_mask;
                         break;
                     default:
                         code += 2;
@@ -191,10 +191,10 @@ void Stg_watch_update(StgRec *rec) {
     {
         u32 pad_word_20 = D_800987E8, pad_word_40 = D_80098B20[0], pad_word_60 = D_800987CC, pad_word_e0 = D_800989CC;
 
-        D_8011A6CC = pad_word_20;
-        D_8011A6C8 = pad_word_40;
-        D_8011A6D0 = pad_word_60;
-        D_8011A6D4 = pad_word_e0;
+        St1d_watch_previous_pool_20_mask = pad_word_20;
+        St1d_watch_previous_pool_40_mask = pad_word_40;
+        St1d_watch_previous_pool_60_mask = pad_word_60;
+        St1d_watch_previous_pool_E0_mask = pad_word_e0;
     }
 }
 #else
