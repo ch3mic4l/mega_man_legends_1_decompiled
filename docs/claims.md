@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane4 | m7-namepass31fix1 r1 (mml-m7-namepass31fix1-r1, 2026-12-05, BASE `4d41070c09`), fix round of m7-namepass31 r1, names only, byte-identical: `docs/claims.md` (own row), `docs/claims-archive.md` (claimslint --archive only), `config/symbols.us.main.txt`, `src/main/game_800485E4.c` (the declarations and readers of the handler and trigger tables at 0x8008A91C, 0x8008AAC4, 0x8008AA44..0x8008AA70 and 0x8008DBB0 only), `src/main/game_8005ECE0.c`, `include/mojislot.h`, `include/gamehelpers.h` and `src/pc/functest/` fixtures (mentions of those tables only), `docs/naming/main-80040000.md`, `docs/naming/notes.md`, `docs/naming-log/main.md`, `docs/naming-log/main-80040000.md`, `docs/pc-playthrough.md` (mentions of those tables only) | live; local test: lane tip (orchestrator) |
+| lane4 | m7-namepass31fix1 r1 (mml-m7-namepass31fix1-r1, 2026-12-05, BASE `4d41070c09`), fix round of m7-namepass31 r1, names only, byte-identical: `docs/claims.md` (own row), `docs/claims-archive.md` (claimslint --archive only), `config/symbols.us.main.txt`, `src/main/game_800485E4.c` (the declarations and readers of the handler and trigger tables at 0x8008A91C, 0x8008AAC4, 0x8008AA44..0x8008AA70 and 0x8008DBB0 only), `src/main/game_8005ECE0.c`, `include/mojislot.h`, `include/gamehelpers.h` and `src/pc/functest/` fixtures (mentions of those tables only), `docs/naming/main-80040000.md`, `docs/naming/notes.md`, `docs/naming-log/main.md`, `docs/naming-log/main-80040000.md`, `docs/pc-playthrough.md` (mentions of those tables only) | released; local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
