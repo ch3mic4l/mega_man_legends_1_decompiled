@@ -1179,46 +1179,50 @@ void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
  * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
  * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
  */
-/* The devices of the marker below, neither changing what runs: the counter is reached through `*(volatile u16 *)&counter`, which
- * keeps its address in a3 for its three accesses, and the backward jump adds to the cursor through `*(u32 *)&cursor`, a plain
- * (not volatile) view of the volatile slot, which keeps that address in v0 for the read and the store and lets the shift move
- * into the branch's delay slot (the plain globals: 39 lines off, 356 B against 360 B; a volatile view of the cursor: 4 lines). */
-/* FAKEMATCH(volatile, edited body): volatile view of the counter and a plain view of the volatile cursor for the backward jump's add (m7-fablepass10; linked comparison MATCH; functest kept). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sequences_ab). Device-free form: 39 differing lines, 356 B against the
+ * 360 B symbol. The original keeps the counter's address in a3 for its three accesses and adds to the cursor through its address
+ * with the shift in the branch's delay slot. A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
+ * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
+ * refused (m7-fablepass10 review; FAKEMATCH from m7-fablepass10 until m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
 void Stg_step_sequences_ab(StgRec *rec) {
     StgSeq *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
-    s32 duration;
-    s32 count;
+    s16 duration;
+    u16 count;
 
     duration = PS1_P_LOW(StgSeq, St00_sequence_a_cursor)->ticks;
     if (duration <= 0) {
         St00_sequence_a_tick_count = 0;
-        *(u32 *)&St00_sequence_a_cursor += duration * 4;
+        St00_sequence_a_cursor += duration * 4;
     }
-    count = *(volatile u16 *)&St00_sequence_a_tick_count + 1;
-    *(volatile u16 *)&St00_sequence_a_tick_count = count;
+    count = St00_sequence_a_tick_count + 1;
+    St00_sequence_a_tick_count = count;
     cursor = St00_sequence_a_cursor;
     entry = PS1_P_LOW(StgSeq, cursor);
     if ((s16)count == entry->ticks) {
         St00_sequence_a_cursor = cursor + 4;
-        *(volatile u16 *)&St00_sequence_a_tick_count = 0;
+        St00_sequence_a_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
     duration = PS1_P_LOW(StgSeq, St00_sequence_b_cursor)->ticks;
     if (duration <= 0) {
         St00_sequence_b_tick_count = 0;
-        *(u32 *)&St00_sequence_b_cursor += duration * 4;
+        St00_sequence_b_cursor += duration * 4;
     }
-    count = *(volatile u16 *)&St00_sequence_b_tick_count + 1;
-    *(volatile u16 *)&St00_sequence_b_tick_count = count;
+    count = St00_sequence_b_tick_count + 1;
+    St00_sequence_b_tick_count = count;
     cursor = St00_sequence_b_cursor;
     entry = PS1_P_LOW(StgSeq, cursor);
     if ((s16)count == entry->ticks) {
         St00_sequence_b_cursor = cursor + 4;
-        *(volatile u16 *)&St00_sequence_b_tick_count = 0;
+        St00_sequence_b_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sequences_ab);
+#endif
 
 /* The two cursors St00_sequence_a_trigger_cursor / St00_sequence_b_trigger_cursor walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/Scene_script_second_selector_frames for the first list, the record

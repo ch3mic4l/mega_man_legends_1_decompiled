@@ -1680,46 +1680,50 @@ void Stg_start_sequence_b(StgRec *rec, s32 sequence_index) {
  * st00 Stg_step_sequences_ab. */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
-/* The devices of the marker below, neither changing what runs: the counter is reached through `*(volatile u16 *)&counter`, which
- * keeps its address in a3 for its three accesses, and the backward jump adds to the cursor through `*(u32 *)&cursor`, a plain
- * (not volatile) view of the volatile slot, which keeps that address in v0 for the read and the store and lets the shift move
- * into the branch's delay slot (the plain globals: 39 lines off, 356 B against 360 B; a volatile view of the cursor: 4 lines). */
-/* FAKEMATCH(volatile, edited body): volatile view of the counter and a plain view of the volatile cursor for the backward jump's add (m7-fablepass10; linked comparison MATCH; functest kept). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm (functest st02_Stg_step_sequences_ab). Device-free form: 39 differing lines, 356 B against the
+ * 360 B symbol. The original keeps the counter's address in a3 for its three accesses and adds to the cursor through its address
+ * with the shift in the branch's delay slot. A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
+ * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
+ * refused (m7-fablepass10 review; FAKEMATCH from m7-fablepass10 until m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
 void Stg_step_sequences_ab(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
-    s32 duration;
-    s32 count;
+    s16 duration;
+    u16 count;
 
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_a_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_a_tick_count = 0;
-        *(u32 *)&St02_sequence_a_cursor += duration * 4;
+        St02_sequence_a_cursor += duration * 4;
     }
-    count = *(volatile u16 *)&St02_sequence_a_tick_count + 1;
-    *(volatile u16 *)&St02_sequence_a_tick_count = count;
+    count = St02_sequence_a_tick_count + 1;
+    St02_sequence_a_tick_count = count;
     cursor = St02_sequence_a_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)count == entry->ticks) {
         St02_sequence_a_cursor = cursor + 4;
-        *(volatile u16 *)&St02_sequence_a_tick_count = 0;
+        St02_sequence_a_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_b_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_b_tick_count = 0;
-        *(u32 *)&St02_sequence_b_cursor += duration * 4;
+        St02_sequence_b_cursor += duration * 4;
     }
-    count = *(volatile u16 *)&St02_sequence_b_tick_count + 1;
-    *(volatile u16 *)&St02_sequence_b_tick_count = count;
+    count = St02_sequence_b_tick_count + 1;
+    St02_sequence_b_tick_count = count;
     cursor = St02_sequence_b_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)count == entry->ticks) {
         St02_sequence_b_cursor = cursor + 4;
-        *(volatile u16 *)&St02_sequence_b_tick_count = 0;
+        St02_sequence_b_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_step_sequences_ab);
+#endif
 
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);

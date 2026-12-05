@@ -2,7 +2,7 @@
  * Asm steps each stream once: signed duration <=0 resets its halfword
  * counter and adds duration*4 to the stored cursor; increment wraps at 16
  * bits, equality advances and calls D404 then D320. It does not retry jumps.
- * The function is FAKEMATCH(volatile) (FUNCTIONAL until m7-fablepass10). */
+ * The function is FUNCTIONAL (FAKEMATCH from m7-fablepass10 until m7-fablepass10fix1). */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
