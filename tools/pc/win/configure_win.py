@@ -132,7 +132,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     n.rule("copy_notice", command="cp $in $out", description="NOTICE $out")
     # the exe's icon (m7-rel10name1): tools/pc/win/app_ico.c on the host draws pc_app_icon_pixels into a .ico, windres compiles
     # src/pc/win/pc_game.rc (the icon found on its include path) into a COFF object that both pc_game programs link
-    n.rule("host_cc", command="gcc -std=gnu17 -O2 -Wall -Wextra -Werror -o $out $in", description="HOSTCC $out")
+    n.rule("host_cc", command="gcc -std=gnu17 -O2 -Wall -Wextra -Werror -DPC_APP_ICON_PIXELS_ONLY -o $out $in", description="HOSTCC $out")
     n.rule("app_ico", command="$in $out", description="ICON $out")
     n.rule("windres", command=f"{tc}windres --preprocessor='{tc}gcc -E -xc -DRC_INVOKED' --include-dir {b}/gen -O coff -i $in "
                               f"-o $out", description="WINDRES $out")

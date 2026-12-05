@@ -68,6 +68,8 @@ def test_both_pc_game_programs_link_the_icon_resource():
     text = ninja_text()
     assert "build build/win/host/app_ico: host_cc tools/pc/win/app_ico.c src/pc/sdl/app_identity.c | src/pc/sdl/app_identity.h" in text
     assert "build build/win/gen/pc_game.ico: app_ico build/win/host/app_ico" in text
+    host_rule = text.split("rule host_cc\n", 1)[1].split("\n\n", 1)[0]
+    assert "-DPC_APP_ICON_PIXELS_ONLY" in host_rule      # app_identity.c builds without SDL on the host
     assert "build build/win/obj/gen/pc_game_rc.o: windres src/pc/win/pc_game.rc | build/win/gen/pc_game.ico" in text
     rule = text.split("rule windres\n", 1)[1].split("\n\n", 1)[0]
     assert "x86_64-w64-mingw32-windres" in rule and "--include-dir build/win/gen" in rule
