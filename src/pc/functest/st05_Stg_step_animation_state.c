@@ -5,9 +5,9 @@
  *
  *   - restart: a nonzero signed byte R[0xD] is cleared, R[0xB] is cleared and R[0xA] (the mode) takes R[0xE] (an unsigned byte);
  *   - first frame (R[0xB] == 0): R[0xB] = 1, B.f04 (the halfword at B + 4) = 0, then by the mode (jump table of ten, any other mode does nothing more):
- *       0: R[0xAC] = 4, B.f0C = 7, bit 0 of B.f00 cleared, B.f10 = 0xC, B.f0E = B.f12 = 0xFF, D_80137F84 = the word D_80131B90;
- *       3: R[0xAC] = 5, B.f0C = 8;     5: R[0xAC] = 6, R[0x108] = 0x13, B.f10 = 0xF, B.f0C = 9, D_80137F84 = D_80131B94;     6: R[0xAC] = 7, R[0x108] = 4;
- *       8: B.f10 = 4, B.f0C = 0xB, D_80137F84 = D_80131B90;     9: B.f0C = 7, bit 2 of B.f00 set, D_80137F84 = D_80131B8C;     1, 2, 4, 7: nothing;
+ *       0: R[0xAC] = 4, B.f0C = 7, bit 0 of B.f00 cleared, B.f10 = 0xC, B.f0E = B.f12 = 0xFF, St05_anim_cue_table = the word St05_anim_cue_table_cell_d;
+ *       3: R[0xAC] = 5, B.f0C = 8;     5: R[0xAC] = 6, R[0x108] = 0x13, B.f10 = 0xF, B.f0C = 9, St05_anim_cue_table = St05_anim_cue_table_cell_e;     6: R[0xAC] = 7, R[0x108] = 4;
+ *       8: B.f10 = 4, B.f0C = 0xB, St05_anim_cue_table = St05_anim_cue_table_cell_d;     9: B.f0C = 7, bit 2 of B.f00 set, St05_anim_cue_table = St05_anim_cue_table_cell_c;     1, 2, 4, 7: nothing;
  *   - every later frame: B.f04 = (u16)(B.f04 + 1), then the mode's events at fixed values of B.f04 (read as a signed halfword), the table EV below (one row per case of the asm's
  *     compare trees): SET4 sets bit 2 of B.f00, CLR4 clears it and stores the value in B.f10, F0C stores B.f0C, FAC stores R[0xAC], FAD0 clears R[0xAD], BIT0 sets bit 0 of
  *     B.f00 and R[9] = 1. Mode 8 runs two compare trees one after the other (the second after the first has acted); a row for a value in neither tree does nothing.
@@ -30,10 +30,10 @@
 void st05__Stg_step_animation_state(StgRec *arg0);
 
 #define REC 0x00180000u /* a record, away from every table */
-#define W8C 0x00131B8Cu /* D_80131B8C */
-#define W90 0x00131B90u /* D_80131B90 */
-#define W94 0x00131B94u /* D_80131B94 */
-#define OUT 0x00137F84u /* D_80137F84 */
+#define W8C 0x00131B8Cu /* St05_anim_cue_table_cell_c */
+#define W90 0x00131B90u /* St05_anim_cue_table_cell_d */
+#define W94 0x00131B94u /* St05_anim_cue_table_cell_e */
+#define OUT 0x00137F84u /* St05_anim_cue_table */
 #define BLK 0x500u      /* the animation block in the record */
 #define WIN 0x600u      /* the record's window the sweep compares and restores */
 
@@ -83,14 +83,14 @@ typedef enum {
     F_RESTART_KEEP_B,  /* a restart does not clear R[0xB] */
     F_RESTART_NO_MODE, /* a restart does not load the mode */
     F_RESTART_BIT0,    /* the restart byte tested by its bit 0 */
-    F_SWAP_90_94,      /* mode 0 reads D_80131B94 and mode 5 D_80131B90 */
+    F_SWAP_90_94,      /* mode 0 reads St05_anim_cue_table_cell_e and mode 5 St05_anim_cue_table_cell_d */
     F_F04_KEEP,        /* the first frame leaves f04 */
     F_F04_NOINC,       /* later frames do not count */
     F_SINGLE_TREE8,    /* mode 8 runs only its first compare tree */
     F_NO_BIT0,         /* mode 0's event at 0x10 missing */
     F_CLR4_KEEPS,      /* the clear events leave bit 2 */
     F_COUNT_BYTE,      /* the counter compared by its low byte */
-    F_B8C_FOR_B90,     /* mode 8 reads D_80131B8C */
+    F_B8C_FOR_B90,     /* mode 8 reads St05_anim_cue_table_cell_c */
     F_MODE9_NO_FLAG,   /* mode 9's opening leaves bit 2 */
     F_MODE0_KEEP_BIT0, /* mode 0's opening leaves bit 0 */
     F_NFLAW
@@ -288,18 +288,18 @@ typedef struct {
         u16 off, val;
         u8 w;
     } ch[8];
-    u32 out; /* 0: D_80137F84 untouched, else the word it must receive */
+    u32 out; /* 0: St05_anim_cue_table untouched, else the word it must receive */
 } Row;
 
 #define W90V 0x11111111u
 #define W94V 0x22222222u
 #define W8CV 0x33333333u
 static const Row rows[] = {
-    /* first frame, mode 0: R[0xB] = 1, f04 = 0, R[0xAC] = 4, f0C = 7, bit 0 of f00 cleared (0x00FF -> 0x00FE), f10 = 0xC, f0E = f12 = 0xFF, D_80137F84 = the word D_80131B90 */
+    /* first frame, mode 0: R[0xB] = 1, f04 = 0, R[0xAC] = 4, f0C = 7, bit 0 of f00 cleared (0x00FF -> 0x00FE), f10 = 0xC, f0E = f12 = 0xFF, St05_anim_cue_table = the word St05_anim_cue_table_cell_d */
     {"first 0", 0, 0, 0, 0, 0x77, 0x00FF, {{0xB, 1, 1}, {BLK + 4, 0, 2}, {0xAC, 4, 1}, {BLK + 0xC, 7, 2}, {BLK, 0x00FE, 2}, {BLK + 0x10, 0xC, 2}, {BLK + 0xE, 0xFF, 2}, {BLK + 0x12, 0xFF, 2}}, W90V},
     /* first frame, mode 5 */
     {"first 5", 5, 0, 0, 0, 0x9, 0x0005, {{0xB, 1, 1}, {BLK + 4, 0, 2}, {0xAC, 6, 1}, {0x108, 0x13, 1}, {BLK + 0x10, 0xF, 2}, {BLK + 0xC, 9, 2}}, W94V},
-    /* first frame, mode 9: bit 2 set (0x0001 -> 0x0005), D_80137F84 = the word D_80131B8C */
+    /* first frame, mode 9: bit 2 set (0x0001 -> 0x0005), St05_anim_cue_table = the word St05_anim_cue_table_cell_c */
     {"first 9", 9, 0, 0, 0, 0x1, 0x0001, {{0xB, 1, 1}, {BLK + 4, 0, 2}, {BLK + 0xC, 7, 2}, {BLK, 0x0005, 2}}, W8CV},
     /* a restart: R[0xD] = 0x80 (negative, nonzero), R[0xE] = 3: the mode becomes 3, R[0xB] = 0 then 1, R[0xAC] = 5, f0C = 8 */
     {"restart to 3", 8, 1, 0x80, 3, 0x40, 0x0000, {{0xD, 0, 1}, {0xA, 3, 1}, {0xB, 1, 1}, {BLK + 4, 0, 2}, {0xAC, 5, 1}, {BLK + 0xC, 8, 2}}, 0},

@@ -64,6 +64,9 @@ that the log does not support; the spans add up to 42. By the spans, no row reac
 
 ### Question MC-Q1: the probe point's direct copy
 
+**Answered** (user 2026-12-04: yes; applied by m7-mapcoll2, outcome in `hard-m7-mapcoll1-variants.md`).
+
+
 `func_80048EA4`, `Map_probe_ceiling` and `Map_wall_probe` copy the 8-byte point straight to scratchpad 0xC0. Their functests also
 pass a point at scratchpad 0xBC, which overlaps it, so the plain struct copy is undefined there and [P5] refuses it. Where a caller
 overlaps, the asm loads both words before it stores, which the macro `PS1_COPY_OVERLAP` (FP8-Q1, on branch `swfix`, not merged) gives
@@ -76,6 +79,9 @@ loads (66, 71 and 58 lines) and a packed 32-bit bitfield to plain `lw` (19, 21 a
 `lwl`/`lwr` pairs, so more forms of these three rows cannot settle the question.
 
 ### Question MC-Q2: the trigger lookup's one-argument call
+
+**Answered** (user 2026-12-04: yes, narrow: class `incompatible-call` for this one call; applied by m7-mapcoll2).
+
 
 `Map_trigger_lookup` calls the box test with the box alone; a1 keeps the address 0x1F8000C0 the point copy left there. With the call
 through a one-parameter function type and nothing else changed, the committed body is byte-identical (7 lines, all address shifts;

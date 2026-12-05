@@ -1026,7 +1026,7 @@ void St05_dispatch_tossed_interaction_object(ObjHdr *hdr) {
 }
 
 void St05_scale_model_matrix_0x200(StgRec *arg0);
-extern u32 D_801378B0[];
+extern u32 St05_turned_model_object_reach_box[];
 
 typedef struct {
     STG_REC_HEAD_PREFIX
@@ -1045,7 +1045,7 @@ STATIC_ASSERT(STG_OFF(St05TurnedModelRec, f48) == 0x48, st05_turned_tail);
 
 /* Init step of the stage object St05_dispatch_tossed_interaction_object runs (sub-state 0 of its mode table St05_tossed_interaction_object_handlers): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
  * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
- * and scaled by 0x200 on each axis (St05_scale_model_matrix_0x200), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
+ * and scaled by 0x200 on each axis (St05_scale_model_matrix_0x200), sets the colour word f40 to grey 0x808080 and the handler table f10 to St05_turned_model_object_reach_box, clears the halfwords f48..f4E and the
  * two state bytes, and moves the record to mode 1. */
 /* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix/halfword split stores (11-19); unused frame slot of sibling Stg_step_aimed_signal refused for MATCHING (11-07). Per-kind view spans the real matrix, colour and tail fields of this 0x50-byte class-E0 record. */
 void St05_init_turned_model_object(StgRec *obj) {
@@ -1068,7 +1068,7 @@ void St05_init_turned_model_object(StgRec *obj) {
     RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, m); /* a signed byte: the original loads it with lb */
     St05_scale_model_matrix_0x200(obj);
     ((St05TurnedModelRec *)obj)->colour = 0x808080;
-    obj->f10 = (s32)PS1_A(D_801378B0);
+    obj->f10 = (s32)PS1_A(St05_turned_model_object_reach_box);
     STG_SET_HALF_PAIR(((St05TurnedModelRec *)obj)->f48, ((St05TurnedModelRec *)obj)->f4A, 0, 0);
     STG_SET_HALF_PAIR(((St05TurnedModelRec *)obj)->f4C, ((St05TurnedModelRec *)obj)->f4E, 0, 0);
     obj->f09 = 0;
