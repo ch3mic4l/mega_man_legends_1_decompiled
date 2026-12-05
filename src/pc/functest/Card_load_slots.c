@@ -7,8 +7,8 @@
  * The expectation is the original asm, read instruction by instruction (Card_load_slots.s of the matching build's split), written as `model()` below in the asm's
  * order, a client of the card layer MODEL (cardfix.c: Card_file_read written again from the asm, not from the C) and of the real text helpers:
  *   - step = the SIGNED byte +6: 1 the wait, 0 the start, 2, 3, anything else returns 1 at once;
- *   - step 0: Moji_work_stop_all(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[Card_selected_port]; text 2 from
- *     D_8008CB00 (all func_8005382C(slot, word, -1)); the timer (+0xC) := 0xF; the step byte + 1 stored; Save_slots_init(); return 1;
+ *   - step 0: Moji_work_stop_all(); text 0 from Card_save_heading_message when the signed state is 1 else D_8008CB40; text 1 from the word Card_port_messages[Card_selected_port]; text 2 from
+ *     Card_reading_slots_message (all func_8005382C(slot, word, -1)); the timer (+0xC) := 0xF; the step byte + 1 stored; Save_slots_init(); return 1;
  *   - step 1: the timer (a signed word) - 1 is stored; nonzero: return 1; else for each of the five records (0xBAF38 + 0x180 * i): the result of
  *     Card_file_read(Card_selected_port, name Save_file_names[i], record, 0x180) + 1 selects (unsigned < 6): 0 byte +0x109 := 1, missing count++; 1 the 13-byte buffer of the slot
  *     (Save_slot_label_buffers[i]) := the row 13 * record[0x100] of Save_location_labels, the 8-byte buffer (Save_slot_time_buffers[i]) := record[0x101..8], +0x109 := 0; 2 sub := 2, halfword +6 := 0
@@ -462,8 +462,8 @@ static void literal_rows(void) {
     ri_set8(WORK + 7, 0);
     lit_judge("Card_load_slots literal 8b");
     FT_CHECK(oc.v[0] == 1 && oc.v[2] == 5 && oc.v[3] == 0 && oc.v[4] == 0);
-    /* 9: step 0: Moji_work_stop_all clears the five text slots (halfword +0xC2 := 0xFF) and D_80098A58; texts 0 (state 1: D_8008CAEC), 1 (D_8008CAF8[Card_selected_port = 0]), 2
-     * (D_8008CB00) are started; the timer := 0xF, step 1; Save_slots_init sets the five save records up (Save_header_build: 53 43 11 01, the 0x40 bytes of Save_header_title,
+    /* 9: step 0: Moji_work_stop_all clears the five text slots (halfword +0xC2 := 0xFF) and D_80098A58; texts 0 (state 1: Card_save_heading_message), 1 (Card_port_messages[Card_selected_port = 0]), 2
+     * (Card_reading_slots_message) are started; the timer := 0xF, step 1; Save_slots_init sets the five save records up (Save_header_build: 53 43 11 01, the 0x40 bytes of Save_header_title,
      * 28 zeros from +0x44, 0x20 bytes of Save_header_palette at +0x60, 0x80 of Save_header_icon at +0x80; then +0x109 and +0x100 cleared, the row 0 bytes to the 13-byte buffer,
      * Save_slot_blank_time_glyphs to +0x101.. and the 8-byte buffer, D_8008D029[i] to the byte before the 13-byte buffer's pointer), return 1 */
     p = base();
@@ -497,7 +497,7 @@ static void literal_rows(void) {
     d_work(-1, 2, 0, 0);
     lit_judge("Card_load_slots literal 10");
     FT_CHECK(oc.v[0] == 1 && oc.v[3] == 2);
-    /* 11: step 0 with the chosen slot 1: text 1 comes from D_8008CAF8[1]; state 0: text 0 from D_8008CB40 */
+    /* 11: step 0 with the chosen slot 1: text 1 comes from Card_port_messages[1]; state 0: text 0 from D_8008CB40 */
     p = base();
     p.slot = 1;
     p.state = 0;

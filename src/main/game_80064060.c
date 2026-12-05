@@ -986,7 +986,7 @@ extern s16 Card_screen_mode[];
 extern u16 Card_screen_pad_state[], Card_screen_pad_edge[];
 
 /* Data the screens read (all PS1-layout; [] keeps absolute addressing). Texts are PS1 addresses of message data, passed on to func_8005382C. */
-extern u32 Card_no_saves_message[], Card_load_no_space_message[], D_8008CAEC[], D_8008CAF0[], D_8008CAF4[], D_8008CAF8[], D_8008CB00[], Card_unavailable_message[], Card_save_no_space_message[];
+extern u32 Card_no_saves_message[], Card_load_no_space_message[], Card_save_heading_message[], Card_save_choose_card_message_1[], Card_save_choose_card_message_2[], Card_port_messages[], Card_reading_slots_message[], Card_unavailable_message[], Card_save_no_space_message[];
 extern u32 Card_format_prompt[], Card_format_wait_message[], Card_format_success_message[], Card_format_failure_message[], D_8008CB38[], D_8008CB40[], D_8008CB44[], D_8008CB48[], Card_load_format_message[];
 /* The 0x180-byte card slot record: Save_image_build writes the stage index
  * at +0x100 and the eight play-time glyphs at +0x101; the card UI keeps its
@@ -1085,9 +1085,9 @@ s32 Card_choose_card(ScreenWork *w) {
     case 0:
         Moji_work_stop_all();
         if (w->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
-            func_8005382C(1, D_8008CAF0[0], -1);
-            func_8005382C(2, D_8008CAF4[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
+            func_8005382C(1, Card_save_choose_card_message_1[0], -1);
+            func_8005382C(2, Card_save_choose_card_message_2[0], -1);
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
             func_8005382C(1, D_8008CB44[0], -1);
@@ -1143,12 +1143,12 @@ s32 Card_load_slots(ScreenWork *w) {
     case 0:
         Moji_work_stop_all();
         if (w->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
-        func_8005382C(2, D_8008CB00[0], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
+        func_8005382C(2, Card_reading_slots_message[0], -1);
         w->timer = 0xF;
         w->step++;
         Save_slots_init();
@@ -1248,11 +1248,11 @@ s32 Card_show_unavailable_step(ScreenWork *screen) {
     case 0:
         Moji_work_stop_all();
         if (screen->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
         func_8005382C(2, Card_unavailable_message[0], -1);
         screen->step++;
         break;
@@ -1275,13 +1275,13 @@ s32 Card_show_no_space_step(ScreenWork *screen) {
     case 0:
         Moji_work_stop_all();
         if (screen->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
             func_8005382C(2, Card_save_no_space_message[0], -1);
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
             func_8005382C(2, Card_load_no_space_message[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
         screen->step++;
         break;
     case 1:
@@ -1303,9 +1303,9 @@ s32 Card_format_step(ScreenWork *w) {
     switch (w->step) {
     case 0:
         Moji_work_stop_all();
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
         if (w->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
             func_8005382C(2, Card_format_prompt[0], -1);
             w->step++;
         } else {
@@ -1369,13 +1369,13 @@ s32 Card_format_step(ScreenWork *w) {
     return 1;
 }
 
-extern u32 D_8008CAEC[], D_8008CB20[], D_8008CB24[], D_8008CB28[], D_8008CB2C[], D_8008CB30[], D_8008CB34[], D_8008CB4C[], D_8008CB50[], D_8008CB54[], D_8008CB58[];
+extern u32 Card_save_heading_message[], Card_choose_slot_message[], Card_chosen_slot_message[], Card_save_confirm_prompt[], Card_save_wait_message[], Card_save_success_message[], Card_save_failure_message[], D_8008CB4C[], D_8008CB50[], D_8008CB54[], D_8008CB58[];
 extern u8 Save_selected_slot;
 extern u8 D_800C1B92[]; /* a byte of Game_work */
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 s32 Save_image_check(void);
 
-/* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then D_8008CB20's)
+/* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then Card_choose_slot_message's)
  * and the wait (0x1E); step 1 waits for a choice in D_80098A58 (bit 29 or 30 with the choice in the low byte: 5 is back, to sub-state 0 with the sound
  * 0x83): the record of the choice (Save_slot_records + 0x180 * choice) must have +0x109 0 (state 2) or under 3 (state 1), else the sound 0x83; with the
  * choice the record's 13- and 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from D_8008D029, the texts follow,
@@ -1396,12 +1396,12 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 0:
         Moji_work_stop_all();
         if (w->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
-        func_8005382C(2, D_8008CB20[0], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
+        func_8005382C(2, Card_choose_slot_message[0], -1);
         w->wait = 0x1E;
         w->step++;
         break;
@@ -1424,9 +1424,9 @@ s32 Card_slot_save_load(ScreenWork *w) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
                 PS1_P(u8, Save_slot_label_buffers[5])[-2] = D_8008D029[Save_selected_slot];
-                func_8005382C(2, D_8008CB24[0], -1);
+                func_8005382C(2, Card_chosen_slot_message[0], -1);
                 if (w->state == 1) {
-                    func_8005382C(3, D_8008CB28[0], -1);
+                    func_8005382C(3, Card_save_confirm_prompt[0], -1);
                 } else {
                     func_8005382C(3, D_8008CB4C[0], -1);
                 }
@@ -1455,7 +1455,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             } else {
                 if (w->state == 1) {
-                    func_8005382C(3, D_8008CB2C[0], -1);
+                    func_8005382C(3, Card_save_wait_message[0], -1);
                     w->step++;
                 } else {
                     func_8005382C(3, D_8008CB50[0], -1);
@@ -1491,7 +1491,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
                 w->step++;
-                func_8005382C(3, D_8008CB30[0], -1);
+                func_8005382C(3, Card_save_success_message[0], -1);
                 break;
             case 1:
                 w->sub = 2;
@@ -1507,7 +1507,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 return 0;
             case -1:
             default:
-                func_8005382C(3, D_8008CB34[0], -1);
+                func_8005382C(3, Card_save_failure_message[0], -1);
                 w->step++;
                 break;
             }
@@ -1567,11 +1567,11 @@ s32 Card_show_no_saves_step(ScreenWork *screen) {
     case 0:
         Moji_work_stop_all();
         if (screen->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
         func_8005382C(2, Card_no_saves_message[0], -1);
         screen->step++;
         break;
