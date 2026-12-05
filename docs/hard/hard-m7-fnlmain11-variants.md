@@ -1308,18 +1308,18 @@ Private native fixture. pc-functest: PASS (943986 checks, 1 function(s))
 +    typedef struct { u8 r, g, b; } RGB3;
 +    typedef struct { RGB3 flat[2]; } WindowColour;
 +    PS1_LAYOUT(WindowColour, 6);
-+    const WindowColour *palette = (const WindowColour *)D_80097F6C;
++    const WindowColour *palette = (const WindowColour *)Moji_window_colours;
 @@ -8553,3 +8557,3 @@
--    MOJI_PB(slot->prim[0], 4) = D_80097F6C[colour * 6];
--    MOJI_PB(slot->prim[0], 5) = D_80097F6C[colour * 6 + 1];
--    MOJI_PB(slot->prim[0], 6) = D_80097F6C[colour * 6 + 2];
+-    MOJI_PB(slot->prim[0], 4) = Moji_window_colours[colour * 6];
+-    MOJI_PB(slot->prim[0], 5) = Moji_window_colours[colour * 6 + 1];
+-    MOJI_PB(slot->prim[0], 6) = Moji_window_colours[colour * 6 + 2];
 +    MOJI_PB(slot->prim[0], 4) = palette[colour].flat[0].r;
 +    MOJI_PB(slot->prim[0], 5) = palette[colour].flat[0].g;
 +    MOJI_PB(slot->prim[0], 6) = palette[colour].flat[0].b;
 @@ -8559,3 +8563,3 @@
--    MOJI_PB(slot->prim[1], 4) = D_80097F6C[colour * 6 + 3];
--    MOJI_PB(slot->prim[1], 5) = D_80097F6C[colour * 6 + 4];
--    MOJI_PB(slot->prim[1], 6) = D_80097F6C[colour * 6 + 5];
+-    MOJI_PB(slot->prim[1], 4) = Moji_window_colours[colour * 6 + 3];
+-    MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour * 6 + 4];
+-    MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour * 6 + 5];
 +    MOJI_PB(slot->prim[1], 4) = palette[colour].flat[1].r;
 +    MOJI_PB(slot->prim[1], 5) = palette[colour].flat[1].g;
 +    MOJI_PB(slot->prim[1], 6) = palette[colour].flat[1].b;

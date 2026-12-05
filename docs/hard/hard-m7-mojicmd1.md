@@ -134,7 +134,7 @@ Left: the target loads the area into `v0` and copies it to `s1` in both clip blo
 
 ## F091 Moji_build_window_prims (50, kept)
 
-18 forms. Best: the gradient columns as byte arrays with a counter stepping by 4 (`D_80097F6C[12 + j]`, `D_80097F79[j]`, ...): 47 lines
+18 forms. Best: the gradient columns as byte arrays with a counter stepping by 4 (`Moji_window_colours[12 + j]`, `D_80097F79[j]`, ...): 47 lines
 but 564/556 B (target 556), and it walks the records by byte offset where the committed body reads typed `Gradient` records
 (rule C7), so it was not committed. Pointer walks, other loop counters and store orders: 53 to 54. The target walks four byte
 pointers (the last derived from the first) with no stack frame; every C form here keeps a frame and one more register.

@@ -87,7 +87,7 @@ void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 extern s32 Thread_reopen_pending;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern s32 Debug_trap_enabled; /* the debug flag; at gp itself */
-extern GameDB D_800C0C48[]; /* the two display buffers */
+extern GameDB Display_buffers[]; /* the two display buffers */
 /* D1 amendment, user 2026-11-11 11:25 Q-F1: scalar display-buffer address,
  * reached absolutely through game.c absolute_externs. */
 extern u32 D_80098934; /* the address of the buffer being filled */
@@ -165,7 +165,7 @@ void Game_run_frame_loop(void) {
         Pads_update();
         /* flip the buffer: the other display buffer and ordering tables are cleared and become current */
         buf = *cur_buf ^ 1;
-        db = &D_800C0C48[buf];
+        db = &Display_buffers[buf];
         *cur_buf = buf;
         D_80098934 = PS1_A(db);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
@@ -230,7 +230,7 @@ void Game_system_init(void) {
     ChangeClearPAD(0);
     Game_display_setup();
     Thread_init_slots();
-    D_80098934 = PS1_A(D_800C0C48);
+    D_80098934 = PS1_A(Display_buffers);
     D_800D9B00[0] = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
@@ -399,18 +399,18 @@ s32 Debug_draw_crash_screen(void) {
     memory_region = 0;
     cursors[0] = PS1_KSEG0_BASE;
     cursors[1] = PS1_SCRATCH_BASE;
-    D_800C0C48[0].draw.ofs[1] = 0;
-    D_800C0C48[0].draw.clip.y = 0;
-    D_800C0C48[0].disp.disp.y = 0x100;
-    D_800C0C48[0].draw.isbg = 1;
-    D_800C0C48[0].draw.dtd = 0;
-    D_800C0C48[0].draw.dfe = 1;
-    D_800C0C48[1].draw.ofs[1] = 0x100;
-    D_800C0C48[1].draw.clip.y = 0x100;
-    D_800C0C48[1].disp.disp.y = 0;
-    D_800C0C48[1].draw.isbg = 1;
-    D_800C0C48[1].draw.dtd = 0;
-    D_800C0C48[1].draw.dfe = 1;
+    Display_buffers[0].draw.ofs[1] = 0;
+    Display_buffers[0].draw.clip.y = 0;
+    Display_buffers[0].disp.disp.y = 0x100;
+    Display_buffers[0].draw.isbg = 1;
+    Display_buffers[0].draw.dtd = 0;
+    Display_buffers[0].draw.dfe = 1;
+    Display_buffers[1].draw.ofs[1] = 0x100;
+    Display_buffers[1].draw.clip.y = 0x100;
+    Display_buffers[1].disp.disp.y = 0;
+    Display_buffers[1].draw.isbg = 1;
+    Display_buffers[1].draw.dtd = 0;
+    Display_buffers[1].draw.dfe = 1;
     D_80098824[0] = 0;
     func_80020A40();
     page = 0;
@@ -425,10 +425,10 @@ s32 Debug_draw_crash_screen(void) {
         DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         Pads_update();
         buf = *cur_buf ^ 1;
-        D_80098934 = PS1_A(&D_800C0C48[buf]);
+        D_80098934 = PS1_A(&Display_buffers[buf]);
         *cur_buf = buf;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
-        ClearOTagR(D_800C0C48[buf].ot, 8);
+        ClearOTagR(Display_buffers[buf].ot, 8);
         ClearOTagR(D_800A4D40 + ((u32)*cur_buf << 12), 0x1000);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
         Debug_draw_text();

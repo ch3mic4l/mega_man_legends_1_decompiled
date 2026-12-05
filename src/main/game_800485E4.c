@@ -4710,9 +4710,9 @@ PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not 
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
  * 0x84 entries before the table's first handler. */
 extern u32 Moji_command_handlers[], Moji_draw_handlers[], D_8008AAE4[];
-extern u8 D_8008AE7C[];   /* glyph advance, per opcode */
-extern u16 D_80097F30[];  /* clut per colour */
-extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
+extern u8 Moji_glyph_advances[];   /* glyph advance, per opcode */
+extern u16 Moji_colour_cluts[];  /* clut per colour */
+extern RECT Moji_clip_rects[]; /* the clip rectangle, per buffer */
 extern s32 D_80098824[];
 s32 Cd_is_reading(void);
 
@@ -4788,7 +4788,7 @@ void Moji_run_windows(void) {
             /* the clip rectangle of the whole screen, then the glyphs of this stretch */
             next = &MOJI_NEXT;
             area = PS1_P(DR_AREA, *next);
-            clip = &D_80097F50[MOJI_BUF];
+            clip = &Moji_clip_rects[MOJI_BUF];
             *next = PS1_A(area + 1);
             SetDrawArea(area, clip);
             MOJI_LINK_OWN(r->layer, area)
@@ -4816,11 +4816,11 @@ void Moji_run_windows(void) {
                         spr->y0 = r->cy;
                         spr->w = 12;
                         spr->h = 12;
-                        spr->clut = D_80097F30[r->color];
+                        spr->clut = Moji_colour_cluts[r->color];
                         spr->u0 = (*PS1_P(u8, r->draw) % 21) * 12;
                         spr->v0 = (*PS1_P(u8, r->draw) / 21) * 12;
                         MOJI_LINK_OWN(r->layer, spr)
-                        r->cx += D_8008AE7C[*PS1_P(u8, r->draw)];
+                        r->cx += Moji_glyph_advances[*PS1_P(u8, r->draw)];
                     }
                     r->draw++;
                 } else {
@@ -8067,7 +8067,7 @@ void Moji_sub_03_frame_place(MojiSlot *slot) {
  * RAM before linking so the signed offset does not index outside a C array. */
 #define MOJI_LAYER_WORD(base, layer) PS1_P(u32, (base) + (u32)(0x70 + (layer) * 4))
 
-extern u8 D_8008AF18[]; /* the background's colour entry (Moji_build_window_prims's argument), by the end index */
+extern u8 Moji_window_colour_by_end[]; /* the background's colour entry (Moji_build_window_prims's argument), by the end index */
 
 /* A MojiDrawFn: the background of a message window. The right edges of the corner array are rebuilt from the window width (quad[2] and quad[6] =
  * the margin + the width in 12-pixel cells), Moji_build_window_prims builds the six primitives for the colour entry of the end index, and the four gradient
@@ -8085,7 +8085,7 @@ void Moji_draw_window_background(MojiSlot *r) {
     /* Caching hB4 changes 19 lines (1964 to 1960 B); caching wcells changes 12 (1964 to 1952 B). */
     r->quad[2] = r->hB4 + r->wcells * 12;
     r->quad[6] = r->hB4 + r->wcells * 12;
-    Moji_build_window_prims(r, D_8008AF18[r->endIdx]);
+    Moji_build_window_prims(r, Moji_window_colour_by_end[r->endIdx]);
     PS1_P(POLY_G4, r->prim[2])->x0 = r->x + r->quad[0] - 1;
     PS1_P(POLY_G4, r->prim[2])->y0 = r->y + r->quad[1] - 1;
     PS1_P(POLY_G4, r->prim[2])->x1 = r->x + r->quad[2] + 1;
@@ -8368,7 +8368,7 @@ void Moji_draw_card_mode_background(MojiSlot *slot) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 51 differing lines, 552 / 556 B; initial allocation registers and gradient loop base/constant scheduling differ.
  * Equivalence test: src/pc/functest/Moji_build_window_prims.c. */
-extern u8 D_80097F6C[]; /* 6 bytes per entry: two RGB triples */
+extern u8 Moji_window_colours[]; /* 6 bytes per entry: two RGB triples */
 extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
 
 /* A byte of the primitive whose address is the slot word w, at the offset off (POLY_F4/POLY_G4: +3 the length, +4..6 the colour, +7 the code, +0xC, +0x14,
@@ -8378,13 +8378,13 @@ extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 
 #define MOJI_PB(w, off) (PS1_P(u8, (w))[(off)])
 
 /* Builds the primitives of a window background in the primitive buffer (scratchpad +0x70 is its write pointer): two 0x18-byte flat quads (+0x98, +0x9C;
- * code 0x28 with the semi-transparent bit, the colour entry `colour` of the table at D_80097F6C) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
+ * code 0x28 with the semi-transparent bit, the colour entry `colour` of the table at Moji_window_colours) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
  * 0x38, the intensities 4 per quad from the table at D_80097F78). */
 void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
     u32 p;
     typedef struct { u8 a, b, c, d; } Gradient;
     PS1_LAYOUT(Gradient, 4);
-    Gradient *gradient = (Gradient *)(D_80097F6C + 12); /* four gradient records follow the two RGB pairs */
+    Gradient *gradient = (Gradient *)(Moji_window_colours + 12); /* four gradient records follow the two RGB pairs */
 
     s32 i;
 
@@ -8396,15 +8396,15 @@ void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
     MOJI_PB(slot->prim[0], 3) = 5;
     MOJI_PB(slot->prim[0], 7) = 0x28;
     MOJI_PB(slot->prim[0], 7) |= 2;
-    MOJI_PB(slot->prim[0], 4) = D_80097F6C[colour * 6];
-    MOJI_PB(slot->prim[0], 5) = D_80097F6C[colour * 6 + 1];
-    MOJI_PB(slot->prim[0], 6) = D_80097F6C[colour * 6 + 2];
+    MOJI_PB(slot->prim[0], 4) = Moji_window_colours[colour * 6];
+    MOJI_PB(slot->prim[0], 5) = Moji_window_colours[colour * 6 + 1];
+    MOJI_PB(slot->prim[0], 6) = Moji_window_colours[colour * 6 + 2];
     MOJI_PB(slot->prim[1], 3) = 5;
     MOJI_PB(slot->prim[1], 7) = 0x28;
     MOJI_PB(slot->prim[1], 7) |= 2;
-    MOJI_PB(slot->prim[1], 4) = D_80097F6C[colour * 6 + 3];
-    MOJI_PB(slot->prim[1], 5) = D_80097F6C[colour * 6 + 4];
-    MOJI_PB(slot->prim[1], 6) = D_80097F6C[colour * 6 + 5];
+    MOJI_PB(slot->prim[1], 4) = Moji_window_colours[colour * 6 + 3];
+    MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour * 6 + 4];
+    MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour * 6 + 5];
     for (i = 0; i < 4; i++) {
         p = *MOJI_PRIM_PTR;
         *MOJI_PRIM_PTR = p + 0x24;
@@ -10122,19 +10122,19 @@ void Start_init_menu_state(void) {
     D_800A38F8[3] = D_800B5320[0];
 }
 
-extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
+extern u32 Start_menu_step_handlers[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 
 /* Run the active START menu step after drawing the backdrop.
- * The signed state byte selects a StateStepFn from D_8008DBB0.
+ * The signed state byte selects a StateStepFn from Start_menu_step_handlers.
  * Start_menu_state adds the callback's result to its outer substep. */
 s32 Start_step_menu_screen(void) {
     Menu_draw_backdrop();
-    return PS1_FN(StateStepFn, D_8008DBB0[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
+    return PS1_FN(StateStepFn, Start_menu_step_handlers[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
 }
 
 extern u32 Start_menu_text[]; /* PS1 address of the text the START screen shows (read whole) */
 
-/* Open the START menu from entry 0 of D_8008DBB0. Close old
+/* Open the START menu from entry 0 of Start_menu_step_handlers. Close old
  * message windows, open the menu text in slot 0 and start the opening
  * effect. Draw the status strip and select menu state 1. */
 s32 Start_open_menu_screen(u32 *state_word) {

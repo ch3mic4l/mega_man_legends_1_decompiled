@@ -8011,8 +8011,8 @@ Individual link 87 / 3930 / 540 of 556 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -8559,5 +8559,5 @@
-     MOJI_PB(slot->prim[1], 5) = D_80097F6C[colour * 6 + 4];
-     MOJI_PB(slot->prim[1], 6) = D_80097F6C[colour * 6 + 5];
+     MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour * 6 + 4];
+     MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour * 6 + 5];
 -    for (i = 0; i < 4; i++) {
 +    for (i = 0; i < 4; i++, gradient++) {
          p = *MOJI_PRIM_PTR;
@@ -8063,12 +8063,12 @@ Individual link 84 / 3580 / 540 of 556 B.
      u32 p;
 -    typedef struct { u8 a, b, c, d; } Gradient;
 -    PS1_LAYOUT(Gradient, 4);
--    Gradient *gradient = (Gradient *)(D_80097F6C + 12); /* four gradient records follow the two RGB pairs */
+-    Gradient *gradient = (Gradient *)(Moji_window_colours + 12); /* four gradient records follow the two RGB pairs */
 -
-+    u8 *shade0 = D_80097F6C + 12;
-+    u8 *shade1 = D_80097F6C + 13;
-+    u8 *shade2 = D_80097F6C + 14;
-+    u8 *shade3 = D_80097F6C + 15;
++    u8 *shade0 = Moji_window_colours + 12;
++    u8 *shade1 = Moji_window_colours + 13;
++    u8 *shade2 = Moji_window_colours + 14;
++    u8 *shade3 = Moji_window_colours + 15;
      s32 i;
 
 @@ -8561,16 +8561,16 @@
@@ -8117,18 +8117,18 @@ Individual link 97 / 4465 / 544 of 556 B.
      u32 p;
 -    typedef struct { u8 a, b, c, d; } Gradient;
 -    PS1_LAYOUT(Gradient, 4);
--    Gradient *gradient = (Gradient *)(D_80097F6C + 12); /* four gradient records follow the two RGB pairs */
+-    Gradient *gradient = (Gradient *)(Moji_window_colours + 12); /* four gradient records follow the two RGB pairs */
 -
-+    u8 *shade0 = D_80097F6C + 12;
-+    u8 *shade1 = D_80097F6C + 13;
-+    u8 *shade2 = D_80097F6C + 14;
-+    u8 *shade3 = D_80097F6C + 15;
++    u8 *shade0 = Moji_window_colours + 12;
++    u8 *shade1 = Moji_window_colours + 13;
++    u8 *shade2 = Moji_window_colours + 14;
++    u8 *shade3 = Moji_window_colours + 15;
 +    u32 *packet = slot->prim + 2;
      s32 i;
 
 @@ -8555,22 +8556,22 @@
-     MOJI_PB(slot->prim[1], 5) = D_80097F6C[colour * 6 + 4];
-     MOJI_PB(slot->prim[1], 6) = D_80097F6C[colour * 6 + 5];
+     MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour * 6 + 4];
+     MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour * 6 + 5];
 -    for (i = 0; i < 4; i++) {
 +    for (i = 0; i < 16; i += 4, packet++) {
          p = *MOJI_PRIM_PTR;
@@ -8181,17 +8181,17 @@ Individual link 98 / 5805 / 512 of 556 B.
      u32 p;
 -    typedef struct { u8 a, b, c, d; } Gradient;
 -    PS1_LAYOUT(Gradient, 4);
--    Gradient *gradient = (Gradient *)(D_80097F6C + 12); /* four gradient records follow the two RGB pairs */
+-    Gradient *gradient = (Gradient *)(Moji_window_colours + 12); /* four gradient records follow the two RGB pairs */
 -
-+    u8 *shade0 = D_80097F6C + 12;
-+    u8 *shade1 = D_80097F6C + 13;
-+    u8 *shade2 = D_80097F6C + 14;
-+    u8 *shade3 = D_80097F6C + 15;
++    u8 *shade0 = Moji_window_colours + 12;
++    u8 *shade1 = Moji_window_colours + 13;
++    u8 *shade2 = Moji_window_colours + 14;
++    u8 *shade3 = Moji_window_colours + 15;
      s32 i;
 
 @@ -8555,5 +8555,5 @@
-     MOJI_PB(slot->prim[1], 5) = D_80097F6C[colour * 6 + 4];
-     MOJI_PB(slot->prim[1], 6) = D_80097F6C[colour * 6 + 5];
+     MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour * 6 + 4];
+     MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour * 6 + 5];
 -    for (i = 0; i < 4; i++) {
 +    for (i = 0; i < 4; i++, shade0 += 4, shade1 += 4, shade2 += 4, shade3 += 4) {
          p = *MOJI_PRIM_PTR;
@@ -8242,18 +8242,18 @@ Individual link 97 / 3445 / 544 of 556 B.
      u32 p;
 -    typedef struct { u8 a, b, c, d; } Gradient;
 -    PS1_LAYOUT(Gradient, 4);
--    Gradient *gradient = (Gradient *)(D_80097F6C + 12); /* four gradient records follow the two RGB pairs */
+-    Gradient *gradient = (Gradient *)(Moji_window_colours + 12); /* four gradient records follow the two RGB pairs */
 -
-+    u8 *shade0 = D_80097F6C + 12;
-+    u8 *shade1 = D_80097F6C + 13;
-+    u8 *shade2 = D_80097F6C + 14;
-+    u8 *shade3 = D_80097F6C + 15;
++    u8 *shade0 = Moji_window_colours + 12;
++    u8 *shade1 = Moji_window_colours + 13;
++    u8 *shade2 = Moji_window_colours + 14;
++    u8 *shade3 = Moji_window_colours + 15;
 +    u32 *packet = slot->prim + 2;
      s32 i;
 
 @@ -8555,22 +8556,22 @@
-     MOJI_PB(slot->prim[1], 5) = D_80097F6C[colour * 6 + 4];
-     MOJI_PB(slot->prim[1], 6) = D_80097F6C[colour * 6 + 5];
+     MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour * 6 + 4];
+     MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour * 6 + 5];
 -    for (i = 0; i < 4; i++) {
 +    for (i = 0; i < 4; i++, packet++) {
          p = *MOJI_PRIM_PTR;
