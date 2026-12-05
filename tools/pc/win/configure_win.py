@@ -223,7 +223,9 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     # sources and the launcher compiled again into obj-release/ with -DPC_RELEASE and no root define (pc_main.c takes the executable's
     # folder, pc_win_data_root), linked with --strip-debug (the debug sections name the build checkout). The developer pc_game.exe and the
     # test programs keep the root define. tools/pc/dist.py (--check-exe) checks it holds neither the checkout path nor $HOME.
-    n.rule("linkxx_release", command=f"{tc}g++ {' '.join(LINK_FLAGS)} {binmode} -Wl,--gc-sections -Wl,--strip-debug -o $out $objs "
+    # --no-insert-timestamp: no link time in the PE header, so a rebuild gives the same bytes (m7-winrepro1).
+    n.rule("linkxx_release", command=f"{tc}g++ {' '.join(LINK_FLAGS)} {binmode} -Wl,--gc-sections -Wl,--strip-debug "
+                                     f"-Wl,--no-insert-timestamp -o $out $objs "
                                      f"-Wl,--start-group $libs -Wl,--end-group $chdr $syms -T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole "
                                      f"-lshell32 -lole32 -luuid", description="LINK $out")
     release_flags = rt_flags + [sdl_inc, "-DPC_GAME_LAUNCHER", "-DPC_RELEASE"]

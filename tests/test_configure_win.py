@@ -48,6 +48,7 @@ def test_the_release_pc_game_exe_has_no_root_and_no_debug_sections():
     text = ninja_text()
     rule = text.split("rule linkxx_release\n", 1)[1].split("\n\n", 1)[0]
     assert "-Wl,--strip-debug" in rule and "g++" in rule
+    assert "-Wl,--no-insert-timestamp" in rule        # m7-winrepro1: no link time in the shipped exe
     assert "--strip-debug" not in text.split("rule linkxx\n", 1)[1].split("\n\n", 1)[0]
     link = text.split("build build/win/release/pc_game.exe: linkxx_release ", 1)[1].split("\nbuild ", 1)[0]
     assert "build/win/syms.ld" in link and "build/win/obj-release/src/pc/launcher/launcher.o" in link

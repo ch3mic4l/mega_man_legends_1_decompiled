@@ -5,11 +5,11 @@ compiled through the unit's own pipeline and compared with that function's targe
 
 | Row, function, unit | Before | Result | What did it |
 |---|---:|---|---|
-| F176/F188/F196/F198 `Stg_launch_from_third_point` (st0a, st0c, st10, st11) | 6 | **0 lines, held for a ruling** (OF4-Q1 below); FUNCTIONAL, PS1 build unchanged | `rot = rot` after the last call. |
+| F176/F188/F196/F198 `Stg_launch_from_third_point` (st0a, st0c, st10, st11) | 6 | 0 lines, refused (OF4-Q1 (a), below): stays FUNCTIONAL, PS1 build unchanged | `rot = rot` after the last call. |
 | F149 `St05_step_dash_to_point_face_player` (st05) | 4 | FAKEMATCH(ps1-split) | The turn is masked with `& 0xFFF` in each arm and divided once after the join. The byte-offset casts became `St05RouteState` / `St05LandingRec` fields. |
 | F095 `Start_bar_draw` (main) | 4 (f1 form) | MATCHING | The first quad's `uv0`, `uv1`, `uv2` stores come after the `clut` store. They share `$v0`, so sched2 floats them up. Earlier sweeps moved only `uv2`. |
 | F108 `Model_draw_jointed_unflagged` (main) | 6 | Not done: lane6's claim m7-oldaspsx1 held it at the start; lane6 promoted it to FAKEMATCH(frame-pad) at aspsx 2.34 (`afc4945cf3`) | |
-| F115 `func_80031D5C` (main) | 7 | **0 lines, held for a ruling** (OF4-Q2 below); FUNCTIONAL, PS1 build unchanged | `s16` locals for the delta and the step (`s32` parameters), and the last test written `(s16)limit > 0x1000 - delta`. About 170 + 150 forms with a full-width `step`: best 7 (the result takes `a2` and `limit` moves to `a3`). |
+| F115 `func_80031D5C` (main) | 7 | **FAKEMATCH(narrow-latch)** since m7-of4latch1 (OF4-Q2 (a), below) | `s16` locals for the delta and the step (`s32` parameters), and the last test written `(s16)limit > 0x1000 - delta`. About 170 + 150 forms with a full-width `step`: best 7 (the result takes `a2` and `limit` moves to `a3`). |
 | F175/F187/F195 `Stg_track_player_pitch` (st0a, st0c, st10) | 17 | FUNCTIONAL again (m7-opusform4fix1: the promoted form used a one-field view of +0x348, refused by [M34]) | `s16` angles tested as `0 <= a && a < 0x800`, and `second` read before `first` in the first branch. The +0x308 pointer is held across the step calls, as in st11. |
 
 ## Launch family: forms tried (st0a copy, all at 260 B unless noted)
@@ -20,17 +20,58 @@ compiled through the unit's own pipeline and compared with that function's targe
 - Cause: the block copy is in the greg dump and gone in the sched2 dump. Until then the record pointer is live past the call, so the tail
   keeps addressing it through `s0`; without it the tail uses `a0`. That cc1 drops it as a no-op copy is an inference, not traced.
 
-## OF4-Q2 (for the user)
+## OF4-Q2 (answered: (a), see "Rulings")
 
 May `func_80031D5C` (112 B) keep `s16 step = limit;`? The return value is a halfword in the original (`sll`/`sra` 16 on the result) and every
 use of `limit` is sign-extended from 16 bits. Against it: [M14] and [P13] refuse narrow copies, and `limit` is a full-width parameter, so
 narrow-latch's "provably fits" (P-Q1) does not hold. devicelint D20 does not look at parameters, so its silence is no clearance.
-If yes: which class? The FUNCTIONAL body already holds the form.
+If yes: which class? The FUNCTIONAL body held the form when this was asked.
 
-## OF4-Q1 (for the user)
+## OF4-Q1 (answered: (a), see "Rulings")
 
 May `Stg_launch_from_third_point` (four copies, 260 B each) use `((StgMove *)rec)->rot = ((StgMove *)rec)->rot;` after its last call?
 Its sibling `Stg_launch_from_second_point`, already MATCHING C, ends with that same statement, but there it emits eight instructions
 (`lwl`/`lwr`/`swl`/`swr`, st0a disassembly). Here it leaves none, so the asm gives no direct evidence for it. Against it also: [M32] and
 devicelint D2 refuse a bare `x = x;`. If yes: MATCHING or a FAKEMATCH class of its own?
 The FUNCTIONAL bodies already hold the form, so a yes is a one-line change in each of the four files.
+
+## Rulings (user 2026-12-04; m7-of4latch1)
+
+- **OF4-Q1 (a):** `Stg_launch_from_third_point` (4 copies) stays FUNCTIONAL; a bare `rot = rot;` stays refused (D2, [M32]).
+- **OF4-Q2 (a):** `func_80031D5C` may be FAKEMATCH(narrow-latch) only if every caller provably passes a `limit` that fits s16. All do
+  (table), so it was promoted with its body unchanged.
+
+### Callers of func_80031D5C
+
+A scan of the 46 ELFs `make check` proves byte-identical (main, logo, 44 overlays; MJS 261204-145531-9867dd at `5543502d18`) found 209 `jal`s to it,
+all in the stage overlays. For each it took the last write to `a2` before the call takes effect (delay slot included). No direct branch target or
+control transfer lies between that write and the call. No `j` to it, no data word with its address and no `lui`/`addiu` pair forming it exists.
+Each `lh` or `lb` sign-extends, so the value fits s16 whatever the field's writers store. The 209 calls pair one to one with the C call sites.
+
+| Caller | Calls | Sites in `src/ovl/` | Source of `limit` | Range | Fits s16 | Asm of `a2` |
+|---|---:|---|---|---|---|---|
+| `Stg_near_mode1_leg_end_turn` | 18 | st03/text_801048E0.c:2170, st04/text.c:1447, st05/text_8010C8A0.c:996, st06/text_80107B94.c:1130, st08/text_80102498.c:692, st0a/text_80103168.c:1368, st0b/text_80101270.c:3654, st0c/text.c:1734, st0d/text_80104C9C.c:728, st0f/text.c:923, st10/text.c:1494, st11/text.c:1104, st12/text_801018E8.c:498, st13/text_80104F90.c:2598, st19/text.c:695, st1a/text_80107D68.c:1043, st1b/text_801022D4.c:411, st1c/text.c:505 | constant 0x40 | 64 | yes | `li 0x40` |
+| `Stg_near_mode1_turn_around` | 18 | st03/text_801048E0.c:2157, st04/text.c:1433, st05/text_8010C8A0.c:982, st06/text_80107B94.c:1117, st08/text_80102498.c:679, st0a/text_80103168.c:1355, st0b/text_80101270.c:3641, st0c/text.c:1721, st0d/text_80104C9C.c:715, st0f/text.c:910, st10/text.c:1481, st11/text.c:1090, st12/text_801018E8.c:485, st13/text_80104F90.c:2585, st19/text.c:682, st1a/text_80107D68.c:1030, st1b/text_801022D4.c:398, st1c/text.c:492 | constant 0x40 | 64 | yes | `li 0x40` |
+| `Stg_near_mode1_turn_home` | 18 | st03/text_801048E0.c:2224, st04/text.c:1500, st05/text_8010C8A0.c:1049, st06/text_80107B94.c:1183, st08/text_80102498.c:745, st0a/text_80103168.c:1421, st0b/text_80101270.c:3709, st0c/text.c:1786, st0d/text_80104C9C.c:780, st0f/text.c:979, st10/text.c:1550, st11/text.c:1163, st12/text_801018E8.c:554, st13/text_80104F90.c:2651, st19/text.c:748, st1a/text_80107D68.c:1096, st1b/text_801022D4.c:469, st1c/text.c:559 | constant 0x40 | 64 | yes | `li 0x40` |
+| `Stg_wander_turn` | 18 | st03/text_801048E0.c:2693, st04/text.c:1964, st05/text_8010C8A0.c:1494, st06/text_80107B94.c:1626, st08/text_80102498.c:1206, st0a/text_80103168.c:1894, st0b/text_80101270.c:4181, st0c/text.c:2230, st0d/text_80104C9C.c:1250, st0f/text.c:1442, st10/text.c:2029, st11/text.c:1652, st12/text_801018E8.c:1020, st13/text_80104F90.c:3108, st19/text.c:1218, st1a/text_80107D68.c:1552, st1b/text_801022D4.c:942, st1c/text.c:1023 | constant 0x40 | 64 | yes | `li 0x40` |
+| `Stg_turn_step` | 18 | st03/text_801048E0.c:2415, st04/text.c:1681, st05/text_8010C8A0.c:1216, st06/text_80107B94.c:1359, st08/text_80102498.c:925, st0a/text_80103168.c:1613, st0b/text_80101270.c:3900, st0c/text.c:1964, st0d/text_80104C9C.c:971, st0f/text.c:1161, st10/text.c:1739, st11/text.c:1358, st12/text_801018E8.c:745, st13/text_80104F90.c:2831, st19/text.c:939, st1a/text_80107D68.c:1282, st1b/text_801022D4.c:658, st1c/text.c:740 | `(s8)f0F` | -128..127 | yes | `lb +0xF` |
+| `Stg_near_mode4_face_end` | 18 | st03/text_801048E0.c:2836, st04/text.c:2108, st05/text_8010C8A0.c:1639, st06/text_80107B94.c:1762, st08/text_80102498.c:1348, st0a/text_80103168.c:2037, st0b/text_80101270.c:4323, st0c/text.c:2367, st0d/text_80104C9C.c:1394, st0f/text.c:1585, st10/text.c:2174, st11/text.c:1800, st12/text_801018E8.c:1166, st13/text_80104F90.c:3252, st19/text.c:1361, st1a/text_80107D68.c:1688, st1b/text_801022D4.c:1081, st1c/text.c:1166 | `sub.f6` (s16) | s16 | yes | `lh +0x34E` |
+| `Stg_near_mode5_face_end` | 18 | st03/text_801048E0.c:2917, st04/text.c:2189, st05/text_8010C8A0.c:1720, st06/text_80107B94.c:1841, st08/text_80102498.c:1429, st0a/text_80103168.c:2118, st0b/text_80101270.c:4404, st0c/text.c:2446, st0d/text_80104C9C.c:1475, st0f/text.c:1666, st10/text.c:2255, st11/text.c:1881, st12/text_801018E8.c:1247, st13/text_80104F90.c:3333, st19/text.c:1442, st1a/text_80107D68.c:1767, st1b/text_801022D4.c:1160, st1c/text.c:1247 | `sub.f6` (s16) | s16 | yes | `lh +0x34E` |
+| `Stg_near_mode7_face_end` | 18 | st03/text_801048E0.c:3101, st04/text.c:2371, st05/text_8010C8A0.c:1905, st06/text_80107B94.c:2008, st08/text_80102498.c:1609, st0a/text_80103168.c:2301, st0b/text_80101270.c:4587, st0c/text.c:2609, st0d/text_80104C9C.c:1658, st0f/text.c:1851, st10/text.c:2434, st11/text.c:2070, st12/text_801018E8.c:1428, st13/text_80104F90.c:3516, st19/text.c:1624, st1a/text_80107D68.c:1932, st1b/text_801022D4.c:1336, st1c/text.c:1429 | `sub.f6` (s16) | s16 | yes | `lh +0x34E` |
+| `Stg_near_mode8_face_end` | 18 | st03/text_801048E0.c:3160, st04/text.c:2436, st05/text_8010C8A0.c:1971, st06/text_80107B94.c:2064, st08/text_80102498.c:1667, st0a/text_80103168.c:2359, st0b/text_80101270.c:4645, st0c/text.c:2667, st0d/text_80104C9C.c:1718, st0f/text.c:1909, st10/text.c:2500, st11/text.c:2138, st12/text_801018E8.c:1495, st13/text_80104F90.c:3576, st19/text.c:1682, st1a/text_80107D68.c:1987, st1b/text_801022D4.c:1401, st1c/text.c:1487 | `sub.f6` (s16) | s16 | yes | `lh +0x34E` |
+| `Stg_near_mode2_turn_around` | 18 | st03/text_801048E0.c:2451, st04/text.c:1717, st05/text_8010C8A0.c:1252, st06/text_80107B94.c:1394, st08/text_80102498.c:962, st0a/text_80103168.c:1650, st0b/text_80101270.c:3937, st0c/text.c:2000, st0d/text_80104C9C.c:1008, st0f/text.c:1198, st10/text.c:1776, st11/text.c:1395, st12/text_801018E8.c:782, st13/text_80104F90.c:2868, st19/text.c:976, st1a/text_80107D68.c:1318, st1b/text_801022D4.c:695, st1c/text.c:777 | `f350` (s16) | s16 | yes | `lh +0x350` |
+| `Flutter_restore_talk_actor_heading` | 1 | st1b/text_801079C0.c:877 | `turn_rate` (s16) | s16 | yes | `lh +0x4E6` |
+| `St06_end_city_hall_contribution_dialogue` | 1 | st06/text_8010E4C4.c:295 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `St06_select_city_hall_contribution_dialogue` | 1 | st06/text_8010D2E8.c:597 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `St06_turn_to_player_then_post_request` | 1 | st06/text_8011335C.c:283 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_roaming_npc_step` | 10 | st03/text_8010BB0C.c:363, st05/text_80110D38.c:549, st06/text_8010C698.c:156, st08/text_80102498.c:2526, st0a/text_801077D4.c:398, st0c/text_80105868.c:162, st10/text_8010558C.c:292, st11/text_801041A4.c:270, st12/text_801046B8.c:273, st1b/text_801054DC.c:174 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_step_forest_dialog_lead` | 1 | st03/text_8010CD68.c:317 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_step_player_turn_sequence` | 1 | st0f/text.c:2098 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_talker_turn_back_release_513C` | 1 | st06/text_80107B94.c:2378 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_talker_turn_back_release_51A4` | 1 | st06/text_8010D2E8.c:475 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_talker_turn_back_release_53DC` | 1 | st06/text_8011146C.c:1006 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_talker_turn_back_release_5424` | 1 | st06/text_8011335C.c:312 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_talker_turn_to_player_request_513C` | 1 | st06/text_80107B94.c:2346 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_talker_turn_to_player_request_51A4` | 1 | st06/text_8010D2E8.c:444 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_talker_turn_to_player_request_53DC` | 1 | st06/text_8011146C.c:977 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_walker_step` | 6 | st03/text_8010EC54.c:379, st08/text_801077AC.c:1003, st10/text_80108C68.c:285, st12/text_80105994.c:261, st13/text_80110A10.c:333, st1b/text_801079C0.c:128 | `f64` (s16) | s16 | yes | `lh +0x64` |
