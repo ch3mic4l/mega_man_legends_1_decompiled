@@ -3,16 +3,16 @@
  * stage-object record at the start of a stage. The expectation comes from the original asm, read instruction by instruction (Stg_watch_init.s of the matching
  * build's split):
  *
- *   - byte +0 = 1, bytes +0x1D and +0x1C = 0xFF; the word +0x14 = the word at (the table address D_8011C898[Game_stage] + 4 * D_800C1B61), both bytes signed (lb),
- *     the table address a word of the slot (a PS1 address, KSEG0 or KSEG1 here); the word +0x18 = 0; the bytes St00_watch_spawn_pairs = 0xFF and D_801224ED = 0xFF;
+ *   - byte +0 = 1, bytes +0x1D and +0x1C = 0xFF; the word +0x14 = the word at (the table address St00_watch_lists_by_stage[Game_stage] + 4 * D_800C1B61), both bytes signed (lb),
+ *     the table address a word of the slot (a PS1 address, KSEG0 or KSEG1 here); the word +0x18 = 0; the bytes St00_watch_spawn_pairs = 0xFF and St00_watch_first_spawn_id = 0xFF;
  *   - the stage byte, unsigned compared with 0x1E (sltiu), picks one of the 30 slots of the jump table jtbl_8010027C (head data of the overlay; the slots decoded
  *     from the .word list and the target blocks, a throw-away script, not from the C): slot 0 -> event 0x630, 9 and 14 -> 0x610, 19 -> 0x620, 20 -> 0x609,
  *     26 -> 0x605, 29 -> 0x604, every other slot (so also 25 and 28) and every other value (30 and above, negative) none; an event goes to Sce_flag_clear
  *     (clears the bit 0x80 >> (event & 7) of the byte Sce_flag[event >> 3]; the events here are below 0x640, so the lists it also keeps are not touched);
- *   - byte +8 = 1, then Stg_watch_update(record), the real C callee (its own test: st00_Stg_watch_update.c). With the record just reset (R's key +0x1C = 0xFF, D_801224ED = 0xFF) the
+ *   - byte +8 = 1, then Stg_watch_update(record), the real C callee (its own test: st00_Stg_watch_update.c). With the record just reset (R's key +0x1C = 0xFF, St00_watch_first_spawn_id = 0xFF) the
  *     callee does only this to the image: each entry of the list the word +0x14 addresses whose key is not -1 and whose box holds the player's cell sets R's word +0x18 =
  *     the entry's address (the last such entry wins) and R's byte +8 = 2; at the end the four pad words are copied to D_801224E0 / DC / E4 / E8. An entry with the key -1
- *     is the callee's branch A, which the byte D_801224ED = 0xFF turns into nothing. (Until Stg_watch_update was C this test defined a recording double of it, with a snapshot of the
+ *     is the callee's branch A, which the byte St00_watch_first_spawn_id = 0xFF turns into nothing. (Until Stg_watch_update was C this test defined a recording double of it, with a snapshot of the
  *     image at its entry and three changes of byte +0, byte +8 and the word +0x14 so that a store after the call showed in the final image. The real callee changes none of
  *     those three bytes in the same way: a store after the call is now seen through what the callee reads, below.)
  *
@@ -21,7 +21,7 @@
  * callee's changes included: they are derived by hand from the six lists (L0 empty; L1 one entry, key 7, in the player's box; L2 two entries, keys -1 and 5, both in the box; L3 key 0
  * in the box; L4 key 7 outside the box; L5 key -1 in the box). (2) `model()`, the asm's code over the same bytes with its own arithmetic (no call of Sce_flag_clear: the flag
  * clear is written out) and the real callee, run first on the initial image, then everything is restored and the C runs: model == literal == C on the whole image. The
- * collateral-store control (`fi_control`) and the model-only controls (`g_wrong` 1..10, each must be rejected by the literal rows): 9 delays the D_801224ED store until after
+ * collateral-store control (`fi_control`) and the model-only controls (`g_wrong` 1..10, each must be rejected by the literal rows): 9 delays the St00_watch_first_spawn_id store until after
  * the call (the callee's branch A then processes a stale pair whose edge sets a flag), 10 delays the +0x1C store (the callee then compares the entries' keys with the old
  * byte). The old control 10, the event clear after the call, is now an equivalent mutant: on this path the callee neither reads nor sets a flag (branch A is off, B reads no
  * pair), so the order of the clear is not observable and the control was replaced. (3) Seeded random cases with the paths counted: every event, no event (stage in range, stage >=
@@ -49,7 +49,7 @@ void st00__Stg_watch_update(StgRec *rec);
 #define REC_LEN 0x40u
 #define FLG_OFF 0x000BE378u /* Sce_flag */
 #define FLG_LEN 0x100u
-#define FB_OFF 0x001224D0u /* the pad copies D_801224DC.. (0xC..0x1B), St00_watch_spawn_pairs, D_801224ED (0x1C, 0x1D) and the pair array after them */
+#define FB_OFF 0x001224D0u /* the pad copies D_801224DC.. (0xC..0x1B), St00_watch_spawn_pairs, St00_watch_first_spawn_id (0x1C, 0x1D) and the pair array after them */
 #define FB_LEN 0x30u
 #define LST_OFF 0x001F2000u /* the six entry lists, 0x100 apart, a window of 0x40 bytes each */
 #define LST_LEN 0x40u
@@ -61,7 +61,7 @@ void st00__Stg_watch_update(StgRec *rec);
 #define PL_LEN 0x10u
 #define GS_OFF 0x000C1B50u /* Game_stage 0xC1B60, D_800C1B61 */
 #define GS_LEN 0x20u
-#define SLT_OFF 0x0011C698u /* D_8011C898 - 0x200: the slot table, 256 slots for the signed stage byte */
+#define SLT_OFF 0x0011C698u /* St00_watch_lists_by_stage - 0x200: the slot table, 256 slots for the signed stage byte */
 #define SLT_LEN 0x400u
 #define WT_OFF 0x00180E00u /* the word tables: 9 of them, 0x400 apart, each used from -0x200 to +0x1FC */
 #define WT_LEN 0x2400u
@@ -176,7 +176,7 @@ static void setup(const Case *c) {
     }
     for (k = 0; k < FB_LEN; k++)
         ps1ram[FB_OFF + k] = sentinel(0x200 + k);
-    /* the pair array before the call: D_801224ED a code of the class 0x20, the pair after it ends the list (a store of D_801224ED after the call, or a wrong value, is read by the
+    /* the pair array before the call: St00_watch_first_spawn_id a code of the class 0x20, the pair after it ends the list (a store of St00_watch_first_spawn_id after the call, or a wrong value, is read by the
      * callee's branch A) */
     ps1ram[FB_OFF + 0x1D] = 0x25;
     ps1ram[FB_OFF + 0x1F] = 0xFF;

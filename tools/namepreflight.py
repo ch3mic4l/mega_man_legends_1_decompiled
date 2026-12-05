@@ -547,18 +547,27 @@ def servbot_tips():
 
 
 def claim_state(a, rule="23"):
-    """Read a tasks-only snapshot without consulting live Servbot, or read live state."""
+    """Read a snapshot without consulting live Servbot, or read live state. The snapshot is either the list `servbot ls
+    --json` prints (tasks only: no merged tip is proved) or an object `{"tasks": [...], "tips": [...]}` holding `servbot ls
+    --all --json` and `servbot tip ls --all --json` as taken together (tools/mjs/namepreflight_job.py stages it; m7-retrotool21):
+    the same results as a live read of that moment."""
     snapshot = getattr(a, "servbot_state", None)
     if snapshot:
+        tips, tips_err = [], "tasks-only snapshot has no merged tips"
         try:
             tasks = json.loads(Path(snapshot).read_text())
+            if isinstance(tasks, dict):
+                if not isinstance(tasks.get("tasks"), list) or not isinstance(tasks.get("tips"), list) \
+                        or any(not isinstance(t, dict) for t in tasks["tips"]):
+                    raise ValueError("expected an object with a `tasks` list and a `tips` list of objects")
+                tasks, tips, tips_err = tasks["tasks"], tasks["tips"], None
             if not isinstance(tasks, list) or any(
                     not isinstance(t, dict) or not isinstance(t.get("id"), str)
                     or not isinstance(t.get("state"), str) for t in tasks):
                 raise ValueError("expected a list of task objects with id and state strings")
         except (OSError, ValueError) as e:
             return [], f"Servbot snapshot {snapshot}: {e}", [], "tasks-only snapshot has no merged tips"
-        return tasks, None, [], "tasks-only snapshot has no merged tips"
+        return tasks, None, tips, tips_err
     try:
         tasks, err = servbot_tasks(), None
     except Error as e:
@@ -2847,8 +2856,9 @@ def main(argv=None, skipped_text=None):
                     help="the stale-claim rule's verdict and citations per claim row (Servbot is read with "
                          "`servbot ls --all --json`; master subjects and landings from git)")
     ap.add_argument("--servbot-state", metavar="FILE",
-                    help="read a tasks-only JSON snapshot from servbot ls --json instead of live Servbot "
-                         "(evidence and manifest); merged tips remain unproved")
+                    help="read a Servbot snapshot instead of live Servbot (evidence and manifest): the list from "
+                         "servbot ls --json (tasks only; merged tips remain unproved) or {\"tasks\": [...], \"tips\": [...]} "
+                         "(servbot ls --all --json and servbot tip ls --all --json; tools/mjs/namepreflight_job.py)")
     ap.add_argument("--late", metavar="STEP0",
                     help="with --evidence and --task: allow clause (iii), late release, through this fix round's own Step 0 "
                          "master merge STEP0")

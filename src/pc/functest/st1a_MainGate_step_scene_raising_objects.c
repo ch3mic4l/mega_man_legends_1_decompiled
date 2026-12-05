@@ -12,8 +12,8 @@
 
 void st1a__MainGate_step_scene_raising_objects(StgRec *);
 _Static_assert(__builtin_types_compatible_p(__typeof__(st1a__MainGate_step_scene_raising_objects), StgFn), "handler signature");
-extern s16 D_801396F4;
-extern u16 D_801396F8;
+extern s16 St1a_area_1_intro_tile;
+extern u16 St1a_area_1_intro_saved_tile_b;
 #define REC 0x1de080u
 #define LO 0x1de000u
 #define SIZE 0x2000u
@@ -88,7 +88,7 @@ void functest_st1a_MainGate_step_scene_raising_objects(void) {
     static const u32 frames[]={0,1,0x95,0x96,0x97,0x115,0x116,0x117,0xffffffffu};
     static const u8 states[]={0,1,2,3,0xff};
     u8 saved[SIZE], saved_tiles[TSIZE], altered[SIZE];
-    s16 saved_slot=D_801396F4; u16 saved_restore=D_801396F8;
+    s16 saved_slot=St1a_area_1_intro_tile; u16 saved_restore=St1a_area_1_intro_saved_tile_b;
     unsigned n,i,killed=0;
     memcpy(saved,ps1ram+LO,SIZE); memcpy(saved_tiles,ps1ram+TLO,TSIZE);
     for(n=0;n<4320;n++) {
@@ -107,7 +107,7 @@ void functest_st1a_MainGate_step_scene_raising_objects(void) {
         memcpy(expected,initial,SIZE); memcpy(table_expected,table_initial,TSIZE);
         image=expected; tiles=table_expected; model(0);
         memcpy(ps1ram+LO,initial,SIZE); memcpy(ps1ram+TLO,table_initial,TSIZE);
-        D_801396F4=slot; D_801396F8=restore; calls=0; slot_seen=key_seen=0;
+        St1a_area_1_intro_tile=slot; St1a_area_1_intro_saved_tile_b=restore; calls=0; slot_seen=key_seen=0;
         ft_hook_Stage_idx_swap_node=swap;
         st1a__MainGate_step_scene_raising_objects((StgRec *)(ps1ram+REC));
         ft_hook_Stage_idx_swap_node=NULL;
@@ -120,5 +120,5 @@ void functest_st1a_MainGate_step_scene_raising_objects(void) {
     }
     FT_CHECK(killed>300);
     memcpy(ps1ram+LO,saved,SIZE); memcpy(ps1ram+TLO,saved_tiles,TSIZE);
-    D_801396F4=saved_slot; D_801396F8=saved_restore;
+    St1a_area_1_intro_tile=saved_slot; St1a_area_1_intro_saved_tile_b=saved_restore;
 }
