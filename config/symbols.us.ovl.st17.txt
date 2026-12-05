@@ -504,7 +504,6 @@ St17_sequence_pair_second_scripts_2B88 = 0x801226D0;
 St17_script_pair_first_scripts = 0x801219B0;
 St17_script_pair_second_scripts = 0x801219BC;
 St17_halfword_script_pair_scripts = 0x8011BC88;
-St17_model_point_scale = 0x801003B0;
 St17_entry_actor_positions = 0x801003C0;
 St17_flyby_roll_steps = 0x8011AF0C;
 St17_aged_spark_texture_u = 0x8011AF44;

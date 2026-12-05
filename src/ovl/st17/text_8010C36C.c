@@ -1945,11 +1945,11 @@ void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *unused_1) {
     Actor_pose_build_yxz(record_bytes);
 }
 
-extern StgPos32 St17_model_point_scale;
+extern StgPos32 D_801003B0;
 extern u8 D_8011BEE8[];
 
 /* Builds an identity matrix with zero translation, rotates it with RotMatrixYXZ by the SVECTOR at
- * record +0x54 and scales it by St17_model_point_scale with ScaleMatrix. Then for i = 0 to 0x11 it applies the
+ * record +0x54 and scales it by D_801003B0 with ScaleMatrix. Then for i = 0 to 0x11 it applies the
  * matrix (ApplyMatrixSV) to the SVECTOR at D_8011BEE8 + i * 8, stores the result at record_bytes + i * 8 +
  * 8 and adds the record's position (pos, +0x14) to its three halfwords. */
 /* FAKEMATCH(ps1-split, edited body): the identity matrix goes in as five word stores, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); functest st17_St17_transform_18_model_points */
@@ -1962,7 +1962,7 @@ void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes) {
     s32 offset;
     SVECTOR *vec;
 
-    scale = St17_model_point_scale;
+    scale = D_801003B0;
     PS1_SET_HALF_PAIR_WORD(matrix.m[0][0], matrix.m[0][1], 0x1000);
     PS1_SET_HALF_PAIR_WORD(matrix.m[0][2], matrix.m[1][0], 0);
     PS1_SET_HALF_PAIR_WORD(matrix.m[1][1], matrix.m[1][2], 0x1000);
@@ -2954,7 +2954,7 @@ void St17_run_kind_07_drift_state(ObjHdr *h) {
     PS1_FN(StgFn2, St17_drift_actor_states[obj->f08])(obj, (s32 *)((u8 *)obj + 0xD0) /* PS1-layout */);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_model_point_scale);
+INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003B0);
 
 INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_entry_actor_positions);
 

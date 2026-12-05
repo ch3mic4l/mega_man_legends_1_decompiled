@@ -11,15 +11,15 @@
 void st17__St17_transform_18_model_points(StgRec *obj, u8 *record_bytes);
 #define REC 0x1a0000u     /* the object (a0) */
 #define RB 0x1a0400u      /* record_bytes (a1), apart from the object */
-#define SCALE 0x1003B0u   /* St17_model_point_scale: 16 bytes copied to the stack */
+#define SCALE 0x1003B0u   /* D_801003B0: 16 bytes copied to the stack */
 #define SRC 0x11BEE8u     /* D_8011BEE8: 18 SVECTORs of 8 bytes */
 #define NLOG 24u
-/* Instruction-derived model (St17_transform_18_model_points.s, 292 B; the one branch is the loop's). The 16 bytes of St17_model_point_scale are copied to the stack
+/* Instruction-derived model (St17_transform_18_model_points.s, 292 B; the one branch is the loop's). The 16 bytes of D_801003B0 are copied to the stack
  * (sp+0x30) first. The matrix sp+0x10 gets the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 (the m[2][2] word also writes the padding
  * halfword +0x12), then RotMatrixYXZ(a0 + 0x54, m) and ScaleMatrix(m, the stack copy). For i = 0 .. 17 (an s8 counter): ApplyMatrixSV(m,
  * D_8011BEE8 + i * 8, a1 + i * 8 + 8); then, after the call, per halfword in this order: lhu a1+i*8+8 and lhu a0+0x14, sum, sh; the same
  * for +0xA / +0x16; then +0xC / +0x18. The matrix is never reloaded or rewritten after its setup: each callee gets the same stack matrix
- * as the previous callee left it. Nothing else is written. The doubles below write the matrix, the record, the object and St17_model_point_scale
+ * as the previous callee left it. Nothing else is written. The doubles below write the matrix, the record, the object and D_801003B0
  * after their checks, so a copy made late, a read hoisted above a call or a matrix rebuilt between calls changes the log or the RAM. */
 typedef struct { unsigned kind; u32 a, b, c; u8 m[32], in[16]; } Call;
 static Call actual[NLOG], expected[NLOG];
@@ -58,7 +58,7 @@ static void rotate(SVECTOR *r, MATRIX *m) {
 }
 static MATRIX *scale(MATRIX *m, VECTOR *v) {
     FT_CHECK(m == first_m);
-    { /* the stack copy, not St17_model_point_scale: its address lies outside RAM (integer compare: unrelated objects) */
+    { /* the stack copy, not D_801003B0: its address lies outside RAM (integer compare: unrelated objects) */
         uintptr_t va = (uintptr_t)v, lo = (uintptr_t)ps1ram;
         FT_CHECK(va < lo || va - lo >= PS1_RAM_SIZE);
     }
