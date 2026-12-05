@@ -51,3 +51,8 @@ formlint showed after the promotions that `duration` (F125, F136, F137) and `nex
 that plain form; both were applied in later commits (`0b18527b65`, `e4b23a6933`). `fakematch --check` then reports each of the five
 as a FAKEMATCH body changed after its promotion. The two tools cannot both be clean without rewriting history; the tree keeps the
 plain form and the five history findings are listed in the task's report for the reviewer's accepted-findings entries.
+
+## Fix round
+
+m7-fablepass10fix1 (`hard-m7-fablepass10fix1.md`): F125, F136 and F137 went back to FUNCTIONAL (the plain view of the volatile cursor is
+undefined C; no form that keeps the volatile access matches); F126 and F127 were promoted afresh with their final bodies.
