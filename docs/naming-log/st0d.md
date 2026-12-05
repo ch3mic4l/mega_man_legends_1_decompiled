@@ -337,3 +337,7 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8010E1F0` -> `St0d_near_actor_mode_handlers` (role `near_actor_mode_handlers`; identifier-only).
 - `D_8010E694` -> `St0d_anim_scripts` (role `anim_scripts`; identifier-only).
 - `D_8010C3FC` -> `St0d_area_handler_rows` (role `area_handler_rows`; identifier-only).
+
+## m7-lane8carry3 r1
+
+Named the spark group's handler table, the aged spark's texture U table and the award actor's roll angles from their indexed readers.
