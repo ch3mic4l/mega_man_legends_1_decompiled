@@ -14,7 +14,7 @@
 #include "nearobj.h"
 
 extern s32 Nearobj_count[]; /* [] as the asm reaches it by lui (outside the gp window) */
-extern u8 D_80097D02, D_80097D03, Nearobj_list[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
+extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1, Nearobj_list[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
 s32 Chase_step_toward_object(u8 *blk);
 void Nearobj_list_add(u32 id, u32 addr);
 
@@ -44,9 +44,9 @@ u32 Nearobj_pick_nearest(u8 *actor) {
     count = Nearobj_count[0];
     nearest_index = -1;
     if (actor_mode_byte != 0) {
-        mask = D_80097D03;
+        mask = Nearobj_class_mask_mode1;
     } else {
-        mask = D_80097D02;
+        mask = Nearobj_class_mask_mode0;
     }
     actor_pos = *(SVECTOR *)(actor + 0x14); /* PS1-layout */
     for (i = 0; i < count; i++) {

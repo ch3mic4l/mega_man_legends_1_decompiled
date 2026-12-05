@@ -3694,7 +3694,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +        if (!(D_80098A98[0] & 0x20)) goto dispatch;
 +        {
              Cd_control_b_retry(0x11, NULL, D_80098A98);
-             D_800989D8 = CdPosToInt(D_80098A9D);
+             Cd_play_sector = CdPosToInt(D_80098A9D);
 @@ -2986,4 +2988,5 @@
          }
      }
@@ -3720,7 +3720,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +            D_80098AB8[0] = status;
 +            if (status & 0x20) {
              Cd_control_b_retry(0x11, NULL, D_80098A98);
-             D_800989D8 = CdPosToInt(D_80098A9D);
+             Cd_play_sector = CdPosToInt(D_80098A9D);
 @@ -2985,4 +2987,5 @@
              }
          }
@@ -3742,7 +3742,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -        if (D_80098A98[0] & 0x20) {
 +        if (D_80098AB8[0] & 0x20) {
              Cd_control_b_retry(0x11, NULL, D_80098A98);
-             D_800989D8 = CdPosToInt(D_80098A9D);
+             Cd_play_sector = CdPosToInt(D_80098A9D);
 ```
 
 ## Sound_init
@@ -6312,9 +6312,9 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -297,6 +298,7 @@
                                  }
                              }
--                            if (zbase < zcur && zcur < D_8008994C[mode * 6] && D_8008994C[mode * 6 + 1] < sxy[0] && sxy[0] < D_8008994C[mode * 6 + 2]
--                                && D_8008994C[mode * 6 + 3] < sxy[1] && sxy[1] < D_8008994C[mode * 6 + 4]) {
-+                            window = &D_8008994C[mode * 6];
+-                            if (zbase < zcur && zcur < Nearobj_pick_windows[mode * 6] && Nearobj_pick_windows[mode * 6 + 1] < sxy[0] && sxy[0] < Nearobj_pick_windows[mode * 6 + 2]
+-                                && Nearobj_pick_windows[mode * 6 + 3] < sxy[1] && sxy[1] < Nearobj_pick_windows[mode * 6 + 4]) {
++                            window = &Nearobj_pick_windows[mode * 6];
 +                            if (zbase < zcur && zcur < window[0] && window[1] < sxy[0] && sxy[0] < window[2]
 +                                && window[3] < sxy[1] && sxy[1] < window[4]) {
                                  if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestB)) {
@@ -6336,8 +6336,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
                                      idxA = j;
                                      bestA = sxy[0];
 @@ -299,5 +299,5 @@
-                             if (zbase < zcur && zcur < D_8008994C[mode * 6] && D_8008994C[mode * 6 + 1] < sxy[0] && sxy[0] < D_8008994C[mode * 6 + 2]
-                                 && D_8008994C[mode * 6 + 3] < sxy[1] && sxy[1] < D_8008994C[mode * 6 + 4]) {
+                             if (zbase < zcur && zcur < Nearobj_pick_windows[mode * 6] && Nearobj_pick_windows[mode * 6 + 1] < sxy[0] && sxy[0] < Nearobj_pick_windows[mode * 6 + 2]
+                                 && Nearobj_pick_windows[mode * 6 + 3] < sxy[1] && sxy[1] < Nearobj_pick_windows[mode * 6 + 4]) {
 -                                if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestB)) {
 +                                if (ABS(sxy[0] - 0xA0) < ABS(0xA0 - bestB)) {
                                      idxB = j;

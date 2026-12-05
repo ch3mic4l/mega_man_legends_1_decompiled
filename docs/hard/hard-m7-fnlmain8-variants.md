@@ -6798,7 +6798,7 @@ Linked figure: 34/565, 344/336 B.
          if (D_80098A98[0] & 0x20) {
 -            Cd_control_b_retry(0x11, NULL, D_80098A98);
 +            Cd_control_b_retry(0x11, NULL, D_80098A98_s);
-             D_800989D8 = CdPosToInt(D_80098A9D);
+             Cd_play_sector = CdPosToInt(D_80098A9D);
 ```
 
 ### cds-first+second-two-aliases
@@ -6821,7 +6821,7 @@ Linked figure: 22/110, 336/336 B.
          if (D_80098A98[0] & 0x20) {
 -            Cd_control_b_retry(0x11, NULL, D_80098A98);
 +            Cd_control_b_retry(0x11, NULL, D_80098A98_s);
-             D_800989D8 = CdPosToInt(D_80098A9D);
+             Cd_play_sector = CdPosToInt(D_80098A9D);
 ```
 
 ### cds-first+read
@@ -6867,7 +6867,7 @@ Linked figure: 22/110, 336/336 B.
 +        D_80098AB8[0] = D_80098A98_r[0];
 +        if (D_80098A98_r[0] & 0x20) {
 +            Cd_control_b_retry(0x11, NULL, D_80098A98_s);
-             D_800989D8 = CdPosToInt(D_80098A9D);
+             Cd_play_sector = CdPosToInt(D_80098A9D);
 ```
 
 ### cds-one-alias-all
@@ -6891,7 +6891,7 @@ Linked figure: 37/875, 340/336 B.
 +        D_80098AB8[0] = D_80098A98_r[0];
 +        if (D_80098A98_r[0] & 0x20) {
 +            Cd_control_b_retry(0x11, NULL, D_80098A98_r);
-             D_800989D8 = CdPosToInt(D_80098A9D);
+             Cd_play_sector = CdPosToInt(D_80098A9D);
 ```
 
 ## Sound_init (remeasured)

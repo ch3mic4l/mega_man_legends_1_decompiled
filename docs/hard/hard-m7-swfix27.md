@@ -24,11 +24,11 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 - **`func_80019C20` MATCHING** (`game_80017618.c`, 248 B; was FUNCTIONAL, 12 lines with probe scalars in m7-swfix26). With the real
   scalars the `||` chain is 6 lines (an a1/a2 swap of `need` and `id`, which no declaration order or type moved: seven variants, all 6).
   The match is the table test as an if / else-if, `need = 1` in each:
-  `if (table == 0 || (id = ...) == 0xFFFF) need = 1; else if (PS1_P_LOW(u16, table = D_80082320[Game_stage])[...] != id) need = 1;`.
+  `if (table == 0 || (id = ...) == 0xFFFF) need = 1; else if (PS1_P_LOW(u16, table = Music_area_sequence_tables[Game_stage])[...] != id) need = 1;`.
   The current stage's table word goes into the dead `table` (NEEDED, commented: a separate read is 16 differing lines, 244 -> 248 B);
   formlint's `u16 id` -> `u32` PLAIN MATCH applied. `PS1_P_LOW`: the original has no null test of the stage's table. Functest kept,
   header MATCHING, PASS (6026 checks). **A ruling to confirm:** the dead-variable reuse is the same kind as the loop-counter reuse
-  of 2026-10-24 (one variable, the same meaning: a `D_80082320` table word), but not literally a loop counter.
+  of 2026-10-24 (one variable, the same meaning: a `Music_area_sequence_tables` table word), but not literally a loop counter.
 
 ## Still FUNCTIONAL (figures)
 

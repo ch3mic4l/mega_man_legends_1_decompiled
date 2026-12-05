@@ -52,9 +52,9 @@ extern StepWork D_800C1B10; /* Game_work */
 typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
-extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as Stage_enter_selected_area reads it */
+extern s16 Stage_loaded_sound_entry[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as Stage_enter_selected_area reads it */
 extern u16 Stage_reverb_presets[]; /* per stage */
-extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
+extern u32 Stage_sound_file_tables[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
 void Stage_refresh_entry_tables(void);
 void Sound_select_reverb_preset(s32 arg0);
@@ -83,12 +83,12 @@ s32 Stage_main_step(void) {
     Stage_refresh_entry_tables();
     Sound_select_reverb_preset(Stage_reverb_presets[stage]);
     last = D_800C1B10.sound_bank;
-    id = PS1_P(s16, D_800893BC[stage])[0];
+    id = PS1_P(s16, Stage_sound_file_tables[stage])[0];
     if (last != id) {
         D_800C1B10.sound_bank = id;
         Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
         Cd_enqueue_6(id);
-        snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
+        snd = PS1_P(s16, Stage_sound_file_tables[stage])[entry + 1];
         D_800C1B10.sound_entry = snd;
         if (snd >= 0) {
             Cd_enqueue_6(snd);
@@ -136,7 +136,7 @@ s32 Stage_enter_selected_area(void) {
 
     Stage_refresh_entry_tables();
     if (D_800C356C[0] != -1) {
-        sound_id = PS1_P(s16, D_800893BC[stage])[area_index + 1];
+        sound_id = PS1_P(s16, Stage_sound_file_tables[stage])[area_index + 1];
         if (sound_id >= 0 && work->sound_entry != sound_id) {
             Cd_enqueue_6(sound_id);
             work->sound_entry = sound_id;
@@ -184,7 +184,7 @@ void Stage_queue_sound_entry(s16 sound_id, s32 free_entry_pools, s32 remember_en
         Pool_free_below_entry_area();
     }
     if (remember_entry) {
-        D_800C1B7A[0] = sound_id;
+        Stage_loaded_sound_entry[0] = sound_id;
     }
     Cd_enqueue_6(sound_id);
 }
@@ -221,21 +221,21 @@ void Stage_sync_player_sounds(void) {
     }
 }
 
-extern s16 D_800C1B78[]; /* the loaded sound-bank id */
-extern s16 D_800C1B7A[]; /* the second id */
-extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
+extern s16 Stage_loaded_sound_bank[]; /* the loaded sound-bank id */
+extern s16 Stage_loaded_sound_entry[]; /* the second id */
+extern u32 Stage_sound_file_tables[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 
 /* The requested stage selects a bank and one file ID per entry point.
  * Queue the bank first if it differs from the loaded bank. Once the bank
  * is loaded, skip absent entry files and the already loaded entry file. */
 void Stage_queue_sound_file(void) {
-    s16 *stage_sound_ids = PS1_P(s16, D_800893BC[Stage_request_stage[0]]);
+    s16 *stage_sound_ids = PS1_P(s16, Stage_sound_file_tables[Stage_request_stage[0]]);
     s32 id = stage_sound_ids[0];
     s32 entry = Stage_request_entry[0];
 
-    if (D_800C1B78[0] == id) {
+    if (Stage_loaded_sound_bank[0] == id) {
         id = stage_sound_ids[entry + 1];
-        if (id < 0 || D_800C1B7A[0] == id) {
+        if (id < 0 || Stage_loaded_sound_entry[0] == id) {
             return;
         }
     }
@@ -261,7 +261,7 @@ typedef struct {
     u32 dst;   /* PS1 address */
 } StageCopy;
 PS1_LAYOUT(StageCopy, 12);
-extern StageCopy D_80089248[]; /* per stage */
+extern StageCopy Stage_halfword_copies[]; /* per stage */
 
 /* Copy the stage's list of halfwords from its source to its destination. */
 void Stage_copy_halfwords(s32 stage) {
@@ -269,9 +269,9 @@ void Stage_copy_halfwords(s32 stage) {
 
     /* as the asm, the source and destination words are loaded again for every element, before the halfword is read and stored, the count after
      * (through a StageCopy pointer cc1 keeps the record's address in a register: 24 lines) */
-    for (i = 0; i < D_80089248[stage].count; i++) {
-        u16 *src = PS1_P(u16, D_80089248[stage].src);
-        u16 *dst = PS1_P(u16, D_80089248[stage].dst);
+    for (i = 0; i < Stage_halfword_copies[stage].count; i++) {
+        u16 *src = PS1_P(u16, Stage_halfword_copies[stage].src);
+        u16 *dst = PS1_P(u16, Stage_halfword_copies[stage].dst);
 
         dst[i] = src[i];
     }

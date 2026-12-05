@@ -6,8 +6,8 @@ base is the master merge `a32332ff`.
 ## Done this task (each in its commit)
 
 - **`func_80019C20` stays MATCHING, without the dead store** (review P2 of m7-swfix27). The swfix27 form read the current stage's table
-  word into `table` inside the test (`PS1_P_LOW(u16, table = D_80082320[Game_stage])[...]`), a store nothing read. The form now: the
-  `else` branch assigns `table = D_80082320[Game_stage];` as its own statement and the test reads `PS1_P_LOW(u16, table)[...]`, so the
+  word into `table` inside the test (`PS1_P_LOW(u16, table = Music_area_sequence_tables[Game_stage])[...]`), a store nothing read. The form now: the
+  `else` branch assigns `table = Music_area_sequence_tables[Game_stage];` as its own statement and the test reads `PS1_P_LOW(u16, table)[...]`, so the
   second `lw $a0` at 0x80019CC0 is the read of `table` that the `addu` at 0x80019CC8 uses. MATCH; formlint clean (0 variants). One
   variable names the table being looked at, first the area's, then the current stage's; a separate `u16 *` local for the second table
   is the old 16 differing lines (244 against 248 B). Functest unchanged (header MATCHING).

@@ -1076,7 +1076,7 @@ void Load_screen_bands_close(void) {
     }
 }
 
-extern TILE D_80098178[];
+extern TILE Load_screen_grey_tiles[];
 
 /* Loading-screen step 6. Initialize each display buffer's full-screen grey tile and draw mode.
  * Add the current buffer's pair to ordering layer 2, then advance once the effect timer expires. */
@@ -1086,7 +1086,7 @@ void Load_screen_step_grey_overlay(void) {
     switch (D_80098A6B) {
     case 0:
         for (buffer_index = 0; buffer_index < 2; buffer_index++) {
-            u32 *words = (u32 *)&D_80098178[buffer_index]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
+            u32 *words = (u32 *)&Load_screen_grey_tiles[buffer_index]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
             words[0] = 0x03000000;
             words[1] = 0x62080808;
             words[2] = 0;
@@ -1100,7 +1100,7 @@ void Load_screen_step_grey_overlay(void) {
         u32 buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         ShadeDB *db = PS1_P(ShadeDB, D_80098934[0]);
 
-        addPrim(&db->ot2, &D_80098178[buffer]);
+        addPrim(&db->ot2, &Load_screen_grey_tiles[buffer]);
         addPrim(&db->ot2, &Load_screen_draw_modes[buffer]);
         Frame_skip_draw_otag = 0;
         PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, Fade_ctl).b4 - 1;
@@ -1399,7 +1399,7 @@ typedef void StageHook(s32);
 extern s8 Game_stage;
 extern u32 Stage_music_hooks[]; /* per stage: PS1 code address of a hook, 0 = none */
 extern u32 D_80098958;
-extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
+extern u32 Music_area_sequence_tables[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
 
 /* Runs the requested area's music hook with 1 and compares its entry sequence
  * with the current stage's entry sequence. A missing or different sequence
@@ -1414,13 +1414,13 @@ void Music_request_area_sequence_change(void) {
     if (stage_hook != 0) {
         PS1_FN(StageHook, stage_hook)(1);
     }
-    sequence_table = D_80082320[Stage_request_stage];
+    sequence_table = Music_area_sequence_tables[Stage_request_stage];
     change_needed = 0;
     if (sequence_table == 0 || (requested_sequence = PS1_P(u16, sequence_table)[Stage_request_entry]) == 0xFFFF) {
         change_needed = 1;
     } else {
         /* Reuse the lookup pointer for the current stage, as in the original. */
-        sequence_table = D_80082320[Game_stage];
+        sequence_table = Music_area_sequence_tables[Game_stage];
         if (PS1_P_LOW(u16, sequence_table)[D_800C1B61[0]] != requested_sequence) {
             change_needed = 1;
         }
@@ -1445,7 +1445,7 @@ void Music_start_area_sequence(void) {
         PS1_FN(StageHook, stage_hook)(0);
     }
     sequence_id = 0;
-    sequence_table = D_80082320[Game_stage];
+    sequence_table = Music_area_sequence_tables[Game_stage];
     has_sequence = sequence_table != 0 && (sequence_id = PS1_P(u16, sequence_table)[D_800C1B61[0]]) != 0xFFFF;
     if (has_sequence) {
         Sound_queue_command(sequence_id, 0, 0);
@@ -2955,7 +2955,7 @@ extern CdChunkRange D_800989B8;
  * and mutant checks in src/pc/functest/Cd_supervise.c. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 Cd_request_state_handlers[]; /* per request kind: code address of its state handler */
-extern u32 D_800989D8;
+extern u32 Cd_play_sector;
 void Cd_enqueue_4_id(u32 id);
 
 void Cd_supervise(void) {
@@ -2975,8 +2975,8 @@ void Cd_supervise(void) {
         D_80098AB8[0] = D_80098A98[0];
         if (D_80098A98[0] & 0x20) {
             Cd_control_b_retry(0x11, NULL, D_80098A98);
-            D_800989D8 = CdPosToInt(D_80098A9D);
-            if (D_800989D8 >= Cd_read_end_sector) {
+            Cd_play_sector = CdPosToInt(D_80098A9D);
+            if (Cd_play_sector >= Cd_read_end_sector) {
                 if (D_800989B8.end & 0x40000000) {
                     Cd_enqueue_4_id(D_800989B8.id);
                 } else {
@@ -3326,13 +3326,13 @@ void Cd_enqueue_2(s32 file, s32 routine, s32 extra) {
 }
 
 /* Two tables in the EXE's data, indexed by the top bits of a chunk id (extent unknown). Their entries are addresses
- * read verbatim (C1: u32, followed with PS1_P): D_80088F9C[sel] is the address of an array of file table indices,
- * D_80088EF8[sel] the address of an array of addresses of record arrays (two words per record); both arrays are
+ * read verbatim (C1: u32, followed with PS1_P): Cd_chunk_file_tables[sel] is the address of an array of file table indices,
+ * Cd_chunk_record_tables[sel] the address of an array of addresses of record arrays (two words per record); both arrays are
  * indexed by bits 16..27 of the id. */
-extern u32 D_80088F9C[];
-extern u32 D_80088EF8[];
+extern u32 Cd_chunk_file_tables[];
+extern u32 Cd_chunk_record_tables[];
 
-/* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables D_80088F9C / D_80088EF8, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id and the range of the current request in D_800989B8. */
+/* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables Cd_chunk_file_tables / Cd_chunk_record_tables, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id and the range of the current request in D_800989B8. */
 void Cd_enqueue_4_id(u32 id) {
     CdRequest *node = CD_TAIL();
     u32 sel = (id >> 28) & 3;
@@ -3343,9 +3343,9 @@ void Cd_enqueue_4_id(u32 id) {
     D_800989B8.id = id;
     node->kind = 4;
     id &= 0xFFFF;
-    words = PS1_P(u32, D_80088F9C[sel]);
+    words = PS1_P(u32, Cd_chunk_file_tables[sel]);
     node->file = words[idx];
-    words = PS1_P(u32, PS1_P(u32, D_80088EF8[sel])[idx]);
+    words = PS1_P(u32, PS1_P(u32, Cd_chunk_record_tables[sel])[idx]);
     node->arg8 = words[id * 2];
     node->argC = words[id * 2 + 1] | flag;
     D_800989B8.start = CD_CUR()->arg8;
@@ -3359,8 +3359,8 @@ void Cd_enqueue_7(s32 arg0);
 /* Looks chunk `id` up as Cd_enqueue_4_id does and appends a kind-7 request for its start sector (the file's first sector plus the low 24 bits of the record's first word). */
 void Cd_enqueue_7_id(u32 id) {
     u32 sel = id >> 28;
-    u32 *words = PS1_P(u32, D_80088F9C[sel]);
-    u32 *recs = PS1_P(u32, D_80088EF8[sel]);
+    u32 *words = PS1_P(u32, Cd_chunk_file_tables[sel]);
+    u32 *recs = PS1_P(u32, Cd_chunk_record_tables[sel]);
     u32 idx = (id << 4) >> 20;
     u32 file;
 

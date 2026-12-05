@@ -223,9 +223,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
  * player's record read by index). Still off: cc1 derives the record pointer from the flag walker (the original keeps a byte offset from 0 on
  * D_800B51B0), the mode table's row offset is hoisted and spilled (the original recomputes it per record), and the table's flags are read through
  * Nearobj_table + 6 where the original holds &flags and &Nearobj_table in registers. */
-extern s16 D_8008994C[];     /* per mode (6 halfwords): depth limit, then x min / max and y min / max of the window */
+extern s16 Nearobj_pick_windows[];     /* per mode (6 halfwords): depth limit, then x min / max and y min / max of the window */
 extern s8 D_800B5320[], D_800B56E8[]; /* [] for the NON_MATCHING link (outside the gp window) */
-extern u8 D_80097D02, D_80097D03;
+extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1;
 void Nearobj_project_and_clear_vertices(void);
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -234,8 +234,8 @@ void Nearobj_project_and_clear_vertices(void);
 /* For the player record (D_800B51B0; the loop's own test stops it after one record, as the original's does) it projects the record's position
  * (+0x14) and, over the Nearobj_count near records (joined pairs, bits 10..9 of the flag halfword, are replaced by their midpoint), keeps the two
  * records whose projection lies closest to the screen's centre column (0xA0): the first with the depth under 0x500 inside the small window
- * (x 0x83..0xBD, y 1..0xEF), the second inside the window D_8008994C for the mode (D_800B56E8 while D_800B5320 is 8) -- both deeper than the
- * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from D_80097D02 / D_80097D03. Then Player_start_hit_effect is told
+ * (x 0x83..0xBD, y 1..0xEF), the second inside the window Nearobj_pick_windows for the mode (D_800B56E8 while D_800B5320 is 8) -- both deeper than the
+ * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from Nearobj_class_mask_mode0 / Nearobj_class_mask_mode1. Then Player_start_hit_effect is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
 void Nearobj_pick_screen_centre(void) {
     u32 i = 0;
@@ -262,9 +262,9 @@ void Nearobj_pick_screen_centre(void) {
             gte_ctc2_rt(SPAD(0x08));
             gte_ctc2_tr(SPAD(0x08));
             if (fl != (PL_WORK *)D_800B51B0) {
-                cls = D_80097D03;
+                cls = Nearobj_class_mask_mode1;
             } else {
-                cls = D_80097D02;
+                cls = Nearobj_class_mask_mode0;
             }
             gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos); /* PS1-layout: Player_work's record i (i is 0) */
             gte_ld_wait();
@@ -296,8 +296,8 @@ void Nearobj_pick_screen_centre(void) {
                                     keepA = cur;
                                 }
                             }
-                            if (zbase < zcur && zcur < D_8008994C[mode * 6] && D_8008994C[mode * 6 + 1] < sxy[0] && sxy[0] < D_8008994C[mode * 6 + 2]
-                                && D_8008994C[mode * 6 + 3] < sxy[1] && sxy[1] < D_8008994C[mode * 6 + 4]) {
+                            if (zbase < zcur && zcur < Nearobj_pick_windows[mode * 6] && Nearobj_pick_windows[mode * 6 + 1] < sxy[0] && sxy[0] < Nearobj_pick_windows[mode * 6 + 2]
+                                && Nearobj_pick_windows[mode * 6 + 3] < sxy[1] && sxy[1] < Nearobj_pick_windows[mode * 6 + 4]) {
                                 if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestB)) {
                                     idxB = j;
                                     bestB = sxy[0];

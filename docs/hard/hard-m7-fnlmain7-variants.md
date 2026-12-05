@@ -5639,7 +5639,7 @@ Linked comparison: 20/800, 340/336. Normal ELF: 30/85 words, 340/336 B, differs.
 +        if (!(D_80098AB8[0] & 0x20)) goto dispatch;
 +        {
              Cd_control_b_retry(0x11, NULL, D_80098A98);
-             D_800989D8 = CdPosToInt(D_80098A9D);
+             Cd_play_sector = CdPosToInt(D_80098A9D);
 @@ -26,4 +27,5 @@
          }
      }
@@ -5663,7 +5663,7 @@ Linked comparison: 20/800, 340/336. Normal ELF: 30/85 words, 340/336 B, differs.
 -        if (D_80098A98[0] & 0x20) {
 +        if (D_80098AB8[0] & 0x20) {
              Cd_control_b_retry(0x11, NULL, D_80098A98);
-             D_800989D8 = CdPosToInt(D_80098A9D);
+             Cd_play_sector = CdPosToInt(D_80098A9D);
 ```
 
 ## Sound_init
@@ -9785,7 +9785,7 @@ Linked comparison: 162/7020, 1384/1444. Normal ELF: 19/361 words, 1384/1444 B, d
              bestA = 0x7FFFFFFF;
              bestB = 0x7FFFFFFF;
 @@ -28,5 +29,5 @@
-                 cls = D_80097D02;
+                 cls = Nearobj_class_mask_mode0;
              }
 -            gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos); /* PS1-layout: Player_work's record i (i is 0) */
 +            gte_ldv0(&(*fl).pos); /* PS1-layout: Player_work's record i (i is 0) */
@@ -9840,7 +9840,7 @@ Linked comparison: 170/7360, 1380/1444. Normal ELF: 7/361 words, 1380/1444 B, di
              bestA = 0x7FFFFFFF;
              bestB = 0x7FFFFFFF;
 @@ -28,5 +28,5 @@
-                 cls = D_80097D02;
+                 cls = Nearobj_class_mask_mode0;
              }
 -            gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos); /* PS1-layout: Player_work's record i (i is 0) */
 +            gte_ldv0(&(*fl).pos); /* PS1-layout: Player_work's record i (i is 0) */

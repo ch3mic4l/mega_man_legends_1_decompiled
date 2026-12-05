@@ -39,8 +39,8 @@
  *     Stage_trigger_request_scene(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set
  *     it, scene 0x27; (each returns 1 after Scene_start_transition(scene)); else 0; Scene_start_transition(s) (when the halfword D_800B521E is not negative) sets byte 0 of D_800C4C48 to
  *     1, byte +1 = s, bytes +8..+0xB = 0, words +4, +0xC, +0x10, +0x14, +0x18, +0x1C, +0xA4 = 0 and the words +0x24..+0x60 = 0;
- *     Stage_queue_sound_file (the sound file of the request): the table at D_800893BC[byte Stage_request_stage] (an s16 array), id = its first entry; when the halfword D_800C1B78
- *     equals id the id becomes entry [byte Stage_request_entry + 1] and nothing is queued when it is negative or equals the halfword D_800C1B7A; else (or after that) the
+ *     Stage_queue_sound_file (the sound file of the request): the table at Stage_sound_file_tables[byte Stage_request_stage] (an s16 array), id = its first entry; when the halfword Stage_loaded_sound_bank
+ *     equals id the id becomes entry [byte Stage_request_entry + 1] and nothing is queued when it is negative or equals the halfword Stage_loaded_sound_entry; else (or after that) the
  *     request queue gets a kind 7 request with the file's LBA at +8 (the queue is empty: the tail advances one 16-byte record).
  *
  * Two expectations: `model()`, one per random case, from this description (not the C); and the truth table `fixtures` below (131 predetermined rows with
@@ -85,8 +85,8 @@ extern s16 D_80092348[1025];
 u16 Stage_trigger_test(u8 *rec);
 s32 Map_clip_box(s16 *box, s32 arg1);
 
-extern u8 Stage_request[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], D_800893BC[];
-extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], D_800C1B78[], D_800C1B7A[], Game_stage[];
+extern u8 Stage_request[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], Stage_sound_file_tables[];
+extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], Stage_loaded_sound_bank[], Stage_loaded_sound_entry[], Game_stage[];
 extern u32 Cd_request_tail;
 extern u8 D_800987E8[], D_80098B20[], D_800987CC[], Pool_class80_in_use[], D_8009CF88[];
 extern u8 D_800B51B0[], D_8009F108[], D_800C3580[], D_800BFB20[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
@@ -893,7 +893,7 @@ static void run_case(void) {
         for (k = 0; k < 0x120; k++)
             p16(id, 2u * (u32)k, k == 0 ? rng() % 248 : pct(40) ? (u32)(0x10000 - 1 - (int)(rng() % 8)) : rng() % 248);
         for (k = 0; k < 256; k++)
-            p32((u8 *)D_800893BC, 4u * (u32)k, PS1_KSEG0_BASE + IDTAB);
+            p32((u8 *)Stage_sound_file_tables, 4u * (u32)k, PS1_KSEG0_BASE + IDTAB);
         for (k = 0; k < 248; k++) {
             p32(Cd_file_table, 12u * (u32)k, rng() & 0xFFFFF);
             p32(Cd_file_table, 12u * (u32)k + 4, rng());
@@ -905,11 +905,11 @@ static void run_case(void) {
             s32 id0 = g16s(id, 0);
             u32 sel = rng() % 3;
 
-            p16(D_800C1B78, 0, sel == 0 ? (u32)id0 : rng() % 248);
-            p16(D_800C1B7A, 0, rng() % 248);
+            p16(Stage_loaded_sound_bank, 0, sel == 0 ? (u32)id0 : rng() % 248);
+            p16(Stage_loaded_sound_entry, 0, rng() % 248);
         }
-        in.h1b78 = (u16)g16(D_800C1B78, 0);
-        in.h1b7a = (u16)g16(D_800C1B7A, 0);
+        in.h1b78 = (u16)g16(Stage_loaded_sound_bank, 0);
+        in.h1b7a = (u16)g16(Stage_loaded_sound_entry, 0);
     }
     /* the globals */
     for (k = 0; k < 0x100; k++)
@@ -974,8 +974,8 @@ static void run_case(void) {
  * 0x800, 0x10, 0x900 plus the row's `rd`), the word +0x1C = 0x00100000 and the angle +0x56 (default 0x400); the hit is the scene's (type, param) at that position;
  * the request record Stage_request is 0xC3 in all 0x20 bytes, the 0x10 bytes at 0x800987B0 are 0xB7, the flag bytes zero (plus the row's flags), D_800C1C84 =
  * 0x04030201, D_800C1C8A = 0x0B0A, the scene record D_800C4C48 0xA5, D_800B521E = 5, D_800C1B62 = 0, the table D_8008AA44.. byte i = (7 i + 3) & 0xFF,
- * the request queue empty, the sound id table {5, -1, 7, 8, 0...} behind every D_800893BC slot, the file table's first word of file n = 0x2000 + 3 n, the loaded
- * bank D_800C1B78 = 9 and D_800C1B7A = 0, and the pools: every record zero except byte +6 = 5 on the records named in `fx_pools`, with the occupancy words
+ * the request queue empty, the sound id table {5, -1, 7, 8, 0...} behind every Stage_sound_file_tables slot, the file table's first word of file n = 0x2000 + 3 n, the loaded
+ * bank Stage_loaded_sound_bank = 9 and Stage_loaded_sound_entry = 0, and the pools: every record zero except byte +6 = 5 on the records named in `fx_pools`, with the occupancy words
  * below. A `scene` row starts that scene (Scene_start_transition): byte 0 = 1, byte 1 = the scene, zeros at +4..+0x1F, +0x24..+0x63 and +0xA4..+0xA7. A `qadv` row
  * queues one kind 7 request (the row's FR_CDQ words) and advances the queue tail by 16. A `pool` row is func_8002EE90(0x56, 5) on the pools: the live records of
  * the four selected pools get byte +6 XOR 3 (5 -> 6): D_8009F108 records 0 and 2, D_800C3580 record 1, D_8009CF88 records 5 (byte 0 bit 0) and 6 (the word), the
@@ -1281,12 +1281,12 @@ static void fx_run(const Fx *x) {
     p16(id, 4, 7);
     p16(id, 6, 8);
     for (k = 0; k < 256; k++)
-        p32((u8 *)D_800893BC, 4u * (u32)k, PS1_KSEG0_BASE + IDTAB);
+        p32((u8 *)Stage_sound_file_tables, 4u * (u32)k, PS1_KSEG0_BASE + IDTAB);
     memset(Cd_file_table, 0, 12 * 248);
     for (k = 0; k < 248; k++)
         p32(Cd_file_table, 12u * (u32)k, 0x2000u + 3u * (u32)k);
-    p16(D_800C1B78, 0, (u16)x->b1b78);
-    p16(D_800C1B7A, 0, (u16)x->b1b7a);
+    p16(Stage_loaded_sound_bank, 0, (u16)x->b1b78);
+    p16(Stage_loaded_sound_entry, 0, (u16)x->b1b7a);
     /* the globals */
     memset(Sce_flag, 0, 0x100);
     for (k = 0; k < x->nflags; k++)
@@ -1363,8 +1363,8 @@ static void fx_run(const Fx *x) {
     memcpy(in.tab, D_8008AA44, 0x80);
     in.idtab = id;
     in.ftab = (u8 *)Cd_file_table;
-    in.h1b78 = (u16)g16(D_800C1B78, 0);
-    in.h1b7a = (u16)g16(D_800C1B7A, 0);
+    in.h1b78 = (u16)g16(Stage_loaded_sound_bank, 0);
+    in.h1b7a = (u16)g16(Stage_loaded_sound_entry, 0);
     load_img(&mdl);
     mret = model(&mdl, &in);
     md = diff_img(&mdl, &want);
@@ -1414,14 +1414,14 @@ void functest_Stage_trigger_test(void) {
     keep(Cd_request_queue, 0x20);
     keep(&Cd_request_tail, 4);
     keep(D_800C4C48, 0x100);
-    keep(D_800893BC, 0x400);
+    keep(Stage_sound_file_tables, 0x400);
     keep(Cd_file_table, 12 * 248);
     keep(D_8008AA44, 0x80);
     keep(D_8008AA24, 32);
     keep(D_800C1B10, 1);
     keep(D_800C1B62, 1);
-    keep(D_800C1B78, 2);
-    keep(D_800C1B7A, 2);
+    keep(Stage_loaded_sound_bank, 2);
+    keep(Stage_loaded_sound_entry, 2);
     keep(D_800B521E, 2);
     keep(Game_stage, 1);
     for (i = 0; i < PR_N; i++)

@@ -256,7 +256,7 @@ Under `-O2 -fno-expensive-optimizations` (scratch compile of the file, not enabl
 `Cd_control_b_retry`, `CdReset` and the Cd callbacks):
 
 ```c
-extern u32 D_800989D8;
+extern u32 Cd_play_sector;
 extern u8 D_80098A9D[];
 extern u32 D_800989B0;
 extern u32 D_800989C0;
@@ -281,8 +281,8 @@ void func_8001C95C(void) {
         D_80098AB8[0] = D_80098A98;
         if (D_80098A98 & 0x20) {
             Cd_control_b_retry(0x11, NULL, &D_80098A98);
-            D_800989D8 = CdPosToInt(D_80098A9D);
-            if (D_800989D8 >= D_800989B0) {
+            Cd_play_sector = CdPosToInt(D_80098A9D);
+            if (Cd_play_sector >= D_800989B0) {
                 if (D_800989C0 & 0x40000000) {
                     Cd_enqueue_4_id(D_800989B8);
                 } else {
@@ -551,9 +551,9 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
   before the pointer takes its address).
 
 ### Boot-rung FUNCTIONAL functions: `game_8001F23C.c` and `game_80064060.c` (decomp7-r1)
-- `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
+- `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `Stage_loaded_sound_bank`
   twice with separate `lui` (ours shares the address; a 0x40-byte struct pad that unshared it in a neighbour did not work here). Permuter best 625 from 793.
-- `Stage_copy_halfwords` (was `func_8001F798`, 0x88): **RESOLVED, MATCHING since m7-swfix23** (every access as `D_80089248[stage].field`, docs/hard/hard-m7-swfix23.md). Was: loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
+- `Stage_copy_halfwords` (was `func_8001F798`, 0x88): **RESOLVED, MATCHING since m7-swfix23** (every access as `Stage_halfword_copies[stage].field`, docs/hard/hard-m7-swfix23.md). Was: loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
   `u8 pad[8]` all missed the frame and the load order.
 - `func_80031AA4` (0x148): 94 differing lines. Every access of the target is a full `lui`/`lw` and `lui at`/`sw` pair, nothing shared; with `x[]` arrays cc1
   shares the address and the eight temporaries spill. It looks like a function compiled with plain absolute scalar addressing (the `-G0` behaviour for
