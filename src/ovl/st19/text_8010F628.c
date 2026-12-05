@@ -554,7 +554,7 @@ u32 *Effect_take_sprite_primitive(void);
 void St19_sparks_step_draw(StgRec *rec) {
     StgDialRec *dial = (StgDialRec *)rec;
     u8 *counters = dial->pad28;
-    u8 spark_index; /* 0x8010FD14 and 0x8010FE44 mask the index. A word index differs at 61 lines (408/436 B). */
+    u8 spark_index; /* At 0x8010FD14 and 0x8010FE44, andi takes the low byte of the index. A word index differs at 61 lines (408/436 B). */
     u8 tex_left = 0x40; /* A word left coordinate differs at 14 lines (432/436 B). */
     u32 tex_right = 0x5F;
     u32 tex_bottom = 0x1F;

@@ -7,13 +7,15 @@ The recipes below take the guarded definitions from the claim revision `2c092bd9
 | Row | Source form | Differing lines / score | Candidate / original bytes | MJS evidence |
 | --- | --- | --- | --- | --- |
 | F116 | Split history initialization, mutable index pair | 41 / 1830 | 424 / 416 | 261204-123527-407f73 |
-| F219 | Indexed byte timers, increment in the loop header, halfword packet size | 0 / 0 | 436 / 436 | 261204-130045-a93d82 |
+| F219 | Indexed byte timers, word right and bottom texture coordinates, halfword radius and packet size | 0 / 0 | 436 / 436 | 261204-220342-0931dc |
 | F226 | `velocity-z/indexed/on-write/at-use` | 24 / 1025 | 688 / 684 | 261204-112525-8d2e07 |
 | F227 | `separate-branches/direct/before-x/signed-half` | 17 / 810 | 716 / 704 | 261204-123915-1b9a18 |
 | F234 | `members/before-size/outer/bytes` | 28 / 998 | 528 / 536 | 261204-122539-20c64e |
 | F156 | `advance-first/entry-aliases/chain/read-after-call` | 18 / 305 | 720 / 728 | 261204-112212-57147e |
 | F153 | `break/product/direct/current-x-first` | 8 / 70 | 372 / 372 | 261204-125810-f6668e |
 | F120 | `player-first/per-pool-number/less/signed` | 22 / 565 | 552 / 552 | 261204-125353-4691ee |
+
+F219 reached FAKEMATCH with the registered paired vertex reads, the unwritten pad and four texture coordinates held across the draw loop. Eight of 48 packet alternatives linked exactly in MJS 261204-213724-84f5c9. Widening both the right and bottom coordinates preserved the link. Each of the ten remaining plain-form controls changed it in 261204-215527-8b4c72. The other seven rows stay FUNCTIONAL.
 
 ## F116 · Nearobj_collide_pairs
 
