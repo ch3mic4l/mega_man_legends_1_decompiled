@@ -129,7 +129,7 @@ void St15_start_scene_4A(StgRec *r) {
 }
 
 /* The area table selects this empty callback.
- * D_80102768 word 1. */
+ * St15_area11_entry_handlers word 1. */
 void St15_step_area_01_idle(StgRec *unused) {}
 
 extern s16 D_800C3560[];

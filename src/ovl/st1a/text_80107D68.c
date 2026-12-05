@@ -332,8 +332,8 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1a St1a_actor_mode_handlers): five hops backward over the byte table D_80131604. Each
- * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_80131604[f0B + 1] - counter) * 8,
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1a St1a_actor_mode_handlers): five hops backward over the byte table St1a_backward_hop_steps. Each
+ * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (St1a_backward_hop_steps[f0B + 1] - counter) * 8,
  * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
  * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
@@ -349,7 +349,7 @@ void Stg_actor_hops_back(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 7;
         rec->vel_x = -0x10;
-        *(s16 *)(grp + 4) = D_80131604[0]; /* PS1-layout */
+        *(s16 *)(grp + 4) = St1a_backward_hop_steps[0]; /* PS1-layout */
         flags = *(u16 *)grp;
         *(s16 *)(grp + 8) = 0; /* PS1-layout */
         *(u16 *)grp = flags & 0xFFF7;
@@ -363,7 +363,7 @@ void Stg_actor_hops_back(StgRec *rec) {
     case 2:
         count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
         *(s16 *)(grp + 4) = count; /* PS1-layout */
-        step = D_80131605[rec->f0B] - count;
+        step = St1a_back_hop_vertical_steps[rec->f0B] - count;
         rec->vel_y = step * 8;
         func_8002FEA4((u8 *)rec, rec->vel_x * 16, rec->vel_y * 16, 0);
         hit = func_8004B414((u8 *)rec);
@@ -381,7 +381,7 @@ void Stg_actor_hops_back(StgRec *rec) {
                 rec->state = 1;
                 rec->vel_x = -0x10;
                 rec->anim_id += 1;
-                *(s16 *)(grp + 4) = D_80131604[rec->f0B]; /* PS1-layout */
+                *(s16 *)(grp + 4) = St1a_backward_hop_steps[rec->f0B]; /* PS1-layout */
                 *(u16 *)grp |= 8;
             } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
                 *(u16 *)grp |= 1;
@@ -405,7 +405,7 @@ void Stg_actor_hops_back(StgRec *rec) {
 }
 
 /* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1a St1a_actor_mode_handlers): five hops forward, as Stg_actor_hops_back but with
- * f44 = 0x10 over the byte table D_80131610, or f44 = 8 over D_8013161C (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
+ * f44 = 0x10 over the byte table St1a_forward_hop_steps, or f44 = 8 over St1a_slow_forward_hop_steps (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
  * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
  * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9. */
@@ -424,15 +424,15 @@ void Stg_actor_hops_forward(StgRec *rec) {
         grp->f00 &= 0xFFF7;
         if (rec->f03 & 0x40) {
             rec->vel_x = 8;
-            steps = D_8013161C;
+            steps = St1a_slow_forward_hop_steps;
             grp->f3C = PS1_A(steps);
             rec->f32C = *steps;
             rec->f32A = 7;
             rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xB];
         } else {
             rec->vel_x = 0x10;
-            grp->f3C = PS1_A(D_80131610);
-            rec->f32C = D_80131610[0];
+            grp->f3C = PS1_A(St1a_forward_hop_steps);
+            rec->f32C = St1a_forward_hop_steps[0];
         }
         if (rec->f6E <= 0) {
             grp->f00 &= 0xFFFB;
@@ -721,7 +721,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                         rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
                     }
                 } else {
-                    grp->f44 = Bearing_between_svec((SVECTOR *)&D_8013162C, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to Bearing_between_svec as amount byte pointer */);
+                    grp->f44 = Bearing_between_svec((SVECTOR *)&St1a_take_hit_bearing_origin, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to Bearing_between_svec as amount byte pointer */);
                     if ((((grp->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 8;
                         rec->f56 = grp->f44;
@@ -825,7 +825,7 @@ void Stg_near_actor_init(StgRec *actor) {
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St1a_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80131634[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St1a_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B.
  * The same function as st04's Stg_near_actor_step (identical asm: tools/families.py). */
@@ -835,7 +835,7 @@ void Stg_near_actor_step(StgRec *actor) {
     u8 anim; /* u32 or s32: 2 differing lines */
     s32 ground_y;
 
-    shape = D_80131634[actor->f02];
+    shape = St1a_near_actor_draw_parameters[actor->f02];
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         actor->prev_anim_id = actor->anim_id;
         ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
@@ -948,16 +948,16 @@ void Stg_near_mode1_begin(StgRec *record) {
 }
 
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * Picks s = D_80131C3C[(f0D & 0x30) + (rand() & 0xF)]. Case 0 sets fAC = Stg_near_walk_anim(f02) and
- * f44 = Stg_near_move_speed(rec, 1). Case 1 sets fAC = Stg_near_stand_anim(f02) and uses row D_80131C7C[1].
+ * Picks s = St1a_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)]. Case 0 sets fAC = Stg_near_walk_anim(f02) and
+ * f44 = Stg_near_move_speed(rec, 1). Case 1 sets fAC = Stg_near_stand_anim(f02) and uses row St1a_near_mode1_delays[1].
  * Any other value: when tail f16 equals (s16)tail f1E, s = 0xFF and nothing else changes;
  * otherwise fAC = Stg_near_walk_anim(f02), f64 = tail heading (fA when f14 != 0, else (fA + 0x800) &
- * 0xFFF) and the row is D_80131C9C. Then the tail f8 = row[rand() & 0xF] (also for s = 0xFF), and
+ * 0xFFF) and the row is St1a_near_mode1_turn_delays. Then the tail f8 = row[rand() & 0xF] (also for s = 0xFF), and
  * unless s is 0xFF, state += s + 1. */
 void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
-    u8 *row = D_80131C7C[0];
-    u8 *idx = D_80131C3C + ((u8)rec->f0D & 0x30);
+    u8 *row = St1a_near_mode1_delays[0];
+    u8 *idx = St1a_near_mode1_action_choices + ((u8)rec->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -970,7 +970,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        row = D_80131C7C[1];
+        row = St1a_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -980,7 +980,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_80131C9C;
+        row = St1a_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -1174,16 +1174,16 @@ typedef struct {
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
- * Chooses a state action from D_80131CC8, updating the actor's animation and turn target.
+ * Chooses a state action from St1a_near_mode2_action_choices, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
- * A second random draw from the selected D_80131CD8 row sets the countdown.
+ * A second random draw from the selected St1a_near_mode2_delays row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void Stg_near_mode2_pick(StgRec *rec) {
     StgChoiceTail *tail;
     /* device: row address held across rand() (D7), refused */
-    u8 *countdowns = D_80131CD8[0];
-    s32 action = D_80131CC8[rand() & 0xF];
+    u8 *countdowns = St1a_near_mode2_delays[0];
+    s32 action = St1a_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
@@ -1200,16 +1200,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->vel_x = Stg_near_move_speed(rec, 1);
             rec->anim_id = Stg_near_walk_anim(rec->f02);
         }
-        countdowns = D_80131CD8[0];
+        countdowns = St1a_near_mode2_delays[0];
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        countdowns = D_80131CD8[1];
+        countdowns = St1a_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        countdowns = D_80131CD8[2];
+        countdowns = St1a_near_mode2_delays[2];
         tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
@@ -2192,7 +2192,7 @@ void MainGate_step_scene_14_actor_clips(StgRec *actor, MainGateScene14Work *work
 }
 
 extern u32 St1a_scene_actor_kinds[];
-extern u32 D_80131DFC[];
+extern u32 St1a_scene_actor_draw_parameters[];
 
 typedef void StgFnSceneSub(StgRec *, StgRec *, s16 *);
 
@@ -2215,24 +2215,24 @@ void MainGate_step_scene_actor_kind_table(ObjHdr *header) {
         func_80032488(actor);
     }
     if (actor->f00 & 2) {
-        func_8002C8CC((u8 *)actor, (s32)D_80131DFC[actor->f03], 0x200, 0);
+        func_8002C8CC((u8 *)actor, (s32)St1a_scene_actor_draw_parameters[actor->f03], 0x200, 0);
     }
 }
 
-extern u32 D_80131DDC[5];
-extern u16 D_80131DF0[];
+extern u32 St1a_scene_actor_model_kinds[5];
+extern u16 St1a_scene_actor_start_anims[];
 
 /* Loads the actor model and starting animation from the kind tables.
  * Sets the scale and colour and clears the cue and animation-entry fields. */
 void MainGate_init_kind_table_actor(StgRec *actor, s16 *sub) {
     actor->f00 |= 2;
-    actor->f02 = D_80131DDC[actor->f03];
+    actor->f02 = St1a_scene_actor_model_kinds[actor->f03];
     func_8002F9C4((u8 *)actor, 0);
     actor->f02 = 0x30;
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f78 = 0; /* store order f78, fAC, fAD kept for the match */
-    actor->anim_id = D_80131DF0[actor->f03];
+    actor->anim_id = St1a_scene_actor_start_anims[actor->f03];
     actor->prev_anim_id = 0xFF;
     *sub = 0;
     actor->f08 = 1;

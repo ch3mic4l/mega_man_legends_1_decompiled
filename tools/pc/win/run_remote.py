@@ -94,21 +94,25 @@ def parity(wdir, mode, frames, dump, rerun=False):
     return 0
 
 
+# the program's name in the release zip (tools/pc/dist.py RELEASE_EXE, m7-rel10name1)
+RELEASE_EXE = 'Mega Man Legends.exe'
 ZIP_NAME = re.compile(r'mml-pc-[0-9A-Za-z._-]+-windows-x86_64\.zip')
 
 
 def zip_proof(wdir, archive, linux, frames, rerun=False):
     """The Windows release proof (docs/release-audit-1.0.md "Release procedure" step 5b; m7-relproc1 F4): one native Windows MJS
-    step that unpacks the release zip with Expand-Archive as a player would, puts the disc beside pc_game.exe, runs the README's
+    step that unpacks the release zip with Expand-Archive as a player would, puts the disc beside its program (`Mega Man Legends.exe`,
+    m7-rel10name1), runs the README's
     headless command (`frames 2 reached`) and a FRAMES-pass --ramhash from the unpacked folder; the hash must equal the one the Linux
     pc_game LINUX (the unpacked release archive's, or the developer build) writes for the same options."""
     archive = Path(archive)
     if not ZIP_NAME.fullmatch(archive.name) or not archive.is_file():
         raise ValueError(f'{archive}: not a release zip (mml-pc-<version>-windows-x86_64.zip)')
     top = archive.name[:-len('.zip')]
+    exe = RELEASE_EXE
     with zipfile.ZipFile(archive) as z:
-        if f'{top}/pc_game.exe' not in z.namelist():
-            raise ValueError(f'{archive}: no {top}/pc_game.exe')
+        if f'{top}/{exe}' not in z.namelist():
+            raise ValueError(f'{archive}: no {top}/{exe}')
     linux = Path(linux).resolve()
     # the root whose build/ the Linux program confines --ramhash to: the checkout for the developer pc_game, else its own folder
     root = ROOT if linux == (ROOT / 'build/pc/pc_game').resolve() else linux.parent
@@ -127,12 +131,12 @@ def zip_proof(wdir, archive, linux, frames, rerun=False):
                  'if exist zipproof rmdir /s /q zipproof', 'if exist zipproof exit /b 2',
                  'powershell -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '
                  f"'zip\\{archive.name}' -DestinationPath 'zipproof'\"", 'if errorlevel 1 exit /b 1',
-                 fr'if not exist {unpacked}\pc_game.exe exit /b 1',
+                 fr'if not exist "{unpacked}\{exe}" exit /b 1',
                  fr'mkdir {unpacked}\disks\us', fr'mkdir {unpacked}\build',
                  fr'copy /b /y disc\{DISC.name} {unpacked}\disks\us\{DISC.name} >nul || exit /b 2',
                  fr'cd /d {unpacked}',
-                 r'.\pc_game.exe --play --headless --frames 2 --card1-scratch', 'if errorlevel 1 exit /b 1',
-                 r'.\pc_game.exe ' + ' '.join(opts) + ' --ramhash build/zip.hash', 'if errorlevel 1 exit /b 1',
+                 fr'".\{exe}" --play --headless --frames 2 --card1-scratch', 'if errorlevel 1 exit /b 1',
+                 fr'".\{exe}" ' + ' '.join(opts) + ' --ramhash build/zip.hash', 'if errorlevel 1 exit /b 1',
                  f'cd /d "{wdir}"']
         outputs = {f'zipproof/{top}/build/zip.hash': tmp / 'windows.hash'}
         rc, log = win.step('zip', wdir, lines, home_only=True, rerun=rerun, inputs={f'zip/{archive.name}': archive, f'disc/{DISC.name}': DISC},

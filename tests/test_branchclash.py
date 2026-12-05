@@ -69,6 +69,18 @@ def test_a_missing_branch_is_ignored(tmp_path, capsys):
     assert "nosuch: no such branch, ignored" in capsys.readouterr().out
 
 
+def test_detached_job_compares_with_integration_sha(tmp_path, capsys):
+    repo = make_repo(tmp_path)
+    commit_edit(repo, "mine", "src/a.c", "line 2\n", "mine 2\n", "master")
+    commit_edit(repo, "master", "src/a.c", "line 2\n", "integration 2\n", "master")
+    master = branchclash.git(repo, "rev-parse", "master").stdout.strip()
+    run(repo, "checkout", "--detach", "mine")
+    run(repo, "branch", "-D", "master", "mine")
+    assert branchclash.main(["--repo", str(repo), "--master", master]) == 1
+    assert capsys.readouterr().out.splitlines()[-1] == f"branchclash: CONFLICT src/a.c with {master}"
+    assert branchclash.main(["--repo", str(repo), "--master", "missing", "--base", "HEAD"]) == 2
+
+
 def test_the_neon_lane_is_an_open_branch_by_default(tmp_path, capsys):
     """m7-agykind1 r1: the Neon lane (branch `neon`, `~/MML1-neon`) is checked without `--branches`."""
     assert "neon" in branchclash.OPEN_BRANCHES

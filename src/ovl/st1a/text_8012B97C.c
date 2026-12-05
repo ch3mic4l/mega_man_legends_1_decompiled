@@ -81,13 +81,13 @@ void MainGate_step_south_terminal(StgFx *terminal) {
 }
 
 typedef struct { u8 b[4]; } StgBlob4; /* alignment 1: the copy is a lwl/lwr/swl/swr pair */
-extern StgBlob4 D_801006E4; /* the rodata word 0x0104FEFE (INCLUDE_RODATA below) */
+extern StgBlob4 St1a_flag_35_trigger_box; /* the rodata word 0x0104FEFE (INCLUDE_RODATA below) */
 s32 Stg_player_in_box(StgRec *arg0, StgBlob4 *arg1);
 
 /* Sets trigger mask 1 after flag 0x35 or entry into the rectangle.
  * Entry before flag 0x35 also sets scene flag 0x604. */
 void MainGate_step_flag_35_or_bounds_trigger(StgFx *trigger) {
-    StgBlob4 player_bounds = D_801006E4;
+    StgBlob4 player_bounds = St1a_flag_35_trigger_box;
 
     if (Sce_flag_test(0x35) == 0) {
         if (Stg_player_in_box((StgRec *)trigger, &player_bounds) == 0) {
@@ -99,12 +99,12 @@ void MainGate_step_flag_35_or_bounds_trigger(StgFx *trigger) {
     ((StgRec *)trigger)->f08 = 1;
 }
 
-extern StgBlob4 D_801006E8; /* the rodata word copied to rect (INCLUDE_RODATA below) */
+extern StgBlob4 St1a_message_1B_box; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
 /* Shows message 0x1B when the player stays in its rectangle.
  * Flag 0x6D records that the message has been shown. */
 void MainGate_show_message_1B_in_bounds(StgFx *trigger) {
-    StgBlob4 player_bounds = D_801006E8;
+    StgBlob4 player_bounds = St1a_message_1B_box;
 
     switch (((StgRec *)trigger)->f09) {
     case 0:
@@ -138,13 +138,13 @@ void MainGate_show_message_1B_in_bounds(StgFx *trigger) {
     }
 }
 
-extern StgBlob4 D_801006EC; /* the rodata word copied to rect (INCLUDE_RODATA below) */
+extern StgBlob4 St1a_box_message_06_box; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
 /* Requests stage message entry 0x06 in slot 4 when the player stays
  * inside the box and the slot is free. Ends after the message or when
  * flag 0x56 or the handled bit is set. */
 void MainGate_step_box_message_06(StgFx *trigger) {
-    StgBlob4 player_bounds = D_801006EC;
+    StgBlob4 player_bounds = St1a_box_message_06_box;
 
     switch (((StgRec *)trigger)->f09) {
     case 0:
@@ -177,13 +177,13 @@ void MainGate_step_box_message_06(StgFx *trigger) {
     }
 }
 
-extern StgBlob4 D_801006F0; /* the rodata word copied to rect (INCLUDE_RODATA below) */
+extern StgBlob4 St1a_box_message_08_box; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
 /* Requests stage message entry 0x08 in slot 4 when the player stays
  * inside the box and the slot is free. Ends after the message or when
  * flag 0x56 or the handled bit is set. */
 void MainGate_step_box_message_08(StgFx *trigger) {
-    StgBlob4 player_bounds = D_801006F0;
+    StgBlob4 player_bounds = St1a_box_message_08_box;
 
     switch (((StgRec *)trigger)->f09) {
     case 0:
@@ -216,13 +216,13 @@ void MainGate_step_box_message_08(StgFx *trigger) {
     }
 }
 
-extern StgBlob4 D_801006F4; /* rodata word, copied to the stack like D_801006E4 */
+extern StgBlob4 St1a_box_message_07_box; /* rodata word, copied to the stack like St1a_flag_35_trigger_box */
 
 /* Requests stage message entry 0x07 in slot 4 when the player stays
  * inside the box and the slot is free. Ends after the message or when
  * flag 0x56 or the handled bit is set. Also sets handled bit 0x04 when flag 0x56 is set. */
 void MainGate_step_box_message_07(StgFx *trigger) {
-    StgBlob4 player_bounds = D_801006F4;
+    StgBlob4 player_bounds = St1a_box_message_07_box;
 
     switch (((StgRec *)trigger)->f09) {
     case 0:
@@ -327,12 +327,12 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *object) {
     func_800319F4((u8 *)object);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", D_801006E4);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_flag_35_trigger_box);
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", D_801006E8);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_message_1B_box);
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", D_801006EC);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_box_message_06_box);
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", D_801006F0);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_box_message_08_box);
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", D_801006F4);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_box_message_07_box);

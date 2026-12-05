@@ -6,10 +6,13 @@
     .venv/bin/python tools/pc/dist.py --check-exe EXE                # only the build-path check of one executable (ELF or PE)
 
 Writes `build/dist/mml-pc-<version>-linux-x86_64.tar.gz` (and `<archive>.sha256`) holding one folder
-`mml-pc-<version>-linux-x86_64/` with exactly: `pc_game`, `THIRD_PARTY_NOTICES.txt`, `LICENSE` (the project's MIT licence)
-and `README-FIRST.txt`. Windows uses `-windows-x86_64.zip`, `pc_game.exe` and its own README with the same notice generator and gate. Nothing else: no disc data, no `asm/`, `extract/` or build intermediates.
+`mml-pc-<version>-linux-x86_64/` with exactly: `Mega Man Legends` (the program), `THIRD_PARTY_NOTICES.txt`, `LICENSE` (the project's
+MIT licence) and `README-FIRST.txt`. Windows uses `-windows-x86_64.zip`, `Mega Man Legends.exe` and its own README with the same notice
+generator and gate. Nothing else: no disc data, no `asm/`, `extract/` or build intermediates. Only the archive member has the player's
+name (user 2026-12-04, m7-rel10name1): the build outputs stay `pc_game` / `pc_game.exe`, which the tools and tests run; `--check`
+refuses an archive whose program is still called `pc_game` (the candidates from before the rename).
 
-The shipped Linux `pc_game` is the release program `build/pc/release/pc_game` (tools/pc/configure_pc.py `PCGAME_RELEASE`: compiled
+The shipped Linux program is the release program `build/pc/release/pc_game` (tools/pc/configure_pc.py `PCGAME_RELEASE`: compiled
 with `-DPC_RELEASE` and no `PC_REPO_ROOT`, linked without debug sections; user ruling RP-Q2 (b), 2026-12-01), not the developer
 build `build/pc/pc_game`, which bakes in the checkout path. The Windows zip likewise ships the release program
 `build/win/release/pc_game.exe` (configure_win.py `PCGAME_RELEASE`, m7-relpath1fix1; m7-winproof1), not the developer
@@ -49,8 +52,11 @@ import notices  # noqa: E402
 
 PLATFORM = "linux"
 ARCH = "x86_64"
-ALLOWED = ("pc_game", "THIRD_PARTY_NOTICES.txt", "LICENSE", "README-FIRST.txt")
-EXECUTABLE = {"pc_game"}
+# the program's name in the archives (user 2026-12-04, m7-rel10name1); the build outputs keep pc_game / pc_game.exe
+RELEASE_NAME = "Mega Man Legends"
+RELEASE_EXE = {"linux": RELEASE_NAME, "windows": RELEASE_NAME + ".exe"}
+ALLOWED = (RELEASE_NAME, "THIRD_PARTY_NOTICES.txt", "LICENSE", "README-FIRST.txt")
+EXECUTABLE = set(RELEASE_EXE.values())
 MAX_MEMBER = 64 << 20
 
 README = """Mega Man Legends PC {version} (Linux x86-64)
@@ -66,9 +72,9 @@ reads the image read-only.
 
 Files
 -----
-  pc_game                  the game and its launcher
+  Mega Man Legends         the game and its launcher
   LICENSE                  the project's own licence (MIT)
-  THIRD_PARTY_NOTICES.txt  the licences of the libraries linked into pc_game
+  THIRD_PARTY_NOTICES.txt  the licences of the libraries linked into the game
   README-FIRST.txt         this file
 
 Needs
@@ -80,12 +86,15 @@ Needs
 
 First run
 ---------
-  1. Unpack the archive anywhere and run ./pc_game (no arguments).
+  1. Unpack the archive anywhere and run ./"Mega Man Legends" (no arguments).
   2. The launcher opens. Under Disc, choose your CHD or CUE file. Start becomes
      available when the image is recognised as the US release.
   3. Set display, audio and controls if you like, then select Start. Your
      settings are saved and the game opens. For the game's name and icon in the
-     dock, press "Add to app menu" in the launcher once.
+     dock and on the desktop, press "Add to app menu and desktop" in the
+     launcher once. It adds a "Mega Man Legends" shortcut with the MML icon to
+     your desktop folder; if GNOME shows it greyed out, right-click it and
+     choose Allow Launching.
   4. At the title press Return (Start); the arrow keys move, Z is Cross.
      Escape or closing the window quits, F11 toggles fullscreen.
 
@@ -94,13 +103,13 @@ Settings are saved in $XDG_CONFIG_HOME/mml-pc/config.ini (else
 (else ~/.local/share/mml-pc/).
 
 To run one session with a given image:
-  ./pc_game --play --chd /path/to/your.chd      (or --cue /path/to/your.cue)
+  ./"Mega Man Legends" --play --chd /path/to/your.chd   (or --cue /path/to/your.cue)
 
 A check without a window (it opens the image and runs two frames, then exits):
-  ./pc_game --play --headless --frames 2 --card1-scratch --chd /path/to/your.chd
+  ./"Mega Man Legends" --play --headless --frames 2 --card1-scratch --chd /path/to/your.chd
 
 If a window fails to open on X11 with a GLX error, try:
-  SDL_VIDEO_DRIVER=x11 SDL_VIDEO_FORCE_EGL=1 SDL_RENDER_DRIVER=software ./pc_game
+  SDL_VIDEO_DRIVER=x11 SDL_VIDEO_FORCE_EGL=1 SDL_RENDER_DRIVER=software ./"Mega Man Legends"
 
 The project's player guide (docs/playing.md in the source) has the full
 controls, options and troubleshooting.
@@ -118,21 +127,22 @@ This unofficial fan project contains no game data. Supply your own US
 Mega Man Legends (NTSC-U SLUS-00603) disc image, read-only, as CHD or BIN/CUE.
 Windows 10 or newer, x86-64. No separate MinGW runtime installation needed.
 
-Files: pc_game.exe, THIRD_PARTY_NOTICES.txt, LICENSE, README-FIRST.txt.
+Files: "Mega Man Legends.exe", THIRD_PARTY_NOTICES.txt, LICENSE,
+README-FIRST.txt.
 The project is MIT licensed; linked libraries retain their own terms in
 THIRD_PARTY_NOTICES.txt, including SDL3, ImGui, libchdr and MinGW-w64.
 
 First run
 ---------
 1. Expand the zip into a writable folder and open the folder inside it.
-2. Put your CHD at disks\\us\\MEGAMAN_LEGENDS.chd beside pc_game.exe
+2. Put your CHD at disks\\us\\MEGAMAN_LEGENDS.chd beside "Mega Man Legends.exe"
    (create disks and us). For BIN/CUE, use the launcher's Disc chooser;
    retain every BIN referenced by the CUE beside it.
-3. Double-click pc_game.exe. Choose your disc under Disc, adjust display,
-   audio and controls, then Start. Return is Start, arrows move, Z is Cross;
-   Escape quits and F11 toggles fullscreen.
+3. Double-click "Mega Man Legends.exe" (the blue MML icon). Choose your disc
+   under Disc, adjust display, audio and controls, then Start. Return is
+   Start, arrows move, Z is Cross; Escape quits and F11 toggles fullscreen.
 
-The default data root is the folder containing pc_game.exe, independent of
+The default data root is the folder containing the program, independent of
 where it is started. Keep that folder writable: build holds output files.
 --data-root DIR selects another existing data root with its own disks/us.
 With HOME unset, settings and cards use %APPDATA%/mml-pc (config.ini,
@@ -141,7 +151,7 @@ card1.mcd, card2.mcd). An absolute HOME uses .config/mml-pc and
 override those roots. Back up your cards.
 
 A check from this folder in PowerShell (no window; exits after two frames):
-  .\\pc_game.exe --play --headless --frames 2 --card1-scratch
+  & ".\\Mega Man Legends.exe" --play --headless --frames 2 --card1-scratch
 For a disc elsewhere add --chd 'C:\\path\\your.chd' (or --cue).
 
 The source's docs/playing.md covers controls and troubleshooting.
@@ -213,6 +223,8 @@ def check_link_time(path):
     if exe_kind(data) != "PE":
         raise Refusal(f"{path}: not an x86-64 PE executable")
     pe = int.from_bytes(data[0x3C:0x40], "little")
+    if pe >= len(data) or len(data) < pe + 12:                  # m7-distpe1: a cut-short field would read as stamp 0
+        raise Refusal(f"{path}: the PE header is truncated before the end of its TimeDateStamp")
     stamp = int.from_bytes(data[pe + 8:pe + 12], "little")      # COFF header TimeDateStamp
     if stamp:
         raise Refusal(f"{path} holds the PE link time {stamp:#010x}, not 0: the release link needs -Wl,--no-insert-timestamp")
@@ -320,7 +332,7 @@ def build_zip(path, top, files, mtime):
         for name in sorted(files):
             info = zipfile.ZipInfo(f"{top}/{name}", date_time=date)
             info.create_system = 3
-            info.external_attr = (stat.S_IFREG | (0o755 if name == "pc_game.exe" else 0o644)) << 16
+            info.external_attr = (stat.S_IFREG | (0o755 if name in EXECUTABLE else 0o644)) << 16
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, files[name], compresslevel=9)
 
@@ -352,7 +364,7 @@ def check_archive(path, forbidden=None):
     if not re.fullmatch(rf"mml-pc-(.+)-{platform}-{ARCH}{re.escape(suffix)}", path.name):
         raise Refusal(f"{path.name}: not a mml-pc-<version>-{platform}-{ARCH}{suffix} name")
     top = path.name[:-len(suffix)]
-    executable = "pc_game.exe" if windows else "pc_game"
+    executable = RELEASE_EXE[platform]
     allowed = (executable, *ALLOWED[1:])
     rows, seen = [], set()
     for member, directory, regular, mode, data in archive_members(path, windows):
@@ -431,7 +443,7 @@ def main(argv=None):
             return 0
         platform = a.platform
         game_path, _ = game_paths(platform)
-        executable = game_path.name
+        executable = RELEASE_EXE[platform]
         up_to_date(platform)
         if platform == "windows":
             check_link_time(game_path)

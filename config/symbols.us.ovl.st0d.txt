@@ -296,3 +296,6 @@ St0d_area7_entry_handlers = 0x8010C384;
 St0d_area8_entry_handlers = 0x8010C39C;
 St0d_area9_entry_handlers = 0x8010C3B4;
 St0d_area10_entry_handlers = 0x8010C3CC;
+St0d_spark_group_kinds = 0x8010E490;
+St0d_aged_spark_texture_u = 0x8010E4C0;
+St0d_award_a_roll_angles = 0x8011247C;

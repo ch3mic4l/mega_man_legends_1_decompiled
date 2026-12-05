@@ -1183,7 +1183,7 @@ void Stg_turning_actor_throw_fragments(StgRec *rec) {
  * func_8002C8CC(rec, 0x50, 0x200, 0) when mask 2 of f00 is set. When mask 8 of the byte f36A is set: if the word at 0x5C differs from the word at f320, the byte f370 is 0 -> func_8001A050(0x147, &pos) and f370 = 0xA,
  * else f370--; if the words are equal, f370 = 0. Then the position at 0x308 = the position at 0x190 and func_800341BC(the record at 0x308, 0xA0, 0, 0x8000, f01, the record at 0x330, (the halfword at 0x364) | 0x4080000, 0, 0).
  * The word at 0x330 = 0 at the end.
- * The shooter's per-frame wrapper (the one entry of its kind table D_8010C0B4): runs its three-entry state table (slot 0 Stg_shooter_init, slot 1 Stg_shooter_step). */
+ * The shooter's per-frame wrapper (the one entry of its kind table St0c_pool_20_kind_3B_subhandlers): runs its three-entry state table (slot 0 Stg_shooter_init, slot 1 Stg_shooter_step). */
 void Stg_shooter_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *s = (u8 *)rec + 0x308; /* PS1-layout */
@@ -1594,7 +1594,7 @@ void Stg_retarget_angle_toward(StgRec *rec, s16 val, s16 ref) {
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; calls St0c_leash_obj_handlers[f08](hdr); func_8002C8CC(hdr, 0xC, 0x200, 0) when mask 2 of f00 is set; then func_80032488(hdr) when f0B is non-zero, else f0B++.
- * The leashed object's per-frame wrapper (entry of D_8010C0B8): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+ * The leashed object's per-frame wrapper (entry of St0c_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *hdr) {
     ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
     ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;

@@ -6,8 +6,10 @@
 1. `reportlint.py --list-inputs` (its own discovery code) names the files outside git the lint reads.
 2. Guard: each must be a small text file (.md .txt .log .out, at most 64 MiB, 256 MiB in all, no NUL byte) under a `.team/` folder,
    nothing under disks/ extract/ assets/. Lane links into ~/MML1/.team resolve to guarded real text; other links are refused.
-   Absolute host evidence from changed documents outside .team is omitted and unchecked [V1] in the clone; other unsafe inputs
-   are refused (exit 2, `MJS GAP`), never staged.
+   Absolute host evidence from changed documents outside .team is omitted, listed in job.json's `unchecked_evidence`, and
+   printed by the job as `reportlint-job: unchecked [V1] PATH ...` notes (never a pass); such a log that is not a file on the
+   host, and other unsafe inputs (a report's own Evidence line outside .team among them), are refused (exit 2, `MJS GAP`),
+   never staged (m7-toolcarry8).
 3. The files are copied, under their absolute paths, into ONE folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/`
    (with job.json and the in-job entry, tools/mjs/reportlint_entry.py), the tree's branches and HEAD are published to
    /mjs/repos/mml.git under the private ref `refs/mjs/reportlint-<key>`, and ONE job is submitted (`--input` = that folder; no
@@ -119,8 +121,14 @@ def plan(a):
     inputs = reportlint.list_inputs(report, brief, tree, revisions=extra)
     # Only explicitly absolute evidence cited by changed documents is omitted.
     # Relative evidence, attachments and release results still face the guard.
-    omitted = set(reportlint.changed_doc_evidence(report.read_text(), tree, report, extra, absolute_only=True))
-    omitted = {p for p in omitted if ".team" not in p.parts}
+    text = report.read_text()
+    omitted = set(reportlint.changed_doc_evidence(text, tree, report, extra, absolute_only=True))
+    # A path the report's own Evidence lines cite too stays an input, so the guard names it (lane3carry6 review P3 #2).
+    cited = set(reportlint.evidence_paths(text, tree))
+    omitted = {p for p in omitted if ".team" not in p.parts and p not in cited}
+    for p in sorted(omitted):
+        if not p.is_file():     # a mistyped or deleted log: no note may stand for it (m7-toolcarry8, lane3carry6 P3 #2)
+            raise Refused(f"{p}: cited as evidence by a changed document and not a file on the host; fix the citation")
     inputs = [p for p in inputs if p not in omitted]
     aliases = {}
     resolved = []

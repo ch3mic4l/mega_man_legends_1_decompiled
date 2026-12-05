@@ -111,7 +111,7 @@ void Stg_watch_init(StgRec *rec) {
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_watch_update.c, its sixth unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[];
-extern u32 D_80116250, D_80116254, D_80116258, D_8011625C;
+extern u32 St14_watch_prev_class40_mask, St14_watch_prev_class20_mask, St14_watch_prev_class60_mask, St14_watch_prev_classE0_mask;
 
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update, st1d's Stg_watch_update and st09's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St14_watch_spawn_pairs
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is St14_watch_first_spawn_id, which is 0xFF for an empty list):
@@ -143,7 +143,7 @@ void Stg_watch_update(StgRec *rec) {
                             switch (Pool_class_of_id(code[0])) {
                             case 0x20:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800987E8, D_80116254, code[0]) != 0) {
+                                if (STG_EDGE(D_800987E8, St14_watch_prev_class20_mask, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -152,7 +152,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             case 0x40:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_80098B20[0], D_80116250, code[0]) != 0) {
+                                if (STG_EDGE(D_80098B20[0], St14_watch_prev_class40_mask, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -161,7 +161,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             case 0x60:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800987CC, D_80116258, code[0]) != 0) {
+                                if (STG_EDGE(D_800987CC, St14_watch_prev_class60_mask, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -170,7 +170,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             case 0xE0:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800989CC, D_8011625C, code[0]) != 0) {
+                                if (STG_EDGE(D_800989CC, St14_watch_prev_classE0_mask, code[0]) != 0) {
                                 notify:
                                     code += 2;
                                     func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, entry_addr)->targets) + (s8)slot[0] * 24 + 0x14)); /* PS1-layout */
@@ -198,19 +198,19 @@ void Stg_watch_update(StgRec *rec) {
                     switch (Pool_class_of_id(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
-                        prev = D_80116254;
+                        prev = St14_watch_prev_class20_mask;
                         break;
                     case 0x40:
                         cur = D_80098B20[0];
-                        prev = D_80116250;
+                        prev = St14_watch_prev_class40_mask;
                         break;
                     case 0x60:
                         cur = D_800987CC;
-                        prev = D_80116258;
+                        prev = St14_watch_prev_class60_mask;
                         break;
                     case 0xE0:
                         cur = D_800989CC;
-                        prev = D_8011625C;
+                        prev = St14_watch_prev_classE0_mask;
                         break;
                     default:
                         code += 2;
@@ -230,10 +230,10 @@ void Stg_watch_update(StgRec *rec) {
     {
         u32 pad_word_20 = D_800987E8, pad_word_40 = D_80098B20[0], pad_word_60 = D_800987CC, pad_word_e0 = D_800989CC;
 
-        D_80116254 = pad_word_20;
-        D_80116250 = pad_word_40;
-        D_80116258 = pad_word_60;
-        D_8011625C = pad_word_e0;
+        St14_watch_prev_class20_mask = pad_word_20;
+        St14_watch_prev_class40_mask = pad_word_40;
+        St14_watch_prev_class60_mask = pad_word_60;
+        St14_watch_prev_classE0_mask = pad_word_e0;
     }
 }
 #else
@@ -2120,7 +2120,7 @@ INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/text_801011D4", St14_sprite_fx_kind
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
- * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
+ * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables St14_sprite_fx_kind_3_sizes and St14_sprite_fx_kind_3_modes to the stack and sets the halfword +0x24 from the first by
  * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Its equivalence test, src/pc/functest/st09_Stg_sprite_fx_init.c, stays. */
 typedef struct {
     s8 b[3];

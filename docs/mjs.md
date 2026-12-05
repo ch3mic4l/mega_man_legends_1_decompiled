@@ -207,7 +207,18 @@ also measures itself on known data (MJS 261204-171136-6c1ee3):
 | Disc VAB sound (archive type 5) | 5,769 | 5,562 (5,441 as ADPCM) |
 | Code (`.text`) | 506 | 0 |
 
-It cannot see a picture much shorter than a window, compressed data that looks like
+Windows are aligned to the section start; then gap windows (m7-toolcarry8) test one window
+at each half step (offset 4096k + 2048) and one ending at the section's end, where they
+overlap no flagged window and neither half is one repeated byte (a hit names its `window`:
+`half-step` or `end`). The floor, exactly: a headerless run of 6,143 bytes or more
+holds a whole window that is tested (or overlaps a flagged one), and so does a run of
+4,096 bytes or more that ends its section, both subject to the exclusions above (a window
+of one repeated byte, a gap window with a half of one repeated byte, are skipped). A run
+of 4,096 to 6,142 bytes has no alignment-independent guarantee: it is tested only where
+its offset puts a whole window inside it. A run under 4,096 bytes, and every section under
+4,096 bytes, cannot hold a whole tested window and gets no headerless test (headers are
+still found). The controls above count
+aligned windows only. It also cannot see compressed data that looks like
 neither, or a flat picture. Byte tables and scripts are flagged too: inspect each
 candidate's symbols before publishing (a picture is one long unbroken symbol). The
 audit also inventories old snapshot directories without changing them; pre-fix
@@ -764,8 +775,10 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   Lane `.team` links resolving under `~/MML1/.team/` are staged from their guarded real paths,
   with regular copies at the cited aliases; all other links remain refused. Without `--tree`, the report's first-line
   `Worktree:` field selects the lane. Absolute host logs cited by changed documents outside `.team/` are never staged;
-  the clone names missing logs as unchecked [V1], which is no pass. Relative evidence outside `.team/`, release results
-  and every other unsafe input are still refused: exit 2,
+  `job.json` lists them as `unchecked_evidence`, the job prints one `reportlint-job: unchecked [V1] evidence PATH ...` line
+  each (inside what `--wait` prints) and the clone names them unchecked [V1], which is no pass (m7-toolcarry8). Such a log
+  that is not a file on the host, a log the report's own `Evidence:` line cites outside `.team/`, relative evidence outside
+  `.team/`, release results and every other unsafe input are still refused: exit 2,
   `reportlint-job: MJS GAP: ...`, nothing submitted. MJS does not check input contents; this guard is the only check, and the
   only route that gives an MML job `--input` (`tools/mjs/run.py` still refuses it).
 - **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
@@ -799,3 +812,45 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   listed unchecked [V1]; other evidence outside `.team/` is refused like any other input.
 - **Servbot's pre-review gate** can call the helper as its command (same arguments plus `--wait`; exit 0 clean, 1 findings,
   2 setup); MJS queue time counts against its timeout.
+
+## Name preflight in MJS
+
+`.venv/bin/python tools/mjs/namepreflight_job.py BASE..TIP [--tree DIR] [--master REV] [--lane NAME] [--task ID] [--rule 23|base]
+[--late STEP0 --base BASE] [--servbot-state FILE] [--tool REV] [--wait] [--dry-run]` (m7-retrotool21, retro 2026-12-04 #3) runs
+`tools/namepreflight.py --evidence BASE..TIP` as an MJS job. **Naming tasks use it for the required evidence run** (every job via
+MJS, user 2026-12-02 16:5x); a pane run of namepreflight is a local job. Run it from the lane worktree, in the pane: it is the MJS
+client (it refuses to run inside a job), not a job.
+
+- **Why a helper.** A plain `tools/mjs/run.py` job's clone has no `master` ref (`namepreflight: error: master: not a commit`,
+  m7-namepass32) and no Servbot. The helper supplies both: it publishes `master` at the commit `--master` names (default: the local
+  integration branch), the lane refs reportlint [E2] expects (the integration branch and every worktree's branch, by sha,
+  `reportlint_job.published_heads`), BASE, TIP and the tool revision to `/mjs/repos/mml.git` under the private ref
+  `refs/mjs/namepreflight-<key>/...`, and takes a Servbot snapshot at submit time: `servbot ls --all --json` and
+  `servbot tip ls --all --json` as one `{"tasks": [...], "tips": [...]}` object, which `namepreflight.py --servbot-state FILE`
+  reads with the same results as a live read (merged tips included; the old tasks-only list form still proves no tip).
+  `--servbot-state FILE` replays a saved snapshot instead (a guarded `.team/` text file).
+- **What is staged.** One folder `~/.cache/mml-tmp/namepreflightmjs/<key>/reportlint-<key>/` (the `--input`): `job.json`, the
+  snapshot `servbot.json`, the in-job entry `tools/mjs/namepreflight_entry.py` and the `report` file of every finished review
+  whose note holds a verdict (the only files `--evidence` reads outside git: `reviewed_tip`), through reportlint's text-only
+  guard (`.team/` text, size caps, no NUL, no disc folders). A report the guard refuses is not staged: the job reads no report
+  there (as for a missing one) and the header counts it (`not staged N`, the first five named). A report is staged under its
+  canonical path; `job.json` `report_map` (snapshot path -> staged name, taken on the submitting host) is how the job finds a
+  report the snapshot names through a symlink, since the host link does not exist there (the entry never calls `realpath()`);
+  a mapped report whose copy is absent is counted as not staged, never dropped (m7-retrotool21fix1). In the job the entry builds a
+  clone with those branches (HEAD naming the lane's branch), points the snapshot's reports at the staged copies and runs
+  namepreflight as committed at `--tool` (default the helper's own HEAD) with `--evidence --master <integration> --lane
+  <branch> [--task ID] --servbot-state`. A plain image job like reportlint's: `--image TAG` plus `--input`, no `--home-only`,
+  no `/opt/mml/entry.sh`, no disc (`-c 1 -m 2G -t 45m`).
+- **Output.** Between `namepreflight-job: begin` and `namepreflight-job: exit=N`: `namepreflight-job: master <sha> (...); range
+  A..B; tool <sha>`, `lane refs: master <sha10>, lane3 <sha10>, ...` (the clone's branches as the run saw them; paste this line
+  for reportlint [E2]), `servbot snapshot: taken <UTC> ..., N tasks, M tips; review reports staged K, not staged U`, then
+  namepreflight's own output. `--wait` prints that block and exits N (2 when the job ended before namepreflight ran).
+- **Waiting.** Without `--wait` it prints the job id; park on `mjswake.py ID` (or run it in the background), then
+  `namepreflight_job.py --collect ID` prints the block (waits, submits nothing). Never resubmit because a wait timed out.
+  Clean-up as in "Report lint in MJS" (confirmed end only).
+- **Key.** `mml-namepreflight-<sha256 of the plan, the snapshot and the staged reports>`; the snapshot's time is left out, so the
+  same state, range and refs are the same job.
+- **Gaps.** The snapshot is of submit time, not of the job's start (a task that changes state while the job is queued is judged
+  as it was at submit). `--manifest` (its `--formlint` compiles and the claiming tasks' reports) is not covered: it still needs a
+  `tools/mjs/run.py` job of its own or the next tool task. A lane branch the share's pre-push hook refuses is left out with a
+  `note:` and is missing from the `lane refs:` line.

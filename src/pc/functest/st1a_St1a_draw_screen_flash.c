@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, packet words and constants read from the asm. */
 /* Equivalence test of `St1a_draw_screen_flash(arg0, arg1)` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__St1a_draw_screen_flash): a screen-wide flash. It
- * reads v = D_8012F710[arg1 * 7 + (rand() & 7)] (rows of seven, a random column 0..7: the asm uses the PC's native rand, run for real; the model draws the same value from a second
+ * reads v = St1a_screen_flash_shade_rows[arg1 * 7 + (rand() & 7)] (rows of seven, a random column 0..7: the asm uses the PC's native rand, run for real; the model draws the same value from a second
  * seeding) and does nothing when v is 0. Otherwise it takes two packets from the scratchpad cursor (0x70): a TILE at the cursor (len 3, code 0x60 | 2, rgb = v & 0x7F, x0 = y0 = 0,
  * w = 0x140, h = 0xF0) and 0x28 bytes on a DR_MODE (SetDrawMode(dm, 0, 0, mode)) with mode = ((v >> 7) + 1) << 5 | 0xF, moves the cursor 0x50 on, and links the tile and then the
  * draw-mode packet into the ordering table at +0x74 of the display buffer D_80098934[0]. The model is the asm written out; the whole of ps1ram and the scratchpad must equal the C's
@@ -24,7 +24,7 @@ void st1a__St1a_draw_screen_flash(s32 arg0, s32 arg1);
 void psyq_srand(u32 seed);
 int psyq_rand(void);
 
-#define TABLE 0x0012F710u /* D_8012F710 */
+#define TABLE 0x0012F710u /* St1a_screen_flash_shade_rows */
 #define DBPTR 0x00098934u /* D_80098934[0]: the display buffer pointer */
 #define DB 0x001F2000u    /* the display buffer fixture */
 #define PKOFF 0x001F1000u /* the packet fixture, + 4 * (0..31) */
@@ -175,7 +175,7 @@ void functest_st1a_St1a_draw_screen_flash(void) {
 
 /* Additional lane cases: every byte, bank, column, aliased OT and rand-side writes. */
 /* DATA-OK: synthetic packets and an instruction-derived lane_flash_model, no game data. */
-extern u8 D_8012F710[];
+extern u8 St1a_screen_flash_shade_rows[];
 extern u32 D_80098934[];
 #define lane_flash_REC 0x1e0000u
 #define lane_flash_SIZE 0x800u
@@ -195,7 +195,7 @@ static long long lane_flash_random_hook(int kind,long long a,long long b,long lo
     (void)a; (void)b; (void)c;
     FT_CHECK(kind==FTG_RAND); lane_flash_draws++;
     /* rand precedes the table, lane_flash_cursor and lane_flash_display loads in the instructions. */
-    D_8012F710[lane_flash_selected]=(u8)lane_flash_replacement;
+    St1a_screen_flash_shade_rows[lane_flash_selected]=(u8)lane_flash_replacement;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70))=lane_flash_cursor;
     D_80098934[0]=lane_flash_display;
     return 0x7ffffff8u|lane_flash_column;
@@ -220,14 +220,14 @@ static void lane_flash_functest_st1a_St1a_draw_screen_flash(void) {
     u32 saved_cursor=*write_pointer, saved_display=D_80098934[0];
     FtGenHook *saved_hook=ft_gen_hook;
     unsigned value,bank,alias,i;
-    memcpy(saved,ps1ram+lane_flash_REC,lane_flash_SIZE); memcpy(saved_table,D_8012F710,24);
+    memcpy(saved,ps1ram+lane_flash_REC,lane_flash_SIZE); memcpy(saved_table,St1a_screen_flash_shade_rows,24);
     for(value=0;value<256;value++) for(bank=0;bank<3;bank++)
     for(lane_flash_column=0;lane_flash_column<8;lane_flash_column++) for(alias=0;alias<4;alias++) {
         for(i=0;i<lane_flash_SIZE;i++) lane_flash_initial[i]=(u8)(i*37u+value*71u+lane_flash_column);
         for(i=0;i<24;i++) table[i]=(u8)(i*19u+value+1);
         lane_flash_selected=bank*7+lane_flash_column; lane_flash_replacement=value;
         table[lane_flash_selected]=(u8)(value+1); /* must be loaded after rand's write */
-        memcpy(D_8012F710,table,24);
+        memcpy(St1a_screen_flash_shade_rows,table,24);
         memcpy(lane_flash_expected,lane_flash_initial,lane_flash_SIZE); lane_flash_model(value,ot_offsets[alias]);
         memcpy(ps1ram+lane_flash_REC,lane_flash_initial,lane_flash_SIZE);
         lane_flash_cursor=PS1_A(ps1ram+lane_flash_REC+lane_flash_TILE_OFF);
@@ -240,8 +240,8 @@ static void lane_flash_functest_st1a_St1a_draw_screen_flash(void) {
         FT_CHECK(*write_pointer==lane_flash_cursor+(value?0x50:0));
         FT_CHECK(D_80098934[0]==lane_flash_display);
         table[lane_flash_selected]=(u8)value;
-        FT_CHECK(memcmp(table,D_8012F710,24)==0);
+        FT_CHECK(memcmp(table,St1a_screen_flash_shade_rows,24)==0);
     }
-    memcpy(ps1ram+lane_flash_REC,saved,lane_flash_SIZE); memcpy(D_8012F710,saved_table,24);
+    memcpy(ps1ram+lane_flash_REC,saved,lane_flash_SIZE); memcpy(St1a_screen_flash_shade_rows,saved_table,24);
     *write_pointer=saved_cursor; D_80098934[0]=saved_display;
 }

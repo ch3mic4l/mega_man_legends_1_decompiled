@@ -2,8 +2,9 @@
 absolute paths, then run reportlint there (docs/mjs.md, "Report lint in MJS"). Usage: python entry.py STAGE_DIR.
 
 STAGE_DIR (the job's `--input` copy) holds job.json and files/<absolute path>. No disc data, no make extract: the job needs only
-git (/mjs/repos) and the image's Python. Its last lines are `reportlint-job: begin`, reportlint's output, `reportlint-job: exit=N`;
-the job exits N."""
+git (/mjs/repos) and the image's Python. Its last lines are `reportlint-job: begin`, reportlint's output, one
+`reportlint-job: unchecked [V1] evidence PATH ...` note per job.json `unchecked_evidence` path, `reportlint-job: exit=N`; the job
+exits N."""
 import json
 import os
 from pathlib import Path
@@ -74,6 +75,12 @@ def main(stage):
     host = lambda text: text.replace(str(root) + "/", "/")  # noqa: E731
     print("reportlint-job: begin", flush=True)
     sys.stdout.write(host(r.stdout))
+    # The host logs the submit left out on purpose (absolute, outside .team, a file on the host): listed from job.json, so the
+    # job's output names each one whatever the linter revision prints (m7-toolcarry8, lane3carry6 review P3 #2).
+    for path in job.get("unchecked_evidence", []):
+        print(f"reportlint-job: unchecked [V1] evidence {path}: host log cited by a changed document, not staged; "
+              "unchecked, not a pass")
+    sys.stdout.flush()
     sys.stderr.write(host(r.stderr))
     sys.stderr.flush()
     print(f"reportlint-job: exit={r.returncode}", flush=True)

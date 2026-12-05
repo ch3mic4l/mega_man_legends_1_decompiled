@@ -277,7 +277,7 @@ typedef struct {
 PS1_LAYOUT(St11ScrollRow, 12);
 typedef struct { u8 pad[0x88]; u32 ot; } St11ScrollDB;
 PS1_LAYOUT(St11ScrollDB, 0x8c);
-extern St11ScrollRow D_8010E230[];
+extern St11ScrollRow St11_vram_strip_scroll_rows[];
 extern u32 D_80098934[];
 
 /* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
@@ -288,32 +288,32 @@ void Stg_vram_strip_scroll(StgRec *rec) {
     u32 *ot;
     DR_MOVE *move;
     RECT rect;
-    if (!Sce_flag_test(D_8010E230[row_index].flag)) return;
+    if (!Sce_flag_test(St11_vram_strip_scroll_rows[row_index].flag)) return;
     if ((s8)rec->f0C != 2) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-        rect.x = D_8010E230[row_index].x0; rect.y = D_8010E230[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
-        SetDrawMove(move, &rect, D_8010E230[row_index].x0, D_8010E230[row_index].y0 - 64);
+        rect.x = St11_vram_strip_scroll_rows[row_index].x0; rect.y = St11_vram_strip_scroll_rows[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(move, &rect, St11_vram_strip_scroll_rows[row_index].x0, St11_vram_strip_scroll_rows[row_index].y0 - 64);
         ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-            rect.y = D_8010E230[row_index].y0; rect.h = phase;
-            SetDrawMove(move, &rect, D_8010E230[row_index].x0, D_8010E230[row_index].y0 - phase);
+            rect.y = St11_vram_strip_scroll_rows[row_index].y0; rect.h = phase;
+            SetDrawMove(move, &rect, St11_vram_strip_scroll_rows[row_index].x0, St11_vram_strip_scroll_rows[row_index].y0 - phase);
             ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
     phase >>= 1;
     if ((s8)rec->f0C != 1) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-        rect.x = D_8010E230[row_index].x1; rect.y = D_8010E230[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
-        SetDrawMove(move, &rect, D_8010E230[row_index].x1, D_8010E230[row_index].y1 - 32);
+        rect.x = St11_vram_strip_scroll_rows[row_index].x1; rect.y = St11_vram_strip_scroll_rows[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(move, &rect, St11_vram_strip_scroll_rows[row_index].x1, St11_vram_strip_scroll_rows[row_index].y1 - 32);
         ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-            rect.y = D_8010E230[row_index].y1; rect.h = phase;
-            SetDrawMove(move, &rect, D_8010E230[row_index].x1, D_8010E230[row_index].y1 - phase);
+            rect.y = St11_vram_strip_scroll_rows[row_index].y1; rect.h = phase;
+            SetDrawMove(move, &rect, St11_vram_strip_scroll_rows[row_index].x1, St11_vram_strip_scroll_rows[row_index].y1 - phase);
             ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    if (rec->f0B) rec->state = (rec->state + D_8010E230[row_index].step) & 0x3f;
-    else rec->state = (rec->state - D_8010E230[row_index].step) & 0x3f;
+    if (rec->f0B) rec->state = (rec->state + St11_vram_strip_scroll_rows[row_index].step) & 0x3f;
+    else rec->state = (rec->state - St11_vram_strip_scroll_rows[row_index].step) & 0x3f;
 }

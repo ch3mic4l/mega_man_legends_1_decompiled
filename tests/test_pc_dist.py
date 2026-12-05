@@ -38,8 +38,12 @@ def test_sdl_notice_sources_for_native_object_suffixes(tmp_path, monkeypatch, su
         notices.sdl_sources({f"missing.c.{suffix}"}, build)
 
 
+# the programs' names in the archives (m7-rel10name1)
+LIN, WIN = dist.RELEASE_EXE["linux"], dist.RELEASE_EXE["windows"]
+
+
 def good_files():
-    return {"pc_game": ELF, "THIRD_PARTY_NOTICES.txt": b"notices\n", "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
+    return {LIN: ELF, "THIRD_PARTY_NOTICES.txt": b"notices\n", "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
 
 
 def write(tmp_path, files, top="mml-pc-1.0-linux-x86_64", extra=None, mode=None):
@@ -50,7 +54,7 @@ def write(tmp_path, files, top="mml-pc-1.0-linux-x86_64", extra=None, mode=None)
         tar.addfile(d)
         for name, data in files.items():
             ti = tarfile.TarInfo(f"{top}/{name}")
-            ti.size, ti.mode = len(data), (mode or {}).get(name, 0o755 if name == "pc_game" else 0o644)
+            ti.size, ti.mode = len(data), (mode or {}).get(name, 0o755 if name == LIN else 0o644)
             tar.addfile(ti, io.BytesIO(data))
         for ti in extra or []:
             tar.addfile(ti)
@@ -67,7 +71,7 @@ def test_check_accepts_the_four_files(tmp_path):
     (lambda f: f.update({"asm/main.s": b"x"}), "not on the allow-list"),
     (lambda f: f.update({"pc_game.map": b"x"}), "not on the allow-list"),
     (lambda f: f.pop("THIRD_PARTY_NOTICES.txt"), "missing from the archive"),
-    (lambda f: f.update({"pc_game": b"PS-X EXE" + b"\0" * 64}), "not an x86-64 ELF"),
+    (lambda f: f.update({LIN: b"PS-X EXE" + b"\0" * 64}), "not an x86-64 ELF"),
     (lambda f: f.update({"README-FIRST.txt": b"PS-X EXE\n"}), "PlayStation executable"),
     (lambda f: f.update({"LICENSE": b"\xff\xfe"}), "not UTF-8"),
 ])
@@ -88,7 +92,7 @@ def test_check_refuses_links_and_bad_names(tmp_path):
     with pytest.raises(dist.Refusal, match="not a mml-pc"):
         dist.check_archive(write(tmp_path, good_files(), top="game"))
     with pytest.raises(dist.Refusal, match="not executable"):
-        dist.check_archive(write(tmp_path, good_files(), mode={"pc_game": 0o644}))
+        dist.check_archive(write(tmp_path, good_files(), mode={LIN: 0o644}))
 
 
 def test_build_archive_is_deterministic_and_passes(tmp_path):
@@ -160,8 +164,8 @@ PE[88:90] = b"\x0b\x02"
 
 def windows_files():
     files = good_files()
-    del files["pc_game"]
-    return dict(files, **{"pc_game.exe": bytes(PE)})
+    del files[LIN]
+    return dict(files, **{WIN: bytes(PE)})
 
 
 def windows_zip(tmp_path, files):
@@ -182,7 +186,7 @@ def test_windows_zip_deterministic_and_allowed(tmp_path):
 @pytest.mark.parametrize("change, message", [
     (lambda f: f.update({"stray.dll": b"stray"}), "not on the allow-list"),
     (lambda f: f.update({"../LICENSE": b"stray"}), "not on the allow-list"),
-    (lambda f: f.update({"pc_game.exe": ELF}), "not an x86-64 PE"),
+    (lambda f: f.update({WIN: ELF}), "not an x86-64 PE"),
     (lambda f: f.pop("LICENSE"), "missing from the archive"),
     (lambda f: f.update({"README-FIRST.txt": b"PS-X EXE"}), "PlayStation executable"),
     (lambda f: f.update({"LICENSE": b"\xff"}), "not UTF-8"),
@@ -414,7 +418,7 @@ def test_build_paths_read_at_run_time(monkeypatch, tmp_path):
     assert "" not in paths and "/" not in paths and all(not p.endswith("/") for p in paths)
 
 
-@pytest.mark.parametrize("member, where", [("pc_game", "root"), ("pc_game", "home"), ("README-FIRST.txt", "home"),
+@pytest.mark.parametrize("member, where", [(LIN, "root"), (LIN, "home"), ("README-FIRST.txt", "home"),
                                            ("THIRD_PARTY_NOTICES.txt", "root")])
 def test_check_refuses_a_build_path(tmp_path, monkeypatch, member, where):
     home = tmp_path / "builder-home"
@@ -440,7 +444,7 @@ def test_readme_names_the_glibc_minimum():
     assert "glibc 2.43 or newer, e.g. Ubuntu 26.04 or newer" in text
 
 
-@pytest.mark.parametrize("member, where, wide", [("pc_game.exe", "root", False), ("pc_game.exe", "home", True),
+@pytest.mark.parametrize("member, where, wide", [(WIN, "root", False), (WIN, "home", True),
                                                  ("README-FIRST.txt", "home", False), ("THIRD_PARTY_NOTICES.txt", "root", False)])
 def test_windows_zip_refuses_a_build_path(tmp_path, monkeypatch, member, where, wide):
     # m7-winproof1: the Windows zip ships the release exe build/win/release/pc_game.exe and gets dist-linux's build-path refusal
@@ -460,7 +464,7 @@ def test_windows_zip_ships_the_release_exe(tmp_path, monkeypatch):
     assert dist.game_paths("linux")[0] == dist.ROOT / "build/pc/release/pc_game"
     assert dist.game_paths("windows")[0] == dist.ROOT / "build/win/release/pc_game.exe"
     files = windows_files()
-    files["pc_game.exe"] += "C:\\MML1\\mml".encode("utf-16-le")     # a Windows-side path is no build path
+    files[WIN] += "C:\\MML1\\mml".encode("utf-16-le")     # a Windows-side path is no build path
     rows = dist.check_archive(windows_zip(tmp_path, files))
     assert {r[3].split("/", 1)[1] for r in rows} == set(files)
 
@@ -535,3 +539,59 @@ def test_windows_dist_refuses_a_pe_link_time(tmp_path, monkeypatch, capsys):
     exe.write_bytes(b"MZ not a PE")
     with pytest.raises(dist.Refusal, match="not an x86-64 PE"):
         dist.check_link_time(exe)
+
+
+def test_link_time_refuses_a_truncated_pe_header(tmp_path):
+    """m7-distpe1: a PE image cut short inside the TimeDateStamp (e_lfanew 0x40, field at 0x48-0x4B) is refused, not read as
+    stamp 0; a full zero stamp still passes and a nonzero one is still refused."""
+    exe = tmp_path / "pc_game.exe"
+    for end in range(0x48, 0x4C):                   # cut inside the field (and right at its start)
+        exe.write_bytes(pe_blob()[:end])
+        with pytest.raises(dist.Refusal, match="PE header is truncated"):
+            dist.check_link_time(exe)
+    exe.write_bytes(pe_blob()[:0x4C])               # the field complete and 0: passes
+    dist.check_link_time(exe)
+    blob = bytearray(pe_blob()[:0x4C])
+    blob[0x4B] = 1
+    exe.write_bytes(blob)
+    with pytest.raises(dist.Refusal, match="holds the PE link time"):
+        dist.check_link_time(exe)
+
+
+# --- the program's name in the archives (m7-rel10name1, user 2026-12-04) --------------------------------------------
+
+def test_release_names_and_executable_bits(tmp_path):
+    assert (LIN, WIN) == ("Mega Man Legends", "Mega Man Legends.exe")
+    top = "mml-pc-1.0-linux-x86_64"
+    dist.build_archive(tmp_path / f"{top}.tar.gz", top, good_files(), 1764547200)
+    with tarfile.open(tmp_path / f"{top}.tar.gz") as tar:
+        modes = {ti.name.split("/", 1)[1]: ti.mode for ti in tar if "/" in ti.name}
+    assert modes == {LIN: 0o755, "THIRD_PARTY_NOTICES.txt": 0o644, "LICENSE": 0o644, "README-FIRST.txt": 0o644}
+    import zipfile
+    with zipfile.ZipFile(windows_zip(tmp_path, windows_files())) as z:
+        modes = {i.filename.split("/", 1)[1]: i.external_attr >> 16 & 0o777 for i in z.infolist()}
+    assert modes == {WIN: 0o755, "THIRD_PARTY_NOTICES.txt": 0o644, "LICENSE": 0o644, "README-FIRST.txt": 0o644}
+
+
+def test_check_refuses_the_pre_rename_archives(tmp_path):
+    """The tag candidates before the rename shipped pc_game / pc_game.exe: --check refuses them (not on the allow-list)."""
+    files = good_files()
+    files["pc_game"] = files.pop(LIN)
+    with pytest.raises(dist.Refusal, match="pc_game: not on the allow-list"):
+        dist.check_archive(write(tmp_path, files, mode={"pc_game": 0o755}))
+    files = windows_files()
+    files["pc_game.exe"] = files.pop(WIN)
+    with pytest.raises(dist.Refusal, match="pc_game.exe: not on the allow-list"):
+        dist.check_archive(windows_zip(tmp_path, files))
+
+
+def test_readmes_quote_the_program_name():
+    linux = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example="")
+    windows = dist.README_WINDOWS.format(version="1.0", revision="x")
+    for text in (linux, windows):
+        assert "pc_game" not in text
+    assert 'run ./"Mega Man Legends" (no arguments)' in linux
+    assert './"Mega Man Legends" --play --headless --frames 2 --card1-scratch --chd' in linux
+    assert '"Add to app menu and desktop"' in linux and "Allow Launching" in linux
+    assert 'Double-click "Mega Man Legends.exe"' in windows
+    assert '& ".\\Mega Man Legends.exe" --play --headless --frames 2 --card1-scratch' in windows

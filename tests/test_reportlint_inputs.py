@@ -381,9 +381,8 @@ def test_absolute_host_doc_evidence_is_unstaged_and_unchecked(lane, monkeypatch,
     spec, inputs, _ = rj.plan(Args(lane))
     assert proof not in inputs
     assert str(proof) in spec["unchecked_evidence"]
-    # Remove the host-only file to model the isolated clone. The regular host
-    # lint must still fail closed; only --path-root enables unchecked notes.
-    proof.unlink()
+    # --path-root under an empty folder models the isolated clone (the host file stays: m7-toolcarry8 refuses a cited host
+    # log that is gone). Only --path-root enables unchecked notes.
     from pathroot import set_root
     try:
         monkeypatch.chdir(lane["tree"])
@@ -399,6 +398,74 @@ def test_absolute_host_doc_evidence_is_unstaged_and_unchecked(lane, monkeypatch,
     local, staged = staged_vs_local(lane, monkeypatch, tmp_path, capfd, compare=False)
     assert "reportlint: unchecked [V1]" in staged and str(proof) in staged
     assert "host evidence not staged, unchecked, not a pass" in staged
+    # The job lists job.json's unchecked_evidence itself, inside the lines --wait prints (m7-toolcarry8).
+    assert (f"reportlint-job: unchecked [V1] evidence {proof}: host log cited by a changed document, not staged; "
+            "unchecked, not a pass\n") in staged
+
+
+def test_missing_absolute_host_doc_evidence_is_refused(lane, monkeypatch):
+    """m7-toolcarry8 (lane3carry6 review P3 #2): a changed doc citing an absolute host log that is not there is refused before
+    any submit, never turned into an unchecked note."""
+    gone = lane["tmp"] / "host-build/typo.log"
+    doc_citing(lane, str(gone))
+    monkeypatch.chdir(lane["tree"])
+    with pytest.raises(rj.Refused, match="not a file on the host"):
+        rj.plan(Args(lane))
+
+
+def test_report_citing_the_same_host_log_keeps_it_guarded(lane, monkeypatch):
+    """m7-toolcarry8 (lane3carry6 review P3 #2, `:124`): an absolute log the report's own Evidence line cites stays an input,
+    so the guard names it, rather than the job saying it is not there."""
+    proof = lane["tmp"] / "host-build/probe.log"
+    proof.parent.mkdir()
+    proof.write_text("S pass=1 life=3\nend pass=1 life=3\n")
+    doc_citing(lane, str(proof))
+    text = lane["report"].read_text().replace("Evidence: .team/probe.log", f"Evidence: {proof}")
+    lane["report"].write_text(text)
+    monkeypatch.chdir(lane["tree"])
+    with pytest.raises(rj.Refused, match="not under a .team/ folder"):
+        rj.plan(Args(lane))
+
+
+def _with_extra_input(monkeypatch, *extra):
+    """Make reportlint's discovery list EXTRA too: the links below then reach plan()'s own link branch."""
+    listed = rj.reportlint.list_inputs
+    monkeypatch.setattr(rj.reportlint, "list_inputs", lambda *a, **k: listed(*a, **k) + list(extra))
+
+
+@pytest.mark.parametrize("case", ["target-outside-shared", "bad-suffix", "under-disks", "not-team"])
+def test_plan_refuses_links_its_alias_rule_does_not_allow(lane, monkeypatch, case):
+    """m7-toolcarry8 (lane3carry6 review P3 #1): plan() resolves links before guard(), so its own four conditions decide;
+    each refused kind goes through plan()."""
+    shared = lane["main"] / ".team"
+    monkeypatch.setattr(rj, "SHARED_TEAM", shared)
+    elsewhere = lane["tmp"] / "elsewhere"
+    elsewhere.mkdir()
+    target = {"target-outside-shared": elsewhere / "x.txt", "bad-suffix": shared / "x.bin"}.get(case, shared / "x.txt")
+    target.write_text("text\n")
+    link = {"target-outside-shared": lane["tree"] / ".team/x.txt", "bad-suffix": lane["tree"] / ".team/x.bin",
+            "under-disks": lane["tree"] / "disks/.team/x.txt", "not-team": lane["tree"] / "build/x.txt"}[case]
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(target)
+    _with_extra_input(monkeypatch, link)
+    monkeypatch.chdir(lane["tree"])
+    with pytest.raises(rj.Refused, match="reached through a symlink"):
+        rj.plan(Args(lane))
+
+
+def test_plan_allows_a_team_alias_into_the_shared_team(lane, monkeypatch):
+    """The allowed counterpart: a lane `.team/` text link into the shared .team is staged at its target, aliased back."""
+    shared = lane["main"] / ".team"
+    monkeypatch.setattr(rj, "SHARED_TEAM", shared)
+    target = shared / "x.md"
+    target.write_text("text\n")
+    link = lane["tree"] / ".team/x.md"
+    link.symlink_to(target)
+    _with_extra_input(monkeypatch, link)
+    monkeypatch.chdir(lane["tree"])
+    job, inputs, _ = rj.plan(Args(lane))
+    assert target in inputs and link not in inputs
+    assert job["aliases"] == {str(link)[1:]: str(target)[1:]}
 
 
 # Staging kept unless MJS confirms the job over (m7-reportmjs1fix1, review P2 #1).

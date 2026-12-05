@@ -1,5 +1,6 @@
 """The launcher's desktop entry (src/pc/launcher/desktop_install.cpp) and its installers: pc_game --install-desktop and
-tools/pc/install_desktop.py. Every install goes into a temporary data directory, never the user's own."""
+tools/pc/install_desktop.py; pc_game's desktop shortcut (m7-rel10name1). Every install goes into a temporary data directory, home,
+config and desktop folder, never the user's own; gio and the cache tools are stand-ins that log their arguments."""
 import os
 import re
 import shutil
@@ -64,18 +65,21 @@ def test_entry_tool_wants_an_absolute_exec(tmp_path):
 
 @pytest.fixture(params=PROGRAMS, ids=["checkout", "release"])
 def game(request, tmp_path):
-    """pc_game copied to a folder with a space, and the environment of a user with an empty home."""
+    """pc_game copied to a folder with a space under the release archive's name (spaces too), and the environment of a user with
+    an empty home."""
     if not request.param.is_file():
         pytest.skip("build pc_game first (make pc)")
-    program = tmp_path / "my games/pc_game"
+    program = tmp_path / "my games/Mega Man Legends"
     program.parent.mkdir()
     shutil.copy2(request.param, program)
-    tools = tmp_path / "bin"     # stand-ins for the cache tools: they log their arguments
+    tools = tmp_path / "bin"     # stand-ins for the cache tools and gio: they log their arguments
     tools.mkdir()
-    for name in ("update-desktop-database", "gtk-update-icon-cache"):
-        (tools / name).write_text(f'#!/bin/sh\necho "{name} $*" >> "{tmp_path}/caches"\n')
+    for name, log in (("update-desktop-database", "caches"), ("gtk-update-icon-cache", "caches"), ("gio", "gio")):
+        (tools / name).write_text(f'#!/bin/sh\necho "{name} $*" >> "{tmp_path}/{log}"\n')
         (tools / name).chmod(0o755)
-    env = {**os.environ, "HOME": str(tmp_path / "home"), "XDG_DATA_HOME": str(tmp_path / "data"), "PATH": str(tools)}
+    env = {k: v for k, v in os.environ.items() if k != "XDG_DESKTOP_DIR"}
+    env |= {"HOME": str(tmp_path / "home"), "XDG_DATA_HOME": str(tmp_path / "data"), "XDG_CONFIG_HOME": str(tmp_path / "config"),
+            "PATH": str(tools)}
     return program, env
 
 
@@ -96,7 +100,8 @@ def test_game_installs_and_removes_its_entry(game, tmp_path):
     for _ in range(2):
         p = run_game(game, "--install-desktop")
         assert p.returncode == 0 and not p.stderr, p
-        assert sorted(p.stdout.splitlines()) == sorted(f"wrote {data / rel}" for rel in INSTALLED)
+        assert sorted(p.stdout.splitlines()) == sorted([*(f"wrote {data / rel}" for rel in INSTALLED),
+                                                        f"desktop shortcut skipped: {tmp_path}/home/Desktop does not exist"])
     assert files_under(data) == sorted([*INSTALLED, "applications/other.desktop"])
     entry = keys(data / INSTALLED[0])
     assert entry["Name"] == "Mega Man Legends" and entry["Icon"] == entry["StartupWMClass"] == APP_ID
@@ -110,6 +115,56 @@ def test_game_installs_and_removes_its_entry(game, tmp_path):
     assert files_under(data) == ["applications/other.desktop"]
     assert run_game(game, "--uninstall-desktop").returncode == 0     # nothing left to remove
     assert not (tmp_path / "home").exists()
+
+
+def test_game_puts_a_shortcut_on_the_desktop(game, tmp_path):
+    """m7-rel10name1: with a desktop folder ($HOME/Desktop here) the install also writes "Mega Man Legends.desktop" there: the app
+    menu entry's keys, executable; gio marks it trusted and gives the program file the 256-pixel icon; uninstall removes both."""
+    program, _ = game
+    desktop = tmp_path / "home/Desktop"
+    desktop.mkdir(parents=True)
+    shortcut = desktop / "Mega Man Legends.desktop"
+    p = run_game(game, "--install-desktop")
+    assert p.returncode == 0 and not p.stderr, p
+    assert f"wrote {shortcut}" in p.stdout.splitlines() and "skipped" not in p.stdout
+    assert shortcut.read_text() == (tmp_path / "data" / INSTALLED[0]).read_text()
+    assert keys(shortcut)["Exec"] == f'"{program}" --launcher' and shortcut.stat().st_mode & 0o777 == 0o755
+    icon = f"file://{tmp_path}/data/icons/hicolor/256x256/apps/{APP_ID}.png".replace(" ", "%20")
+    assert (tmp_path / "gio").read_text().splitlines() == [f"gio set {shortcut} metadata::trusted true",
+                                                           f"gio set {program} metadata::custom-icon {icon}"]
+    p = run_game(game, "--uninstall-desktop")
+    assert p.returncode == 0 and f"removed {shortcut}" in p.stdout.splitlines()
+    assert not any(desktop.iterdir())
+    assert (tmp_path / "gio").read_text().splitlines()[-1] == f"gio set -t unset {program} metadata::custom-icon"
+
+
+@pytest.mark.parametrize("dirs, where", [('XDG_DESKTOP_DIR="$HOME/Schreibtisch"\n', "home/Schreibtisch"),
+                                         ('# x\n  XDG_DESKTOP_DIR="{tmp}/abs desk"\n', "abs desk"),
+                                         ('XDG_DESKTOP_DIR="$HOME/"\n', None), ('XDG_DESKTOP_DIR="$HOME"\n', None)])
+def test_game_finds_the_desktop_folder_as_xdg_user_dir_does(game, tmp_path, dirs, where):
+    """user-dirs.dirs under XDG_CONFIG_HOME names the folder ($HOME/... or absolute); one set to HOME itself means no desktop."""
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/user-dirs.dirs").write_text(dirs.format(tmp=tmp_path))
+    (tmp_path / "home/Desktop").mkdir(parents=True)          # the default, which user-dirs.dirs overrides
+    if where:
+        (tmp_path / where).mkdir(parents=True, exist_ok=True)
+    p = run_game(game, "--install-desktop")
+    assert p.returncode == 0, p
+    if where:
+        assert f"wrote {tmp_path / where}/Mega Man Legends.desktop" in p.stdout.splitlines()
+    else:
+        assert "desktop shortcut skipped: no desktop folder" in p.stdout
+    assert not any((tmp_path / "home/Desktop").iterdir())
+
+
+def test_game_desktop_from_the_environment(game, tmp_path):
+    """An absolute XDG_DESKTOP_DIR wins over user-dirs.dirs (as xdg-user-dir does)."""
+    program, env = game
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/user-dirs.dirs").write_text('XDG_DESKTOP_DIR="$HOME/Desktop"\n')
+    (tmp_path / "env-desk").mkdir()
+    p = run_game((program, env | {"XDG_DESKTOP_DIR": str(tmp_path / "env-desk")}), "--install-desktop")
+    assert p.returncode == 0 and (tmp_path / "env-desk/Mega Man Legends.desktop").is_file(), p
 
 
 def test_game_install_without_cache_tools_or_xdg(game, tmp_path):

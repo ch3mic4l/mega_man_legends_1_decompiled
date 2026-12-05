@@ -222,8 +222,8 @@ void Stg_interactive_object_setup(StgRec *obj) {
     height = func_80048E6C((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)height << 0x10;
-    obj->f78 = (s32)PS1_A(D_80131E38);
-    obj->f10 = (s32)PS1_A(D_80131E2C);
+    obj->f78 = (s32)PS1_A(St1a_interactive_object_ground_probe_vector);
+    obj->f10 = (s32)PS1_A(St1a_interactive_object_reach_box);
     obj->vel_x = 0xA;
     obj->vel_y = 0;
     obj->vel_z = 0;
@@ -668,7 +668,7 @@ void Stg_actor_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St1a_chase_actor_states[obj->f08])(obj);
 }
 
-extern u8 D_80131E50[];
+extern u8 St1a_actor_ground_probe_vector[];
 
 /* Sets shield and motion fields from the actor type descriptor, including life and flags.
  * Runs bank/model setup and the animation helper, then enters state 1. */
@@ -698,7 +698,7 @@ void Stg_actor_init(StgRec *actor) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
-    actor->f78 = PS1_A(D_80131E50);
+    actor->f78 = PS1_A(St1a_actor_ground_probe_vector);
     actor->f74 = 0;
     actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     actor->f6E = actor->fB0;
@@ -1332,7 +1332,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     Chase_init((u8 *)rec + 0x388 /* PS1-layout */, 3, -0xC8);
     kind_rec = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02]);
     hit_points = kind_rec[8] << 4; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
-    rec->f78 = (s32)PS1_A(D_80131E8C);
+    rec->f78 = (s32)PS1_A(St1a_ground_object_ground_probe_vector);
     rec->f6E = hit_points;
     rec->fB0 = hit_points;
     rec->fB2 = hit_points;
@@ -2008,7 +2008,7 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
     return result;
 }
 
-/* The step of a stage object placed from a three-byte row of D_80131EFC (row f0C), by state f08: state 0 takes its kind (f02, f03)
+/* The step of a stage object placed from a three-byte row of St1a_table_object_kinds (row f0C), by state f08: state 0 takes its kind (f02, f03)
  * from the row, sets the scale, the angles and the fixed-point position, and goes to state 1 (row 4: state 2 with the countdown
  * f0D = 0x40); state 1 refreshes the fixed-point position from pos; state 2 counts f0D down (func_8002FEA4 each frame) back to
  * state 1. States 1 and 2 end with func_80032488 and func_8002C8CC(rec, the row's third byte, 0x200, 0). */
@@ -2019,8 +2019,8 @@ void St1a_step_table_object(ObjHdr *hdr) {
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
-        obj->f03 = D_80131EFD[obj->f0C * 3];
-        obj->f02 = D_80131EFC[obj->f0C * 3];
+        obj->f03 = St1a_table_object_variants[obj->f0C * 3];
+        obj->f02 = St1a_table_object_kinds[obj->f0C * 3];
         func_8002F9C4((u8 *)obj, &obj->f03);
         obj->f02 = 0x49;
         move->rot.x = 0;
@@ -2049,7 +2049,7 @@ void St1a_step_table_object(ObjHdr *hdr) {
         move->fix.z = move->fix2.z = (s32)((u32)move->pos.z << 16);
         move->fix.y = move->fix2.y = (s32)((u32)move->pos.y << 16);
         func_80032488(obj);
-        func_8002C8CC((u8 *)obj, D_80131EFE[obj->f0C * 3], 0x200, 0);
+        func_8002C8CC((u8 *)obj, St1a_table_object_draw_parameters[obj->f0C * 3], 0x200, 0);
         return;
     case 2:
         obj->f0D = obj->f0D - 1;
@@ -2059,7 +2059,7 @@ void St1a_step_table_object(ObjHdr *hdr) {
         }
         /* the tail of case 1 written out again (the original jumps into it); cc1 merges the two */
         func_80032488(obj);
-        func_8002C8CC((u8 *)obj, D_80131EFE[obj->f0C * 3], 0x200, 0);
+        func_8002C8CC((u8 *)obj, St1a_table_object_draw_parameters[obj->f0C * 3], 0x200, 0);
         return;
     }
 }
@@ -2078,7 +2078,7 @@ void Stg_gunner_run(ObjHdr *hdr) {
     STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
 }
 
-extern u8 D_80131F74[];
+extern u8 St1a_actor_record_ground_probe_vector[];
 
 typedef struct StgTmr {
     s16 f0; /* the state timer (record +0x1D8) */
@@ -2136,7 +2136,7 @@ void Stg_init_actor_record(u8 *p) {
     actor->anim_id = 0;
     actor->f08 = 1;
     actor->f15E = 0x4210;
-    actor->f78 = PS1_A(D_80131F74);
+    actor->f78 = PS1_A(St1a_actor_record_ground_probe_vector);
     actor->f09 = 0;
     actor->f74 = 0;
     actor->vel_x = 0x140;
@@ -2651,7 +2651,7 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 0x40;
-                fx->f0D = D_80131F45[rec->f1DD * 2];
+                fx->f0D = St1a_gunner_burst_effect_parameters[rec->f1DD * 2];
                 fx->f38.x = rec->f180[idx].vx;
                 fx->f38.y = rec->f180[idx].vy;
                 fx->f38.z = rec->f180[idx].vz;
@@ -3041,7 +3041,7 @@ void St1a_step_model_row_script_pair_rows_04_06(StgRec *actor, u8 *cursors) {
 }
 
 /* Takes a record from func_80031618 and, if one is returned, sets kind 5, f2 0x80, f3 0x41, f0D
- * 3 and f38 x, y, z to the pos plus the D_80132130, D_80132132 and D_80132134 entries indexed
+ * 3 and f38 x, y, z to the pos plus the St1a_kind_5_effect_offset_x, St1a_kind_5_effect_offset_y and St1a_kind_5_effect_offset_z entries indexed
  * f0C * 4. */
 void MainGate_spawn_kind_5_effect_at_offset(StgRec *rec) {
     StgFx *fx;
@@ -3052,9 +3052,9 @@ void MainGate_spawn_kind_5_effect_at_offset(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0x41;
         fx->f0D = 3;
-        fx->f38.x = (u16)((StgMove *)rec)->pos.x + D_80132130[rec->f0C * 4]; /* kept as written (formlint: reread `rec->f0C` x3 cached in a new local of the field's own type gives 27 differing lines, size 188 -> 172 B) */
-        fx->f38.y = (u16)((StgMove *)rec)->pos.y + D_80132132[rec->f0C * 4];
-        fx->f38.z = (u16)((StgMove *)rec)->pos.z + D_80132134[rec->f0C * 4];
+        fx->f38.x = (u16)((StgMove *)rec)->pos.x + St1a_kind_5_effect_offset_x[rec->f0C * 4]; /* kept as written (formlint: reread `rec->f0C` x3 cached in a new local of the field's own type gives 27 differing lines, size 188 -> 172 B) */
+        fx->f38.y = (u16)((StgMove *)rec)->pos.y + St1a_kind_5_effect_offset_y[rec->f0C * 4];
+        fx->f38.z = (u16)((StgMove *)rec)->pos.z + St1a_kind_5_effect_offset_z[rec->f0C * 4];
     }
 }
 
@@ -3582,14 +3582,14 @@ void MainGate_step_actor_cue_06(StgRec *actor, StgRec *scene, StgRec *cursor) {
  * St1a_actor_cue_phases word 7. */
 void MainGate_step_actor_cue_07_idle(StgRec *unused, StgRec *unused1, StgRec *unused2) {}
 
-/* Clears cursor state and f08, stores -1 in its byte f09 and stores the word D_8013231C[index] at
+/* Clears cursor state and f08, stores -1 in its byte f09 and stores the word St1a_start_cursor_scripts[index] at
  * +4. */
-/* FAKEMATCH(ps1-split, edited body): the script word D_8013231C[index] stored over the byte fields f04..f07 through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); functest st1a_MainGate_start_cursor_script */
+/* FAKEMATCH(ps1-split, edited body): the script word St1a_start_cursor_scripts[index] stored over the byte fields f04..f07 through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); functest st1a_MainGate_start_cursor_script */
 void MainGate_start_cursor_script(void *unused, StgRec *cursor, s32 index) {
     cursor->state = 0;
     cursor->f08 = 0;
     *(s8 *)&cursor->f09 = -1;
-    PS1_SET_BYTE_QUAD_WORD(cursor->f04, cursor->f05, cursor->f06, cursor->f07, D_8013231C[index]);
+    PS1_SET_BYTE_QUAD_WORD(cursor->f04, cursor->f05, cursor->f06, cursor->f07, St1a_start_cursor_scripts[index]);
 }
 
 /* A scrolling-text cursor: the address of a byte string at +4, the byte last read at +8 and last used at +9, the index into the string at +0xA. */
