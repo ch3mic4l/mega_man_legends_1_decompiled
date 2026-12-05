@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FAKEMATCH(volatile, F1, D12) `Stg_step_sprite_sequences_alt` (FUNCTIONAL until m7-fablepass10) of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__Stg_step_sprite_sequences_alt): two sequence players
+/* Equivalence test of the FUNCTIONAL `Stg_step_sprite_sequences_alt` (FAKEMATCH(volatile, F1, D12) in m7-fablepass10, returned to FUNCTIONAL in m7-fablepass10fix1) of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__Stg_step_sprite_sequences_alt): two sequence players
  * (cursor word D_80122490 / counter halfword D_80122494, and D_80122498 / D_8012249C) that each advance one step per call. The expectation comes from the original asm
  * (Stg_step_sprite_sequences_alt.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C:
  *   per half: n := (u16)(counter + 1), stored; cursor c := the word; if (s16)n == the halfword at c+2 (an entry is {u8 id; u8 pad; s16 ticks}): c' := c + 4 is stored, t := the halfword at c'+2
