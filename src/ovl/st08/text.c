@@ -871,10 +871,10 @@ void func_80042314(u8 *arg0);
 s32 func_80042238(u8 *);
 extern s16 Fade_timer;
 extern u8 D_800A395C;
-#ifdef NON_MATCHING
 extern u8 D_800BC730[], D_8011320C[];
-/* The score ranking in Game_work (+0x114): three 0x10-byte rows (St08_insert_score_rank moves the score and the four halfwords);
- * the first row's last word is the round counter, the word the file's other functions reach as D_800C1C30. */
+/* The score ranking in Game_work (+0x114): three 0x10-byte rows. St08_insert_score_rank attests the layout: it moves each row's
+ * score and four halfwords and leaves the row's last word. The first row's last word is the round counter, the word the file's
+ * other functions reach as D_800C1C30. */
 typedef struct { u32 score; u16 f4[4]; s32 round; } St08RankRow;
 PS1_LAYOUT(St08RankRow, 0x10);
 extern St08RankRow D_800C1C24[];
@@ -891,14 +891,15 @@ typedef struct {
     u32 f40, f44, f48;
 } St08SceneMotion;
 PS1_LAYOUT(St08SceneMotion, 0x4C);
-/* FUNCTIONAL, byte-identical since m7-fablepass7 (linked comparison MATCH outside the guard; 140 lines before): the player record named at each
- * use, state 7 testing the flag first with the two plain-message cases as labels, the phase byte and the round counter through pointers, and
- * the rank table's address taken from the round counter's register. That last needs the St08RankRow view of the word the file's other
- * functions reach as D_800C1C30 (St08_set_message_value_by_count matches only with the scalar): two views of one word are refused as a
- * device until question FP7-Q1 is answered, docs/hard/hard-m7-fablepass7.md. Functest src/pc/functest/st08_Stg_update_score_scene.c. */
+/* Byte-identical since m7-fablepass7 (140 differing lines before): the player record named at each use, state 7 testing the flag first
+ * with the two plain-message cases as labels, the phase byte and the round counter through pointers, and the rank table reached from
+ * the round counter's address. That last needs the St08RankRow view of the word the file's other functions reach as D_800C1C30
+ * (St08_set_message_value_by_count matches only with the scalar): the symbol-view device, promoted by m7-fp7symview1 on the user's
+ * ruling FP7-Q1 (b), docs/hard/hard-m7-fablepass7.md. Functest src/pc/functest/st08_Stg_update_score_scene.c. */
 /* Run the score scene through motion, messages, ranking and reward states.
  * Read the player and scene gates, update motion and stage state, and call
  * the score display helpers every frame, including while waiting. */
+/* FAKEMATCH(symbol-view, addr-across-call): D_800C1C30 reached as D_800C1C24[0].round (ruling FP7-Q1 2026-12-02); the addresses of that word (`round`, state 7) and of the phase byte (`phase`, state 14) are held across calls (refused 2026-11-09) */
 void Stg_update_score_scene(void *record) {
     StgRec *controller = (StgRec *)record;
     St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
@@ -1026,9 +1027,6 @@ void Stg_update_score_scene(void *record) {
     }
     Moji_set_timer_value(D_800C4C54[0]); Moji_set_number_value(D_800C4C52[0]);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", Stg_update_score_scene);
-#endif
 
 
 /* One-call wrapper: Stg_update_score_scene(record). */

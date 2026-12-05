@@ -49,6 +49,8 @@ view it is refused (C7), so it was only measured.
   destination, where a direct struct assignment is undefined ([P5] `overlap`). The direct form is 26 lines against 80. Either an
   overlap-safe registered copy macro (PS1 arm the assignment, PC arm `memmove`) is allowed here, or the row stays at 80.
   Recommendation: the macro; the remaining 26 lines are register choice and would still leave it FUNCTIONAL for now.
+  **Answered and applied** (user 2026-12-02: the macro; m7-fp8form1): `PS1_COPY_OVERLAP`, 80 -> 26 lines, still FUNCTIONAL
+  (`docs/hard/hard-m7-fp8form1.md`).
 - **FP8-Q2: `Tile_draw_by_depth`, four items that together give a byte-identical body.** Measured one by one on top of the
   committed body (14 lines):
   (a) *The pad store.* The original never writes the vector's pad halfword, which the second `lwc2` loads; our body stores 0. Leaving
@@ -65,6 +67,10 @@ view it is refused (C7), so it was only measured.
   Recommendation: (c) as a new symbol and record type and (a) through `PS1_RESIDUE`, both plain; (b) is the same kind of entry as
   the file's two existing ones; (d) is the one real device, so the row would be FAKEMATCH(narrow-latch) at best, or stay FUNCTIONAL
   at 1 line.
+  **Answered and applied** (user 2026-12-02: (a), (b), (c) yes, (d) no; m7-fp8form1): the body is byte-identical under
+  `NON_MATCHING` without (d) and stays FUNCTIONAL. Two statements of this question were wrong: a symbol does not close the line
+  of (c) (only the fixed address does, and the symbol could not be linked for the PC build), and the tested register of (d) is
+  reached by spelling the test as a shift. Both are in `docs/hard/hard-m7-fp8form1.md`, with the questions FP8F-Q1 to FP8F-Q3.
 - **FP8-Q3: the player's slot rows.** The 0x100 bytes of `PL_WORK` from +0x4F4 (`PlTail`, `include/plwork.h`) are 32 rows of 8
   bytes indexed by a hit slot; `Player_start_hit_effect` steps a row's halfword at +6. `PlTail` declares the area as loose bytes
   (`words[8]`, `f4FC` to `f4FF`, pads, `attachment_level` at 0x53C). With the rows typed and the function's `u8 *rec` parameter a
