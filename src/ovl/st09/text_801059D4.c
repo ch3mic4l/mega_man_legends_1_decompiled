@@ -666,7 +666,7 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
     StgPos ref = St09_ground_offset_actor_hit_origin;
     u32 w = *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */;
     s32 a = w & PSX_TAG_ADDR_MASK;
-    u8 *s = (u8 *)rec + 0x348; /* PS1-layout */
+    StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     u32 sum;
     s16 ang; /* NEEDED: s32 changes 30 lines, 688 -> 664 B; the asm sign-extends the bearing. */
     s32 id;
@@ -691,15 +691,15 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
                     }
                 } else {
                     func_8001A050(0xA2, &rec->pos);
-                    if (*(u16 *)(s + 0x22) & 1) { /* PS1-layout */
-                        ang = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C)); /* PS1-layout */
+                    if (*(u16 *)((u8 *)s + 0x22) & 1) { /* PS1-layout: StgRec f36A..f36B as one halfword */
+                        ang = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)s + 0x1C)); /* PS1-layout */
                         if ((((rec->f56 - ang) + 0x400) & 0xFFF) < 0x800) {
                             rec->f56 = ang;
                         } else {
                             rec->f56 = (ang + 0x800) & 0xFFF;
                         }
                     } else {
-                        ang = Bearing_between_svec((SVECTOR *)&ref, (SVECTOR *)(s + 0x1C)); /* PS1-layout */
+                        ang = Bearing_between_svec((SVECTOR *)&ref, (SVECTOR *)((u8 *)s + 0x1C)); /* PS1-layout */
                         if ((((ang - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f56 = (ang + 0x800) & 0xFFF;
                         } else {
@@ -708,7 +708,7 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
                     }
                     rec->f09 = 4;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-                    *(u16 *)(s + 0xA) = 0; /* PS1-layout */
+                    s->fA = 0;
                 }
             } else {
                 id = 0xA2;
