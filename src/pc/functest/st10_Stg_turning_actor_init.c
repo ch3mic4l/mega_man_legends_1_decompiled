@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 void st10__Stg_turning_actor_init(u8 *);
-extern u8 D_80114698[];
+extern u8 St10_turning_actor_collision_bounds[];
 #define BASE 0x140000u
 #define SIZE 0x400u
 #define PT 0x180000u
@@ -37,7 +37,7 @@ static long long hook(int id, long long a, long long b, long long c) {
         poke(2, (u8)index_after); poke(0xAC, 0xA9); poke(0x15E, 0xB7);
         hp = ps1ram[DB + index_after * 16 + 8] * 16;
         expected[0xAC] = expected[0xAD] = expected[9] = expected[0x74] = 0; expected[8] = 1;
-        put16(0x15E, 0x4210); put32(0x78, PS1_A(D_80114698));
+        put16(0x15E, 0x4210); put32(0x78, PS1_A(St10_turning_actor_collision_bounds));
         put16(0x6E, (u16)hp); put16(0xB0, (u16)hp); put16(0xB2, (u16)hp);
     } else {
         FT_CHECK((u8 *)(intptr_t)a == ps1ram + BASE && b == 0 && c == 0);
