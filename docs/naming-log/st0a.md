@@ -234,3 +234,12 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 
 - `Stg_track_player_pitch` (st0a, st0c, st10; FUNCTIONAL): name kept. The copy of `f80` the function compares and stores is the
   word at record 0x348; it has no field name.
+
+## m7-namepass40 r1
+
+- 64 data symbols named from their readers (rows in `docs/naming/st0a.md`, "m7-namepass40 r1"). Family copies take the stem
+  already used in other overlays: the hopper tables (st05, st06), `aged_spark_texture_u` (st17), `ring_emission_rows`,
+  `homing_orb_*` and `sprite_drop_*` (st19), `launched_*` and `spark_group_kinds`.
+- Left `D_`: `D_8010029C`, `D_801002A0`, `D_801002B8`, `D_801002BC`, `D_80100304` (rodata mentions); `D_80115EE4` (stored in
+  f10, no reader found, as in namepass36); `D_8011551C` (comment only); `D_8011A5D4`, `D_80131CDC` (comment mentions; the
+  latter is st05's).

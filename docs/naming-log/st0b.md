@@ -679,3 +679,22 @@ Evidence, by kind:
 Not named: families with a copy outside st08-st11 (leaper st09/st0e/st13, `Stg_vram_strip_scroll` st09/st14,
 `Stg_shootable_object_*` st09/st00, and the rest): proposals for m7-xfamname1 in the task report; record interiors (`D_8011B4BC`..
 homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_RODATA` scale vectors), and the namepass25 skips.
+
+## m7-namepass40 r1
+
+- 137 data symbols named from their readers in the first batch (140 renamed, 3 given back, below) (rows in `docs/naming/st0b.md`, "m7-namepass40 r1"). Family copies take the
+  stem already used in other overlays (st06, st17, st19, st0e, st00). The homing-shot row interiors that m7-xfamname2 left
+  are named with the st06 and st19 stems. `St0b_homing_shot_states` is the name m7-xfamname2 proposed.
+- `D_80120114` was missing from the first batch; it is named in its own commit after the 140 (138 in all).
+- Also renamed: the st0b mentions in `src/pc/functest/d16sweep6_spark_pair.c` and `stg_slot_emitter_spiral_step.c`, and
+  one st0e comment that names st0b's table (`src/ovl/st0e/text_80109094.c`).
+- Given back to `D_` (renamed in `9fe781ec02`, back in the next `[sym]` commit): `D_8011A420`, `D_8011A570`, `D_8011A75C`, the
+  mode-handler tables of `St0b_variant_script_actor_update`, `St0b_script_actor_A570_update` and `St0b_lake_cued_actor_update`.
+  Each of those FAKEMATCH bodies has accepted fakematch history entries in `config/lint_accepted.yaml` (`fm-st0b-variant-*`,
+  `fm-st0b-a570-*`, `fm-st0b-lakecued-*`) pinned to the body's token hash, so a rename inside the body lifts the acceptance.
+  Naming them needs those entries re-keyed (`tools/lint_accepted.py --history-key`), which takes a ruling.
+- Left `D_`: `D_80100278`, `D_80100284`, `D_801002AC`, `D_801002B0` (rodata); `D_8011B164`, `D_8011BBC0` (stored in f10,
+  no reader found); `D_8011BB50` (an interior of `St0b_aim_second_path`); `D_8011B4DB` and `D_8011BC4D` (interiors of the
+  homing-shot rows and the homing-trail UVs, mentioned only in comments and a lint baseline); `D_80137AB0` (another overlay's, comment); `D_8011AAF0` (stored in sub fE0, no reader yet); `D_8011ABFC`
+  (a row-table argument whose rows are not identified); `D_8011AB24` (its label covers three handler pointers, while the C
+  uses it as a biased waypoint base: not resolved).
