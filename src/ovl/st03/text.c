@@ -291,7 +291,10 @@ extern u32 Scene_slot_actors[];
 /* FUNCTIONAL: title-controller state handler. Direct literal tail calls and a typed
  * actor used for its flag and free call reduce the strict diff from 68 to 37 lines.
  * The C is 728 B against 724 B: register allocation, the actor-slot base reload and
- * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_St03_step_area_2_scene_select.c. */
+ * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_St03_step_area_2_scene_select.c.
+ * m7-fablepass10: the original passes a zero to Stg_run_queued_obj_handlers, which takes no argument, and keeps
+ * state 4's slot word and the spawned record in one register; the forms that reach it need that refused argument
+ * (docs/hard/hard-m7-fablepass10.md), so this body stays. */
 void Stg_run_queued_obj_slot(s8);
 void func_8001DA8C(u32 arg0);
 extern u8 St03_area_2_spawn_record[];
