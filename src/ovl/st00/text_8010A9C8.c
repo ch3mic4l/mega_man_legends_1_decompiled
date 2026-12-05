@@ -1752,8 +1752,7 @@ void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
  * 312 B); (2) the first cursor store stands in a one-statement `do { } while (0)`, which keeps the next entry's tick read after
  * it (without it: 18 lines, 304 B); (3) the id read, the counter clear and the two calls are written in both arms of the
  * `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7 lines, 320 B). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences). The body below builds byte-identical through the three devices described above (FAKEMATCH in m7-fablepass10); m7-fablepass10fix1 returns it to FUNCTIONAL for one commit so that this final body (next_ticks as s32, formlint's plain form) is the one promoted. */
+/* FAKEMATCH(volatile, F1, D12, edited body): volatile view of the counter, one-statement block around the first cursor store, the tail written in both arms of the jump test (m7-fablepass10; promoted afresh with its final body in m7-fablepass10fix1; linked comparison MATCH; functest kept). */
 void Stg_step_sprite_sequences(StgRec *obj) {
     StgSeq *entry, *id_entry;
     u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
@@ -1799,9 +1798,6 @@ void Stg_step_sprite_sequences(StgRec *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences);
-#endif
 
 extern u32 St00_sprite_sequence_a_trigger_cursor;
 void Stg_start_sprite_sequence_a(StgRec *, s32);
@@ -2169,8 +2165,7 @@ void Stg_start_sprite_alt_sequence_b(StgRec *obj, s32 idx) {
  * 312 B); (2) the first cursor store stands in a one-statement `do { } while (0)`, which keeps the next entry's tick read after
  * it (without it: 18 lines, 304 B); (3) the id read, the counter clear and the two calls are written in both arms of the
  * `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7 lines, 320 B). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences_alt). The body below builds byte-identical through the three devices described above (FAKEMATCH in m7-fablepass10); m7-fablepass10fix1 returns it to FUNCTIONAL for one commit so that this final body (next_ticks as s32, formlint's plain form) is the one promoted. */
+/* FAKEMATCH(volatile, F1, D12, edited body): volatile view of the counter, one-statement block around the first cursor store, the tail written in both arms of the jump test (m7-fablepass10; promoted afresh with its final body in m7-fablepass10fix1; linked comparison MATCH; functest kept). */
 void Stg_step_sprite_sequences_alt(StgRec *obj) {
     StgSeq *entry, *id_entry;
     u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
@@ -2216,9 +2211,6 @@ void Stg_step_sprite_sequences_alt(StgRec *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences_alt);
-#endif
 
 extern u32 D_801224A0;
 void Stg_start_sprite_alt_sequence_a(StgRec *, s32);
