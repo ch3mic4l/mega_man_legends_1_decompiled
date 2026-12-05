@@ -1393,9 +1393,10 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
                 PS1_ORDER();
                 poly->x1 = poly->x3 = SUPSCR->x + 0x76;
                 PS1_ORDER();
+                /* reread kept: y in one local for both reads gives 46 differing lines and 884 B (892 B in the original) */
                 poly->y0 = poly->y1 = SUPSCR->y + top;
                 PS1_ORDER();
-                bottom = (u16)SUPSCR->y;
+                bottom = (u16)SUPSCR->y; /* (u16) kept: the asm reads it by lhu (1 differing line without) */
                 PS1_ORDER();
                 poly->u0 = poly->u2 = 0;
                 poly->u1 = poly->u3 = 0x28;
@@ -1436,7 +1437,7 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
             PS1_ORDER();
             poly->y0 = poly->y1 = panel->y + top;
             PS1_ORDER();
-            bottom = (u16)panel->y;
+            bottom = (u16)panel->y; /* (u16) kept: the asm reads it by lhu (1 differing line without) */
             PS1_ORDER();
             poly->u0 = poly->u2 = 0x88;
             poly->u1 = poly->u3 = 0xB8;
@@ -1469,7 +1470,7 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
             PS1_ORDER();
             poly->y0 = poly->y1 = panel->y + top;
             PS1_ORDER();
-            bottom = (u16)panel->y;
+            bottom = (u16)panel->y; /* (u16) kept: the asm reads it by lhu (1 differing line without) */
             PS1_ORDER();
             poly->u0 = poly->u2 = 0xB8;
             poly->u1 = poly->u3 = 0xBA;
