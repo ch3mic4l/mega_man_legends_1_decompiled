@@ -267,14 +267,7 @@ def relink_with_map(work, platform=PLATFORM):
         raise Refusal(f"link command has no {needle!r}")
     out, mapf = work / (game.name + ".relink"), work / (game.name + ".map")
     cmd = cmd.replace(needle, f" -o {shlex.quote(str(out))} -Wl,-Map={shlex.quote(str(mapf))} ", 1)
-    # PE's COFF timestamp otherwise changes on every relink. GNU ld honours
-    # SOURCE_DATE_EPOCH; replay the original timestamp, then compare every byte.
-    env = dict(os.environ)
-    if platform == "windows":
-        data = game.read_bytes()
-        pe = int.from_bytes(data[0x3c:0x40], "little")
-        env["SOURCE_DATE_EPOCH"] = str(int.from_bytes(data[pe + 8:pe + 12], "little"))
-    r = subprocess.run(["sh", "-c", cmd], cwd=ROOT, env=env, capture_output=True, text=True)
+    r = subprocess.run(["sh", "-c", cmd], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         raise Refusal("the relink with -Map failed:\n" + r.stderr[-2000:])
     if out.read_bytes() != game.read_bytes():
