@@ -228,16 +228,31 @@ LANES = ["farmhits=5cf7a8c2d9", "decomp=d668634b7d", "lane3=169ff711ed", "lane4=
          "lane8=b39f6c16c9", "swfix=915c183ec6"]
 
 
+def rows_task(folder, name, items):
+    """A queued code task whose brief assigns ITEMS, [(F-id, source path, function)], in the fixed `## Rows` item form."""
+    brief = folder / ("m7-" + name + "-r1-task.md")
+    brief.write_text("# Task m7-" + name + "\n## Rows\n"
+                     + "".join(f"{n}. {fid} `{path}` `{func}`\n" for n, (fid, path, func) in enumerate(items, 1)))
+    return {"id": "mml-m7-" + name + "-r1", "state": "queued", "role": "code", "brief": str(brief)}
+
+
+def test_rows_task_form_is_a_hold(tmp_path):
+    """The acceptance test below skips without its pinned commits; its brief form must hold rows in any clone."""
+    ids = {"main/game:One": "F001", "st09/text_80110000:Two": "F002"}
+    items = [("F001", "src/main/game.c", "One"), ("F002", "src/ovl/st09/text_80110000.c", "Two")]
+    held, unparsed = fnlcensus.task_holds([rows_task(tmp_path, "x", items)], fnlcensus.Matcher(ids, ids))
+    assert held == {key: ["task:m7-x-r1"] for key in ids}
+    assert unparsed == {}
+
+
 def test_backlogplan4_pinned_acceptance(tmp_path):
     revs = ["c135f3b0a9"] + [s.split("=")[1] for s in LANES]
     for rev in revs:
         if not fnlcensus.is_commit(rev):
             pytest.skip("requires repository history at " + rev)
-    tasks = []
-    for name, ids in HOLDS.items():
-        brief = tmp_path / ("m7-" + name + "-r1-task.md")
-        brief.write_text("# Task m7-" + name + "\n## Rows\n" + "".join("- F" + fid + "\n" for fid in ids.split()))
-        tasks.append({"id": "mml-m7-" + name + "-r1", "state": "queued", "role": "code", "brief": str(brief)})
+    files = fnlcensus.functional_at("c135f3b0a9")[0]
+    items = {r["id"]: (r["id"], files[r["key"]][1], r["key"].split(":", 1)[1]) for r in fnlcensus.census("c135f3b0a9")[1]}
+    tasks = [rows_task(tmp_path, name, [items["F" + fid] for fid in ids.split()]) for name, ids in HOLDS.items()]
     _, rows, _, notes = fnlcensus.census("c135f3b0a9", holds=True, tasks=tasks, lanes=LANES)
     assert not notes
     by_id = {r["id"]: r for r in rows}
