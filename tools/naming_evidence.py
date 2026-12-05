@@ -107,7 +107,8 @@ def cite(base, tip, names):
                 ok = line is not None and any(re.search(r"\b" + re.escape(i) + r"\b", line) for i in idents)
                 if not ok:
                     miss += 1
-                    print(f"cite: MISS {path}:{n} ({row.split('|')[2].strip()[:60]})")
+                    print(f"cite: MISS {path}:{n} ({row.split('|')[2].strip()[:60]}): line holds no identifier of the row"
+                          f"{' (the line does not exist)' if line is None else ''}")
     print(f"cite: {len(rows)} row(s), {total} citation(s), {miss} miss(es)")
     return miss
 
@@ -148,6 +149,18 @@ class Image:
     def is_data(self, v):
         return self.sec(v, self.data + self.bss) is not None
 
+    def load_main(self, path):
+        """main's code sections, so a table word can be classed as a main handler address."""
+        self.main_text = []
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                e = ELFFile(f)
+                self.main_text = [(s["sh_addr"], s["sh_addr"] + s["sh_size"]) for s in e.iter_sections()
+                                  if s["sh_flags"] & 4 and s["sh_size"]]
+
+    def is_main_code(self, v):
+        return any(a <= v < b for a, b in getattr(self, "main_text", []))
+
 
 def extent(img, unit, names):
     allwords = [w for s in img.secs for w in img.words(s)]
@@ -166,7 +179,8 @@ def extent(img, unit, names):
         line = f"extent: {new} 0x{addr:08X} {s.name} [0x{addr:08X}, 0x{nxt:08X}) {size} B; aliases {alias or 'none'}; interior refs {inner}"
         if s["sh_type"] != "SHT_NOBITS" and size % 4 == 0 and addr % 4 == 0 and size:
             ws = struct.unpack(f"<{size // 4}I", img.read(addr, size))
-            line += f"; words {len(ws)}: code {sum(map(img.is_code, ws))}, data {sum(map(img.is_data, ws))}"
+            line += (f"; words {len(ws)}: zero {ws.count(0)}, overlay code {sum(map(img.is_code, ws))}, "
+                     f"main code {sum(map(img.is_main_code, ws))}, overlay data {sum(map(img.is_data, ws))}")
         print(line)
 
 
@@ -242,6 +256,7 @@ def main():
             bad += 1
             continue
         img = Image(path)
+        img.load_main(os.path.join(os.path.dirname(a.elf_dir.rstrip("/")), "main.elf"))
         extent(img, unit, names)
         if unit == "st02":
             walk(img, names)
