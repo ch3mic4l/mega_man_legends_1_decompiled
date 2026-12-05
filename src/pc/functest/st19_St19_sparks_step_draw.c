@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St19_sparks_step_draw(rec)` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is st19__St19_sparks_step_draw): sixteen iterations
+/* Equivalence test of `St19_sparks_step_draw(rec)` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is st19__St19_sparks_step_draw): sixteen iterations
  * i = 0..15 over the counter bytes rec[0x28 + 2i]. Each steps its counter (b < 0x80 ? b + 1 : 0 = nb, stored back), then takes a primitive p = Effect_take_sprite_primitive() (the real one: the cursor at
  * scratchpad 0x70, the count D_800988FC, the list D_800BE6D8; with the queue full it returns the RAM address 0) and stores, in the asm's order:
  *   c = (0x40 - (nb >> 3 << 2)) & 0xFF;  r = (rsin((rec[0x0E] & 0x7F) << 5) * 0x3C >> 12) + 0x50;
