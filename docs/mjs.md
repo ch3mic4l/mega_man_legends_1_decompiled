@@ -190,13 +190,32 @@ assembly and ELF objects embed pictures. The code-only graph omits LOGO, and
 explicit LOGO requests are refused with the normal `--home-only` preparation
 instruction. The permuter caller selects that home route for LOGO functions.
 Binary validation rejects structurally valid TIM blocks and VAG/VAB/SEQ magic.
-`tools/mjs/codesnap_audit.py --output FILE` runs in a home-only job after the
-normal build. It scans every allowed main/overlay `.data`, `.rodata` and `.sdata`
-section (objects and ELFs), recording only sizes and offsets. Its documented
-4096-byte smooth-sample heuristic triages headerless 4/8-bit and RGB555 runs;
-it cannot prove absence of arbitrary image/sound encodings. Inspect candidates
-before publishing. The audit also inventories old snapshot directories without
-changing them; pre-fix snapshots must not be used for jobs that may leave home.
+`tools/mjs/codesnap_audit.py --output FILE` runs in a home-only job after
+`make all expected`. It scans the `.data`, `.rodata` and `.sdata` sections of every
+allowed main/overlay object and every PROGBITS section of a linked ELF (the linker
+merges data into sections named after the unit), and records only sizes, offsets,
+symbol names and window counts. Besides the headers above it looks for headerless
+data in 4096-byte windows: pictures by the byte-position test (in code and word
+tables a byte's value depends on its place in the word, in pixels it does not) and
+sound by valid 16-byte ADPCM frames. The script's docstring has the thresholds. It
+also measures itself on known data (MJS 261204-171136-6c1ee3):
+
+| Control | Windows | Flagged |
+|---|---|---|
+| LOGO pictures, TIM headers skipped | 40 (14 of one repeated byte, which are skipped) | 25 |
+| Disc textures (archive type 1) | 10,347 (292 of one repeated byte) | 9,547 |
+| Disc VAB sound (archive type 5) | 5,769 | 5,562 (5,441 as ADPCM) |
+| Code (`.text`) | 506 | 0 |
+
+It cannot see a picture much shorter than a window, compressed data that looks like
+neither, or a flat picture. Byte tables and scripts are flagged too: inspect each
+candidate's symbols before publishing (a picture is one long unbroken symbol). The
+audit also inventories old snapshot directories without changing them; pre-fix
+snapshots must not be used for jobs that may leave home.
+
+**Embargo (orchestrator, 2026-12-04):** until m7-codeentry1fix2 is approved and merged,
+code-only snapshots of main and the overlays do not go to the farm: run those jobs
+with `--home-only`, not `--code-only`.
 
 Portable inventory: `pc-gte-unit` stages only its fifteen tracked source files;
 plain function batches stage one verified native `pc_functest` and an embedded
