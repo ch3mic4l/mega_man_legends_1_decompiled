@@ -2953,15 +2953,15 @@ void St08_set_trial_message_value(StgRec *r) {
     }
 }
 
-extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C */
+extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of D_8011422C */
 
 /* Polled by Stg_step_timed_trial: the round is over (returns 1) when the trial time at +0x48 reaches the round's limit
- * D_80114230, or when no live type-0x26 target is left among the 0x20 actors at D_8009CF88 (f00, f02, f0C); else 0. */
+ * St08_trial_round_time_limits, or when no live type-0x26 target is left among the 0x20 actors at D_8009CF88 (f00, f02, f0C); else 0. */
 s32 St08_trial_round_over(StgRec *r) {
     s32 i;
     StgRec *it;
 
-    if (*(u32 *)((u8 *)r + 0x48) >= (u32)D_80114230[(*(s32 *)D_800C1C60) * 2]) { /* PS1-layout: the word at 0x48 */
+    if (*(u32 *)((u8 *)r + 0x48) >= (u32)St08_trial_round_time_limits[(*(s32 *)D_800C1C60) * 2]) { /* PS1-layout: the word at 0x48 */
         return 1;
     }
     it = (StgRec *)D_8009CF88;

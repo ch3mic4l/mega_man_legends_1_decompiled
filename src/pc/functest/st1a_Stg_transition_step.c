@@ -10,7 +10,7 @@
 #include <limits.h>
 void st1a__Stg_transition_step(StgRec *);
 _Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_transition_step),StgFn),"handler type");
-extern u32 D_80139710;
+extern u32 St1a_title_flags;
 extern s16 Fade_timer;
 #define BASE 0x1c0000u
 #define SIZE 0x1000u
@@ -31,10 +31,10 @@ static unsigned offset(u32 a) { return (a&0x1fffffu)-BASE; }
 static void boundary(unsigned kind,s32 a,s32 b,s32 c) {
     Event *event=&logp->events[logp->count++]; unsigned i;
     event->kind=kind; event->a=a; event->b=b; event->c=c;
-    event->flags=image==ps1ram+BASE?D_80139710:*flags; event->frame=*frame; memcpy(event->ram,image,SIZE);
+    event->flags=image==ps1ram+BASE?St1a_title_flags:*flags; event->frame=*frame; memcpy(event->ram,image,SIZE);
     if(seed&1) {
         image[REC+5]=255; image[REC+6]=255; image[REC+10]=0x55;
-        if(image==ps1ram+BASE) D_80139710^=0x4321; else *flags^=0x4321;
+        if(image==ps1ram+BASE) St1a_title_flags^=0x4321; else *flags^=0x4321;
         *frame^=0x9876;
     }
     if(kind==ALLOC) {
@@ -95,7 +95,7 @@ static void model(void) {
     }
 }
 void functest_st1a_Stg_transition_step(void) {
-    u8 saved[SIZE]; u32 saved_flags=D_80139710,expect_flags; s16 saved_ready=Fade_timer;
+    u8 saved[SIZE]; u32 saved_flags=St1a_title_flags,expect_flags; s16 saved_ready=Fade_timer;
     u16 *scratch=MEMMAP_PTR(SCRATCHPAD(2)),saved_frame=*scratch,expect_frame;
     FtGenHook *old_gen=ft_gen_hook,*old_debris=ft_hook_debris; FtPoolHook *old_pool=ft_hook_pool;
     FtCdReady *old_ready=ft_hook_cd_ready;
@@ -116,14 +116,14 @@ void functest_st1a_Stg_transition_step(void) {
         memcpy(expected,initial,SIZE); memset(&wanted,0,sizeof wanted);
         image=expected; logp=&wanted; flags=&expect_flags; frame=&expect_frame; model();
         memcpy(ps1ram+BASE,initial,SIZE); memset(&actual,0,sizeof actual);
-        image=ps1ram+BASE; logp=&actual; D_80139710=seed*97u; *scratch=(u16)seed;
+        image=ps1ram+BASE; logp=&actual; St1a_title_flags=seed*97u; *scratch=(u16)seed;
         frame=scratch; ft_gen_hook=generic; ft_hook_debris=allocate; ft_hook_pool=release;
         ft_hook_cd_ready=ready;
         st1a__Stg_transition_step((StgRec *)(ps1ram+BASE+REC));
         ft_hook_cd_ready=old_ready;
         ft_gen_hook=old_gen; ft_hook_debris=old_debris; ft_hook_pool=old_pool;
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
-        FT_CHECK(D_80139710==expect_flags && *scratch==expect_frame);
+        FT_CHECK(St1a_title_flags==expect_flags && *scratch==expect_frame);
     }
-    D_80139710=saved_flags; Fade_timer=saved_ready; *scratch=saved_frame; memcpy(ps1ram+BASE,saved,SIZE);
+    St1a_title_flags=saved_flags; Fade_timer=saved_ready; *scratch=saved_frame; memcpy(ps1ram+BASE,saved,SIZE);
 }

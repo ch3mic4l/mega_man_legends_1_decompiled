@@ -541,6 +541,23 @@ def test_windows_dist_refuses_a_pe_link_time(tmp_path, monkeypatch, capsys):
         dist.check_link_time(exe)
 
 
+def test_link_time_refuses_a_truncated_pe_header(tmp_path):
+    """m7-distpe1: a PE image cut short inside the TimeDateStamp (e_lfanew 0x40, field at 0x48-0x4B) is refused, not read as
+    stamp 0; a full zero stamp still passes and a nonzero one is still refused."""
+    exe = tmp_path / "pc_game.exe"
+    for end in range(0x48, 0x4C):                   # cut inside the field (and right at its start)
+        exe.write_bytes(pe_blob()[:end])
+        with pytest.raises(dist.Refusal, match="PE header is truncated"):
+            dist.check_link_time(exe)
+    exe.write_bytes(pe_blob()[:0x4C])               # the field complete and 0: passes
+    dist.check_link_time(exe)
+    blob = bytearray(pe_blob()[:0x4C])
+    blob[0x4B] = 1
+    exe.write_bytes(blob)
+    with pytest.raises(dist.Refusal, match="holds the PE link time"):
+        dist.check_link_time(exe)
+
+
 # --- the program's name in the archives (m7-rel10name1, user 2026-12-04) --------------------------------------------
 
 def test_release_names_and_executable_bits(tmp_path):

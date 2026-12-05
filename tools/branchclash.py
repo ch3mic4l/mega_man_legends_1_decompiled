@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does this branch's work merge cleanly with master and every other open lane branch? (the section-level skip rule)
 
-    .venv/bin/python tools/branchclash.py [--base SHA] [--branches b1,b2,...] [--repo DIR]
+    .venv/bin/python tools/branchclash.py [--master REF] [--base SHA] [--branches b1,b2,...] [--repo DIR]
 
 The skip rule (user 2026-11-11, `docs/lane-rules.md`, "Skip rule") lets a lane edit a file that another open branch or master
 also changed, as long as the edits merge without a conflict. After committing a function, run this: for master and every other
@@ -11,7 +11,9 @@ the check; the lane then reverts its own commit for that function (`git revert`,
 registries, config lists) are listed as "not counted": the orchestrator resolves them at merge time, keeping both sides.
 
 `--base` defaults to the merge base of HEAD and master. `--branches` defaults to the open lane branches below, minus the current
-branch. A branch that does not exist is reported and ignored. Exit 0: no conflict in a file the range changed; 1: at least one;
+branch. In a detached job clone use `--master SHA` for the integration commit. To include
+other lanes without named refs, pass `--branches MASTER_SHA,LANE_SHA,...` with commits present
+in the clone. A branch that does not exist is reported and ignored. Exit 0: no conflict in a file the range changed; 1: at least one;
 2: usage or git error. Last line `branchclash: OK|CONFLICT ...`.
 """
 from branches import integration_branch
@@ -57,14 +59,18 @@ def conflicts(repo, branch):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base")
+    ap.add_argument("--master", help="integration ref or commit (default: configured integration branch)")
     ap.add_argument("--branches")
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     try:
         own = git(a.repo, "branch", "--show-current").stdout.strip()
-        base = a.base or git(a.repo, "merge-base", "HEAD", integration_branch()).stdout.strip()
+        master = a.master or integration_branch()
+        if a.master:
+            git(a.repo, "rev-parse", "--verify", f"{master}^{{commit}}")
+        base = a.base or git(a.repo, "merge-base", "HEAD", master).stdout.strip()
         changed = set(git(a.repo, "diff", "--name-only", f"{base}..HEAD").stdout.split())
-        branches = a.branches.split(",") if a.branches else [b for b in [integration_branch(), *OPEN_BRANCHES] if b != own]
+        branches = a.branches.split(",") if a.branches else [b for b in [master, *OPEN_BRANCHES] if b != own]
         bad = []
         for b in branches:
             if git(a.repo, "rev-parse", "--verify", "--quiet", f"{b}^{{commit}}", check=False).returncode != 0:

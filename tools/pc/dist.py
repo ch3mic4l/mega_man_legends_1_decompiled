@@ -223,6 +223,8 @@ def check_link_time(path):
     if exe_kind(data) != "PE":
         raise Refusal(f"{path}: not an x86-64 PE executable")
     pe = int.from_bytes(data[0x3C:0x40], "little")
+    if pe >= len(data) or len(data) < pe + 12:                  # m7-distpe1: a cut-short field would read as stamp 0
+        raise Refusal(f"{path}: the PE header is truncated before the end of its TimeDateStamp")
     stamp = int.from_bytes(data[pe + 8:pe + 12], "little")      # COFF header TimeDateStamp
     if stamp:
         raise Refusal(f"{path} holds the PE link time {stamp:#010x}, not 0: the release link needs -Wl,--no-insert-timestamp")
