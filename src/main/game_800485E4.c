@@ -3796,11 +3796,11 @@ void Hit_queue_target(u8 *rec) {
     *((u16 *)(rec + 0x7C)) = 0; /* PS1-layout: the target's hit result */
 }
 
-extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
+extern u8 Contact_queue_work[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
 /* Runs the queued tests (12-byte records Hit_test_queue..Hit_test_queue_tail) against every queued target (Hit_target_queue..Hit_target_queue_tail): skips self-hits,
- * dispatches kinds 0..3 directly to Contact_move_target/Contact_test_object and kinds 4..7 via the copied coordinate work block D_8009A784,
+ * dispatches kinds 0..3 directly to Contact_move_target/Contact_test_object and kinds 4..7 via the copied coordinate work block Contact_queue_work,
  * stores the first nonzero hit in target+0x7C and retests up to 9 times before advancing; clears both queues at the end.
  * Equivalence test: src/pc/functest/Contact_run_queue.c. */
 /* Complete contact work block, including the two coordinate copies and vectors. */
@@ -3823,7 +3823,7 @@ void Contact_run_queue(void) {
     u32 pos_x, pos_y, pos_z;
 
     if (target_ptr != PS1_P(u32, Hit_target_queue_tail[0])) {
-        work = (ContactQueueWork *)D_8009A784;
+        work = (ContactQueueWork *)Contact_queue_work;
         do {
             hit = 0;
             hit_rec = (HitRec *)Hit_test_queue;
@@ -4555,14 +4555,14 @@ void Contact_read_part_positions(u32 object_addr, s32 *current_pos, s32 *previou
 }
 
 extern MojiSlot Moji_work[]; /* unsized: absolute addressing */
-extern s32 D_80098960, D_80098B2C;
+extern s32 D_80098960, Moji_window_answers;
 void Cd_enqueue_6(s32 arg0);
 void Cd_wait_idle(void);
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
 
 /* Resets the five text windows of Moji_work: enqueues the CD command 6 (0x1E) and waits for the queue to drain, then for each window clears its flags and parse position,
- * sets its index (+6) to its number and its word at +0x48 to 0; D_80098B2C, D_80098A58 and D_80098960 are cleared. */
+ * sets its index (+6) to its number and its word at +0x48 to 0; Moji_window_answers, D_80098A58 and D_80098960 are cleared. */
 void Moji_work_reset(void) {
     s16 win_no; /* narrow: the asm re-extends it with an sll/sra pair by 0x10 on each use */
     MojiSlot *win;
@@ -4578,7 +4578,7 @@ void Moji_work_reset(void) {
         Moji_work[win_no].w48 = 0;
         win_no++;
     } while (win_no < 5);
-    D_80098B2C = 0;
+    Moji_window_answers = 0;
     D_80098A58 = 0;
     D_80098960 = 0;
 }
@@ -4741,7 +4741,7 @@ void Moji_run_windows(void) {
         return;
     }
     D_80098A58 &= 0x3043FFFF;
-    D_80098B2C = 0;
+    Moji_window_answers = 0;
     for (r = Moji_work; r < Moji_work + 5; r++) {
         if ((s32)r->flags < 0) {
             D_80098A58 |= 1u << 31;
@@ -4844,7 +4844,7 @@ void Moji_run_windows(void) {
             D_80098A58 &= ~(0x10000 >> r->idx);
         }
         if (r != &Moji_work[4]) {
-            D_80098B2C |= (u32)(s32)r->b71 << ((r - Moji_work) * 8);
+            Moji_window_answers |= (u32)(s32)r->b71 << ((r - Moji_work) * 8);
         }
         r->flags &= 0xAF7FFFFF;
     }
@@ -7560,7 +7560,7 @@ extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte 
 /* A MojiCmdFn of a two-way answer with the swap of two list entries (opcode 0xE4: the command table Moji_command_handlers holds it at (0x8008ACAC - 0x8008A91C) / 4; the sibling of Moji_cmd_E2_answer_branch; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
  * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word D_80098B30 to Moji_scenario_short_list[D_800BB7ED[0]] | Moji_scenario_list[Moji_list_scroll + D_800BB8B1[0]] << 8. While the
  * counter is above 0 it counts down. Then both screen-effect slots are stopped (Screen_fx_stop), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
- * entry Moji_scenario_list[+0x71 + Moji_list_scroll] with the entry Moji_scenario_short_list[byte 1 of the answer word D_80098B2C] (then Buster_levels_rebuild, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
+ * entry Moji_scenario_list[+0x71 + Moji_list_scroll] with the entry Moji_scenario_short_list[byte 1 of the answer word Moji_window_answers] (then Buster_levels_rebuild, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
  * storing the command's byte +4 in the halfword +0xC2 and starting two texts of the slot's data (+0x44) with func_8005382C (the command's bytes +1 and +2, then +3 and +4). With no button, by the list position x = Moji_list_scroll and the limit y = D_800989D4 (both bytes): x not 0
  * and below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
  * The byte is read as byte 1 of the word (`lui`/`lbu` per read, as in the original: an address with an offset stays absolute at -G32, where the scalar
@@ -7603,8 +7603,8 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
             Sound_queue_command(0x82, 1, 0);
             entry = &Moji_scenario_list[slot->b71 + Moji_list_scroll];
             old = *entry;
-            *entry = Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]];
-            Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
+            *entry = Moji_scenario_short_list[((u8 *)&Moji_window_answers)[1]];
+            Moji_scenario_short_list[((u8 *)&Moji_window_answers)[1]] = old;
             Buster_levels_rebuild();
             text = slot->w44;
             slot->b79 = slot->b71;
@@ -10109,17 +10109,17 @@ s32 Player_get_camouflage_timer(void) {
     return Player_camouflage_timer[0];
 }
 
-extern u8 D_800A38F8[];
+extern u8 Start_menu_snapshot[];
 extern u32 D_800A38F0[];
 
 /* Called as the START menu opens. Reset the menu's step and snapshot
  * the three scenario-list bytes and the mode byte in its work area. */
 void Start_init_menu_state(void) {
     D_800A38F0[0] = 0;
-    D_800A38F8[0] = Moji_scenario_short_list[0];
-    D_800A38F8[1] = Moji_scenario_short_list[1];
-    D_800A38F8[2] = Moji_scenario_short_list[2];
-    D_800A38F8[3] = D_800B5320[0];
+    Start_menu_snapshot[0] = Moji_scenario_short_list[0];
+    Start_menu_snapshot[1] = Moji_scenario_short_list[1];
+    Start_menu_snapshot[2] = Moji_scenario_short_list[2];
+    Start_menu_snapshot[3] = D_800B5320[0];
 }
 
 extern u32 Start_menu_step_handlers[]; /* per step number: PS1 code address of the step routine (no bounds check) */

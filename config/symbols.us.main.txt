@@ -1791,3 +1791,6 @@ Moji_window_colours = 0x80097F6C;
 Moji_window_colour_by_end = 0x8008AF18;
 Display_buffers = 0x800C0C48;
 Debug_text_buffer_end = 0x800BEF88;
+Moji_window_answers = 0x80098B2C;
+Start_menu_snapshot = 0x800A38F8;
+Contact_queue_work = 0x8009A784;

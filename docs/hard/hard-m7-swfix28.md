@@ -24,13 +24,13 @@ turns those into `lui` pairs. Measured in this tree, `--nonmatching`:
 | `u8 []`, `D_80098B2D[0]` (the committed form before this task) | 46 lines, 624 / 636 B, score 1142 | 64 lines, 664 B, 2232 |
 | `u8` scalar | 24 lines, 620 B, 712 (the two reads `$gp`-relative) | 43 lines, 668 B, 1607 (the two reads right, the four `$gp` globals wrong) |
 | `*D_80098B2D` with `[]` | 34 lines, 624 B, 1077 (address still in a1) | not measured |
-| **`((u8 *)&D_80098B2C)[1]`** (landed) | **24 lines, 628 B, 512** | not measured |
+| **`((u8 *)&Moji_window_answers)[1]`** (landed) | **24 lines, 628 B, 512** | not measured |
 
 Cause (1) of swfix27, the per-access `lui`/`lbu` of `D_80098B2D`, is solved at `-G32` with no cut: the byte is byte 1 of the answer
-word `D_80098B2C` (an `s32`, `$gp`-relative in `func_80053B40`, which packs the four cursor bytes into it), and maspsx at aspsx 2.56
+word `Moji_window_answers` (an `s32`, `$gp`-relative in `func_80053B40`, which packs the four cursor bytes into it), and maspsx at aspsx 2.56
 keeps a `sym+offset` access absolute (`docs/compiler.md`, the extern table: "gp-relative only from aspsx 2.70"), while cc1 leaves a
 `(mem (const (plus sym 1)))` unsplit, so each read is its own `lui`/`lbu`. The four lines left there differ only in the relocation's
-name (`D_80098B2C+1` against `D_80098B2D`, the same address). The `D_80098B2D[]` extern went (unused). Functest PASS (3074
+name (`Moji_window_answers+1` against `D_80098B2D`, the same address). The `D_80098B2D[]` extern went (unused). Functest PASS (3074
 checks); hand mutant byte 2 for byte 1 at the second read: FAIL 438 of 3074, killed.
 
 ## What is left: the s3/s0 slot (cause 2)

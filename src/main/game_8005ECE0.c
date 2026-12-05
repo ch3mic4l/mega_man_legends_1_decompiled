@@ -1096,7 +1096,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     return 0;
 }
 
-/* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with Moji_scenario_short_list, the byte +0xA with
+/* A step of the START screen (Start_menu_snapshot holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with Moji_scenario_short_list, the byte +0xA with
  * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and Actor_action_set_flag0 on the player, asks for func_8002EE90(8, 0x80)
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
 /* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and Moji_scenario_short_list's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */

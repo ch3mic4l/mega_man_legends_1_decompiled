@@ -3,7 +3,7 @@
  * (include/mojislot.h). The expectation comes from the original asm (Moji_run_windows.s of the matching build's split), read instruction by instruction; R is a slot, P the word
  * at scratchpad 0x70 (the next free primitive), B the scratchpad byte 0 (the display buffer), DB the display buffer whose address is the word D_80098934, ot[n] its word +0x70 + 4n:
  *
- *   - D_80098A58 & 0x400000, then the word D_80098824: either nonzero returns with nothing touched. D_80098A58 &= 0x3043FFFF; D_80098B2C := 0.
+ *   - D_80098A58 & 0x400000, then the word D_80098824: either nonzero returns with nothing touched. D_80098A58 &= 0x3043FFFF; Moji_window_answers := 0.
  *   - For each slot i = 0..4 (R = Moji_work + i * 0xC4):
  *       flags (lw) >= 0: D_80098A58 &= ~(0x10000 >> (lh R+6)).
  *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := D_800C0C26, hBA := D_800C0C2A, else both 0.
@@ -18,12 +18,12 @@
  *         code 0x64, r g b := +0x78 (each read again), x0 y0 := +0x10, +0x12, w h := 12, clut := Moji_colour_cluts[+0x3E], u0 := (c % 21) * 12, v0 := (c / 21) * 12 (the byte read
  *         again for each), linked into ot[layer], then +0x10 += Moji_glyph_advances[c]; and +0x14 += 1 either way. Then a DR_AREA at P set to (x, y + (B << 8), +0x7E * 12, +0x7F * 12),
  *         linked; flags & 0x4000000: the handler D_8008AAE4[+0x7C] with R.
- *       Then, for i != 4: D_80098B2C |= (lb R+0x71) << (i * 8). flags &= 0xAF7FFFFF.
+ *       Then, for i != 4: Moji_window_answers |= (lb R+0x71) << (i * 8). flags &= 0xAF7FFFFF.
  *   - A DR_MODE at P (P += 0xC) := SetDrawMode(0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL), linked into ot[3]; D_80098960 += 1.
  *
  * The handlers are recording doubles behind a private R4 table (fake addresses, pc_r4_install): eight command handlers, eight draw handlers and four end handlers, a fixed
  * behaviour each (`cmd_k`, `draw_k`, `end_k`); opcode c reaches the doubles numbered (c - 0x84) & 7 in both tables, so a wrong index calls a different double. Each call is logged
- * with the five slots, D_80098A58, D_80098B2C and P as they are at the call (Cd_enqueue_2 and Sound_queue_command through the generic hook, with their arguments). Cd_is_reading runs
+ * with the five slots, D_80098A58, Moji_window_answers and P as they are at the call (Cd_enqueue_2 and Sound_queue_command through the generic hook, with their arguments). Cd_is_reading runs
  * for real (MATCHING; the test sets the status byte). SetDrawArea, SetDrawMode and GetTPage are the PC library's (src/pc/psyq/libgpu.c), called by the model as by the C.
  *
  * Expectations: (1) the literal rows, written down by hand from the list above (the bytes that change and the calls); (2) `model()`, the asm above over ps1ram with the same
@@ -60,7 +60,7 @@ _Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows ta
 #define R(i) (REC + (u32)(i) * RSZ)
 #define A58 0x00098A58u   /* D_80098A58 */
 #define A824 0x00098824u  /* D_80098824 */
-#define B2C 0x00098B2Cu   /* D_80098B2C */
+#define B2C 0x00098B2Cu   /* Moji_window_answers */
 #define W960 0x00098960u  /* D_80098960 */
 #define DBP 0x00098934u   /* D_80098934: the display buffer's address */
 #define CDST 0x00098AB8u  /* D_80098AB8: the drive status byte Cd_is_reading tests */
