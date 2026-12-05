@@ -16,7 +16,7 @@
 #include <string.h>
 
 void st09__Stg_step_junk_shop_husband_scene(StgRec *);
-extern u32 D_8011EA60[];
+extern u32 St09_spawned_slot_actors[];
 
 #define CUT 0x1a0000u
 #define SCENE 0x1a1000u
@@ -56,7 +56,7 @@ static const Ps1FnTable table = {entry, names, 1, NULL, 0};
 void functest_st09_Stg_step_junk_shop_husband_scene(void) {
     static const u8 seeds[4][2] = {{0xAB, 0xCD}, {0x00, 0xFF}, {0xFF, 0x00}, {0x01, 0x01}};
     u8 saved_cut[CUT_SIZE], saved_scene[sizeof(StgRec)], saved_table[8];
-    u32 saved_slot = D_8011EA60[0];
+    u32 saved_slot = St09_spawned_slot_actors[0];
     FtGenHook *old_gen = ft_gen_hook;
     unsigned c, s, i;
 
@@ -81,7 +81,7 @@ void functest_st09_Stg_step_junk_shop_husband_scene(void) {
             ps1ram[SCENE + 9] = 0x55; /* PS1-layout: f09 */
             ps1ram[SCENE + 0xA] = seeds[s][0]; /* PS1-layout: state */
             ps1ram[SCENE + 0xB] = seeds[s][1]; /* PS1-layout: f0B */
-            D_8011EA60[0] = PS1_KSEG0_BASE + SCENE;
+            St09_spawned_slot_actors[0] = PS1_KSEG0_BASE + SCENE;
 
             memcpy(want_cut, ps1ram + CUT, CUT_SIZE);
             memcpy(want_scene, ps1ram + SCENE, sizeof want_scene);
@@ -113,7 +113,7 @@ void functest_st09_Stg_step_junk_shop_husband_scene(void) {
     }
     ft_gen_hook = old_gen;
     pc_r4_install(NULL);
-    D_8011EA60[0] = saved_slot;
+    St09_spawned_slot_actors[0] = saved_slot;
     memcpy(ps1ram + CUT, saved_cut, sizeof saved_cut);
     memcpy(ps1ram + SCENE, saved_scene, sizeof saved_scene);
     memcpy(ps1ram + TABLE, saved_table, sizeof saved_table);

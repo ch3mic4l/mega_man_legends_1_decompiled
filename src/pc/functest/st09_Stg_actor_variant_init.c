@@ -12,7 +12,7 @@
 #include <string.h>
 void st09__Stg_actor_variant_init(u8 *);
 extern u32 D_80098844;
-extern u8 D_8011DFF0[];
+extern u8 St09_actor_variant_collision_bounds[];
 #define REC 0x140000u
 #define TABLE 0x150000u
 #define DESC 0x151000u
@@ -71,7 +71,7 @@ void functest_st09_Stg_actor_variant_init(void){
         memcpy(expected,initial,sizeof(expected_record));snapshot(0,expected,model_root);call_effects(expected,&model_root,0);
         /* PS1-layout: byte offsets below view the complete expected_record object. */
         put16(expected+0x54,0);put16(expected+0x58,0);expected[0]|=2;snapshot(1,expected,model_root);call_effects(expected,&model_root,1);
-        put32(expected+0x158,0x01000100);put32(expected+0x15C,0x100);put32(expected+0x78,PS1_A(D_8011DFF0));
+        put32(expected+0x158,0x01000100);put32(expected+0x15C,0x100);put32(expected+0x78,PS1_A(St09_actor_variant_collision_bounds));
         put32(expected+0x64,0);put32(expected+0x70,0);put32(expected+0x74,0);expected[0x386]=0;
         d=descriptor(model_root,expected[2],table_a,table_b,descs);expected[0x73]=d[0xA] /* PS1-layout */;
         expected[0x1DC]=0;put16(expected+0x1D8,0);expected[0x1DD]=0x1e;expected[0x67]=0;expected[0xCA]=0;put16(expected+0xC8,d[0xB] /* PS1-layout */);
