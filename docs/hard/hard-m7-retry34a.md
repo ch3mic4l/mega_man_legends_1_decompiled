@@ -38,5 +38,5 @@ pointer per arm (permuter job `ljcvq2bi`, 191 s). The retained C reads halfwords
 `src/pc/functest/Stage_effect_pickup_test.c` fixture. A future retry needs verified halfword declarations and fresh byte-identity evidence.
 
 `Stage_choice_increment` / `Stage_choice_set` (were `func_8003B4BC` / `func_8003B540`, 1 and 5 lines) are MATCHING with the word read
-written as `*((u32 *)row + (record >> 4))` at each use. Both address whole words in the declared `s32 D_800BD3B8[]` through its
-corresponding unsigned type `u32`. The stage-to-group table `D_80089F04` is read at its declared signed byte width.
+written as `*((u32 *)row + (record >> 4))` at each use. Both address whole words in the declared `s32 Stage_choice_words[]` through its
+corresponding unsigned type `u32`. The stage-to-group table `Stage_choice_group_by_stage` is read at its declared signed byte width.

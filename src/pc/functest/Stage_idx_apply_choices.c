@@ -3,11 +3,11 @@
  * its weight and table entry from the stage's 2-bit choices. The asm is Stage_idx_apply_choices.s of the matching build's split. In words:
  *
  *   - the halfword D_800C1B74 (the two request bytes D_800C1B74 / D_800C1B75) not 0: Stage_choice_setup() first;
- *   - stage = the signed byte Game_stage (read after that call), grp = the signed byte D_80089F04[stage]; negative: nothing more happens (the first record's word is not written);
- *   - the first record's address word D_8015C008 = 1, then the 16 table entries tbl[i] = func_8003AC24(D_80089F24[i]), i = 0..15 in order (the asm's three nested loops, 2 x 2 x 4);
+ *   - stage = the signed byte Game_stage (read after that call), grp = the signed byte Stage_choice_group_by_stage[stage]; negative: nothing more happens (the first record's word is not written);
+ *   - the first record's address word D_8015C008 = 1, then the 16 table entries tbl[i] = func_8003AC24(Stage_choice_node_keys[i]), i = 0..15 in order (the asm's three nested loops, 2 x 2 x 4);
  *   - Game_stage read again equal to 6: Stage_choice_get_for_stage(6, 0x1C7) - 1 below 2 (unsigned: the answer 1 or 2) sets the halfwords D_8015D554/56/58 (record 0x1C7's +0/+2/+4) to -0x1200, -0x300,
  *     0xA00, any other answer to -0x11F0, -0x300, 0xA10; then Stage_choice_get_for_stage(6, 0x1F8) the same way for D_8015D7A0/A2/A4 (record 0x1F8): 0x2000, -0x300, 0xE00, else 0x2010, -0x300, 0xE10;
- *   - tagged = (stage - 5) below 2 (unsigned, the first read's stage); for each block g = 0, 16, ..., 0x7F0: bits = the word D_800BD3B8[grp * 0x80 + g / 16]; for its 16 records n = g + s,
+ *   - tagged = (stage - 5) below 2 (unsigned, the first read's stage); for each block g = 0, 16, ..., 0x7F0: bits = the word Stage_choice_words[grp * 0x80 + g / 16]; for its 16 records n = g + s,
  *     o = n * 12: the address word at D_8015C008 + o is 0: return at once (the first word stays 1); n == 0: nothing; sel = (bits >> 2s) & 3: 0 stores 0 in the halfword D_8015C006 + o; 3
  *     nothing; 1 and 2 store 0x64 / 0xC8 there, then koff = ((the word at (the word at obj + 0x18) & 0xFFFFFF) >> 12) & 0xC (obj: the address word) and the address word becomes the table
  *     word at byte koff + (tagged and (the word at obj & 0xFFFF0000) == 0x81000000 ? 0 : 0x20) + (sel == 2 ? 0x10 : 0);
@@ -41,10 +41,10 @@ extern u8 D_8015C008[];
 
 #define STAGE 0x000C1B60u  /* Game_stage */
 #define REQ 0x000C1B74u    /* D_800C1B74: the request halfword */
-#define TABLE 0x00089F04u  /* D_80089F04: the group byte of each stage */
+#define TABLE 0x00089F04u  /* Stage_choice_group_by_stage: the group byte of each stage */
 #define NTAB 0x20u
-#define KEYS 0x00089F24u   /* D_80089F24: 16 keys */
-#define GROUPS 0x000BD3B8u /* D_800BD3B8: 4 groups of 0x80 words */
+#define KEYS 0x00089F24u   /* Stage_choice_node_keys: 16 keys */
+#define GROUPS 0x000BD3B8u /* Stage_choice_words: 4 groups of 0x80 words */
 #define NGRP 4u
 #define RECS 0x0015C000u /* D_8015C008 - 8: 0x800 records of 12 bytes */
 #define NREC 0x800u

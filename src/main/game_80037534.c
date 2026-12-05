@@ -1819,14 +1819,14 @@ void Stage_idx_set_node(s32 rec, u32 node) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].node = node;
 }
 
-extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
+extern u32 D_80089F64[], Stage_downtown_choice_tag[], Stage_city_hall_level_tag_0[], Stage_city_hall_level_tag_1[], Stage_city_hall_level_tag_2[], Stage_city_hall_choice_tag[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 Stage_choice_get(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
-extern s8 Game_stage[], D_80089F04[];
+extern s8 Game_stage[], Stage_choice_group_by_stage[];
 extern u8 Stage_city_hall_level_choices[][7]; /* Choice states indexed by level and IDX slot. */
-extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
+extern s32 Stage_choice_words[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence test src/pc/functest/Stage_idx_apply_choices.c (an asm model on the whole RAM, the calls recorded).
@@ -1838,7 +1838,7 @@ extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 re
  * (NEEDED: the asm's saved registers and spill slots; fresh counters 547, the other pairs 337 to 397, `k` outer with `i = k + j` 982).
  * Left: register choice only (the walk's outer counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); every
  * declaration order gives the same. */
-extern u32 D_80089F24[2][2][4]; /* the 16 keys of Stage_idx_apply_choices's table: [untagged][choice - 1][group] */
+extern u32 Stage_choice_node_keys[2][2][4]; /* the 16 keys of Stage_idx_apply_choices's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 key);
 s32 Stage_choice_get_for_stage(s32 stage, s32 rec);
@@ -1847,10 +1847,10 @@ extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
  * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
- * to an entry of the 16-entry table built from D_80089F24 by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
+ * to an entry of the 16-entry table built from Stage_choice_node_keys by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
  * vectors in the stage window are set from Stage_choice_get_for_stage's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
- * 0 after it. Nothing runs when the stage's group byte D_80089F04 is negative. */
+ * 0 after it. Nothing runs when the stage's group byte Stage_choice_group_by_stage is negative. */
 void Stage_idx_apply_choices(void) {
     s32 tbl[2][2][4];
     s32 stage, grp, i, j, k;
@@ -1861,7 +1861,7 @@ void Stage_idx_apply_choices(void) {
         Stage_choice_setup();
     }
     stage = Game_stage[0];
-    grp = D_80089F04[stage];
+    grp = Stage_choice_group_by_stage[stage];
     if (grp < 0) {
         return;
     }
@@ -1869,7 +1869,7 @@ void Stage_idx_apply_choices(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             for (k = 0; k < 4; k++) {
-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
             }
         }
     }
@@ -1893,7 +1893,7 @@ void Stage_idx_apply_choices(void) {
             D_8015D7A0[2] = 0xE10;
         }
     }
-    base = &D_800BD3B8[grp * 0x80];
+    base = &Stage_choice_words[grp * 0x80];
     /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
     for (i = 0; i < 0x800; i += 16) { /* NEEDED: i and j reused from the table loops (see above) */
         bits = base[i >> 4];
@@ -1943,10 +1943,10 @@ void Stage_prepare_downtown_city_hall(void);
  * which gives the asm's `addu at,offset,at`. The old C (PS1_KSEG0_BASE ored in, byte offsets over the [] symbols D_8015C008/6) was 31 differing lines,
  * 320 vs 312 B (in place, a temporary edit, `tools/diff.py Stage_idx_save_choices`). Native test src/pc/functest/Stage_idx_save_choices.c.
  * The twin of Stage_idx_apply_choices's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
- * group of 2-bit words D_800BD3B8: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
+ * group of 2-bit words Stage_choice_words: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
  * top nibble leaves the record's 2-bit choice alone unless the record's halfword d (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
  * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs Stage_prepare_downtown_city_hall first; nothing
- * else runs when the stage's group byte D_80089F04 is negative.
+ * else runs when the stage's group byte Stage_choice_group_by_stage is negative.
  * Saves the current stage group's two-bit object choices after city hall setup.
  * Commits 16 choices at a time. A zero node ends the scan before the current
  * word is saved and leaves the first node marked. */
@@ -1956,12 +1956,12 @@ void Stage_idx_save_choices(void) {
     u32 *group_choices;
 
     Stage_prepare_downtown_city_hall();
-    group_index = D_80089F04[Game_stage[0]];
+    group_index = Stage_choice_group_by_stage[Game_stage[0]];
     if (group_index < 0) {
         return;
     }
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
-    group_choices = (u32 *)&D_800BD3B8[group_index * 0x80];
+    group_choices = (u32 *)&Stage_choice_words[group_index * 0x80];
     for (record_base = 0; record_base < 0x800; record_base += 16) {
         choices = group_choices[record_base >> 4];
         for (slot = 0; slot < 16; slot++) {
@@ -1982,7 +1982,7 @@ void Stage_idx_save_choices(void) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
 
-extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
+extern s32 D_800BE1B4[], D_800B6230[], Stage_choice_words[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
 
 /* Initializes the seven groups of packed stage record choices. A new game fills
  * them with -1. A load copies 0xE00 bytes from save image +0x480.
@@ -2000,11 +2000,11 @@ void Stage_choice_init(s32 restore) {
             *choice_word-- = fill;
         } while (--words_left >= 0);
     } else {
-        func_800176DC(D_800B6230, D_800BD3B8, 0x70);
+        func_800176DC(D_800B6230, Stage_choice_words, 0x70);
     }
 }
 
-/* Stage_choice_get for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap D_800BD3B8; -1 for a negative record or a
+/* Stage_choice_get for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap Stage_choice_words; -1 for a negative record or a
  * stage without a group. */
 s32 Stage_choice_get_for_stage(s32 stage, s32 rec) {
     s32 grp;
@@ -2014,11 +2014,11 @@ s32 Stage_choice_get_for_stage(s32 stage, s32 rec) {
     if (rec < 0) {
         return -1;
     }
-    grp = D_80089F04[stage];
+    grp = Stage_choice_group_by_stage[stage];
     if (grp < 0) {
         return -1;
     }
-    row = (u8 *)D_800BD3B8 + ((u32)grp << 9); /* PS1-layout: a group is 0x200 bytes */
+    row = (u8 *)Stage_choice_words + ((u32)grp << 9); /* PS1-layout: a group is 0x200 bytes */
     word = *((u32 *)row + (rec >> 4));
     switch ((word >> ((rec & 0xF) * 2)) & 3) {
     case 1:
@@ -2045,12 +2045,12 @@ s32 Stage_choice_get(s32 record_index) {
     if (record_index < 0) {
         return -1;
     }
-    group = D_80089F04[Game_stage[0]];
+    group = Stage_choice_group_by_stage[Game_stage[0]];
     if (group < 0) {
         return -1;
     }
     if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + record_index * 12) & 0xFFF) != 0) { /* PS1-layout: IDX object halfword at +6 */
-        group_choices = (u8 *)D_800BD3B8 + ((u32)group << 9);
+        group_choices = (u8 *)Stage_choice_words + ((u32)group << 9);
         choice_word = *((u32 *)group_choices + (record_index >> 4));
         switch ((choice_word >> ((record_index & 0xF) * 2)) & 3) {
         case 1:
@@ -2069,8 +2069,8 @@ s32 Stage_choice_get(s32 record_index) {
 }
 
 
-extern s8 Game_stage[], D_80089F04[];
-extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
+extern s8 Game_stage[], Stage_choice_group_by_stage[];
+extern s32 Stage_choice_words[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 /* Read the packed choice directly from the current stage's group.
  * Returns a two-bit state or -1 for a negative record number or group. */
@@ -2083,11 +2083,11 @@ s32 Stage_choice_get_packed(s32 record_index) {
     if (record_index < 0) {
         return -1;
     }
-    group = D_80089F04[Game_stage[0]];
+    group = Stage_choice_group_by_stage[Game_stage[0]];
     if (group < 0) {
         return -1;
     }
-    group_words = (u32 *)((u8 *)D_800BD3B8 + ((u32)group << 9)); /* PS1-layout: a group is 0x200 bytes */
+    group_words = (u32 *)((u8 *)Stage_choice_words + ((u32)group << 9)); /* PS1-layout: a group is 0x200 bytes */
     choice_word = group_words[record_index >> 4];
     choice = (choice_word >> ((record_index & 0xF) * 2)) & 3;
     switch (choice) {
@@ -2104,8 +2104,8 @@ s32 Stage_choice_get_packed(s32 record_index) {
     }
 }
 
-/* Increments one packed two-bit choice in the stage's group of D_800BD3B8 (the word written as Stage_choice_get_for_stage reads it).
- * D_80089F04 selects the group; negative records/groups return -1, a full choice (3) returns 0, else 1.
+/* Increments one packed two-bit choice in the stage's group of Stage_choice_words (the word written as Stage_choice_get_for_stage reads it).
+ * Stage_choice_group_by_stage selects the group; negative records/groups return -1, a full choice (3) returns 0, else 1.
  * Called from no C; the tables' wider role is unknown. */
 s32 Stage_choice_increment(s32 stage, s32 record) {
     s32 group;
@@ -2113,9 +2113,9 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
     u32 choice;
 
     if (record < 0) return -1;
-    group = D_80089F04[stage];
+    group = Stage_choice_group_by_stage[stage];
     if (group < 0) return -1;
-    row = (u8 *)D_800BD3B8 + ((u32)group << 9); /* PS1-layout: a group is 0x200 bytes */
+    row = (u8 *)Stage_choice_words + ((u32)group << 9); /* PS1-layout: a group is 0x200 bytes */
     choice = (*((u32 *)row + (record >> 4)) >> ((record & 15) * 2)) & 3;
     if (choice == 3) return 0;
     choice++;
@@ -2123,7 +2123,7 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
     return 1;
 }
 
-/* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04 (held in the parameter `stage`, whose
+/* Sets a packed choice in Stage_choice_words, using the signed group from Stage_choice_group_by_stage (held in the parameter `stage`, whose
  * stage number is used up first). Negative records/groups return -1, else 1; state is shifted without masking, so
  * values above 3 also affect later pairs. Called by Stage_choice_setup and Stage_apply_record_level / Stage_apply_city_hall_level. */
 s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
@@ -2132,11 +2132,11 @@ s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
     if (record < 0) {
         return -1;
     }
-    stage = D_80089F04[stage];
+    stage = Stage_choice_group_by_stage[stage];
     if (stage < 0) {
         return -1;
     }
-    row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
+    row = (u8 *)Stage_choice_words + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
     *((u32 *)row + (record >> 4)) = (*((u32 *)row + (record >> 4)) & ~(3u << ((record & 0xF) * 2))) | ((u32)state << ((record & 0xF) * 2));
     return 1;
 }

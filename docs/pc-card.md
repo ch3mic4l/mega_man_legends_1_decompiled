@@ -350,7 +350,7 @@ The packer `Save_image_build` (0x320 bytes) builds the 0x1F00-byte save image in
 | function | role | bytes asm | tier |
 |---|---|---|---|
 | `func_80067D10` | seven table halfwords into the save title (six digit bytes and an index byte) | 264 | MATCHING (needs an unused `u8 pad[8]`: the original's frame is 8 bytes larger) |
-| `func_8003B420` | the 2-bit choice of record n in the stage's group (`D_80089F04[Game_stage]`, 0x200 bytes a group); -1 for a negative argument or group | 156 | MATCHING (the `switch` gives the original's compare chain) |
+| `func_8003B420` | the 2-bit choice of record n in the stage's group (`Stage_choice_group_by_stage[Game_stage]`, 0x200 bytes a group); -1 for a negative argument or group | 156 | MATCHING (the `switch` gives the original's compare chain) |
 | `Stage_reset_tagged_counter` | first record with the flag high half, `d == 0` and a positive choice: store 0 | 180 | MATCHING (constant list address, a cursor on the record's halfword `d`, `u32` counter) |
 | `Stage_count_tagged_records` | count the records with one of two high halves and `d == 0` | 120 | MATCHING |
 | `Save_image_build` | the packer: header, stage byte, eight glyphs, `Stage_idx_save_choices`, 56 explicit field assignments (the eight-byte one included), seven block copies | 800 | MATCHING (statement order equal to the asm's store order in each batch; the Player_work eight bytes first) |

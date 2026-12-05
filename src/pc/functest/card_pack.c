@@ -48,8 +48,8 @@ void Stage_count_tagged_records(u8 *count, s32 tagA, u32 tagB);
 #define PW 0x000B51B0u     /* Player_work, the first record, 0x5F4 bytes */
 #define RING 0x000B5DB0u   /* Cd_sector_ring */
 #define STAGE 0x000C1B60u  /* Game_stage: GW + 0x50 */
-#define GRPTAB 0x00089F04u /* D_80089F04: the group byte per stage */
-#define GROUPS 0x000BD3B8u /* D_800BD3B8: 0x200 bytes a group */
+#define GRPTAB 0x00089F04u /* Stage_choice_group_by_stage: the group byte per stage */
+#define GROUPS 0x000BD3B8u /* Stage_choice_words: 0x200 bytes a group */
 #define SCEFLAG 0x000BE378u
 #define BLK3 0x000BC9B8u
 #define RECS 0x0015C000u   /* the 12-byte records of the stage's list; word +8 the node, halfword +6 */

@@ -609,7 +609,7 @@ extern u8 Play_time_glyphs[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
 extern u8 D_800C1B10[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
-extern u8 Sce_flag[], D_800BD3B8[], D_800BC9B8[];
+extern u8 Sce_flag[], Stage_choice_words[], D_800BC9B8[];
 typedef struct {
     u8 b[8];
 } Raw8;
@@ -699,7 +699,7 @@ void Save_image_build(void) {
     func_800176DC(((PL_WORK *)player)->f474, image + 0x1C80, 4);
     func_800176DC(&((PL_WORK *)player)->f4F4, image + 0x22C, 8);
     func_800176DC(Sce_flag, image + 0x380, 8);
-    func_800176DC(D_800BD3B8, image + 0x480, 0x70);
+    func_800176DC(Stage_choice_words, image + 0x480, 0x70);
     func_800176DC(D_800BC9B8, image + 0x1280, 0x50);
     Memory_copy_blocks16(game + 0x84, image + 0x1D40, 0xF);
 }

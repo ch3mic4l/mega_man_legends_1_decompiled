@@ -40,8 +40,8 @@
 #define JEV_REPLY_MAX 4096
 
 extern s8 Game_stage;
-extern s8 D_80089F04[];          /* the stage's group of window records, -1 for none */
-extern s32 D_800BD3B8[];        /* the stage window records' 2-bit states, 4 groups of 0x80 words */
+extern s8 Stage_choice_group_by_stage[];          /* the stage's group of window records, -1 for none */
+extern s32 Stage_choice_words[];        /* the stage window records' 2-bit states, 4 groups of 0x80 words */
 extern u8 D_800B56AC[];          /* attack, energy, range, rapid */
 extern s16 D_800C1B6C;           /* Lake boat life */
 extern u16 D_800C1B6E;           /* Lake boat maximum life */
@@ -161,14 +161,14 @@ static void append_route_facts(char *buf, size_t size) {
         sp_energy = *(const s16 *)((const u8 *)pl + 0x4F4 + 8 * pl->f170 + 6);   /* PS1-layout */
     }
     /* m7-segroute113: wrcut, how many records of the stage index the next Stage_idx_save_choices (the save) would clear in the stage's group of
-     * window records (D_800BD3B8, saved at image +0x480): jev_wrec.h's jev_wrcut_count, a record whose object's flag word has a bit in its
+     * window records (Stage_choice_words, saved at image +0x480): jev_wrec.h's jev_wrcut_count, a record whose object's flag word has a bit in its
      * top nibble and whose halfword d (+6) has none in 0xFFF (a piece worn down), counted only in the 16-record words the walk stores
      * (m7-segroute113fix: not the last, partial one before the terminator). The states are cleared only when Stage_idx_save_choices runs (at the
      * save, not during the fight), so a route that keeps every piece keeps wrcut at 0. -1 with no group; -2 when an address is outside
      * RAM (an index not loaded); -3 while the stage is not running (Game_work +0, the state line's gmode, other than 3): during the stage
      * load the index is in place before the objects it points at are set up, so their flag words are not yet the game's (the intact route
      * read 31 from pass 4973 to 5112, gmode 1; the save runs only in gmode 3) */
-    group = D_80089F04[(u8)Game_stage];
+    group = Stage_choice_group_by_stage[(u8)Game_stage];
     if (group >= 0 && group < 4) {
         wrcut = (u8)D_800C1B10[0] != 3 ? -3 : jev_wrcut_count((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), wrcut_flag_top, NULL);
     }
@@ -222,7 +222,7 @@ static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
  * `pieces=-` with none, outside gmode 3 or with no window group (as wrcut's -3 / -1); a record whose flag word cannot be read ends the
  * list. Whole items only: a full buffer drops the rest. jev_state_tail writes it (jev_wrec.h); this is its `ok`. */
 static int pieces_ok(void) {
-    s8 group = D_80089F04[(u8)Game_stage];
+    s8 group = Stage_choice_group_by_stage[(u8)Game_stage];
 
     return group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3;
 }
@@ -353,11 +353,11 @@ void pc_jev_state_text(char *buf, size_t size) {
     if (j.recs) {
         append_recs(buf, size);
     }
-    /* --jev-wrec (m7-uptown2): ` wr<G>_<R>=<state>` per named stage window record, its 2-bit state in group G of D_800BD3B8 (0x200 bytes a
+    /* --jev-wrec (m7-uptown2): ` wr<G>_<R>=<state>` per named stage window record, its 2-bit state in group G of Stage_choice_words (0x200 bytes a
      * group, 16 records a word; what Stage_choice_get_for_stage reads and Stage_choice_set writes; saved at image +0x480); then, with --jev-recs, the
      * pieces as the line's last field, so a long list never crowds those fields out of the buffer (it writes only whole items;
      * m7-segroute114fix). jev_wrec.h's jev_state_tail holds that order, and pc_selftest checks it (m7-segroute114fix2). */
-    jev_state_tail(buf, size, j.wrec, j.wrec_n, D_800BD3B8, D_80089F04[(u8)Game_stage], (const IdxRecord *)MEMMAP_PTR(STAGE_IDX), j.recs,
+    jev_state_tail(buf, size, j.wrec, j.wrec_n, Stage_choice_words, Stage_choice_group_by_stage[(u8)Game_stage], (const IdxRecord *)MEMMAP_PTR(STAGE_IDX), j.recs,
                    j.recs ? pieces_ok() : 0, wrcut_flag_top, NULL);
 }
 

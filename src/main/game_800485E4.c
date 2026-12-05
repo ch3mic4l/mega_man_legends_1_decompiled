@@ -9514,7 +9514,7 @@ s32 Weapon_charge_selected_special(s32 charge) {
     return *(s16 *)(D_800B51B0 + Player_row_offset(D_800B5322[0]) + charge_offset) == max_charge; /* PS1-layout */
 }
 
-extern s32 D_800BD3B4[], D_800B7030[], D_800BC9B8[]; /* a 0x280-word buffer ends at D_800BD3B8; extents unknown */
+extern s32 D_800BD3B4[], D_800B7030[], D_800BC9B8[]; /* a 0x280-word buffer ends at Stage_choice_words; extents unknown */
 
 /* Initializes the ruin map visit bitmaps. A new game fills them with
  * all bits set (unvisited). A load copies 0xA00 bytes from save image

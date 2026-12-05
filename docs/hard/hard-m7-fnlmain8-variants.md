@@ -7813,10 +7813,10 @@ Linked figure: 46/262, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
              }
 ```
 
@@ -7836,10 +7836,10 @@ Linked figure: 42/237, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -7909,10 +7909,10 @@ Linked figure: 53/317, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -7983,10 +7983,10 @@ Linked figure: 54/322, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8057,10 +8057,10 @@ Linked figure: 49/292, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8131,10 +8131,10 @@ Linked figure: 51/302, 1068/1068 B.
      for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +        for (k = 0; k < 2; k++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[i][k][j] = func_8003AC24(D_80089F24[i][k][j]);
++                tbl[i][k][j] = func_8003AC24(Stage_choice_node_keys[i][k][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8206,8 +8206,8 @@ Linked figure: 49/292, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
              }
 ```
 
@@ -8230,8 +8230,8 @@ Linked figure: 51/302, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8304,8 +8304,8 @@ Linked figure: 42/237, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8379,8 +8379,8 @@ Linked figure: 46/262, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8454,8 +8454,8 @@ Linked figure: 54/322, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8529,8 +8529,8 @@ Linked figure: 53/317, 1068/1068 B.
 +    for (j = 0; j < 2; j++) {
 +        for (i = 0; i < 2; i++) {
              for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
-+                tbl[j][i][k] = func_8003AC24(D_80089F24[j][i][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
++                tbl[j][i][k] = func_8003AC24(Stage_choice_node_keys[j][i][k]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8600,11 +8600,11 @@ Linked figure: 53/317, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
              }
 ```
 
@@ -8625,11 +8625,11 @@ Linked figure: 54/322, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8700,11 +8700,11 @@ Linked figure: 46/262, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8776,11 +8776,11 @@ Linked figure: 42/237, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8852,11 +8852,11 @@ Linked figure: 51/302, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -8928,11 +8928,11 @@ Linked figure: 49/292, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (j = 0; j < 2; j++) {
 +        for (k = 0; k < 2; k++) {
 +            for (i = 0; i < 4; i++) {
-+                tbl[j][k][i] = func_8003AC24(D_80089F24[j][k][i]);
++                tbl[j][k][i] = func_8003AC24(Stage_choice_node_keys[j][k][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9002,11 +9002,11 @@ Linked figure: 51/302, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
              }
 ```
 
@@ -9027,11 +9027,11 @@ Linked figure: 49/292, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9102,11 +9102,11 @@ Linked figure: 54/322, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9178,11 +9178,11 @@ Linked figure: 53/317, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9254,11 +9254,11 @@ Linked figure: 42/237, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9330,11 +9330,11 @@ Linked figure: 46/262, 1068/1068 B.
 -    for (i = 0; i < 2; i++) {
 -        for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +    for (k = 0; k < 2; k++) {
 +        for (i = 0; i < 2; i++) {
 +            for (j = 0; j < 4; j++) {
-+                tbl[k][i][j] = func_8003AC24(D_80089F24[k][i][j]);
++                tbl[k][i][j] = func_8003AC24(Stage_choice_node_keys[k][i][j]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9405,9 +9405,9 @@ Linked figure: 54/322, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
              }
 ```
 
@@ -9429,9 +9429,9 @@ Linked figure: 53/317, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9503,9 +9503,9 @@ Linked figure: 51/302, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9578,9 +9578,9 @@ Linked figure: 49/292, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9653,9 +9653,9 @@ Linked figure: 46/262, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9728,9 +9728,9 @@ Linked figure: 42/237, 1068/1068 B.
 +    for (k = 0; k < 2; k++) {
          for (j = 0; j < 2; j++) {
 -            for (k = 0; k < 4; k++) {
--                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
 +            for (i = 0; i < 4; i++) {
-+                tbl[k][j][i] = func_8003AC24(D_80089F24[k][j][i]);
++                tbl[k][j][i] = func_8003AC24(Stage_choice_node_keys[k][j][i]);
              }
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
