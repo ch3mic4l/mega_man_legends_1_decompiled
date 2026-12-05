@@ -78,7 +78,8 @@ def test_a_tools_change_selects_the_tools_scanner():
 def test_a_change_outside_every_scope_selects_no_scanner():
     paths = ["docs/hard.md", "include/zz_none.h"]
     assert not any(p.startswith(q) for p in paths for qs in mt.SCANS.values() for q in qs)
-    assert not set(mt.select(paths, real_tests())) & set(mt.SCANS)
+    # no scope picks a scanner (the guard file may still name such a path itself: rule b, reason "names ...")
+    assert not [r for r in mt.select(paths, real_tests()).values() if r.startswith("scans ")]
 
 
 def test_scanner_reasons_order_and_exclusion(monkeypatch):
@@ -151,14 +152,14 @@ def test_the_guard_pattern_controls():
 def test_a_new_test_file_selects_the_guard_and_the_guard_rejects_an_unregistered_walker():
     """review m7-mergesel1 r1 #1: the guard reads every tests/test_*.py, so any changed test file selects it (SCANS, tests/), and
     a new ROOT walker in neither SCANS nor NOT_SCANNERS fails it."""
+    name = "tests/test_" + "_".join(("new", "tree", "scan")) + ".py"    # built, so this file does not name it (rule b)
     new = 'files = subprocess.check_output(["git", "ls-files", "src"], cwd=ROOT, text=True)\n'
-    tests = {**real_tests(), "tests/test_new_tree_scan.py": new}
-    sel = mt.select(["tests/test_new_tree_scan.py"], tests)
+    tests = {**real_tests(), name: new}
+    sel = mt.select([name], tests)
     assert sel["tests/test_orch_mergetests.py"] == "scans tests/"
-    assert sel["tests/test_new_tree_scan.py"] == "changed"
-    assert unregistered_walkers(tests) == {"tests/test_new_tree_scan.py"}
-    glob = {"tests/test_new_tree_scan.py": 'live = {p.stem for p in (ROOT / "tools").rglob("*.py")}\n'}
-    assert unregistered_walkers(glob) == {"tests/test_new_tree_scan.py"}
+    assert sel[name] == "changed"
+    assert unregistered_walkers(tests) == {name}
+    assert unregistered_walkers({name: 'live = {p.stem for p in (ROOT / "tools").rglob("*.py")}\n'}) == {name}
 
 
 # --- the cap ---------------------------------------------------------------------------------------------------------------------
