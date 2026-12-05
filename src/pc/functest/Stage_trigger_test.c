@@ -86,7 +86,7 @@ u16 Stage_trigger_test(u8 *rec);
 s32 Map_clip_box(s16 *box, s32 arg1);
 
 extern u8 Stage_request[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], D_800893BC[];
-extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], Stage_loaded_sound_bank[], Stage_loaded_sound_entry[], Game_stage[];
+extern u8 Stage_trigger_requests_2F[], D_800C1B10[], D_800C1B62[], Stage_loaded_sound_bank[], Stage_loaded_sound_entry[], Game_stage[];
 extern u32 Cd_request_tail;
 extern u8 D_800987E8[], D_80098B20[], D_800987CC[], Pool_class80_in_use[], D_8009CF88[];
 extern u8 D_800B51B0[], D_8009F108[], D_800C3580[], D_800BFB20[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
@@ -238,7 +238,7 @@ typedef struct {
     s16 h521e;
     u8 stage;
     u32 qaddr;        /* PS1 address of Cd_request_queue */
-    u8 tab[0x80];     /* D_8008AA44.. */
+    u8 tab[0x80];     /* Stage_trigger_requests_2F.. */
     u8 *idtab;        /* the sound id table (host pointer, read as raw bytes) */
     u8 *ftab;         /* Cd_file_table (host) */
     u16 h1b78, h1b7a;
@@ -915,8 +915,8 @@ static void run_case(void) {
     for (k = 0; k < 0x100; k++)
         Sce_flag[k] = (u8)rng();
     for (k = 0; k < 0x80; k++)
-        D_8008AA44[k] = (u8)rng();
-    memcpy(in.tab, D_8008AA44, 0x80);
+        Stage_trigger_requests_2F[k] = (u8)rng();
+    memcpy(in.tab, Stage_trigger_requests_2F, 0x80);
     D_800C1B10[0] = pct(50) ? 3 : (u8)rnd(0, 6);
     D_800C1B62[0] = pct(50) ? 0 : (u8)(1 + rng() % 5);
     p16((u8 *)D_800B521E, 0, pct(25) ? (u32)(0x10000 - 1 - (int)(rng() % 9)) : rng() % 100);
@@ -973,7 +973,7 @@ static void run_case(void) {
  * Baseline of every row: the record R is zero except the gate fields (halfwords +0x11E and +0x136 = 4), the position (+0x14, +0x16, +0x18 = the hit's position
  * 0x800, 0x10, 0x900 plus the row's `rd`), the word +0x1C = 0x00100000 and the angle +0x56 (default 0x400); the hit is the scene's (type, param) at that position;
  * the request record Stage_request is 0xC3 in all 0x20 bytes, the 0x10 bytes at 0x800987B0 are 0xB7, the flag bytes zero (plus the row's flags), D_800C1C84 =
- * 0x04030201, D_800C1C8A = 0x0B0A, the scene record D_800C4C48 0xA5, D_800B521E = 5, D_800C1B62 = 0, the table D_8008AA44.. byte i = (7 i + 3) & 0xFF,
+ * 0x04030201, D_800C1C8A = 0x0B0A, the scene record D_800C4C48 0xA5, D_800B521E = 5, D_800C1B62 = 0, the table Stage_trigger_requests_2F.. byte i = (7 i + 3) & 0xFF,
  * the request queue empty, the sound id table {5, -1, 7, 8, 0...} behind every D_800893BC slot, the file table's first word of file n = 0x2000 + 3 n, the loaded
  * bank Stage_loaded_sound_bank = 9 and Stage_loaded_sound_entry = 0, and the pools: every record zero except byte +6 = 5 on the records named in `fx_pools`, with the occupancy words
  * below. A `scene` row starts that scene (Scene_start_transition): byte 0 = 1, byte 1 = the scene, zeros at +4..+0x1F, +0x24..+0x63 and +0xA4..+0xA7. A `qadv` row
@@ -1292,7 +1292,7 @@ static void fx_run(const Fx *x) {
     for (k = 0; k < x->nflags; k++)
         Sce_flag[x->flags[k] >> 3] |= (u8)(0x80u >> (x->flags[k] & 7));
     for (k = 0; k < 0x80; k++)
-        D_8008AA44[k] = (u8)(7 * k + 3);
+        Stage_trigger_requests_2F[k] = (u8)(7 * k + 3);
     D_800C1B10[0] = x->b1e0;
     D_800C1B62[0] = 0;
     p16((u8 *)D_800B521E, 0, 5);
@@ -1360,7 +1360,7 @@ static void fx_run(const Fx *x) {
     in.h521e = (s16)g16s((u8 *)D_800B521E, 0);
     in.stage = (u8)Game_stage[0];
     in.qaddr = PS1_A(Cd_request_queue);
-    memcpy(in.tab, D_8008AA44, 0x80);
+    memcpy(in.tab, Stage_trigger_requests_2F, 0x80);
     in.idtab = id;
     in.ftab = (u8 *)Cd_file_table;
     in.h1b78 = (u16)g16(Stage_loaded_sound_bank, 0);
@@ -1416,7 +1416,7 @@ void functest_Stage_trigger_test(void) {
     keep(D_800C4C48, 0x100);
     keep(D_800893BC, 0x400);
     keep(Cd_file_table, 12 * 248);
-    keep(D_8008AA44, 0x80);
+    keep(Stage_trigger_requests_2F, 0x80);
     keep(D_8008AA24, 32);
     keep(D_800C1B10, 1);
     keep(D_800C1B62, 1);

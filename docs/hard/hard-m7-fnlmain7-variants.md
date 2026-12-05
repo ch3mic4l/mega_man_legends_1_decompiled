@@ -843,7 +843,7 @@ Linked comparison: 1/200, 712/712. Normal ELF: 177/178 words, 712/712 B, differs
      }
 +initialized:
      tgt = D_80097D08[0];
-     if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+     if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
 ```
 
 ### manual-mode-variable
@@ -863,9 +863,9 @@ Linked comparison: 1/200, 712/712. Normal ELF: 177/178 words, 712/712 B, differs
 @@ -14,6 +15,6 @@
      }
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
 -        Actor_aim_pitch_from_input(rec, 2, 0x40);
-+    if (tgt == 0 || !(D_80098B18[0] & manual_mode) || Actor_manual_aim_requested(rec, manual_mode) != 0) {
++    if (tgt == 0 || !(Hud_drawn_gauges[0] & manual_mode) || Actor_manual_aim_requested(rec, manual_mode) != 0) {
 +        Actor_aim_pitch_from_input(rec, manual_mode, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
          *(s16 *)(rec + 0x10E) = 0;
@@ -889,9 +889,9 @@ Linked comparison: 28/395, 716/712. Normal ELF: 9/179 words, 716/712 B, differs.
 @@ -14,6 +15,6 @@
      }
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
 -        Actor_aim_pitch_from_input(rec, 2, 0x40);
-+    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(actor, 2) != 0) {
++    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(actor, 2) != 0) {
 +        Actor_aim_pitch_from_input(actor, 2, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
          *(s16 *)(rec + 0x10E) = 0;
@@ -910,8 +910,8 @@ Linked comparison: 1/200, 712/712. Normal ELF: 177/178 words, 712/712 B, differs
          *(s16 *)(rec + 0x10E) = 0;
      }
 -    tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
-+    if ((tgt = D_80097D08[0]) == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
++    if ((tgt = D_80097D08[0]) == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
 ```
@@ -934,8 +934,8 @@ Linked comparison: 3/215, 712/712. Normal ELF: 175/178 words, 712/712 B, differs
 @@ -14,5 +14,5 @@
      }
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
-+    if (tgt == 0 || !(mode = D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
++    if (tgt == 0 || !(mode = Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
 ```

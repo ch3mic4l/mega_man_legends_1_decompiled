@@ -105,7 +105,7 @@ pointer into the complete array object (`(u8 *)&Sound_player_slots + 4`). The mo
 cursor[-2] and sequence at cursor[0] are within that object on every iteration.
 Unlike the refused unconditional cursor step, these forms never advance to +0x24:
 advance only when i != 3; advance before iterations 1..3; or break before the
-last step. This does not enlarge the object into the unrelated D_80098B18 word.
+last step. This does not enlarge the object into the unrelated Hud_drawn_gauges word.
 
 | Bounded cursor form, with snapshot | Lines | Score | Built / expected B |
 | --- | ---: | ---: | ---: |

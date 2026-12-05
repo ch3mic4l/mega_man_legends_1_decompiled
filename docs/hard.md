@@ -581,12 +581,12 @@ allocation of the quad pointer and the OT pointer and the tail.
 All `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the boot-rung RAM compare (M7), until then `make nonmatching-check` is green.
 Not attempted for a match (time box): `func_80053B40` (the message windows, 0x7BC), `Debug_draw_text` (the debug text queue, 0x450), `func_8001AEF0`
 (the sound mixer step, 0x400), `func_8002E7A8` (the actor pool reset, 0x2A8), `Actor_stage_reset` (the actor record reset, 0x210),
-`func_80019DE0`, `func_80017734`. Two things worth knowing for a later match: `func_80053B40` calls code through three `u32` tables (`D_8008A91C`,
-`D_8008AAC4`, `D_8008AAE4`) and `func_8001C95C` through `D_80087680` (the CD request states), all written with `PS1_FN`, which on the PC aborts
+`func_80019DE0`, `func_80017734`. Two things worth knowing for a later match: `func_80053B40` calls code through three `u32` tables (`Moji_command_handlers`,
+`Moji_draw_handlers`, `D_8008AAE4`) and `func_8001C95C` through `D_80087680` (the CD request states), all written with `PS1_FN`, which on the PC aborts
 until the forward registration (`pc_ps1_fn`: a table mapping a PS1 code address to its native function) exists (R4); `func_8001AEF0` contains no
 indirect call. The inverse operation (`pc_ps1_fn_addr`, native function to PS1 address) is a separate prerequisite, for the `func_80012F78` store
 only (entry above). The first two tables of `func_80053B40` are indexed by the opcode itself from a base 0x84 entries before the table's first
-handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x8008AB2C and has no symbol yet).
+handler (the code builds `Moji_command_handlers + op * 4`, so the table proper starts at 0x8008AB2C and has no symbol yet).
 
 ### Title rung, st01 FUNCTIONAL functions (decomp8-r1)
 `func_80100098`, `func_801002E4`, `func_8010049C`, `func_80100920` and `func_80100A70` in `src/ovl/st01/text.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the M7 RAM compare. `make nonmatching-check` does not cover overlays; the working test is `make pc-check` plus a read.

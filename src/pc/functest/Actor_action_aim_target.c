@@ -3,7 +3,7 @@
  * target record. The asm is Actor_action_aim_target.s of the matching build's split; a0 is the record `rec`:
  *
  *   - rec[0xA] == 0: rec[0xA] = 1 and the halfwords +0x44, +0x46, +0x48, +0x108, +0x10A, +0x10E are cleared (stores in that order);
- *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of D_80098B18 and Actor_manual_aim_requested(rec) == 0 the AIM path runs, else the TAIL;
+ *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of Hud_drawn_gauges and Actor_manual_aim_requested(rec) == 0 the AIM path runs, else the TAIL;
  *   - AIM: v = Math_bearing_between_positions(rec + 0x14, s2 + 0x14) & 0xFFF -> halfword +0x10A; s1 = (s16)+0x56 - v (the halfword is read AFTER the call), then s1 > 0x800: s1 -= 0x1000, and s1 < -0x800:
  *     s1 += 0x1000 (tested on the new value); the lock-on byte (+0x174, signed byte, & 0xC0): zero -> Actor_turn_heading(rec, s1, 1); else Actor_test_held_weapon_request(rec) == 0 -> Actor_turn_heading(rec, s1, 0);
  *     then s1 = Math_pitch_between_positions(rec + 0x14, s2 + 0x14) - 0xC00 and v1 = (s16)+0x108 (read after the call). s1 == v1: +0x10E = 0. s1 - v1 > 0: a = (s16)+0x10E; a < 0 -> +0x10E = 0, else
@@ -35,7 +35,7 @@
 #define WIN 0x200u
 #define TGT_OFF 0x000E8000u /* the target record, in ps1ram */
 #define W_TGT 0x00097D08u   /* D_80097D08 */
-#define W_FLAGS 0x00098B18u /* D_80098B18 */
+#define W_FLAGS 0x00098B18u /* Hud_drawn_gauges */
 #define TAB1 0x00089A88u    /* Weapon_attack_rows: 12-byte rows, byte +0 */
 #define TAB3 0x00089A8Au    /* Weapon_turn_allowed: the same rows, byte +2 */
 #define MAXEV 8
@@ -403,7 +403,7 @@ static const Row rows[] = {
      0, 0, 0,
      {{FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {-5, 0x15E, 0, 0}}, {FTE_42094, {RECP, 4, 0x48, 0}}},
      {P2(0x10E, 0)}},
-    /* 4: a target, bit 1 of D_80098B18 clear: the tail without the Actor_manual_aim_requested call */
+    /* 4: a target, bit 1 of Hud_drawn_gauges clear: the tail without the Actor_manual_aim_requested call */
     {"target, flag bit clear",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 0xFFFFFFFDu), P1(0x174, 1), P2(0x108, 0x10), P2(0x10E, 2)},
      1, 0, 0,

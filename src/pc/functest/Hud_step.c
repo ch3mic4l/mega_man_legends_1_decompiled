@@ -3,7 +3,7 @@
  * comes from the original asm (Hud_step.s of the matching build's split), read instruction by instruction:
  *
  *   - Hud_weapon_charge_dispatch(record 1) first. Then the halfwords +0x1C and +0x1E of record 0 (lh, signed), each lowered by 1 when above 0 (read after the call).
- *   - lbu the scene byte D_800C4C48, lw the word Hud_slide_scene_byte (the old scene), the word D_80098B18 := 0. When the two differ: the state Hud_slide_step := 3 if the OLD scene is nonzero, else 0.
+ *   - lbu the scene byte D_800C4C48, lw the word Hud_slide_scene_byte (the old scene), the word Hud_drawn_gauges := 0. When the two differ: the state Hud_slide_step := 3 if the OLD scene is nonzero, else 0.
  *     Then Hud_slide_scene_byte := the scene byte (lbu again, zero-extended).
  *   - The state (lw, unsigned against 6; 6 and beyond take entry 0's code):
  *       0: the count Hud_slide_frames := 10; the bytes +0xE of the six records := 1; record 0 (x, y) = (8, 0x88), 1 (0x118, 0xBE), 2..4 (0x120, 0x10), 5 (0, 0x18) (halfwords +0x14 / +0x16);

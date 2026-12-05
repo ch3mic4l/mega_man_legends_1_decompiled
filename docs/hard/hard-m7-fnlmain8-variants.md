@@ -3985,8 +3985,8 @@ Linked figure: 1/200, 712/712 B.
 +++ aat2-two-arg/src/main/game_8003BE40.c
 @@ -1880,3 +1880,3 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1983,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4017,8 +4017,8 @@ Linked figure: 1/200, 712/712 B.
 
 @@ -1880,3 +1881,3 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(actor, 2) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(actor, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1984,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4049,8 +4049,8 @@ Linked figure: 1/200, 712/712 B.
 
 @@ -1880,3 +1881,3 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1984,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4081,9 +4081,9 @@ Linked figure: 1/200, 712/712 B.
 
 @@ -1880,4 +1881,4 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
 -        Actor_aim_pitch_from_input(rec, 2, 0x40);
-+    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
++    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
 +        Actor_aim_pitch_from_input(rec, mode, 0x40);
          Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
 @@ -1983,3 +1984,3 @@
@@ -4110,8 +4110,8 @@ Linked figure: 1/200, 712/712 B.
 @@ -1879,4 +1879,3 @@
      }
 -    tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if ((tgt = D_80097D08[0]) == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if ((tgt = D_80097D08[0]) == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1982,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4136,8 +4136,8 @@ Linked figure: 1/200, 712/712 B.
 +++ aat2-target-in-condition/src/main/game_8003BE40.c
 @@ -1880,3 +1880,3 @@
      tgt = D_80097D08[0];
--    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if (D_80097D08[0] == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+-    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
++    if (D_80097D08[0] == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1983,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */

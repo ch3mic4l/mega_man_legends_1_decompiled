@@ -1853,7 +1853,7 @@ void Actor_fall_start(u8 *rec) {
 }
 
 /* A step of the play path's player record (PS1-layout; byte +0xA the phase, +0x174 the lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position
- * halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and Actor_manual_aim_requested(rec) == 0, it aims
+ * halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record (the PS1 address D_80097D08, 0 for none), bit 1 of Hud_drawn_gauges and Actor_manual_aim_requested(rec) == 0, it aims
  * at the target: the bearing of the record's position (+0x14) to the target's
  * (Math_bearing_between_positions, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
  * lock-on bit, else 0 unless Actor_test_held_weapon_request says the button is held), and the pitch +0x108 follows the elevation (Math_pitch_between_positions - 0xC00) with an acceleration +0x10E that grows by 4 up
@@ -1861,7 +1861,7 @@ void Actor_fall_start(u8 *rec) {
  * a target: Actor_aim_pitch_from_input(rec, 2, 0x40), Camera_set_aim_pitch(pitch, 0x15E), +0x10E = 0, and Actor_aim_turn_step(rec, 4, 0x48, 1) when no lock-on bit, else (Actor_weapon_blocks_turn_movement == 0) the same with 0, else
  * the halfword +0xB4 = 0. */
 extern s32 D_80097D08[]; /* the PS1 address of the target record (0 for none) */
-extern u32 D_80098B18[];
+extern u32 Hud_drawn_gauges[];
 
 void Actor_action_aim_target(u8 *rec) {
     u32 tgt;
@@ -1878,7 +1878,7 @@ void Actor_action_aim_target(u8 *rec) {
         *(s16 *)(rec + 0x10E) = 0;
     }
     tgt = D_80097D08[0];
-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
+    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
         Actor_aim_pitch_from_input(rec, 2, 0x40);
         Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
         *(s16 *)(rec + 0x10E) = 0;

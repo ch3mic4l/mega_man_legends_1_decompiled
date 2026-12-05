@@ -27,7 +27,7 @@ one line is address drift from B8's smaller size). The table below and the secti
 
 | Function | Reads | Moves w6C |
 |---|---|---|
-| `Moji_run_windows` | `op` (below 0x84 a glyph, else the handler index into D_8008A91C) | +1 per glyph; the handlers move it for commands |
+| `Moji_run_windows` | `op` (below 0x84 a glyph, else the handler index into Moji_command_handlers) | +1 per glyph; the handlers move it for commands |
 | `Moji_cmd_B8_answer_list_build` | `arg[1]` (the entry of an empty list); the answer bytes before +7 of a list of 1..4 | +7 |
 | `Moji_cmd_CE_name_entry` | `arg[0]` (cell count, into b72); cells `glyph` and `colour` | +2 when the entry closes |
 | `Moji_cmd_E9_number_entry` | `arg[0]` (cell count, into b72); cells `glyph` and `colour` | +2 when the entry closes |

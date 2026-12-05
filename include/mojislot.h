@@ -64,7 +64,7 @@ PS1_LAYOUT(MojiSlot, 0xC4);
  * bytes (MojiScriptCmd). The entry commands, 0xCE (name, Moji_cmd_CE_name_entry) and 0xE9 (number, Moji_cmd_E9_number_entry), take
  * their cell count from arg[0] into b72 and edit the text just before the command: b72 three-byte cells (MojiTextCell), cell k at
  * w6C - (b72 - k) * 3, its glyph at +2 and its colour at +1 (0x50 idle, 0x80 committed, the blink colour under the cursor b71).
- * Readers in src/main/game_800485E4.c: Moji_run_windows (op: a byte below 0x84 is a glyph, the rest index D_8008A91C; w6C += 1 per
+ * Readers in src/main/game_800485E4.c: Moji_run_windows (op: a byte below 0x84 is a glyph, the rest index Moji_command_handlers; w6C += 1 per
  * glyph), Moji_cmd_B8_answer_list_build (arg[1], the entry of an empty list; the answer bytes before +7 of a list of 1..4; w6C += 7),
  * Moji_cmd_CE_name_entry and Moji_cmd_E9_number_entry (arg[0] and the cells; w6C += 2 once the entry is closed).
  * Moji_build_window_prims does not read the script. */
@@ -85,7 +85,7 @@ PS1_LAYOUT(MojiTextCell, 3);
 #define MOJI_SCRIPT_CMD(slot) PS1_P(MojiScriptCmd, (slot)->w6C)
 #define MOJI_ENTRY_CELL(slot, k) PS1_P(MojiTextCell, (slot)->w6C - ((s8)(slot)->b72 - (k)) * 3)
 
-/* The two handler types of the message windows' command tables (src/main/game_800485E4.c: D_8008A91C, D_8008AAC0, Moji_sub_93_draw_handlers), shared with the native tests, which assert their handlers against
+/* The two handler types of the message windows' command tables (src/main/game_800485E4.c: Moji_command_handlers, D_8008AAC0, Moji_sub_93_draw_handlers), shared with the native tests, which assert their handlers against
  * them (FT_SAME_TYPE): a command handler returns nonzero to end the stretch of text; a draw handler returns nothing. */
 typedef s32 MojiCmdFn(MojiSlot *);
 typedef void MojiDrawFn(MojiSlot *);

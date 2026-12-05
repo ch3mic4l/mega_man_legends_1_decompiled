@@ -8,13 +8,13 @@
  *       flags (lw) >= 0: D_80098A58 &= ~(0x10000 >> (lh R+6)).
  *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := D_800C0C26, hBA := D_800C0C2A, else both 0.
  *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: Cd_is_reading() (bit 0x20 of D_80098AB8) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
- *         The parse loop: c = the byte at R+0x6C. c >= 0x84: the handler D_8008A91C[c] (a word per opcode, from 0x84 entries below the table's first handler) with R; nonzero
+ *         The parse loop: c = the byte at R+0x6C. c >= 0x84: the handler Moji_command_handlers[c] (a word per opcode, from 0x84 entries below the table's first handler) with R; nonzero
  *         loops, zero leaves. c < 0x84: the halfword +4 lowered by 1; when it is <= 0 (signed): +4 := speed (+0x3F) >> 1 when flags & 0x8000000 is clear, hB8 & 0x1000 and flags
  *         & 0x40000 clear (the flags reloaded), else speed; +0x6C += 1; flags (reloaded) & 0x60000000 clear: Sound_queue_command(0x84, 0, 0x64) when flags & 0x40000 is clear, then
  *         flags |= 0x40000000. Then +4 (lh) zero: flags |= 0x40000000 and loop; nonzero leaves. Leaving: speed nonzero or flags & 0x10000000 ends the loop, else it loops.
  *         The draw: a DR_AREA at P (P += 0xC first) set to D_80097F50[B] and linked into ot[(lb R+0x3D)] (the tag's top byte kept, the low 24 bits from ot, then ot's low 24
  *         bits := the primitive's; DB read once per link, the layer twice); +0x78 := 0x80, +0x14 := +0x48, +0x10 := +8, +0x73 := 0, +0xBE := 0, +0x3E := +0x3C, +0x12 := +0xA +
- *         +0x38. While +0x14 != +0x6C: c = the byte at +0x14; c >= 0x84: the draw handler D_8008AAC4[c] with R; else, with flags & 0x100000 clear, a SPRT at P (P += 0x14): len 4,
+ *         +0x38. While +0x14 != +0x6C: c = the byte at +0x14; c >= 0x84: the draw handler Moji_draw_handlers[c] with R; else, with flags & 0x100000 clear, a SPRT at P (P += 0x14): len 4,
  *         code 0x64, r g b := +0x78 (each read again), x0 y0 := +0x10, +0x12, w h := 12, clut := D_80097F30[+0x3E], u0 := (c % 21) * 12, v0 := (c / 21) * 12 (the byte read
  *         again for each), linked into ot[layer], then +0x10 += D_8008AE7C[c]; and +0x14 += 1 either way. Then a DR_AREA at P set to (x, y + (B << 8), +0x7E * 12, +0x7F * 12),
  *         linked; flags & 0x4000000: the handler D_8008AAE4[+0x7C] with R.
@@ -66,8 +66,8 @@ _Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows ta
 #define CDST 0x00098AB8u  /* D_80098AB8: the drive status byte Cd_is_reading tests */
 #define PAD26 0x000C0C26u /* D_800C0C26 */
 #define PAD2A 0x000C0C2Au /* D_800C0C2A */
-#define TCMD 0x0008A91Cu  /* D_8008A91C: command handlers, by opcode */
-#define TDRW 0x0008AAC4u  /* D_8008AAC4: draw handlers, by opcode */
+#define TCMD 0x0008A91Cu  /* Moji_command_handlers: command handlers, by opcode */
+#define TDRW 0x0008AAC4u  /* Moji_draw_handlers: draw handlers, by opcode */
 #define TEND 0x0008AAE4u  /* D_8008AAE4: end handlers, by +0x7C */
 #define ADV 0x0008AE7Cu   /* D_8008AE7C: glyph advance, by glyph */
 #define CLUT 0x00097F30u  /* D_80097F30: clut by colour */

@@ -10314,7 +10314,7 @@ Individual link 160 / 2675 / 1132 of 1128 B.
 +    if (Player_camouflage_timer[0] > 0) {
 +        Player_camouflage_timer[0] -= 1;
      }
-     D_80098B18 = 0;
+     Hud_drawn_gauges = 0;
 ```
 
 ## Map_probe_ceiling

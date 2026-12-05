@@ -3253,7 +3253,7 @@ PS1_LAYOUT(Stg_ent, 0x18);
  * lives in s3 here and in s4 in the original, so its every use differs by a register name, and case 3's loop has a0 and a1 swapped (the entry pointer
  * and the hit's z). Not moved by where the type is read (four forms), q's type (four), case 3's tests (five forms) or the locals' order (41 orders);
  * the farm permuter (20 min, 8 cores, 38329 iterations) got 180 against its base 235 only inside a `do { } while (0)`, which is not kept. */
-extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
+extern u8 Stage_trigger_requests_2F[], Stage_trigger_requests_44[], Stage_trigger_requests_by_type[], Stage_trigger_requests_38[], Stage_trigger_requests_3B[], Stage_trigger_requests_2C[], Stage_trigger_requests_60[]; /* by type, or by the parameter's low nibble */
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out);
@@ -3406,38 +3406,38 @@ u16 Stage_trigger_test(u8 *rec) {
     case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40: case 0x41: case 0x42: case 0x43: case 0x45: case 0x46:
     case 0x47: case 0x48: case 0x49: case 0x55:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, D_8008AA58[type] + (par & 0xF));
+            func_80063BC8(0, 0, 0, Stage_trigger_requests_by_type[type] + (par & 0xF));
         }
         break;
     case 0x61: case 0x62: case 0x63: case 0x64:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0x10, 0, D_8008AA58[type] + (par & 0xF));
+            func_80063BC8(0, 0x10, 0, Stage_trigger_requests_by_type[type] + (par & 0xF));
         }
         break;
     case 0x2C:
     case 0x2D:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, D_8008AA6C[par & 0xF]);
+            func_80063BC8(0, 0, 0, Stage_trigger_requests_2C[par & 0xF]);
         }
         break;
     case 0x2F:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, D_8008AA44[par & 0xF]);
+            func_80063BC8(0, 0, 0, Stage_trigger_requests_2F[par & 0xF]);
         }
         break;
     case 0x38:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, D_8008AA60[par & 0xF]);
+            func_80063BC8(0, 0, 0, Stage_trigger_requests_38[par & 0xF]);
         }
         break;
     case 0x3B:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, D_8008AA68[par & 0xF]);
+            func_80063BC8(0, 0, 0, Stage_trigger_requests_3B[par & 0xF]);
         }
         break;
     case 0x44:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0, 0, D_8008AA50[par & 0xF]);
+            func_80063BC8(0, 0, 0, Stage_trigger_requests_44[par & 0xF]);
         }
         break;
     case 0x50:
@@ -3510,7 +3510,7 @@ u16 Stage_trigger_test(u8 *rec) {
         break;
     case 0x60:
         if (Stage_trigger_actor_can_use(gate) != 0) {
-            func_80063BC8(0, 0x10, 0, D_8008AA70[par & 0xF]);
+            func_80063BC8(0, 0x10, 0, Stage_trigger_requests_60[par & 0xF]);
         }
         break;
     }
@@ -4709,7 +4709,7 @@ PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not 
  * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
  * 0x84 entries before the table's first handler. */
-extern u32 D_8008A91C[], D_8008AAC4[], D_8008AAE4[];
+extern u32 Moji_command_handlers[], Moji_draw_handlers[], D_8008AAE4[];
 extern u8 D_8008AE7C[];   /* glyph advance, per opcode */
 extern u16 D_80097F30[];  /* clut per colour */
 extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
@@ -4778,7 +4778,7 @@ void Moji_run_windows(void) {
                         r->flags |= 0x40000000;
                         continue;
                     }
-                } else if (PS1_FN(MojiCmdFn, D_8008A91C[cmd])(r) != 0) {
+                } else if (PS1_FN(MojiCmdFn, Moji_command_handlers[cmd])(r) != 0) {
                     continue;
                 }
                 if (r->speed != 0 || (r->flags & 0x10000000)) {
@@ -4824,7 +4824,7 @@ void Moji_run_windows(void) {
                     }
                     r->draw++;
                 } else {
-                    PS1_FN(MojiDrawFn, D_8008AAC4[cmd])(r);
+                    PS1_FN(MojiDrawFn, Moji_draw_handlers[cmd])(r);
                 }
             }
             /* the window's own clip rectangle for what the handlers draw after this */
@@ -4883,7 +4883,7 @@ void Moji_draw_skip5(MojiSlot *slot) {
     slot->draw += 5;
 }
 
-/* Steps the draw position by 6: the sibling of the MojiDrawFns above and below (it is not in D_8008AAC4). */
+/* Steps the draw position by 6: the sibling of the MojiDrawFns above and below (it is not in Moji_draw_handlers). */
 void Moji_draw_skip6(MojiSlot *slot) {
     slot->draw += 6;
 }
@@ -4937,7 +4937,7 @@ u32 Moji_read_u32(u8 *bytes) {
     return (u32)bytes[0] + ((u32)bytes[1] << 8) + ((u32)bytes[2] << 16) + ((u32)bytes[3] << 24);
 }
 
-extern u32 D_8008AAC0[]; /* the draw handlers (D_8008AAC4), indexed from 1 by the sub-opcode */
+extern u32 D_8008AAC0[]; /* the draw handlers (Moji_draw_handlers), indexed from 1 by the sub-opcode */
 
 /* A MojiCmdFn, the wait command: on the first entry (flag 0x1000000) the delay counter (+4) is loaded from the byte after the command; flag
  * 0x10000000 is set; the counter runs down by 1 a call and the call returns 0. With the counter spent flag 0x20000 is set and, with flag
@@ -4989,7 +4989,7 @@ void Moji_draw_86_newline(MojiSlot *slot) {
     slot->draw = draw_pos + 1;
 }
 
-/* Message script command 0x87 (MojiCmdFn, command table D_8008A91C): waits the halfword count after the opcode, one step per call (mask
+/* Message script command 0x87 (MojiCmdFn, command table Moji_command_handlers): waits the halfword count after the opcode, one step per call (mask
  * 0x10000000 set on the slot meanwhile); then resets the colour set to the colour, clears +0x71..+0x73, moves the script on by 3 and
  * sets mask 0x200000 in D_80098A58. Always returns 0. */
 s32 Moji_cmd_87_wait_color(MojiSlot *slot) {
@@ -5272,7 +5272,7 @@ extern u8 Moji_list_items[];
 extern u8 Moji_list_scroll; /* a byte next to Moji_list_saved_scroll */
 extern u8 Moji_list_saved_scroll;
 
-/* MojiCmdFn of opcodes 0x97, 0xE8 and 0xEA (entries of D_8008A91C): the cursor of a choice list (the title's Continue, the card screens), the
+/* MojiCmdFn of opcodes 0x97, 0xE8 and 0xEA (entries of Moji_command_handlers): the cursor of a choice list (the title's Continue, the card screens), the
  * script bytes being [opcode, list flags, one target byte per entry; the entry count is +0x72]. The first call (flag 0x01000000 not yet set) sets
  * the delay counter (+4) to 5 and picks the cursor +0x71 from the remembered cursors +0x79/+0x7A/+0x7B (list flag bits 0x40/0x20/0x10) or the
  * flags' low six bits, list flag 0x80 setting window flag 0x8000. Every call sets D_80098A58 bit 0x40000 and, while the counter is above 0,
@@ -5567,7 +5567,7 @@ s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
 
 /* A MojiCmdFn (a timed wait): the first call sets flag 0x01000000 and reads the delay counter from the halfword at the parse position + 1; every call sets flag
  * 0x10000000; while the counter is positive and flag 0x40000 is set it counts down and returns 0; else it clears flags 0x11000000, steps the parse position by 3,
- * zeroes the counter and returns 1. Name source: behaviour, and the opcode 0xA4 of the command table D_8008A91C (its entry 0x8008ABAC; m7-swfix19). */
+ * zeroes the counter and returns 1. Name source: behaviour, and the opcode 0xA4 of the command table Moji_command_handlers (its entry 0x8008ABAC; m7-swfix19). */
 /* MATCHING (m7-swfix19; was FUNCTIONAL, 7 lines off): the count-down is the last block and the ending block stores the zero count before
  * it reads the flags again (the store makes cc1 reload them). The FUNCTIONAL order (the count-down first, the zero count stored last) put
  * the count-down block first and kept the flags in a register: 7 differing lines; the count-down last with the zero count last: 14. */
@@ -5716,7 +5716,7 @@ s32 Moji_cmd_AC_var_set(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn of opcode 0xAD (entry 0xAD of D_8008A91C; the setup of a menu of on/off entries of 7 bytes, the sibling of Moji_cmd_96_choice, whose draw handler is Moji_draw_AD_choice_toggle_cursor): clears the halfword +0xBC, sets the flag bits 0x404000, counts the byte +0x72 up and steps the parse position by 7. Returns 1. */
+/* A MojiCmdFn of opcode 0xAD (entry 0xAD of Moji_command_handlers; the setup of a menu of on/off entries of 7 bytes, the sibling of Moji_cmd_96_choice, whose draw handler is Moji_draw_AD_choice_toggle_cursor): clears the halfword +0xBC, sets the flag bits 0x404000, counts the byte +0x72 up and steps the parse position by 7. Returns 1. */
 s32 Moji_cmd_AD_choice_toggle(MojiSlot *slot) {
     slot->hBC = 0;
     slot->flags |= 0x404000;
@@ -5725,7 +5725,7 @@ s32 Moji_cmd_AD_choice_toggle(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiDrawFn of opcode 0xAD (entry 0xAD of D_8008AAC4): the on/off menu cursor of a message script (the 7-byte sibling of Moji_draw_96_choice_cursor, which it copies in the cursor moves: the pad edge halfword +0xBA and the held word +0xB8 with the repeat
+/* A MojiDrawFn of opcode 0xAD (entry 0xAD of Moji_draw_handlers): the on/off menu cursor of a message script (the 7-byte sibling of Moji_draw_96_choice_cursor, which it copies in the cursor moves: the pad edge halfword +0xBA and the held word +0xB8 with the repeat
  * counter +0xBC move the cursor byte +0x71 by the targets in the bytes at +2 of the script at the draw position +0x14). The pad edge bits 0x80 and 0x20 (not held, and not on the last entry +0x72 - 1) also set the
  * game variable whose address is entry (byte +3) of Moji_variable_addresses to 0 or to 1, with the cue 0x82 when it changes; 0x4000 toggles it (cue 0x82, and clears the edge bit, unless on the last entry).
  * Then it starts the text of the entry through func_8005382C: the byte +4 is the window, the text address the slot's +0x44 (with the entry in the byte at variable + 5 as the index) or, without it, the entry
@@ -5822,7 +5822,7 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
     slot->draw += 7;
 }
 
-/* A MojiDrawFn of opcode 0xAE (entry 0xAE of D_8008AAC4; its command is Moji_cmd_skip3, the script is [opcode, variable, value]): the shade byte +0x78 becomes 0x80 when the game variable whose address is entry (byte +1)
+/* A MojiDrawFn of opcode 0xAE (entry 0xAE of Moji_draw_handlers; its command is Moji_cmd_skip3, the script is [opcode, variable, value]): the shade byte +0x78 becomes 0x80 when the game variable whose address is entry (byte +1)
  * of Moji_variable_addresses equals the byte at +2, else 0x40 (the entries of the on/off menu are drawn dim or bright by it); the draw position steps by 3. */
 void Moji_draw_AE_var_shade(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->draw);
@@ -6684,7 +6684,7 @@ void Moji_draw_D0_call(MojiSlot *slot) {
 
 extern s32 D_80098AF4;
 
-/* A MojiCmdFn (the command table D_8008A91C holds it at the opcode 0xC8: (0x8008AC3C - 0x8008A91C) / 4): adds the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to Moji_set_price) to the
+/* A MojiCmdFn (the command table Moji_command_handlers holds it at the opcode 0xC8: (0x8008AC3C - 0x8008A91C) / 4): adds the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to Moji_set_price) to the
  * Zenny through Game_zenny_add (mode and selector 0), steps the parse position by 1 and returns 1. */
 s32 Moji_cmd_C8_add_price_zenny(MojiSlot *slot) {
     Game_zenny_add(D_80098AF4, 0, 0);
@@ -6699,7 +6699,7 @@ s32 Moji_cmd_D2_pay_price_zenny(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiDrawFn (the draw table D_8008AAC4 holds it at the opcodes 0xC8, 0xD2 and 0xD3: (0x8008ADE4 - 0x8008AAC4) / 4 = 0xC8): the text carries a six-digit number field after the opcode, as for
+/* A MojiDrawFn (the draw table Moji_draw_handlers holds it at the opcodes 0xC8, 0xD2 and 0xD3: (0x8008ADE4 - 0x8008AAC4) / 4 = 0xC8): the text carries a six-digit number field after the opcode, as for
  * Moji_draw_BA_copy_game_word, and this one fills it with the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to Moji_set_price) in mode 1 (the glyph of 0 follows the six digits: the word 340 shows as 3400, the Zenny count being in tens). The draw position steps by 1
  * (past the opcode) first; no result. */
 void Moji_draw_price_number(MojiSlot *slot) {
@@ -6984,7 +6984,7 @@ extern u8 Moji_weapon_text_value_glyph[];
 extern u8 Moji_weapon_text_no_entry[];
 extern u8 Moji_weapon_text_no_row[];
 
-/* Parse opcode 0xD1 in D_8008A91C. Chooses a template using the weapon bank and row, then
+/* Parse opcode 0xD1 in Moji_command_handlers. Chooses a template using the weapon bank and row, then
  * overwrites the eight bytes after the command. Advances the parse position by two and returns 1. */
 s32 Moji_cmd_D1_patch_weapon_text(MojiSlot *slot) {
     u32 bank = D_800989D4;
@@ -7014,7 +7014,7 @@ s32 Moji_cmd_D1_patch_weapon_text(MojiSlot *slot) {
     return 1;
 }
 
-/* Parse opcode 0xD4 in D_8008A91C. Calls one of three script labels based on the weapon row
+/* Parse opcode 0xD4 in Moji_command_handlers. Calls one of three script labels based on the weapon row
  * after pushing the return address. Stores the label in sC2 for the draw handler, updates
  * mask 0x20000 in D_80098A58 and returns 1. */
 s32 Moji_cmd_D4_call_by_weapon_row(MojiSlot *slot) {
@@ -7051,7 +7051,7 @@ s32 Moji_cmd_D4_call_by_weapon_row(MojiSlot *slot) {
     return 1;
 }
 
-/* Draw opcode 0xD4 in D_8008AAC4. Pushes the draw position + 5 on the slot's stack
+/* Draw opcode 0xD4 in Moji_draw_handlers. Pushes the draw position + 5 on the slot's stack
  * and jumps to the label that Moji_cmd_D4_call_by_weapon_row stored in sC2. */
 void Moji_draw_D4_call_by_weapon_row(MojiSlot *slot) {
     s32 label_table;
@@ -7077,7 +7077,7 @@ s32 Moji_cmd_D7_choice(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiDrawFn of opcode 0xD7 (the slot 0x8008AE20 of the draw table D_8008AAC4: (0x8008AE20 - 0x8008AAC4) / 4): the choice cursor of a menu script with five-byte records, the sibling of Moji_draw_96_choice_cursor. The bytes at +1..+4 of the record at the draw position (+0x14) hold the cursor
+/* A MojiDrawFn of opcode 0xD7 (the slot 0x8008AE20 of the draw table Moji_draw_handlers: (0x8008AE20 - 0x8008AAC4) / 4): the choice cursor of a menu script with five-byte records, the sibling of Moji_draw_96_choice_cursor. The bytes at +1..+4 of the record at the draw position (+0x14) hold the cursor
  * targets for the pad bits 0x10, 0x40, 0x80 and 0x20 (a byte each, no nibbles); the pad edge halfword (+0xBA) moves the cursor byte (+0x71) at once and the held word (+0xB8, with the edge
  * half in its upper 16 bits) repeats it after 13 passes (the counter +0xBC), unless the first window's flag bit 31 is set. When the cursor belongs to this record the window's bit
  * (0x20000 << its number) of the pad word D_80098B30 is cleared first, then the draw byte +5 is written (0xED, 0x60 when D_80098A58 bit 17 is clear), flag bit 0x800000 is set and,
@@ -7203,7 +7203,7 @@ s32 Moji_cmd_D8_layer(MojiSlot *slot) {
 extern u32 Moji_flag_set_call_texts[]; /* per flag number: the PS1 address of a text */
 extern u32 Moji_flag_clear_call_text[]; /* [0]: the text taken when the flag is not set (unsized: the original reaches it with lui/lw, not $gp) */
 
-/* A MojiCmdFn of opcode 0xDA (index 0xDA of the command table D_8008A91C): [cmd, flag low, flag high, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps: when the scene flag the two bytes name is set (Sce_flag_test) to the
+/* A MojiCmdFn of opcode 0xDA (index 0xDA of the command table Moji_command_handlers): [cmd, flag low, flag high, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps: when the scene flag the two bytes name is set (Sce_flag_test) to the
  * entry of the table Moji_flag_set_call_texts that the flag number picks, else to the text Moji_flag_clear_call_text. Returns 1. Runs from the message engine; the draw-side twin is Moji_draw_DA_call_if_flag. The flag number is read from the two bytes twice, as the original does. */
 s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 3;
@@ -7217,7 +7217,7 @@ s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiDrawFn of opcode 0xDA (the slot 0x8008AE2C of the draw table D_8008AAC4: (0x8008AE2C - 0x8008AAC4) / 4), the draw twin of Moji_cmd_DA_call_if_flag: pushes the draw position + 3 on the slot's stack (index hBE) and jumps: when the scene flag the two
+/* A MojiDrawFn of opcode 0xDA (the slot 0x8008AE2C of the draw table Moji_draw_handlers: (0x8008AE2C - 0x8008AAC4) / 4), the draw twin of Moji_cmd_DA_call_if_flag: pushes the draw position + 3 on the slot's stack (index hBE) and jumps: when the scene flag the two
  * bytes name is set (Sce_flag_test) to the entry of the table Moji_flag_set_call_texts that the flag number picks, else to the text Moji_flag_clear_call_text. */
 void Moji_draw_DA_call_if_flag(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 3;
@@ -7292,7 +7292,7 @@ s32 Moji_cmd_DD_list_choice(MojiSlot *slot) {
 }
 
 
-/* MojiDrawFn of opcode 0xDD (draw table D_8008AAC4), the list-scrolling twin of Moji_draw_D7_choice_cursor: sets the record's draw byte +5 and
+/* MojiDrawFn of opcode 0xDD (draw table Moji_draw_handlers), the list-scrolling twin of Moji_draw_D7_choice_cursor: sets the record's draw byte +5 and
  * shade (marked entry Moji_answer_marked_index), and for the slot's own cursor moves byte +0x71 by the pad bits from the record's bytes +1..+4; an up/down move
  * that stays put scrolls the list instead (Moji_list_scroll by 2, sound 0x81). Updates D_80098B30's slot bit; steps the draw position by 5. */
 void Moji_draw_DD_list_cursor(MojiSlot *slot) {
@@ -7557,7 +7557,7 @@ s32 Moji_cmd_E2_answer_branch(MojiSlot *slot) {
 
 extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte of the third slot, Moji_work + 2 * 0xC4 + 0x71) */
 
-/* A MojiCmdFn of a two-way answer with the swap of two list entries (opcode 0xE4: the command table D_8008A91C holds it at (0x8008ACAC - 0x8008A91C) / 4; the sibling of Moji_cmd_E2_answer_branch; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
+/* A MojiCmdFn of a two-way answer with the swap of two list entries (opcode 0xE4: the command table Moji_command_handlers holds it at (0x8008ACAC - 0x8008A91C) / 4; the sibling of Moji_cmd_E2_answer_branch; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
  * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word D_80098B30 to Moji_scenario_short_list[D_800BB7ED[0]] | Moji_scenario_list[Moji_list_scroll + D_800BB8B1[0]] << 8. While the
  * counter is above 0 it counts down. Then both screen-effect slots are stopped (Screen_fx_stop), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
  * entry Moji_scenario_list[+0x71 + Moji_list_scroll] with the entry Moji_scenario_short_list[byte 1 of the answer word D_80098B2C] (then Buster_levels_rebuild, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
@@ -8601,7 +8601,7 @@ void Hud_reset_work(void) {
     Hud_slide_positions_set = 0;
 }
 
-extern u32 D_80098B18;
+extern u32 Hud_drawn_gauges;
 
 extern s32 Hud_slide_frames, Map_marker_x, Map_marker_y;
 extern s8 D_800B5321[];
@@ -8628,7 +8628,7 @@ extern s8 D_800B5321[];
  * right), then 2; 2 holds them there and returns at once; 3 sets the off-screen positions and starts the slide in; 4 moves them back over 10
  * steps, then 5; 5 clears the +0xE bytes (the draw routines use their default places) and Hud_slide_positions_set. A change of the scene byte D_800C4C48
  * restarts it: at 3 (slide in) when the old value Hud_slide_scene_byte was nonzero, else at 0 (slide out). Counts the two first-record countdowns down,
- * clears D_80098B18, then (not in state 2) runs the update / draw routines of the records that ask for them (record 1's draw only while
+ * clears Hud_drawn_gauges, then (not in state 2) runs the update / draw routines of the records that ask for them (record 1's draw only while
  * D_800B5321 is nonzero). */
 /* Native fixture: src/pc/functest/Hud_step.c. */
 /* FAKEMATCH(parked-const, edited body): case 3 holds record 0's off-screen x (-0x48) in the local `x0` for its two stores, as the original keeps it in one register (devicelint D4; parked constants refused 2026-11-01). */
@@ -8643,7 +8643,7 @@ void Hud_step(void) {
     if (Hud_work[0].rec[0].count1 > 0) {
         Hud_work[0].rec[0].count1 -= 1;
     }
-    D_80098B18 = 0;
+    Hud_drawn_gauges = 0;
     if (Hud_slide_scene_byte != Scene_work.f00) { /* NEEDED: `Scene_work.f00` is read again below, as the original does: a local for it changes 53 differing lines, size 1128 -> 1120 B */
         if (Hud_slide_scene_byte != 0) {
             Hud_slide_step = 3;
@@ -8885,7 +8885,7 @@ void Hud_draw_life_gauge(u8 *obj) {
     HudRec *rec = (HudRec *)obj;
     s32 x, y, sprite_set, gauge_height, gauge_top_y, full_segments, partial_segment, i;
 
-    D_80098B18 |= 1;
+    Hud_drawn_gauges |= 1;
     if (rec->own_pos != 0) {
         x = rec->x;
         y = rec->y;
@@ -8951,7 +8951,7 @@ extern u8 Hud_weapon_gauge_base_sprite[], Hud_weapon_gauge_top_sprite[], Hud_wea
 extern u16 D_8008D640[], D_8008D668[];
 
 /* The twin of Hud_draw_life_gauge for a second gauge of the HUD record `rec` (+0xE set: the position is at +0x14, +0x16, else (0x118, 0xBE); +0xD set: +0x1A is
- * added to y): sets bit 1 of D_80098B18, draws Hud_weapon_gauge_base_sprite, then, from Player_work (+0x170 selects the record,
+ * added to y): sets bit 1 of Hud_drawn_gauges, draws Hud_weapon_gauge_base_sprite, then, from Player_work (+0x170 selects the record,
  * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: Hud_weapon_gauge_fill_sprites and its successor for the
  * remainder, Hud_weapon_gauge_capacity_sprite for the value, Hud_weapon_gauge_unlimited_sprite when the entry is 0x7FFF; and Hud_weapon_gauge_top_sprite at the end. */
 void Hud_draw_weapon_gauge(u8 *rec) {
@@ -8962,9 +8962,9 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     u8 *p;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 top;
-    extern u32 D_80098B18;
+    extern u32 Hud_drawn_gauges;
 
-    D_80098B18 |= 2;
+    Hud_drawn_gauges |= 2;
     x = 0x118;
     if (rec[0xE] != 0) { /* PS1-layout */
         x = *(s16 *)(rec + 0x14); /* PS1-layout */
@@ -9014,7 +9014,7 @@ void Hud_draw_object_bar(u8 *rec) {
 
     /* PS1-layout: the HUD record rec as bytes: +0xC scale and block, +0xD and +0xE flags, +0x10 word, +0x14..+0x1A halfwords, +0x20 object address */
     capacity_ptr = PS1_P(u8, *(u32 *)(rec + 0x20)) + 0x6E; /* PS1-layout */
-    D_80098B18 |= 4;
+    Hud_drawn_gauges |= 4;
     capacity = *(s16 *)capacity_ptr;
     unit_shift = rec[0xC] >> 4; /* PS1-layout */
     mask = (1 << unit_shift) - 1;
@@ -9058,7 +9058,7 @@ extern s16 D_800C1B6C[], D_800C1B6E[];
 void Hud_draw_stage_health_bar(u8 *row) {
     s32 health, rounding_mask, x, y, scale_shift, health_width, bar_width, draw_y;
 
-    D_80098B18 |= 4;
+    Hud_drawn_gauges |= 4;
     scale_shift = row[0xC]; /* PS1-layout */
     rounding_mask = (1 << scale_shift) - 1;
     health = D_800C1B6C[0];

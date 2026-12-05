@@ -113,7 +113,7 @@ Farm job `meme3hyv`: queued and not run.
 ### `func_8003EEC0` (`game_8003BE40.c`): 1 differing line, unchanged
 
 In place it is 1 line (its comment's figure): the delay slot of the call to `func_8003F224`, where the original has `move a0,s0`
-and this C `li a1,2`, so the original sets the second argument first. `(D_80098B18[0] & 2) == 0`, `!tgt`, the call without
+and this C `li a1,2`, so the original sets the second argument first. `(Hud_drawn_gauges[0] & 2) == 0`, `!tgt`, the call without
 `!= 0`, or `D_80097D08[0]` read in the test: 1 line each; the test inverted with the branches swapped: 74. Farm job `mep00tzx`:
 queued and not run.
 

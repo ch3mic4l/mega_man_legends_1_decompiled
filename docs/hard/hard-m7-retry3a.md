@@ -12,8 +12,8 @@ needed: each miss below is a form question or a known regalloc residual, not a n
   pointer 8 bytes a slot: whether it starts as `D_80098AFC` (mode read as `seq[-2]`, before that array) or as
   `(u8 *)D_80098AFA + 2` (r1fix), it steps from +4 to +0x24 of the slot table at `Sound_player_slots`, so it reaches
   0x80098B1C, past both the 2-byte symbols it is derived from and the 32-byte table itself (AF8..B17; its one-past
-  end B18 is the unrelated flag word `D_80098B18`). r1fix's "in-bounds" claim was wrong. Option A (one object over
-  offsets 0..34 from AFA) was rejected: it would have to absorb `D_80098B18`, used as its own flag in
+  end B18 is the unrelated flag word `Hud_drawn_gauges`). r1fix's "in-bounds" claim was wrong. Option A (one object over
+  offsets 0..34 from AFA) was rejected: it would have to absorb `Hud_drawn_gauges`, used as its own flag in
   `game_8003BE40.c` and `game_800485E4.c`, so it would not be an honest object. The FUNCTIONAL C reads the slots
   through `SepSlot *slots = (SepSlot *)Sound_player_slots` (`slots[i].acc/.mode/.seq`, the view its siblings use, not the
   first FUNCTIONAL's `seq[-2]` form): 20 lines, 152 of 168 B, score 682; its functest (unchanged) passes. The other
