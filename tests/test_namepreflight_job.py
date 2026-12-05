@@ -172,7 +172,7 @@ def test_master_is_the_commit_the_caller_names(lane, capfd):
     """--master SHA: the job's `master` is that commit, not the local branch."""
     git(lane.main, "commit", "-q", "--allow-empty", "-m", "later master")
     _code, job, out = run_job(lane, capfd, a=args(lane, master=lane.base))
-    assert job["master"] == lane.base and job["heads"]["master"] == lane.base
+    assert job["master_rev"] == lane.base and job["heads"]["master"] == lane.base
     assert out[0].startswith(f"namepreflight-job: master {lane.base} ")
 
 
