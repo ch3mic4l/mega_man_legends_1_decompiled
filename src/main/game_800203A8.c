@@ -1621,9 +1621,12 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 #undef SP_U16
 #undef SP_U32
 
-/* Test: the scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. The third timing reaches the timer word through
- * PS1_DRAW_TIMER_LAST(): the original holds its address in $s0 there as a numeric constant (`lui` / `ori`, split around the block copy), where its first
- * two timings use the symbol (docs/hard/hard-m7-fablepass6.md, row F033; with the extern the third timing is 8 lines off). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. Linked outside the guard this body
+ * is 8 lines from the target (`tools/diff.py Scene_draw_step`, m7-fp6split1), all of them the third timing: the original holds the timer word's
+ * address in $s0 as a numeric constant (`lui` / `ori`, split around the block copy), and cc1 forms a symbol's address as one `la` (`lui` / `addiu`).
+ * With that one address numeric the body is byte-identical, but [M27] refuses a game variable reached through a fixed address
+ * (docs/hard/hard-m7-fablepass6.md, row F033). The scratchpad words and the slot's vector go through the ps1-split macros of FP6-Q1 (a). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
@@ -1641,7 +1644,6 @@ void Map_draw_visible_models(void);
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
  * into D_800D9BEC. D_800D9BE4 holds the last reading. */
-/* FAKEMATCH(ps1-split, edited body): scratchpad words and the slot's vector through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the pad unset (R2, user 2026-11-19); the third timing's word through PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Scene_draw_step. */
 void Scene_draw_step(void) {
     u8 *mode;
     s32 i;
@@ -1699,11 +1701,14 @@ void Scene_draw_step(void) {
     PS1_SET_SCRATCH_WORD(0x1BC, PS1_GET_SCRATCH_WORD(0x1C0) + 0x172);
     func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
-    PS1_DRAW_TIMER_LAST() = VSync(1);
+    D_800D9BE4[0] = VSync(1);
     Map_draw_visible_models();
-    D_800D9BEC[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF;
+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
 
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Scene_draw_step);
+#endif
 
 void Map_walk_models_mode01(void *block, s32 mode);
 void Map_walk_models_mode23(void *block, s32 mode);
@@ -3572,8 +3577,10 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
     } while (accumulated < 1024);
 }
 
-/* Test: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM. The timer word is reached through PS1_DRAW_TIMER_LAST() throughout: the original
- * holds its address in $s0 as a numeric constant (`lui` / `ori`) for all ten accesses (docs/hard/hard-m7-fablepass3.md, row F043). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM.
+ * m7-retry10d: 43 -> 33 differing lines, 500 / 500 B, with the frame slot shared with its siblings. What is left is the
+ * timer address: the original loads D_800D9BE4 as a constant (lui/ori), which only a memmap.h constant would give (question). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
@@ -3589,9 +3596,8 @@ void Actor_draw_pool_50(void);
  * Player1_ordering_tables) and, when it returns nonzero, Player_draw_mesh_parts with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
  * Actor_draw_pool_50, Shadow_draw_queue and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
-/* FAKEMATCH(ps1-split, frame-pad, edited body): the timer word through PS1_DRAW_TIMER_LAST in all ten accesses ([M27] exception FP6S-Q1 (a), user 2026-12-03; refused by hand 2026-11-04); the unused pad[8] gives the original's 40 B frame (sp+16..23 unused; no C function of this file has that slot; refused 2026-11-04, 2026-11-07: same-file sibling only). Functest Actor_draw_all. */
 void Actor_draw_all(void) {
-    u8 *pl; /* a player record (PL_WORK, PS1-layout): the flag byte +0 and the mask byte +6 */
+    PL_WORK *pl;
     /* unused frame slot shared with the sibling functions Model_draw_block_mode1, func_80015428 and func_80017ED0 (their asm): the same 40 B frame,
      * unused local area sp+16..23 */
     u8 pad[8];
@@ -3599,34 +3605,37 @@ void Actor_draw_all(void) {
     if (D_80098824[0] != 0) {
         return;
     }
-    pl = D_800B51B0;
-    if (((s8)pl[0] & pl[6] & 2) != 0) {
-        if (Player_draw_prepare(pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
-            Player_draw_mesh_parts(pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
+    pl = (PL_WORK *)D_800B51B0;
+    if (((s8)pl->f00 & pl->f06 & 2) != 0) {
+        if (Player_draw_prepare((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+            Player_draw_mesh_parts((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
-    pl = D_800B57A4;
-    if (((s8)pl[0] & pl[6] & 2) != 0) {
-        if (Player_draw_prepare(pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
-            Player_draw_mesh_parts(pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
+    pl = (PL_WORK *)D_800B57A4;
+    if (((s8)pl->f00 & pl->f06 & 2) != 0) {
+        if (Player_draw_prepare((u8 *)pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+            Player_draw_mesh_parts((u8 *)pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
-    PS1_DRAW_TIMER_LAST() = VSync(1);
+    D_800D9BE4[0] = VSync(1);
     Actor_draw_pools_10C();
-    D_800D9BF0[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF;
-    PS1_DRAW_TIMER_LAST() = VSync(1);
+    D_800D9BF0[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE4[0] = VSync(1);
     Actor_draw_pool_48();
-    D_800D9BF4[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF;
-    PS1_DRAW_TIMER_LAST() = VSync(1);
+    D_800D9BF4[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE4[0] = VSync(1);
     Actor_draw_pool_50();
-    D_800D9BF8[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF;
-    PS1_DRAW_TIMER_LAST() = VSync(1);
+    D_800D9BF8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE4[0] = VSync(1);
     Shadow_draw_queue();
-    D_800D9BEC[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF;
-    PS1_DRAW_TIMER_LAST() = VSync(1);
+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE4[0] = VSync(1);
     Effect_draw_queued_sprites();
-    D_800D9BE8[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF;
+    D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Actor_draw_all);
+#endif
 
 extern s32 D_80098550; /* the ordering-table index bias (Player_draw_prepare sets it) */
 #ifdef NON_MATCHING
@@ -4127,9 +4136,8 @@ void Model_draw_block_bounded(ModelHead *head) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_block_bounded);
 #endif
 
-/* Test: src/pc/functest/Model_draw_jointed_pools.c. The first timing's read and the second store reach the timer word through PS1_DRAW_TIMER_LAST(): the original
- * holds its address in $s0 there as a numeric constant (`lui` / `ori`), where the first store and the last read use the symbol. The loops are the
- * original's: a count and a byte offset both stepped down, the flag byte +0 read signed (`lb`) in each stage arm (docs/hard/hard-m7-astrapass9.md, F048). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s8 Game_stage[];
 extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
@@ -4138,49 +4146,41 @@ void Model_draw_jointed_st17(u8 *obj);
 /* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
  * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
-/* FAKEMATCH(ps1-split, edited body): the timer word through PS1_DRAW_TIMER_LAST for the first timing's read and the second store ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Model_draw_jointed_pools. */
 void Model_draw_jointed_pools(void) {
-    s32 count;
-    s32 first_offset;
-    s32 second_offset;
+    s32 i;
     u8 *obj;
 
     if (D_80098824[0] != 0) {
         return;
     }
     D_800D9BE4[0] = VSync(1);
-    count = 4;
-    first_offset = 4 * 0x5A4;
-    do {
-        first_offset -= 0x5A4;
-        obj = D_800C3580 + first_offset;
-        count--;
-        if (Game_stage[0] == STAGE_AIR_BATTLE) {
-            if (((s8)obj[0] & obj[6] & 2) != 0) {
+    for (i = 3; i >= 0; i--) {
+        obj = D_800C3580 + i * 0x5A4;
+        if ((obj[0] & obj[6] & 2) != 0) {
+            if (Game_stage[0] == STAGE_AIR_BATTLE) {
                 Model_draw_jointed_st17(obj);
+            } else {
+                Model_draw_jointed(obj);
             }
-        } else if (((s8)obj[0] & obj[6] & 2) != 0) {
-            Model_draw_jointed(obj);
         }
-    } while (count != 0);
-    D_800D9BFC[0] = (VSync(1) - PS1_DRAW_TIMER_LAST()) & 0xFFFF;
-    PS1_DRAW_TIMER_LAST() = VSync(1);
-    count = 16;
-    second_offset = 16 * 0x3C0;
-    do {
-        second_offset -= 0x3C0;
-        obj = D_8009F108 + second_offset;
-        count--;
-        if (Game_stage[0] == STAGE_AIR_BATTLE) {
-            if (((s8)obj[0] & obj[6] & 2) != 0) {
+    }
+    D_800D9BFC[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE4[0] = VSync(1);
+    for (i = 15; i >= 0; i--) {
+        obj = D_8009F108 + i * 0x3C0;
+        if ((obj[0] & obj[6] & 2) != 0) {
+            if (Game_stage[0] == STAGE_AIR_BATTLE) {
                 Model_draw_jointed_st17(obj);
+            } else {
+                Model_draw_jointed(obj);
             }
-        } else if (((s8)obj[0] & obj[6] & 2) != 0) {
-            Model_draw_jointed(obj);
         }
-    } while (count != 0);
+    }
     D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_jointed_pools);
+#endif
 
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the
  * position vector, +0x88 the address of a table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x15E the base colour,
