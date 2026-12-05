@@ -799,3 +799,8 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   listed unchecked [V1]; other evidence outside `.team/` is refused like any other input.
 - **Servbot's pre-review gate** can call the helper as its command (same arguments plus `--wait`; exit 0 clean, 1 findings,
   2 setup); MJS queue time counts against its timeout.
+
+**Citing an MJS result in a report.** After the job ends, retain it with `.venv/bin/python tools/checksummary.py record --task ID
+--check NAME --mjs-job JOB_ID` (once per check the job ran; `docs/commands.md`) and paste `checksummary.py summary`'s line: the record
+is a retained run like a `run` record, so reportlint's [U1]/[K3]/[K4] accept its PASS and `exit 0` (m7-checksumjob1 r1). The
+record lives in `.team/`, so this helper stages it like any other retained run.

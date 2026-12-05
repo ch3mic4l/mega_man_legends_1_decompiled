@@ -4010,3 +4010,62 @@ def test_x2_wider_base_run():
 
 def test_x2_through_lint_text():
     assert [x[0] for x in rp.lint_text("# r\n" + X2_TIP + "STATUS: DONE\n", None, None)].count("X2") == 1
+
+
+# --- m7-checksumjob1 r1 (retrodocs2 review P3 1): an MJS job record (`checksummary.py record`) backs a PASS like a `run` record --
+
+def mjs_record(tree, monkeypatch, tmp_path, jid, rev, state="done", exit=0, check="make check",
+               line="make check: all 12 files byte-identical"):
+    """Record fake MJS job JID (tests/fixtures/checksummary/fake_mjs.py) as the task's CHECK, through `checksummary record`."""
+    import checksummary
+    d = tmp_path / "mjs"
+    d.mkdir(exist_ok=True)
+    monkeypatch.setenv("FAKE_MJS_DIR", str(d))
+    monkeypatch.setenv("CHECKSUMMARY_MJS", f"{sys.executable} {ROOT / 'tests/fixtures/checksummary/fake_mjs.py'}")
+    argv = ["/opt/mml/entry.sh", rev, "bash", "-ec", check]
+    (d / f"{jid}.json").write_text(json.dumps({"id": jid, "state": state, "active": False, "exit": exit, "argv": argv,
+                                               "cmd": " ".join(argv), "cwd": "/w", "started": 1.0, "ended": 2.0}))
+    (d / f"{jid}.log").write_text(f"{line}\nmjs-entry: exit={exit} wall=1s rev={rev}\n")
+    assert checksummary.main(["record", "--task", "m7-x-r1", "--check", check, "--mjs-job", jid, "--tree", str(tree)]) \
+        in (0, 1)
+    return tree / ".team" / f"m7-x-r1-{check.replace(' ', '-')}.txt"
+
+
+def test_checksumjob1_u1_accepts_a_finished_mjs_job_record(tree, monkeypatch, tmp_path):
+    """Passing: a done job, exit 0, at the tip backs `make check: PASS` and `exit 0` (no U1, K3 or K4). Failing: the same claim
+    with the job failed (exit 1) is U1."""
+    head = git(tree, "rev-parse", "HEAD")
+    p = mjs_record(tree, monkeypatch, tmp_path, "jA", head)
+    brief = "Checks: `make check`.\n"
+    cite = f"`.team/{p.name}`"
+    for line in ("- make check: PASS\n", f"- make check: exit 0 ({cite})\n", f"- make check: green, MJS job jA ({cite})\n"):
+        assert new_rules(tree, line, brief)[0] == [], line
+    mjs_record(tree, monkeypatch, tmp_path, "jA", head, state="failed", exit=1, line="make: *** [check] Error 1")
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert [r for r, _ in found] == ["U1"] and "recorded exit 1" in found[0][1], found
+
+
+def test_checksumjob1_u1_flags_unfinished_missing_or_foreign_job_records(tree, monkeypatch, tmp_path):
+    """A record whose job is not finished (a hand-edited `mjs state`), a missing record of a required check, and a record of a
+    revision the tip does not contain each leave `make check: PASS` a U1 finding."""
+    head = git(tree, "rev-parse", "HEAD")
+    brief = "Checks: `make check`.\n"
+    p = mjs_record(tree, monkeypatch, tmp_path, "jB", head)
+    good = p.read_text()
+    p.write_text(good.replace("# mjs state: done", "# mjs state: running"))
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert [r for r, _ in found] == ["U1"] and "MJS job jB is running" in found[0][1], found
+    p.unlink()
+    rec(tree, "m7-x-r1-devicelint.txt", "devicelint", "devicelint --range: 0 finding(s)", rev=head)   # the task keeps records
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert [r for r, _ in found] == ["U1"] and "a check the brief requires" in found[0][1], found
+    # a job at a side commit, recorded there, then the tip moves back to master: the tip does not contain it
+    git(tree, "checkout", "-q", "-b", "side", "HEAD~1")
+    (tree / "a.txt").write_text("side\n")
+    git(tree, "commit", "-qam", "side")
+    side = git(tree, "rev-parse", "HEAD")
+    mjs_record(tree, monkeypatch, tmp_path, "jC", side)
+    git(tree, "checkout", "-q", "-")
+    assert git(tree, "rev-parse", "HEAD") == head
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert [r for r, _ in found] == ["U1"] and "does not contain" in found[0][1], found

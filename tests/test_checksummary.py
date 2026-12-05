@@ -347,3 +347,114 @@ def test_baseline_suffix_retains_only_actual_count(tree, kind, mode, noun, skipp
     assert output["kind"] == kind
     assert output["count"] == count
     assert output["line"] == summary
+
+
+# --- m7-checksumjob1 r1 (retrodocs2 review P3 1): `record` retains an MJS job's result, read through a fake `mjs` client --------
+
+FAKE_MJS = ROOT / "tests/fixtures/checksummary/fake_mjs.py"
+
+
+def fake_job(d, jid, rev=None, state="done", exit=0, log="make check: all 12 files byte-identical\n", argv=None, entry_line=True):
+    """Write job JID's `mjs status --json` record and its log into D (what tests/fixtures/checksummary/fake_mjs.py serves)."""
+    import json
+    argv = argv if argv is not None else (["/opt/mml/entry.sh", rev, "bash", "-ec", "make check"] if rev else ["true"])
+    job = {"id": jid, "state": state, "active": state not in ("done", "failed", "cancelled"), "exit": exit, "argv": argv,
+           "cmd": " ".join(argv), "cwd": "/w", "key": f"mml-x-{jid}", "started": 100.0, "ended": 130.0 if exit is not None else None}
+    (d / f"{jid}.json").write_text(json.dumps(job))
+    (d / f"{jid}.log").write_text(log + (f"mjs-entry: exit={exit} wall=30s rev={rev}\n" if rev and entry_line else ""))
+
+
+@pytest.fixture
+def mjs(tmp_path, monkeypatch):
+    d = tmp_path / "mjs"
+    d.mkdir()
+    monkeypatch.setenv("FAKE_MJS_DIR", str(d))
+    monkeypatch.setenv("CHECKSUMMARY_MJS", f"{sys.executable} {FAKE_MJS}")
+    return d
+
+
+def record(tree, jid, check="make check", *extra):
+    return run(["record", "--task", "mml-m7-x-r1", "--check", check, "--mjs-job", jid, "--tree", str(tree), *extra])
+
+
+def test_record_retains_a_finished_job_like_a_run(tree, mjs):
+    """A done job, exit 0, at HEAD (entry.sh's argument): the record `run` would write, with the job's id, state, command and
+    log tail; `summary` prints it as the brief's `make check` and counts it passed."""
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "j1", head)
+    code, out = record(tree, "j1")
+    assert code == 0, out
+    fields, body = cs.read_header((tree / ".team/m7-x-r1-make-check.txt").read_text())
+    assert (fields["check"], fields["rev"], fields["exit"], fields["mjs job"], fields["mjs state"], fields["mjs rev from"]) == \
+        ("make check", head, "0", "j1", "done", "job"), fields
+    assert "make check: all 12 files byte-identical" in body and fields["command"].startswith("/opt/mml/entry.sh ")
+    assert "`make check: all 12 files byte-identical`" in out[0] and "MJS job j1 done" in out[0], out
+    (tree / ".team/m7-x-r1-task.md").write_text("Checks: `make check`.\n")
+    code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
+    assert code == 0 and out[-1].endswith("0 failed (non-zero exit or failed closed), 0 with no recorded exit status"), out
+
+
+def test_record_refuses_an_unfinished_job(tree, mjs):
+    head = git(tree, "rev-parse", "HEAD")
+    for state in ("running", "queued", "lost", "cancelled"):
+        fake_job(mjs, "j2", head, state=state, exit=None)
+        code, out = record(tree, "j2")
+        assert code == 2 and out == [] and not (tree / ".team/m7-x-r1-make-check.txt").exists(), (state, out)
+    assert record(tree, "nosuch")[0] == 2
+
+
+def test_record_keeps_a_failed_job_as_a_failure(tree, mjs):
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "j3", head, state="failed", exit=1, log="make: *** [check] Error 1\n")
+    code, out = record(tree, "j3")
+    assert code == 1 and "NOTE: FAILED (non-zero exit status)" in out[0], out
+    (tree / ".team/m7-x-r1-task.md").write_text("Checks: `make check`.\n")
+    code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
+    assert code == 1 and "1 failed" in out[-1], out
+
+
+def test_record_needs_a_revision_the_tip_contains(tree, mjs):
+    """A job at a commit HEAD does not contain is refused; so is one that names no revision unless --rev gives it (and --rev
+    must agree with the revision the job names). An ancestor of HEAD is accepted."""
+    base = git(tree, "rev-parse", "HEAD~1")
+    git(tree, "checkout", "-q", "-b", "side", base)
+    (tree / "a.txt").write_text("side\n")
+    git(tree, "commit", "-qam", "side")
+    side = git(tree, "rev-parse", "HEAD")
+    git(tree, "checkout", "-q", "master")
+    fake_job(mjs, "j4", side)
+    assert record(tree, "j4")[0] == 2
+    fake_job(mjs, "j5", base)
+    assert record(tree, "j5")[0] == 0                                   # an ancestor of HEAD
+    fake_job(mjs, "j6", None, log="ok\n")
+    assert record(tree, "j6")[0] == 2                                   # names no revision
+    code, out = record(tree, "j6", "make check", "--rev", "HEAD")
+    assert code == 0, out
+    fields, _ = cs.read_header((tree / ".team/m7-x-r1-make-check.txt").read_text())
+    assert fields["rev"] == git(tree, "rev-parse", "HEAD") and fields["mjs rev from"].startswith("--rev"), fields
+    assert record(tree, "j5", "make check", "--rev", "HEAD")[0] == 2     # the job ran at BASE, not --rev HEAD
+
+
+def test_record_falls_back_to_the_job_list(tree, mjs, monkeypatch):
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "j7", head)
+    monkeypatch.setenv("FAKE_MJS_NO_STATUS", "1")
+    assert record(tree, "j7")[0] == 0
+
+
+def test_summary_refuses_a_job_record_that_is_unfinished_or_not_in_the_tip(tree, mjs):
+    """A hand-edited record whose `mjs state` is not finished is failed closed; so is a good record once HEAD moves to a branch
+    that does not contain its revision."""
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "j8", head)
+    assert record(tree, "j8")[0] == 0
+    (tree / ".team/m7-x-r1-task.md").write_text("Checks: `make check`.\n")
+    p = tree / ".team/m7-x-r1-make-check.txt"
+    good = p.read_text()
+    p.write_text(good.replace("# mjs state: done", "# mjs state: running"))
+    code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
+    assert code == 1 and "FAILED CLOSED: MJS job j8 is running" in "\n".join(out), out
+    p.write_text(good)
+    git(tree, "checkout", "-q", "-b", "other", "HEAD~1")
+    code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
+    assert code == 1 and "does not contain" in "\n".join(out), out

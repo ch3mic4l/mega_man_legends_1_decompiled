@@ -93,6 +93,9 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         the range added that names the task, for a check whose retained run of the tip (or of BASE, when the
                         claim says BASE) is non-zero, failed closed, or, for a check the brief requires, missing. A claim it
                         cannot check (no recorded runs, a check the brief does not require) is printed as unchecked.
+                        An MJS job's record (`tools/checksummary.py record --mjs-job ID`, the same record header with `mjs job`
+                        and `mjs state`) counts like a `run` record; one with no finished result, or at a revision the tip does
+                        not contain, is no pass (m7-checksumjob1 r1).
   [U2] chronology       "A before/then/precedes/followed by/after/first B" about commits named by sha: checked by ancestry, else
                         commit date; a strong order claim it cannot tie to two commits is printed as unchecked.
   [F1] final-tip farm   With a brief that requires a farm check: a passing, non-dirty farm run of the tip (or of a commit with
@@ -1368,6 +1371,13 @@ class Runs:
         # finding; before it (no record header anywhere), unchecked
         self.recorded = any(o["recorded"] for o in self.outs)
         self._trees = {}
+        # m7-checksumjob1 r1: an MJS job record (`checksummary.py record`) backs a PASS like a `run` record, unless it ran at a
+        # revision the tip does not contain (or names none): then it is no pass ([U1], [K4])
+        for o in self.outs:
+            why = checksummary.mjs_foreign(tree, o, head)
+            if why:
+                o["mjs_foreign"] = why
+                o["failed_closed"] = o["failed_closed"] or why
 
     def tree_of(self, rev):
         if rev not in self._trees:
@@ -1464,6 +1474,11 @@ def u_judge(runs, kind, label, where, words, required=None, cited=None):
             return None, (f"{where}says `{words[:90]}`; the output it names, `{u_name(runs.tree, sel[0])}`, passed at "
                           f"{(sel[0]['rev'] or 'an unrecorded revision')[:10]}, not at {rev}: unchecked, not a pass")
         return None, None
+    foreign = [o for o in mine if o.get("mjs_foreign") and not runs.at(o, label)]
+    if foreign and label != "base":
+        o = foreign[0]
+        return (f"{where}says `{words[:90]}`, but its retained MJS job record `{u_name(runs.tree, o)}` is no evidence for "
+                f"{rev}: {o['mjs_foreign']}; record a job that ran at the tip (`tools/checksummary.py record`)"), None
     here = [o for o in mine if runs.at(o, label)]
     good_runs = [o for o in here if u_passed(o)]
     bad = [o for o in here if u_passed(o) is False]
