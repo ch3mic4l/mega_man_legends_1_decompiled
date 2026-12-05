@@ -316,7 +316,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/em", func_80104C20);
 
 **`CLAUDE.md`** (under about 300 lines, linking to `docs/`) covers:
 - **Golden rules:**
-  - `make check` must be green before every commit;
+  - `make check` must be green before every commit (documents-only commits exempt: `CLAUDE.md`, golden rule 3);
   - never stage game bytes or asm;
   - never push;
   - no leaked material;
@@ -338,7 +338,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/em", func_80104C20);
                                                                # already in C, callers, size, finishing a TU
 .venv/bin/python tools/decompile.py func_X --write             # m2ctx + m2c → replaces INCLUDE_ASM
 ninja && .venv/bin/python tools/diff.py func_X                 # iterate to zero diff
-tools/permute.sh func_X --time 30m                             # near-matches only; -j16 nice 10 by default, -j N for another number
+tools/permute.sh func_X --time 30m --cores 8 --detach           # MJS client; preparation/search collection: docs/mjs.md, One-function permuter
 make check && git commit -m "[main] match func_X -> Cd_read_comb"
 ```
 - **Rodata layout is invisible to `tools/diff.py`.** It compares single functions in unlinked objects, so `.rodata` size/address drift (a jump table or string off by 4 or 8 bytes, see `docs/rodata.md`) can leave every function at `MATCH` while the linked EXE is wrong. `make check` catches it, so it must pass after any function that carries rodata (jump table, string, const data) becomes C, before the commit.

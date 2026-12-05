@@ -235,6 +235,49 @@ def test_range_renamed_file_with_changed_function_is_judged(repo):
     assert rc == 1 and "LINT src/ovl/st99/text_9.c: Lint_probe" in out
 
 
+@pytest.mark.parametrize("text, count", [
+    ("void func_80100010();\n", 1),
+    ("void func_80100010(void);\n" * 2, 1),
+    ("void func_80100010();\nvoid func_80100010(s32 x) {\n}\n", 2),
+])
+def test_range_inherits_renamed_declaration_checks(repo, text, count):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(text)
+    git("commit", "-qam", "inherited declarations")
+    base = sha()
+    p.write_text(text.replace("func_80100010", "Scene_stop"))
+    git("commit", "-qam", "name function")
+    git("mv", "src/ovl/st99/text.c", "src/ovl/st99/moved.c")
+    git("commit", "-qm", "move file")
+    tip = sha()
+    (d / "src/ovl/st99/moved.c").write_text("void New_bad();\n")
+    rc, out, err = run("--range", base, tip, cwd=d)
+    assert rc == 0, out + err
+    assert len(out.splitlines()) == count
+    assert all(line.startswith("inherited: LINT src/ovl/st99/moved.c: Scene_stop:") for line in out.splitlines())
+    assert "0 hit(s)" in err
+
+
+@pytest.mark.parametrize("old, new, finding", [
+    ("void func_80100010(void);\n" * 2, "void Scene_stop(void);\n" * 3, "declared 3 times"),
+    ("void func_80100010();\nvoid func_80100010(void) {\n}\n",
+     "void Scene_stop();\nvoid Scene_stop(s32 x) {\n}\n", "but defined with parameters"),
+    ("void func_80100010();\n" + CLEAN, "void Scene_stop();\n" + SCALAR_ADDR, "scalar"),
+])
+def test_range_rename_does_not_hide_new_declarations_or_body_findings(repo, old, new, finding):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(old)
+    git("commit", "-qam", "before rename")
+    base = sha()
+    p.write_text(new)
+    git("commit", "-qam", "rename and change")
+    rc, out, err = run("--range", base, sha(), cwd=d)
+    assert rc == 1, out + err
+    assert any(line.startswith("LINT ") and finding in line for line in out.splitlines())
+
+
 EMPTY_BODY_COMMENT = (
     "typedef struct { s32 vx, vy, vz, pad; } VECTOR;\n"
     "void f(StgRec *arg0) {} /* called through a table; the parameter is unused */\n"
@@ -304,11 +347,13 @@ def test_check10_unruled_declaration_in_the_ruled_file_still_fails():
     assert check10_hits(src, RULED_PATH)
 
 
-def test_check10_range_honours_the_ruled_path_only(repo):
+@pytest.mark.parametrize("inherited", [False, True])
+def test_check10_range_honours_the_ruled_path_only(repo, inherited):
     d, git, sha = repo
     (d / "src" / "ovl" / "st0e").mkdir(parents=True)
-    (d / "src" / "ovl" / "st0e" / "text_8010148C.c").write_text(RULED_SRC)
-    (d / "src" / "ovl" / "st99" / "text.c").write_text(RULED_SRC)
+    old = RULED_SRC if inherited else RULED_SRC.replace("void func_801021D4();\n", "")
+    (d / "src" / "ovl" / "st0e" / "text_8010148C.c").write_text(old)
+    (d / "src" / "ovl" / "st99" / "text.c").write_text(old)
     git("add", "-A")
     git("commit", "-qm", "b")
     a = sha()
@@ -316,8 +361,11 @@ def test_check10_range_honours_the_ruled_path_only(repo):
         (d / p).write_text(RULED_SRC.replace("rec->f00 = 0;", "rec->f00 = 1;"))
     git("commit", "-qam", "c")
     rc, out, _ = run("--range", a, sha(), cwd=d)
-    assert rc == 1
-    assert "LINT src/ovl/st99/text.c: func_801021D4: declared `func_801021D4()`" in out
+    # An unchanged declaration stays visible as inherited after a body edit;
+    # introducing the same declaration must still fail outside the ruled path.
+    assert rc == (0 if inherited else 1)
+    prefix = "inherited: " if inherited else ""
+    assert f"{prefix}LINT src/ovl/st99/text.c: func_801021D4: declared `func_801021D4()`" in out
     assert "src/ovl/st0e/" not in out
 
 
@@ -519,3 +567,30 @@ def test_an_entry_alias_line_is_not_an_extent_finding():
     assert lint(ENTRY_ALIAS_SRC) == []
     assert lint(ENTRY_ALIAS_SRC, ENTRY_ALIAS_SRC.split("/* the second")[0]) == []
     assert lint(ENTRY_ALIAS_SRC, "", {"f_host", "f_tail"}) == []
+
+
+def test_toolcarry6fix1_in_file_chained_globals(repo):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("extern s32 D_80100000[4];\nextern s32 D_80100004[4];\n")
+    git("commit", "-qam", "distinct names")
+    base = sha()
+    for old in ("D_80100000", "D_80100004"):
+        p.write_text(p.read_text().replace(old, "Scene_shared"))
+        git("commit", "-qam", "name global")
+    rc, out, err = run("--range", base, sha(), cwd=d)
+    assert rc == 1, out + err
+    assert any(line.startswith("LINT ") and "declared 2 times" in line for line in out.splitlines()), out
+
+
+def test_toolcarry6fix1_new_block_scope_prototype(repo):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("void func_80100010();\nvoid caller(void) {\n}\n")
+    git("commit", "-qam", "old file scope declaration")
+    base = sha()
+    p.write_text("void func_80100010();\nvoid caller(void) {\n    extern void func_80100010();\n}\n")
+    git("commit", "-qam", "new block scope declaration")
+    rc, out, err = run("--range", base, sha(), cwd=d)
+    assert rc == 1, out + err
+    assert any(line.startswith("LINT ") and "declared without parameters" in line for line in out.splitlines()), out

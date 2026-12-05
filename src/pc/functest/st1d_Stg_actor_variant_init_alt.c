@@ -3,7 +3,7 @@
  * record. The asm (Stg_actor_variant_init_alt.s of the matching build's split), in order, R the record (a0), T the word D_80098844 (the table of entry addresses), E(k) = the word T[k]:
  *   1. Actor_reset_13_joint_scales(R);
  *   2. R[0x54], R[0x58] halfwords = 0; R[2] = 0x37; R[0] |= 2; func_8002F9C4(R, 0);
- *   3. R[2] = 0x67; the word R[0x15C] = 0x180; the word R[0x78] = the address of D_80114E38; the word R[0x158] = 0x01800180; the words R[0x64], R[0x70], R[0x74] = 0; R[0x386] = 0;
+ *   3. R[2] = 0x67; the word R[0x15C] = 0x180; the word R[0x78] = the address of St1d_alt_variant_actor_ground_probe_vector; the word R[0x158] = 0x01800180; the words R[0x64], R[0x70], R[0x74] = 0; R[0x386] = 0;
  *      R[0x73] = byte 0xA of E(R[2]); then R[0x1DC] = 0, halfword R[0x1D8] = 0, R[0x1DD] = 0x1E, R[0x67] = 0, R[0xCA] = 0, halfword R[0xC8] = byte 0xB of E(R[2]);
  *   4. Chase_init(R + 0x368, 5, -0x60);
  *   5. v = byte 8 of E(R[2]) << 4: halfwords R[0x6E], R[0xB0], R[0xB2] = v; R[8] = 1;

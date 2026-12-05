@@ -438,4 +438,113 @@ def test_cli_why_and_tasks_file(repo, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(fnlcensus.census, "__defaults__", (False, None, repo, None, None))
     assert fnlcensus.main(["master", "--holds", "--why", "--tasks", str(saved)]) == 0
     line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("F001\t"))
-    assert line.split("\t")[4:] == ["task:x6-r1", "hard-m7-old.md:3 30 -> 20", "-", "-", "x6-task.md:4"]
+    assert line.split("\t")[4:] == ["task:x6-r1", "hard-m7-old.md:3 30 -> 20", "-", "-", "-", "x6-task.md:4"]
+
+
+# m7-censustool4: synthetic file cuts and fixed-format effort records.
+def test_file_cut_carries_id_and_prints_origin(repo, monkeypatch, capsys):
+    old = repo / 'src/main/game_80012345.c'
+    old.rename(repo / 'src/main/cut.c')
+    commit(repo, 'cut', '2026-11-05T00:00:00')
+    _, rows, _, _ = fnlcensus.census('master', root=repo)
+    row = next(r for r in rows if r['key'] == 'main/cut:Real_after_helper')
+    assert (row['id'], row['origin']) == ('F001', 'main/game_80012345')
+    # Refused F002 follows the cut with its exclusion intact.
+    refused = next(r for r in rows if r['key'] == 'main/cut:Flipped')
+    assert (refused['id'], refused['disp'], refused['excluded']) == ('F002', 'R; N', 'R')
+    assert refused['origin'] == 'main/game_80012345'
+    monkeypatch.setattr(fnlcensus.census, '__defaults__', (False, None, repo, None, None))
+    assert fnlcensus.main(['master', '--md']) == 0
+    output = capsys.readouterr().out
+    assert '| Census origin / reason |' in output
+    assert '| F001 | `main/cut:Real_after_helper`' in output
+    assert '| main/game_80012345 |' in output
+
+
+def test_file_cut_ambiguity_and_existing_keys():
+    old = {'main/old:Fa': ('F001', 'S')}
+    rows = {'main/new:Fa': (), 'main/other:Fa': ()}
+    joined, origins, reasons = fnlcensus.carry_census(rows, old)
+    assert joined == old and origins == {}
+    assert set(reasons) == set(rows)
+    assert all('2 uncensused candidates' in v for v in reasons.values())
+    # Two old IDs cannot both migrate to a single new copy.
+    old['main/older:Fa'] = ('F002', 'S')
+    assert '2 missing census keys' in fnlcensus.carry_census({'main/new:Fa': ()}, old)[2]['main/new:Fa']
+    # An extant census key is never an eligible candidate; only the outside copy is.
+    old = {'main/old:Fa': ('F001', 'S'), 'main/existing:Fa': ('F002', 'S')}
+    joined, origins, reasons = fnlcensus.carry_census({'main/new:Fa': (), 'main/existing:Fa': ()}, old)
+    assert joined['main/new:Fa'] == ('F001', 'S') and joined['main/existing:Fa'] == ('F002', 'S')
+    assert origins == {'main/new:Fa': 'main/old'} and not reasons
+    for excluded in ('R; N', 'R'):
+        assert fnlcensus.carry_census({'main/new:Fa': ()}, {'main/old:Fa': ('F001', excluded)})[0]['main/new:Fa'] == ('F001', excluded)
+    assert 'main/new:Fa' not in fnlcensus.carry_census({'main/new:Fa': ()}, {fnlcensus.R4_UNIT + ':Fa': ('F001', 'S')})[0]
+    assert fnlcensus.R4_UNIT + ':Fa' not in fnlcensus.carry_census({fnlcensus.R4_UNIT + ':Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0]
+
+
+@pytest.mark.parametrize('scope', ['main', 'st0c'])
+@pytest.mark.parametrize('retained', ['void Real_after_helper(void) {}\n',
+                                      'INCLUDE_ASM("asm/test", Real_after_helper);\n'])
+def test_promoted_identity_not_carried_to_same_name(repo, scope, retained):
+    # A promoted/ASM original is still present, including when the new copy is in main.
+    (repo / 'src/main/game_80012345.c').write_text(retained)
+    rel = 'src/main/copy.c' if scope == 'main' else 'src/ovl/st0c/copy.c'
+    write(repo, rel, SRC)
+    commit(repo, 'same-name copy, original retained', '2026-11-05T00:00:00')
+    _, rows, _, _ = fnlcensus.census('master', root=repo)
+    copy = next(r for r in rows if r['key'] == scope + '/copy:Real_after_helper')
+    assert (copy['id'], copy['disp'], copy['origin'], copy['effort']) == ('-', '-', '-', [])
+
+
+def test_file_cut_cannot_cross_overlay(repo):
+    (repo / 'src/ovl/st0c/text_80105868.c').rename(repo / 'src/ovl/st10/cut.c')
+    commit(repo, 'different overlay is not a file cut', '2026-11-05T00:00:00')
+    _, rows, _, _ = fnlcensus.census('master', root=repo)
+    copy = next(r for r in rows if r['key'] == 'st10/cut:Stg_copy_like')
+    assert copy['id'] == '-'
+
+
+def test_file_cut_refused_and_open_are_ambiguous():
+    old = {'main/refused:Fa': ('F001', 'R; N'), 'main/open:Fa': ('F002', 'S')}
+    joined, origins, reasons = fnlcensus.carry_census({'main/new:Fa': ()}, old)
+    assert joined == old and not origins
+    assert '2 missing census keys' in reasons['main/new:Fa']
+
+
+@pytest.mark.parametrize('minutes,forms,expected', [('≥20 min', '5', None), ('25', '≥4', None),
+                                                  ('≥25 min', '≥5', True), ('20', '5', False)])
+def test_lower_bound_exhaustion(minutes, forms, expected):
+    matcher = fnlcensus.Matcher(['main/u:Fa'], {'main/u:Fa': 'F001'})
+    text = ('| ID | Active min | Forms |\n|---|---|---|\n'
+            f'| F001 | {minutes} | {forms} |\n')
+    row = fnlcensus.effort_rows('hard-m7-bound.md', text, matcher)[0]
+    assert fnlcensus.exhausted([('earlier', 25, 5), row[1:]]) is expected
+
+
+WATCH_IDS = (129, 172, 191, 199, 206, 231, 240)
+
+
+def test_watch_family_effort_fixed_record():
+    keys = {f'st{i}/text:Stg_watch_update': f'F{i:03}' for i in WATCH_IDS}
+    matcher = fnlcensus.Matcher(keys, keys)
+    path = ROOT / 'docs/hard/hard-m7-watchfam1.md'
+    rows = fnlcensus.effort_rows(str(path), path.read_text(), matcher)
+    assert sorted(rows) == [(k, 'watchfam1', 162, 139) for k in sorted(keys)]
+    assert all(fnlcensus.exhausted([('earlier', 25, 5), (label, minutes, forms)]) is True
+               for _, label, minutes, forms in rows)
+    # A copy not named by the log receives no family pass.
+    assert fnlcensus.effort_rows(str(path), path.read_text(), fnlcensus.Matcher(['st99/text:Stg_watch_update'], {})) == []
+    # Unknown syntax stays unknown; a similarly shaped unrelated log gets no exemption.
+    text = path.read_text().replace('about 135 + 27', '135 plus an unknown interval')
+    assert all(m is None and f == 139 for _, _, m, f in fnlcensus.effort_rows(str(path), text, matcher))
+    rows = fnlcensus.effort_rows('hard-m7-unrelated.md', path.read_text(), matcher)
+    assert all(m is None and f is None for _, _, m, f in rows)
+
+
+def test_astrafar8_lower_bounds_without_invented_forms():
+    keys = {'main/a:Nearobj_pair_collide': 'F118', 'support/text:Support_draw_weapon_list': 'F247'}
+    path = ROOT / 'docs/hard/hard-m7-astrafar8.md'
+    rows = fnlcensus.effort_rows(str(path), path.read_text(), fnlcensus.Matcher(keys, keys))
+    assert sorted(rows) == [('main/a:Nearobj_pair_collide', 'astrafar8', 41, None),
+                            ('support/text:Support_draw_weapon_list', 'astrafar8', 44, None)]
+    assert fnlcensus.exhausted([('earlier', 30, 5), rows[1][1:]]) is None

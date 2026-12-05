@@ -274,6 +274,14 @@ Shifts, asm and compiler settings:
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs
   in range mode only.
+  Range mode also reports each commit that changes an already-promoted function's marker and body together. A reviewed event can
+  have one exact `config/lint_accepted.yaml` entry with `tool: "fakematch"`, `rule: "fakematch marker-body"`, `file`, `function`,
+  `text` (the entire finding after `file: `), and the full 40-digit event `commit`, plus `id`, the exact `review` verdict path and
+  orchestrator `ruling`. This event key uses neither `body_sha256` nor `commits`; print it with
+  `.venv/bin/python tools/lint_accepted.py --marker-body-key FILE FUNC [REV]` (REV is the event commit, default HEAD; exit 2 if no
+  such event). The finding prints as `ACCEPTED (<id>): ...` and is not counted only when every key matches. A different commit,
+  file, function or text counts again. An event entry never accepts a separate body-history finding. A malformed entry is a load
+  error (exit 2). Historical events need their own review and ruling before any entry is added.
 - [P7] A post-promotion edit may follow a member rename in a shared header or of a struct, union or typedef declared at file scope in
   the unit's own source file (user 2026-11-29 09:4x), in the same range (also `[0]` → scalar at the same offset and
   width), every use updated, PS1 bytes unchanged. For a unit-local rename, the old and new names must be unique to that record

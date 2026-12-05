@@ -451,6 +451,9 @@ allow-list check refuses a stray file, duplicate, symlink, oversized member,
 invalid executable or non-text notice. Synthetic controls live beside Linux's
 in `tests/test_pc_dist.py`.
 
+The same commit, version and toolchain give the same zip, byte for byte: the release link writes no link time
+into the PE header (`--no-insert-timestamp`, m7-winrepro1). Another MinGW version may give other bytes.
+
 The zip contains one folder with exactly `pc_game.exe`, `THIRD_PARTY_NOTICES.txt`,
 `LICENSE` and `README-FIRST.txt`. Expand it into a writable folder. Put the
 user-owned CHD in `disks/us/MEGAMAN_LEGENDS.chd` beside the executable (or select

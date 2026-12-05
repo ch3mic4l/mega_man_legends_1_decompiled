@@ -1149,7 +1149,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
     return p;
 }
 
-/* A 0x18-byte entry of the table at D_8011B0B8: start values and per-step deltas of a spark (position, a depth, a fade, a colour offset). */
+/* A 0x18-byte entry of the table at St17_interpolated_spark_keys: start values and per-step deltas of a spark (position, a depth, a fade, a colour offset). */
 typedef struct {
     s16 pos0[3];    /* 0x00 */
     s16 dep0;       /* 0x06 */
@@ -1162,9 +1162,9 @@ typedef struct {
 } StgSpark18;
 PS1_LAYOUT(StgSpark18, 0x18);
 
-extern StgSpark18 D_8011B0B8[32];
+extern StgSpark18 St17_interpolated_spark_keys[32];
 
-/* Draws up to 32 sparks with timed positions and fade from D_8011B0B8.
+/* Draws up to 32 sparks with timed positions and fade from St17_interpolated_spark_keys.
  * Submits a textured quad packet while the fade is below 0x80. */
 void St17_draw_interpolated_sparks(ObjHdr *header) {
     StgRec *actor = (StgRec *)header;
@@ -1184,7 +1184,7 @@ void St17_draw_interpolated_sparks(ObjHdr *header) {
     case 1:
         actor->f28++;
         for (index = 0; index < 0x20; index++) {
-            key = &D_8011B0B8[index];
+            key = &St17_interpolated_spark_keys[index];
             /* NEEDED (formlint plain variants): reread obj->f28 x5 cached in a new local of the
              * field's own type: 17 differing lines, size 504 -> 488 B.
              */
@@ -1214,7 +1214,7 @@ void St17_draw_interpolated_sparks(ObjHdr *header) {
     }
 }
 
-/* A 0x24-byte entry of the table at D_8011B3B8: start position, scale, angles, per-step deltas (s16) and a byte for the record's f03. */
+/* A 0x24-byte entry of the table at St17_keyed_transforms: start position, scale, angles, per-step deltas (s16) and a byte for the record's f03. */
 typedef struct {
     s16 pos0[3];    /* 0x00 */
     s16 scl0;       /* 0x06 */
@@ -1229,7 +1229,7 @@ typedef struct {
 } StgKey24;
 PS1_LAYOUT(StgKey24, 0x24);
 
-extern StgKey24 D_8011B3B8[];
+extern StgKey24 St17_keyed_transforms[];
 
 /* Transform record used by the keyed slot at 0x8011AB30. */
 typedef struct {
@@ -1262,7 +1262,7 @@ void St17_step_keyed_transform(ObjHdr *header) {
     u16 tick;
     s16 uniform_scale; /* signed halfword scale: widening it to s32 changes seven lines */
 
-    key = &D_8011B3B8[actor->f0C];
+    key = &St17_keyed_transforms[actor->f0C];
     switch (actor->f08) {
     case 0:
         actor->f00 |= 6;

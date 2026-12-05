@@ -15,7 +15,8 @@ build `build/pc/pc_game`, which bakes in the checkout path. The Windows zip like
 `build/win/release/pc_game.exe` (configure_win.py `PCGAME_RELEASE`, m7-relpath1fix1; m7-winproof1), not the developer
 `build/win/pc_game.exe`.
 
-Steps: (1) the platform's launcher must be up to date (`ninja -n` has no work; the make target builds it first);
+Steps: (1) the platform's launcher must be up to date (`ninja -n` has no work; the make target builds it first), and the Windows
+one must hold no PE link time (`check_link_time`);
 (2) replay its link with `-Wl,-Map` and require byte-identical output, so the map describes the shipped binary;
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
@@ -83,7 +84,8 @@ First run
   2. The launcher opens. Under Disc, choose your CHD or CUE file. Start becomes
      available when the image is recognised as the US release.
   3. Set display, audio and controls if you like, then select Start. Your
-     settings are saved and the game opens.
+     settings are saved and the game opens. For the game's name and icon in the
+     dock, press "Add to app menu" in the launcher once.
   4. At the title press Return (Start); the arrow keys move, Z is Cross.
      Escape or closing the window quits, F11 toggles fullscreen.
 
@@ -204,6 +206,18 @@ class Refusal(Exception):
     pass
 
 
+def check_link_time(path):
+    """Refuse a Windows executable whose PE header holds a link time: the zip would differ on every build (m7-winrepro2).
+    The release link leaves it 0 (configure_win.py, `--no-insert-timestamp`)."""
+    data = Path(path).read_bytes()
+    if exe_kind(data) != "PE":
+        raise Refusal(f"{path}: not an x86-64 PE executable")
+    pe = int.from_bytes(data[0x3C:0x40], "little")
+    stamp = int.from_bytes(data[pe + 8:pe + 12], "little")      # COFF header TimeDateStamp
+    if stamp:
+        raise Refusal(f"{path} holds the PE link time {stamp:#010x}, not 0: the release link needs -Wl,--no-insert-timestamp")
+
+
 def run(cmd, **kw):
     return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
 
@@ -266,14 +280,7 @@ def relink_with_map(work, platform=PLATFORM):
         raise Refusal(f"link command has no {needle!r}")
     out, mapf = work / (game.name + ".relink"), work / (game.name + ".map")
     cmd = cmd.replace(needle, f" -o {shlex.quote(str(out))} -Wl,-Map={shlex.quote(str(mapf))} ", 1)
-    # PE's COFF timestamp otherwise changes on every relink. GNU ld honours
-    # SOURCE_DATE_EPOCH; replay the original timestamp, then compare every byte.
-    env = dict(os.environ)
-    if platform == "windows":
-        data = game.read_bytes()
-        pe = int.from_bytes(data[0x3c:0x40], "little")
-        env["SOURCE_DATE_EPOCH"] = str(int.from_bytes(data[pe + 8:pe + 12], "little"))
-    r = subprocess.run(["sh", "-c", cmd], cwd=ROOT, env=env, capture_output=True, text=True)
+    r = subprocess.run(["sh", "-c", cmd], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         raise Refusal("the relink with -Map failed:\n" + r.stderr[-2000:])
     if out.read_bytes() != game.read_bytes():
@@ -426,6 +433,9 @@ def main(argv=None):
         game_path, _ = game_paths(platform)
         executable = game_path.name
         up_to_date(platform)
+        if platform == "windows":
+            check_link_time(game_path)
+            print(f"dist: link time check: {game_path.name} has no PE link time")
         version, revision, warnings = version_info(a.version, platform)
         work = a.out / ("work-windows" if platform == "windows" else "work")
         work.mkdir(parents=True, exist_ok=True)

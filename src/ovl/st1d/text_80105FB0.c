@@ -337,8 +337,8 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1d St1d_actor_mode_handlers): five hops backward over the byte table D_80114C4C. Each
- * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_80114C4C[f0B + 1] - counter) * 8,
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1d St1d_actor_mode_handlers): five hops backward over the byte table St1d_backward_hop_steps. Each
+ * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (St1d_backward_hop_steps[f0B + 1] - counter) * 8,
  * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
  * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
@@ -354,7 +354,7 @@ void Stg_actor_hops_back(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 7;
         rec->vel_x = -0x10;
-        *(s16 *)(grp + 4) = D_80114C4C[0]; /* PS1-layout */
+        *(s16 *)(grp + 4) = St1d_backward_hop_steps[0]; /* PS1-layout */
         flags = *(u16 *)grp;
         *(s16 *)(grp + 8) = 0; /* PS1-layout */
         *(u16 *)grp = flags & 0xFFF7;
@@ -386,7 +386,7 @@ void Stg_actor_hops_back(StgRec *rec) {
                 rec->state = 1;
                 rec->vel_x = -0x10;
                 rec->anim_id += 1;
-                *(s16 *)(grp + 4) = D_80114C4C[rec->f0B]; /* PS1-layout */
+                *(s16 *)(grp + 4) = St1d_backward_hop_steps[rec->f0B]; /* PS1-layout */
                 *(u16 *)grp |= 8;
             } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
                 *(u16 *)grp |= 1;
@@ -410,7 +410,7 @@ void Stg_actor_hops_back(StgRec *rec) {
 }
 
 /* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1d St1d_actor_mode_handlers): five hops forward, as Stg_actor_hops_back but with
- * f44 = 0x10 over the byte table Subcity_forward_hop_steps, or f44 = 8 over D_80114C64 (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
+ * f44 = 0x10 over the byte table Subcity_forward_hop_steps, or f44 = 8 over St1d_slow_forward_hop_steps (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
  * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
  * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9. */
@@ -429,7 +429,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
         grp->f00 &= 0xFFF7;
         if (rec->f03 & 0x40) {
             rec->vel_x = 8;
-            steps = D_80114C64;
+            steps = St1d_slow_forward_hop_steps;
             grp->f3C = PS1_A(steps);
             rec->f32C = *steps;
             rec->f32A = 7;
@@ -726,7 +726,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                         rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
                     }
                 } else {
-                    grp->f44 = Bearing_between_svec((SVECTOR *)&D_80114C74, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to Bearing_between_svec as amount byte pointer */);
+                    grp->f44 = Bearing_between_svec((SVECTOR *)&St1d_take_hit_bearing_origin, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to Bearing_between_svec as amount byte pointer */);
                     if ((((grp->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 8;
                         rec->f56 = grp->f44;
@@ -830,7 +830,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
  * 0x40 of the byte +0xF is set it first takes four child records (func_80031618) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
  * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; on failure it calls func_80031824 and leaves, releasing slot 0 only if the first take failed. It reads
  * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (Pool_take_class20_actor) into g + 0x4C (+0x374) and fills it from
- * the table row D_80113FC0[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
+ * the table row St1d_child_spawn_rows[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
  * f15E = 0x4210. What the slots stand for is not decoded.
@@ -886,7 +886,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
         n = Pool_take_class20_actor();
         g->slots[0] = PS1_A(n); /* PS1-layout */
         if (n != NULL) {
-            row = PS1_P(St1dChildSpawnRow, PS1_A(D_80113FC0) + (u32)(s32)rec->f0C * sizeof(*row));
+            row = PS1_P(St1dChildSpawnRow, PS1_A(St1d_child_spawn_rows) + (u32)(s32)rec->f0C * sizeof(*row));
             *n = row->kind;
             PS1_P(u8, g->slots[0])[2] = row->f02; /* PS1-layout */
             PS1_P(u8, g->slots[0])[3] = row->f03; /* PS1-layout */
@@ -935,7 +935,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
     g->f18 = 0; /* PS1-layout */
     g->f28 = 0; /* PS1-layout */
     k = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4;
-    rec->f78 = PS1_A(D_80114C94);
+    rec->f78 = PS1_A(St1d_parent_actor_ground_probe_vector);
     rec->fB2 = rec->fB0 = rec->f6E = k;
     rec->pos.y = func_80048E6C((u8 *)rec);
     rec->f20 = (u32)(s32)rec->pos.y << 16;
@@ -1189,7 +1189,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
 }
 
 extern u32 D_80098844;
-extern u8 D_80114CA4[];
+extern u8 St1d_variant_actor_ground_probe_vector[];
 void Stg_actor_variant_step(StgRec *);
 void Actor_reset_13_joint_scales(u8 *);
 /* Initializes actor motion and reads hit flags and life from its descriptor.
@@ -1206,7 +1206,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     func_8002F9C4((u8 *)actor, 0);
     actor->scale_xy = 0x01000100;
     STG_SET_SCALEZ_COLOUR(actor, 0x100, 0);
-    actor->f78 = (s32)PS1_A(D_80114CA4);
+    actor->f78 = (s32)PS1_A(St1d_variant_actor_ground_probe_vector);
     STG_SET_BYTE_QUAD(((StgVariantRec *)actor)->colour_r, ((StgVariantRec *)actor)->colour_g,
                       ((StgVariantRec *)actor)->colour_b, ((StgVariantRec *)actor)->sound_latch, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);

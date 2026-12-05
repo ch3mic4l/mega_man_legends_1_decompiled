@@ -2,14 +2,14 @@
  * the damage handler, with its two D16 sites (the halfword +0xA = 0 over state and f0B, now STG_SET_BYTE_PAIR).
  * ASM: amount = the low 24 bits of the word +0x35C; zero: return 1. Without mask 0x38000000: sound 0xA3. With it:
  * fB2 = f6E, f6E -= amount; when (s16)f6E <= 0: fB2 = f6E = -1, sub flags &= 0xFFF3, amount = byte 0x19 of the kind's
- * record (D_80098844's table at f02), up to four kind-1 effects from func_80031618 (fields from f180[D_8010CEB4[i]],
+ * record (D_80098844's table at f02), up to four kind-1 effects from func_80031618 (fields from f180[St0c_hopper_burst_points[i]],
  * the y less i * 0xC), f09 = 3 and the first site. Then with sub flag 8: +0x352 += amount and, on word mask
  * 0x20000000 or (s16)+0x352 >= the limit, sound 0xA2, f56 = func_80031F84(&pos, +0x364, f56, 0) + 0x800, f09 = 1
  * (high half set) or 2, +0x352 = 0; then the second site. Without flag 8: sound 0xA0. Then f15E = 0x7FFF. Returns 1.
  * The test plans every call with the whole record image (+0..+0x37F) at that call, and compares the record, the four
  * effect records and the return with a model. Negative controls: models that clear only the state byte, only f0B,
  * or also +0x8/+0x9 (a word store) must each differ from the C's image where a site ran (each counted).
- * Saved and put back: the record and effect windows, the kind table area, D_8010CEB4 and D_80098844. */
+ * Saved and put back: the record and effect windows, the kind table area, St0c_hopper_burst_points and D_80098844. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -19,7 +19,7 @@
 #include <string.h>
 
 s32 st0c__Stg_actor_shadow_take_hit(StgRec *);
-extern u8 D_8010CEB4[4];
+extern u8 St0c_hopper_burst_points[4];
 extern u32 D_80098844;
 
 #define SH_REC 0x140000u
@@ -87,7 +87,7 @@ static int sh_model(u32 w35C, u8 limit) {
         amount = limit;
         for (i = 0; i < 4; i++) {
             u8 *fx;
-            unsigned idx = D_8010CEB4[i];
+            unsigned idx = St0c_hopper_burst_points[i];
             sh_plan(SH_ALLOC, (s32)i, 0, 0);
             if (i >= sh_give) break;
             fx = sh_fxwant + i * SH_FXSZ;
@@ -134,7 +134,7 @@ void functest_st0c_Stg_actor_shadow_take_hit(void) {
 
     memcpy(saved, ps1ram + SH_REC, SH_WIN); memcpy(savefx, ps1ram + SH_FX, sizeof savefx);
     memcpy(savetab, ps1ram + SH_TAB, sizeof savetab); memcpy(savekind, ps1ram + SH_KIND, sizeof savekind);
-    memcpy(saveidx, D_8010CEB4, 4);
+    memcpy(saveidx, St0c_hopper_burst_points, 4);
     ft_hook_func_80031F84 = sh_turn_hook; ft_hook_func_8001A050 = sh_sound_hook; ft_hook_debris = sh_pool;
     for (w = 0; w < sizeof words / sizeof words[0]; w++)
     for (l = 0; l < sizeof lifes / sizeof lifes[0]; l++)
@@ -149,7 +149,7 @@ void functest_st0c_Stg_actor_shadow_take_hit(void) {
         seed++;
         for (i = 0; i < SH_WIN; i++) rec[i] = (u8)(i * 37 + seed * 11 + 1) | 1;
         for (i = 0; i < sizeof savefx; i++) ps1ram[SH_FX + i] = (u8)(i * 29 + seed);
-        for (i = 0; i < 4; i++) D_8010CEB4[i] = (u8)((seed + i * 3) % 11);
+        for (i = 0; i < 4; i++) St0c_hopper_burst_points[i] = (u8)((seed + i * 3) % 11);
         rec[0x2] = (u8)(seed % 8); /* PS1-layout: f02, the kind */
         for (i = 0; i < 8; i++) p32(ps1ram + SH_TAB, i * 4, i == rec[0x2] ? PS1_KSEG0_BASE + SH_KIND : 0); /* PS1-layout: the kind table */
         ps1ram[SH_KIND + 0x19] = limit;
@@ -177,5 +177,5 @@ void functest_st0c_Stg_actor_shadow_take_hit(void) {
     ft_hook_func_80031F84 = o1; ft_hook_func_8001A050 = o2; ft_hook_debris = o3; D_80098844 = save44;
     memcpy(ps1ram + SH_REC, saved, SH_WIN); memcpy(ps1ram + SH_FX, savefx, sizeof savefx);
     memcpy(ps1ram + SH_TAB, savetab, sizeof savetab); memcpy(ps1ram + SH_KIND, savekind, sizeof savekind);
-    memcpy(D_8010CEB4, saveidx, 4);
+    memcpy(St0c_hopper_burst_points, saveidx, 4);
 }

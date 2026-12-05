@@ -64,7 +64,7 @@ def reachable():
 
 def submit_map(rev, command, items, *, cpus=8, memory='12G', timeout=14400, key=None, name='functest'):
     key = key or 'mml-' + name + '-' + rev + '-' + uuid.uuid4().hex
-    args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), '--map', rev,
+    args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), '--map', rev, '--home-only',
             '-d', '-c', str(cpus), '-m', memory, '-t', str(timeout),
             '-n', 'mml-' + name, '--key', key, '--', *command, ':::', *items]
     # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).

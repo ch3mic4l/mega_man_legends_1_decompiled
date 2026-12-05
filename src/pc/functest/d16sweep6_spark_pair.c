@@ -1,8 +1,8 @@
 /* DATA-OK: synthetic records and table bytes only. m7-d16sweep6 r1: st0b Stg_fx_spawn_arc_burst, the spark ring spawner.
  * ASM: step = (end - start) / count; for each of the count sparks take a record from func_80031618 and, if one comes,
  * store kind 1, +2 = 0x11, +3 = kind, +0xC = idx, the word +0x18 = 0x2E808080, +0x1C/+0x1E/+0x20 = pos[0..2]; with
- * kind != 0 the row is D_8011BE0C[idx] (0x14 bytes): the words +0x34 = row +8, +0x38 = row +0xC and +0x3C = row +0x10
- * (the two D16 sites: STG_SET_HALF_PAIR_WORD over f38.x/y and f38.z/w); with kind 0 the row is D_8011BD6C[idx] (0x10
+ * kind != 0 the row is St0b_spark_burst_rows[idx] (0x14 bytes): the words +0x34 = row +8, +0x38 = row +0xC and +0x3C = row +0x10
+ * (the two D16 sites: STG_SET_HALF_PAIR_WORD over f38.x/y and f38.z/w); with kind 0 the row is St0b_spark_burst_kind_0_rows[idx] (0x10
  * bytes): the word +0x14 = row +8, +0x22/+0x23 = row bytes +0xC/+0xD; then +0x28 = (rsin(angle) * speed) >> 12, +0x2C =
  * (rcos(angle) * speed) >> 12, +0x2A/+0x2E = row halfwords +2/+4, +0x24 = row +6; after each spark (a missing record
  * too) angle += step + (rand() & 0x3F).
@@ -19,8 +19,8 @@
 #include <string.h>
 
 void st0b__Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end);
-extern u8 D_8011BD6C[];
-extern u8 D_8011BE0C[];
+extern u8 St0b_spark_burst_kind_0_rows[];
+extern u8 St0b_spark_burst_rows[];
 
 #define P_FX 0x140200u
 #define P_WIN 0x50u
@@ -66,12 +66,12 @@ void functest_d16sweep6_spark_pair(void) {
     unsigned kd, ci, w, idx, mask, seed = 0, i, lo38 = 0, lo3C = 0, spill = 0, sparks = 0;
 
     memcpy(save_fx, ps1ram + P_FX, sizeof save_fx);
-    memcpy(save_a, D_8011BD6C, sizeof save_a); memcpy(save_b, D_8011BE0C, sizeof save_b);
+    memcpy(save_a, St0b_spark_burst_kind_0_rows, sizeof save_a); memcpy(save_b, St0b_spark_burst_rows, sizeof save_b);
     ft_gen_hook = p_gen; ft_hook_debris = p_debris;
     for (kd = 0; kd < 3; kd++)
     for (ci = 0; ci < sizeof counts / sizeof counts[0]; ci++)
     for (w = 0; w < sizeof w38s / sizeof w38s[0]; w++)
-    for (idx = 0; idx < 3; idx++) /* D_8011BE0C has three rows (D_8011BE48 follows at +0x3C) */
+    for (idx = 0; idx < 3; idx++) /* St0b_spark_burst_rows has three rows (St0b_emitter_variant_handlers follows at +0x3C) */
     for (mask = 0; mask < 2; mask++) {
         s32 kind = kd == 0 ? 0 : (kd == 1 ? 1 : 0x7F), count = counts[ci], start, end, step, angle;
         s16 pos[3];
@@ -80,16 +80,16 @@ void functest_d16sweep6_spark_pair(void) {
         for (i = 0; i < sizeof before; i++) {
             ps1ram[P_FX + i] = (u8)(i * 29 + seed * 13 + 1) | 0x40;
         }
-        for (i = 0; i < sizeof save_a; i++) D_8011BD6C[i] = (u8)(i * 17 + seed);
-        for (i = 0; i < sizeof save_b; i++) D_8011BE0C[i] = (u8)(i * 23 + seed * 3);
-        wr32(D_8011BE0C, idx * 0x14 + 0xC, w38s[w]); wr32(D_8011BE0C, idx * 0x14 + 0x10, ~w38s[w] ^ seed);
+        for (i = 0; i < sizeof save_a; i++) St0b_spark_burst_kind_0_rows[i] = (u8)(i * 17 + seed);
+        for (i = 0; i < sizeof save_b; i++) St0b_spark_burst_rows[i] = (u8)(i * 23 + seed * 3);
+        wr32(St0b_spark_burst_rows, idx * 0x14 + 0xC, w38s[w]); wr32(St0b_spark_burst_rows, idx * 0x14 + 0x10, ~w38s[w] ^ seed);
         pos[0] = (s16)(seed * 3 - 0x100); pos[1] = (s16)(seed * 0x41); pos[2] = (s16)-seed;
         start = (s32)(seed * 0x31) - 0x200; end = start + (s32)(seed * 0x97 % 0x1000) - 0x400;
         for (i = 0; i < P_MAX; i++) p_rand[i] = (s32)(seed * 0x9E3779B1u + i * 0x85EBCA6Bu);
         p_give_mask = mask ? 0x1F : 0x15; /* every record, or records 0, 2 and 4 only */
         /* the model */
         memcpy(before, ps1ram + P_FX, sizeof before); memcpy(want, before, sizeof want);
-        row = kind != 0 ? D_8011BE0C + idx * 0x14 : D_8011BD6C + idx * 0x10;
+        row = kind != 0 ? St0b_spark_burst_rows + idx * 0x14 : St0b_spark_burst_kind_0_rows + idx * 0x10;
         step = (end - start) / count; angle = start;
         for (i = 0; i < (unsigned)count; i++) {
             if (p_give_mask >> i & 1) {
@@ -147,5 +147,5 @@ void functest_d16sweep6_spark_pair(void) {
     FT_CHECK(lo38 > 0 && lo3C > 0 && spill > 0 && sparks > 0);
     ft_gen_hook = old_gen; ft_hook_debris = old_debris;
     memcpy(ps1ram + P_FX, save_fx, sizeof save_fx);
-    memcpy(D_8011BD6C, save_a, sizeof save_a); memcpy(D_8011BE0C, save_b, sizeof save_b);
+    memcpy(St0b_spark_burst_kind_0_rows, save_a, sizeof save_a); memcpy(St0b_spark_burst_rows, save_b, sizeof save_b);
 }

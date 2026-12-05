@@ -2,10 +2,10 @@
 /* Equivalence test of the FUNCTIONAL `St17_init_random_drift_motion` of the st17 overlay (src/ovl/st17/text_8010C36C.c; the C symbol of the PC build is st17__St17_init_random_drift_motion).
  * The model follows the asm: f00 |= 2; the 0x18 bytes at +0x14 copied to +0x2C (the first 8 unaligned, then 4 words); slot bytes 0 and 1 and halfwords 4 and 6
  * cleared; one draw r of the BIOS generator; switch on the byte f03: 0 and 1 (f0C signed byte == 0: slot+0xA = x - (0x1900 + (r & 15)), +0x44 = -0x50 - (r >> 2 & 3);
- * else x + 0x1900 + (r & 15), +0x50 + (r >> 2 & 3); +0x46 = +0x48 = 0; +0x88 = 0x3D08000E, +0x8C = 0x2C808080, bytes +0x96 +0x97 from D_8011C210 and D_8011C211), 2
+ * else x + 0x1900 + (r & 15), +0x50 + (r >> 2 & 3); +0x46 = +0x48 = 0; +0x88 = 0x3D08000E, +0x8C = 0x2C808080, bytes +0x96 +0x97 from St17_drift_frame_u and St17_drift_frame_v), 2
  * (f0C signed, unsigned < 8 picks +0x4C, otherwise +0x4C is left alone: 0 and 7 -0x20 - (r & 15), 1 and 6 -0x10 - (r & 7), 2 and 5 0x10 + (r & 7), 3 and 4 0x20 + (r & 15); then on the low bit of
  * f0C: +0x4E = -0x20 - (r >> 3 & 15) or 0x20 + (r >> 3 & 15), +0x50 = -0x10; slot+0xE = r >> 6 & 15; +0x88 = 0x3C48000E, +0x8C = 0x2C808080, +0x96 +0x97 from
- * D_8011C21C and D_8011C21D), any other f03 touches none of that. Then slot+0xC = (s8)f0F + (s8)f0D * 2, +0x98 = 0x40, words +0xC8 +0xC4 +0xC0 +0xBC = 0, bytes
+ * St17_drift_alternate_frame_u and St17_drift_alternate_frame_v), any other f03 touches none of that. Then slot+0xC = (s8)f0F + (s8)f0D * 2, +0x98 = 0x40, words +0xC8 +0xC4 +0xC0 +0xBC = 0, bytes
  * +8 = 1, +9 +0xA +0xB = 0, and the halfwords at +0x14, +0x16, +0x18 copied to +0x90, +0x92, +0x94. */
 #include "functest.h"
 
@@ -23,7 +23,7 @@ void st17__St17_init_random_drift_motion(void *rec, void *slot);
 
 #define REC 0x00140000u  /* the effect record */
 #define SLOT 0x00141000u /* the effect slot */
-#define TBL 0x0011C210u  /* D_8011C210 .. D_8011C21D */
+#define TBL 0x0011C210u  /* St17_drift_frame_u .. St17_drift_alternate_frame_v */
 #define RWIN 0x100u
 #define SWIN 0x20u
 

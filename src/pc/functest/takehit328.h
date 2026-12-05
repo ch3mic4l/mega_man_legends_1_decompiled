@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and RAM offsets of the fixture, derived by hand from the asm. */
 /* The shared equivalence test of `Stg_actor_take_hit`, the take-hit step of the hopping +0x328 actor, of st1a (0x8010927C) and st1d
- * (0x801074C4): the two copies are the same 708 B of asm but for the point D_8013162C / D_80114C74 (m7-mainname29fix r1: the widened
+ * (0x801074C4): the two copies are the same 708 B of asm but for the point D_8013162C / St1d_take_hit_bearing_origin (m7-mainname29fix r1: the widened
  * locals and the dropped (u16) casts of 67b07e2ca0 and eca6b786bc). s0 = the record, s2 = s0 + 0x328. ASM:
  *   - hit = lw +0x33C, amount = hit & 0xFFFFFF; 0: return 1. Without mask 0x38000000: func_8001A050(0xA3, rec + 0x14), return 1.
  *   - old = lhu +0x6E; sh old - amount to +0x6E, sh old to +0xB2; when (s16)(old - amount) <= 0: +0x328 = (lhu +0x328 & 0xFFFD) | 0x48

@@ -18,13 +18,13 @@
 #include "ovl/stgspawnpass.h"
 #include "ovl/stgwatch.h"
 #include "stage_id.h"
-extern u32 D_80114F30[];
+extern u32 St1d_watch_lists_by_stage[];
 extern u8 St1d_watch_spawn_pairs[];
 extern u8 Subcity_watch_first_spawn_id;
 void Stg_watch_update(StgRec *arg0);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
-/* The stage object's set-up (the stage's spawner): class 1, the two bytes at 0x1C/0x1D -1, the word at +0x14 from the table D_80114F30 (by stage, then entry point) and the word at +0x18 zero;
+/* The stage object's set-up (the stage's spawner): class 1, the two bytes at 0x1C/0x1D -1, the word at +0x14 from the table St1d_watch_lists_by_stage (by stage, then entry point) and the word at +0x18 zero;
  * the spawn-list pair St1d_watch_spawn_pairs is ended (-1, 0xFF); for the stages 0, 9, 14, 19, 20, 26 and 29 a scenario flag is cleared first (0x630, 0x610, 0x610, 0x620, 0x609, 0x605, 0x604); then f08 = 1 and
  * the first step Stg_watch_update runs. */
 void Stg_watch_init(StgRec *obj) {
@@ -33,7 +33,7 @@ void Stg_watch_init(StgRec *obj) {
     obj->f00 = 1;
     *(s8 *)((u8 *)obj + 0x1D) = -1; /* PS1-layout */
     *(s8 *)((u8 *)obj + 0x1C) = -1; /* PS1-layout */
-    start = PS1_P(u32, D_80114F30[Game_stage[0]])[D_800C1B61[0]];
+    start = PS1_P(u32, St1d_watch_lists_by_stage[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
     STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y, start);
     *(s8 *)St1d_watch_spawn_pairs = -1;
@@ -477,7 +477,7 @@ void Subcity_step_spawn_nodes_or_facing_tint(ObjHdr *object) {
     }
 }
 
-extern u8 D_80115294[];
+extern u8 St1d_key_door_reach_box[];
 
 /* Installs the key door's data and initial state. The outer door
  * starts with a short delay on streets whose clear flag is unset. */
@@ -485,7 +485,7 @@ void Subcity_init_key_door(StgRec *door) {
     u32 clear_flag = 0;
 
     door->f08 = 7;
-    door->f10 = PS1_A(D_80115294);
+    door->f10 = PS1_A(St1d_key_door_reach_box);
     door->f00 |= 2;
     if (door->f03 == 0) {
         switch (D_800C1B61[0]) {
@@ -794,11 +794,11 @@ void St1d_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St1d_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001D8);
+INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", St1d_sprite_fx_kind_3_sizes);
 
-INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001DC);
+INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", St1d_sprite_fx_kind_3_modes);
 
-/* Init of an effect record: kind |= 2, then a switch on f3. Every case sets f14, f22 and f23, and returns. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, the halfword over f0A and f0B = 0, then by the signed byte f0C (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808). 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f18 = 0x2E000080, f08 = 3, f26 = 0x10, the halfword over f0A and f0B = 0, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, the halfword over f0A and f0B = 0, f18 = 0x2E808080, f26 = 0; copies three bytes of each of D_801001D8 and D_801001DC into the rows tab[0..7] and tab[8..15], f24 = tab[f0C] and f0C = tab[f0C + 8] (f0C a signed byte, read twice), kind |= 0x20. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24 = 0x28, kind |= 0x20.
+/* Init of an effect record: kind |= 2, then a switch on f3. Every case sets f14, f22 and f23, and returns. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, the halfword over f0A and f0B = 0, then by the signed byte f0C (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808). 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f18 = 0x2E000080, f08 = 3, f26 = 0x10, the halfword over f0A and f0B = 0, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, the halfword over f0A and f0B = 0, f18 = 0x2E808080, f26 = 0; copies three bytes of each of St1d_sprite_fx_kind_3_sizes and St1d_sprite_fx_kind_3_modes into the rows tab[0..7] and tab[8..15], f24 = tab[f0C] and f0C = tab[f0C + 8] (f0C a signed byte, read twice), kind |= 0x20. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24 = 0x28, kind |= 0x20.
  * Slot 0 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* called through a StgRec handler table; the effect-record view */
@@ -861,8 +861,8 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
-        *(Row3 *)&tab[0] = D_801001D8;
-        *(Row3 *)&tab[8] = D_801001DC;
+        *(Row3 *)&tab[0] = St1d_sprite_fx_kind_3_sizes;
+        *(Row3 *)&tab[8] = St1d_sprite_fx_kind_3_modes;
         PS1_RESIDUE(tab[3]); /* Original PS1 stack residue: only 3 bytes of each row are copied; zero on the host. */
         PS1_RESIDUE(tab[4]);
         PS1_RESIDUE(tab[5]);

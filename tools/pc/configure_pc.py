@@ -1149,6 +1149,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         imgui_objects = [launcher_object(rel, rel, []) for rel in upstream]
         libimgui = edge(f"{b}/libimgui.a", "ar", imgui_objects)
         launcher_object_file = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher", OWN_WARN)
+        desktop_object = launcher_object(f"{launcher}/desktop_install", f"{launcher}/desktop_install", OWN_WARN)
         # the banner drawn above the launcher pages: the committed README art, embedded at build time (no copy in src/)
         banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg",
                         implicit=["tools/pc/embed_file.py"], variables={"symbol": "pc_launcher_banner_jpg"})
@@ -1161,14 +1162,14 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         demo_libs = [libimgui, libpcsdl, libpcrt]
         notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
         config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")]
-        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, banner_object, *config_objects],
+        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
         if pcgame and not sanitize:
             # the desktop entry and icons for `make install-desktop` (tools/pc/install_desktop.py), named after PC_APP_ID
             # (src/pc/sdl/app_identity.h): written under build/ only, never installed by the build
             entry_tool = edge(f"{b}/pc_desktop_entry", "launcher_link",
-                              [launcher_object(f"{launcher}/desktop_entry", f"{launcher}/desktop_entry", OWN_WARN)],
+                              [launcher_object(f"{launcher}/desktop_entry", f"{launcher}/desktop_entry", OWN_WARN), desktop_object],
                               implicit=[libpcsdl, *sdl_stamp], variables={"libs": libpcsdl})
             desktop_id = re.search(r'#define PC_APP_ID "([^"]+)"', (Path(root) / "src/pc/sdl/app_identity.h").read_text()).group(1)
             desktop_outs = [f"{b}/desktop/applications/{desktop_id}.desktop",
@@ -1181,7 +1182,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         driver = "gcc"
         if with_launcher:
-            pcg_objs.extend([launcher_object_file, banner_object])
+            pcg_objs.extend([launcher_object_file, desktop_object, banner_object])
             game_libs.append(libimgui)
             driver = "g++ -static-libstdc++ -static-libgcc"
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
@@ -1189,7 +1190,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms,
                                      "driver": driver}))
         if release_objs:
-            rel_objs = release_objs + ([launcher_object_file, banner_object] if with_launcher else [])
+            rel_objs = release_objs + ([launcher_object_file, desktop_object, banner_object] if with_launcher else [])
             progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
                               order_only=[notice] if with_launcher else [],
                               variables={"objs": " ".join(rel_objs), "libs": " ".join(game_libs), "syms": syms,

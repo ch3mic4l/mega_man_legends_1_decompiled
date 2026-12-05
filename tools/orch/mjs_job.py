@@ -51,12 +51,39 @@ def run(mode, name, rev, publisher, result, log, worker_args):
     options = ['-d', '--home-only', '-C', '/mjs/repos', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
                '--priority', '1', '-n', f'mml-{mode}-{name}']
     job = ''
+    terminal = False
+    digest = hashlib.sha256(f'mml-{mode}-{name}-{rev[:12]}'.encode()).hexdigest()
+    snapshot = root / '.team/orch/mjs-inputs' / (digest + '.json')
+    receipt = root / '.team/orch/mjs-verdicts' / (digest + '.json')
     try:
         original_key = f'mml-{mode}-{name}-{rev[:12]}'
+        # A small successful-verdict receipt replaces the potentially large timing input.
+        # Repeating a green gate must not resubmit with changed timings or a weaker force
+        # flag after splat-inputs.sha was updated. Reconfirm its scheduler identity first.
+        if receipt.exists():
+            saved = json.loads(receipt.read_text())
+            job = saved['job']
+            record = json.loads(call(['mjs', 'status', job, '--json'], capture_output=True,
+                                     check=True, timeout=60).stdout)
+            if record is None:
+                # MJS prunes old jobs. Their receipts no longer prove a reusable PASS.
+                receipt.unlink()
+                job = ''
+            elif (not isinstance(record, dict) or record.get('id') != job or record.get('key') != saved['key']
+                    or record.get('active') or record.get('state') != 'done' or record.get('exit') != 0
+                    or saved['rev'] != rev or saved['key'] not in (original_key, original_key + '-retry1')
+                    or (mode == 'gate' and worker_args == ['1'] and not saved['forced_gate'])
+                    or (mode != 'gate' and saved.get('worker_args') != worker_args)):
+                raise ValueError('successful receipt does not prove the requested check')
+            else:
+                print(f'orch-mjs: reused validated PASS for {rev} job {job}', file=log, flush=True)
+                result.write_text(job + '\n')
+                return 0
         times, worker_args = submission_inputs(root, original_key, mode, worker_args)
         if times:
             options += ['-e', 'MML_PYTEST_TIMES=' + times]
         for suffix in ('', '-retry1'):
+            terminal = False
             key = original_key + suffix
             cmd = [interpreter, runner, rev, *options, '--key', key, '--',
                    'bash', 'tools/orch/mjs_checks.sh', mode, rev, *worker_args]
@@ -95,6 +122,13 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             if state == 'done' and record.get('exit') == 0:
                 if markers != [('PASS', '')]:
                     raise ValueError('missing or conflicting worker verdict')
+                receipt.parent.mkdir(parents=True, exist_ok=True)
+                temp = receipt.with_suffix('.tmp')
+                temp.write_text(json.dumps({'job': job, 'key': key, 'rev': rev,
+                                            'forced_gate': mode == 'gate' and worker_args == ['1'],
+                                            'worker_args': worker_args}))
+                temp.replace(receipt)
+                terminal = True
                 result.write_text(job + '\n')
                 return 0
             if state == 'failed' and len(markers) == 1 and markers[0][0] != 'PASS':
@@ -104,11 +138,14 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     if not files or set(files) - {'docs/claims.md', 'src/pc/functest/functest.h', 'src/pc/functest/main.c'}:
                         raise ValueError('invalid conflict paths in worker verdict')
                     result.write_text('\n'.join([job, *files]) + '\n')
+                    terminal = True
                     return 3
                 result.write_text(f'{job}\n{step}\n')
+                terminal = True
                 return 2 if kind == 'ERROR' else 1
             if state == 'failed' and patch_failed:
                 result.write_text(job + '\nsubmodule update: cannot apply maspsx patches\n')
+                terminal = True
                 return 1
             # A confirmed infrastructure failure gets one new key. A waiter timeout, refusal,
             # normal command failure or cancellation never launches another copy.
@@ -123,6 +160,11 @@ def run(mode, name, rev, publisher, result, log, worker_args):
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         result.write_text(f'{job or "unassigned"}\nMJS: {error}\n')
         return 1
+    finally:
+        # An interrupted waiter, unknown status or lost worker must keep the original
+        # keyed command inputs for reattachment until a worker verdict has been accepted.
+        if terminal:
+            snapshot.unlink(missing_ok=True)
 
 
 if __name__ == '__main__':

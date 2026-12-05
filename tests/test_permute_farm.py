@@ -342,7 +342,7 @@ def test_wait_timeouts_never_resubmit(env):
 def test_toolchain_mismatch_is_refused_before_any_submit(env, capsys):
     (env.tool / "tools/maspsx/maspsx.py").write_text("other\n")
     assert env.run() == 2
-    assert "differs from the toolchain folder" in capsys.readouterr().err
+    assert "differs from the historical toolchain folder" in capsys.readouterr().err
     assert env.st()["jobs"] == [] and list(env.runs.iterdir()) == []
 
 
