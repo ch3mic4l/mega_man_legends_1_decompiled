@@ -1369,7 +1369,7 @@ PS1_LAYOUT(SupPanel, 4);
  * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap.
  * Called by Support_draw_weapon_list: five ordinary gauges (highlighted 0, rows 0..4) when the selected weapon is owned, and one highlighted gauge
  * (highlighted 1, row D_801DC29E) when Support_sub_step is 3, Support_sub_step_2 is 5..7 and its value is not 0. */
-/* FAKEMATCH(carry-temp): each `bottom` holds the panel's y across the texture stores, which may lie over it, as the asm does (carry temp refused by [M15]; SUP-Q1 (a), user 2026-12-04). */
+/* FAKEMATCH(carry-temp): each `bottom` holds the panel's y across the texture stores, which may lie over it, as the asm does (carry temp refused 2026-11-02, [M15]; docs/hard/hard-m7-supgauge1.md; SUP-Q1 (a), user 2026-12-04). */
 void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
     POLY_FT4 *poly;
     u32 next;
