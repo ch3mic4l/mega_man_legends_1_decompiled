@@ -373,17 +373,16 @@ void Stg_run_queued_obj_handlers(void) {
     if (St09_spawned_slot_mask != 0) {
         do {
             if (St09_spawned_slot_mask & ((1u << 31) >> i)) {
-                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-                u8 *p = PS1_P(u8, St09_spawned_slot_actors[i]);
+                StgRec *obj = PS1_P(StgRec, St09_spawned_slot_actors[i]);
 
-                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
+                switch (Pool_class_of_id(obj->f01)) {
                 case 0x20:
-                    p[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+                    obj->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[obj->f02])[obj->f04])((ObjHdr *)obj);
                     break;
                 case 0x60:
-                    p[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+                    obj->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[obj->f02])((ObjHdr *)obj);
                     break;
                 }
                 St09_spawned_slot_mask &= ~((1u << 31) >> i);
@@ -951,7 +950,7 @@ void Stg_obj_links_idle_hold(StgRec *r) {
  * then the done flag. Also in st1d. */
 void Stg_timed_turn_to_target(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
-    u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the group at +0x328 */
 
     STG_SET_HALF_PAIR_WORD(actor->f380, actor->f382, PS1_A(D_800B51B0));
     switch (actor->state) {
@@ -965,12 +964,12 @@ void Stg_timed_turn_to_target(StgRec *actor) {
         PS1_P(u8, *(u32 *)((u8 *)actor + 0x36C /* PS1-layout */))[9] = 0;
         PS1_P(u8, actor->f370)[9] = 0;
     case 1:
-        *(s16 *)(group + 4) -= 1; /* PS1-layout */
-        if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
-            *(u16 *)group |= 1;
+        group->f04 -= 1;
+        if (group->f04 < 0) {
+            group->f00 |= 1;
         }
         step = actor->f66;
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)((u8 *)group + 0x58)) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
@@ -979,7 +978,7 @@ void Stg_timed_turn_to_target(StgRec *actor) {
  * done flag. Also in st1d. */
 void Stg_obj_links_spin_16_frames(StgRec *r) {
     u32 t;
-    u8 *p328 = (u8 *)r + 0x328; /* PS1-layout */
+    StgGrp328 *p328 = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the group at +0x328 */
 
     switch (r->state) {
     case 0:
@@ -990,10 +989,10 @@ void Stg_obj_links_spin_16_frames(StgRec *r) {
         /* fallthrough */
     case 1:
         r->f56 = ((u16)r->f56 + 0x80) & 0xFFF;
-        t = *(u16 *)(p328 + 4) - 1; /* PS1-layout */
-        *(u16 *)(p328 + 4) = t; /* PS1-layout */
+        t = (u16)p328->f04 - 1;
+        p328->f04 = t;
         if ((s16)t <= 0) {
-            *(u16 *)p328 = *(u16 *)p328 | 1;
+            p328->f00 = p328->f00 | 1;
         }
         break;
     }
