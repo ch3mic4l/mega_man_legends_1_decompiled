@@ -820,7 +820,10 @@ client (it refuses to run inside a job), not a job.
   snapshot `servbot.json`, the in-job entry `tools/mjs/namepreflight_entry.py` and the `report` file of every finished review
   whose note holds a verdict (the only files `--evidence` reads outside git: `reviewed_tip`), through reportlint's text-only
   guard (`.team/` text, size caps, no NUL, no disc folders). A report the guard refuses is not staged: the job reads no report
-  there (as for a missing one) and the header counts it (`not staged N`, the first five named). In the job the entry builds a
+  there (as for a missing one) and the header counts it (`not staged N`, the first five named). A report is staged under its
+  canonical path; `job.json` `report_map` (snapshot path -> staged name, taken on the submitting host) is how the job finds a
+  report the snapshot names through a symlink, since the host link does not exist there (the entry never calls `realpath()`);
+  a mapped report whose copy is absent is counted as not staged, never dropped (m7-retrotool21fix1). In the job the entry builds a
   clone with those branches (HEAD naming the lane's branch), points the snapshot's reports at the staged copies and runs
   namepreflight as committed at `--tool` (default the helper's own HEAD) with `--evidence --master <integration> --lane
   <branch> [--task ID] --servbot-state`. A plain image job like reportlint's: `--image TAG` plus `--input`, no `--home-only`,

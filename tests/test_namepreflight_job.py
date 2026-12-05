@@ -236,3 +236,69 @@ def test_only_guarded_team_text_is_staged(lane, capfd):
     assert json.loads((folder / "servbot.json").read_text())["tips"] == lane.tips
     assert (folder / "entry.py").read_text() == (ROOT / "tools/mjs/namepreflight_entry.py").read_text()
     assert os.path.isfile(folder / "job.json")
+
+
+def symlinked(lane, reviewed):
+    """A lane `.team/` symlink to the shared report (rewritten to review REVIEWED): the snapshot names the link."""
+    lane.report.write_text(f"# review\n\nReviewed `{lane.base}..{reviewed}`\n\nVERDICT: CHANGES REQUESTED\n")
+    link_dir = lane.tree / ".team"
+    link_dir.mkdir(exist_ok=True)
+    link = link_dir / lane.report.name
+    link.symlink_to(lane.report)
+    tasks = json.loads(json.dumps(lane.tasks))
+    tasks[1]["report"] = str(link)
+    return link, tasks
+
+
+def run_job_without_link(lane, capfd, link, snapshot):
+    """run_job, but the host symlink is gone before the entry runs, as it is on the job's host."""
+    job, inputs, blob, key = nj.plan(args(lane), snapshot=snapshot)
+    folder, _fresh = nj.stage(job, inputs, blob, key)
+    nj.publish(job)
+    link.unlink()
+    try:
+        capfd.readouterr()
+        code = entry.main(folder)
+    finally:
+        link.symlink_to(lane.report)
+    out = capfd.readouterr().out.splitlines()
+    begin = out.index(nj.BEGIN)
+    end = next(i for i, x in enumerate(out) if x.startswith(nj.EXIT))
+    return code, job, out[begin + 1:end]
+
+
+@pytest.mark.parametrize("reviewed", ["base", "tip"])
+def test_a_symlinked_report_is_staged_through_the_host_map(lane, capfd, monkeypatch, reviewed):
+    """retrotool21 review P2: a guarded report reached through a symlink is staged under its canonical path; the job (no host
+    link) reads it through the host's map, so the verdicts equal a live run. With `tip` the report's reviewed revision is off
+    master, which refuses the merged-tip landing the snapshot also offers (review_landing): losing the report would turn the
+    live CHANGES claim historical."""
+    link, tasks = symlinked(lane, lane.base if reviewed == "base" else lane.tip)
+    lcode, lout = local(lane, capfd, monkeypatch, tasks, lane.tips)
+    code, job, out = run_job_without_link(lane, capfd, link, {"tasks": json.loads(json.dumps(tasks)), "tips": lane.tips})
+    assert job["report_map"] == {str(link): str(lane.report)[1:]}
+    (snap,) = [x for x in out if x.startswith("servbot snapshot: ")]
+    assert "review reports staged 1, not staged 0" in snap, snap
+    assert (code, body(out)) == (lcode, lout)
+    if reviewed == "tip":
+        assert any(f"{lane.tip[:10]}" in x and "not on master" in x for x in lout), lout
+        # the fallback the report blocks: without it, the merged tip is a landing and the verdicts differ
+        gone = json.loads(json.dumps(tasks))
+        gone[1]["report"] = ""
+        gone[1]["note"] = "VERDICT: CHANGES REQUESTED\n"
+        _c, fout = local(lane, capfd, monkeypatch, gone, lane.tips)
+        assert fout != lout
+
+
+def test_a_mapped_report_without_its_copy_is_counted_not_dropped(lane, capfd):
+    """A report the host mapped whose staged copy is absent in the job reads as none AND is counted as not staged."""
+    link, tasks = symlinked(lane, lane.tip)
+    job, inputs, blob, key = nj.plan(args(lane), snapshot={"tasks": tasks, "tips": lane.tips})
+    folder, _ = nj.stage(job, inputs, blob, key)
+    nj.publish(job)
+    (folder / "files" / str(lane.report)[1:]).unlink()
+    capfd.readouterr()
+    entry.main(folder)
+    out = capfd.readouterr().out.splitlines()
+    (snap,) = [x for x in out if x.startswith("servbot snapshot: ")]
+    assert "not staged 1" in snap and any(x.startswith(f"  not staged: {link}: mapped to") for x in out), out

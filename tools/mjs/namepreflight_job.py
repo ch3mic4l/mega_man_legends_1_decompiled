@@ -67,16 +67,20 @@ def load_snapshot(path):
 
 
 def review_reports(tasks):
-    """([report Path to stage], {unstaged path: why}): the `report` of every finished review with a verdict in its note
-    (namepreflight.Evidence reads only those, through reviewed_tip), resolved and guarded one by one."""
-    staged, skipped = [], {}
+    """([report Path to stage], {unstaged path: why}, {snapshot path: staged name}, [missing path]): the `report` of every
+    finished review with a verdict in its note (namepreflight.Evidence reads only those, through reviewed_tip), resolved and
+    guarded one by one. The map is taken here, on the submitting host: a report reached through a symlink (a lane
+    `.team/X-review.md` -> the shared `.team/`) is staged under its canonical path, and the job, where the host link does not
+    exist, finds it only through this map (m7-retrotool21fix1, retrotool21 review P2)."""
+    staged, skipped, mapping, missing = [], {}, {}, []
     for t in tasks:
         rpt = t.get("report") if isinstance(t, dict) else None
         if not (t.get("of") and t.get("state") == namepreflight.DONE_TASK and isinstance(rpt, str) and rpt
                 and namepreflight.VERDICT.search(t.get("note") or "")):
             continue
         if not os.path.isfile(rpt):
-            continue        # a missing report reads as missing in the job too: the same result
+            missing.append(rpt)     # a missing report reads as missing in the job too: the same result
+            continue
         real = Path(os.path.realpath(rpt))
         try:
             shared.guard([real])
@@ -84,7 +88,8 @@ def review_reports(tasks):
             skipped[rpt] = str(e)
             continue
         staged.append(real)
-    return sorted(set(staged)), skipped
+        mapping[rpt] = str(real)[1:]
+    return sorted(set(staged)), skipped, mapping, sorted(set(missing))
 
 
 def plan(a, snapshot=None):
@@ -106,7 +111,7 @@ def plan(a, snapshot=None):
     tasks = snapshot.get("tasks")
     if not isinstance(tasks, list):
         raise shared.Refused("the Servbot snapshot holds no task list")
-    reports, skipped = review_reports(tasks)
+    reports, skipped, mapping, missing = review_reports(tasks)
     shared.guard(reports)
     taken = snapshot.pop("taken", None) or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     state = {"tasks": tasks, "tips": snapshot.get("tips")} if snapshot.get("tips") is not None else tasks
@@ -121,7 +126,7 @@ def plan(a, snapshot=None):
            "tool": shared.git(TOOL_REPO, "rev-parse", "--verify", (a.tool or "HEAD") + "^{commit}"),
            "argv": argv, "taken": taken, "snapshot_sha256": hashlib.sha256(blob).hexdigest(),
            "tips_in_snapshot": isinstance(state, dict), "files": [str(p)[1:] for p in reports],
-           "unstaged_reports": skipped}
+           "unstaged_reports": skipped, "report_map": mapping, "missing_reports": missing}
     # The key leaves out the snapshot's time: the same state, range and refs are the same job (MJS --key), not a second copy.
     digest = hashlib.sha256(json.dumps({k: v for k, v in job.items() if k != "taken"}, sort_keys=True).encode())
     digest.update(blob)

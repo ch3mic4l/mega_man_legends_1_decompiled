@@ -26,6 +26,28 @@ def git(repo, *args, **kw):
                           stdin=subprocess.DEVNULL, capture_output=True, **kw).stdout.strip()
 
 
+def staged_report(stage, rpt, staged, mapping, missing, unstaged):
+    """The staged copy the job reads for the snapshot's report path RPT, or "" (no report). The submitting host's map
+    (job.json `report_map`: snapshot path -> staged canonical name) decides; realpath() is never called here, since a host
+    symlink does not exist in the job (m7-retrotool21fix1, retrotool21 review P2). A guarded report the host meant to stage
+    whose copy is absent is counted in UNSTAGED, never dropped silently; a report the host found missing or refused reads as
+    none, as it does live; any other task's report is one namepreflight never reads. A job.json from before the map (no
+    `report_map`) falls back to the snapshot path itself."""
+    if mapping is None:
+        rel = rpt[1:] if rpt[1:] in staged else None
+        return str(stage / "files" / rel) if rel else ""
+    rel = mapping.get(rpt)
+    if rel is not None:
+        copy = stage / "files" / rel
+        if rel in staged and copy.is_file():
+            return str(copy)
+        unstaged[rpt] = f"mapped to {rel} on the submitting host, but no staged copy is in the job"
+        return ""
+    if rpt in missing or rpt in unstaged:
+        return ""               # missing or refused on the host: reads as none, as it does live
+    return ""                   # not a review report namepreflight reads (reviewed_tip): its value never matters
+
+
 def main(stage):
     stage = Path(stage).resolve()
     job = json.loads((stage / "job.json").read_text())
@@ -53,19 +75,19 @@ def main(stage):
     snapshot = json.loads((stage / "servbot.json").read_text())
     tasks = snapshot["tasks"] if isinstance(snapshot, dict) else snapshot
     staged = set(job["files"])
+    unstaged = dict(job.get("unstaged_reports") or {})
+    mapping = job.get("report_map")
+    missing = set(job.get("missing_reports") or ())
     for t in tasks:
         rpt = t.get("report") if isinstance(t, dict) else None
         if isinstance(rpt, str) and rpt:
-            real = os.path.realpath(rpt) if os.path.isabs(rpt) else rpt
-            rel = rpt[1:] if rpt[1:] in staged else real[1:] if real[1:] in staged else None
-            t["report"] = str(stage / "files" / rel) if rel else ""      # an unstaged report reads as no report
+            t["report"] = staged_report(stage, rpt, staged, mapping, missing, unstaged)
     state = work / "servbot.json"
     state.write_text(json.dumps(snapshot))
     argv = [x for x in job["argv"]] + ["--repo", str(repo), "--servbot-state", str(state)]
     env = {k: v for k, v in os.environ.items() if k not in ("SERVBOT_TASK", "MML_INTEGRATION_BRANCH")}
     r = subprocess.run([sys.executable, str(tool_script(tool)), *argv], cwd=tool, env=env,
                        stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    unstaged = job.get("unstaged_reports") or {}
     print("namepreflight-job: begin", flush=True)
     print(f"namepreflight-job: master {job['master']} (the job clone's `{job['integration']}`); range "
           f"{job['base']}..{job['tip']}; tool {job['tool']}")
