@@ -1688,7 +1688,7 @@ PS1_LAYOUT(StgSeqEnt, 4);
 void Stg_step_sequences_ab(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
-    s16 duration;
+    s32 duration;
     s32 count;
 
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_a_cursor)->ticks;
@@ -2003,7 +2003,7 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
 void Stg_step_sequences_cd(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
-    s16 duration;
+    s32 duration;
     s32 count;
 
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_c_cursor)->ticks;

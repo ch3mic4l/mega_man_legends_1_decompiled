@@ -1187,7 +1187,7 @@ void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
 void Stg_step_sequences_ab(StgRec *rec) {
     StgSeq *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
-    s16 duration;
+    s32 duration;
     s32 count;
 
     duration = PS1_P_LOW(StgSeq, St00_sequence_a_cursor)->ticks;
