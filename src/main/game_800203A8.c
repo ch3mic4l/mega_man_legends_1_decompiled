@@ -4127,8 +4127,9 @@ void Model_draw_block_bounded(ModelHead *head) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_block_bounded);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* Test: src/pc/functest/Model_draw_jointed_pools.c. The first timing's read and the second store reach the timer word through PS1_DRAW_TIMER_LAST(): the original
+ * holds its address in $s0 there as a numeric constant (`lui` / `ori`), where the first store and the last read use the symbol. The loops are the
+ * original's: a count and a byte offset both stepped down, the flag byte +0 read signed (`lb`) in each stage arm (docs/hard/hard-m7-astrapass9.md, F048). */
 extern s8 Game_stage[];
 extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
@@ -4137,41 +4138,49 @@ void Model_draw_jointed_st17(u8 *obj);
 /* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
  * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
+/* FAKEMATCH(ps1-split, edited body): the timer word through PS1_DRAW_TIMER_LAST for the first timing's read and the second store ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Model_draw_jointed_pools. */
 void Model_draw_jointed_pools(void) {
-    s32 i;
+    s32 count;
+    s32 first_offset;
+    s32 second_offset;
     u8 *obj;
 
     if (D_80098824[0] != 0) {
         return;
     }
     D_800D9BE4[0] = VSync(1);
-    for (i = 3; i >= 0; i--) {
-        obj = D_800C3580 + i * 0x5A4;
-        if ((obj[0] & obj[6] & 2) != 0) {
-            if (Game_stage[0] == STAGE_AIR_BATTLE) {
+    count = 4;
+    first_offset = 4 * 0x5A4;
+    do {
+        first_offset -= 0x5A4;
+        obj = D_800C3580 + first_offset;
+        count--;
+        if (Game_stage[0] == STAGE_AIR_BATTLE) {
+            if (((s8)obj[0] & obj[6] & 2) != 0) {
                 Model_draw_jointed_st17(obj);
-            } else {
-                Model_draw_jointed(obj);
             }
+        } else if (((s8)obj[0] & obj[6] & 2) != 0) {
+            Model_draw_jointed(obj);
         }
-    }
-    D_800D9BFC[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
-    for (i = 15; i >= 0; i--) {
-        obj = D_8009F108 + i * 0x3C0;
-        if ((obj[0] & obj[6] & 2) != 0) {
-            if (Game_stage[0] == STAGE_AIR_BATTLE) {
+    } while (count != 0);
+    D_800D9BFC[0] = (VSync(1) - PS1_DRAW_TIMER_LAST()) & 0xFFFF;
+    PS1_DRAW_TIMER_LAST() = VSync(1);
+    count = 16;
+    second_offset = 16 * 0x3C0;
+    do {
+        second_offset -= 0x3C0;
+        obj = D_8009F108 + second_offset;
+        count--;
+        if (Game_stage[0] == STAGE_AIR_BATTLE) {
+            if (((s8)obj[0] & obj[6] & 2) != 0) {
                 Model_draw_jointed_st17(obj);
-            } else {
-                Model_draw_jointed(obj);
             }
+        } else if (((s8)obj[0] & obj[6] & 2) != 0) {
+            Model_draw_jointed(obj);
         }
-    }
+    } while (count != 0);
     D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_jointed_pools);
-#endif
 
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the
  * position vector, +0x88 the address of a table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x15E the base colour,
