@@ -48,7 +48,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-distpe1 r1 (mml-m7-distpe1-r1): `docs/claims.md` (own row), `tools/pc/dist.py` (check_link_time only), `tests/test_pc_dist.py` | released; local test: lane tip (orchestrator) |
 | lane3 | m7-backlogplan7 r1 (mml-m7-backlogplan7-r1): `docs/claims.md` (own row); planning only, read elsewhere | released 2026-12-05 (done; planning only, no code change; local test: lane tip (orchestrator)) |
 | lane6 | m7-closurenamed2 r1 (mml-m7-closurenamed2-r1): `docs/claims.md` (own row), `tools/pc/closure.py`, `tests/test_closure.py` | released; closure.py passes gen_syms.named_data to the main and overlay data reads; local test: lane tip (orchestrator) |
-| lane3 | m7-rel10icon2fix1 r1 (mml-m7-rel10icon2fix1-r1): `docs/claims.md` (own row), `src/pc/launcher/desktop_install.cpp`, `src/pc/launcher/desktop_install.h`, `src/pc/launcher/demo.cpp` | live 2026-12-05 |
+| lane3 | m7-rel10icon2fix1 r1 (mml-m7-rel10icon2fix1-r1): `docs/claims.md` (own row), `src/pc/launcher/desktop_install.cpp`, `src/pc/launcher/desktop_install.h`, `src/pc/launcher/demo.cpp` | released 2026-12-05 (done; local test: lane tip (orchestrator)) |
 
 ## Coordination point: `game_80037534.c`
 
