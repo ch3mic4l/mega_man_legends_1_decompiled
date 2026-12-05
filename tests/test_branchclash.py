@@ -72,7 +72,7 @@ def test_a_missing_branch_is_ignored(tmp_path, capsys):
 def test_detached_job_compares_with_integration_sha(tmp_path, capsys):
     repo = make_repo(tmp_path)
     commit_edit(repo, "mine", "src/a.c", "line 2\n", "mine 2\n", "master")
-    commit_edit(repo, "master", "src/a.c", "line 2\n", "integration 2\n")
+    commit_edit(repo, "master", "src/a.c", "line 2\n", "integration 2\n", "master")
     master = branchclash.git(repo, "rev-parse", "master").stdout.strip()
     run(repo, "checkout", "--detach", "mine")
     run(repo, "branch", "-D", "master", "mine")
