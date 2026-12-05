@@ -1747,12 +1747,12 @@ void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
  * St00_sprite_sequence_a_cursor / St00_sprite_sequence_b_cursor stays on an entry for `ticks` calls (counter St00_sprite_sequence_a_tick_count / St00_sprite_sequence_b_tick_count), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
-/* FAKEMATCH(volatile, F1, D12, edited body): three style devices, none changing what runs. (1) The counter is reached through
- * `*(volatile u16 *)&counter`, which keeps its address in a3 for the three accesses as the original does (the plain global is
- * 31 lines off, 316 B against 312 B). (2) The first cursor store stands in a one-statement `do { } while (0)`, which keeps the
- * next entry's tick read after it (without it: 18 lines, 304 B). (3) The id read, the counter clear and the two calls are
- * written in both arms of the `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7
- * lines, 320 B). m7-fablepass10, linked comparison MATCH. */
+/* The three devices of the marker below, none changing what runs: (1) the counter is reached through `*(volatile u16 *)&counter`,
+ * which keeps its address in a3 for the three accesses as the original does (the plain global is 31 lines off, 316 B against
+ * 312 B); (2) the first cursor store stands in a one-statement `do { } while (0)`, which keeps the next entry's tick read after
+ * it (without it: 18 lines, 304 B); (3) the id read, the counter clear and the two calls are written in both arms of the
+ * `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7 lines, 320 B). */
+/* FAKEMATCH(volatile, F1, D12, edited body): volatile view of the counter, one-statement block around the first cursor store, the tail written in both arms of the jump test (m7-fablepass10; linked comparison MATCH; functest kept). */
 void Stg_step_sprite_sequences(StgRec *obj) {
     StgSeq *entry, *id_entry;
     u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
@@ -2160,12 +2160,12 @@ void Stg_start_sprite_alt_sequence_b(StgRec *obj, s32 idx) {
  * D_80122490 / D_80122498 stays on an entry for `ticks` calls (counter D_80122494 / D_8012249C), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
-/* FAKEMATCH(volatile, F1, D12, edited body): three style devices, none changing what runs. (1) The counter is reached through
- * `*(volatile u16 *)&counter`, which keeps its address in a3 for the three accesses as the original does (the plain global is
- * 31 lines off, 316 B against 312 B). (2) The first cursor store stands in a one-statement `do { } while (0)`, which keeps the
- * next entry's tick read after it (without it: 18 lines, 304 B). (3) The id read, the counter clear and the two calls are
- * written in both arms of the `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7
- * lines, 320 B). m7-fablepass10, linked comparison MATCH. */
+/* The three devices of the marker below, none changing what runs: (1) the counter is reached through `*(volatile u16 *)&counter`,
+ * which keeps its address in a3 for the three accesses as the original does (the plain global is 31 lines off, 316 B against
+ * 312 B); (2) the first cursor store stands in a one-statement `do { } while (0)`, which keeps the next entry's tick read after
+ * it (without it: 18 lines, 304 B); (3) the id read, the counter clear and the two calls are written in both arms of the
+ * `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7 lines, 320 B). */
+/* FAKEMATCH(volatile, F1, D12, edited body): volatile view of the counter, one-statement block around the first cursor store, the tail written in both arms of the jump test (m7-fablepass10; linked comparison MATCH; functest kept). */
 void Stg_step_sprite_sequences_alt(StgRec *obj) {
     StgSeq *entry, *id_entry;
     u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
