@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 void st1a__Stg_init_actor_record(u8 *);
-extern u8 D_80131F74[];
+extern u8 St1a_actor_record_ground_probe_vector[];
 #define BASE 0x140000u
 #define SIZE 0x400u
 #define PT 0x180000u
@@ -35,7 +35,7 @@ static long long hook(int id, long long a, long long b, long long c) {
         poke(2, (u8)index_after); poke(0xAC, 0xA9); poke(0x15E, 0xB7);
         hp = ps1ram[DB + index_after * 16 + 8] * 32;
         expected[0xAC] = expected[0xAD] = expected[9] = expected[0x74] = 0; expected[8] = 1;
-        put16(0x15E, 0x4210); put32(0x78, PS1_A(D_80131F74)); put16(0x44, 0x140);
+        put16(0x15E, 0x4210); put32(0x78, PS1_A(St1a_actor_record_ground_probe_vector)); put16(0x44, 0x140);
         put16(0x6E, (u16)hp); put16(0xB0, (u16)hp); put16(0xB2, (u16)hp);
     } else {
         FT_CHECK((u8 *)(intptr_t)a == ps1ram + BASE && b == 0 && c == 0);

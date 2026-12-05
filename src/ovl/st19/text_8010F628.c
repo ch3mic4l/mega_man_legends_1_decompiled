@@ -487,9 +487,10 @@ typedef struct {
     u8 pad22[0x2];
     u16 f24;        /* 0x24 */
     u8 pad26[0x2];
-    u8 pad28[0x20]; /* 0x28, a byte at every second offset is written */
+    u8 spark_counters[0x20]; /* 0x28, St19_sparks_step_draw advances the 16 counters at even offsets */
 } StgDialRec;
 PS1_LAYOUT(StgDialRec, 0x48);
+STATIC_ASSERT(STG_OFF(StgDialRec, spark_counters) == 0x28, stg_dial_rec_spark_counters_off);
 
 /* Initializes the timed-spark records from the three halfwords in their variant row.
  * Seeds sixteen phase bytes at stride two, each eight units apart. */
@@ -553,7 +554,7 @@ u32 *Effect_take_sprite_primitive(void);
 /* FAKEMATCH(ps1-split, parked-const, edited body): vertex word reads and unwritten pad (R1/R2, 2026-11-19), texture corners held in registers (2026-11-18). */
 void St19_sparks_step_draw(StgRec *rec) {
     StgDialRec *dial = (StgDialRec *)rec;
-    u8 *counters = dial->pad28;
+    u8 *counters = dial->spark_counters;
     u8 spark_index; /* At 0x8010FD14 and 0x8010FE44, andi takes the low byte of the index. A word index differs at 61 lines (408/436 B). */
     u8 tex_left = 0x40; /* A word left coordinate differs at 14 lines (432/436 B). */
     u32 tex_right = 0x5F;

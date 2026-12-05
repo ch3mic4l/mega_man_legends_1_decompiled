@@ -131,7 +131,7 @@ STATIC_ASSERT(STG_OFF(MainGateScaledPose, angles) == 0x54, maingate_scaled_pose_
 STATIC_ASSERT(STG_OFF(MainGateScaledPose, matrix) == 0x8C, maingate_scaled_pose_matrix);
 STATIC_ASSERT(STG_OFF(MainGateScaledPose, render_pos) == 0xAC, maingate_scaled_pose_render_pos);
 
-extern VECTOR D_80133198[];
+extern VECTOR St1a_scaled_actor_pose_scale[];
 void func_8002F9C4(u8 *, u8 *);
 /* Binds the model using kind 0x31 on entry, then restores kind 0x35 and sets the tint.
  * Each tick rebuilds the fixed-point position and scaled rotation matrix and
@@ -151,7 +151,7 @@ void MainGate_update_scaled_actor_pose(ObjHdr *actor) {
     ((MainGateScaledPose *)actor)->f20 = (u32)(s32)((MainGateScaledPose *)actor)->pos.y << 16;
     ((MainGateScaledPose *)actor)->f24 = (u32)(s32)((MainGateScaledPose *)actor)->pos.z << 16;
     RotMatrixYXZ(&((MainGateScaledPose *)actor)->angles, &((MainGateScaledPose *)actor)->matrix);
-    ScaleMatrix(&((MainGateScaledPose *)actor)->matrix, D_80133198);
+    ScaleMatrix(&((MainGateScaledPose *)actor)->matrix, St1a_scaled_actor_pose_scale);
     ((MainGateScaledPose *)actor)->render_pos = ((MainGateScaledPose *)actor)->pos;
 }
 

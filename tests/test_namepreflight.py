@@ -497,3 +497,55 @@ def test_servbot_snapshot_missing_and_tasks_only(tmp_path, monkeypatch):
     tasks, err, tips, terr = namepreflight.claim_state(args)
     assert tasks == [] and err is None and tips == []
     assert "no merged tips" in terr
+
+
+def _merged_tip_scenario(tmp_path):
+    """A claim row whose task's last review asked for changes, and a merged tip that holds the task (ruling 23: the tip
+    can make it historical): live reads and a staged snapshot must give the same verdicts (m7-retrotool21)."""
+    repo, base = make_repo(tmp_path, ("farmhits", f"m7-stgsingle1 r1: {FILE}", "LIVE"))
+    rename(repo)
+    master = run(repo, "rev-parse", "master")
+    tasks = [{"id": "mml-m7-stgsingle1-r1", "state": "done", "lane": "farmhits", "created": 1.0e9, "started": 1.0e9},
+             {"id": "mml-m7-stgsingle1-r1-review", "of": "mml-m7-stgsingle1-r1", "state": "done", "created": 1.1e9,
+              "note": f"Reviewed {base[:10]}..{master[:10]}\nVERDICT: CHANGES REQUESTED\n"}]
+    tips = [{"id": "farmhits-tip1", "state": "merged", "tasks": ["mml-m7-stgsingle1-r1"], "rev": master}]
+    return repo, base, tasks, tips
+
+
+@pytest.mark.parametrize("with_tips", [True, False])
+def test_servbot_snapshot_object_matches_a_live_read(tmp_path, capsys, monkeypatch, with_tips):
+    import json
+    repo, base, tasks, tips = _merged_tip_scenario(tmp_path)
+    tips = tips if with_tips else []
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: tasks)
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: tips)
+    live = check(repo, base, capsys, "--evidence")
+    snapshot = tmp_path / "state.json"
+    snapshot.write_text(json.dumps({"tasks": tasks, "tips": tips}))
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
+    staged = check(repo, base, capsys, "--evidence", "--servbot-state", str(snapshot))
+    assert staged == live, (live, staged)
+    assert "no merged tips" not in staged[1] and "cannot be read" not in staged[1]
+
+
+@pytest.mark.parametrize("payload", ['{"tasks": []}', '{"tips": []}', '{"tasks": [], "tips": [1]}',
+                                     '{"tasks": {}, "tips": []}'])
+def test_servbot_snapshot_object_invalid_is_conservative(tmp_path, monkeypatch, payload):
+    from types import SimpleNamespace
+    snapshot = tmp_path / "state.json"
+    snapshot.write_text(payload)
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
+    tasks, err, tips, terr = namepreflight.claim_state(SimpleNamespace(servbot_state=str(snapshot)))
+    assert not tasks and err and not tips and terr
+
+
+def test_servbot_snapshot_object_proves_tips(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    snapshot = tmp_path / "state.json"
+    snapshot.write_text(json.dumps({"tasks": [{"id": "a", "state": "done"}], "tips": [{"id": "t", "state": "merged"}]}))
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    tasks, err, tips, terr = namepreflight.claim_state(SimpleNamespace(servbot_state=str(snapshot)))
+    assert tasks == [{"id": "a", "state": "done"}] and err is None and tips == [{"id": "t", "state": "merged"}] and terr is None
