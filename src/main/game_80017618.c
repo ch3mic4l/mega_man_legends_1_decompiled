@@ -3535,11 +3535,11 @@ s32 Sce_flag_test(u32 flag) {
     return (Sce_flag[idx] & mask) != 0;
 }
 
-extern u8 D_800B5604[]; /* 32 slots: flag ID minus 0x4FF, or zero for free */
+extern u8 Moji_scenario_list[]; /* 32 slots: flag ID minus 0x4FF, or zero for free */
 extern s8 D_800B531C[]; /* mode 12's byte */
 
 /* Set scene flag n and apply its dependent flags. IDs 0x500..0x51F
- * append their encoded byte to the first free slot in D_800B5604,
+ * append their encoded byte to the first free slot in Moji_scenario_list,
  * which the message parser uses to pick a text entry. IDs 0x53A..0x53C
  * also recompute the mode 12 byte. */
 /* Native fixture: src/pc/functest/func_8001DA8C.c. */
@@ -3559,8 +3559,8 @@ void func_8001DA8C(u32 n) {
     *flag |= v;
     if ((n - 0x500) < 0x20) {
         for (i = 0; i < 0x20; i++) {
-            if (D_800B5604[i] == 0) {
-                D_800B5604[i] = n + 1;
+            if (Moji_scenario_list[i] == 0) {
+                Moji_scenario_list[i] = n + 1;
                 break;
             }
         }
@@ -3617,11 +3617,11 @@ void func_8001DA8C(u32 n) {
     }
 }
 
-extern u8 D_800B5600[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
-extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
+extern u8 Moji_scenario_short_list[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
+extern u8 Moji_scenario_list[]; /* a 0x20-byte list of the same */
 
-/* Clears scenario flag id; for the flags 0x500..0x51F it also removes its entry (id - 0x4FF) from the two lists at D_800B5604
- * (0x20 bytes) and D_800B5600 (3 bytes). */
+/* Clears scenario flag id; for the flags 0x500..0x51F it also removes its entry (id - 0x4FF) from the two lists at Moji_scenario_list
+ * (0x20 bytes) and Moji_scenario_short_list (3 bytes). */
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 7 differing lines): the flag byte's address formed as the base first, then the byte index added (`flag += id >> 3`;
  * `&Sce_flag[id >> 3]` adds them the other way round), and the mask 0x80 in `i` (m7-farmperm4). Native test src/pc/functest/Sce_flag_clear.c (kept). */
 void Sce_flag_clear(u32 id) {
@@ -3632,14 +3632,14 @@ void Sce_flag_clear(u32 id) {
     *flag &= ~(i >> (id & 7));
     if (id - 0x500 < 0x20) {
         for (i = 0; i < 0x20; i++) {
-            if (D_800B5604[i] == id - 0x4FF) {
-                D_800B5604[i] = 0;
+            if (Moji_scenario_list[i] == id - 0x4FF) {
+                Moji_scenario_list[i] = 0;
                 break;
             }
         }
         for (i = 0; i < 3; i++) {
-            if (D_800B5600[i] == id - 0x4FF) {
-                D_800B5600[i] = 0;
+            if (Moji_scenario_short_list[i] == id - 0x4FF) {
+                Moji_scenario_short_list[i] = 0;
                 break;
             }
         }

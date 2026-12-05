@@ -1096,15 +1096,15 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     return 0;
 }
 
-/* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with D_800B5600, the byte +0xA with
+/* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with Moji_scenario_short_list, the byte +0xA with
  * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and Actor_action_set_flag0 on the player, asks for func_8002EE90(8, 0x80)
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
-/* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and D_800B5600's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */
+/* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and Moji_scenario_short_list's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */
 s32 Start_reset_player_if_changed(u8 *snap) {
     u8 *player = D_800B51B0;
 
     /* PS1-layout: the snapshot bytes +8..+0xB */
-    if (snap[0xB] != (s8)D_800B5320[0] || PS1_GET_BYTES_HALF(snap + 8) != PS1_GET_BYTES_HALF(D_800B5600) /* one lhu each: the snapshot's +8 and the first two list bytes */ || snap[0xA] != D_800B5600[2]) {
+    if (snap[0xB] != (s8)D_800B5320[0] || PS1_GET_BYTES_HALF(snap + 8) != PS1_GET_BYTES_HALF(Moji_scenario_short_list) /* one lhu each: the snapshot's +8 and the first two list bytes */ || snap[0xA] != Moji_scenario_short_list[2]) {
         Actor_action_flags_reset(player);
         Actor_action_set_flag0(player);
         if (snap[0xB] != ((PL_WORK *)player)->f170) {

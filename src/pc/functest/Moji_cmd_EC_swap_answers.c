@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Moji_cmd_EC_swap_answers` (src/main/game_800485E4.c, 548 bytes, a message window's answer command that marks an entry of the list D_800B5604 and swaps it with a second one,
+/* Equivalence test of the FUNCTIONAL `Moji_cmd_EC_swap_answers` (src/main/game_800485E4.c, 548 bytes, a message window's answer command that marks an entry of the list Moji_scenario_list and swaps it with a second one,
  * Moji command 0xEC, the sibling of Moji_cmd_E4_answer_swap; m7-userpath59). The asm is Moji_cmd_EC_swap_answers.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
  *
  *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79, Moji_answer_marked_index (the marked entry) = 0xFF;
@@ -9,7 +9,7 @@
  *       func_8005382C(p[1], text, p[2]) (bytes), Moji_answer_marked_index = 0xFF, returns 0;
  *       else if the halfword +0xBA & 0x4000: Sound_queue_command(0x82, 1, 0), THEN m = Moji_answer_marked_index is read:
  *         m == 0xFF: Moji_answer_marked_index = the byte +0x71 + D_8009899C (bytes, the low byte kept);
- *         else the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C] (L4 = D_800B5604); old = *e; *e = L4[m] (m unsigned); L4[Moji_answer_marked_index read again] = old; Buster_levels_rebuild() (no
+ *         else the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C] (L4 = Moji_scenario_list); old = *e; *e = L4[m] (m unsigned); L4[Moji_answer_marked_index read again] = old; Buster_levels_rebuild() (no
  *         argument); the byte +0x79 = the byte +0x71 (read now); Moji_answer_marked_index = 0xFF; returns 0;
  *       else, x = D_8009899C, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
  *       x == 0 and 0 < y: Screen_fx_start(0, 0x20019); the call returns 0.
@@ -31,7 +31,7 @@
 /* the function is a handler of the message command table: the one handler type MojiCmdFn */
 _Static_assert(FT_SAME_TYPE(Moji_cmd_EC_swap_answers, MojiCmdFn), "Moji_cmd_EC_swap_answers vs MojiCmdFn");
 
-#define O_L4 0x000B5604u   /* D_800B5604 */
+#define O_L4 0x000B5604u   /* Moji_scenario_list */
 #define O_X 0x0009899Cu    /* D_8009899C */
 #define O_Y 0x000989D4u    /* D_800989D4 */
 #define O_MARK 0x00098851u /* Moji_answer_marked_index */

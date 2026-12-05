@@ -160,7 +160,7 @@ The old indexed/base-first mask variants, parked 0x80 combination and call-tail
 forms were not repeated alone. The uninitialized-local search hit stays refused.
 
 Fresh lead: the existing PL_WORK object at D_800B51B0 already contains both
-actual accesses: the 32-byte list `f454` (D_800B5604), and the byte at
+actual accesses: the 32-byte list `f454` (Moji_scenario_list), and the byte at
 `pad16C[0]` (D_800B531C), read signed as in the original. One typed whole-player
 pointer serves both distinct fields, covering the 10-26/11-02 honest typed
 record rule. No manufactured sub-record, new layout, scalar-for-array, or

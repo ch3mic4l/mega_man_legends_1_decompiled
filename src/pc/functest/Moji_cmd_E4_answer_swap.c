@@ -3,7 +3,7 @@
  * Moji_cmd_E4_answer_swap.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
  *
  *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79;
- *   - the word +0 &= 0xFFBFFFFF; L0 = D_800B5600 (3 bytes), L4 = D_800B5604 (32 bytes); the pad word D_80098B30 = L0[(s8)D_800BB7ED] (the byte of slot 1's +0x71) and then
+ *   - the word +0 &= 0xFFBFFFFF; L0 = Moji_scenario_short_list (3 bytes), L4 = Moji_scenario_list (32 bytes); the pad word D_80098B30 = L0[(s8)D_800BB7ED] (the byte of slot 1's +0x71) and then
  *     that | L4[D_8009899C + (s8)D_800BB8B1] << 8 (the byte of slot 2's +0x71); the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
  *   - else Screen_fx_stop(0), Screen_fx_stop(1), THEN the word +0xB8 is read:
  *       & 0x10080000 (the halfword +0xBA & 0x1008): Sound_queue_command(0x83, 1, 0) and the common tail;
@@ -31,8 +31,8 @@
 /* the function is a handler of the message command table: the one handler type MojiCmdFn */
 _Static_assert(FT_SAME_TYPE(Moji_cmd_E4_answer_swap, MojiCmdFn), "Moji_cmd_E4_answer_swap vs MojiCmdFn");
 
-#define O_L0 0x000B5600u    /* D_800B5600 */
-#define O_L4 0x000B5604u    /* D_800B5604 */
+#define O_L0 0x000B5600u    /* Moji_scenario_short_list */
+#define O_L4 0x000B5604u    /* Moji_scenario_list */
 #define O_S1B71 0x000BB7EDu /* D_800BB7ED: slot 1's +0x71 */
 #define O_S2B71 0x000BB8B1u /* D_800BB8B1: slot 2's +0x71 */
 #define O_X 0x0009899Cu     /* D_8009899C */

@@ -7158,7 +7158,7 @@ Individual link 22 / 502 / 628 of 636 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7712,4 +7712,8 @@
-             D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
+             Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
              Buster_levels_rebuild();
 +        } else {
 +            goto idle;
@@ -7191,7 +7191,7 @@ Individual link 34 / 581 / 636 of 636 B.
              goto answered;
          }
 @@ -7712,6 +7713,6 @@
-             D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
+             Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
              Buster_levels_rebuild();
 +            text = slot->w44;
          answered:
@@ -7223,7 +7223,7 @@ Individual link 34 / 581 / 636 of 636 B.
              goto answered;
          }
 @@ -7712,11 +7714,12 @@
-             D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
+             Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
              Buster_levels_rebuild();
 +            text = slot->w44;
          answered:
@@ -7266,7 +7266,7 @@ Individual link 34 / 581 / 636 of 636 B.
              goto answered;
          }
 @@ -7712,6 +7713,6 @@
-             D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
+             Moji_scenario_short_list[((u8 *)&D_80098B2C)[1]] = old;
              Buster_levels_rebuild();
 +            text = slot->w44;
          answered:
@@ -9691,7 +9691,7 @@ Individual link 73 / 3060 / 912 of 928 B.
      h = (s16)D_800B5260[0];
      if (h >= 0xA0) {
 @@ -6384,5 +6384,5 @@
-     for (i = 0; i < D_80097F68[D_80098850]; i++) {
+     for (i = 0; i < Moji_list_lengths[D_80098850]; i++) {
          if (Sce_flag_test(0x2EE) == 0) {
 -            if (((*PS1_P(u8, known + (i >> 3)) | ~*PS1_P(u8, seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
 +            if (((*PS1_P(u8, PS1_A(Sce_flag) + known + (i >> 3)) | ~*PS1_P(u8, PS1_A(Sce_flag) + seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */

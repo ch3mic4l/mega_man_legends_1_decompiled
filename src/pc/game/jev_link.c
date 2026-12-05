@@ -180,7 +180,7 @@ static void append_route_facts(char *buf, size_t size) {
              Sce_flag_test(0x53D) != 0, Sce_flag_test(0x521) != 0,
              (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)Game_zenny[0],
              (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
-             (unsigned)D_800B5600[0], (unsigned)D_800B5600[1], (unsigned)D_800B5600[2],
+             (unsigned)Moji_scenario_short_list[0], (unsigned)Moji_scenario_short_list[1], (unsigned)Moji_scenario_short_list[2],
              Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0,
              (int)pl->fB0, Sce_flag_test(0x523) != 0,   /* m7-pcplay59: max life; 0x523 the Life Gauge */
              Sce_flag_test(0x537) != 0, Sce_flag_test(0x538) != 0, Sce_flag_test(0x539) != 0,   /* m7-pcplay60: the three keys */

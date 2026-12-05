@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
 /* Equivalence test of `Moji_cmd_E9_number_entry` (src/main/game_800485E4.c, 1828 bytes, the message command: the number entry, m7-mainbig2). The asm is Moji_cmd_E9_number_entry.s of the matching
  * build's split. With s = the slot (Moji_work, 0xC4 bytes per slot), W = the word s+0x6C (the command pointer; W[1] is the cell count), n = (s8) the byte s+0x72, the cell k = W - (n - k) * 3
- * (a three-byte record; [1] is the shade, [2] the character), D = Moji_digit_glyphs (the digits), E8 = D_800986E8 (the cursor shade), EC = D_800986EC (its step), E0 = D_800987E0 (the value),
+ * (a three-byte record; [1] is the shade, [2] the character), D = Moji_digit_glyphs (the digits), E8 = Moji_number_entry_blink_colour (the cursor shade), EC = Moji_number_entry_blink_step (its step), E0 = D_800987E0 (the value),
  * h = the halfword s+0x86 (signed), cnt = the halfword s+4 (signed):
  *
  *   1. if !(flags & 0x1000000): flags |= 0x1000000, hBC = 0, h = 0, the byte +0x71 = 4, cnt = 5, the byte +0x73 = 0, n = W[1], E8 = 0x60, EC = 2, then cell k [2] = D[0] for k < n.
@@ -21,7 +21,7 @@
  *
  * Sound_queue_command (the sound call) and Game_zenny_cannot_pay (the price check) are recording doubles (wraps.c: ft_gen_hook, FTG_A008 and FTG_4327C; the price check answers the case's zret); each call
  * saves the whole RAM and scratchpad (model run) or compares with it (C run, flawed models) so that a store on the wrong side of a call is seen. Moji_write_number (FUNCTIONAL) runs for real; the
- * model has its own copy (D_8008AF24 the places, D_8008AF3C the blanks, D_800986F0 the leading-zero state).
+ * model has its own copy (Moji_decimal_places the places, Moji_blank_digit_glyphs the blanks, Moji_number_started the leading-zero state).
  *
  * Expectations: (1) the literal rows `rows` (complete expected images: the entry image plus exactly the row's stores, the call log, the return value, the far-store controls); (2) `model()` against
  * the C on seeded cases (slots 0..31, every input as an edge and as a hold, hBC around 13, h at both ends, the delay, signed cursor and count bytes, characters that are not digits, values on

@@ -40,8 +40,8 @@ void Contact_run_queue(void);
 #define TGT 0x00150000u  /* the target record of the collision part */
 #define RECLEN 0x100u
 #define TGTLEN 0x200u
-#define QB 0x000BC058u   /* D_800BC058: the first 12-byte record of the test queue */
-#define TB 0x000BC360u   /* D_800BC360: the first queued target word */
+#define QB 0x000BC058u   /* Hit_test_queue: the first 12-byte record of the test queue */
+#define TB 0x000BC360u   /* Hit_target_queue: the first queued target word */
 #define QP 0x00098894u   /* Hit_test_queue_tail: the queue's write pointer (a PS1 address) */
 #define TP 0x00098898u   /* Hit_target_queue_tail: the target list's write pointer */
 #define HT 0x00117414u   /* St03_eighth_scale_actor_handlers: the table of first handlers */
