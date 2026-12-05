@@ -2,6 +2,14 @@
 # compiler settings, not by carelessness. A listed pair of files over a listed global prints as `XDECL-OK (exception: <reason>)` and does not fail;
 # anything unlisted still fails. Ruling 2026-10-23 (lane6big1). Each entry: `globals`, `files` (repo-relative; both files of a pair must be listed), `reason`.
 exceptions:
+  - globals: [D_8009888C]
+    files:
+      - src/main/game_8002E3D0.c
+      - src/main/game_8003BE40.c
+      - src/main/game_800485E4.c
+    reason: >-
+      the player membership word: game_8002E3D0.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with
+      absolute_externs; the other files keep the [] form
   - globals: [D_800989CC, Pool_child_effect_in_use, D_800987E8, D_80098B20, D_800987CC, Pool_classC0_in_use, D_8009883C]
     files:
       - src/main/game_8002E3D0.c

@@ -227,10 +227,8 @@ void Pool_reset_actor_pools(s32 with_players) {
 }
 #undef POOL_NUMBER_SLOTS
 
-extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8002EA50.c). The C matches once D_8009888C is a scalar addressed by
- * lui/%lo (docs/hard/hard-m7-opusform6.md): the array extern makes cc1 share one address register between its load and its store. */
+extern u32 D_8009888C; /* bit 31 - n: the player n has been placed */
+/* Native fixture: src/pc/functest/func_8002EA50.c. */
 extern s8 Game_stage[];
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
@@ -337,7 +335,7 @@ void func_8002EA50(u8 *list, s32 place) {
             if (place != 0) {
                 PL_WORK *player = (PL_WORK *)D_800B51B0 + 1; /* PS1-layout: the second of the two player records */
 
-                D_8009888C[0] |= (1u << 31) >> entry->h2.b[1];
+                D_8009888C |= (1u << 31) >> entry->h2.b[1];
                 if (entry->h2.b[1] == 0) {
                     player--;
                 }
@@ -397,18 +395,13 @@ void func_8002EA50(u8 *list, s32 place) {
         list += sizeof(SpawnRec);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002E3D0", func_8002EA50);
-#endif
 
 void Pool_defer_class40_free(u8 *rec);
 void func_800318D8(u8 *rec);
 void func_80031988(u8 *rec);
 void Pool_defer_classE0_free(u8 *rec);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8002EE90.c). The C matches once D_8009888C is a scalar addressed by
- * lui/%lo (docs/hard/hard-m7-opusform6.md): with the array extern cc1 keeps its address in a saved register across the player loop. */
+/* Native fixture: src/pc/functest/func_8002EE90.c. */
 void Pool_apply_hold_flags(u8 *slot, s32 flags);
 void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
 void func_800319F4(u8 *rec);
@@ -434,11 +427,11 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     if (pool_mask & 1) {
         PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-        occupied = D_8009888C[0];
+        occupied = D_8009888C;
         for (i = 0; i < 2; i++, player++) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
-                    D_8009888C[0] &= ~((1u << 31) >> i);
+                    D_8009888C &= ~((1u << 31) >> i);
                     player->f00 = 0;
                 } else {
                     Pool_apply_hold_flags((u8 *)player, flags);
@@ -591,9 +584,6 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002E3D0", func_8002EE90);
-#endif
 
 /* Applies the hold flags to a live pool slot. Flags 0x01 and 0x04
  * toggle the two hold bits at +6. Flags 0x02 and 0x08 can set
