@@ -5,7 +5,7 @@
  *
  *   - the flag byte is Sce_flag + (n >> 3) (logical shift of the whole 32-bit argument), the bit 0x80 shifted right (arithmetic, a positive value) by
  *     n & 7: it is or'ed in and the byte stored back; no other flag byte is touched here;
- *   - n - 0x500 as an unsigned compare against 0x20: exactly 0x500..0x51F: the 32-byte list D_800B5604 is scanned from its first byte; the first zero
+ *   - n - 0x500 as an unsigned compare against 0x20: exactly 0x500..0x51F: the 32-byte list Moji_scenario_list is scanned from its first byte; the first zero
  *     byte gets the low byte of n + 1 and the scan ends; a full list is left as it is (the loop ends at 32, no store);
  *   - the signed byte D_800B531C: when it is nonzero and n - 0x53A is below 3 (unsigned: 0x53A..0x53C), it becomes the sum of the three flag tests of
  *     0x53A, 0x53B, 0x53C (each 0 or 1, so 0..3); a zero byte stays zero, and so does a nonzero one for any other n;
@@ -19,7 +19,7 @@
  *
  * Two independent expectations per case: (1) by construction (`ref_set`): the dependants are listed as sets by their meaning; (2) `asm_model()`, the asm's
  * branch order with the labels as gotos. Neither calls the C. Synthetic data in `ps1ram`: the flag area (0x400 bytes around Sce_flag, which covers the byte
- * of every argument up to 0xFFF), the two lists D_800B5600 (3) and D_800B5604 (32) with margins, the byte D_800B531C with margins; filled with zeros, ones,
+ * of every argument up to 0xFFF), the two lists Moji_scenario_short_list (3) and Moji_scenario_list (32) with margins, the byte D_800B531C with margins; filled with zeros, ones,
  * a pattern or random bytes, the list with a number of used places that puts the free place first, in the middle, last or nowhere (full), the sum byte
  * 0, 1, 2, 3, 0x7F, 0x80, 0xFF. The full windows are compared. Arguments: every value 0..0xFFF in four state mixes, every special value in all states,
  * and random ones. Not called: an argument whose byte address leaves the 2 MiB of RAM (n >= 0xA0E440; as for Sce_flag_clear: an unchecked access, not a
@@ -36,8 +36,8 @@
 #include "scene.h"
 
 #define FLAG_OFF 0x000BE378u  /* Sce_flag */
-#define LIST3_OFF 0x000B5600u /* D_800B5600: 3 bytes */
-#define LIST32_OFF 0x000B5604u /* D_800B5604: 32 bytes */
+#define LIST3_OFF 0x000B5600u /* Moji_scenario_short_list: 3 bytes */
+#define LIST32_OFF 0x000B5604u /* Moji_scenario_list: 32 bytes */
 #define SUM_OFF 0x000B531Cu   /* D_800B531C */
 #define AREA_F 0x000BE300u
 #define AREA_F_LEN 0x400u

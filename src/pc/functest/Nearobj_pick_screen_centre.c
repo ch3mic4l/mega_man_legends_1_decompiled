@@ -4,7 +4,7 @@
  * of the matching build's split), by construction:
  *
  *   - the player's record (D_800B51B0) has bit 0 of its first byte set, flag byte (+0x174) 0x20: the loop over the near records runs n times;
- *   - a record passes the class mask (D_80097D02 = 0x80, flags 0), its link word's object word has bit 7 clear, the projection (identity matrix, TR = (0, 0, 0x400),
+ *   - a record passes the class mask (Nearobj_class_mask_mode0 = 0x80, flags 0), its link word's object word has bit 7 clear, the projection (identity matrix, TR = (0, 0, 0x400),
  *     H 0x100, OFX 0xA0 << 16, OFY 0x78 << 16: the record at (0, 0, 0x300) against the player at the origin) puts it at depth 0x1C0 (> the player's 0x100 + 0x32, < 0x500)
  *     at screen (0xA0, 0x78), inside the first window: found = 1, index 0;
  *   - after the loop Player_start_hit_effect is told: (found, rec, index, side 0) when the flag byte has 0x20; with no record found it is (0, rec, -1, 0);
@@ -34,7 +34,7 @@ void Nearobj_pick_screen_centre(void);
 #define MARK 0x00098798u    /* Nearobj_slot_mask */
 #define SLOTS 0x000BE478u   /* D_800BE478 */
 #define NEAR 0x000A2F48u    /* Nearobj_table: 12-byte records */
-#define CLS2 0x00097D02u    /* D_80097D02 */
+#define CLS2 0x00097D02u    /* Nearobj_class_mask_mode0 */
 #define OBJ_A 0x00098820u   /* an "object" whose +0xC0 is the counter */
 #define OBJ_B 0x000E2000u   /* an object elsewhere */
 #define LINKED 0x000E1000u  /* the object word of the record's link */
@@ -135,7 +135,7 @@ static void cleanup(void) {
     memset(g_scratch + 8, 0, 0x20);
 }
 
-#define WIN 0x0008994Cu /* D_8008994C: mode 0's row (depth limit, x min, x max, y min, y max) */
+#define WIN 0x0008994Cu /* Nearobj_pick_windows: mode 0's row (depth limit, x min, x max, y min, y max) */
 
 /* near record k at (x, y, z), flags 0, linked to the object word at LINKED (bit 7 clear) */
 static void put_near(u32 k, s32 x, s32 y, s32 z) {

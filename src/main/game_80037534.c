@@ -500,10 +500,10 @@ void Camera_build_eye_matrix(s32 *eye, s32 pitch, s32 yaw) {
 extern s32 D_80098668, D_8009866C, D_80098694;
 extern s32 D_80097D28, D_80097D2C, D_80097D48;
 void Camera_replace_queued_command(s32 command_address);
-extern s32 D_80098670, D_80098674, D_8009867C, D_80098680, D_80098698;
+extern s32 Camera_held_scene_byte, Camera_held_scene_mode, D_8009867C, D_80098680, D_80098698;
 extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44;
 extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
-extern s32 D_8009A55C[16]; /* the 16 words after the saved copy D_8009A478: cleared below, no reader known */
+extern s32 D_8009A55C[16]; /* the 16 words after the saved copy Camera_saved_work: cleared below, no reader known */
 extern u8 D_80097D58[];
 void Camera_distances_reset(void);
 
@@ -561,8 +561,8 @@ void Camera_scene_reset(void) {
     cam->ticks = -1;
     D_80098668 = 0;
     D_8009866C = 0;
-    D_80098670 = 0;
-    D_80098674 = 0;
+    Camera_held_scene_byte = 0;
+    Camera_held_scene_mode = 0;
     D_80098680 = 0;
     D_8009867C = 0;
     Camera_orbit_vector[0] = 0;
@@ -944,7 +944,7 @@ extern s8 Camera_blend_ticks[], D_800A3959[];
 extern s32 D_80097D2C;
 extern u8 D_800A395E[];
 extern s8 D_800A3961[];
-extern s32 Camera_yaw[], D_800A397C[], D_800A3980[], D_800A3984[], D_800A3994[], D_800A3998[], D_800A399C[];
+extern s32 Camera_yaw[], Camera_move_start_distance[], Camera_move_start_yaw[], Camera_move_start_pitch[], Camera_move_destination_distance[], Camera_move_destination_yaw[], Camera_move_destination_pitch[];
 extern s32 D_800A39A4[], D_800A39A8[];
 /* A view of the camera's two position triples: the camera position at D_800A39C0 and the target at D_800A39E0 (0x20 further), in one block. The asm reaches them by lui/lw per
  * access, which an incomplete-array extern of this view gives; the view covers the 0x30 bytes the code uses (the 16-byte vector copies reach the target's fourth word tw), and the backing
@@ -1160,11 +1160,11 @@ void Camera_run_queued_command(void) {
         Camera_work.follow_state = 0;
         break;
     case 3:
-        D_8009A478 = Camera_work;
+        Camera_saved_work = Camera_work;
         Camera_work.follow_state = 6;
         break;
     case 4:
-        Camera_work = D_8009A478;
+        Camera_work = Camera_saved_work;
         Camera_work.follow_state = 4;
         break;
     case 2:
@@ -1217,29 +1217,29 @@ void Camera_set_follow_pose(s32 *position, s32 distance, s32 yaw, s32 pitch) {
 
 extern s32 D_800A39D0[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3988[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A398C[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A3990[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_follow_blend_yaw[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_follow_blend_pitch[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Copy the origin position and store its distance, yaw and pitch. The scene
  * step blends this pose with the current follow pose when its weight is set. */
 void Camera_set_follow_blend_origin(s32 *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39D0, position, 16);
     D_800A3988[0] = distance;
-    D_800A398C[0] = yaw;
-    D_800A3990[0] = pitch;
+    Camera_follow_blend_yaw[0] = yaw;
+    Camera_follow_blend_pitch[0] = pitch;
 }
 
-extern s32 D_800A397C[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_start_distance[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_start_yaw[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_start_pitch[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Copy the starting position and set the distance, yaw and pitch for
  * the camera move. The st05 title setup calls this at player handoff. */
 void Camera_set_move_start(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39C0, position, 16);
-    D_800A397C[0] = distance;
-    D_800A3980[0] = yaw;
-    D_800A3984[0] = pitch;
+    Camera_move_start_distance[0] = distance;
+    Camera_move_start_yaw[0] = yaw;
+    Camera_move_start_pitch[0] = pitch;
 }
 
 extern s32 D_800A39B0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1257,18 +1257,18 @@ void func_80039CA0(s32 *vector, s32 word, s32 yaw_offset, s32 pitch_offset) {
     D_800A3978[0] = pitch_offset;
 }
 
-extern s32 D_800A3994[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A3998[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_destination_distance[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_destination_yaw[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_move_destination_pitch[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Copy the destination vector and set the distance, yaw and pitch used
  * by Camera_scene_step's move interpolation. The vector copy starts at
  * CamPos.tx and spans the whole 16-byte destination. */
 void Camera_set_move_destination(s32 *target, s32 distance, s32 yaw, s32 pitch) {
     memcpy(&D_800A39C0[0].tx, target, 16);
-    D_800A3994[0] = distance;
-    D_800A3998[0] = yaw;
-    D_800A399C[0] = pitch;
+    Camera_move_destination_distance[0] = distance;
+    Camera_move_destination_yaw[0] = yaw;
+    Camera_move_destination_pitch[0] = pitch;
 }
 
 /* Adds the displacement at `disp` (three halfwords) to both camera triples: the position D_800A39C0 and the target D_800A39E0 (CamPos). */
@@ -1285,7 +1285,7 @@ void Camera_translate(s16 *disp) {
  * absolute addressing at -G32; scalar u8 gives R_MIPS_GPREL16 overflow in
  * Camera_restore_scene_state and Camera_move_end_scene_restore. */
 extern u8 Scene_mode[];
-extern s32 D_80098670, D_80098674;
+extern s32 Camera_held_scene_byte, Camera_held_scene_mode;
 extern u8 D_800C4C48[];
 
 /* Reset the follow distance to 0x200, clear the player camera flag and
@@ -1294,17 +1294,17 @@ extern u8 D_800C4C48[];
 void Camera_restore_scene_state(void) {
     D_80097D2C = 0x200;
     D_800B55FD[0] = 0;
-    Scene_mode[0] = D_80098674;
-    D_800C4C48[0] = D_80098670;
+    Scene_mode[0] = Camera_held_scene_mode;
+    D_800C4C48[0] = Camera_held_scene_byte;
 }
 
 void Camera_start_player(void);
 
-/* Restores the scene bytes Scene_mode and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (Camera_start_player).
+/* Restores the scene bytes Scene_mode and D_800C4C48 that Camera_move_start_scene_hold saved in Camera_held_scene_mode and Camera_held_scene_byte, then starts the camera on the player (Camera_start_player).
  * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever Camera_start_player left). */
 s32 Camera_move_end_scene_restore(void) {
-    Scene_mode[0] = D_80098674;
-    D_800C4C48[0] = D_80098670;
+    Scene_mode[0] = Camera_held_scene_mode;
+    D_800C4C48[0] = Camera_held_scene_byte;
     Camera_start_player();
 }
 
@@ -1355,7 +1355,7 @@ void Camera_start_player(void) {
 
 void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
 
-/* Saves the scene record's transition mode (byte 1, Scene_mode) and state (byte 0) in D_80098674 / D_80098670, sets the mode to 0xFF and the state to 1,
+/* Saves the scene record's transition mode (byte 1, Scene_mode) and state (byte 0) in Camera_held_scene_mode / Camera_held_scene_byte, sets the mode to 0xFF and the state to 1,
  * then starts the camera move (Camera_move_start, same arguments). Camera_move_end_scene_restore puts the two bytes back. Byte 1's address stays in a
  * register for its load and store, byte 0 is addressed by name, as in the asm. */
 void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
@@ -1366,8 +1366,8 @@ void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     D_800C4C48[1] = 0xFF;
     saved_state = D_800C4C48[0];
     D_800C4C48[0] = 1;
-    D_80098674 = saved_mode;
-    D_80098670 = saved_state;
+    Camera_held_scene_mode = saved_mode;
+    Camera_held_scene_byte = saved_state;
     Camera_move_start(target, dist, yaw, pitch);
 }
 
@@ -1819,14 +1819,14 @@ void Stage_idx_set_node(s32 rec, u32 node) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].node = node;
 }
 
-extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
+extern u32 D_80089F64[], Stage_downtown_choice_tag[], Stage_city_hall_level_tag_0[], Stage_city_hall_level_tag_1[], Stage_city_hall_level_tag_2[], Stage_city_hall_choice_tag[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 Stage_choice_get(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
-extern s8 Game_stage[], D_80089F04[];
+extern s8 Game_stage[], Stage_choice_group_by_stage[];
 extern u8 Stage_city_hall_level_choices[][7]; /* Choice states indexed by level and IDX slot. */
-extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
+extern s32 Stage_choice_words[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence test src/pc/functest/Stage_idx_apply_choices.c (an asm model on the whole RAM, the calls recorded).
@@ -1838,7 +1838,7 @@ extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 re
  * (NEEDED: the asm's saved registers and spill slots; fresh counters 547, the other pairs 337 to 397, `k` outer with `i = k + j` 982).
  * Left: register choice only (the walk's outer counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); every
  * declaration order gives the same. */
-extern u32 D_80089F24[2][2][4]; /* the 16 keys of Stage_idx_apply_choices's table: [untagged][choice - 1][group] */
+extern u32 Stage_choice_node_keys[2][2][4]; /* the 16 keys of Stage_idx_apply_choices's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 key);
 s32 Stage_choice_get_for_stage(s32 stage, s32 rec);
@@ -1847,10 +1847,10 @@ extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
  * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
- * to an entry of the 16-entry table built from D_80089F24 by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
+ * to an entry of the 16-entry table built from Stage_choice_node_keys by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
  * vectors in the stage window are set from Stage_choice_get_for_stage's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
- * 0 after it. Nothing runs when the stage's group byte D_80089F04 is negative. */
+ * 0 after it. Nothing runs when the stage's group byte Stage_choice_group_by_stage is negative. */
 void Stage_idx_apply_choices(void) {
     s32 tbl[2][2][4];
     s32 stage, grp, i, j, k;
@@ -1861,7 +1861,7 @@ void Stage_idx_apply_choices(void) {
         Stage_choice_setup();
     }
     stage = Game_stage[0];
-    grp = D_80089F04[stage];
+    grp = Stage_choice_group_by_stage[stage];
     if (grp < 0) {
         return;
     }
@@ -1869,7 +1869,7 @@ void Stage_idx_apply_choices(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             for (k = 0; k < 4; k++) {
-                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
             }
         }
     }
@@ -1893,7 +1893,7 @@ void Stage_idx_apply_choices(void) {
             D_8015D7A0[2] = 0xE10;
         }
     }
-    base = &D_800BD3B8[grp * 0x80];
+    base = &Stage_choice_words[grp * 0x80];
     /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
     for (i = 0; i < 0x800; i += 16) { /* NEEDED: i and j reused from the table loops (see above) */
         bits = base[i >> 4];
@@ -1943,10 +1943,10 @@ void Stage_prepare_downtown_city_hall(void);
  * which gives the asm's `addu at,offset,at`. The old C (PS1_KSEG0_BASE ored in, byte offsets over the [] symbols D_8015C008/6) was 31 differing lines,
  * 320 vs 312 B (in place, a temporary edit, `tools/diff.py Stage_idx_save_choices`). Native test src/pc/functest/Stage_idx_save_choices.c.
  * The twin of Stage_idx_apply_choices's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
- * group of 2-bit words D_800BD3B8: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
+ * group of 2-bit words Stage_choice_words: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
  * top nibble leaves the record's 2-bit choice alone unless the record's halfword d (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
  * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs Stage_prepare_downtown_city_hall first; nothing
- * else runs when the stage's group byte D_80089F04 is negative.
+ * else runs when the stage's group byte Stage_choice_group_by_stage is negative.
  * Saves the current stage group's two-bit object choices after city hall setup.
  * Commits 16 choices at a time. A zero node ends the scan before the current
  * word is saved and leaves the first node marked. */
@@ -1956,12 +1956,12 @@ void Stage_idx_save_choices(void) {
     u32 *group_choices;
 
     Stage_prepare_downtown_city_hall();
-    group_index = D_80089F04[Game_stage[0]];
+    group_index = Stage_choice_group_by_stage[Game_stage[0]];
     if (group_index < 0) {
         return;
     }
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
-    group_choices = (u32 *)&D_800BD3B8[group_index * 0x80];
+    group_choices = (u32 *)&Stage_choice_words[group_index * 0x80];
     for (record_base = 0; record_base < 0x800; record_base += 16) {
         choices = group_choices[record_base >> 4];
         for (slot = 0; slot < 16; slot++) {
@@ -1982,7 +1982,7 @@ void Stage_idx_save_choices(void) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
 
-extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
+extern s32 D_800BE1B4[], D_800B6230[], Stage_choice_words[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
 
 /* Initializes the seven groups of packed stage record choices. A new game fills
  * them with -1. A load copies 0xE00 bytes from save image +0x480.
@@ -2000,11 +2000,11 @@ void Stage_choice_init(s32 restore) {
             *choice_word-- = fill;
         } while (--words_left >= 0);
     } else {
-        func_800176DC(D_800B6230, D_800BD3B8, 0x70);
+        func_800176DC(D_800B6230, Stage_choice_words, 0x70);
     }
 }
 
-/* Stage_choice_get for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap D_800BD3B8; -1 for a negative record or a
+/* Stage_choice_get for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap Stage_choice_words; -1 for a negative record or a
  * stage without a group. */
 s32 Stage_choice_get_for_stage(s32 stage, s32 rec) {
     s32 grp;
@@ -2014,11 +2014,11 @@ s32 Stage_choice_get_for_stage(s32 stage, s32 rec) {
     if (rec < 0) {
         return -1;
     }
-    grp = D_80089F04[stage];
+    grp = Stage_choice_group_by_stage[stage];
     if (grp < 0) {
         return -1;
     }
-    row = (u8 *)D_800BD3B8 + ((u32)grp << 9); /* PS1-layout: a group is 0x200 bytes */
+    row = (u8 *)Stage_choice_words + ((u32)grp << 9); /* PS1-layout: a group is 0x200 bytes */
     word = *((u32 *)row + (rec >> 4));
     switch ((word >> ((rec & 0xF) * 2)) & 3) {
     case 1:
@@ -2045,12 +2045,12 @@ s32 Stage_choice_get(s32 record_index) {
     if (record_index < 0) {
         return -1;
     }
-    group = D_80089F04[Game_stage[0]];
+    group = Stage_choice_group_by_stage[Game_stage[0]];
     if (group < 0) {
         return -1;
     }
     if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + record_index * 12) & 0xFFF) != 0) { /* PS1-layout: IDX object halfword at +6 */
-        group_choices = (u8 *)D_800BD3B8 + ((u32)group << 9);
+        group_choices = (u8 *)Stage_choice_words + ((u32)group << 9);
         choice_word = *((u32 *)group_choices + (record_index >> 4));
         switch ((choice_word >> ((record_index & 0xF) * 2)) & 3) {
         case 1:
@@ -2069,8 +2069,8 @@ s32 Stage_choice_get(s32 record_index) {
 }
 
 
-extern s8 Game_stage[], D_80089F04[];
-extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
+extern s8 Game_stage[], Stage_choice_group_by_stage[];
+extern s32 Stage_choice_words[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 /* Read the packed choice directly from the current stage's group.
  * Returns a two-bit state or -1 for a negative record number or group. */
@@ -2083,11 +2083,11 @@ s32 Stage_choice_get_packed(s32 record_index) {
     if (record_index < 0) {
         return -1;
     }
-    group = D_80089F04[Game_stage[0]];
+    group = Stage_choice_group_by_stage[Game_stage[0]];
     if (group < 0) {
         return -1;
     }
-    group_words = (u32 *)((u8 *)D_800BD3B8 + ((u32)group << 9)); /* PS1-layout: a group is 0x200 bytes */
+    group_words = (u32 *)((u8 *)Stage_choice_words + ((u32)group << 9)); /* PS1-layout: a group is 0x200 bytes */
     choice_word = group_words[record_index >> 4];
     choice = (choice_word >> ((record_index & 0xF) * 2)) & 3;
     switch (choice) {
@@ -2104,8 +2104,8 @@ s32 Stage_choice_get_packed(s32 record_index) {
     }
 }
 
-/* Increments one packed two-bit choice in the stage's group of D_800BD3B8 (the word written as Stage_choice_get_for_stage reads it).
- * D_80089F04 selects the group; negative records/groups return -1, a full choice (3) returns 0, else 1.
+/* Increments one packed two-bit choice in the stage's group of Stage_choice_words (the word written as Stage_choice_get_for_stage reads it).
+ * Stage_choice_group_by_stage selects the group; negative records/groups return -1, a full choice (3) returns 0, else 1.
  * Called from no C; the tables' wider role is unknown. */
 s32 Stage_choice_increment(s32 stage, s32 record) {
     s32 group;
@@ -2113,9 +2113,9 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
     u32 choice;
 
     if (record < 0) return -1;
-    group = D_80089F04[stage];
+    group = Stage_choice_group_by_stage[stage];
     if (group < 0) return -1;
-    row = (u8 *)D_800BD3B8 + ((u32)group << 9); /* PS1-layout: a group is 0x200 bytes */
+    row = (u8 *)Stage_choice_words + ((u32)group << 9); /* PS1-layout: a group is 0x200 bytes */
     choice = (*((u32 *)row + (record >> 4)) >> ((record & 15) * 2)) & 3;
     if (choice == 3) return 0;
     choice++;
@@ -2123,7 +2123,7 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
     return 1;
 }
 
-/* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04 (held in the parameter `stage`, whose
+/* Sets a packed choice in Stage_choice_words, using the signed group from Stage_choice_group_by_stage (held in the parameter `stage`, whose
  * stage number is used up first). Negative records/groups return -1, else 1; state is shifted without masking, so
  * values above 3 also affect later pairs. Called by Stage_choice_setup and Stage_apply_record_level / Stage_apply_city_hall_level. */
 s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
@@ -2132,11 +2132,11 @@ s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
     if (record < 0) {
         return -1;
     }
-    stage = D_80089F04[stage];
+    stage = Stage_choice_group_by_stage[stage];
     if (stage < 0) {
         return -1;
     }
-    row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
+    row = (u8 *)Stage_choice_words + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
     *((u32 *)row + (record >> 4)) = (*((u32 *)row + (record >> 4)) & ~(3u << ((record & 0xF) * 2))) | ((u32)state << ((record & 0xF) * 2));
     return 1;
 }

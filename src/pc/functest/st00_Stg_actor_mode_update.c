@@ -26,7 +26,7 @@ void st00__Stg_actor_mode_update(void *rec);
 #define POOL 0x000A3B40u /* Pool_class80_records: 2 banks of 32 records of 0x48 bytes */
 #define POOL_LEN (64u * 0x48u)
 #define BITS 0x00098838u /* Pool_class80_in_use: the in-use words of the two banks */
-#define PEND 0x0009880Cu /* D_8009880C: pending word of the 0x3C0 pool; D_800987E8 its in-use word */
+#define PEND 0x0009880Cu /* Pool_class20_pending: pending word of the 0x3C0 pool; D_800987E8 its in-use word */
 #define USEW 0x000987E8u
 #define TBL 0x0011BEA8u /* St00_actor_mode_handlers: 16 handler addresses */
 #define QPTR 0x00098938u

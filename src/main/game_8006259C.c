@@ -40,14 +40,14 @@ void Island_map_reset(void) {
     }
 }
 
-extern s16 D_8008DB28[]; /* the CD file of each page of the two-page mode */
-extern s16 D_8008DB2C[]; /* the same for the three-page mode */
+extern s16 Island_map_page_files_mode0[]; /* the CD file of each page of the two-page mode */
+extern s16 Island_map_page_files[]; /* the same for the three-page mode */
 
 /* The island map screen's step machine (main state 8, step 2; proposed name Island_map_step): returns 1 when the screen is left, else 0. The screen shows a picture of the island (one of its pages: the town
  * with its districts, the gates and portals; seen on the PC build, 2026-10-18) with a blinking marker. Step 0 draws the picture and the marker (Island_map_draw, Island_map_marker_draw) and reads the pad word once
  * (D_800C0C2A, before the calls): TRIANGLE, START or SELECT (0x1009) plays sound 0x83 and leaves (the step stays 0); CROSS, R1 or RIGHT (0x4828, START aside, and none of 0x480) turn to the next page,
  * wrapping to page 0 after the last (3 pages when the mode is above 0, else 2), L1 or LEFT (0x480, none of 0x4828) to the previous one, wrapping to the last when it goes below 0, both with sound 0x82 and on to
- * step 1; both groups together or neither do nothing. Step 1 queues the CD file of the new page (D_8008DB28 for mode 0, D_8008DB2C otherwise) and goes to step 2, which waits for the CD to be idle and clears the
+ * step 1; both groups together or neither do nothing. Step 1 queues the CD file of the new page (Island_map_page_files_mode0 for mode 0, Island_map_page_files otherwise) and goes to step 2, which waits for the CD to be idle and clears the
  * step (the page picture is redrawn by step 0). Any other step returns 0 and does nothing.
  * Through a pointer to the state, as the asm keeps &D_800987F0 in s1 (cc1 still reaches the step at +0 gp-relative and the mode and cursor by an absolute lui, see Island_map_reset;
  * the global named at every access: 47 differing lines, 500 against 508 B). One Cd_enqueue_6 call per mode (cc1 cross-jumps the `jal`), the wrap of the turned-back page as one
@@ -83,9 +83,9 @@ s32 Island_map_step(void) {
         break;
     case 1:
         if (map->mode == 0) {
-            Cd_enqueue_6(D_8008DB28[map->cursor]);
+            Cd_enqueue_6(Island_map_page_files_mode0[map->cursor]);
         } else {
-            Cd_enqueue_6(D_8008DB2C[map->cursor]);
+            Cd_enqueue_6(Island_map_page_files[map->cursor]);
         }
         map->step++;
         break;

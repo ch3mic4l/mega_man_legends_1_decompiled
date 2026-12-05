@@ -13,15 +13,15 @@
 #include "scene.h"
 #include "stage_id.h"
 
-extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
+extern u32 D_80089F64[], Stage_downtown_choice_tag[], Stage_city_hall_level_tag_0[], Stage_city_hall_level_tag_1[], Stage_city_hall_level_tag_2[], Stage_city_hall_choice_tag[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 level_flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 Stage_choice_get(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 s32 Stage_choice_get_packed(s32 record_index);
-extern s8 Game_stage[], D_80089F04[];
+extern s8 Game_stage[], Stage_choice_group_by_stage[];
 extern u8 Stage_city_hall_level_choices[][7]; /* Choice states indexed by level and IDX slot. */
-extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
+extern s32 Stage_choice_words[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 /* Derive a level from the counter and limit, then apply it to matching IDX records.
  * The first tagged record can cap the level, debit the counter, or end the scan.

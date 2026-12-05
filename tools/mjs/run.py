@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Publish REV and pinned submodules offline, then submit to MJS (see docs/mjs.md)."""
+import datetime
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -114,6 +116,43 @@ def non_portable(options):
     return None
 
 
+# m7-evidsnap1: `--servbot-snapshot` captures these read-only lists on the host at submit time (no Servbot in a job), publishes
+# each content-addressed and write-once in the verdict store and names it to the job in its variable (tools/namepreflight.py
+# reads them as --servbot-state / --servbot-tips). A failed capture is a submit error, never a job without the snapshot.
+SERVBOT_LISTS = (('MML_SERVBOT_TASKS', ('servbot', 'ls', '--all', '--json')),
+                 ('MML_SERVBOT_TIPS', ('servbot', 'tip', 'ls', '--all', '--json')))
+
+
+class SnapshotError(Exception):
+    pass
+
+
+def servbot_snapshot(store=None):
+    """The `-e NAME=PATH` MJS options of a fresh Servbot snapshot (tasks, tips, capture time), or SnapshotError."""
+    captured = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    env = []
+    for name, cmd in SERVBOT_LISTS:
+        try:
+            p = subprocess.run(list(cmd), capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise SnapshotError(f'{" ".join(cmd)}: {error}') from None
+        if p.returncode:
+            raise SnapshotError(f'{" ".join(cmd)}: exit {p.returncode}: {(p.stderr or p.stdout).strip()[:200]}')
+        try:
+            items = json.loads(p.stdout)
+        except ValueError as error:
+            raise SnapshotError(f'{" ".join(cmd)}: not JSON: {error}') from None
+        if not isinstance(items, list) or any(not isinstance(t, dict) or not isinstance(t.get('id'), str)
+                                              or not isinstance(t.get('state'), str) for t in items):
+            raise SnapshotError(f'{" ".join(cmd)}: not a list of objects with id and state strings')
+        try:
+            path = verdicts.publish_blob(p.stdout.encode(), 'servbot', store)
+        except (OSError, verdicts.VerdictError) as error:
+            raise SnapshotError(f'{" ".join(cmd)}: not published: {error}') from None
+        env += ['-e', f'{name}={path}']
+    return env + ['-e', f'MML_SERVBOT_CAPTURED={captured}']
+
+
 def main(argv):
     mode = 'map' if argv[:1] == ['--map'] else 'run'
     if mode == 'map':
@@ -137,6 +176,8 @@ def main(argv):
     options = [v for v in options if v != '--dry-run']
     code_only = '--code-only' in options
     options = [v for v in options if v != '--code-only']
+    snapshot = '--servbot-snapshot' in options
+    options = [v for v in options if v != '--servbot-snapshot']
     home_options = [v for v in options if mjs_option(v.partition('=')[0]) == '--home-only']
     if kind is not None and home_options:
         raise ValueError('portable kind refuses --home-only')
@@ -152,6 +193,8 @@ def main(argv):
               file=sys.stderr)
         return 2
     wants_portable = bool(refused)
+    if snapshot and (kind is not None or wants_portable):
+        raise ValueError('--servbot-snapshot is for the nonportable route only (the snapshot lives in the verdict store)')
     if kind is not None:
         expected = portable.command(kind)
         if mode != 'run' or command != expected:
@@ -169,6 +212,7 @@ def main(argv):
     if dry_run:
         print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
               + ' home-only=' + ('yes' if home_only else 'no')
+              + (' servbot-snapshot=yes' if snapshot else '')
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
@@ -181,6 +225,14 @@ def main(argv):
         result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
         print(result.stdout or '', end='', flush=True)
         return portable.submitted(staged, result.returncode, result.stdout or '')
+    snap_env = []
+    if snapshot:
+        try:
+            snap_env = servbot_snapshot()
+        except SnapshotError as error:
+            print(f'mjs-submit: --servbot-snapshot failed, nothing submitted: {error}', file=sys.stderr)
+            return 2
+        print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
     entry = ['/opt/mml/entry.sh', sha, *command]
     if code_only:
         folder = codesnap.snapshot(sha)
@@ -211,7 +263,7 @@ def main(argv):
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # Explicit entry is needed because MJS starts its own shell wrapper.
-    args = ['mjs', mode, '--image', image_tag(), *env, *options, '--', *entry]
+    args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
     return subprocess.run(args, cwd=ROOT).returncode
 

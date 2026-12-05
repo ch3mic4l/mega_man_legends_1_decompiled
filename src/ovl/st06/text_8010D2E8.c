@@ -218,7 +218,7 @@ void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
 
 /* Initialises the record: f56 (+0x56) = -0xC8, f54, f58, f48, f46, f44, f78, f6E, fB0, fB2 = 0, f64 = 0x80, ORs 2 into f00,
  * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, pos.y = func_80048E6C(record)
- * with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_8012518C, func_800322A8(record, 0, 0) and f09 = 0. */
+ * with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &St06_grounded_actor_F38_reach_box, func_800322A8(record, 0, 0) and f09 = 0. */
 void St06_init_grounded_actor_facing_F38(StgRec *r) {
     s32 t;
 
@@ -241,7 +241,7 @@ void St06_init_grounded_actor_facing_F38(StgRec *r) {
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
-    r->f10 = PS1_A(&D_8012518C);
+    r->f10 = PS1_A(&St06_grounded_actor_F38_reach_box);
     func_800322A8((u8 *)r, 0, 0);
     r->f09 = 0;
 }
@@ -392,8 +392,8 @@ void Stg_move_forward_and_animate_b(StgRec *r) {
     r->f0D = 0;
 }
 
-extern u8 D_801251C0[];
-/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801251C0, f158 = 0x02000200, the word
+extern u8 St06_talker_51A4_reach_box[];
+/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of St06_talker_51A4_reach_box, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
 void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
@@ -401,7 +401,7 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_801251C0);
+    rec->f10 = PS1_A(St06_talker_51A4_reach_box);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
@@ -544,8 +544,8 @@ void Stg_talker_wait_select_51CC(StgRec *r) {
     r->f0D = 0;
 }
 
-extern u8 D_801251E4[];
-/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801251E4, f158 = 0x02000200, the word
+extern u8 St06_talker_51CC_reach_box[];
+/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of St06_talker_51CC_reach_box, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
 void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
@@ -553,7 +553,7 @@ void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_801251E4);
+    rec->f10 = PS1_A(St06_talker_51CC_reach_box);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;

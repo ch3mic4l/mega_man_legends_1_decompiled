@@ -3,7 +3,7 @@
  * target record. The asm is Actor_action_aim_target.s of the matching build's split; a0 is the record `rec`:
  *
  *   - rec[0xA] == 0: rec[0xA] = 1 and the halfwords +0x44, +0x46, +0x48, +0x108, +0x10A, +0x10E are cleared (stores in that order);
- *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of D_80098B18 and Actor_manual_aim_requested(rec) == 0 the AIM path runs, else the TAIL;
+ *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of Hud_drawn_gauges and Actor_manual_aim_requested(rec) == 0 the AIM path runs, else the TAIL;
  *   - AIM: v = Math_bearing_between_positions(rec + 0x14, s2 + 0x14) & 0xFFF -> halfword +0x10A; s1 = (s16)+0x56 - v (the halfword is read AFTER the call), then s1 > 0x800: s1 -= 0x1000, and s1 < -0x800:
  *     s1 += 0x1000 (tested on the new value); the lock-on byte (+0x174, signed byte, & 0xC0): zero -> Actor_turn_heading(rec, s1, 1); else Actor_test_held_weapon_request(rec) == 0 -> Actor_turn_heading(rec, s1, 0);
  *     then s1 = Math_pitch_between_positions(rec + 0x14, s2 + 0x14) - 0xC00 and v1 = (s16)+0x108 (read after the call). s1 == v1: +0x10E = 0. s1 - v1 > 0: a = (s16)+0x10E; a < 0 -> +0x10E = 0, else
@@ -11,7 +11,7 @@
  *     0x1C0. s1 - v1 < 0 is the mirror image (a > 0 -> 0, else a - 4 and < -0x40 -> -0x40; s1 - cur < step -> cur + step, else s1; +0x108 < -0x1C0 -> -0x1C0). Last: Camera_set_aim_pitch(+0x108, 0x15E);
  *   - TAIL: Actor_aim_pitch_from_input(rec, 2, 0x40); Camera_set_aim_pitch((s16)+0x108, 0x15E); +0x10E = 0 (the branch's delay slot: before the next call); lock-on byte & 0xC0 zero -> Actor_aim_turn_step(rec, 4, 0x48, 1);
  *     else Actor_weapon_blocks_turn_movement(rec) == 0 -> Actor_aim_turn_step(rec, 4, 0x48, 0); else the halfword +0xB4 = 0.
- * Actor_test_held_weapon_request and Actor_weapon_blocks_turn_movement (MATCHING, same unit) run for real on the tables D_80089A88 / D_80089A8A (12-byte rows, the byte at +0 and +2 of the row picked by the signed bytes
+ * Actor_test_held_weapon_request and Actor_weapon_blocks_turn_movement (MATCHING, same unit) run for real on the tables Weapon_attack_rows / Weapon_turn_allowed (12-byte rows, the byte at +0 and +2 of the row picked by the signed bytes
  * +0x170 / +0x171) and the halfwords +0x11C, +0x13C, +0x13A; the seven asm callees are recording doubles (wraps.h, ft_hook_Actor_action_aim_target): each logs its arguments, a copy of the record's
  * 0x200 bytes and the first eight bytes at each position argument as the callee would see them, and may change the record (a scribble: Actor_turn_heading sets +0x108 / +0x10E, Math_bearing_between_positions
  * +0x56, Math_pitch_between_positions +0x108) so that a read taken before the call instead of after it is a difference. The doubles return scripted results. The target record is synthetic data in `ps1ram`.
@@ -35,9 +35,9 @@
 #define WIN 0x200u
 #define TGT_OFF 0x000E8000u /* the target record, in ps1ram */
 #define W_TGT 0x00097D08u   /* D_80097D08 */
-#define W_FLAGS 0x00098B18u /* D_80098B18 */
-#define TAB1 0x00089A88u    /* D_80089A88: 12-byte rows, byte +0 */
-#define TAB3 0x00089A8Au    /* D_80089A8A: the same rows, byte +2 */
+#define W_FLAGS 0x00098B18u /* Hud_drawn_gauges */
+#define TAB1 0x00089A88u    /* Weapon_attack_rows: 12-byte rows, byte +0 */
+#define TAB3 0x00089A8Au    /* Weapon_turn_allowed: the same rows, byte +2 */
 #define MAXEV 8
 #define TGT_ADDR (PS1_KSEG0_BASE + TGT_OFF)
 
@@ -391,7 +391,7 @@ static const Row rows[] = {
      0, 0, 0,
      {{FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {0, 0x15E, 0, 0}}, {FTE_42094, {RECP, 4, 0x48, 1}}},
      {P1(0xA, 1), P2(0x44, 0), P2(0x46, 0), P2(0x48, 0), P2(0x108, 0), P2(0x10A, 0), P2(0x10E, 0)}},
-    /* 2: no target, lock-on 0x40, row 0 of D_80089A8A is 0: Actor_weapon_blocks_turn_movement = 1: only +0xB4 = 0 and +0x10E = 0 */
+    /* 2: no target, lock-on 0x40, row 0 of Weapon_turn_allowed is 0: Actor_weapon_blocks_turn_movement = 1: only +0xB4 = 0 and +0x10E = 0 */
     {"tail, lock 0x40, rowbyte 0",
      {P1(0xA, 1), PR4(W_TGT, 0), P1(0x174, 0x40), P1(0x170, 0), PR1(TAB3, 0), P2(0x108, 0x123), P2(0x10E, 7), P2(0xB4, 0x1234)},
      0, 0, 0,
@@ -403,7 +403,7 @@ static const Row rows[] = {
      0, 0, 0,
      {{FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {-5, 0x15E, 0, 0}}, {FTE_42094, {RECP, 4, 0x48, 0}}},
      {P2(0x10E, 0)}},
-    /* 4: a target, bit 1 of D_80098B18 clear: the tail without the Actor_manual_aim_requested call */
+    /* 4: a target, bit 1 of Hud_drawn_gauges clear: the tail without the Actor_manual_aim_requested call */
     {"target, flag bit clear",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 0xFFFFFFFDu), P1(0x174, 1), P2(0x108, 0x10), P2(0x10E, 2)},
      1, 0, 0,

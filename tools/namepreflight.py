@@ -120,6 +120,7 @@ import argparse
 import bisect
 import math
 import datetime
+import hashlib
 import json
 from pathlib import Path
 import os
@@ -546,28 +547,82 @@ def servbot_tips():
     return servbot_json("tip", "ls", "--all")
 
 
+# m7-evidsnap1: `tools/mjs/run.py --servbot-snapshot` captures both lists at submit time, publishes them content-addressed and
+# write-once (tools/mjs/verdicts.py) and names them to the job in these variables; `--servbot-state` / `--servbot-tips` default to them.
+SNAP_TASKS, SNAP_TIPS, SNAP_CAPTURED = "MML_SERVBOT_TASKS", "MML_SERVBOT_TIPS", "MML_SERVBOT_CAPTURED"
+ADDRESSED = re.compile(r"[0-9a-f]{64}\.json")
+
+
+def read_snapshot(path, what):
+    """(items, tips) from a Servbot JSON snapshot at PATH, else ValueError or OSError: items is the list of task (or tip)
+    objects; tips is the tip list of a combined `{"tasks", "tips"}` tasks snapshot (m7-retrotool21), else None. A
+    content-addressed file (`<sha256>.json`, as tools/mjs/run.py publishes it) must hash to its name."""
+    raw = Path(path).read_bytes()
+    name = Path(path).name
+    if ADDRESSED.fullmatch(name) and hashlib.sha256(raw).hexdigest() != name[:-5]:
+        raise ValueError("content does not match its content address")
+    items, tips = json.loads(raw), None
+    if what == "task" and isinstance(items, dict):
+        if not isinstance(items.get("tasks"), list) or not isinstance(items.get("tips"), list) \
+                or any(not isinstance(t, dict) for t in items["tips"]):
+            raise ValueError("expected an object with a `tasks` list and a `tips` list of objects")
+        items, tips = items["tasks"], items["tips"]
+    if not isinstance(items, list) or any(
+            not isinstance(t, dict) or not isinstance(t.get("id"), str)
+            or not isinstance(t.get("state"), str) for t in items):
+        raise ValueError(f"expected a list of {what} objects with id and state strings")
+    return items, tips
+
+
+def snapshot_source(a):
+    """The heading words naming where Servbot data comes from: live, or the snapshot files and their capture time."""
+    tasks, tips = getattr(a, "servbot_state", None), getattr(a, "servbot_tips", None)
+    if not tasks:
+        return "Servbot: live (`servbot ls --all --json`, `servbot tip ls --all --json`)"
+    captured = getattr(a, "servbot_captured", None)
+    if not captured:
+        try:
+            captured = datetime.datetime.fromtimestamp(os.stat(tasks).st_mtime, datetime.timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%SZ") + " (file time)"
+        except OSError:
+            captured = "unknown (file missing)"
+    if tips:
+        held = f"tips `{tips}`"
+    else:
+        try:
+            held = "tips in the same file" if read_snapshot(tasks, "task")[1] is not None else "no tips: merged tips unproved"
+        except (OSError, ValueError):
+            held = "no tips: merged tips unproved"
+    return (f"Servbot: SNAPSHOT, not live (tasks `{tasks}`, " + held
+            + f"; captured {captured})")
+
+
 def claim_state(a, rule="23"):
-    """Read a snapshot without consulting live Servbot, or read live state. The snapshot is either the list `servbot ls
-    --json` prints (tasks only: no merged tip is proved) or an object `{"tasks": [...], "tips": [...]}` holding `servbot ls
-    --all --json` and `servbot tip ls --all --json` as taken together (tools/mjs/namepreflight_job.py stages it; m7-retrotool21):
-    the same results as a live read of that moment."""
+    """Read Servbot snapshots without consulting live Servbot, or read live state. The tasks snapshot is either the list
+    `servbot ls --json` prints (tasks only: no merged tip is proved unless `--servbot-tips` names the tips snapshot; m7-evidsnap1)
+    or an object `{"tasks": [...], "tips": [...]}` holding `servbot ls --all --json` and `servbot tip ls --all --json` as taken
+    together (tools/mjs/namepreflight_job.py stages it; m7-retrotool21): the same results as a live read of that moment. An
+    unreadable or invalid file is unknown and fails closed: a bad tasks or tips file is a Servbot error (every row LIVE)."""
     snapshot = getattr(a, "servbot_state", None)
+    tips_file = getattr(a, "servbot_tips", None)
     if snapshot:
         tips, tips_err = [], "tasks-only snapshot has no merged tips"
         try:
-            tasks = json.loads(Path(snapshot).read_text())
-            if isinstance(tasks, dict):
-                if not isinstance(tasks.get("tasks"), list) or not isinstance(tasks.get("tips"), list) \
-                        or any(not isinstance(t, dict) for t in tasks["tips"]):
-                    raise ValueError("expected an object with a `tasks` list and a `tips` list of objects")
-                tasks, tips, tips_err = tasks["tasks"], tasks["tips"], None
-            if not isinstance(tasks, list) or any(
-                    not isinstance(t, dict) or not isinstance(t.get("id"), str)
-                    or not isinstance(t.get("state"), str) for t in tasks):
-                raise ValueError("expected a list of task objects with id and state strings")
+            tasks, tips = read_snapshot(snapshot, "task")
         except (OSError, ValueError) as e:
             return [], f"Servbot snapshot {snapshot}: {e}", [], "tasks-only snapshot has no merged tips"
-        return tasks, None, tips, tips_err
+        if tips is not None:
+            if tips_file:
+                return [], f"Servbot snapshot {snapshot}: holds tips already; --servbot-tips {tips_file} is ambiguous", [], \
+                    "tasks-only snapshot has no merged tips"
+            return tasks, None, tips, None
+        if not tips_file:
+            return tasks, None, [], tips_err
+        try:
+            tips, _ = read_snapshot(tips_file, "tip")
+        except (OSError, ValueError) as e:
+            return [], f"Servbot tips snapshot {tips_file}: {e}", [], f"tips snapshot {tips_file}: {e}"
+        return tasks, None, tips, None
     try:
         tasks, err = servbot_tasks(), None
     except Error as e:
@@ -1375,6 +1430,7 @@ def run(a):
           + (" -- advisory evidence (ruling 22): no verdict releases a claim; the reviewer and the gate decide"
              + ("; live test: ruling 23 (live = queued or running now, or reviewed CHANGES and not yet merged)"
                 if getattr(a, "rule", "23") == "23" else "; live test: the base rule and clauses (i)-(iii)")
+             + "; " + snapshot_source(a)
              if getattr(a, "evidence", False) else "") + "\n")
     if getattr(a, "evidence", False):
         live = print_evidence(a, r, base, tip, own, reach, table)
@@ -2649,7 +2705,7 @@ def run_manifest(a, base, tip, own, r):
 
     # item 4: competing claims, each judged from the claiming task's own range
     print("\n## Competing claims (other lanes' rows on a manifest file at the rename's parent; caller coverage from each "
-          "claiming task's own BASE..tip range and attempt; authority: ruling 23)\n")
+          f"claiming task's own BASE..tip range and attempt; authority: ruling 23; {snapshot_source(a)})\n")
     overrides = dict(x.split("=", 1) for x in (a.task_range or []))
     tasks, err, tips, terr = claim_state(a)
     ev = Evidence(a.repo, a.master, tasks, None, base, tip, current=a.task, lane=own, rule="23", servbot_error=err,
@@ -2857,8 +2913,13 @@ def main(argv=None, skipped_text=None):
                          "`servbot ls --all --json`; master subjects and landings from git)")
     ap.add_argument("--servbot-state", metavar="FILE",
                     help="read a Servbot snapshot instead of live Servbot (evidence and manifest): the list from "
-                         "servbot ls --json (tasks only; merged tips remain unproved) or {\"tasks\": [...], \"tips\": [...]} "
-                         "(servbot ls --all --json and servbot tip ls --all --json; tools/mjs/namepreflight_job.py)")
+                         "servbot ls --json (tasks only; without --servbot-tips merged tips remain unproved) or "
+                         "{\"tasks\": [...], \"tips\": [...]} (servbot ls --all --json and servbot tip ls --all --json; "
+                         "tools/mjs/namepreflight_job.py) (default $MML_SERVBOT_TASKS, which tools/mjs/run.py "
+                         "--servbot-snapshot sets in an MJS job)")
+    ap.add_argument("--servbot-tips", metavar="FILE",
+                    help="with a tasks-only --servbot-state: the tips JSON snapshot of servbot tip ls --all --json, used in "
+                         "place of live Servbot so a merged tip proves as live (default $MML_SERVBOT_TIPS)")
     ap.add_argument("--late", metavar="STEP0",
                     help="with --evidence and --task: allow clause (iii), late release, through this fix round's own Step 0 "
                          "master merge STEP0")
@@ -2897,6 +2958,14 @@ def main(argv=None, skipped_text=None):
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     a.skipped_text = skipped_text
+    # m7-evidsnap1: in an MJS job submitted with `tools/mjs/run.py --servbot-snapshot` the snapshots come from the environment
+    a.servbot_captured = None
+    if not a.servbot_state and not a.servbot_tips and os.environ.get(SNAP_TASKS):
+        a.servbot_state, a.servbot_tips = os.environ[SNAP_TASKS], os.environ.get(SNAP_TIPS) or None
+        a.servbot_captured = os.environ.get(SNAP_CAPTURED) or None
+    if a.servbot_tips and not a.servbot_state:
+        print("namepreflight: error: --servbot-tips needs --servbot-state (a tips snapshot alone is not a Servbot state)")
+        return 2
     try:
         return run(a)
     except Error as e:

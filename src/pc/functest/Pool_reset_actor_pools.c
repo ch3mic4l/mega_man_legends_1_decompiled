@@ -6,9 +6,9 @@
  *     asm: 0xBE4, 0x10BC, 0x3BFC, 0x168C, 0x217C, 0x11FC, 0x23C, 0x9FC), then a loop of N records (the bound is the sltiu: 2, 0x10, 0x10, 4, 0x20,
  *     0x40, 0x10, 0x20) that stores (kind | index) in the byte at +1 of each record, the record address stepping by the stride (0x5F4, 0x10C,
  *     0x3C0, 0x5A4, 0x10C, 0x48, 0x24, 0x50), the kind being 0x00, 0x10, 0x20, 0x40, 0x60, 0x80, 0xC0, 0xE0 in the order the pools come in;
- *   - between pools, words are zeroed: after the player pool nothing; after the first pool Pool_child_effect_in_use, D_80098A60; after the second D_800987E8,
- *     D_8009880C; after the third D_80098B20, D_80098B64; after the fourth D_800987CC, D_80098808; after the fifth Pool_class80_in_use, D_8009883C,
- *     D_800988C8, D_800988CC (the zeroing of the sixth pool's words comes after its Memory_range_zero call in the asm; it does not matter, the words lie
+ *   - between pools, words are zeroed: after the player pool nothing; after the first pool Pool_child_effect_in_use, Pool_child_effect_pending; after the second D_800987E8,
+ *     Pool_class20_pending; after the third D_80098B20, Pool_class40_pending; after the fourth D_800987CC, Pool_class60_pending; after the fifth Pool_class80_in_use, D_8009883C,
+ *     Pool_class80_pending, Pool_class80_pending_high (the zeroing of the sixth pool's words comes after its Memory_range_zero call in the asm; it does not matter, the words lie
  *     outside every pool); after the sixth Pool_classC0_in_use, Pool_classC0_pending; after the seventh D_800989CC, Pool_classE0_pending;
  *   - last, three zeroings that do not depend on the argument: the words D_800BBA90 .. +0x264 inclusive, and the block from the low stage address
  *     0x15BC00 to 0x15BFFC inclusive.

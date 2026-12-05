@@ -33,7 +33,7 @@
 #define A_87DC 0x000987DCu       /* D_800987DC */
 #define A_CUR 0x0009893Cu        /* D_8009893C */
 #define BUF 0x000BEAD8u          /* D_800BEAD8 */
-#define BEND 0x000BEF88u         /* D_800BEF88 */
+#define BEND 0x000BEF88u         /* Debug_text_buffer_end */
 #define BUF_LEN 0x6C0u           /* the buffer, the bound and room to run past it */
 #define GLOB 0x000987C0u         /* the globals' window */
 #define GLOB_LEN 0x2A0u

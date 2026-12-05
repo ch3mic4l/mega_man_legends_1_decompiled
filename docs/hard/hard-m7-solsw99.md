@@ -616,7 +616,7 @@ The fixture deliberately includes every signed byte index, including -128 and
 127, and overlaps a counter with an input position. A PL_WORK-only slot-array
 view would therefore assert an unsupported bound and is not used. The signed
 byte-table lookup probes perform the offset in PS1 address space instead of
-indexing before D_80089A8B. This has the same functional reason as the signed
+indexing before Weapon_hit_effect_types. This has the same functional reason as the signed
 displacement reads in game_800485E4.c, but is kept question-only here: it must
 be reviewed as genuine address translation, not the refused operand-order
 round trip. No variant matches, so no ruling is relied upon for promotion.

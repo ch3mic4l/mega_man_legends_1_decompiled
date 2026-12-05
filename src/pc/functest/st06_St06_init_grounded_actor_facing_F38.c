@@ -73,6 +73,6 @@ static void run_case(void (*fn)(StgRec *), u32 f56, u32 data) {
 }
 
 void functest_st06_St06_init_grounded_actor_facing_F38(void) {
-    run_case(st06__St06_init_grounded_actor_facing_F38, 0xff38u, PS1_A(ps1ram + 0x12518Cu)); /* f56 = -0xC8, &D_8012518C (overlay data lives in ps1ram) */
-    run_case(st06__St06_init_dialog_npc_on_floor, 0x12Cu, PS1_A(ps1ram + 0x1253C4u));  /* f56 = 0x12C, &D_801253C4 */
+    run_case(st06__St06_init_grounded_actor_facing_F38, 0xff38u, PS1_A(ps1ram + 0x12518Cu)); /* f56 = -0xC8, &St06_grounded_actor_F38_reach_box (overlay data lives in ps1ram) */
+    run_case(st06__St06_init_dialog_npc_on_floor, 0x12Cu, PS1_A(ps1ram + 0x1253C4u));  /* f56 = 0x12C, &St06_dialog_npc_on_floor_reach_box */
 }

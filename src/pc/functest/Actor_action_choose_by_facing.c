@@ -15,9 +15,9 @@
  *   - any other d: the default. The default: the unsigned byte +0xA below 5: the byte +0xA = 5. "x": x zero is the default; else the unsigned byte +0xA below 5: +9 = 5, the halfword +0xA = 0
  *     and Actor_action_flags_reset(rec); in every case the end.
  * Every callee runs for real: Actor_try_weapon_request over the chain Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_anim_request / Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation and Actor_test_pool_room over the pool, Actor_test_held_weapon_request over
- * the table D_80089A88, the starters on the record, Actor_action_flags_reset.
+ * the table Weapon_attack_rows, the starters on the record, Actor_action_flags_reset.
  *
- * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the table window around D_80089A88, the pool, the counter bytes and the global bytes) = the initial
+ * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the table window around Weapon_attack_rows, the pool, the counter bytes and the global bytes) = the initial
  * snapshot plus only the changes listed by hand (`out`, little-endian stores; unchanged bytes included). Every row is built from the asm's branches, not from the C. The record's base: the masks
  * +0x124 +0x126 +0x12C +0x12E +0x134 +0x138 +0x13A +0x13C are the bits 1 2 4 8 0x10 0x20 0x40 0x80, +0x174 = 0xC0 (Actor_try_weapon_request is blocked: it stores only +0x176 = 0) except where a row says
  * otherwise, +0x176 = 0x5C, +0x175 = 0x07, +0x177 = 9, +0xAC = 0x21, +0xA4 = 0x14 (Actor_action_flags_reset stores +0x174 = 0, +0x177 = 0, +0x175 = 0x06, +0x104 = 0x21, +0x100 = 0x14), +9 = 0x33,
@@ -32,7 +32,7 @@
 
 #include "memmap.h"
 
-extern u8 D_80089A88[], D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[], D_800C1B93[], D_800C4C48[];
+extern u8 Weapon_attack_rows[], D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[], D_800C1B93[], D_800C4C48[];
 extern s8 D_800B5320[], D_800B56D8[];
 
 void Actor_action_choose_by_facing(u8 *rec);
@@ -46,7 +46,7 @@ s32 Actor_try_walk_backward(u8 *rec, s32 arg1);
 s32 Actor_try_jump_with_recovery(u8 *rec);
 
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
-#define P_TAB ((u8 *)LAUNDER(D_80089A88))
+#define P_TAB ((u8 *)LAUNDER(Weapon_attack_rows))
 #define P_POOL ((u8 *)LAUNDER(D_800BFB20))
 #define P_CNT ((u8 *)LAUNDER(D_8009856C))
 #define P_T37 ((u8 *)LAUNDER(D_800899E0))
