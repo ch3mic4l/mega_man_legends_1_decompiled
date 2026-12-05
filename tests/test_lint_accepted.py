@@ -299,14 +299,17 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     # the st06 pitch rename/give-back pair, net zero at the tip (orchestrator ruling 2026-11-23 10:12, m7-mainname15fix2)
     pitch = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Stg_init_contact_approach"]
     assert sorted(e["id"] for e in pitch) == ["fm-st06-pitch-giveback", "fm-st06-pitch-rename"]
-    # family 253: six own rename/body pairs at 2f9d11ac8e45, PS1 bytes unchanged (orchestrator 2026-11-24 21:30, m7-stgfamsw1 r1 option (a))
+    # family 253: six own rename/body pairs at 2f9d11ac8e45, PS1 bytes unchanged (orchestrator 2026-11-24 21:30, m7-stgfamsw1 r1 option (a));
+    # the three st0b keys also hold m7-namepass40's identifier-only [sym] commits (orchestrator ruling NP40-FM, 2026-12-04)
     fam253 = {   # function: (id stem, file, promotion commit, the later commits of its key)
         "St06_table_cue_actor_update": ("fm-st06-tablecue", "src/ovl/st06/text_801142A8.c", "5c965805caa5",
                                         ["2f9d11ac8e45", "05d2b5c45efc"]),
         "St0b_lake_cued_actor_update": ("fm-st0b-lakecued", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
-                                        ["2f9d11ac8e45", "05d2b5c45efc"]),
-        "St0b_script_actor_A570_update": ("fm-st0b-a570", "src/ovl/st0b/text_80101270.c", "77c1c1b58316", ["d738d6f69014", "2f9d11ac8e45"]),
-        "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/text_80101270.c", "77c1c1b58316", ["d738d6f69014", "2f9d11ac8e45"]),
+                                        ["c6ad8c3266a6", "9fe781ec02fc", "2f9d11ac8e45", "05d2b5c45efc"]),
+        "St0b_script_actor_A570_update": ("fm-st0b-a570", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+                                          ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
+        "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+                                             ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
         "St17_timed_paired_script_actor_update": ("fm-st17-timedpair", "src/ovl/st17/text_8010702C.c", "77c1c1b58316",
                                                   ["fa44f5d8f076", "2f9d11ac8e45", "47b7c783a64b", "b9df3235002f"]),
         "St17_group_0B_actor_update": ("fm-st17-group0b", "src/ovl/st17/text_80109334.c", "77c1c1b58316",
