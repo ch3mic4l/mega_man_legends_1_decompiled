@@ -3281,38 +3281,45 @@ void Model_draw_block_mode3(u8 *block, s32 depth) {
 /* Draws the packed face/UV entry used by Model_draw_sections_mode3 and Model_draw_block_mode3.
  * Reads scratchpad projection/fog state; writes quad primitives and OT links,
  * calling Model_split_quad for subdivision. The face draw of mode 3 (twin of Model_draw_entry_mode0). */
-#ifdef NON_MATCHING
+/* m7-fablepass9 (FUNCTIONAL before, 199 differing lines): byte-identical with one marked device, the frame pad. The asm is Model_draw_entry_mode0's and so is the form. What the form rests on,
+ * each read from the asm: the entry's two header words stay in their registers and are reused, the face word for the clut / tpage word and then the
+ * link mask, the colour word for the tag (one local each: [M14]); the three-vertex load and the three screen stores are single statements of gte.h
+ * (as the original's inline sequences); the early skip of a chained face without a head is a `continue`, which passes the step at the loop's
+ * end, so the step is written there too (see docs/hard/hard-m7-fablepass9.md, "A second copy of the loop step"); the PC's test for a chain with no head
+ * is PC-only code at a PC_HOOK site. Equivalence test kept: src/pc/functest/Model_draw_entry_mode3.c. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
-#define SHL(v, n) ((u32)(v) << ((n) & 31)) /* sllv, including wrapping sums of corner coordinates */
-#define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0)
-/* FUNCTIONAL: asm-identical to Model_draw_entry_mode0, with defined low-five-bit shifts.
- * A chained first face still runs culling; skip only its draw link (the original
- * loads through address 1) or split (which would pass slot 1 to Model_split_quad). */
+#define SHL(v, n) PS1_SLLV((u32)(v), n) /* the asm's sllv: the count comes from data (PS1_SLLV keeps the R3000's low five bits on the PC); unsigned, so the corner sums wrap */
+#define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
+/* A chained face with no head face drawn yet (head 1) still runs culling; the PS1 code would then link through address 1 or hand slot 1 to
+ * Model_split_quad (an address error the game's data never causes), and the PC build skips those two steps (PC_HOOK(model_chain_no_head)). */
+/* FAKEMATCH(frame-pad, edited body): pad[0..1] are never used: they give the frame's two empty words at sp+0x10 / sp+0x14, which Model_split_quad (this file) has live at the same offsets in its own frame */
 void Model_draw_entry_mode3(u8 *pair) {
-    QuadWork *work = SPAD(0x100);
+    QuadWork *work = SPAD(0x100); /* the asm's base register s0 */
+    s32 pad[2]; /* never used: the frame's two words at sp+0x10 / sp+0x14 (the frame-pad device above) */
     s32 clip_area, depth_or_sz0, corner_or_sz1, uv_or_sz2, uv_or_sz3; /* NCLIP's result and SZ0..SZ3 (depth_or_sz0 then the depth; corner_or_sz1 first holds each corner word, uv_or_sz2 / uv_or_sz3 last the uv words) */
-    u32 face_word = ((u32 *)pair)[1];
-    u32 uv_word = ((u32 *)pair)[0];
-    u32 faces_left = face_word >> 24;
-    s32 *face = PS1_KUSEG_P(s32, face_word & PSX_TAG_ADDR_MASK) + 1;
-    u32 *uv_words = PS1_KUSEG_P(u32, uv_word & PSX_TAG_ADDR_MASK);
-    u32 texture_page = SW(0x1C8 + ((uv_word >> 22) & 0x3C));
-    s32 cell_shift = *(u8 *)SPAD(0x74);
-    s32 vertex_shift = (uv_word >> 28) + cell_shift;
-    s32 fog_shift = cell_shift + 9;
+    u32 word1 = ((u32 *)pair)[1]; /* the face list word; then the clut / tpage word; then, ahead of the loop, the link mask (one register in the asm) */
+    u32 word0 = ((u32 *)pair)[0]; /* the colour list word; then, ahead of the loop, the tag's length byte in place (9 << 24) */
+    u32 faces_left = word1 >> 24;
+    s32 *face = PS1_KUSEG_P(s32, word1 & PSX_TAG_ADDR_MASK) + 1;
+    u32 *uv_words = PS1_KUSEG_P(u32, word0 & PSX_TAG_ADDR_MASK);
+    s32 cell_shift, vertex_shift, fog_shift;
     s32 origin_x, origin_y, origin_z; /* the cell origin (scratchpad 0x140..0x144), scaled */
     u32 chain_head = 1;
     s32 flags, near_depth, far_depth, pair_near, pair_far, bend_x, bend_y;
     u32 *prim;
-    u32 quad_tag;
 
-    quad_tag = 9 << PSX_TAG_LEN_SHIFT;
+    word1 = SW(0x1C8 + ((word0 >> 22) & 0x3C));
+    cell_shift = *(u8 *)SPAD(0x74);
+    vertex_shift = (word0 >> 28) + cell_shift;
+    fog_shift = cell_shift + 9;
+    word0 = 9 << PSX_TAG_LEN_SHIFT; /* the tag of a POLY_FT4 */
     SW(0x1FC) = faces_left;
-    SW(0x158) = texture_page & 0xFFFF0000;
-    SW(0x15C) = texture_page << 16;
+    SW(0x158) = word1 & 0xFFFF0000;
+    SW(0x15C) = word1 << 16;
+    word1 = PSX_TAG_ADDR_MASK; /* the link mask */
     origin_x = SHL(*(s16 *)SPAD(0x140), cell_shift);
     origin_y = SHL(*(s16 *)SPAD(0x142), cell_shift);
     origin_z = SHL(*(s16 *)SPAD(0x144), cell_shift);
@@ -3320,7 +3327,9 @@ void Model_draw_entry_mode3(u8 *pair) {
         flags = face[-1];
         faces_left--;
         if (FL_BIT(flags, 28) && chain_head == 0) {
-            goto next;
+            face += 4; /* `continue` passes the step at the loop's end: it is written here too */
+            uv_words += 2;
+            continue;
         }
         corner_or_sz1 = face[0];
         work->v[0][0] = SHL(SB(corner_or_sz1, 0), vertex_shift) + origin_x;
@@ -3334,12 +3343,7 @@ void Model_draw_entry_mode3(u8 *pair) {
         work->v[2][1] = origin_y - SHL(UB(corner_or_sz1, 3), vertex_shift);
         corner_or_sz1 = face[2];
         work->v[2][2] = SHL(SB(corner_or_sz1, 0), vertex_shift) + origin_z;
-        gte_lwc2_m(0, work->v[0], 0);
-        gte_lwc2_m(1, work->v[0], 4);
-        gte_lwc2_m(2, work->v[0], 8);
-        gte_lwc2_m(3, work->v[0], 12);
-        gte_lwc2_m(4, work->v[0], 16);
-        gte_lwc2_m(5, work->v[0], 20);
+        gte_ldv3(work->v[0]);
         gte_ld_wait();
         gte_rtpt();
         work->v[3][0] = SHL(SB(corner_or_sz1, 1), vertex_shift) + origin_x;
@@ -3356,12 +3360,8 @@ void Model_draw_entry_mode3(u8 *pair) {
             clip_area = -clip_area;
         }
         prim = PS1_P(u32, SW(0x70));
-        gte_swc2(12, prim, 8);
-        gte_swc2(13, prim, 0x10);
-        gte_swc2(14, prim, 0x18);
-        gte_swc2(12, work->sxy[0], 0);
-        gte_swc2(13, work->sxy[0], 4);
-        gte_swc2(14, work->sxy[0], 8);
+        gte_swc2_sxy3_at(prim, 8, 0x10, 0x18);
+        gte_swc2_sxy3_at(work->sxy[0], 0, 4, 8);
         gte_lwc2(0, work->v[3], 0);
         gte_lwc2(1, work->v[3], 4);
         gte_ld_wait();
@@ -3369,10 +3369,7 @@ void Model_draw_entry_mode3(u8 *pair) {
         work->code = (flags & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, prim + 8, 0);
         gte_swc2(14, work->sxy[3], 0);
-        gte_swc2(16, &depth_or_sz0, 0);
-        gte_swc2(17, &corner_or_sz1, 0);
-        gte_swc2(18, &uv_or_sz2, 0);
-        gte_swc2(19, &uv_or_sz3, 0);
+        gte_swc2_sz4(&depth_or_sz0, &corner_or_sz1, &uv_or_sz2, &uv_or_sz3);
         if ((*(u16 *)SPAD(0x160) < 0x140 && *(u16 *)SPAD(0x162) < 0xF0) ||
             (*(u16 *)SPAD(0x164) < 0x140 && *(u16 *)SPAD(0x166) < 0xF0) ||
             (*(u16 *)SPAD(0x168) < 0x140 && *(u16 *)SPAD(0x16A) < 0xF0) ||
@@ -3421,7 +3418,7 @@ void Model_draw_entry_mode3(u8 *pair) {
             gte_lwc2(6, &work->code, 0);
             gte_ld_wait();
             gte_dpcs();
-            work->fog = *((u8 *)SPAD(0x100) + ((depth_or_sz0 >> (fog_shift & 31)) & 0x1F)) << 16;
+            work->fog = *((u8 *)SPAD(0x100) + (PS1_SRAV(depth_or_sz0, fog_shift) & 0x1F)) << 16;
             gte_swc2(22, &work->code, 0);
         }
         if (flags < 0 && FL_BIT(flags, 27)) {
@@ -3443,9 +3440,11 @@ void Model_draw_entry_mode3(u8 *pair) {
             }
         }
         if FL_BIT(flags, 28) {
-            if (chain_head == 1) {
+#ifdef VERSION_PC
+            if (PC_HOOK(model_chain_no_head, chain_head)) { /* the PS1 code has no such test: see the comment above the function */
                 goto next;
             }
+#endif
             work->split_slot = chain_head;
         } else {
             work->split_slot = SW(0x3C) + ((depth_or_sz0 >> 3) << 2);
@@ -3459,23 +3458,24 @@ void Model_draw_entry_mode3(u8 *pair) {
         goto next;
     draw:
         prim[5] = ((u32)uv_or_sz2 >> 16) | work->tpage;
-        prim[7] = uv_or_sz3 & 0xFFFF;
+        prim[7] = uv_or_sz3 & 0xFFFF; /* NEEDED: the mask (formlint: without it 6 differing lines, 1988 -> 1984 B) */
         prim[9] = (u32)uv_or_sz3 >> 16;
         if FL_BIT(flags, 28) {
             u32 *previous_prim;
 
-            if (chain_head == 1) {
+#ifdef VERSION_PC
+            if (PC_HOOK(model_chain_no_head, chain_head)) { /* the PS1 code has no such test: see the comment above the function */
                 goto next;
             }
+#endif
             previous_prim = PS1_P(u32, chain_head);
-
-            PSX_TAG_WORD(prim) = quad_tag | PSX_TAG_WORD(previous_prim);
-            PSX_TAG_WORD(previous_prim) = quad_tag | PSX_LINK(prim);
+            PSX_TAG_WORD(prim) = word0 | PSX_TAG_WORD(previous_prim);
+            PSX_TAG_WORD(previous_prim) = (PS1_A(prim) & word1) | word0;
         } else {
             u32 *ot_slot = PS1_P(u32, SW(0x3C)) + (depth_or_sz0 >> 3);
 
-            PSX_TAG_WORD(prim) = quad_tag | PSX_TAG_WORD(ot_slot);
-            PSX_TAG_WORD(ot_slot) = PSX_LINK(prim);
+            PSX_TAG_WORD(prim) = word0 | PSX_TAG_WORD(ot_slot);
+            PSX_TAG_WORD(ot_slot) = PS1_A(prim) & word1;
         }
         prim[3] = (uv_or_sz2 & 0xFFFF) | work->clut | work->fog;
         if (!FL_BIT(flags, 28)) {
@@ -3499,9 +3499,6 @@ void Model_draw_entry_mode3(u8 *pair) {
 #undef SB
 #undef SW
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_entry_mode3);
-#endif
 
 /* Does nothing. */
 void func_800272C8(void) {
