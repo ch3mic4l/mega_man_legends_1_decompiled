@@ -9,7 +9,7 @@ void st17__St17_spark_write_aged_sprite_packet_early(void *, s32);
 void st17__Stg_spark_write_aged_sprite_packet_AF38(u8 *, s32);
 void st17__Stg_spark_write_aged_sprite_packet_B524_slot1(void *, s32);
 void st17__Stg_spark_write_aged_sprite_packet_B524_slot3(void *, s32);
-extern u8 D_8011AF44[], D_8011B534[];
+extern u8 St17_aged_spark_texture_u[], St17_glow_spark_texture_u[];
 #define REC 0x1a0000u
 #define PKT 0x1b0000u
 #define TAB 20u /* the tables are read at 0..19 (life 0..79) */
@@ -81,18 +81,18 @@ static void run_case(void (*fn)(void *,s32),u8 *tab,u32 k){
     memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);free(initial);
 }
 /* St17_spark_write_aged_sprite_packet_early (text_80105A0C.c): registered as its own fixture (its asm is not a relocation-only copy of
- * Stg_spark_write_aged_sprite_packet_early), with its own table D_8011B534 and word 5 constant K = 0x4E0000. */
+ * Stg_spark_write_aged_sprite_packet_early), with its own table St17_glow_spark_texture_u and word 5 constant K = 0x4E0000. */
 void functest_st17_St17_spark_write_aged_sprite_packet_early(void){
-    run_case(b9bc,D_8011B534,0x4e0000u);
+    run_case(b9bc,St17_glow_spark_texture_u,0x4e0000u);
 }
-/* The ungated members (byte +4 not read; otherwise the asm of St17_spark_write_aged_sprite_packet_early): Stg_spark_write_aged_sprite_packet_AF38 (text_80101E74.c, table D_8011AF44),
- * Stg_spark_write_aged_sprite_packet_B524_slot1 and Stg_spark_write_aged_sprite_packet_B524_slot3 (text_80105A0C.c, table D_8011B534), word 5 from `lui 0x4E` (K = 0x4E0000). */
+/* The ungated members (byte +4 not read; otherwise the asm of St17_spark_write_aged_sprite_packet_early): Stg_spark_write_aged_sprite_packet_AF38 (text_80101E74.c, table St17_aged_spark_texture_u),
+ * Stg_spark_write_aged_sprite_packet_B524_slot1 and Stg_spark_write_aged_sprite_packet_B524_slot3 (text_80105A0C.c, table St17_glow_spark_texture_u), word 5 from `lui 0x4E` (K = 0x4E0000). */
 void functest_st17_Stg_spark_write_aged_sprite_packet_AF38(void){
-    ungated=1;run_case(a974,D_8011AF44,0x4e0000u);ungated=0;
+    ungated=1;run_case(a974,St17_aged_spark_texture_u,0x4e0000u);ungated=0;
 }
 void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1(void){
-    ungated=1;run_case(b8ec,D_8011B534,0x4e0000u);ungated=0;
+    ungated=1;run_case(b8ec,St17_glow_spark_texture_u,0x4e0000u);ungated=0;
 }
 void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3(void){
-    ungated=1;run_case(baa0,D_8011B534,0x4e0000u);ungated=0;
+    ungated=1;run_case(baa0,St17_glow_spark_texture_u,0x4e0000u);ungated=0;
 }

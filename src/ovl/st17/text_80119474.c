@@ -118,7 +118,7 @@ void Stg_dispatch_f04(StgRec *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
 void St17_request_entry_2arg(s32 arg0, s32 arg1);
 extern u8 D_800BBA90;
-extern u8 D_80121278[];
+extern u8 St17_entry_2_spawn_records[];
 void St17_cue_02_00_request_entry_2(StgRec *arg0);
 extern u32 St17_scene_data_03_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
@@ -209,14 +209,14 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     }
 }
 
-extern u8 D_80122038[];
+extern u8 St17_scene_06_wait_spawn_record[];
 /* Entry 6 in the timeline for scene data 0x06. Start the actors described by
- * D_80122038, then wait for Fade_timer to clear before setting phase 3 and
+ * St17_scene_06_wait_spawn_record, then wait for Fade_timer to clear before setting phase 3 and
  * clearing state bit 0x80. */
 void St17_step_timeline_06_spawn_wait(StgRec *obj) {
     switch (obj->f06) {
     case 0:
-        Scene_spawn_record(D_80122038);
+        Scene_spawn_record(St17_scene_06_wait_spawn_record);
         obj->f06++;
         break;
     case 1:
@@ -232,9 +232,9 @@ void St17_step_timeline_06_spawn_wait(StgRec *obj) {
 
 void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);
 extern u8 Stage_request[];
-extern u8 D_8012204C[];
+extern u8 St17_scene_06_actor_spawn_record[];
 
-/* Timeline 06 group 1, cue 1 spawns from D_8012204C at age zero,
+/* Timeline 06 group 1, cue 1 spawns from St17_scene_06_actor_spawn_record at age zero,
  * clears mask 0x02 in the f28 actor and sets shared controller mode 0. */
 void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
     u8 *actor_flags;
@@ -242,19 +242,19 @@ void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
     if (cue->f10 == 0) {
         actor_flags = PS1_P(u8, cue->f28);
         *actor_flags &= 0xFD;
-        Scene_spawn_record(D_8012204C);
+        Scene_spawn_record(St17_scene_06_actor_spawn_record);
         St17_set_stage17_entry_request_saved_pose_b(Stage_request, 0);
     }
 }
 
-/* Timeline 06 (D_80122628) group 1, cue 2: at f10 == 0, spawns the record D_80122074 through Scene_spawn_record. */
+/* Timeline 06 (St17_scene_06_after_load_cues) group 1, cue 2: at f10 == 0, spawns the record D_80122074 through Scene_spawn_record. */
 void St17_cue_timeline_06_spawn_record_2074(StgRec *obj) {
     if (obj->f10 == 0) {
         Scene_spawn_record(D_80122074);
     }
 }
 
-/* Timeline 06 (D_80122628) group 1, cue 3: at f10 == 0, spawns the record D_80122060 through Scene_spawn_record. */
+/* Timeline 06 (St17_scene_06_after_load_cues) group 1, cue 3: at f10 == 0, spawns the record D_80122060 through Scene_spawn_record. */
 void St17_cue_timeline_06_spawn_record_2060(StgRec *obj) {
     if (obj->f10 == 0) {
         Scene_spawn_record(D_80122060);
@@ -262,7 +262,7 @@ void St17_cue_timeline_06_spawn_record_2060(StgRec *obj) {
 }
 
 /* The scene 06 timeline cue table selects this empty callback.
- * D_80122628 word 21. */
+ * St17_scene_06_after_load_cues word 21. */
 void St17_step_scene_06_timeline_cue_04_group_01_idle(StgRec *unused_0) {}
 
 void Pool_defer_class40_free(u8 *arg0);
@@ -325,39 +325,39 @@ void St17_set_stage17_entry_request_saved_pose_b(u8 *unused_0, s32 entry) {
     D_800C356A[0] = D_800B55F2;
 }
 
-extern u8 D_80122B8A;
-extern u8 D_80122B89;
-extern u8 D_80122B88[0x10];
+extern u8 St17_sequence_pair_first_position_2B88;
+extern u8 St17_sequence_pair_first_previous_value_2B88;
+extern u8 St17_sequence_pair_cursor_2B88[0x10];
 extern u32 St17_sequence_pair_first_scripts_2B88[];
-extern u32 D_80122B90;
+extern u32 St17_sequence_pair_first_script_2B88;
 /* Reset the first shared byte-script cursor and select its script from St17_sequence_pair_first_scripts_2B88.
  * The script contents are not identified. */
 void Stg_sequence_pair_select_first_2B88(s32 script_index) {
     u32 *p = &St17_sequence_pair_first_scripts_2B88[script_index];
 
-    D_80122B8A = 0;
-    D_80122B89 = 0;
-    D_80122B88[0] = 0;
-    D_80122B90 = *p;
+    St17_sequence_pair_first_position_2B88 = 0;
+    St17_sequence_pair_first_previous_value_2B88 = 0;
+    St17_sequence_pair_cursor_2B88[0] = 0;
+    St17_sequence_pair_first_script_2B88 = *p;
 }
 
-extern u8 D_80122B8D;
-extern u8 D_80122B8C;
-extern u8 D_80122B8B;
+extern u8 St17_sequence_pair_second_position_2B88;
+extern u8 St17_sequence_pair_second_previous_value_2B88;
+extern u8 St17_sequence_pair_second_value_2B88;
 extern u32 St17_sequence_pair_second_scripts_2B88[];
-extern u32 D_80122B94;
+extern u32 St17_sequence_pair_second_script_2B88;
 /* Reset the second shared byte-script cursor and select its script from St17_sequence_pair_second_scripts_2B88.
  * The script contents are not identified. */
 void Stg_sequence_pair_select_second_2B88(s32 script_index) {
     u32 *p = &St17_sequence_pair_second_scripts_2B88[script_index];
 
-    D_80122B8D = 0;
-    D_80122B8C = 0;
-    D_80122B8B = 0;
-    D_80122B94 = *p;
+    St17_sequence_pair_second_position_2B88 = 0;
+    St17_sequence_pair_second_previous_value_2B88 = 0;
+    St17_sequence_pair_second_value_2B88 = 0;
+    St17_sequence_pair_second_script_2B88 = *p;
 }
 
-/* The two byte-script cursors at 0x80122B88 (PS1-layout view over D_80122B88..D_80122B94): current bytes, the two index bytes (2 and 5) and the script addresses (8 and 0xC). */
+/* The two byte-script cursors at 0x80122B88 (PS1-layout view over St17_sequence_pair_cursor_2B88..St17_sequence_pair_second_script_2B88): current bytes, the two index bytes (2 and 5) and the script addresses (8 and 0xC). */
 typedef struct {
     u8 f0;
     u8 f1;
@@ -372,20 +372,20 @@ typedef struct {
 PS1_LAYOUT(StgScriptCur, 0x10);
 
 /* The step that goes with Stg_sequence_pair_select_first_2B88 / _second_2B88: advances both byte-script
- * cursors of the block D_80122B88 (0x7E holds, 0x7F restarts at 0, else +1), stores each cursor's
+ * cursors of the block St17_sequence_pair_cursor_2B88 (0x7E holds, 0x7F restarts at 0, else +1), stores each cursor's
  * current byte and copies them to player f168/f169. The script contents are not identified. */
 void Stg_sequence_pair_step_player(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgScriptCur *c = (StgScriptCur *)D_80122B88; /* PS1-layout */
+    StgScriptCur *c = (StgScriptCur *)St17_sequence_pair_cursor_2B88; /* PS1-layout */
     s8 t; /* matching: t stays a signed byte (widening it changes twenty listing lines, including load/store scheduling, and shrinks the function from 232 to 224 bytes) */
     s32 n;
 
-    t = PS1_P(s8, D_80122B90)[(s8)PS1_RAM_REF(u8, D_80122B8A) + 1];
+    t = PS1_P(s8, St17_sequence_pair_first_script_2B88)[(s8)PS1_RAM_REF(u8, St17_sequence_pair_first_position_2B88) + 1];
     if (t != 0x7E) {
         if (t == 0x7F) {
-            PS1_RAM_REF(u8, D_80122B8A) = 0;
+            PS1_RAM_REF(u8, St17_sequence_pair_first_position_2B88) = 0;
         } else {
-            PS1_RAM_REF(u8, D_80122B8A) = (s8)PS1_RAM_REF(u8, D_80122B8A) + 1;
+            PS1_RAM_REF(u8, St17_sequence_pair_first_position_2B88) = (s8)PS1_RAM_REF(u8, St17_sequence_pair_first_position_2B88) + 1;
         }
     }
     c->f0 = PS1_P(u8, c->script0)[c->idx0];
@@ -465,10 +465,10 @@ void St17_draw_screen_tint(void) {
 }
 
 /* The tint scene cue table selects this empty callback.
- * D_80122A34 word 1. */
+ * St17_scene_2A_after_load_cues word 1. */
 void St17_step_tint_scene_cue_00_idle(StgRec *unused_0) {}
-extern u8 D_801226F0[];
-extern u16 D_80122A04[12]; /* three tint rows of four halfwords */
+extern u8 St17_tint_scene_cue_01_spawn_record[];
+extern u16 St17_tint_scene_cue_01_emitter_positions[12]; /* three tint rows of four halfwords */
 
 u8 * Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void St17_draw_screen_tint(void);
@@ -486,13 +486,13 @@ void St17_step_tint_scene_cue_01(StgRec *controller) {
         linked_actor->f00 &= 0xFD;
         linked_actor = PS1_P(StgRec, controller->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
         linked_actor->f08 += 1;
-        Scene_spawn_record(D_801226F0);
+        Scene_spawn_record(St17_tint_scene_cue_01_spawn_record);
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        Stg_particle_emitter_spawn_warmed(D_80122A04, 4, 1, 0x14, -3, 0);
-        Stg_particle_emitter_spawn_warmed(D_80122A04 + 4, 5, 2, 0x14, -4, 0);
-        Stg_particle_emitter_spawn_warmed(D_80122A04 + 8, 0xA, 3, 0x14, -6, 0);
+        Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_01_emitter_positions, 4, 1, 0x14, -3, 0);
+        Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_01_emitter_positions + 4, 5, 2, 0x14, -4, 0);
+        Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_01_emitter_positions + 8, 0xA, 3, 0x14, -6, 0);
         break;
     case 21:
     case 31:
@@ -502,8 +502,8 @@ void St17_step_tint_scene_cue_01(StgRec *controller) {
     }
     St17_draw_screen_tint();
 }
-extern u8 D_80122704[];
-extern u16 D_80122A1C[];
+extern u8 St17_tint_scene_cue_02_spawn_record[];
+extern u16 St17_tint_scene_cue_02_emitter_positions[];
 
 /* Returns the linked actor to its pool and spawns the next actor on
  * tick zero. Sets up two effect emitters on tick 1 and draws the
@@ -512,12 +512,12 @@ void St17_step_tint_scene_cue_02(StgRec *controller) {
     switch (controller->f10) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, controller->f28));
-        Scene_spawn_record(D_80122704);
+        Scene_spawn_record(St17_tint_scene_cue_02_spawn_record);
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        Stg_particle_emitter_spawn_warmed(D_80122A1C, 0xA, 3, 0x14, -5, 0);
-        Stg_particle_emitter_spawn_warmed(D_80122A1C + 4, 5, 1, 0x14, -6, 0);
+        Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_02_emitter_positions, 0xA, 3, 0x14, -5, 0);
+        Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_02_emitter_positions + 4, 5, 1, 0x14, -6, 0);
         break;
     case 2:
         break;
@@ -525,8 +525,8 @@ void St17_step_tint_scene_cue_02(StgRec *controller) {
     St17_draw_screen_tint();
 }
 
-extern u8 D_80122718[];
-extern u16 D_80122A2C[4]; /* one tint row */
+extern u8 St17_tint_scene_cue_03_spawn_record[];
+extern u16 St17_tint_scene_cue_03_emitter_position[4]; /* one tint row */
 
 /* Returns the f2C actor to its pool and spawns the next actor on
  * tick zero. Sets up an effect emitter on tick 1 and advances the f30
@@ -537,11 +537,11 @@ void St17_step_tint_scene_cue_03(StgRec *controller) {
     switch (controller->f10) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, controller->f2C));
-        Scene_spawn_record(D_80122718);
+        Scene_spawn_record(St17_tint_scene_cue_03_spawn_record);
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        Stg_particle_emitter_spawn_warmed(D_80122A2C, 0xA, 3, 0x14, -5, 0);
+        Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_03_emitter_position, 0xA, 3, 0x14, -5, 0);
         break;
     case 20:
         linked_actor = PS1_P(StgRec, controller->f30);
@@ -551,11 +551,11 @@ void St17_step_tint_scene_cue_03(StgRec *controller) {
     St17_draw_screen_tint();
 }
 
-extern u8 D_80122740[0x28];
-extern s32 D_80122B98;
+extern u8 St17_scene_handoff_spawn_records[0x28];
+extern s32 St17_scene_2A_skip_state;
 
 /* Requests entry 3, changes the linked actor state and clears pools 0x20 and 0x40.
- * Waits for the scene flag to clear, then runs both D_80122740 records after a 30-tick delay. */
+ * Waits for the scene flag to clear, then runs both St17_scene_handoff_spawn_records records after a 30-tick delay. */
 void St17_step_scene_handoff_wait(StgRec *record) {
     u8 *linked;
 
@@ -572,7 +572,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         return;
     case 1:
         if (record->f10 == 0xAA) {
-            D_80122B98 |= 0x80;
+            St17_scene_2A_skip_state |= 0x80;
             Fade_start_task(0xF);
             record->f06 = record->f06 + 1;
         }
@@ -589,8 +589,8 @@ void St17_step_scene_handoff_wait(StgRec *record) {
             record->state = record->state - 1;
             return;
         }
-        Scene_spawn_record(D_80122740);
-        Scene_spawn_record(D_80122740 + 0x14);
+        Scene_spawn_record(St17_scene_handoff_spawn_records);
+        Scene_spawn_record(St17_scene_handoff_spawn_records + 0x14);
         Fade_start_task(7);
         record->f06 = 0;
         func_8001F158();
@@ -649,7 +649,7 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
     }
     case 1:
         if (Fade_timer == 0) {
-            D_80122B98 &= ~0x80;
+            St17_scene_2A_skip_state &= ~0x80;
             scene->f06++;
         }
         break;
@@ -701,15 +701,15 @@ void St17_step_scene_2A_actor_and_script_cues(StgRec *scene) {
 }
 
 /* The tint scene cue table selects this empty callback.
- * D_80122A34 word 15. */
+ * St17_scene_2A_after_load_cues word 15. */
 void St17_step_tint_scene_cue_07_idle(StgRec *unused_0) {}
 
-extern u8 D_80122B9C;
+extern u8 St17_saved_player_byte_170;
 extern u8 D_800B5320;
 extern u32 D_800BC7F0;
-extern u8 D_801226DC[];
-extern u8 D_80122768[];
-extern u8 D_801227C4[];
+extern u8 St17_scene_2A_spawn_record[];
+extern u8 St17_scene_2A_camera_commands[];
+extern u8 St17_scene_2A_cues[];
 s32 func_80042238(u8 *);
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
@@ -727,13 +727,13 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         pl->f00 &= 0xFD;
         saved_mode = D_800B5320;
         D_800B5320 = 0;
-        D_80122B9C = saved_mode;
+        St17_saved_player_byte_170 = saved_mode;
         func_8002EE90(0x7E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
-        D_800BC7F0 = PS1_A(D_80122768);
-        ((StgHdlRec *)obj)->fA4 = PS1_A(D_801227C4); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
+        D_800BC7F0 = PS1_A(St17_scene_2A_camera_commands);
+        ((StgHdlRec *)obj)->fA4 = PS1_A(St17_scene_2A_cues); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
         STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
-        Scene_spawn_record(D_801226DC);
+        Scene_spawn_record(St17_scene_2A_spawn_record);
         obj->f05 = obj->f05 + 1;
         break;
     case 1:
@@ -744,7 +744,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         break;
     case 2:
         if (Fade_timer == 0) {
-            D_80122B98 = 0;
+            St17_scene_2A_skip_state = 0;
             Cd_enqueue_4_id(0x20010005);
             obj->f05 = 0;
             obj->f06 = 0;
@@ -760,8 +760,8 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
 s32 Scene_check_skip_request(void);
 void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
-extern u8 D_801227D4[];
-extern u32 D_80122A34[];
+extern u8 St17_scene_2A_after_load_camera_commands[];
+extern u32 St17_scene_2A_after_load_cues[];
 
 /* Step 1 of St17_scene_2A_phases. Wait for the CD stream, install the scene tables,
  * then run handler 1. Completion or an accepted skip advances to the
@@ -772,15 +772,15 @@ void St17_step_scene_2A_script(StgRec *obj) {
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(D_801227D4);
-            ((StgHdlRec *)obj)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
+            D_800BC7F0 = PS1_A(St17_scene_2A_after_load_camera_commands);
+            ((StgHdlRec *)obj)->fA4 = PS1_A(St17_scene_2A_after_load_cues); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
             obj->f05 = obj->f05 + 1;
         }
         break;
     case 1:
         if (obj->f08 != 0xFF) {
-            if (Scene_check_skip_request() != 0 && !(D_80122B98 & 0x80)) {
-                D_80122B98 = 1;
+            if (Scene_check_skip_request() != 0 && !(St17_scene_2A_skip_state & 0x80)) {
+                St17_scene_2A_skip_state = 1;
                 obj->f05 = 0;
                 obj->f04 = obj->f04 + 1;
             }
@@ -835,7 +835,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
             pl->f169 = 0;
             D_800A395C = 1;
             pl->f00 |= 3;
-            pl->f170 = D_80122B9C;
+            pl->f170 = St17_saved_player_byte_170;
             Camera_reset_to_player();
             D_800C356C[0] = D_800C356C[0] + 1;
             Game_advance_pending_chapter();

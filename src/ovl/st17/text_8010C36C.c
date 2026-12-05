@@ -89,13 +89,13 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
 s32 St17_alloc_kind_effect(StgRec *, s32, void *);
 extern u8 D_800C4C48[];
-extern SVECTOR D_8011BDC8[7];
-extern StgPos D_80122B08[7];
+extern SVECTOR St17_stage_actor_local_points[7];
+extern StgPos St17_stage_actor_world_points[7];
 
 /* Per-frame step of a stage object (ObjCall handler): saves pos/fix/rot to pos2/fix2/rot2 and runs state f08: 0 initialises it
  * and keeps the record St17_alloc_kind_effect makes in the scene word fA0 (mask 0x20 set in its f06); 3 sets f58; 4 steps f58 by mask 0x08
- * of the scene counter f10 and, at f10 == 0x5A, sets the f44..f50 speeds; 5 integrates them into pos. Then the 7 points D_80122B08
- * get pos plus D_8011BDC8 rotated by rot. The object kind is not known, so the name stays. */
+ * of the scene counter f10 and, at f10 == 0x5A, sets the f44..f50 speeds; 5 integrates them into pos. Then the 7 points St17_stage_actor_world_points
+ * get pos plus St17_stage_actor_local_points rotated by rot. The object kind is not known, so the name stays. */
 void St17_init_stage_actor_and_link(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     MATRIX rot_matrix;
@@ -123,7 +123,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         record->f0D = 0;
         func_800322A8((u8 *)record, 9, 0);
         record->f08 = record->f08 + 1;
-        scene->fA0 = St17_alloc_kind_effect(record, 3, D_80122B08);
+        scene->fA0 = St17_alloc_kind_effect(record, 3, St17_stage_actor_world_points);
         linked = PS1_P(StgRec, scene->fA0);
         linked->f06 |= 0x20;
         break;
@@ -176,13 +176,13 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         Actor_pose_build_yxz((u8 *)record);
         break;
     }
-    src = D_8011BDC8;
+    src = St17_stage_actor_local_points;
     for (i = 0; i < 7; i++) {
         RotMatrixYXZ((SVECTOR *)((u8 *)record + 0x54) /* PS1-layout */, &rot_matrix);
         ApplyMatrixSV(&rot_matrix, src, &rotated);
-        D_80122B08[i].x = record->pos.x + rotated.vx;
-        D_80122B08[i].y = record->pos.y + rotated.vy;
-        D_80122B08[i].z = record->pos.z + rotated.vz;
+        St17_stage_actor_world_points[i].x = record->pos.x + rotated.vx;
+        St17_stage_actor_world_points[i].y = record->pos.y + rotated.vy;
+        St17_stage_actor_world_points[i].z = record->pos.z + rotated.vz;
         src++;
     }
 }
@@ -328,7 +328,7 @@ typedef struct {
     s16 w;
 } StgOfs;
 PS1_LAYOUT(StgOfs, 8);
-extern StgOfs D_8011BE40[];
+extern StgOfs St17_actor_point_offsets[];
 
 /* The point-life bytes in each model entry selected through D_8009884C. */
 typedef struct {
@@ -391,9 +391,9 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
     for (slot = 0; slot < 0x10; slot++) {
         StgPos *point = &work->pts.pts[slot];
 
-        point->x = D_8011BE40[slot].x + actor->pos.x;
-        point->y = D_8011BE40[slot].y + actor->pos.y;
-        point->z = D_8011BE40[slot].z + actor->pos.z;
+        point->x = St17_actor_point_offsets[slot].x + actor->pos.x;
+        point->y = St17_actor_point_offsets[slot].y + actor->pos.y;
+        point->z = St17_actor_point_offsets[slot].z + actor->pos.z;
     }
     work->pts.f1E = model_entry->f09;
     work->pts.effect_handle = St17_alloc_kind_effect(actor, 0, &work->pts.pts[0]);
@@ -1030,7 +1030,7 @@ typedef struct {
 } StgFxHold;
 void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner);
 
-extern u16 D_8011BEC8[3]; /* the three offsets 0x8011BEC8/CA/CC as one table: three scalar externs let cc1 hoist the loads above the pos stores (12 lines differ, 8 bytes shorter) */
+extern u16 St17_mirrored_effect_offsets[3]; /* the three offsets 0x8011BEC8/CA/CC as one table: three scalar externs let cc1 hoist the loads above the pos stores (12 lines differ, 8 bytes shorter) */
 
 /* The two effect records a caller keeps by address at +4 and +8 (PS1-layout, 0xC bytes viewed). */
 typedef struct {
@@ -1103,11 +1103,11 @@ void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
         actor->f20 = (u32)height << 16;
         effect = PS1_P(StgRec, owner->f04);
         if (effect != NULL) {
-            effect->pos.y = actor->pos.y + D_8011BEC8[1]; /* pos.y is reread, not cached in a local: caching it changes 11 lines and shrinks the function from 636 to 628 bytes */
+            effect->pos.y = actor->pos.y + St17_mirrored_effect_offsets[1]; /* pos.y is reread, not cached in a local: caching it changes 11 lines and shrinks the function from 636 to 628 bytes */
         }
         effect = PS1_P(StgRec, owner->f08);
         if (effect != NULL) {
-            effect->pos.y = actor->pos.y + D_8011BEC8[1]; /* pos.y is reread, as above */
+            effect->pos.y = actor->pos.y + St17_mirrored_effect_offsets[1]; /* pos.y is reread, as above */
         }
         owner->f1A = owner->f1A + 1;
         if ((owner->f14 & 0x100) && (owner->f1A & 0x3F) == 0) {
@@ -1400,15 +1400,15 @@ void St17_refresh_actor_point_positions_and_links(StgRec *actor, StgPoints *poin
     for (point = 0; point < 0x10; point++) {
         StgPos *position = &points->pts[point];
 
-        position->x = D_8011BE40[point].x + actor->pos.x;
-        position->y = D_8011BE40[point].y + actor->pos.y;
-        position->z = D_8011BE40[point].z + actor->pos.z;
+        position->x = St17_actor_point_offsets[point].x + actor->pos.x;
+        position->y = St17_actor_point_offsets[point].y + actor->pos.y;
+        position->z = St17_actor_point_offsets[point].z + actor->pos.z;
         if (point < 0xC) {
             points->links[point].f0 = 0;
         }
     }
     for (point = 0; point < 0xC; point++) {
-        func_800341BC((u8 *)&points->pts[point], D_8011BE40[point].w, 0, 0x8000, actor->f01, (u8 *)&points->links[point], 0x04880000, 0, 0x80);
+        func_800341BC((u8 *)&points->pts[point], St17_actor_point_offsets[point].w, 0, 0x8000, actor->f01, (u8 *)&points->links[point], 0x04880000, 0, 0x80);
     }
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
@@ -1416,7 +1416,7 @@ void St17_refresh_actor_point_positions_and_links(StgRec *actor, StgPoints *poin
 void Cd_enqueue_2(s32, s32, s32);
 void Moji_stop_slot(s32);
 extern u32 D_80098A58;
-extern s8 D_8011BED0[];
+extern s8 St17_point_message_ids[];
 
 /* Finds the first requested point whose message has not started.
  * Starts its slot-4 entry when the window is clear, then waits
@@ -1437,7 +1437,7 @@ void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
         break;
     case 1:
         if (!(D_80098A58 & 0x800000)) {
-            func_80053A08(4, D_8011BED0[points->f13F]);
+            func_80053A08(4, St17_point_message_ids[points->f13F]);
             points->f141 |= 1U << points->f13F;
             controller->f0B = 2;
         } else if ((points->f141 >> points->f13F) & 1) {
@@ -1772,14 +1772,14 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
 }
 
 extern u8 D_800B5558[];
-extern u16 D_8011BEC0;
-extern u16 D_8011BEC2;
-extern u16 D_8011BEC4;
+extern u16 St17_kind_07_spawn_offset_x;
+extern u16 St17_kind_07_spawn_offset_y;
+extern u16 St17_kind_07_spawn_offset_z;
 
 /* Allocates o with func_80031518 and, if non-NULL, sets f00 = 1, f02 = 7, f03 = 2, f0C = index, f0D
  * = ((u16)source pos.y >> 2) & 1, f0E = 1, f0F = the byte at source + 0x1E, fCC = the address of
- * D_800B5558, pos.x = obj pos.x + D_8011BEC0 + (s16)(index % 4) * 0xC8, pos.y = obj pos.y +
- * D_8011BEC2, pos.z = obj pos.z + D_8011BEC4, and calls func_8001A050(0x1A1, &o->pos). */
+ * D_800B5558, pos.x = obj pos.x + St17_kind_07_spawn_offset_x + (s16)(index % 4) * 0xC8, pos.y = obj pos.y +
+ * St17_kind_07_spawn_offset_y, pos.z = obj pos.z + St17_kind_07_spawn_offset_z, and calls func_8001A050(0x1A1, &o->pos). */
 void St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *source, s32 index) {
     StgRec *o = (StgRec *)func_80031518();
 
@@ -1792,9 +1792,9 @@ void St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *source, s32 inde
         o->f0E = 1;
         o->f0F = *(u8 *)((u8 *)source + 0x1E); /* PS1-layout */
         o->fCC = (s32)PS1_A(D_800B5558);
-        o->pos.x = obj->pos.x + D_8011BEC0 + ((s16)(index - ((index / 4) * 4)) * 0xC8);
-        o->pos.y = obj->pos.y + D_8011BEC2;
-        o->pos.z = obj->pos.z + D_8011BEC4;
+        o->pos.x = obj->pos.x + St17_kind_07_spawn_offset_x + ((s16)(index - ((index / 4) * 4)) * 0xC8);
+        o->pos.y = obj->pos.y + St17_kind_07_spawn_offset_y;
+        o->pos.z = obj->pos.z + St17_kind_07_spawn_offset_z;
         func_8001A050(0x1A1, &o->pos);
     }
 }
@@ -1816,9 +1816,9 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
         effect->f04 = 0;
         effect->f03 = 0;
         effect->f0D = 0;
-        effect->pos.x = actor->pos.x - D_8011BEC8[0];
-        effect->pos.y = actor->pos.y + D_8011BEC8[1];
-        effect->pos.z = actor->pos.z + D_8011BEC8[2];
+        effect->pos.x = actor->pos.x - St17_mirrored_effect_offsets[0];
+        effect->pos.y = actor->pos.y + St17_mirrored_effect_offsets[1];
+        effect->pos.z = actor->pos.z + St17_mirrored_effect_offsets[2];
         effect->f1C = (u32)(s32)effect->pos.x << 16;
         effect->f20 = (u32)(s32)effect->pos.y << 16;
         effect->f24 = (u32)(s32)effect->pos.z << 16;
@@ -1831,9 +1831,9 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
         effect->f04 = 0;
         effect->f03 = 0;
         effect->f0D = 0;
-        effect->pos.x = actor->pos.x + D_8011BEC8[0];
-        effect->pos.y = actor->pos.y + D_8011BEC8[1];
-        effect->pos.z = actor->pos.z + D_8011BEC8[2];
+        effect->pos.x = actor->pos.x + St17_mirrored_effect_offsets[0];
+        effect->pos.y = actor->pos.y + St17_mirrored_effect_offsets[1];
+        effect->pos.z = actor->pos.z + St17_mirrored_effect_offsets[2];
         effect->f1C = (u32)(s32)effect->pos.x << 16;
         effect->f20 = (u32)(s32)effect->pos.y << 16;
         effect->f24 = (u32)(s32)effect->pos.z << 16;
@@ -1945,11 +1945,11 @@ void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *unused_1) {
     Actor_pose_build_yxz(record_bytes);
 }
 
-extern StgPos32 D_801003B0;
+extern StgPos32 St17_model_point_scale;
 extern u8 D_8011BEE8[];
 
 /* Builds an identity matrix with zero translation, rotates it with RotMatrixYXZ by the SVECTOR at
- * record +0x54 and scales it by D_801003B0 with ScaleMatrix. Then for i = 0 to 0x11 it applies the
+ * record +0x54 and scales it by St17_model_point_scale with ScaleMatrix. Then for i = 0 to 0x11 it applies the
  * matrix (ApplyMatrixSV) to the SVECTOR at D_8011BEE8 + i * 8, stores the result at record_bytes + i * 8 +
  * 8 and adds the record's position (pos, +0x14) to its three halfwords. */
 /* FAKEMATCH(ps1-split, edited body): the identity matrix goes in as five word stores, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); functest st17_St17_transform_18_model_points */
@@ -1962,7 +1962,7 @@ void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes) {
     s32 offset;
     SVECTOR *vec;
 
-    scale = D_801003B0;
+    scale = St17_model_point_scale;
     PS1_SET_HALF_PAIR_WORD(matrix.m[0][0], matrix.m[0][1], 0x1000);
     PS1_SET_HALF_PAIR_WORD(matrix.m[0][2], matrix.m[1][0], 0);
     PS1_SET_HALF_PAIR_WORD(matrix.m[1][1], matrix.m[1][2], 0x1000);
@@ -2004,7 +2004,7 @@ typedef struct {
     StgPos p[3];
 } StgPos3;
 PS1_LAYOUT(StgPos3, 0x18);
-extern StgPos3 D_801003C0;
+extern StgPos3 St17_entry_actor_positions;
 extern u8 D_800C4C50;
 
 /* Selects the initial position and next phase from the entry number.
@@ -2014,7 +2014,7 @@ void St17_init_actor_at_entry_position(StgRec *actor) {
     StgPos3 positions;
     s32 position_index;
 
-    positions = D_801003C0;
+    positions = St17_entry_actor_positions;
     actor->f00 |= 2;
     position_index = 0;
     switch (D_800C4C50) {
@@ -2114,13 +2114,13 @@ void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     PS1_FN(StgFn, St17_homing_shot_states[obj->f08])(obj);
 }
 
-extern u8 D_8011BF9C[];
-extern u8 D_8011BF8E[];
-extern u8 D_8011BF90[];
-extern u8 D_8011BF8C[];
-extern u8 D_8011BFAC[];
+extern u8 St17_homing_shot_collision_bounds[];
+extern u8 St17_homing_shot_speeds[];
+extern u8 St17_homing_shot_accelerations[];
+extern u8 St17_homing_shot_kinds[];
+extern u8 St17_homing_shot_homing_frames[];
 void Stg_homing_shot_add_near_entry(StgRec *);
-extern u8 D_8011BFA8[];
+extern u8 St17_homing_shot_cue_indices[];
 extern u32 St17_homing_shot_launch_cues[];
 /* The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) St17_homing_shot_states. */
@@ -2139,7 +2139,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     obj->fC4 = 0;
     *(u32 *)((u8 *)obj + 0xC8) = 0; /* PS1-layout */
     obj->f00 |= 6;
-    obj->f78 = PS1_A(D_8011BF9C) + obj->f03 * 0x2C;
+    obj->f78 = PS1_A(St17_homing_shot_collision_bounds) + obj->f03 * 0x2C;
     sv.vx = 0;
     sv.vy = 0;
     sv.vz = -0x1000;
@@ -2150,18 +2150,18 @@ void Stg_homing_shot_init(StgRec *obj) {
     sv.vz = dir.vz;
     PS1_RESIDUE(sv.pad); /* the copy below takes all eight bytes: the original leaves the fourth halfword as stack residue */
     *(SVECTOR *)((u8 *)obj + 0xCC) = sv; /* PS1-layout */
-    tv = *(u16 *)(D_8011BF8E + obj->f03 * 0x2C);
+    tv = *(u16 *)(St17_homing_shot_speeds + obj->f03 * 0x2C);
     obj->f6E = tv;
     m = (s16)tv; /* kept as written: cast `(s16)` removed changes 13 lines (936 -> 932 B) */
     obj->vel_x = (sv.vx * m) >> 4; /* kept as written: reread `sv.vx` x2 cached in a local changes 21 lines (936 -> 932 B) */
     obj->vel_y = (sv.vy * m) >> 4; /* kept as written: reread `sv.vy` x2 cached in a local: 26 differing lines */
     obj->vel_z = (sv.vz * m) >> 4; /* kept as written: reread `sv.vz` x2 cached in a local: 29 differing lines */
-    m = *(s16 *)(D_8011BF90 + obj->f03 * 0x2C);
+    m = *(s16 *)(St17_homing_shot_accelerations + obj->f03 * 0x2C);
     obj->accel_x = (sv.vx * m) >> 4;
     obj->accel_y = (sv.vy * m) >> 4;
     obj->f50 = (sv.vz * m) >> 4;
-    obj->f02 = D_8011BF8C[obj->f03 * 0x2C];
-    func_8002F9C4((u8 *)obj, PS1_P(u8, PS1_A(D_8011BF9C) - 0xF + obj->f03 * 0x2C)); /* PS1-layout: D_8011BF9C - 0xF is D_8011BF8C + 1, byte +1 of the 0x2C-byte descriptor rows that start at D_8011BF8C */
+    obj->f02 = St17_homing_shot_kinds[obj->f03 * 0x2C];
+    func_8002F9C4((u8 *)obj, PS1_P(u8, PS1_A(St17_homing_shot_collision_bounds) - 0xF + obj->f03 * 0x2C)); /* PS1-layout: St17_homing_shot_collision_bounds - 0xF is St17_homing_shot_kinds + 1, byte +1 of the 0x2C-byte descriptor rows that start at St17_homing_shot_kinds */
     *(u16 *)((u8 *)obj + 0xAC) = obj->pos.x; /* PS1-layout */
     obj->fAE = obj->pos.y;
     obj->fB0 = obj->pos.z;
@@ -2178,17 +2178,17 @@ void Stg_homing_shot_init(StgRec *obj) {
     *(StgPos *)((u8 *)obj + 0xEC) = *(StgPos *)((u8 *)obj + 0xE4); /* PS1-layout */
     obj->fB4 = 0x808080;
     obj->f08 = obj->f08 + 1;
-    obj->f0B = D_8011BFAC[obj->f03 * 0x2C];
+    obj->f0B = St17_homing_shot_homing_frames[obj->f03 * 0x2C];
     Stg_homing_shot_add_near_entry(obj);
-    PS1_FN(StgFn, St17_homing_shot_launch_cues[D_8011BFA8[obj->f03 * 0x2C]])(obj);
+    PS1_FN(StgFn, St17_homing_shot_launch_cues[St17_homing_shot_cue_indices[obj->f03 * 0x2C]])(obj);
 }
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
-extern u8 D_8011BF92[];
-extern u8 D_8011BF94[];
-extern u8 D_8011BF98[];
-extern u8 D_8011BFAE[];
-extern u8 D_8011BFB0[];
+extern u8 St17_homing_shot_max_speeds[];
+extern u8 St17_homing_shot_turn_side_components[];
+extern u8 St17_homing_shot_turn_dot_limits[];
+extern u8 St17_homing_shot_damage[];
+extern u8 St17_homing_shot_end_masks[];
 extern u32 St17_homing_shot_flight_cues[];
 extern u32 St17_homing_effect_spawners[];
 
@@ -2207,13 +2207,13 @@ void Stg_homing_shot_step(StgRec *proj) {
     u32 hy;
     u32 hz;
 
-    hit = Contact_probe_and_damage((u8 *)proj, D_8011BFAE[proj->f03 * 0x2C]);
+    hit = Contact_probe_and_damage((u8 *)proj, St17_homing_shot_damage[proj->f03 * 0x2C]);
     if (hit != 0) {
         if (hit != 0x7FFF) {
             goto done;
         }
-        if (proj->fC4 & *(u32 *)(D_8011BFB0 + proj->f03 * 0x2C)) {
-            PS1_FN(StgFn, St17_homing_effect_spawners[D_8011BFA8[proj->f03 * 0x2C]])(proj);
+        if (proj->fC4 & *(u32 *)(St17_homing_shot_end_masks + proj->f03 * 0x2C)) {
+            PS1_FN(StgFn, St17_homing_effect_spawners[St17_homing_shot_cue_indices[proj->f03 * 0x2C]])(proj);
             func_800318D8((u8 *)proj);
         }
     }
@@ -2234,16 +2234,16 @@ void Stg_homing_shot_step(StgRec *proj) {
         }
         PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; Math_steer_direction may copy the whole vector */
         VectorNormalS((VECTOR *)to_target, &dir);
-        turn_a = *(s32 *)(D_8011BF94 + proj->f03 * 0x2C);
-        turn_b = *(s32 *)(D_8011BF98 + proj->f03 * 0x2C);
+        turn_a = *(s32 *)(St17_homing_shot_turn_side_components + proj->f03 * 0x2C);
+        turn_b = *(s32 *)(St17_homing_shot_turn_dot_limits + proj->f03 * 0x2C);
         Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
         speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->vel_x = (heading.vx * speed) >> 4;
         proj->vel_y = (heading.vy * speed) >> 4;
         proj->vel_z = (heading.vz * speed) >> 4;
-        speed = proj->f6E + *(s16 *)(D_8011BF90 + proj->f03 * 0x2C);
-        speed_max = *(u16 *)(D_8011BF92 + proj->f03 * 0x2C);
+        speed = proj->f6E + *(s16 *)(St17_homing_shot_accelerations + proj->f03 * 0x2C);
+        speed_max = *(u16 *)(St17_homing_shot_max_speeds + proj->f03 * 0x2C);
         if (speed >= speed_max) {
             proj->f6E = speed_max;
         } else {
@@ -2264,13 +2264,13 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->fB0 = hz;
     } else {
 done:
-        PS1_FN(StgFn, St17_homing_effect_spawners[D_8011BFA8[proj->f03 * 0x2C]])(proj);
+        PS1_FN(StgFn, St17_homing_effect_spawners[St17_homing_shot_cue_indices[proj->f03 * 0x2C]])(proj);
         func_800318D8((u8 *)proj);
         return;
     }
     Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
-    PS1_FN(StgFn, St17_homing_shot_flight_cues[D_8011BFA8[proj->f03 * 0x2C]])(proj);
+    PS1_FN(StgFn, St17_homing_shot_flight_cues[St17_homing_shot_cue_indices[proj->f03 * 0x2C]])(proj);
 }
 
 /* The homing shot state table selects this empty callback.
@@ -2314,13 +2314,13 @@ void St17_spawn_kind5_effect_at_pos_0414(StgRec *obj) {
     Stg_fx_spawn_kind5_at_pos(obj);
 }
 
-extern u8 D_8011BFAB[];
-extern u8 D_8011BFAD[];
+extern u8 St17_homing_shot_near_radii[];
+extern u8 St17_homing_shot_near_entry_bits[];
 
-/* Calls func_800341BC on +0x14 with D_8011BFAB[f03 * 0x2C], 0, 0x8000, f01, +0xC4 and
- * D_8011BFAD[f03 * 0x2C] | 0x040A0000, 0, 0x80, then sets fC4 = 0. */
+/* Calls func_800341BC on +0x14 with St17_homing_shot_near_radii[f03 * 0x2C], 0, 0x8000, f01, +0xC4 and
+ * St17_homing_shot_near_entry_bits[f03 * 0x2C] | 0x040A0000, 0, 0x80, then sets fC4 = 0. */
 void Stg_homing_shot_add_near_entry(StgRec *r) {
-    func_800341BC((u8 *)r + 0x14 /* PS1-layout */, D_8011BFAB[r->f03 * 0x2C], 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, D_8011BFAD[r->f03 * 0x2C] | 0x040A0000, 0, 0x80);
+    func_800341BC((u8 *)r + 0x14 /* PS1-layout */, St17_homing_shot_near_radii[r->f03 * 0x2C], 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, St17_homing_shot_near_entry_bits[r->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     r->fC4 = 0;
 }
 
@@ -2367,7 +2367,7 @@ void Stg_fx_spawn_kind5_at_pos(void *motion_bytes) {
 u32 *Effect_take_sprite_primitive(void);
 typedef struct { u8 u, v; } St17TexUV;
 PS1_LAYOUT(St17TexUV, 2);
-extern St17TexUV D_8011C0D8[];
+extern St17TexUV St17_homing_shot_quad_uvs[];
 typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St17QuadRec; /* PS1-layout, partial */
 PS1_LAYOUT(St17QuadRec, 0xF4);
 /* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
@@ -2380,8 +2380,8 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     u32 v;
 
     for (count = 0; count < 4; count++) {
-        u = D_8011C0D8[count].u;
-        v = D_8011C0D8[count].v;
+        u = St17_homing_shot_quad_uvs[count].u;
+        v = St17_homing_shot_quad_uvs[count].v;
         packet = (u32 *)Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = obj->quad[count].xy0;
@@ -2406,12 +2406,12 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     PS1_FN(StgFn, St17_sprite_drop_states[obj->f08])(obj);
 }
 
-extern u8 D_8011C0EC[12];
-extern u8 D_8011C0ED[11];
-extern u8 D_8011C0F8[12];
-extern u8 D_8011C0F9[11];
+extern u8 St17_sprite_drop_flag8_clear_frame_bytes_96[12];
+extern u8 St17_sprite_drop_flag8_clear_frame_bytes_97[11];
+extern u8 St17_sprite_drop_flag8_set_frame_bytes_96[12];
+extern u8 St17_sprite_drop_flag8_set_frame_bytes_97[11];
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
- * texture bytes: 0x40 / 0x80, or the first pair of D_8011C0EC (flag 8 clear) / D_8011C0F8 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
+ * texture bytes: 0x40 / 0x80, or the first pair of St17_sprite_drop_flag8_clear_frame_bytes_96 (flag 8 clear) / St17_sprite_drop_flag8_set_frame_bytes_96 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) St17_sprite_drop_states. */
@@ -2433,11 +2433,11 @@ void Stg_sprite_drop_init(StgRec *obj) {
         obj->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)obj + 0x96) = D_8011C0EC[0]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = D_8011C0ED[0]; /* PS1-layout */
+            *((u8 *)obj + 0x96) = St17_sprite_drop_flag8_clear_frame_bytes_96[0]; /* PS1-layout */
+            *((u8 *)obj + 0x97) = St17_sprite_drop_flag8_clear_frame_bytes_97[0]; /* PS1-layout */
         } else {
-            *((u8 *)obj + 0x96) = D_8011C0F8[0]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = D_8011C0F9[0]; /* PS1-layout */
+            *((u8 *)obj + 0x96) = St17_sprite_drop_flag8_set_frame_bytes_96[0]; /* PS1-layout */
+            *((u8 *)obj + 0x97) = St17_sprite_drop_flag8_set_frame_bytes_97[0]; /* PS1-layout */
         }
         obj->f8C = 0x2C808080;
         obj->f88 = 0x3D48000E;
@@ -2476,11 +2476,11 @@ void Stg_sprite_drop_init(StgRec *obj) {
 void Shadow_queue_at_ground(void *, s32, s32, s32);
 void func_80030150(s32 *fix, s16 *pos);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-extern u8 D_8011C0ED[]; /* element 1 of D_8011C0EC (the pairs are read at idx and idx + 1) */
-extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
+extern u8 St17_sprite_drop_flag8_clear_frame_bytes_97[]; /* element 1 of St17_sprite_drop_flag8_clear_frame_bytes_96 (the pairs are read at idx and idx + 1) */
+extern u8 St17_sprite_drop_flag8_set_frame_bytes_97[]; /* element 1 of St17_sprite_drop_flag8_set_frame_bytes_96 */
 
 /* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
- * from the D_8011C0EC / D_8011C0F8 tables with Shadow_queue_at_ground). It moves while f0B is nonzero and pos.y is
+ * from the St17_sprite_drop_flag8_clear_frame_bytes_96 / St17_sprite_drop_flag8_set_frame_bytes_96 tables with Shadow_queue_at_ground). It moves while f0B is nonzero and pos.y is
  * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
  * Contact_probe_actor, then Stage_idx_damage_hit_mask when f0F lacks mask 0x04.
  * Slot 1 of the sprite drop's state table (by f08) St17_sprite_drop_states. */
@@ -2500,11 +2500,11 @@ void Stg_sprite_drop_step(StgRec *r) {
     } else {
         idx = (0xF0 - left) % 6;
         if (!(flags & 8)) {
-            *(u8 *)((u8 *)r + 0x96) = D_8011C0EC[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)r + 0x97) = D_8011C0ED[idx * 2]; /* PS1-layout */
+            *(u8 *)((u8 *)r + 0x96) = St17_sprite_drop_flag8_clear_frame_bytes_96[idx * 2]; /* PS1-layout */
+            *(u8 *)((u8 *)r + 0x97) = St17_sprite_drop_flag8_clear_frame_bytes_97[idx * 2]; /* PS1-layout */
         } else {
-            *(u8 *)((u8 *)r + 0x96) = D_8011C0F8[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)r + 0x97) = D_8011C0F9[idx * 2]; /* PS1-layout */
+            *(u8 *)((u8 *)r + 0x96) = St17_sprite_drop_flag8_set_frame_bytes_96[idx * 2]; /* PS1-layout */
+            *(u8 *)((u8 *)r + 0x97) = St17_sprite_drop_flag8_set_frame_bytes_97[idx * 2]; /* PS1-layout */
         }
         r->f8C = 0x2C808080;
         Shadow_queue_at_ground(&r->pos, 0x30, 0x200, 0);
@@ -2660,8 +2660,8 @@ void Stg_homing_orb_grow(StgRec *obj) {
     Stg_ring_rows_emit_expand(obj, pos_z, obj->f0B);
 }
 
-extern s32 D_8011C110[];
-extern s32 D_8011C11C[];
+extern s32 St17_homing_orb_near_entry_bits[];
+extern s32 St17_homing_orb_damage[];
 void Stg_row_prims_emit(u8 *obj);
 
 /* The record up to the end of the trail of the last six positions at 0xD4 (PS1-layout view over a StgRec; the newest entry is hist[0]). */
@@ -2671,7 +2671,7 @@ typedef struct {
 } StgTrail;
 PS1_LAYOUT(StgTrail, 0x104);
 
-/* Calls Contact_probe_actor on the record; a nonzero hit also calls Stage_idx_damage_hit_mask(hit, D_8011C11C[f0D]).
+/* Calls Contact_probe_actor on the record; a nonzero hit also calls Stage_idx_damage_hit_mask(hit, St17_homing_orb_damage[f0D]).
  * When hit is nonzero or the mask 0x02000000 of f9C is set: f0B = 0x18, fCC = 0, f08++,
  * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
@@ -2681,7 +2681,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
  * when f0B reached 0), when the mask 0x01 of f00 is set it calls func_800341BC on &pos (0xC0, 0,
- * 0xA000, f01, +0x9C, D_8011C110[f0D] | 0x49000000, 0, 0x80); finally f9C = 0.
+ * 0xA000, f01, +0x9C, St17_homing_orb_near_entry_bits[f0D] | 0x49000000, 0, 0x80); finally f9C = 0.
  * Slot 2 of the homing orb's f08 table St17_homing_orb_handlers: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR dir;
@@ -2692,7 +2692,7 @@ void Stg_homing_orb_fly(StgRec *r) {
 
     hit = Contact_probe_actor((u8 *)r);
     if (hit != 0) {
-        Stage_idx_damage_hit_mask(hit, D_8011C11C[r->f0D]);
+        Stage_idx_damage_hit_mask(hit, St17_homing_orb_damage[r->f0D]);
     }
     if (hit != 0 || (r->f9C & 0x02000000)) {
         r->f0B = 0x18;
@@ -2743,7 +2743,7 @@ void Stg_homing_orb_fly(StgRec *r) {
         *(u16 *)&r->f94 = r->pos.z;
     }
     if (r->f00 & 1) {
-        func_800341BC((u8 *)&r->pos, 0xC0, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, D_8011C110[r->f0D] | 0x49000000, 0, 0x80);
+        func_800341BC((u8 *)&r->pos, 0xC0, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, St17_homing_orb_near_entry_bits[r->f0D] | 0x49000000, 0, 0x80);
     }
     r->f9C = 0;
 }
@@ -2838,7 +2838,7 @@ typedef struct {
     s16 rise;   /* 0x6 */
 } StgRingRow;
 PS1_LAYOUT(StgRingRow, 8);
-extern StgRingRow D_8011C138[];
+extern StgRingRow St17_ring_emission_rows[];
 
 /* Emit packets for the active rows of the expanding ring. */
 void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
@@ -2849,7 +2849,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     for (i = 0; i < 24; i++) {
         s16 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
 
-        if (D_8011C138[i].start < phase && phase < D_8011C138[i].start + 16) {
+        if (St17_ring_emission_rows[i].start < phase && phase < St17_ring_emission_rows[i].start + 16) {
             u32 *packet = Effect_take_sprite_primitive();
             s32 red, green, blue;
             s16 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
@@ -2857,10 +2857,10 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
             s16 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
             SVECTOR point;
 
-            phase = (u32)r->fCC - D_8011C138[i].start;
-            angle = (D_8011C138[i].angle + phase * 24) & 0xFFF;
-            height = D_8011C138[i].rise - phase * (D_8011C138[i].rise / 16);
-            radial = D_8011C138[i].radius - phase * (D_8011C138[i].radius / 16);
+            phase = (u32)r->fCC - St17_ring_emission_rows[i].start;
+            angle = (St17_ring_emission_rows[i].angle + phase * 24) & 0xFFF;
+            height = St17_ring_emission_rows[i].rise - phase * (St17_ring_emission_rows[i].rise / 16);
+            radial = St17_ring_emission_rows[i].radius - phase * (St17_ring_emission_rows[i].radius / 16);
             if (phase < 8) {
                 red = (phase + 1) * 12;
                 green = (phase + 1) * 28;
@@ -2883,7 +2883,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
             packet[6] = 0x40;
             packet[8] = 0;
         }
-        if (phase == D_8011C138[i].start + 16) {
+        if (phase == St17_ring_emission_rows[i].start + 16) {
             r->f0B--;
             ((StgRingRec *)r)->f98 += 8;
         }
@@ -2897,7 +2897,7 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
     u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 
     for (i = 0; i < 24; i++) {
-        if ((u32)r->fCC < (u32)(D_8011C138[i].start + 16)) {
+        if ((u32)r->fCC < (u32)(St17_ring_emission_rows[i].start + 16)) {
             u32 *packet = Effect_take_sprite_primitive();
             s32 red, green, blue;
             s16 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
@@ -2905,25 +2905,25 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
             s16 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
             SVECTOR point;
 
-            if ((u32)r->fCC < (u32)D_8011C138[i].start) {
+            if ((u32)r->fCC < (u32)St17_ring_emission_rows[i].start) {
                 red = 0x60;
                 green = 0xE0;
                 blue = 0x60;
-                angle = D_8011C138[i].angle;
-                height = (D_8011C138[i].rise / 16) * (u32)r->fCC;
-                radial = (D_8011C138[i].radius / 16) * (u32)r->fCC;
+                angle = St17_ring_emission_rows[i].angle;
+                height = (St17_ring_emission_rows[i].rise / 16) * (u32)r->fCC;
+                radial = (St17_ring_emission_rows[i].radius / 16) * (u32)r->fCC;
             } else {
                 /* The colour ramp uses the signed low half of the elapsed time. */
-                s16 phase = (u32)r->fCC - D_8011C138[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
+                s16 phase = (u32)r->fCC - St17_ring_emission_rows[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
 
                 red = 0x60 - phase * 6;
                 green = -0x20 - phase * 14;
                 blue = red;
-                angle = D_8011C138[i].angle;
-                height = D_8011C138[i].start * (D_8011C138[i].rise / 16);
-                radial = D_8011C138[i].start * (D_8011C138[i].radius / 16);
-                height += phase * (D_8011C138[i].rise / 32);
-                radial += phase * (D_8011C138[i].radius / 32);
+                angle = St17_ring_emission_rows[i].angle;
+                height = St17_ring_emission_rows[i].start * (St17_ring_emission_rows[i].rise / 16);
+                radial = St17_ring_emission_rows[i].start * (St17_ring_emission_rows[i].radius / 16);
+                height += phase * (St17_ring_emission_rows[i].rise / 32);
+                radial += phase * (St17_ring_emission_rows[i].radius / 32);
             }
             point.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
             point.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
@@ -2938,7 +2938,7 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
             packet[6] = 0x30;
             packet[8] = 0;
         }
-        if (r->fCC == D_8011C138[i].start + 16) {
+        if (r->fCC == St17_ring_emission_rows[i].start + 16) {
             r->f0B--;
         }
     }
@@ -2954,14 +2954,14 @@ void St17_run_kind_07_drift_state(ObjHdr *h) {
     PS1_FN(StgFn2, St17_drift_actor_states[obj->f08])(obj, (s32 *)((u8 *)obj + 0xD0) /* PS1-layout */);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003B0);
+INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_model_point_scale);
 
-INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003C0);
+INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_entry_actor_positions);
 
-extern u8 D_8011C210[];
-extern u8 D_8011C211[];
-extern u8 D_8011C21C[];
-extern u8 D_8011C21D[];
+extern u8 St17_drift_frame_u[];
+extern u8 St17_drift_frame_v[];
+extern u8 St17_drift_alternate_frame_u[];
+extern u8 St17_drift_alternate_frame_v[];
 
 /* The effect slot St17_init_random_drift_motion clears and fills (PS1-layout): bytes 0 and 1, halfwords at 4 and 6, a halfword at 0xA, one at 0xC and a byte at 0xE. */
 typedef struct {
@@ -3011,8 +3011,8 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
         rec->vel_z = 0;
         rec->f88 = 0x3D08000E;
         rec->f8C = 0x2C808080;
-        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
-        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
+        *((u8 *)rec + 0x96) /* PS1-layout */ = St17_drift_frame_u[0];
+        *((u8 *)rec + 0x97) /* PS1-layout */ = St17_drift_frame_v[0];
         break;
     case 2:
         switch (rec->f0C) {
@@ -3043,8 +3043,8 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
         slot->fE = (r >> 6) & 0xF;
         rec->f88 = 0x3C48000E;
         rec->f8C = 0x2C808080;
-        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C21C[0];
-        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C21D[0];
+        *((u8 *)rec + 0x96) /* PS1-layout */ = St17_drift_alternate_frame_u[0];
+        *((u8 *)rec + 0x97) /* PS1-layout */ = St17_drift_alternate_frame_v[0];
         break;
     }
     slot->fC = (s8)rec->f0F + rec->f0D * 2;
@@ -3150,8 +3150,8 @@ void St17_step_actor_linear_drift(StgRec *actor, StgDrift *drift_slot) {
     position[2] = (position[2] + actor->vel_z);
     pair_tick = (u8)drift_slot->f1 >> 1;
     frame_offset = ((pair_tick - (pair_tick / 6) * 6) & 0xFF) * 2;
-    ((StgEffectMotionRec *)actor)->shape_u = D_8011C210[frame_offset];
-    ((StgEffectMotionRec *)actor)->shape_v = D_8011C211[frame_offset];
+    ((StgEffectMotionRec *)actor)->shape_u = St17_drift_frame_u[frame_offset];
+    ((StgEffectMotionRec *)actor)->shape_v = St17_drift_frame_v[frame_offset];
     drift_slot->f1 = (drift_slot->f1 + 1);
 }
 
@@ -3204,8 +3204,8 @@ void St17_step_actor_random_drift(StgRec *obj, StgDrift *drift_slot) {
     t = (u8)drift_slot->f1 >> 1;
     /* the remainder is written out and byte-masked: (t % 6) * 2 changes one line and the function size */
     frame_offset = ((t - (t / 6) * 6) & 0xFF) * 2;
-    ((StgEffectMotionRec *)obj)->shape_u = D_8011C210[frame_offset];
-    ((StgEffectMotionRec *)obj)->shape_v = D_8011C211[frame_offset];
+    ((StgEffectMotionRec *)obj)->shape_u = St17_drift_frame_u[frame_offset];
+    ((StgEffectMotionRec *)obj)->shape_v = St17_drift_frame_v[frame_offset];
     drift_slot->f1 = (drift_slot->f1 + 1);
 }
 
@@ -3214,7 +3214,7 @@ void St17_step_actor_random_drift(StgRec *obj, StgDrift *drift_slot) {
 /* The drift toward the target point at fCC: case 0 eases the speed f4C..f50 out over 16 steps, case 1 bobs the y speed for 64 steps,
  * case 2 heads for the target at 1/64 of the offset until one axis is within 0x400, case 3 closes in (1/16 or 1/32) until all three are
  * within 0x28 or 0x100 steps pass, then sets the finished bit. The jitter bits of f2 are added to x and y, and the colour pair comes from
- * the table at D_8011C21C (the first entry while in case 0). */
+ * the table at St17_drift_alternate_frame_u (the first entry while in case 0). */
 /* Step the drift effect toward the target linked through fCC.
  * Ease the old velocity, bob vertically, then approach at two speeds.
  * Set the finished bit on arrival or timeout and update the colour pair. */
@@ -3327,13 +3327,13 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
     ((StgMove *)actor)->pos.y += (actor->vel_y + ((drift->f2 >> 4) & 3));
     ((StgMove *)actor)->pos.z += actor->vel_z;
     if (actor->f09 == 0) {
-        *((u8 *)actor + 0x96) /* PS1-layout */ = D_8011C21C[0];
-        *((u8 *)actor + 0x97) /* PS1-layout */ = D_8011C21D[0];
+        *((u8 *)actor + 0x96) /* PS1-layout */ = St17_drift_alternate_frame_u[0];
+        *((u8 *)actor + 0x97) /* PS1-layout */ = St17_drift_alternate_frame_v[0];
         return;
     }
     colour_index = drift->f1 & 0x1E;
-    *((u8 *)actor + 0x96) /* PS1-layout */ = D_8011C21C[colour_index];
-    *((u8 *)actor + 0x97) /* PS1-layout */ = D_8011C21D[colour_index];
+    *((u8 *)actor + 0x96) /* PS1-layout */ = St17_drift_alternate_frame_u[colour_index];
+    *((u8 *)actor + 0x97) /* PS1-layout */ = St17_drift_alternate_frame_v[colour_index];
     drift->f1 = drift->f1 + 1;
 }
 
@@ -3384,7 +3384,7 @@ void Stg_dispatch_and_queue_contact(ObjHdr *h) {
 }
 
 extern s8 D_800B56B7[], D_800B56B8[];
-extern u8 D_8011C23C[];
+extern u8 St17_aimed_shot_collision_bounds[];
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
@@ -3408,7 +3408,7 @@ void Stg_shot_init(StgRec *r) {
     r->f06 |= 0x20;
     r->fC4 = 0;
     *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
-    r->f78 = PS1_A(D_8011C23C);
+    r->f78 = PS1_A(St17_aimed_shot_collision_bounds);
     if (r->f03 & 0x40) {
         rot.vx = r->f66;
     } else {
@@ -3611,8 +3611,8 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, St17_spark_emission_kinds[fx->f3])(fx);
 }
 
-extern u8 D_8011C264[12]; /* 6 pairs of bytes; D_8011C265 is the second byte of the first pair */
-extern u8 D_8011C265[11];
+extern u8 St17_twelve_frame_fade_frame_bytes_22[12]; /* 6 pairs of bytes; St17_twelve_frame_fade_frame_bytes_23 is the second byte of the first pair */
+extern u8 St17_twelve_frame_fade_frame_bytes_23[11];
 
 /* Runs effect phase 0 for twelve ticks. Advances the frame pair every two
  * ticks, jitters the two position lanes, expands the effect and fades its
@@ -3627,8 +3627,8 @@ void St17_step_twelve_frame_fade(StgFx *effect) {
         effect->f18 = 0x2E808080;
         effect->kind |= 2;
         /* these two table reads are overwritten by the first step below but stay for the match: deleting them changes 26 lines */
-        effect->f22 = D_8011C264[0];
-        effect->f23 = D_8011C265[0];
+        effect->f22 = St17_twelve_frame_fade_frame_bytes_22[0];
+        effect->f23 = St17_twelve_frame_fade_frame_bytes_23[0];
         effect->f24 = 0x60;
         effect->f0C = 0;
         effect->f0D = 0;
@@ -3639,8 +3639,8 @@ void St17_step_twelve_frame_fade(StgFx *effect) {
         frame_pair = (s8)tick >> 1;
         pair_index = frame_pair % 6;
         effect->f0D = pair_index;
-        effect->f22 = D_8011C264[pair_index * 2];
-        effect->f23 = D_8011C265[(s8)effect->f0D * 2];
+        effect->f22 = St17_twelve_frame_fade_frame_bytes_22[pair_index * 2];
+        effect->f23 = St17_twelve_frame_fade_frame_bytes_23[(s8)effect->f0D * 2];
         /* the u16 views of f1E and f20 are matching forms (unsigned halfword operand) */
         effect->f1E = ((u16)effect->f1E - 6) - (rand() & 7);
         effect->f20 = (u16)effect->f20 + 0xC + (rand() & 7);
@@ -3853,15 +3853,15 @@ void St17_dispatch_screen_flash(StgFx *hdr) {
 }
 
 /* Twelve interleaved frame pairs. The second linker label starts at byte 1. */
-extern u8 D_8011C270[12 * 2];
-extern u8 D_8011C271[12 * 2 - 1];
-/* One slot's x/z offset (D_8011C2A4, indexed by f0D - 1), turned by the slot's matrix. */
+extern u8 St17_screen_flash_frame_bytes_22[12 * 2];
+extern u8 St17_screen_flash_frame_bytes_23[12 * 2 - 1];
+/* One slot's x/z offset (St17_screen_flash_joint_offsets, indexed by f0D - 1), turned by the slot's matrix. */
 typedef struct {
     u16 x;
     u16 z;
 } St17FxOffset;
 PS1_LAYOUT(St17FxOffset, 4);
-extern St17FxOffset D_8011C2A4[];
+extern St17FxOffset St17_screen_flash_joint_offsets[];
 
 /* The kind 0x4F parent uses the class 0x20 joint layout from
  * Actor_joint_pose_build. Its kind 0x1A children use slots 1 through 3. */
@@ -3896,14 +3896,14 @@ void St17_init_type_1A_screen_flash(StgRec *rec)
     fx->f18 = 0x2E404040;
     fx->f14 = 0x3D080029;
     fx->f06 |= 0x20;
-    fx->f22 = D_8011C270[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
-    fx->f23 = D_8011C271[fx->f0F * 2];
+    fx->f22 = St17_screen_flash_frame_bytes_22[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
+    fx->f23 = St17_screen_flash_frame_bytes_23[fx->f0F * 2];
     fx->f24 = 0x30;
     parent = (St17FlashParentPose *)func_80036294((s8)fx->f0C);
     joint_mtx = parent->joint_mtx[(s8)fx->f0D];
-    offset.vx = D_8011C2A4[(s8)fx->f0D - 1].x;
+    offset.vx = St17_screen_flash_joint_offsets[(s8)fx->f0D - 1].x;
     offset.vy = 0;
-    offset.vz = D_8011C2A4[(s8)fx->f0D - 1].z;
+    offset.vz = St17_screen_flash_joint_offsets[(s8)fx->f0D - 1].z;
     ApplyMatrix(&joint_mtx, &offset, &rotated);
     joint_pos = parent->joint_pos[(s8)fx->f0D];
     rotated.vx += joint_pos.x;
@@ -3959,8 +3959,8 @@ void St17_step_screen_flash_frames(StgRec *effect) {
         fx->f0E = 2;
         frame = fx->f0F + 1;
         fx->f0F = frame;
-        fx->f22 = D_8011C270[((s32)((u32)frame << 0x18)) >> 0x17];
-        fx->f23 = D_8011C271[(s8)fx->f0F * 2];
+        fx->f22 = St17_screen_flash_frame_bytes_22[((s32)((u32)frame << 0x18)) >> 0x17];
+        fx->f23 = St17_screen_flash_frame_bytes_23[(s8)fx->f0F * 2];
         if (fx->f0F == 2) {
             fx->f18 = 0x2E808080;
         }
@@ -4275,11 +4275,11 @@ void Stg_anim_update(StgRec *obj) {
     Stg_anim_palette_step((StgAnim *)obj);
 }
 
-extern u16 D_8011C4E4[];
+extern u16 St17_anim_palette_bases[];
 extern u16 St17_anim_palette_counts[];
 extern u16 St17_anim_palette_fades[];
 
-/* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in D_8011C4E4: the index of the first
+/* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in St17_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
@@ -4288,7 +4288,7 @@ void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 base = D_8011C4E4[a->script_id * 3];
+    s32 base = St17_anim_palette_bases[a->script_id * 3];
     s32 fade = St17_anim_palette_fades[a->script_id * 3];
     s32 n = St17_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
@@ -4402,11 +4402,11 @@ void Stg_texture_cycle_pair4(StgRec *obj) {
 }
 
 extern u8 St17_texture_frame_cells[];
-extern u8 D_8011C5B9[];
+extern u8 St17_texture_frame_ticks[];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
- * f0C; when (s8)f0C equals D_8011C5B9[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
+ * f0C; when (s8)f0C equals St17_texture_frame_ticks[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
  * reached 0xE. With t = St17_texture_frame_cells[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
  * the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8 on the address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair4(StgRec *obj) {
@@ -4419,7 +4419,7 @@ void Stg_texture_sequence_pair4(StgRec *obj) {
     Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
-    if ((s8)timer == D_8011C5B9[obj->f0D * 2]) {
+    if ((s8)timer == St17_texture_frame_ticks[obj->f0D * 2]) {
         obj->f0D = obj->f0D + 1;
         obj->f0C = 0;
         if (obj->f0D == 0xE) {
@@ -4434,11 +4434,11 @@ void Stg_texture_sequence_pair4(StgRec *obj) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
-extern u8 D_8011C5D5[];
+extern u8 St17_texture_pair5_ticks[];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 5, the compare against
- * D_8011C5D5[f0D * 2] and the f0D wrap at 5. With t = St17_texture_frame_cells[f0D * 2] * 0x30 stores t + 0x2E, t
+ * St17_texture_pair5_ticks[f0D * 2] and the f0D wrap at 5. With t = St17_texture_frame_cells[f0D * 2] * 0x30 stores t + 0x2E, t
  * + 0x2E, t + 1 and t + 1 into the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8 on the
  * address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair5(StgRec *obj) {
@@ -4451,7 +4451,7 @@ void Stg_texture_sequence_pair5(StgRec *obj) {
     Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
-    if ((s8)timer == D_8011C5D5[obj->f0D * 2]) {
+    if ((s8)timer == St17_texture_pair5_ticks[obj->f0D * 2]) {
         obj->f0D = obj->f0D + 1;
         obj->f0C = 0;
         if (obj->f0D == 5) {
@@ -4466,11 +4466,11 @@ void Stg_texture_sequence_pair5(StgRec *obj) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
-extern u8 D_8011C5E1[];
+extern u8 St17_texture_pair6_ticks[];
 
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 6, the compare against
- * D_8011C5E1[f0D * 2] and the f0D wrap at 9. With t = St17_texture_frame_cells[f0D * 2] * 0x30 (kept in a byte)
+ * St17_texture_pair6_ticks[f0D * 2] and the f0D wrap at 9. With t = St17_texture_frame_cells[f0D * 2] * 0x30 (kept in a byte)
  * stores t, t + 0x2F, t and t + 0x2F into the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8
  * on the address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair6(StgRec *obj) {
@@ -4486,7 +4486,7 @@ void Stg_texture_sequence_pair6(StgRec *obj) {
     Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
-    if ((s8)timer == D_8011C5E1[obj->f0D * 2]) {
+    if ((s8)timer == St17_texture_pair6_ticks[obj->f0D * 2]) {
         obj->f0D = obj->f0D + 1;
         obj->f0C = 0;
         if (obj->f0D == 9) {
@@ -4502,7 +4502,7 @@ void Stg_texture_sequence_pair6(StgRec *obj) {
 }
 
 extern u8 St17_texture_pair7_cells[24];  /* 12 pairs of bytes: a cell number 0..35 and a duration in frames */
-extern u8 D_8011C5F5[23];  /* PS1-layout: the same table from its first duration (the symbol the original reads them through); the match needs this separate symbol */
+extern u8 St17_texture_pair7_ticks[23];  /* PS1-layout: the same table from its first duration (the symbol the original reads them through); the match needs this separate symbol */
 
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Object handler: steps through the table of (cell, duration) pairs, then draws two rectangles of the 6-column cell grid (40 pixel pitch) selected by the current cell. */
@@ -4519,7 +4519,7 @@ void Stg_texture_sequence_pair7(StgRec *obj) {
 
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
-    if ((s8)timer == D_8011C5F5[obj->f0D * 2]) {
+    if ((s8)timer == St17_texture_pair7_ticks[obj->f0D * 2]) {
         obj->f0D = obj->f0D + 1;
         obj->f0C = 0;
         if (obj->f0D == 0xC) {
