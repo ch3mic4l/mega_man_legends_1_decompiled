@@ -10,7 +10,7 @@
 #include <string.h>
 void st0b__St0b_step_cued_jitter(StgHdlRec *);
 extern s32 D_800BC7D4;
-extern s16 D_8011A2C8[4];
+extern s16 St0b_jitter_cue_camera_y_offsets[4];
 #define REC 0x140000u
 #define CHILD 0x141000u
 #define SIZE (sizeof(StgRec)+32)
@@ -24,8 +24,8 @@ void functest_st0b_St0b_step_cued_jitter(void) {
     s16 table_saved[4];s32 global_saved=D_800BC7D4;
     unsigned c,f,index,alias,n;u32 global;
     memcpy(saved,ps1ram+REC-16,SIZE);memcpy(child_saved,ps1ram+CHILD-16,SIZE);
-    memcpy(table_saved,D_8011A2C8,sizeof(table_saved));memcpy(scratch_saved,g_scratch,sizeof(scratch_saved));
-    memcpy(D_8011A2C8,values,sizeof(values));
+    memcpy(table_saved,St0b_jitter_cue_camera_y_offsets,sizeof(table_saved));memcpy(scratch_saved,g_scratch,sizeof(scratch_saved));
+    memcpy(St0b_jitter_cue_camera_y_offsets,values,sizeof(values));
     for(c=0;c<11;c++) for(f=0;f<6;f++) for(index=0;index<8;index++) for(alias=0;alias<2;alias++) {
         u8 *r=expected+16,*child=alias?r:child_expected+16;
         u16 selector=(u16)(index<4?index:0xff00u+index);
@@ -43,10 +43,10 @@ void functest_st0b_St0b_step_cued_jitter(void) {
         FT_CHECK(memcmp(ps1ram+REC-16,expected,SIZE)==0);
         FT_CHECK(memcmp(ps1ram+CHILD-16,child_expected,SIZE)==0);
         FT_CHECK((u32)D_800BC7D4==global);
-        FT_CHECK(memcmp(D_8011A2C8,values,sizeof(values))==0);
+        FT_CHECK(memcmp(St0b_jitter_cue_camera_y_offsets,values,sizeof(values))==0);
         FT_CHECK(memcmp(g_scratch,scratch_expected,sizeof(scratch_expected))==0);
     }
     memcpy(ps1ram+REC-16,saved,SIZE);memcpy(ps1ram+CHILD-16,child_saved,SIZE);
-    memcpy(D_8011A2C8,table_saved,sizeof(table_saved));memcpy(g_scratch,scratch_saved,sizeof(scratch_saved));
+    memcpy(St0b_jitter_cue_camera_y_offsets,table_saved,sizeof(table_saved));memcpy(g_scratch,scratch_saved,sizeof(scratch_saved));
     D_800BC7D4=global_saved;
 }

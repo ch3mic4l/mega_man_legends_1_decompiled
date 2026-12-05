@@ -6,7 +6,7 @@
  * never written):
  *   - x = (u16)f1C + (rsin(a) * k >> 12), z = (u16)f20 + (rcos(a) * k >> 12); y = (u16)f1E - (rsin((step << 7) & 0xFFF) * 40 >> 12) if step < 0x11, else (u16)f1E;
  *   - packet 1 = Effect_take_sprite_primitive(): [1] = 0x2EF0A0A0, [3] = 0x3D484080, [5] = 0x000E409F, [7] = 0x5F80, [9] = 0x5F9F, [2] = the word at sp+0x10, [4] = the word at sp+0x14,
- *     [6] = D_8011BE38[f0D] - 2 * step (the table is read as words, f0D signed), [8] = 0;
+ *     [6] = St0b_spiral_emitter_packet_word_6_bases[f0D] - 2 * step (the table is read as words, f0D signed), [8] = 0;
  *   - b = (a - 0x800 - 32 * step) & 0xFFF, k = (s16)k, x and z again with b in place of a (y as it was); packet 2 = Effect_take_sprite_primitive() with the same words.
  * The high half of word [4] is the never-written halfword sp+0x16: the model sets it from a poisoned stack and both sides are masked there, so only defined outputs are
  * compared. The allocator is the real one (the cursor at the scratchpad and the count D_800988FC are set up): it queues the packet's address at D_800BE6D8 + 4 * count, counts
@@ -32,7 +32,7 @@
 
 void st0b__Stg_draw_slot_pair_spiral(u8 *rec, s32 ang, s8 step);
 
-#define TAB_OFF 0x0011BE38u   /* D_8011BE38: word table indexed by the signed byte f0D */
+#define TAB_OFF 0x0011BE38u   /* St0b_spiral_emitter_packet_word_6_bases: word table indexed by the signed byte f0D */
 #define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
 #define LIST_OFF 0x000BE6D8u  /* D_800BE6D8: the allocator's list of queued primitives */
 #define PRIM_OFF 0x001F1000u  /* the first packet: a synthetic offset in ps1ram */

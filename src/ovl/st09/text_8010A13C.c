@@ -53,12 +53,12 @@ extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
-extern u32 D_8011DD64[];
+extern u32 St09_scene_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 Pool_class_of_id(u32 arg0);
-extern s32 D_8011DD60;
-extern u32 D_8011EA60[];
+extern s32 St09_spawned_slot_mask;
+extern u32 St09_spawned_slot_actors[];
 void Stg_spawn_queue_run_slot(s8 arg0);
 void St09_defer_record_3C0_free_3A48(u8 *arg0);
 extern u8 St09_turn_choice_weights[];
@@ -69,7 +69,7 @@ u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
-extern u8 D_8011DF08[];
+extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
@@ -81,7 +81,7 @@ void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void St09_defer_record_3C0_free_8C70(u8 *arg0);
-extern u8 D_8011DFB8[];
+extern u8 St09_reaction_weights[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
@@ -551,7 +551,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
     *(u32 *)(p348 + 8) = 0; /* PS1-layout */
 }
 
-extern u8 D_8011DFF0[];
+extern u8 St09_actor_variant_collision_bounds[];
 void Stg_actor_variant_step(u8 *);
 void Actor_reset_13_joint_scales(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
@@ -569,7 +569,7 @@ void Stg_actor_variant_init(u8 *obj) {
     func_8002F9C4((u8 *)actor, 0);
     actor->scale_xy = 0x01000100;
     STG_SET_SCALEZ_COLOUR(actor, 0x100, 0);
-    actor->f78 = (s32)PS1_A(D_8011DFF0);
+    actor->f78 = (s32)PS1_A(St09_actor_variant_collision_bounds);
     STG_SET_BYTE_QUAD(((StgVariantRec *)actor)->colour_r, ((StgVariantRec *)actor)->colour_g,
                       ((StgVariantRec *)actor)->colour_b, ((StgVariantRec *)actor)->sound_latch, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
@@ -1809,16 +1809,16 @@ void Stg_actor_ground_follow(StgRec *r) {
     r->f20 = (u32)ground_y << 16;
 }
 
-extern u32 D_8011E09C[];
+extern u32 St09_chase_actor_states[];
 
 /* The per-frame step of the record whose state table starts Stg_actor_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_8011E09C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St09_chase_actor_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011E09C[obj->f08])(obj);
+    PS1_FN(StgFn, St09_chase_actor_states[obj->f08])(obj);
 }
 
-extern u8 D_8011E0A8[];
+extern u8 St09_chase_actor_collision_bounds[];
 
 /* Sets shield and motion fields from the actor type descriptor, including life and flags.
  * Runs bank/model setup and the animation helper, then enters state 1. */
@@ -1826,7 +1826,7 @@ extern u8 D_8011E0A8[];
  * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st14's Stg_actor_init and st1a's Stg_actor_init (they differ in the address stored at +0x78).
  *
  * The set-up of an actor record (PS1-layout offsets): the shield halfwords 0x158..0x15C = 0x200 and 0x15E = 0x4210, the motion halfwords +0x44..+0x58 cleared, the first byte |= 2, the bank wrapper
- * func_8002F9C4, Chase_init on the sub-block at +0x348 (4, -0x60), the table address D_8011E0A8 at +0x78, +0x74 = 0; the life 0x6E and the gauge 0xB0 are byte +8 of the object type record (looked up
+ * func_8002F9C4, Chase_init on the sub-block at +0x348 (4, -0x60), the table address St09_chase_actor_collision_bounds at +0x78, +0x74 = 0; the life 0x6E and the gauge 0xB0 are byte +8 of the object type record (looked up
  * through D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record |
  * 0x01000000 (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
 #ifdef NON_MATCHING
@@ -1847,7 +1847,7 @@ void Stg_actor_init(StgRec *actor) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
-    actor->f78 = PS1_A(D_8011E0A8);
+    actor->f78 = PS1_A(St09_chase_actor_collision_bounds);
     actor->f74 = 0;
     actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     actor->f6E = actor->fB0;
@@ -1875,7 +1875,7 @@ void Stg_take_hit_stun_threshold(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
 void Stg_actor_queue_near_record(StgRec *r);
 
-/* Mode slot 1 of the actor (st09 D_8011E09C; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
+/* Mode slot 1 of the actor (st09 St09_chase_actor_states; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
  * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
  * at +0x358 and runs the f09 state St09_chase_actor_modes[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
  * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
@@ -2135,12 +2135,12 @@ void Stg_actor_chase_until_dash_range(StgRec *r) {
     }
 }
 
-extern u32 D_8011E0D8[];
+extern u32 St09_dash_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E0D8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St09_dash_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_b(StgRec *obj) {
-    PS1_FN(StgFn, D_8011E0D8[obj->state])(obj);
+    PS1_FN(StgFn, St09_dash_states[obj->state])(obj);
 }
 
 
@@ -2462,7 +2462,7 @@ drop_target:
     fx->f30.w0 = 0;
 }
 
-extern u8 D_8011E0E4[];
+extern u8 St09_ground_obj_collision_bounds[];
 /* Spawn set-up of a ground object: clears f54, f58, f64, f66 and f74/f75, sets bit 1 of f00 and the heading f56 from f0C, runs
  * func_8002F9C4, and sets the halfwords f158, +0x15A, f15C to 0x200 and f15E to 0x4210. From the per-kind record D_80098844[f02] it takes
  * the byte 8 << 4 (into f6E, fB0, fB2) and the bytes 11 and 12 (into f354.z and f35C). Sets pos.y to the ground height (func_80048E6C),
@@ -2488,7 +2488,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     Chase_init((u8 *)rec + 0x388 /* PS1-layout */, 3, -0xC8);
     kind_rec = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02]);
     hit_points = kind_rec[8] << 4; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
-    rec->f78 = (s32)PS1_A(D_8011E0E4);
+    rec->f78 = (s32)PS1_A(St09_ground_obj_collision_bounds);
     rec->f6E = hit_points;
     rec->fB0 = hit_points;
     rec->fB2 = hit_points;
@@ -3260,7 +3260,7 @@ typedef struct {
 PS1_LAYOUT(Stg4E0Grp, 0x3C);
 
 extern u32 D_8009884C;
-extern u8 D_8011E1A4[];
+extern u8 St09_two_child_actor_collision_bounds[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
@@ -3318,7 +3318,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
     Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
     life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
-    obj->f78 = PS1_A(D_8011E1A4);
+    obj->f78 = PS1_A(St09_two_child_actor_collision_bounds);
     obj->f10 = 0;
     obj->f6E = life;
     obj->fB0 = life;
@@ -3582,9 +3582,9 @@ void Stg_approach_player_step(StgRec *obj) {
     }
 }
 
-extern s16 D_8011E1B4[4];
-extern s16 D_8011E1C0[4];
-extern s16 D_8011E22C[4];
+extern s16 St09_arena_player_trigger_box[4];
+extern s16 St09_walk_area_box[4];
+extern s16 St09_arena_player_bounds[4];
 /* Entry 8 of the two-child actor's f09 table: walks forward on the ground (footstep 0xC8) inside its area; the player in
  * the trigger box sends it to f09 0xA (then 9), the player out of the arena to 0, a near player to 0xD and a far one to 0xC
  * (each through the turn, f09 3, when not in view); leaving its own area it steps back and goes to 0xB. Also in st00. */
@@ -3602,17 +3602,17 @@ void Stg_walk_in_arena(StgRec *obj) {
         tail->f8 = 0;
         /* fall through */
     case 1:
-        dist_x = player->pos.x - D_8011E1B4[0];
-        dist_z = player->pos.z - D_8011E1B4[1];
-        if (dist_x < (u32)D_8011E1B4[2] && dist_z < (u32)D_8011E1B4[3]) {
+        dist_x = player->pos.x - St09_arena_player_trigger_box[0];
+        dist_z = player->pos.z - St09_arena_player_trigger_box[1];
+        if (dist_x < (u32)St09_arena_player_trigger_box[2] && dist_z < (u32)St09_arena_player_trigger_box[3]) {
             obj->f09 = 0xA;
             obj->f0D = 9;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             return;
         }
-        dist_x = D_800B51C4[0] - D_8011E22C[0];
-        dist_z = D_800B51C8[0] - D_8011E22C[1];
-        if ((u32)D_8011E22C[2] < dist_x || (u32)D_8011E22C[3] < dist_z) {
+        dist_x = D_800B51C4[0] - St09_arena_player_bounds[0];
+        dist_z = D_800B51C8[0] - St09_arena_player_bounds[1];
+        if ((u32)St09_arena_player_bounds[2] < dist_x || (u32)St09_arena_player_bounds[3] < dist_z) {
             obj->f09 = 0;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             /* NEEDED: fAD is read again below; caching it in a local gives 688 B, 21 lines off against 692 B, 0 off */
@@ -3648,9 +3648,9 @@ void Stg_walk_in_arena(StgRec *obj) {
         ground_y = func_80048E6C((u8 *)obj);
         obj->pos.y = ground_y;
         ((StgMove *)obj)->fix.y = (u32)(s32)ground_y << 16;
-        dist_x = obj->pos.x - D_8011E1C0[0];
-        dist_z = obj->pos.z - D_8011E1C0[1];
-        if ((u32)D_8011E1C0[2] < dist_x || (u32)D_8011E1C0[3] < dist_z) {
+        dist_x = obj->pos.x - St09_walk_area_box[0];
+        dist_z = obj->pos.z - St09_walk_area_box[1];
+        if ((u32)St09_walk_area_box[2] < dist_x || (u32)St09_walk_area_box[3] < dist_z) {
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             obj->f09 = 0xB;
@@ -3661,7 +3661,7 @@ void Stg_walk_in_arena(StgRec *obj) {
 }
 
 s32 Bearing_in_windows_vec(VECTOR *, s32, s32, VECTOR *, s32, s32);
-extern s16 D_8011E24C[3];
+extern s16 St09_charge_effect_forward_offsets[3];
 
 /* Entry 2 of the two-child actor's f09 table: with animation 2 it runs forward (0x200 a frame) on the ground until its
  * count runs out, a hit or the player is close (done flag); a height step or wall stops it (f09 3, f0D 2), the player in its
@@ -3727,7 +3727,7 @@ void Stg_charge_forward(StgRec *obj) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x42;
-                    func_8002FEA4((u8 *)obj, D_8011E24C[i], 0, 0);
+                    func_8002FEA4((u8 *)obj, St09_charge_effect_forward_offsets[i], 0, 0);
                     fx->f38 = ((StgMove *)obj)->pos;
                     fx->f38.y = func_80048E6C((u8 *)obj);
                     ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
@@ -3741,9 +3741,9 @@ void Stg_charge_forward(StgRec *obj) {
     }
 }
 
-extern u8 D_8011E1C8[];
-extern u8 D_8011E1F8[];
-extern s16 D_8011E254[3];
+extern u8 St09_four_point_route_a[];
+extern u8 St09_four_point_route_b[];
+extern s16 St09_four_point_route_effect_offsets[3];
 
 /* The sub-record at 0x4E0 as Stg_follow_four_point_route steps it (PS1-layout, 0x44 bytes): a flag halfword, a frame countdown, a spare halfword, the index of the
  * current table entry and the address of the entry table (StgSeqEnt). */
@@ -3792,9 +3792,9 @@ void Stg_follow_four_point_route(StgRec *r) {
         t->f3E = 0;
         t->f00 &= 0xFFFB;
         if (r->f56 >= 0x801) {
-            t->f40 = PS1_A(D_8011E1C8);
+            t->f40 = PS1_A(St09_four_point_route_a);
         } else {
-            t->f40 = PS1_A(D_8011E1F8);
+            t->f40 = PS1_A(St09_four_point_route_b);
         }
         /* fall through */
     case 1:
@@ -3833,7 +3833,7 @@ void Stg_follow_four_point_route(StgRec *r) {
                     fx->f2 = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
-                    func_8002FEA4((u8 *)r, D_8011E254[i], 0, 0);
+                    func_8002FEA4((u8 *)r, St09_four_point_route_effect_offsets[i], 0, 0);
                     fx->f38 = ((StgMove *)r)->pos;
                     fx->f38.y = func_80048E6C((u8 *)r);
                     ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
@@ -3859,7 +3859,7 @@ step_fall:
                     fx->f2 = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
-                    func_8002FEA4((u8 *)r, D_8011E254[i], 0, 0);
+                    func_8002FEA4((u8 *)r, St09_four_point_route_effect_offsets[i], 0, 0);
                     fx->f38 = ((StgMove *)r)->pos;
                     ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
@@ -3910,10 +3910,10 @@ void Stg_timed_turn_to_player(StgRec *rec) {
     }
 }
 
-extern u16 D_8011E1CC[4];
-extern u16 D_8011E1F0[4];
+extern u16 St09_turn_to_midpoint_near_box[4];
+extern u16 St09_turn_to_midpoint_alternate_box[4];
 
-/* State 0: state = 1, fAC = 3. A goal point (y 0, x = [0] + [2] / 2, z = [1] + [3] / 2 of a halfword box) is taken from D_8011E1F0 when (f56 > 0x800 and Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, player fix, player rot.y, 0x800) is 0) or (f56 <= 0x800 and it is nonzero), else from D_8011E1CC. f66 = func_80031BEC (pos, goal, f56, 0x800) / 12; the halfwords at +0x4E4 = 0xC and +0x4E8 = 0; then state 1. State 1: f56 = (f56 + f66) & 0xFFF; with mask 1 in fA4: func_8001A050 (0xC8, pos); the halfword at +0x4E4 counts down and, at 0 or below, f56 = 0xC00 (when f56 > 0x800) or 0x400, and mask 1 is set in the flags at +0x4E0.
+/* State 0: state = 1, fAC = 3. A goal point (y 0, x = [0] + [2] / 2, z = [1] + [3] / 2 of a halfword box) is taken from St09_turn_to_midpoint_alternate_box when (f56 > 0x800 and Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, player fix, player rot.y, 0x800) is 0) or (f56 <= 0x800 and it is nonzero), else from St09_turn_to_midpoint_near_box. f66 = func_80031BEC (pos, goal, f56, 0x800) / 12; the halfwords at +0x4E4 = 0xC and +0x4E8 = 0; then state 1. State 1: f56 = (f56 + f66) & 0xFFF; with mask 1 in fA4: func_8001A050 (0xC8, pos); the halfword at +0x4E4 counts down and, at 0 or below, f56 = 0xC00 (when f56 > 0x800) or 0x400, and mask 1 is set in the flags at +0x4E0.
  */
 void Stg_turn_to_box_midpoint(StgRec *rec) {
     StgTabRec *turn_state = (StgTabRec *)((u8 *)rec + 0x4E0); /* PS1-layout: distinct flags, countdown and reset fields within f4E0[0x14]. */
@@ -3927,20 +3927,20 @@ void Stg_turn_to_box_midpoint(StgRec *rec) {
         if (rec->f56 > 0x800) {
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) == 0) {
                 goal.vy = 0;
-                goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1); /* NEEDED: signed box extent; plain form differs by 17 lines, 568 -> 572 B. */
-                goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1); /* NEEDED: signed box extent; plain form differs by 21 lines, 568 -> 576 B. */
+                goal.vx = St09_turn_to_midpoint_alternate_box[0] + ((s16)St09_turn_to_midpoint_alternate_box[2] >> 1); /* NEEDED: signed box extent; plain form differs by 17 lines, 568 -> 572 B. */
+                goal.vz = St09_turn_to_midpoint_alternate_box[1] + ((s16)St09_turn_to_midpoint_alternate_box[3] >> 1); /* NEEDED: signed box extent; plain form differs by 21 lines, 568 -> 576 B. */
             } else {
                 goto near_box; /* both branches reach one shared copy of the near-box code */
             }
         } else if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
             goal.vy = 0;
-            goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1); /* NEEDED: signed box extent; plain form differs by 14 lines, 568 -> 572 B. */
-            goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1); /* NEEDED: signed box extent; plain form differs by 15 lines, 568 -> 576 B. */
+            goal.vx = St09_turn_to_midpoint_alternate_box[0] + ((s16)St09_turn_to_midpoint_alternate_box[2] >> 1); /* NEEDED: signed box extent; plain form differs by 14 lines, 568 -> 572 B. */
+            goal.vz = St09_turn_to_midpoint_alternate_box[1] + ((s16)St09_turn_to_midpoint_alternate_box[3] >> 1); /* NEEDED: signed box extent; plain form differs by 15 lines, 568 -> 576 B. */
         } else {
 near_box:
             goal.vy = 0;
-            goal.vx = D_8011E1CC[0] + ((s16)D_8011E1CC[2] >> 1); /* NEEDED: signed box extent; plain form differs by 29 lines, 568 -> 580 B. */
-            goal.vz = D_8011E1CC[1] + ((s16)D_8011E1CC[3] >> 1); /* NEEDED: signed box extent; plain form differs by 41 lines, 568 -> 524 B. */
+            goal.vx = St09_turn_to_midpoint_near_box[0] + ((s16)St09_turn_to_midpoint_near_box[2] >> 1); /* NEEDED: signed box extent; plain form differs by 29 lines, 568 -> 580 B. */
+            goal.vz = St09_turn_to_midpoint_near_box[1] + ((s16)St09_turn_to_midpoint_near_box[3] >> 1); /* NEEDED: signed box extent; plain form differs by 41 lines, 568 -> 524 B. */
         }
         rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, &goal, rec->f56, 0x800) / 12;
         turn_state->f04 = 0xC;
