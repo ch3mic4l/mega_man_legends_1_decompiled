@@ -357,7 +357,7 @@ byte tables need to be 2-D arrays of 8-byte rows (separate elements of one exter
 their addresses too; the record pointer needs two variables, one used up to the first switch and for the `+ 0x100` data
 addresses, a copy for the field reads inside the per-type cases (the original keeps both, in different registers);
 the texture-page arithmetic (`y + ((y & 0x100) >> 4) - 0xF0 - (y & 0x100)`) matches only as three statements on an
-unsigned variable (a single expression is re-associated by cc1); the `D_8009BE48` rectangle goes through a local pointer
+unsigned variable (a single expression is re-associated by cc1); the `Cd_image_rect` rectangle goes through a local pointer
 assigned in each case; `D_800C5608` is decremented through a pointer (that makes cc1 share the tail between cases as
 the original does). Still off in that form: the record pointer and the first index in different registers than the
 original in every per-type case (one cascade of register assignment), the order of a few stores around the delay slot

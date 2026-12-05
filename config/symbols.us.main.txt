@@ -1800,3 +1800,4 @@ Pool_class40_pending = 0x80098B64;
 Pool_class60_pending = 0x80098808;
 Pool_class80_pending = 0x800988C8;
 Pool_class80_pending_high = 0x800988CC;
+Cd_image_rect = 0x8009BE48;

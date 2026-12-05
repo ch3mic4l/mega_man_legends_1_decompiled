@@ -2542,7 +2542,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
  * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
  * take the data sectors: copies to RAM, image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the
  * request. Work block words: [0] bytes left, [1] sectors left, [2..9] the record's parameters, [12] and [13] chunk counters. */
-extern RECT D_8009BE48; /* the rectangle LoadImage is given */
+extern RECT Cd_image_rect; /* the rectangle LoadImage is given */
 extern s32 D_800C5604[];
 extern s32 Cd_ring_read_slot; /* the ring slot being consumed */
 extern u32 Cd_chunk_type; /* the current record's type */
@@ -2624,7 +2624,7 @@ void Cd_state_read_chunks(void) {
                     q[7] = rec[10];
                     q[11] = 0;
                     q[10] = 0;
-                    rect = &D_8009BE48;
+                    rect = &Cd_image_rect;
                     if (v != -1) {
                         x = rec[3];
                         if (x < 0x140) {
@@ -2640,9 +2640,9 @@ void Cd_state_read_chunks(void) {
                             Cd_image_marked_pages |= 1 << k;
                         } else {
                             rect->x = x;
-                            D_8009BE48.y = rec[4];
-                            D_8009BE48.w = rec[5];
-                            D_8009BE48.h = rec[6];
+                            Cd_image_rect.y = rec[4];
+                            Cd_image_rect.w = rec[5];
+                            Cd_image_rect.h = rec[6];
                             LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                         }
                     }
@@ -2658,8 +2658,8 @@ void Cd_state_read_chunks(void) {
                     q[3] = rec[6];
                     q[11] = 0;
                     q[10] = 0;
-                    D_8009BE48.w = 0x20;
-                    D_8009BE48.h = 0x20;
+                    Cd_image_rect.w = 0x20;
+                    Cd_image_rect.h = 0x20;
                     break;
                 case 4:
                 case 9:
@@ -2677,17 +2677,17 @@ void Cd_state_read_chunks(void) {
                         k -= y & 0x100;
                         Cd_image_marked_pages |= 1 << k;
                     } else {
-                        rect = &D_8009BE48;
+                        rect = &Cd_image_rect;
                         rect->x = x;
-                        D_8009BE48.y = rec[4];
+                        Cd_image_rect.y = rec[4];
                         if (Cd_chunk_type != 10) {
-                            D_8009BE48.w = rec[5];
+                            Cd_image_rect.w = rec[5];
                             v = rec[6];
                         } else {
                             v = (rec[5] * rec[6]) >> 6;
-                            D_8009BE48.w = 0x40;
+                            Cd_image_rect.w = 0x40;
                         }
-                        D_8009BE48.h = v;
+                        Cd_image_rect.h = v;
                         LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                     }
                     Cd_chunk_substate = 0;
@@ -2767,9 +2767,9 @@ void Cd_state_read_chunks(void) {
                 }
                 break;
             case 2: /* an image of 32x32 blocks, one block per sector: origin w[6], w[7], w[8] x w[9] pixels */
-                rect = &D_8009BE48;
+                rect = &Cd_image_rect;
                 rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
-                D_8009BE48.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
+                Cd_image_rect.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
                 LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
                 D_800C5604[12] += 1;
                 if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
@@ -2781,9 +2781,9 @@ void Cd_state_read_chunks(void) {
                 }
                 break;
             case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
-                rect = &D_8009BE48;
+                rect = &Cd_image_rect;
                 rect->x = q[0] + ((u32)q[10] << 5);
-                D_8009BE48.y = q[1] + ((u32)q[11] << 5);
+                Cd_image_rect.y = q[1] + ((u32)q[11] << 5);
                 LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
                 q[10] += 1;
                 if (q[10] == q[2]) {
