@@ -4,12 +4,15 @@
 
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <cerrno>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <sys/stat.h>
 
 namespace {
 namespace fs = std::filesystem;
@@ -92,6 +95,179 @@ bool test_icon()
     return false;
 }
 
+// The desktop icon: a cyan rounded square, transparent outside the corners (from 32 pixels; a 16-pixel corner is
+// partly covered), with white MML1 centred across 78% of the width; every pixel cyan, white or a blend of the two.
+bool test_desktop_icon()
+{
+    for (int size : {16, 48, 256}) {
+        SDL_Surface *icon = pc_desktop_icon_create_size(size);
+        if (!icon || icon->w != size || icon->h != size) {
+            std::fprintf(stderr, "pc-launcher-demo: desktop icon %d: %s\n", size, icon ? "wrong size" : SDL_GetError());
+            SDL_DestroySurface(icon);
+            return false;
+        }
+        int left = size, right = -1, top = size, bottom = -1;
+        bool colours = true;
+        for (int y = 0; y < size; ++y) {
+            for (int x = 0; x < size; ++x) {
+                Uint8 r = 0, g = 0, b = 0, a = 0;
+                colours = SDL_ReadSurfacePixel(icon, x, y, &r, &g, &b, &a) && b == 255 && g >= 0xE5 && colours;
+                if (r >= 128 && a == 255)    // mostly white: the text
+                    left = std::min(left, x), right = std::max(right, x), top = std::min(top, y), bottom = std::max(bottom, y);
+            }
+        }
+        Uint8 r = 0, g = 0, b = 0, corner = 255, edge = 0;
+        SDL_ReadSurfacePixel(icon, 0, 0, &r, &g, &b, &corner);
+        SDL_ReadSurfacePixel(icon, size / 2, 0, &r, &g, &b, &edge);
+        const bool edge_cyan = r == 0 && g == 0xE5 && b == 0xFF && edge == 255;
+        SDL_DestroySurface(icon);
+        const double width = right - left + 1;
+        if (size >= 48 && !(std::abs(left - (size - 1 - right)) <= 1 && std::abs(top - (size - 1 - bottom)) <= 1 &&
+                            width >= 0.74 * size && width <= 0.82 * size))
+            colours = false;
+        if (!colours || corner > (size >= 32 ? 0 : 254) || !edge_cyan || right < left) {
+            std::fprintf(stderr, "pc-launcher-demo: desktop icon %d: text box %d..%d x %d..%d, corner alpha %d, edge %d\n",
+                         size, left, right, top, bottom, corner, edge_cyan);
+            return false;
+        }
+    }
+    return true;
+}
+
+bool write_script(const fs::path &path, const std::string &text)
+{
+    if (!(std::ofstream(path, std::ios::binary | std::ios::trunc) << text))
+        return false;
+    return chmod(path.c_str(), 0755) == 0;
+}
+
+// Files' icon on the program file (pc_desktop_file_icon_at) with stand-in gio programs (shell builtins only: PATH holds
+// just their folder) on PATH: one that keeps the
+// attribute like GVfs and logs its arguments, one that always fails, none. The 256-pixel icon is written (and a stale
+// one replaced), gio set runs only while gio info does not report the URI yet, and a failing or missing gio changes
+// nothing else. pc_desktop_file_icon itself does nothing under MML_LAUNCHER_TEST.
+bool test_file_icon(const fs::path &smoke_directory)
+{
+    // its own folder: the smoke's file browser cases list smoke_directory
+    const auto directory = smoke_directory / "file-icon";
+    const auto root = directory / "icon-data", program = directory / "my games/Mega Man Legends";
+    const auto good = directory / "gio-good", failing = directory / "gio-failing", none = directory / "gio-none";
+    const auto log = directory / "gio.log", state = directory / "gio.state";
+    const auto icon = root / "icons/hicolor/256x256/apps/" PC_APP_ID ".png";
+    const auto small = root / "icons/hicolor/48x48/apps/" PC_APP_ID ".png";
+    const char *saved_path = SDL_getenv("PATH");
+    const std::string old_path = saved_path ? saved_path : "";
+    std::error_code ec;
+    for (const auto &folder : {good, failing, none, program.parent_path()})
+        fs::create_directories(folder, ec);
+    const std::string quoted_log = "'" + log.string() + "'", quoted_state = "'" + state.string() + "'";
+    if (!std::ofstream(program).put('x') ||
+        !write_script(good / "gio", "#!/bin/sh\necho \"$*\" >> " + quoted_log + "\ncase \"$1\" in\n"
+                      "info) if [ -f " + quoted_state + " ]; then IFS= read -r v < " + quoted_state +
+                      " || true; printf '  metadata::custom-icon: %s\\n' \"$v\"; fi;;\n"
+                      "set) printf %s \"$4\" > " + quoted_state + ";;\nesac\nexit 0\n") ||
+        !write_script(failing / "gio", "#!/bin/sh\necho \"fail $*\" >> " + quoted_log + "\nexit 1\n"))
+        return false;
+    const std::string info = "info -a metadata::custom-icon " + program.string() + "\n";
+    const auto step = [&](const fs::path &tools, int expected, const std::string &log_after, const char *what) {
+        if (!set_environment("PATH", tools.c_str()))
+            return false;
+        const int result = pc_desktop_file_icon_at(root.c_str(), program.c_str());
+        const std::string png = contents(icon);
+        const bool ok = result == expected && contents(log) == log_after && png.compare(1, 3, "PNG") == 0 &&
+                        !fs::exists(small, ec) && contents(program) == "x";
+        if (!ok)
+            std::fprintf(stderr, "pc-launcher-demo: file icon (%s): result %d, log:\n%s", what, result, contents(log).c_str());
+        return ok;
+    };
+    const std::string uri_end = "/icon-data/icons/hicolor/256x256/apps/" PC_APP_ID ".png";
+    if (!set_environment("PATH", good.c_str()))
+        return false;
+    const int first = pc_desktop_file_icon_at(root.c_str(), program.c_str());
+    const std::string uri = contents(state);
+    std::string expected_log = info + "set " + program.string() + " metadata::custom-icon " + uri + "\n";
+    bool ok = first == 1 && uri.rfind("file://", 0) == 0 && uri.size() > uri_end.size() &&
+              uri.compare(uri.size() - uri_end.size(), uri_end.size(), uri_end) == 0 && contents(log) == expected_log &&
+              contents(icon).compare(1, 3, "PNG") == 0 && !fs::exists(small, ec);
+    if (!ok)
+        std::fprintf(stderr, "pc-launcher-demo: file icon (first): result %d, stored \"%s\", log:\n%s", first, uri.c_str(),
+                     contents(log).c_str());
+    const std::string fresh = contents(icon);
+    ok = ok && step(good, 0, expected_log += info, "already set");
+    if (ok) {
+        std::ofstream stale(icon, std::ios::binary | std::ios::trunc);
+        ok = static_cast<bool>(stale.write("\x89PNG old", 8));
+    }
+    ok = ok && step(good, 0, expected_log += info, "stale icon") && contents(icon) == fresh;
+    ok = ok && fs::remove(state, ec) && step(failing, 1, expected_log += "fail " + info + "fail set " + program.string() +
+                                                          " metadata::custom-icon " + uri + "\n", "failing gio");
+    ok = ok && step(none, 0, expected_log, "no gio") && contents(icon) == fresh;
+    // A gio that stalls in info, or in set (it records its pid, then blocks opening a FIFO nobody writes): the call
+    // returns soon after the deadline, with the stalled gio killed and reaped (its pid gone, not a zombie).
+    const auto stall_info = directory / "gio-stall-info", stall_set = directory / "gio-stall-set";
+    const auto fifo = directory / "gio.fifo", pid_file = directory / "gio.pid";
+    for (const auto &folder : {stall_info, stall_set})
+        fs::create_directories(folder, ec);
+    fs::remove(fifo, ec);
+    const std::string quoted_fifo = "'" + fifo.string() + "'", quoted_pid = "'" + pid_file.string() + "'";
+    const std::string stall = "echo $$ > " + quoted_pid + "; read -r v < " + quoted_fifo;
+    ok = ok && mkfifo(fifo.c_str(), 0600) == 0 &&
+         write_script(stall_info / "gio", "#!/bin/sh\ncase \"$1\" in\ninfo) " + stall + ";;\nesac\nexit 0\n") &&
+         write_script(stall_set / "gio", "#!/bin/sh\ncase \"$1\" in\nset) " + stall + ";;\nesac\nexit 0\n");
+    const auto stalled = [&](const fs::path &tools, int expected, const char *what, bool start_path) {
+        fs::remove(pid_file, ec);
+        if (!set_environment("PATH", tools.c_str()))
+            return false;
+        const Uint64 start = SDL_GetTicks();
+        const int result = start_path ? expected : pc_desktop_file_icon_at(root.c_str(), program.c_str());
+        if (start_path)
+            pc_desktop_file_icon();
+        const Uint64 elapsed = SDL_GetTicks() - start;
+        std::ifstream pid_in(pid_file);
+        long pid = 0;
+        const bool have_pid = static_cast<bool>(pid_in >> pid) && pid > 0;
+        const bool gone = have_pid && kill(static_cast<pid_t>(pid), 0) != 0 && errno == ESRCH;
+        const bool fine = result == expected && elapsed < PC_DESKTOP_GIO_DEADLINE_MS + 1500 && gone && contents(program) == "x";
+        if (!fine)
+            std::fprintf(stderr, "pc-launcher-demo: file icon (%s): result %d, %llu ms, pid %ld %s\n", what, result,
+                         static_cast<unsigned long long>(elapsed), pid, gone ? "reaped" : "still there or never ran");
+        return fine;
+    };
+    ok = ok && stalled(stall_info, 0, "gio info stalls", false) && stalled(stall_set, 1, "gio set stalls", false);
+    if (ok) {
+        // The launcher start path itself (pc_desktop_file_icon, as pc_main.c calls it before pc_launcher_run), made to
+        // run here: an interactive-looking session, its data directory inside the test folder.
+        const char *keys[] = {"MML_LAUNCHER_TEST", "SDL_VIDEO_DRIVER", "DISPLAY", "XDG_DATA_HOME"};
+        std::string saved[4];
+        bool had[4];
+        for (int i = 0; i < 4; i++) {
+            const char *value = SDL_getenv(keys[i]);
+            had[i] = value != nullptr;
+            saved[i] = value ? value : "";
+        }
+        const auto start_data = directory / "start-data";
+        ok = SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST") &&
+             set_environment("SDL_VIDEO_DRIVER", "x11") && set_environment("DISPLAY", had[2] ? saved[2].c_str() : ":0") &&
+             set_environment("XDG_DATA_HOME", start_data.c_str()) &&
+             stalled(stall_info, 0, "launcher start, gio info stalls", true) &&
+             fs::exists(start_data / "icons/hicolor/256x256/apps/" PC_APP_ID ".png", ec);
+        for (int i = 0; i < 4; i++)
+            ok = (had[i] ? set_environment(keys[i], saved[i].c_str())
+                         : SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), keys[i])) && ok;
+    }
+    const auto other = directory / "icon-data-other";
+    ok = ok && set_environment("PATH", good.c_str()) && set_environment("MML_LAUNCHER_TEST", "quit") &&
+         set_environment("XDG_DATA_HOME", other.c_str());
+    if (ok) {
+        pc_desktop_file_icon();
+        ok = !fs::exists(other, ec) && contents(log) == expected_log;
+        if (!ok)
+            std::fprintf(stderr, "pc-launcher-demo: file icon ran under MML_LAUNCHER_TEST\n");
+    }
+    return set_environment("PATH", old_path.c_str()) &&
+           set_environment("XDG_DATA_HOME", (smoke_directory / "data").c_str()) && ok;
+}
+
 bool test_identity()
 {
     const char *name = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING);
@@ -152,48 +328,9 @@ bool test_banner_width(const std::string &heading)
     return false;
 }
 
-// The app menu button, three clicks a run: an entry of another program is updated, then removed, then added (the desktop
-// shortcut with it); with a file in the data directory's place every click fails and says why.
-bool test_app_menu(const fs::path &directory)
-{
-    const auto data = directory / "data", blocked = directory / "blocked";
-    const auto entry = data / "applications/" PC_APP_ID ".desktop";
-    // the desktop shortcut goes to a desktop folder of the test's own, never the user's
-    const auto desktop = directory / "desktop", shortcut = desktop / PC_APP_NAME ".desktop";
-    std::error_code ec;
-    fs::create_directories(entry.parent_path(), ec);
-    fs::create_directories(desktop, ec);
-    if (!(std::ofstream(entry) << "[Desktop Entry]\nExec=/elsewhere/pc_game --launcher\n") || !std::ofstream(blocked).put('x'))
-        return false;
-    const std::string installed = "Installed. Restart the game if the dock still shows the old icon.\n";
-    for (const auto &root : {data, blocked}) {
-        char err[512]{};
-        PcUserConfig config;
-        pc_user_config_init(&config);
-        if (!set_environment("XDG_DATA_HOME", root.c_str()) || !set_environment("XDG_DESKTOP_DIR", desktop.c_str()) ||
-            !set_environment("MML_LAUNCHER_TEST", "app-menu") ||
-            !set_environment("MML_LAUNCHER_TEST_APP_MENU", ""))
-            return false;
-        const int result = pc_launcher_run(&config, nullptr, err, sizeof(err));
-        const std::string log = SDL_getenv("MML_LAUNCHER_TEST_APP_MENU");
-        const bool expected = root == data
-            ? log == "Update app menu and desktop: " + installed +
-                         "Remove from app menu and desktop: Removed from the app menu and the desktop.\n" +
-                         "Add to app menu and desktop: " + installed && pc_desktop_state() == PC_DESKTOP_THIS &&
-                  contents(shortcut).find("\nName=" PC_APP_NAME "\n") != std::string::npos
-            : log.rfind("Add to app menu and desktop: Failed: " + blocked.string(), 0) == 0 &&
-                  pc_desktop_state() == PC_DESKTOP_ABSENT;
-        if (result != PC_LAUNCHER_QUIT || !expected) {
-            std::fprintf(stderr, "pc-launcher-demo: app menu result=%d: %s\n%s", result, err, log.c_str());
-            return false;
-        }
-    }
-    return true;
-}
-
 int run_smoke(const fs::path &directory)
 {
-    // The launcher looks for an installed desktop entry: never the user's own.
+    // Icons go to a data directory of the test's own, never the user's.
     if (!set_environment("XDG_DATA_HOME", (directory / "data").c_str()))
         return 1;
     const auto disc = directory / "sample##disc.CUE";
@@ -203,7 +340,8 @@ int run_smoke(const fs::path &directory)
         return 1;
     const auto bad = directory / "wrong.txt";
     const auto config_path = directory / "settings.ini";
-    if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels() || !test_icon())
+    if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels() || !test_icon() ||
+        !test_desktop_icon() || !test_file_icon(directory))
         return 1;
 
     struct Case {
@@ -289,9 +427,7 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    if (!test_app_menu(directory))
-        return 1;
-    std::puts("pc-launcher-demo: PASS (app menu, pages, config, disc gating, picker, entry, capture, binding labels, icon, app name, banner, keyboard, gamepad and Quit)");
+    std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, binding labels, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
     return 0;
 }
 

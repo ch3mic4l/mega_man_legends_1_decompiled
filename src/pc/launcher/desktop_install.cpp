@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
 namespace {
@@ -196,6 +197,105 @@ void run_quietly(const char **args)
     }
 }
 
+// Runs a desktop helper given by absolute path until it ends or SDL_GetTicks() reaches deadline (ms), whichever is
+// first; its output is appended to *output when given (SDL's pipe is non-blocking, so a read never waits). At the
+// deadline the helper is killed and reaped (no zombie left) and the result is false; false too when it could not start.
+bool run_until(const char **args, Uint64 deadline, std::string *output)
+{
+    const SDL_PropertiesID options = SDL_CreateProperties();
+    SDL_SetPointerProperty(options, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args);
+    SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER,
+                          output ? SDL_PROCESS_STDIO_APP : SDL_PROCESS_STDIO_NULL);
+    SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDERR_NUMBER, SDL_PROCESS_STDIO_NULL);
+    SDL_Process *process = SDL_CreateProcessWithProperties(options);
+    SDL_DestroyProperties(options);
+    if (!process)
+        return false;
+    SDL_IOStream *stream = output ? SDL_GetProcessOutput(process) : nullptr;
+    const auto drain = [&] {
+        char buffer[512];
+        size_t got;
+        while (stream && (got = SDL_ReadIO(stream, buffer, sizeof buffer)) > 0)
+            output->append(buffer, got);
+    };
+    bool ended = false;
+    for (;;) {
+        drain();
+        if (SDL_WaitProcess(process, false, nullptr)) {
+            drain();
+            ended = true;
+            break;
+        }
+        if (SDL_GetTicks() >= deadline) {
+            SDL_KillProcess(process, true);
+            SDL_WaitProcess(process, true, nullptr);
+            break;
+        }
+        SDL_Delay(2);
+    }
+    SDL_DestroyProcess(process);
+    return ended;
+}
+
+// name's absolute path in a folder of $PATH (as SDL's environment holds it), or empty.
+std::string find_program(const char *name)
+{
+    const char *path = SDL_getenv("PATH");
+    const std::string folders = path ? path : "";
+    for (size_t start = 0; start <= folders.size();) {
+        size_t end = folders.find(':', start);
+        if (end == std::string::npos)
+            end = folders.size();
+        const std::string folder = folders.substr(start, end - start);
+        if (!folder.empty() && folder[0] == '/') {
+            const std::string candidate = folder + "/" + name;
+            if (access(candidate.c_str(), X_OK) == 0)
+                return candidate;
+        }
+        start = end + 1;
+    }
+    return {};
+}
+
+// The desktop icon at size pixels as PNG bytes (SDL's encoder; the same bytes every time), or empty.
+std::string desktop_icon_png(int pixels)
+{
+    SDL_Surface *icon = pc_desktop_icon_create_size(pixels);
+    SDL_IOStream *io = icon ? SDL_IOFromDynamicMem() : nullptr;
+    std::string bytes;
+    if (io && SDL_SavePNG_IO(icon, io, false)) {
+        const Sint64 length = SDL_TellIO(io);
+        const void *memory = SDL_GetPointerProperty(SDL_GetIOProperties(io), SDL_PROP_IOSTREAM_DYNAMIC_MEMORY_POINTER, nullptr);
+        if (memory && length > 0)
+            bytes.assign(static_cast<const char *>(memory), static_cast<size_t>(length));
+    }
+    if (io)
+        SDL_CloseIO(io);
+    SDL_DestroySurface(icon);
+    return bytes;
+}
+
+std::string file_bytes(const fs::path &path)
+{
+    std::ifstream file(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
+// Writes the desktop icon at size pixels to path, whole: "" or what went wrong.
+std::string write_icon(const fs::path &path, int pixels)
+{
+    const std::string bytes = desktop_icon_png(pixels);
+    if (bytes.empty())
+        return path.string() + ": " + SDL_GetError();
+    return replace_file(path, [&bytes](const fs::path &temporary) -> std::string {
+        errno = 0;
+        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        out.close();
+        return out ? "" : errno ? std::strerror(errno) : "cannot write";
+    });
+}
+
 // The desktop's caches, when their tools are installed.
 void refresh_caches(const fs::path &root)
 {
@@ -251,12 +351,7 @@ int pc_desktop_write(const char *root, const char *program, char *err, size_t si
 {
     // The entry comes last, so it never names icons that could not be written.
     for (int pixels : icon_sizes) {
-        const std::string problem = replace_file(icon_path(root, pixels), [pixels](const fs::path &path) -> std::string {
-            SDL_Surface *icon = pc_app_icon_create_size(pixels);
-            const bool saved = icon && SDL_SavePNG(icon, path.c_str());
-            SDL_DestroySurface(icon);
-            return saved ? "" : SDL_GetError();
-        });
+        const std::string problem = write_icon(icon_path(root, pixels), pixels);
         if (!problem.empty())
             return fail(err, size, problem);
     }
@@ -318,21 +413,46 @@ int pc_desktop_uninstall(char *err, size_t size)
     return problem.empty() ? 0 : fail(err, size, problem);
 }
 
-PcDesktopState pc_desktop_state(void)
+int pc_desktop_file_icon_at(const char *root, const char *program)
 {
-    const fs::path root = data_home();
-    std::error_code error;
-    if (root.empty() || !fs::exists(entry_path(root), error))
-        return PC_DESKTOP_ABSENT;
-    std::ifstream file(entry_path(root), std::ios::binary);
-    const std::string text{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-    const fs::path program = fs::read_symlink("/proc/self/exe", error);
-    return text.find("\n" + exec_line(program)) != std::string::npos ? PC_DESKTOP_THIS : PC_DESKTOP_OTHER;
+    // The 256-pixel icon is written when missing or not the current drawing; a smaller one only when already there.
+    for (int pixels : icon_sizes) {
+        const fs::path path = icon_path(root, pixels);
+        std::error_code error;
+        if (pixels != 256 && !fs::exists(path, error))
+            continue;
+        if (file_bytes(path) != desktop_icon_png(pixels) && !write_icon(path, pixels).empty())
+            return -1;
+    }
+    const std::string gio = find_program("gio");
+    if (gio.empty())
+        return 0;
+    // Both gio calls share one deadline: a stalled gio is killed and the update skipped, so the launcher still starts.
+    const Uint64 deadline = SDL_GetTicks() + PC_DESKTOP_GIO_DEADLINE_MS;
+    const std::string icon = file_uri(icon_path(root, 256).string());
+    const char *info[] = {gio.c_str(), "info", "-a", "metadata::custom-icon", program, nullptr};
+    std::string reported;
+    const bool answered = run_until(info, deadline, &reported);
+    if (reported.find("  metadata::custom-icon: " + icon + "\n") != std::string::npos ||
+        (!answered && SDL_GetTicks() >= deadline))
+        return 0;
+    const char *custom_icon[] = {gio.c_str(), "set", program, "metadata::custom-icon", icon.c_str(), nullptr};
+    run_until(custom_icon, deadline, nullptr);
+    return 1;
 }
 
-const char *pc_desktop_button_label(PcDesktopState state)
+void pc_desktop_file_icon(void)
 {
-    return state == PC_DESKTOP_THIS    ? "Remove from app menu and desktop"
-           : state == PC_DESKTOP_OTHER ? "Update app menu and desktop"
-                                       : "Add to app menu and desktop";
+    // Only a launcher a user started on their desktop: never a test script, a dummy or offscreen video driver or a
+    // session without a display (the suites).
+    const char *driver = SDL_getenv("SDL_VIDEO_DRIVER");
+    if (SDL_getenv("MML_LAUNCHER_TEST") || (!SDL_getenv("WAYLAND_DISPLAY") && !SDL_getenv("DISPLAY")) ||
+        (driver && driver[0] && std::strcmp(driver, "x11") != 0 && std::strcmp(driver, "wayland") != 0))
+        return;
+    const fs::path root = data_home();
+    std::error_code error;
+    const fs::path program = fs::read_symlink("/proc/self/exe", error);
+    if (root.empty() || error)
+        return;
+    pc_desktop_file_icon_at(root.c_str(), program.c_str());
 }

@@ -1291,6 +1291,9 @@ int main(int argc, char **argv) {
             if (disc_option && pc_user_resolve_path(cue, user_config.disc) != 0) {
                 return setup_error("launcher disc path", cue);
             }
+#ifndef _WIN32
+            pc_desktop_file_icon(); /* the desktop icon on this program file in Files: silent, best effort */
+#endif
             result = pc_launcher_run(&user_config, user_paths.config, err, sizeof(err));
             if (result < 0) {
                 return setup_error("launcher", err);
