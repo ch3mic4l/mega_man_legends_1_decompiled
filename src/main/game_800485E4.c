@@ -361,6 +361,7 @@ s32 Map_cell_tile_attr(s16 *point) {
 }
 
 typedef s32 BoxTestFn(s16 *box, s32 type);
+typedef s32 BoxTestFn1(s16 *box); /* the one-argument call of Map_trigger_lookup (PS1_CALL_STALE_ARG, MC-Q2) */
 extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
@@ -3499,23 +3500,23 @@ u16 Stage_trigger_test(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Map_trigger_lookup.c. m7-lane6big6 brought it from
+/* History (the FUNCTIONAL body, equivalence test src/pc/functest/Map_trigger_lookup.c): m7-lane6big6 brought it from
  * 243 differing lines, 1,068 of 1,140 bytes, score 14,680 to 47 lines, 1,144 bytes, score 925 (tools/diff.py --nonmatching): `mov` copied from the record and `pos` from it, the
  * identity a word at a time, Map_set_probe_vector's body written out, the cell's list through its KUSEG address, the probe copy in both arms. The residue is the box test's call: the
  * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes). m7-lane6big8: the cell's list as its own
  * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
  * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept.
  * m7-mapcoll1fix1: a part its test refuses steps on where it fails (`ent++; continue;`): 14 lines, score 715; the angle read before the identity's first word: 11 lines,
- * score 595. What is left is the one-argument call (byte-identical with it, measured only: docs/hard/hard-m7-mapcoll1.md, MC-Q2). */
+ * score 595. What was left was the one-argument call: m7-mapcoll2 (MC-Q2, user 2026-12-04) makes it through PS1_CALL_STALE_ARG, byte-identical. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
  * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
- * nibble of the low byte, called with the box and the stale register value 0x1F8000C0 the asm leaves in a1) accepts the probe point (the moved position
+ * nibble of the low byte, called with the box alone on the PS1, where a1 still holds 0x1F8000C0 from the copy, and with that address on PC) accepts the probe point (the moved position
  * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by Map_part_slope_height, enclose the probe height (scratchpad
  * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
  * returns 1; none zeroes out[4] and out[5] and returns 0. `vec`, when not 0, is a PS1 address of three words that go to scratchpad 0x124..0x12C (else
  * zeros). The raw offsets are the actor record's and the stage data's PS1 layout. */
+/* FAKEMATCH(incompatible-call, edited body): the box test is called with the box alone through PS1_CALL_STALE_ARG, the PC passing the address 0x1F8000C0 the PS1 leaves in a1 (MC-Q2 user 2026-12-04; this one call); functest Map_trigger_lookup */
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     SVECTOR pos; /* the record's position as it is */
     SVECTOR mov; /* the same moved along the heading */
@@ -3600,7 +3601,7 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
             } else {
                 *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = pos;
             }
-            if (PS1_FN(BoxTestFn, D_8008AA24[(part->type & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) == 0) {
+            if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[(part->type & 0xF0) >> 4], box, SCRATCHPAD(0xC0)) == 0) {
                 ent++;
                 continue;
             }
@@ -3630,9 +3631,6 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     out->param = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_trigger_lookup);
-#endif
 
 s32 Actor_has_weapon_action(s8 *arg0);
 
