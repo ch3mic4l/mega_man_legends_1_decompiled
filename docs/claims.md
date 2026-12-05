@@ -46,7 +46,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-preflightjob1 r1 (mml-m7-preflightjob1-r1): `docs/claims.md` (own row), `docs/naming/st08.md` (St08_trial_time_rank citation), `tools/branchclash.py`, `tests/test_branchclash.py` | released; st08 citation and branchclash integration SHA with repaired detached-clone fixture; local test: lane tip (orchestrator) |
 | fabletest | m7-fabletest1 r1 (fable-max, the user's promotion trial 2026-12-04; branch `fabletest`, worktree `~/.cache/mml-tmp/fabletest/wt`): `docs/claims.md` (own row), `src/ovl/shl_05/text.c` (Shl05_initialize_shot only), `src/pc/functest/shl_05_Shl05_initialize_shot.c`, `docs/hard/hard-m7-fabletest1.md`; extended 22:4x: `include/plwork.h` (PlTail: one named byte at +0x51E, layout unchanged) | released; Shl05_initialize_shot stays FUNCTIONAL (byte match; the +0x51E index range is ruled to need a proof, not proved), PlTail.f51E named; checks at 8f62b80eec: MJS 261204-233540-dc0200, 261204-233722-dde4b4, 261204-235905-48b72d |
 | lane6 | m7-distpe1 r1 (mml-m7-distpe1-r1): `docs/claims.md` (own row), `tools/pc/dist.py` (check_link_time only), `tests/test_pc_dist.py` | released; local test: lane tip (orchestrator) |
-| lane3 | m7-backlogplan7 r1 (mml-m7-backlogplan7-r1): `docs/claims.md` (own row); planning only, read elsewhere | live 2026-12-05 (planning only, no code change) |
+| lane3 | m7-backlogplan7 r1 (mml-m7-backlogplan7-r1): `docs/claims.md` (own row); planning only, read elsewhere | released 2026-12-05 (done; planning only, no code change; local test: lane tip (orchestrator)) |
 
 ## Coordination point: `game_80037534.c`
 
