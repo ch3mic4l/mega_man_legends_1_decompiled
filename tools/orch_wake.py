@@ -82,9 +82,10 @@ WAITING_RE = re.compile(r"still running|shell.*monitor|monitor.*running")      #
 # Claude Code 2.1.337's own list of limit-message prefixes ("You've hit your", "You've reached your", "You're out of usage credits",
 # "You're out of extra usage"), and its status texts "Usage limit reached[ again] · ..." and "Fable limit reached · ..." (same program;
 # review m7-waitlimit1 finding 1). No other "X limit reached": "Context limit reached" and "Fast limit reached" are no usage limit.
-# Only at the start of a line, after the transcript's own marker, so prose that quotes it does not match.
+# Only at the start of a line, after the transcript's own marker, so prose that quotes it does not match; the status texts also need their
+# own ending (" ·", "." or the end of the line), so a message that begins with the words does not match (review m7-waitlimit2 finding 1).
 LIMIT_RE = re.compile(r"^[\s■⎿●•]*(?:You['’]ve (?:hit|reached) your\b.*\blimit\b|You['’]re out of (?:extra usage|usage credits)"
-                      r"|(?:Usage|Fable) limit reached\b)")
+                      r"|(?:Usage|Fable) limit reached(?: again)?(?:\s*·|\.|$))")
 LIMIT_TAIL = 15       # the limit text counts only in the last non-blank lines (above the prompt box): older text is history
 
 
