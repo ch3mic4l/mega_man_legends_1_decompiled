@@ -223,13 +223,24 @@ Shifts, asm and compiler settings:
   before it is set, and uses at least one such macro (devicelint D17, `tools/fakematch.py --check`). Reuse the macros in
   `include/ps1ops.h` (and `PS1_RESIDUE` for an unset local) before adding one. Typed sub-record views are left to the view rulings.
 - [P5] Never FAKEMATCH, stay FUNCTIONAL: any of those UB forms written by hand; `scalar-extern`, `bound-overrun`, `overlap`,
-  `unprototyped-args`, `narrow-param`, `incompatible-call`, and device-unruled codegen-only tricks.
+  `unprototyped-args`, `narrow-param`, `incompatible-call` (one exception: MC-Q2, below), and device-unruled codegen-only tricks.
 - FM8-R R1: asm-label alias extern views remain refused under P5/M27; Pool_flush_pending_frees, Camera_build_orbit_matrix and Actor_test_pool_room stay FUNCTIONAL (user 2026-11-30 FM8-R).
 - FP8-Q1 (user FP8-Q1, 2026-12-02): `PS1_COPY_OVERLAP(dst, src)` (`include/ps1ops.h`, in its `ps1-split macros:` list) is the one
   registered overlap-safe copy: PS1 arm the plain struct assignment `*(dst) = *(src)` the original compiles, PC arm `memmove`
   (through `include/psyq/libc.h`, C4), objects of at most eight bytes. Admitted for the two 8-byte point copies of main
   `func_80049C54` (`game_800485E4.c`), whose functest passes overlapping scratchpad addresses; that function stays FUNCTIONAL
   unless it is byte-identical with no other device. [P5]'s `overlap` stays refused by hand and everywhere else.
+- MC-Q1 (user 2026-12-04): `PS1_COPY_OVERLAP` is admitted also for the 8-byte point copy to scratchpad 0xC0 of main `func_80048EA4`,
+  `Map_probe_ceiling`, `Map_wall_probe` and `Map_probe_trigger_part` (`game_800485E4.c`), whose functests pass the overlapping 0xBC.
+  A byte-identical body is FAKEMATCH(ps1-split, edited body), functest kept; otherwise it stays FUNCTIONAL. `tools/fakematch.py`
+  (`SCOPED_SPLIT`) holds the macro to these four and `func_80049C54`.
+- MC-Q2 (user 2026-12-04): class `incompatible-call`, opened for ONE call: main `Map_trigger_lookup`'s box test, which the
+  original calls with the box alone while a1 still holds the probe copy's scratchpad address. It is written
+  `PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1)` (`include/ps1ops.h`, in its `ps1-split macros:` list): PS1 arm the call through the
+  one-parameter type `Fn1` with `a0`, PC arm the call through the table's real type `Fn2` with `a0` and `a1`. Marker
+  `/* FAKEMATCH(incompatible-call, edited body): ... */`; the functest proves the PC arm's address (its spy row). `tools/fakematch.py`
+  holds the class to that function (`SCOPED`), the macro to it (`SCOPED_SPLIT`) and the body to one use (`ONE_CALL`); everywhere else
+  [P5]'s `incompatible-call` stays refused.
 - FP7FIX-Q1 (user 2026-12-03, option (a)): `PS1_CALL_MATRIX_WORDS(fn, arg, w0, ..., w7)` (`include/ps1ops.h`, in its `ps1-split
   macros:` list) is the one registered form for a call that hands a library routine a MATRIX the record declares as eight adjacent
   words (the "incompatible-view" form at a call): PS1 arm the call with the first word's address as the MATRIX pointer, PC arm a
