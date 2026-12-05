@@ -82,6 +82,7 @@ SCANS = {
     "tests/test_branches.py": ("tools/",),                      # no operational "master" literal in tools/**.py, **.sh
     "tests/test_farm_placement.py": ("tools/",),                # no --node option in any tools/ file
     "tests/test_mergetests_range.py": ("tools/orch/pytest_hook/",),   # copies the real hook files into its lane fixture
+    "tests/test_orch_mergetests.py": ("tests/",),               # its guard reads every tests/test_*.py (m7-mergesel1fix1)
     "tests/test_namingsplit.py": ("docs/naming.md", "docs/naming-log.md", "docs/naming/", "docs/naming-log/"),   # the split, sizes
     "tests/test_permute.py": ("src/",),                         # a real INCLUDE_ASM function of src/**.c is refused
     "tests/test_redux_gtemat.py": ("src/pc/psyq/",),            # no *_table.h of library results in src/pc/psyq/

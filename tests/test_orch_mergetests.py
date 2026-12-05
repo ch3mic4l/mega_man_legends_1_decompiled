@@ -100,7 +100,6 @@ NOT_SCANNERS = {
     "tests/test_ld_rebase.py": "globs build/us linker scripts, build output",
     "tests/test_shift.py": "globs build/us/ovl, build output",
     "tests/test_xa_check.py": "checks that nothing was written at the repo root, scans no tracked file",
-    "tests/test_orch_mergetests.py": "reads tests/test_*.py only to check two selections; both files are named in it (rule b)",
 }
 GLOB = re.compile(r"\(\s*ROOT\s*/[^()\n]*\)\.r?glob\(|\bROOT\.r?glob\(")
 LS_FILES = re.compile(r'"ls-files"')
@@ -127,9 +126,12 @@ def walks_real_tree(text):
     return False
 
 
+def unregistered_walkers(tests):
+    return {t for t, text in tests.items() if walks_real_tree(text)} - set(mt.SCANS) - set(NOT_SCANNERS)
+
+
 def test_every_real_tree_walker_is_a_known_scanner_or_listed():
-    walkers = {t for t, text in real_tests().items() if walks_real_tree(text)}
-    assert walkers - set(mt.SCANS) - set(NOT_SCANNERS) == set(), "add each to mt.SCANS (its prefixes) or NOT_SCANNERS (why not)"
+    assert unregistered_walkers(real_tests()) == set(), "add each to mt.SCANS (its prefixes) or NOT_SCANNERS (why not)"
     assert set(mt.SCANS) | set(NOT_SCANNERS) <= set(real_tests()), "a listed test file is gone"
     assert not set(mt.SCANS) & set(NOT_SCANNERS)
 
@@ -144,6 +146,19 @@ def test_the_guard_pattern_controls():
     assert not walks_real_tree('for p in tmp_path.rglob("*"):\n    pass\n')
     real = real_tests()        # the three real `git ls-files` walkers of 2026-12-05, one of them over three lines
     assert all(walks_real_tree(real[t]) for t in ("tests/test_branches.py", "tests/test_farm_placement.py", "tests/test_rename.py"))
+
+
+def test_a_new_test_file_selects_the_guard_and_the_guard_rejects_an_unregistered_walker():
+    """review m7-mergesel1 r1 #1: the guard reads every tests/test_*.py, so any changed test file selects it (SCANS, tests/), and
+    a new ROOT walker in neither SCANS nor NOT_SCANNERS fails it."""
+    new = 'files = subprocess.check_output(["git", "ls-files", "src"], cwd=ROOT, text=True)\n'
+    tests = {**real_tests(), "tests/test_new_tree_scan.py": new}
+    sel = mt.select(["tests/test_new_tree_scan.py"], tests)
+    assert sel["tests/test_orch_mergetests.py"] == "scans tests/"
+    assert sel["tests/test_new_tree_scan.py"] == "changed"
+    assert unregistered_walkers(tests) == {"tests/test_new_tree_scan.py"}
+    glob = {"tests/test_new_tree_scan.py": 'live = {p.stem for p in (ROOT / "tools").rglob("*.py")}\n'}
+    assert unregistered_walkers(glob) == {"tests/test_new_tree_scan.py"}
 
 
 # --- the cap ---------------------------------------------------------------------------------------------------------------------
