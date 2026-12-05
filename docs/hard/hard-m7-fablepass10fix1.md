@@ -54,3 +54,9 @@ promotes that body unchanged. F125, F136 and F137 are FUNCTIONAL, so they carry 
 
 Grids: `261205-130601-275f20` (no figures: the harness read the stale-ELF note as the verdict; fixed), `261205-131128-c499d3`
 (64 forms), `261205-131534-7e1058` (30 forms, 4 of them repeats). Commit checks are listed in the task report.
+
+## Tip checks
+
+The first tip (`b5170daecb`) failed `make hygiene`: the three FUNCTIONAL comments named the earlier tier by its marker word, which
+`tools/fakematch.py --check` reads as a malformed marker. `2c2e724587` rewords them and corrects the measured device-free counts
+(st00 40 lines, st02 46 lines each); `fb22cbb7e6` raises the pinned size of the accepted list in `tests/test_lint_accepted.py` to 33.
