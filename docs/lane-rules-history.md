@@ -830,6 +830,12 @@ still apply.
   - 2026-11-04, retry10d questions (user on the first; orchestrator calls from earlier rulings on the rest):
     - Refused (user): a game variable reached through a `memmap.h` fixed-address constant instead of its extern. `memmap.h` is for
       hardware and system addresses. main `func_80027678` stays FUNCTIONAL.
+      Exception FP6S-Q1 (user 2026-12-03 09:3x, option (a), "go with A"; m7-fp6sa1): one word only, the draw timer's last reading
+      `D_800D9BE4`, through the registered ps1-split macro `PS1_DRAW_TIMER_LAST()` alone (PS1 arm the fixed address through the
+      `memmap.h` constant `DRAW_TIMER_LAST`, PC arm the extern `D_800D9BE4[0]`). Raised for main `Scene_draw_step`, `Actor_draw_all`
+      (the `func_80027678` of this ruling) and `Model_draw_jointed_pools`, whose targets hold that address as a numeric `lui`/`ori`
+      constant in a saved register; the question and the measurements are in `docs/hard/hard-m7-fablepass6.md` (FP6S-Q1). Any other
+      game variable through a fixed address stays refused.
     - Refused: a narrower parameter type than the callers pass (`u16 flag` when every caller passes a full word). Prototypes follow
       the callers' asm (11-01). main `func_80031F84` stays FUNCTIONAL.
     - Refused: a cast word store over typed fields (`*(u32 *)&rec->tag = ...`), as with the 11-03 cast word read. main
