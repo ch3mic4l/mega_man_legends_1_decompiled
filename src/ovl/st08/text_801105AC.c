@@ -1019,11 +1019,11 @@ void Stg_five_tile_anim_init(StgRec *h) {
 }
 
 typedef struct { u8 frame; u8 ticks; } StgFramePair;
-extern StgFramePair D_80118344[][29];
-extern u8 D_80118468[];
-extern u8 D_80118469[];
-extern u8 D_8011846A[];
-extern u8 D_8011846B[];
+extern StgFramePair St08_five_tile_frame_pairs[][29];
+extern u8 St08_five_tile_base_u0[];
+extern u8 St08_five_tile_base_u1[];
+extern u8 St08_five_tile_base_u2[];
+extern u8 St08_five_tile_base_u3[];
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
@@ -1044,15 +1044,15 @@ void Stg_step_uptown_texture_frames(StgRec *r) {
         if (--slot[0x19] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
             slot[0x14] = next; /* PS1-layout */
-            if (D_80118344[i][next].frame == 0xFF) {
+            if (St08_five_tile_frame_pairs[i][next].frame == 0xFF) {
                 slot[0x14] = 0; /* PS1-layout */
             }
-            slot[0x19] = D_80118344[i][slot[0x14]].ticks; /* PS1-layout */
+            slot[0x19] = St08_five_tile_frame_pairs[i][slot[0x14]].ticks; /* PS1-layout */
             Table_copy_row8(buf, vec[2], i);
-            buf[0] = D_80118468[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            buf[2] = D_80118469[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            buf[4] = D_8011846A[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            buf[6] = D_8011846B[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[0] = St08_five_tile_base_u0[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[2] = St08_five_tile_base_u1[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[4] = St08_five_tile_base_u2[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[6] = St08_five_tile_base_u3[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
             Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }
@@ -1099,14 +1099,14 @@ void Stg_two_tile_anim_init(StgRec *h) {
 
 /* One table per slot, 29 (frame, ticks) pairs; a frame of 0xFF wraps the slot to its first pair. As a pair array the
    second read of the frame is not hoisted into a register, as in the original (a plain u8 array: 14 to 21 differing lines). */
-extern StgFramePair D_80118484[][29];
-extern u8 D_801184F8[];
-extern u8 D_801184FA[];
-extern u8 D_801184FB[];
-extern u8 D_80118500[];
-extern u8 D_80118501[];
-extern u8 D_80118502[];
-extern u8 D_80118503[];
+extern StgFramePair St08_two_tile_frame_pairs[][29];
+extern u8 St08_two_tile_base_u0[];
+extern u8 St08_two_tile_base_u2[];
+extern u8 St08_two_tile_base_u3[];
+extern u8 St08_two_tile_base_v0[];
+extern u8 St08_two_tile_base_v1[];
+extern u8 St08_two_tile_base_v2[];
+extern u8 St08_two_tile_base_v3[];
 
 /* Per-frame step of the two animated tiles of this object: each slot counts its ticks down and, at zero, takes the next
    (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame: frame & 3 selects the
@@ -1128,25 +1128,25 @@ void Stg_tile_anim_step(StgRec *r) {
         if (--slot[0x16] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
             slot[0x14] = next; /* PS1-layout */
-            if (D_80118484[i][next].frame == 0xFF) {
+            if (St08_two_tile_frame_pairs[i][next].frame == 0xFF) {
                 slot[0x14] = 0; /* PS1-layout */
             }
-            slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
+            slot[0x16] = St08_two_tile_frame_pairs[i][slot[0x14]].ticks; /* PS1-layout */
             Stage_node_pair_read(vec, r->f1C, 0, 5);
             Table_copy_row8(buf, vec[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */
-            frame16 = D_80118484[i][slot[0x14]].frame << 16; /* PS1-layout */
+            frame16 = St08_two_tile_frame_pairs[i][slot[0x14]].frame << 16; /* PS1-layout */
             col = frame16 >> 10;
             row = (frame16 >> 18) * 3 << 4;
-            buf[0] = D_801184F8[i * 4] + col;
+            buf[0] = St08_two_tile_base_u0[i * 4] + col;
             buf[2] = D_801184F9[i * 4] + col;
-            buf[4] = D_801184FA[i * 4] + col;
-            buf[6] = D_801184FB[i * 4] + col;
-            buf[1] = D_80118500[i * 4] + row;
-            buf[3] = D_80118501[i * 4] + row;
-            buf[5] = D_80118502[i * 4] + row;
-            buf[7] = D_80118503[i * 4] + row;
+            buf[4] = St08_two_tile_base_u2[i * 4] + col;
+            buf[6] = St08_two_tile_base_u3[i * 4] + col;
+            buf[1] = St08_two_tile_base_v0[i * 4] + row;
+            buf[3] = St08_two_tile_base_v1[i * 4] + row;
+            buf[5] = St08_two_tile_base_v2[i * 4] + row;
+            buf[7] = St08_two_tile_base_v3[i * 4] + row;
             Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }
