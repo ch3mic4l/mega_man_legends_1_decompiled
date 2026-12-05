@@ -1679,8 +1679,6 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the promoted form reached the watched word (+0x348) through a one-field view, which [M34] refuses; functest st0a_Stg_track_player_pitch runs every copy. */
 void Stg_track_player_pitch(StgRec *r) {
     StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
     /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
@@ -1689,11 +1687,9 @@ void Stg_track_player_pitch(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (sh->prev_f80 == r->f80) {
-        u16 target = sh->f368; /* NEEDED: as u32 or s32, 5 lines */
-
-        if ((s16)target != (s16)sh->f328) {
+        if ((s16)sh->f368 != (s16)sh->f328) {
             second = sh->f328 & 0xfff;
-            first = target & 0xfff;
+            first = sh->f368 & 0xfff;
             if (first >= 0 && first < 0x800) {
                 if (second >= 0x800 && second < 0xfff) {
                     Stg_step_angle_away(r, first, second);
@@ -1731,9 +1727,6 @@ void Stg_track_player_pitch(StgRec *r) {
     }
     sh->prev_f80 = r->f80;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_track_player_pitch);
-#endif
 
 /* Writes f328 with current moved 0x20 away from target when their absolute difference
  * is at least 0x21; otherwise writes target. */

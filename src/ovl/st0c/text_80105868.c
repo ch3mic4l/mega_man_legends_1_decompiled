@@ -1470,21 +1470,17 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the promoted form reached the watched word (+0x348) through a one-field view, which [M34] refuses; functest st0a_Stg_track_player_pitch runs every copy. */
 void Stg_track_player_pitch(StgRec *r) {
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
     /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
      * the old pitch then the new target in the changed one. */
     s16 first, second;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
-        u16 target = r->f368; /* NEEDED: as u32 or s32, 5 lines */
-
-        if ((s16)target != (s16)r->f328) {
-            second = r->f328 & 0xfff;
-            first = target & 0xfff;
+    if (sh->prev_f80 == r->f80) {
+        if ((s16)sh->f368 != (s16)sh->f328) {
+            second = sh->f328 & 0xfff;
+            first = sh->f368 & 0xfff;
             if (first >= 0 && first < 0x800) {
                 if (second >= 0x800 && second < 0xfff) {
                     Stg_step_angle_away(r, first, second);
@@ -1501,10 +1497,10 @@ void Stg_track_player_pitch(StgRec *r) {
             }
         }
     } else {
-        first = r->f328 & 0xfff;
+        first = sh->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        second = r->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
-        r->f328 = second;
+        second = sh->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, sh->f366, 0, 0xac) & 0xfff;
+        sh->f328 = second;
         if (first >= 0 && first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
                 Stg_retarget_angle_away(r, first, second);
@@ -1520,11 +1516,8 @@ void Stg_track_player_pitch(StgRec *r) {
             }
         }
     }
-    *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
+    sh->prev_f80 = r->f80;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", Stg_track_player_pitch);
-#endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
 void Stg_step_angle_away(StgRec *rec, s16 target, s16 current) {
