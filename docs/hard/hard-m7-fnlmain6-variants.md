@@ -9090,7 +9090,7 @@ Individual link 49 / 1663 / 504 of 520 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -9140,9 +9140,9 @@
-     sh = D_80089A8C[i * 12];
+     sh = Weapon_gauge_shifts[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((u32)(t + (PS1_SLLV(1, sh) >> 16)) << 16, sh);
@@ -9126,7 +9126,7 @@ Individual link 26 / 838 / 516 of 520 B.
      p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
 -    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
 +    v = PS1_P(s16, *PS1_P(u32, PS1_A(D_80089EAC) + (u32)i * 4))[(s8)p[0x4F5] * 4 + 1];
-     sh = D_80089A8C[i * 12];
+     sh = Weapon_gauge_shifts[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
@@ -9154,7 +9154,7 @@ Individual link 48 / 1268 / 504 of 520 B.
      p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
 -    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
 +    v = PS1_P(s16, *PS1_P(u32, PS1_A(D_80089EAC) + (u32)i * 4))[(s8)p[0x4F5] * 4 + 1];
-     sh = D_80089A8C[i * 12];
+     sh = Weapon_gauge_shifts[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
@@ -9178,7 +9178,7 @@ Individual link 48 / 1268 / 504 of 520 B.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -9136,9 +9136,9 @@
-     sh = D_80089A8C[i * 12];
+     sh = Weapon_gauge_shifts[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);
@@ -9210,7 +9210,7 @@ Individual link 26 / 838 / 516 of 520 B.
      s32 i, r, t, sh;
      u8 *p;
 @@ -9136,9 +9137,9 @@
-     sh = D_80089A8C[i * 12];
+     sh = Weapon_gauge_shifts[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + (PS1_SRAV((s32)PS1_SLLV(1u, sh), 16))) << 16), sh);

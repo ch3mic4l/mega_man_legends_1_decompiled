@@ -8946,7 +8946,7 @@ void Hud_draw_life_gauge(u8 *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 64 differing lines (address-resolved, docs/hard/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
-extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
+extern u8 Weapon_gauge_shifts[]; /* 12-byte records, the shift at +0 */
 extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
 extern u16 D_8008D640[], D_8008D668[];
 
@@ -8981,7 +8981,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     i = pl->f170;
     p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
     v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
-    sh = D_80089A8C[i * 12];
+    sh = Weapon_gauge_shifts[i * 12];
     t = *(s16 *)(p + 0x4FA) - 1;
     r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
     if (v == 0x7FFF) {

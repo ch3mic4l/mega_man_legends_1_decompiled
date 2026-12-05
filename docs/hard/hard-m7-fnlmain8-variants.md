@@ -4763,14 +4763,14 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,5 +151,5 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
          } else {
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -4787,13 +4787,13 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,3 +151,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
          } else {
 @@ -154,2 +154,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@
@@ -4812,7 +4812,7 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,3 +151,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
@@ -4836,7 +4836,7 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,3 +151,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
@@ -4859,7 +4859,7 @@ Linked figure: 17/1000, 432/452 B.
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -150,3 +151,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
 -            slot_base = rec + hit_slot * 8;
@@ -4874,7 +4874,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-1/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,5 +151,5 @@
@@ -4883,7 +4883,7 @@ Linked figure: 17/1000, 432/452 B.
          } else {
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -4898,7 +4898,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-2/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,3 +151,2 @@
@@ -4906,7 +4906,7 @@ Linked figure: 17/1000, 432/452 B.
 -            slot_base = rec + hit_slot * 8;
          } else {
 @@ -154,2 +154,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@
@@ -4923,7 +4923,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-3/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,3 +151,2 @@
@@ -4947,7 +4947,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-4/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,3 +151,2 @@
@@ -4970,7 +4970,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-2-side0-5/src/main/game_8003545C.c
 @@ -147,2 +147,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 @@ -150,3 +151,2 @@
@@ -4995,7 +4995,7 @@ Linked figure: 17/1000, 432/452 B.
          } else {
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -5017,7 +5017,7 @@ Linked figure: 17/1000, 432/452 B.
 -            slot_base = rec + hit_slot * 8;
          } else {
 @@ -154,2 +154,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@
@@ -5102,7 +5102,7 @@ Linked figure: 17/1000, 432/452 B.
          } else {
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -5123,7 +5123,7 @@ Linked figure: 17/1000, 432/452 B.
 -            slot_base = rec + hit_slot * 8;
          } else {
 @@ -154,2 +154,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@
@@ -5200,7 +5200,7 @@ Linked figure: 17/1000, 432/452 B.
 @@ -153,2 +153,3 @@
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 @@ -157,3 +158,2 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
 -            slot_base = rec + hit_slot * 8;
@@ -5215,7 +5215,7 @@ Linked figure: 17/1000, 432/452 B.
 --- BASE/src/main/game_8003545C.c
 +++ phe-sb-side1-5-side0-2/src/main/game_8003545C.c
 @@ -154,2 +154,3 @@
-             fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
+             fx[2] = Weapon_hit_effect_types[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 @@ -157,3 +158,2 @@

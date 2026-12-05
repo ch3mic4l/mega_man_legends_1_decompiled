@@ -25,7 +25,7 @@ void Weapon_dispatch_normal(u8 *actor) {
     PS1_FN(ObjFn, Weapon_normal_handlers[*(s8 *)(actor + 0x171)])(actor); /* PS1-layout: byte 0x171 of the record */
 }
 
-extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
+extern u8 Weapon_attack_start_frames[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
 /* Advances a special attack using the equipped weapon's animation thresholds.
@@ -42,18 +42,18 @@ void Weapon_step_special_attack(u8 *actor) {
 
     switch (phase) {
     case 0:
-        if (actor[0x100] == D_80089A84[weapon_row * 12]) { /* PS1-layout */
+        if (actor[0x100] == Weapon_attack_start_frames[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 2; /* PS1-layout */
             actor[0x174] |= 0x10; /* PS1-layout */
         }
         break;
     case 1:
         if (!(actor[0x174] & 4)) { /* PS1-layout */
-            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
+            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, Weapon_attack_start_frames[weapon_row * 12]);
         }
         animation = Weapon_select_special_attack_animation(actor);
         actor[0x104] = animation; /* PS1-layout */
-        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
+        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, Weapon_attack_start_frames[weapon_row * 12]); /* PS1-layout */
         actor[0x178] += 1; /* PS1-layout */
         actor[0x174] |= 0x10; /* PS1-layout */
         break;
@@ -120,7 +120,7 @@ void Weapon_step_special_recoil(u8 *actor) {
 
     switch (phase) {
     case 0:
-        if (actor[0x100] == D_80089A84[weapon_row * 12]) { /* PS1-layout */
+        if (actor[0x100] == Weapon_attack_start_frames[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 2; /* PS1-layout */
             actor[0x174] |= 0x10; /* PS1-layout */
             if (D_800C1B93[0] == 1) {
@@ -164,7 +164,7 @@ void Weapon_step_sustained_special(u8 *rec) {
 
     switch (phase) {
     case 0:
-        if (rec[0x100] == D_80089A84[row * 12]) { /* PS1-layout */
+        if (rec[0x100] == Weapon_attack_start_frames[row * 12]) { /* PS1-layout */
             rec[0x178] += 2; /* PS1-layout */
             rec[0x174] |= 0x10; /* PS1-layout */
         }
@@ -243,7 +243,7 @@ void Weapon_step_special_lunge(u8 *rec) {
 
     switch (phase) {
     case 0:
-        if (rec[0x100] == D_80089A84[weapon_index * 12]) { /* PS1-layout */
+        if (rec[0x100] == Weapon_attack_start_frames[weapon_index * 12]) { /* PS1-layout */
             rec[0x178] = phase + 1; /* PS1-layout */
             rec[0x174] |= 0x10; /* PS1-layout */
         }
@@ -295,18 +295,18 @@ void Weapon_step_normal_attack(u8 *actor) {
 
     switch (phase) {
     case 0:
-        if (actor[0x100] == D_80089A84[weapon_row * 12]) { /* PS1-layout */
+        if (actor[0x100] == Weapon_attack_start_frames[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 2; /* PS1-layout */
             actor[0x174] |= 0x20; /* PS1-layout */
         }
         break;
     case 1:
         if (!(actor[0x174] & 4)) { /* PS1-layout */
-            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
+            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, Weapon_attack_start_frames[weapon_row * 12]);
         }
         animation = Weapon_select_normal_attack_animation(actor);
         actor[0x104] = animation; /* PS1-layout */
-        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
+        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, Weapon_attack_start_frames[weapon_row * 12]); /* PS1-layout */
         actor[0x178] += 1; /* PS1-layout */
         actor[0x174] |= 0x20; /* PS1-layout */
         break;

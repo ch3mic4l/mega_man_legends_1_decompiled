@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of `Actor_try_weapon_request` (MATCHING since m7-lane6gap1) (src/main/game_8003BE40.c): the attack/action request of an actor record. The asm is read from Actor_try_weapon_request.s of the
- * matching build's split (664 bytes). With s4 = the first byte of the 12-byte row D_80089A88[(s8)rec[0x170]], s3 = the same for rec[0x171], s1 = the halfword +0x11C:
+ * matching build's split (664 bytes). With s4 = the first byte of the 12-byte row Weapon_attack_rows[(s8)rec[0x170]], s3 = the same for rec[0x171], s1 = the halfword +0x11C:
  *   while (s8)rec[0x174] & 0xC0 is 0:
  *    (a) (s8)rec[0x177] == 1, (the halfword +0x13A & s1 or (rec[0x176] & 3) == 2), (rec[0x175] & 5) == 5 and Weapon_dispatch_attack_request(rec, 0, (s16)arg1, s3) != 0: accept;
  *    (b) else (s8)rec[0x177] == 2, (+0x13C & s1 or (rec[0x176] & 3) == 1), (rec[0x175] & 3) == 3, Actor_test_pool_room() != 0 and Weapon_dispatch_attack_request(rec, 2, (s16)arg1, s4) != 0: accept;
@@ -13,7 +13,7 @@
  * The chain below it is the real one: Weapon_dispatch_attack_request -> Weapon_apply_attack_selection -> Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation / Actor_anim_request, and Actor_test_pool_room over the pool D_800BFB20 (all slots dead
  * here, so every counter is 0 and the answer is whether the table byte D_800899E0[0] (mode 0, selector 0) is nonzero).
  *
- * Two independent expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the 0xC00 table bytes around D_80089A88, the pool, the counter bytes,
+ * Two independent expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the 0xC00 table bytes around Weapon_attack_rows, the pool, the counter bytes,
  * the mode / selector / table cells; every unchanged byte included) = the initial pattern plus the stores of the path taken, the chain's effect from `ch_want_e00`/`ch_want_e9c`
  * (the literal tables pinned by their own tests), the answer written out; (2) `model()`, the asm's code over the same bytes with the real callees, run before the C. Every row:
  * model == literal == C, the collateral-store control, and the model-only controls (6 wrong models, each must be rejected by the actual row runner). Random: seeded, every field
@@ -24,7 +24,7 @@
 
 #include "memmap.h"
 
-extern u8 D_80089A88[], D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[];
+extern u8 Weapon_attack_rows[], D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[];
 extern s8 D_800B5320[], D_800B56D8[];
 
 s32 Actor_try_weapon_request(u8 *rec, s32 arg1);
@@ -32,7 +32,7 @@ s32 Weapon_dispatch_attack_request(u8 *rec, s32 a1, s16 a2, s32 a3);
 s32 Actor_test_pool_room(void);
 
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
-#define P_TAB ((u8 *)LAUNDER(D_80089A88))
+#define P_TAB ((u8 *)LAUNDER(Weapon_attack_rows))
 #define P_POOL ((u8 *)LAUNDER(D_800BFB20))
 #define P_CNT ((u8 *)LAUNDER(D_8009856C))
 #define P_T37 ((u8 *)LAUNDER(D_800899E0))

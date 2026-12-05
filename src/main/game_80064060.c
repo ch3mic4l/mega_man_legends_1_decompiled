@@ -266,7 +266,7 @@ extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user r
 extern u32 D_8009884C[1];
 extern u32 D_80098928[1];
 extern u32 Stage_class_E0_kind_table[1];
-extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], Stage_class_E0_kinds_normal[], D_8008F060[], D_8008F200[], D_8008F260[], Stage_class_E0_kinds_mode2[];
+extern u8 Stage_class_20_kinds_normal[], Stage_class_40_kinds_normal[], Stage_class_60_kinds_normal[], Stage_class_E0_kinds_normal[], Stage_class_20_kinds_mode2[], Stage_class_40_kinds_mode2[], Stage_class_60_kinds_mode2[], Stage_class_E0_kinds_mode2[];
 extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing */
 
 /* Selects the four tables of stage row lists, one per record class.
@@ -274,14 +274,14 @@ extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing 
  * Stage_pickup_drop_first and Stage_pickup_drop_row use the lists to dispatch row words. */
 void Stage_select_kind_tables(void) {
     if (D_800C1B6B[0] == 2) {
-        D_80098844 = PS1_A(D_8008F060);
-        D_8009884C[0] = PS1_A(D_8008F200);
-        D_80098928[0] = PS1_A(D_8008F260);
+        D_80098844 = PS1_A(Stage_class_20_kinds_mode2);
+        D_8009884C[0] = PS1_A(Stage_class_40_kinds_mode2);
+        D_80098928[0] = PS1_A(Stage_class_60_kinds_mode2);
         Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_mode2);
     } else {
-        D_80098844 = PS1_A(D_8008EDC4);
-        D_8009884C[0] = PS1_A(D_8008EF64);
-        D_80098928[0] = PS1_A(D_8008EFC4);
+        D_80098844 = PS1_A(Stage_class_20_kinds_normal);
+        D_8009884C[0] = PS1_A(Stage_class_40_kinds_normal);
+        D_80098928[0] = PS1_A(Stage_class_60_kinds_normal);
         Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_normal);
     }
 }

@@ -5,7 +5,7 @@
  *   - fx = Pool_take_child_effect_slot() (asm, takes no argument); 0 ends the function at once, nothing written;
  *   - fx[3] = 0 (before the lookup); when index >= 0 (signed): r = Nearobj_slot_take(fx, D_800A2F50[index * 3] & 0x7FFFFF) (a signed byte), fx[0xD] = r, and fx[3] = 0x80 when r >= 0;
  *   - fx[0] = 1; the signed byte idx is R[0x170] for side != 0 and R[0x171] for side 0 (every access below is relative to that side: the position halfwords R+0x3C8/0x3CA/0x3CC for
- *     side != 0, R+0x3E0/0x3E2/0x3E4 for side 0): fx[2] = D_80089A8B[idx * 12], the halfwords fx+0x14/0x16/0x18 = the position halfwords, in this order, one load and one store each;
+ *     side != 0, R+0x3E0/0x3E2/0x3E4 for side 0): fx[2] = Weapon_hit_effect_types[idx * 12], the halfwords fx+0x14/0x16/0x18 = the position halfwords, in this order, one load and one store each;
  *   - the hit counter at R + idx * 8 + 0x4FA (a signed halfword, read once): when it is not 0x7FFF and idx is none of 4, 7, 0xC, 0xD, the counter - 1 is stored back (a halfword store:
  *     0x8000 becomes 0x7FFF);
  *   - then, reading fx and R again in this order: fx+0x1A = side (a halfword store), fx[0xC] = R[1], fx+0x1C = (s16 at fx+0x14) << 16, fx+0x20 = (s16 at fx+0x16) << 16,
@@ -34,12 +34,12 @@
 #include "wraps.h"
 
 extern u32 D_800A2F50[]; /* 12-byte rows, the first word's low 23 bits are the lookup's address argument */
-extern u8 D_80089A8B[];  /* the 12-byte rows of D_80089A84, byte +7 */
+extern u8 Weapon_hit_effect_types[];  /* the 12-byte rows of Weapon_attack_start_frames, byte +7 */
 
 #define FX_OFF 0x00130000u /* the effect record in RAM (0x68 bytes: the window up to +0x70) */
 #define FX_LEN 0x70u
 #define ROW_OFF 0x000A2F50u /* D_800A2F50 */
-#define TB_OFF 0x00089A8Bu  /* D_80089A8B */
+#define TB_OFF 0x00089A8Bu  /* Weapon_hit_effect_types */
 #define REC_A 0x00124000u   /* the actor, three placements */
 #define REC_B 0x00001000u
 #define REC_C 0x001FF000u
@@ -66,7 +66,7 @@ enum {
     F_HP_BEFORE_POS, /* the counter store before the position copies (differs when they overlap) */
     F_NO_SHIFT,      /* the words are the sign-extended halfwords, not shifted */
     F_SIDE_BYTE,     /* the side stored as a byte at +0x1A */
-    F_TB_IDX,        /* fx[2] from D_80089A8B[idx] (no times 12) */
+    F_TB_IDX,        /* fx[2] from Weapon_hit_effect_types[idx] (no times 12) */
     F_SLOT_8,        /* the counter at R + idx * 4 + 0x4FA */
     F_NFLAW
 };
@@ -85,7 +85,7 @@ typedef struct {
     s32 idx_other; /* the other side's byte */
     s16 hp;
     s8 ret;        /* what the lookup double returns */
-    u8 tb;         /* D_80089A8B[idx * 12] */
+    u8 tb;         /* Weapon_hit_effect_types[idx * 12] */
     u32 row;       /* the row word D_800A2F50[index * 3] */
     s16 pos[3];    /* the side's position halfwords */
     u8 r1;         /* R[1] */
@@ -365,7 +365,7 @@ static const Row rows[] = {
     /* the counter 0x8000 - 1 stored as a halfword: 0x7FFF */
     {.c = {.side = 1, .index = -1, .idx = 3, .idx_other = 5, .hp = -32768, .ret = 0, .tb = 0x06, .row = 0, .pos = {3, 4, 5}, .r1 = 0x14, .r56 = 0x5555, .s1off = -1, .s2off = -1},
      .want_fx3 = 0, .fxd_set = 0, .want_hp = 0x7FFF, .w = {0x00030000u, 0x00040000u, 0x00050000u}, .want_c = 0x14, .want_64 = 0x5555, .n_calls = 1, .want_addr = 0},
-    /* a negative idx (-3: the table byte 36 bytes below D_80089A8B, the counter 24 bytes below R + 0x4FA) */
+    /* a negative idx (-3: the table byte 36 bytes below Weapon_hit_effect_types, the counter 24 bytes below R + 0x4FA) */
     {.c = {.side = 0, .index = -1, .idx = -3, .idx_other = 5, .hp = 100, .ret = 0, .tb = 0x07, .row = 0, .pos = {6, 7, 8}, .r1 = 0x15, .r56 = 0x6666, .s1off = -1, .s2off = -1},
      .want_fx3 = 0, .fxd_set = 0, .want_hp = 99, .w = {0x00060000u, 0x00070000u, 0x00080000u}, .want_c = 0x15, .want_64 = 0x6666, .n_calls = 1, .want_addr = 0},
     /* idx -128 and 127 (the extremes of the slot) */
@@ -644,7 +644,7 @@ void functest_Player_start_hit_effect(void) {
     fm_save(&im_base);
     ft_hook_Pool_take_child_effect_slot = h_alloc;
     ft_hook_Nearobj_slot_take = h_look;
-    FT_CHECK((u8 *)D_800A2F50 == ps1ram + ROW_OFF && (u8 *)D_80089A8B == ps1ram + TB_OFF);
+    FT_CHECK((u8 *)D_800A2F50 == ps1ram + ROW_OFF && (u8 *)Weapon_hit_effect_types == ps1ram + TB_OFF);
     for (i = 0; i < (int)nrows; i++)
         row_run(&rows[i]);
     FT_CHECK(row_fail == 0);
