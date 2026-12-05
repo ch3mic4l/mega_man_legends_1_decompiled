@@ -15,7 +15,8 @@ Run the built program with no arguments, using its absolute path if you are outs
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
 your settings and open the game. Close the game window or press Escape to quit. F11 toggles
 desktop fullscreen. The taskbar and window switcher list the launcher and the game as
-**Mega Man Legends**, with a blue `MML` icon (the executable is still `pc_game`). GNOME's dock
+**Mega Man Legends**, with a blue `MML` icon (a source build's program is `build/pc/pc_game`; in the
+release archive it is called `Mega Man Legends`). GNOME's dock
 and app grid (and other desktops on Wayland) take the name and icon from a desktop entry instead;
 see "Dock name and icon" below.
 
@@ -85,21 +86,28 @@ disc if needed. Headless runs go directly to the game.
 
 GNOME's dock, the app grid and other Wayland desktops name a window after an installed desktop
 entry that matches its app id (`org.mml1.MegaManLegends`); without one they show a generic gear
-icon. Press **Add to app menu** on the launcher's Disc page once, or run:
+icon. Press **Add to app menu and desktop** on the launcher's Disc page once, or run:
 
 ```sh
 /path/to/pc_game --install-desktop
 ```
 
 Both write the entry and its icons into your own `$XDG_DATA_HOME` (default `~/.local/share`), without
-`sudo`; nothing is installed unless you ask. After that, start the game from the app grid
-(**Mega Man Legends**) or as before. The entry starts the `pc_game` that wrote it: if you move that
-program, start it from its new place and press **Update app menu entry**. **Remove from app menu** or
-`pc_game --uninstall-desktop` removes the entry and icons. GNOME may need the app restarted, and on some
-setups a log-out, to pick up a new icon. Windows needs none of this.
+`sudo`; nothing is installed unless you ask. They also put a **Mega Man Legends** shortcut with the
+`MML` icon on your desktop (your desktop folder as `xdg-user-dir DESKTOP` names it, usually `~/Desktop`;
+without one they say so and skip it). A program file cannot carry its own icon on Linux, which is why
+the program itself shows as a plain file; the shortcut is what to double-click. If GNOME shows the
+shortcut greyed out, right-click it and choose **Allow Launching** (the install already asks `gio` to
+mark it trusted, which GNOME usually accepts). The install also sets the icon as the program file's own
+custom icon, which file managers that show custom icons display. After that, start the game from the
+app grid or the desktop (**Mega Man Legends**) or as before. The entry starts the program that wrote
+it: if you move that program, start it from its new place and press **Update app menu and desktop**.
+**Remove from app menu and desktop** or `--uninstall-desktop` removes the entry, the icons and the
+desktop shortcut. GNOME may need the app restarted, and on some setups a log-out, to pick up a new
+icon. Windows needs none of this: `Mega Man Legends.exe` carries the icon itself.
 
 In a source checkout `make install-desktop` (and `make uninstall-desktop`) does the same for
-`build/pc/pc_game`.
+`build/pc/pc_game`, without the desktop shortcut.
 
 ## Config and saves
 
