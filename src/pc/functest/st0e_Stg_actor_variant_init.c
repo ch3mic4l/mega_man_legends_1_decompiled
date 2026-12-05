@@ -11,7 +11,7 @@
 #include <string.h>
 #include <stdatomic.h>
 extern u32 D_80098844;
-extern u8 D_801102EC[];
+extern u8 St0e_variant_actor_ground_probe_vector[];
 void st0e__Stg_actor_variant_init(StgRec *);
 #define REC 0x140000u
 #define TABLE 0x142000u
@@ -32,7 +32,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     FT_CHECK(calls < 5); FT_CHECK(kind == kinds[calls < 5 ? calls : 0]);
     if (calls == 1) { half(0x54,0); half(0x58,0); expected[REC] |= 2; }
     if (calls == 2) {
-        word(0x158,0x01000100); word(0x15C,0x100); word(0x78,PS1_A(D_801102EC));
+        word(0x158,0x01000100); word(0x15C,0x100); word(0x78,PS1_A(St0e_variant_actor_ground_probe_vector));
         word(0x64,0); word(0x70,0); word(0x74,0); expected[REC+0x386]=0; expected[REC+0x73]=hit;
         expected[REC+0x1DC]=0; half(0x1D8,0); expected[REC+0x1DD]=0x1E; expected[REC+0x67]=0;
         expected[REC+0xCA]=0; half(0xC8,flags);

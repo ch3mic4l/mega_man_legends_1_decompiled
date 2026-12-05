@@ -1108,7 +1108,7 @@ void St13_dispatch_burst_object_b(StgFx *hdr) {
 }
 
 /* Subtype 3 of St13_object_subtype_handlers, the table Stg_dispatch_subtype_b calls by an object's subtype byte f3 (the same eight
- * slots as st0e's D_80110604): an empty step, so a subtype-3 object does nothing. */
+ * slots as st0e's St0e_object_subtype_handlers): an empty step, so a subtype-3 object does nothing. */
 void Stg_step_subtype_3_idle(StgFx *fx) {}
 
 typedef void StgFnU8(u8 *);
