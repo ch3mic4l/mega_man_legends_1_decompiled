@@ -413,9 +413,9 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
     case 0:
         actor->state = 1;
         actor->anim_id = 3;
-        *(s16 *)((u8 *)actor + 0x44) = 0x100; /* PS1-layout */
-        *(s16 *)((u8 *)actor + 0x34C) = 0xC; /* PS1-layout */
-        *(s16 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
+        actor->vel_x = 0x100;
+        actor->sub.f4 = 0xC;
+        actor->f350 = 0;
         sub->flags = (sub->flags & 0xFF3D) | 0x200;
         actor->f56 = (u16)actor->f56 & 0xFFF;
         /* fallthrough */
@@ -423,9 +423,9 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
         count = (u16)sub->f4 - 1; /* (u16) kept: without it 1 differing line */
         step = 5 - count;
         sub->f4 = count;
-        *(s16 *)((u8 *)actor + 0x46) = (u32)step << 6; /* PS1-layout */
+        actor->vel_y = (u32)step << 6;
         /* PS1-layout: +0x44 */
-        func_8002FEA4((u8 *)actor, *(s16 *)((u8 *)actor + 0x44), (s16)((u32)step << 6), 0); /* PS1-layout */
+        func_8002FEA4((u8 *)actor, actor->vel_x, (s16)((u32)step << 6), 0);
         if (func_8004B414((u8 *)actor) != 0) {
             fx = func_80031618();
             if (fx != NULL) {
@@ -927,7 +927,7 @@ void Stg_actor_with_children_step(StgRec *r) {
     s16 left; /* s16 kept: s32 gives 9 differing lines, 160 -> 156 B */
 
     flags = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
-    timer = (s16 *)((u8 *)r + 0x332); /* PS1-layout */
+    timer = &r->f332;
     if (*flags & 2) {
         Stg_actor_damage_take(r);
     }
@@ -1027,7 +1027,7 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
  * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, Stage_pickup_drop_first on +0x180 and, unless f0F
  * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
 void Stg_actor_with_children_defeat(StgRec *r) {
-    u8 *g = (u8 *)r + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
+    StgGrp328 *g = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the group at +0x328 (the words at +0x50 and +0x54, inside its padding, stay byte offsets) */
     StgFx *fx;
     u32 t;
 
@@ -1048,8 +1048,8 @@ void Stg_actor_with_children_defeat(StgRec *r) {
         r->f32C = 0xA;
         r->f328 = (r->f328 & 0xFFFB) | 8;
     case 1:
-        t = *(u16 *)(g + 4) - 1; /* PS1-layout: StgGrp328 f04 */
-        *(u16 *)(g + 4) = t; /* PS1-layout */
+        t = (u16)g->f04 - 1;
+        g->f04 = t;
         if ((s16)t < 0) {
             r->state = 2;
             r->f00 &= 0xFD;
@@ -1063,7 +1063,7 @@ void Stg_actor_with_children_defeat(StgRec *r) {
             }
             Stage_pickup_drop_first(r, (u8 *)r + 0x180); /* PS1-layout */
             if (!(r->f0F & 0x42)) {
-                PS1_P(u8, *(u32 *)(g + 0x4C))[8] = 4; /* PS1-layout */
+                PS1_P(u8, (u32)g->f4C)[8] = 4; /* PS1-layout */
             }
         } else {
             func_8002FEA4((u8 *)r, 0, r->vel_y * 16, 0);
@@ -1075,8 +1075,8 @@ void Stg_actor_with_children_defeat(StgRec *r) {
         if (!(r->f0F & 0x40)) {
             if (r->f0F & 2) {
                 func_80031824((u8 *)r);
-                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
-                func_80031988(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
+                func_80031988(PS1_P(u8, *(u32 *)((u8 *)g + 0x50))); /* PS1-layout */
+                func_80031988(PS1_P(u8, *(u32 *)((u8 *)g + 0x54))); /* PS1-layout */
             }
         } else {
             func_80031824((u8 *)r);
@@ -1326,7 +1326,7 @@ void Stg_step_husband_dialogue_cue(StgRec *actor) {
     state = actor->state;
     switch (state) {
     case 0:
-        anim_step = *((u8 *)actor + 0xA4); /* PS1-layout */
+        anim_step = actor->fA4;
         if ((anim_step == 0xF) || (anim_step == 0x23)) {
             actor->state = state + 1;
             actor->anim_id = 0x15;
@@ -1835,7 +1835,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
 
     switch (rec->state) {
     case 0xFF:
-        if (Sce_flag_test(*(u16 *)((u8 *)rec + 0x37C)) == 0) { /* PS1-layout */
+        if (Sce_flag_test((u16)rec->f37C) == 0) {
             return;
         }
         rec->f00 |= 2;
