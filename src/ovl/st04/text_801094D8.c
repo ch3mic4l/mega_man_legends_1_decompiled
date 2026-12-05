@@ -481,9 +481,9 @@ void Stg_award_b_update(ObjHdr *h) {
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }
 
-extern u8 D_80111CD4[];
+extern u8 St04_award_b_reach_box[];
 
-/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_80111CD4 and advances f08. */
+/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St04_award_b_reach_box and advances f08. */
 void Stg_award_b_init(StgRec *obj) {
     s32 saved;
     /* unused frame slot shared with the sibling functions Stg_award_a_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -505,7 +505,7 @@ void Stg_award_b_init(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
     RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
     obj->f40 = 0x808080;
-    obj->f10 = (s32)PS1_A(D_80111CD4);
+    obj->f10 = (s32)PS1_A(St04_award_b_reach_box);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;

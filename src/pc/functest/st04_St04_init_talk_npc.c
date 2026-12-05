@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 void st04__St04_init_talk_npc(StgRec *);
-extern u8 D_8010C98C[];
+extern u8 St04_talk_npc_reach_box[];
 #define REC 0x140010u
 #define WIN 0x420u
 static u8 expected[WIN];
@@ -34,7 +34,7 @@ static long long call(int kind, long long a, long long b, long long c) {
         poke(0x16, 0x37); poke(0x6E, 0x38); poke(0xB0, 0x39); poke(0xB2, 0x3A);
         poke(0x09, 0x3B); poke(0x78, 0x3C);
         half(0x16, (u16)height); word(0x20, height << 16);
-        half(0x6E, 0); half(0xB0, 0); half(0xB2, 0); word(0x10, PS1_A(D_8010C98C));
+        half(0x6E, 0); half(0xB0, 0); half(0xB2, 0); word(0x10, PS1_A(St04_talk_npc_reach_box));
     } else {
         poke(0x09, 0xA7); poke(0x6E, 0x55); poke(0x20, 0x56);
         expected[16 + 9] = 0;

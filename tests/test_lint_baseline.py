@@ -256,23 +256,38 @@ def test_baseline_base_on_incoming_staged_merge(repo, monkeypatch):
         assert_baseline_base_reachable(repo, census)
 
 
+ST06_PICK_BASELINE_ID = "bl-fakematch-ovl.st06-Stg_near_mode2_pick-1"
+
+
 def test_the_real_baseline_loads():
     if not (ROOT / "config/lint_baseline").is_dir():
         pytest.skip("no baseline files")
     entries = lint_accepted.Baseline(root=str(ROOT)).entries()
     assert entries and all(e["ruling"] == lint_accepted.BASELINE_RULING for e in entries)
     # Original, promotion/alias and split-cast censuses were taken separately.
-    # Each still records a single revision in the history of this checkout.
     bases = {}
     for entry in entries:
+        if entry["id"] == ST06_PICK_BASELINE_ID:
+            # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
+            assert entry["base"] == "8f891d02b8251e087b4de3fe3013a5fda3f382aa", entry["id"]
+            continue
         promotion = entry["id"].startswith(("bl-devicelint-promotion-", "bl-devicelint-split-alias-"))
         split_cast = entry["tool"] == "fakematch" and entry["rule"] == "ps1-split"
         census = (promotion, split_cast)
         assert entry["base"] == bases.setdefault(census, entry["base"]), entry["id"]
-    for base in bases.values():
+    for base in {entry["base"] for entry in entries}:
         assert_baseline_base_reachable(ROOT, base)
     for p in (ROOT / "config/lint_baseline").iterdir():
         assert p.stat().st_size < 512 * 1024, p
+
+
+def test_a_second_st06_row_cannot_use_the_rename_revision(monkeypatch):
+    entries = lint_accepted.Baseline(root=str(ROOT)).entries()
+    pinned = next(entry for entry in entries if entry["id"] == ST06_PICK_BASELINE_ID)
+    second = {**pinned, "id": "bl-fakematch-ovl.st06-Stg_near_mode2_pick-2"}
+    monkeypatch.setattr(lint_accepted.Baseline, "entries", lambda self: [*entries, second])
+    with pytest.raises(AssertionError, match=second["id"]):
+        test_the_real_baseline_loads()
 
 
 # --- fakematch history and extentlint ------------------------------------------------------------------------------------------------
