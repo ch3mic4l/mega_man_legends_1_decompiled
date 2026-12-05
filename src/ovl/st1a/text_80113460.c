@@ -2224,7 +2224,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
-        *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;
+        rec->state = rec->state + 1;
         return;
     }
     func_80032488(rec);
