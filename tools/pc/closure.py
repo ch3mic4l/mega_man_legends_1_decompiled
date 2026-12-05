@@ -976,11 +976,13 @@ def generate(args):
     except redux_fncov.SetupError as e:
         raise SetupError(str(e)) from None
     funcs, addrs = main_symbols(elf)
-    main_data = gen_syms.data_symbols(str(elf))[0]
+    # a renamed global keeps splat's absolute NOTYPE symbol: the symbols files' data names make it data, as `gen_syms` main does
+    named = gen_syms.named_data(root)
+    main_data = gen_syms.data_symbols(str(elf), named)[0]
     data_names = set(main_data)
     try:
         all_data = dict(main_data)
-        gen_syms.add_overlay_symbols(all_data, [str(root / args.ovl_elf_dir / f"{oid}.elf") for oid in ovl_ids])
+        gen_syms.add_overlay_symbols(all_data, [str(root / args.ovl_elf_dir / f"{oid}.elf") for oid in ovl_ids], named)
         # the overlays' second link names (config/link_aliases.us.txt; gen_syms --aliases gives each its target's slot): overlay code
         # may reference them, main code may not (main links without them on the PS1)
         aliases = root / ALIASES

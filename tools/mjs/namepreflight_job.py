@@ -121,7 +121,7 @@ def plan(a, snapshot=None):
     argv += ["--lane", lane] if lane else []
     argv += ["--task", task] if task else []
     argv += ["--late", rev(a.late), "--base", rev(a.base)] if a.late else []
-    job = {"tree": str(tree), "branch": branch or None, "lane": lane, "master": master, "integration": integration,
+    job = {"tree": str(tree), "branch": branch or None, "lane": lane, "master_rev": master, "integration": integration,
            "base": base, "tip": tip, "heads": heads,
            "tool": shared.git(TOOL_REPO, "rev-parse", "--verify", (a.tool or "HEAD") + "^{commit}"),
            "argv": argv, "taken": taken, "snapshot_sha256": hashlib.sha256(blob).hexdigest(),
@@ -257,7 +257,7 @@ def main(argv=None):
         require_caller("tools/mjs/namepreflight_job.py")
         job, inputs, blob, key = plan(a)
         if a.dry_run:
-            print(f"namepreflight-job: dry run key={key} master={job['master']} range={job['base'][:10]}..{job['tip'][:10]} "
+            print(f"namepreflight-job: dry run key={key} master={job['master_rev']} range={job['base'][:10]}..{job['tip'][:10]} "
                   f"tool={job['tool'][:10]} reports={len(inputs)} unstaged={len(job['unstaged_reports'])}")
             print("lane refs: " + ", ".join(f"{n} {s[:10]}" for n, s in job["heads"].items()))
             return 0

@@ -66,8 +66,8 @@ def main(stage):
         if sha:
             git(repo, "update-ref", f"refs/heads/{name}", sha)
             have[name] = sha
-    if job["master"] != have.get(job["integration"]):
-        raise SystemExit(f"namepreflight-job: the clone's {job['integration']} is not {job['master']}")
+    if job["master_rev"] != have.get(job["integration"]):
+        raise SystemExit(f"namepreflight-job: the clone's {job['integration']} is not {job['master_rev']}")
     # HEAD names the lane's branch (namepreflight reads git only, never the checkout); the tool runs from its own worktree.
     if job.get("branch") in have:
         git(repo, "symbolic-ref", "HEAD", f"refs/heads/{job['branch']}")
@@ -89,7 +89,7 @@ def main(stage):
     r = subprocess.run([sys.executable, str(tool_script(tool)), *argv], cwd=tool, env=env,
                        stdin=subprocess.DEVNULL, capture_output=True, text=True)
     print("namepreflight-job: begin", flush=True)
-    print(f"namepreflight-job: master {job['master']} (the job clone's `{job['integration']}`); range "
+    print(f"namepreflight-job: master {job['master_rev']} (the job clone's `{job['integration']}`); range "
           f"{job['base']}..{job['tip']}; tool {job['tool']}")
     print("lane refs: " + ", ".join(f"{n} {s[:10]}" for n, s in have.items()))
     tips = len(snapshot["tips"]) if isinstance(snapshot, dict) else "none (tasks-only)"
