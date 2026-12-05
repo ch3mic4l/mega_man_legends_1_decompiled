@@ -51,7 +51,7 @@ extern s16 Fade_timer;
 #define HADDR (PS1_KSEG0_BASE + 0x12000u)
 #define T_ST00 0x11C00Cu /* D_8011C00C, st00's handler row (PS1-layout: ps1ram offsets of the overlay window) */
 #define T_ST09 0x11DEBCu /* D_8011DEBC, st09's handler row */
-#define ST06_D 0x12BE98u /* D_8012BE98, st06's linked record word */
+#define ST06_D 0x12BE98u /* St06_spawned_slot_4_actor, st06's linked record word */
 #define ST09_CNT 0x11E948u /* D_8011E948 / D_8011E949, st09's byte pairs */
 
 #define NLOG 32 /* the logger stores the first NLOG calls; ncall counts them all */
