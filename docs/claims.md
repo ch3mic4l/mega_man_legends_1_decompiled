@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane4 | m7-waitlimit3 r1 (mml-m7-waitlimit3-r1): `docs/claims.md` (own row), `tools/orch_wake.py`, `tests/test_orch_wake.py` | LIVE 2026-12-04 |
+| lane4 | m7-waitlimit3 r1 (mml-m7-waitlimit3-r1): `docs/claims.md` (own row), `tools/orch_wake.py`, `tests/test_orch_wake.py` | released 2026-12-04 (done; local test: lane tip, orchestrator) |
 | lane4 | m7-retrodocs2 r1 (mml-m7-retrodocs2-r1): `docs/claims.md` (own row), `CLAUDE.md`, `docs/PLAN.md`, `docs/team.md`, `docs/lane-rules.md` | released: last stale `make check` wording fixed (RETRO-Q1 follow-up); local test: lane tip (orchestrator) |
 | decomp | m7-waitlimit2 r1: `tools/orch_wake.py`, `tests/test_orch_wake.py`, `docs/commands.md` | released 2026-12-04 (done; local test: lane tip, orchestrator) |
 
