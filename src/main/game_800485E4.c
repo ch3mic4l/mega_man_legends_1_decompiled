@@ -575,13 +575,9 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 arg2);
 s32 Map_probe_record_ceiling(u8 *rec) {
     return Map_probe_ceiling((SVECTOR *)(rec + 0x14) /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78)) /* PS1-layout */, rec[1] /* PS1-layout */);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_ceiling);
-#endif
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-mapcoll2): the body after its D17 getter edits, promoted again with no change in the next commit, so the promoted body is the final one. Functest Map_probe_ceiling. */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_probe_ceiling */
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Extents, 12);
@@ -680,9 +676,6 @@ s32 Map_wall_probe_actor(u8 *rec) {
     /* PS1-layout: actor position +0x14, vector address +0x78, heading +0x56 and class byte +1. */
     return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - heading_offset + 0x200) >> 10) & 3, rec[1]);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_probe);
-#endif
 
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
@@ -694,8 +687,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_probe);
  * box's z0 and dir 3 to its x0. The part list is walked with a do-while: a count of 0 would not stop. Returns the result.
  * The point is copied as one 8-byte unit (the asm's lwl / lwr into registers, then swl / swr): the one caller passes a player record's +0x14 in main RAM, never
  * the scratchpad; the test also passes scratchpad 0xBC, so the copy goes through the overlap-safe PS1_COPY_OVERLAP. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL for one commit (m7-mapcoll2): the body after its D17 getter edits, promoted again with no change in the next commit, so the promoted body is the final one. Functest Map_wall_probe. */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_wall_probe */
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
