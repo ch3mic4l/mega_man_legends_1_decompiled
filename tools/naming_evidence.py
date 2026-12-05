@@ -187,58 +187,82 @@ def extent(img, unit, names):
 CAMERA_LEN = {**{o: 4 for o in (0, 1, 2, 3, 4, 5, 6, 0x20, 0x21, 0x22)}, **{o: 16 for o in range(0x10, 0x17)}}
 
 
+def walk_camera(img, a0, nxt):
+    """Walk the camera command stream at A0 by Camera_step_scene_script's rules, inside [A0, NXT) (NXT = the next label).
+    Returns (ok, text). ok is True only when a 0xFF terminal word was read inside the interval; an unknown opcode (the reader
+    spins on it), a command that would reach past NXT, or no terminal word before NXT is a failure."""
+    a, n, hist = a0, 0, {}
+    while True:
+        if a + 4 > nxt:
+            return False, f"walk: camera: FAIL no 0xFF end marker before the next label (+0x{nxt - a0:X}) after {n} command(s)"
+        w = struct.unpack("<I", img.read(a, 4))[0]
+        op = w >> 24
+        if a == a0 and w == 0xFFFFFFFF:
+            return False, "walk: camera: FAIL first word is the stop word -1 (no commands)"
+        if op == 0xFF:
+            break
+        if op not in CAMERA_LEN:
+            return False, f"walk: camera: FAIL unknown opcode class 0x{op:02X} at +0x{a - a0:X} after {n} command(s) (the reader spins on it)"
+        if a + CAMERA_LEN[op] > nxt:
+            return False, (f"walk: camera: FAIL command 0x{op:02X} at +0x{a - a0:X} ({CAMERA_LEN[op]} B) is truncated by the next label "
+                           f"(+0x{nxt - a0:X})")
+        hist[op] = hist.get(op, 0) + 1
+        n += 1
+        a += CAMERA_LEN[op]
+    end = a + 4
+    kinds = ", ".join(f"0x{k:02X}x{v}" for k, v in sorted(hist.items()))
+    return True, (f"walk: camera: {n} command(s) before the 0xFF end marker at +0x{a - a0:X}; walk covers [0x{a0:08X}, 0x{end:08X}) "
+                  f"{end - a0} B; backing to next label {nxt - a0} B; "
+                  f"{'whole backing interval' if end == nxt else 'GAP ' + str(nxt - end) + ' B'}; opcode classes {kinds}")
+
+
+def walk_cues(img, a0, nxt):
+    """Walk the 8-byte cue rows at A0 (Scene_step_script_record / Stg_scene_step_start) inside [A0, NXT). Returns (ok, text);
+    ok is True only when a row with byte 0 = 0xFF was read inside the interval."""
+    a, rows, holds, zeros, code = a0, 0, 0, 0, 0
+    last = None
+    while a + 8 <= nxt:
+        row = struct.unpack("<BBhI", img.read(a, 8))
+        rows += 1
+        code += img.is_code(row[3])
+        if row[0] == 0xFF:
+            last = row
+            break
+        holds += row[2] == -1
+        zeros += row[2] <= 0 and row[2] != -1
+        a += 8
+    if last is None:
+        return False, (f"walk: cues: FAIL no end row (byte 0 = 0xFF) before the next label (+0x{nxt - a0:X}) after {rows} row(s)"
+                       + (f"; {nxt - a} trailing byte(s) shorter than a row" if a < nxt else ""))
+    end = a + 8
+    dclass = "-1" if last[2] == -1 else "zero" if last[2] == 0 else "negative" if last[2] < 0 else "positive"
+    hclass = "zero" if last[3] == 0 else "st02 code" if img.is_code(last[3]) else "main code" if img.is_main_code(last[3]) else "other"
+    return True, (f"walk: cues: stride 8 {{u8 sel1, u8 sel2, s16 duration, u32 handler}}; {rows} row(s) incl. the end row (byte 0 = 0xFF) "
+                  f"at +0x{a - a0:X} (its duration {dclass}, its handler word {hclass}); "
+                  f"rows before it with duration -1: {holds}, with duration <= 0 otherwise: {zeros}; handler words that are st02 code: "
+                  f"{code}/{rows}; walk covers {end - a0} B; backing to next label {nxt - a0} B; "
+                  f"{'whole backing interval' if end == nxt else 'GAP ' + str(nxt - end) + ' B'}")
+
+
 def walk(img, names):
+    """Walk the start-scene streams the range names; returns the number of failed walks (each a finding)."""
     inv = {n: a for n, (u, a, _) in names.items() if u == "st02"}
-    for name in ("St02_start_scene_camera_commands", "St02_start_scene_cues"):
+    bad = 0
+    for name, fn in (("St02_start_scene_camera_commands", walk_camera), ("St02_start_scene_cues", walk_cues)):
         if name not in inv:
             print(f"walk: {name} not in the range")
             continue
-    if "St02_start_scene_camera_commands" in inv:
-        a0 = inv["St02_start_scene_camera_commands"]
-        nxt = next(a for a in img.addrs if a > a0)
-        a, n, hist = a0, 0, {}
-        while True:
-            w = struct.unpack("<I", img.read(a, 4))[0]
-            op = w >> 24
-            if a == a0 and w == 0xFFFFFFFF:
-                print("walk: camera: first word is the stop word -1")
-                break
-            if op == 0xFF:
-                break
-            if op not in CAMERA_LEN:
-                print(f"walk: camera: UNLISTED opcode class at +0x{a - a0:X} (the reader spins on it)")
-                break
-            hist[op] = hist.get(op, 0) + 1
-            n += 1
-            a += CAMERA_LEN[op]
-            if a >= nxt:
-                print("walk: camera: ran past the next label without an end marker")
-                break
-        end = a + 4
-        kinds = ", ".join(f"0x{k:02X}x{v}" for k, v in sorted(hist.items()))
-        print(f"walk: camera: {n} command(s) before the 0xFF end marker at +0x{a - a0:X}; walk covers [0x{a0:08X}, 0x{end:08X}) {end - a0} B; "
-              f"backing to next label {nxt - a0} B; {'whole backing interval' if end == nxt else 'GAP ' + str(nxt - end) + ' B'}; opcode classes {kinds}")
-    if "St02_start_scene_cues" in inv:
-        a0 = inv["St02_start_scene_cues"]
-        nxt = next(a for a in img.addrs if a > a0)
-        a, rows, holds, zeros, code = a0, 0, 0, 0, 0
-        while a + 8 <= nxt:
-            b0, b1, dur, fn = struct.unpack("<BBhI", img.read(a, 8))
-            rows += 1
-            code += img.is_code(fn)
-            if b0 == 0xFF:
-                break
-            holds += dur == -1
-            zeros += dur <= 0 and dur != -1
-            a += 8
-        last = struct.unpack("<BBhI", img.read(a, 8))
-        end = a + 8
-        dclass = "-1" if last[2] == -1 else "zero" if last[2] == 0 else "negative" if last[2] < 0 else "positive"
-        hclass = "zero" if last[3] == 0 else "st02 code" if img.is_code(last[3]) else "main code" if img.is_main_code(last[3]) else "other"
-        print(f"walk: cues: stride 8 {{u8 sel1, u8 sel2, s16 duration, u32 handler}}; {rows} row(s) incl. the end row (byte 0 = 0xFF) at +0x{a - a0:X} "
-              f"(its duration {dclass}, its handler word {hclass}); "
-              f"rows before it with duration -1: {holds}, with duration <= 0 otherwise: {zeros}; handler words that are st02 code: {code}/{rows}; walk covers {end - a0} B; "
-              f"backing to next label {nxt - a0} B; {'whole backing interval' if end == nxt else 'GAP ' + str(nxt - end) + ' B'}")
+        a0 = inv[name]
+        nxt = next((a for a in img.addrs if a > a0), None)
+        if nxt is None:
+            print(f"walk: {name}: FAIL no label after 0x{a0:08X}")
+            bad += 1
+            continue
+        ok, text = fn(img, a0, nxt)
+        print(text)
+        bad += not ok
+    print(f"walk: {bad} failed walk(s)")
+    return bad
 
 
 def main():
@@ -262,7 +286,7 @@ def main():
         img.load_main(os.path.join(os.path.dirname(a.elf_dir.rstrip("/")), "main.elf"))
         extent(img, unit, names)
         if unit == "st02":
-            walk(img, names)
+            bad += walk(img, names)
     print(f"naming_evidence: {'clean' if not bad else str(bad) + ' finding(s)'}")
     return 1 if bad else 0
 
