@@ -419,7 +419,6 @@ St09_linked_actor_collision_bounds = 0x8011DE20;
 St09_linked_actor_hit_origin = 0x8011DE34;
 St09_hopping_actor_collision_bounds = 0x8011DE74;
 St09_back_hop_steps = 0x8011DE80;
-St09_low_forward_hop_steps = 0x8011DE98;
 St09_hopping_actor_hit_origin = 0x8011DEA8;
 St09_ground_offset_actor_collision_bounds = 0x8011DEE4;
 St09_ground_offset_group_last_ticks = 0x8011E948;

@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
 /* Equivalence test of the FUNCTIONAL / FAKEMATCH copies of `Stg_homing_shot_init` in st10, st17 and st19 (src/ovl/st10/text_80108C68.c,
  * src/ovl/st17/text_8010C36C.c, src/ovl/st19/text_80107898.c; C symbols <unit>__Stg_homing_shot_init; m7-demfunc1). Their asm is the same (tools/families.py)
- * apart from the descriptor rows (B: 0x2C bytes per f03, st10 St10_homing_shot_kinds, st17 D_8011BF8C, st19 D_80117EF8) and the handler table (B + 0x134). The
+ * apart from the descriptor rows (B: 0x2C bytes per f03, st10 D_80114748, st17 D_8011BF8C, st19 D_80117EF8) and the handler table (B + 0x134). The
  * expectation comes from st10's asm (Stg_homing_shot_init.s of the matching build's split, 0x3A8 bytes), read instruction by instruction; row = B + f03 * 0x2C:
  *
  *   words +0xBC/+0xC0/+0xC4/+0xC8 = 0; byte +0 |= 6; word +0x78 = &row[0x10]; ApplyMatrix(rec + 0x8C, {0, 0, -0x1000}, out); VectorNormal(out, dir);
