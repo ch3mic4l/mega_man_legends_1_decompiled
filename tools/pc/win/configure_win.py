@@ -28,6 +28,9 @@ tools/imgui, compiled with MinGW's g++ in this ninja file (LAUNCHER_IMGUI), the 
 (`-static` takes libstdc++ and libgcc in; no extra DLLs). LICENSE.imgui.txt is copied beside the programs.
 The release program build/win/release/pc_game.exe (m7-relpath1fix1, RP-Q2 (b)) is pc_game.exe without the build path: its own
 objects (obj-release/) take -DPC_RELEASE and no PC_REPO_ROOT, its link --strip-debug; the developer pc_game.exe and the tests are unchanged.
+Both pc_game programs carry an icon resource (m7-rel10name1): tools/pc/win/app_ico.c, built and run with the host gcc, writes
+gen/pc_game.ico from the window icon's drawing (pc_app_icon_pixels: 16, 32, 48, 256 pixels), and MinGW's windres compiles
+src/pc/win/pc_game.rc with it into obj/gen/pc_game_rc.o; nothing in it depends on the date or the build path.
 pc_cardtest belongs to wincard1. pc_functest stays Linux-only (user ruling 2026-12-01); the deliberate sanitizer faults in pc_santest
 belong to the Linux sanitizer build. Windows fatal/guard tests use child_test_win.c and CreateProcessW.
 Exit 0; 2 for a setup error.
@@ -127,6 +130,13 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     n.rule("cxx", command=f"{tc}g++ $cxxflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc", description="CXX $in")
     n.rule("embed", command=f"{cp.PYTHON} tools/pc/embed_file.py $in $out $symbol", description="EMBED $out")
     n.rule("copy_notice", command="cp $in $out", description="NOTICE $out")
+    # the exe's icon (m7-rel10name1): tools/pc/win/app_ico.c on the host draws pc_app_icon_pixels into a .ico, windres compiles
+    # src/pc/win/pc_game.rc (the icon found on its include path) into a COFF object that both pc_game programs link; the
+    # preprocessor's flags go one per --preprocessor-arg (windres runs --preprocessor as one program name, spaces included)
+    n.rule("host_cc", command="gcc -std=gnu17 -O2 -Wall -Wextra -Werror -DPC_APP_ICON_PIXELS_ONLY -o $out $in", description="HOSTCC $out")
+    n.rule("app_ico", command="$in $out", description="ICON $out")
+    n.rule("windres", command=f"{tc}windres --preprocessor={tc}gcc --preprocessor-arg=-E --preprocessor-arg=-xc "
+                              f"--preprocessor-arg=-DRC_INVOKED --include-dir {b}/gen -O coff -i $in -o $out", description="WINDRES $out")
     n.rule("linkxx", command=f"{tc}g++ {' '.join(LINK_FLAGS)} {binmode} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs "
                              f"-Wl,--end-group $chdr $syms -T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole -lshell32 -lole32 -luuid", description="LINK $out")
     n.newline()
@@ -216,7 +226,11 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     banner_o = edge(f"{b}/obj/gen/launcher_banner.o", "cc", banner_c,
                     variables={"cflags": " ".join(["-m64", "-std=gnu17", "-O2", "-fdata-sections", *cp.OWN_WARN])})
     notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
-    pcg_objs += [cxx_object(f"{LAUNCHER_DIR}/launcher", cp.OWN_WARN), banner_o]
+    app_ico_tool = edge(f"{b}/host/app_ico", "host_cc", ["tools/pc/win/app_ico.c", "src/pc/sdl/app_identity.c"],
+                        implicit=["src/pc/sdl/app_identity.h"])
+    app_ico = edge(f"{b}/gen/pc_game.ico", "app_ico", app_ico_tool)
+    icon_o = edge(f"{b}/obj/gen/pc_game_rc.o", "windres", "src/pc/win/pc_game.rc", implicit=[app_ico])
+    pcg_objs += [cxx_object(f"{LAUNCHER_DIR}/launcher", cp.OWN_WARN), banner_o, icon_o]
     program(cp.PCGAME_NAME, pcg_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs, libimgui], with_sdl=True, rule="linkxx",
             order_only=[notice])
     # The release pc_game.exe (m7-relpath1fix1; user ruling RP-Q2 (b), 2026-12-01; configure_pc's PCGAME_RELEASE on Linux): pc_game's own
@@ -233,7 +247,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
                      order_only=sdl_stamp[1]) for rel in src["pcgame"]]
     rel_objs.append(edge(f"{b}/obj-release/{LAUNCHER_DIR}/launcher.o", "cxx", f"{LAUNCHER_DIR}/launcher.cpp", order_only=sdl_stamp[1],
                          variables={"cxxflags": " ".join([*cxx_flags, *cp.OWN_WARN, "-DPC_RELEASE"])}))
-    rel_objs.append(banner_o)
+    rel_objs += [banner_o, icon_o]
     program(PCGAME_RELEASE, rel_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs, libimgui], with_sdl=True,
             rule="linkxx_release", order_only=[notice])
     # Synthetic backtrace probe has no game, SDL, arena or disc dependency.

@@ -20,10 +20,10 @@ extern s8 Game_stage[];
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
-extern u8 D_80110054[];
-extern u8 D_80110084[];
+extern u8 St10_spawn_list_0054[];
+extern u8 St10_spawn_list_0084[];
 void Scene_spawn_list(void *);
-extern u8 D_8011005C[];
+extern u8 St10_spawn_list_005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -43,20 +43,20 @@ void St10_spawn_list_005C_once(TitleCtl *h);
 void St10_spawn_list_0084_once(TitleCtl *h);
 void St10_spawn_list_0054_once(TitleCtl *h);
 void St10_idle_yass_area_entry_b(TitleCtl *h);
-extern u8 D_80110064[];
+extern u8 St10_spawn_list_F98C_0[];
 void St10_spawn_list_set_FF_F98C_0(TitleCtl *h);
-extern u8 D_8011008C[];
+extern u8 St10_spawn_list_F98C_4[];
 void St10_spawn_list_set_FF_F98C_4(TitleCtl *h);
-extern u8 D_8011006C[];
+extern u8 St10_spawn_list_F9A4_0[];
 void St10_spawn_list_set_FF_F9A4_0(TitleCtl *h);
 void Stg_area_step_mark_done(TitleCtl *h);
-extern u8 D_80110074[];
+extern u8 St10_spawn_list_F9BC_0[];
 void St10_spawn_list_set_FF_F9BC_0(TitleCtl *h);
-extern u8 D_8011007C[];
+extern u8 St10_spawn_list_F9D4_0[];
 void St10_spawn_list_set_FF_F9D4_0(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
-extern u32 D_80110138[];
+extern u32 St10_scene_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void St10_idle_yass_scene_cue(StgHdlRec *arg0);
@@ -613,7 +613,7 @@ void Table_lookup_entry_alt(u8 *, u8 *);
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
-extern u8 D_80114698[];
+extern u8 St10_turning_actor_collision_bounds[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 /* The same function as st0c's Stg_turning_actor_init (identical asm: tools/families.py): the init that registers the record
@@ -666,7 +666,7 @@ void Stg_turning_actor_init(u8 *h) {
     obj->prev_anim_id = 0;
     obj->f09 = 0;
     obj->f74 = 0;
-    obj->f78 = (s32)PS1_A(D_80114698);
+    obj->f78 = (s32)PS1_A(St10_turning_actor_collision_bounds);
     height = height * 0x10;
     obj->f6E = height;
     obj->fB0 = height;
@@ -1945,10 +1945,10 @@ typedef struct {
 PS1_LAYOUT(St10Init348, 0x14);
 
 extern u8 D_80114728[];
-extern u8 D_80114734[];
-extern u16 D_80114740[];
-/* Resets a stage object of kind f03 (0/other, 1, 2): clears motion and state, sets the shade D_80114740[f0E], puts it on the floor,
- * sets the handler rows D_80114728 / D_80114734, then starts animation 1/3/2 and state 1/3/7 by kind.
+extern u8 St10_walker_collision_bounds[];
+extern u16 St10_walker_shades[];
+/* Resets a stage object of kind f03 (0/other, 1, 2): clears motion and state, sets the shade St10_walker_shades[f0E], puts it on the floor,
+ * sets the handler rows D_80114728 / St10_walker_collision_bounds, then starts animation 1/3/2 and state 1/3/7 by kind.
  * Slot 0 of the walking object's two-entry handler table St10_walker_handlers. */
 void Stg_walker_init(StgRec *obj) {
     St10Init348 *sub;
@@ -1961,9 +1961,9 @@ void Stg_walker_init(StgRec *obj) {
     obj->f64 = 0x40;
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
-    shade = D_80114740[*(s8 *)&obj->f0E];
+    shade = St10_walker_shades[*(s8 *)&obj->f0E];
     obj->f15E = 0x4210;
-    obj->f78 = PS1_A(D_80114734);
+    obj->f78 = PS1_A(St10_walker_collision_bounds);
     *(u16 *)((u8 *)obj + 0x15C) = shade; /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x15A) = shade; /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x158) = shade; /* PS1-layout */

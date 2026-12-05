@@ -17,10 +17,10 @@ extern s8 Game_stage[];
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
-extern u8 D_80110054[];
-extern u8 D_80110084[];
+extern u8 St10_spawn_list_0054[];
+extern u8 St10_spawn_list_0084[];
 void Scene_spawn_list(void *);
-extern u8 D_8011005C[];
+extern u8 St10_spawn_list_005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -40,20 +40,20 @@ void St10_spawn_list_005C_once(TitleCtl *h);
 void St10_spawn_list_0084_once(TitleCtl *h);
 void St10_spawn_list_0054_once(TitleCtl *h);
 void St10_idle_yass_area_entry_b(TitleCtl *h);
-extern u8 D_80110064[];
+extern u8 St10_spawn_list_F98C_0[];
 void St10_spawn_list_set_FF_F98C_0(TitleCtl *h);
-extern u8 D_8011008C[];
+extern u8 St10_spawn_list_F98C_4[];
 void St10_spawn_list_set_FF_F98C_4(TitleCtl *h);
-extern u8 D_8011006C[];
+extern u8 St10_spawn_list_F9A4_0[];
 void St10_spawn_list_set_FF_F9A4_0(TitleCtl *h);
 void Stg_area_step_mark_done(TitleCtl *h);
-extern u8 D_80110074[];
+extern u8 St10_spawn_list_F9BC_0[];
 void St10_spawn_list_set_FF_F9BC_0(TitleCtl *h);
-extern u8 D_8011007C[];
+extern u8 St10_spawn_list_F9D4_0[];
 void St10_spawn_list_set_FF_F9D4_0(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
-extern u32 D_80110138[];
+extern u32 St10_scene_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void St10_idle_yass_scene_cue(StgHdlRec *arg0);
@@ -191,12 +191,12 @@ typedef struct {
     s8 b[3];
 } Tri3;
 PS1_LAYOUT(Tri3, 3);
-extern Tri3 D_801002D0;
-extern Tri3 D_801002D4;
+extern Tri3 St10_sprite_fx_case3_f24_bytes;
+extern Tri3 St10_sprite_fx_case3_f0C_bytes;
 
 /* Set-up step of a short effect (the same function as st0c Stg_sprite_fx_init; the effect is not identified): always sets bit 1 of kind,
  * then by sub-type f3 (0-4) fills the shape word f14, colour word f18, size bytes f22/f23, f24, f26 and state f08 (and f09, f0A/f0B).
- * Sub-type 1 picks f18 and f26 by f0C (0-2). Sub-type 3 reads f24 and a new f0C from the byte triples D_801002D0/D_801002D4 indexed
+ * Sub-type 1 picks f18 and f26 by f0C (0-2). Sub-type 3 reads f24 and a new f0C from the byte triples St10_sprite_fx_case3_f24_bytes/St10_sprite_fx_case3_f0C_bytes indexed
  * by f0C, and (like 4) sets bit 5 of kind.
  * Slot 0 of the sprite effect's state table (by f08) St10_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
@@ -258,8 +258,8 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
-        lifetimes = D_801002D0;
-        next_f0C = D_801002D4;
+        lifetimes = St10_sprite_fx_case3_f24_bytes;
+        next_f0C = St10_sprite_fx_case3_f0C_bytes;
         fx->f24 = (char)lifetimes.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
         fx->f0C = next_f0C.b[(s8)fx->f0C];
         fx->kind |= 0x20;

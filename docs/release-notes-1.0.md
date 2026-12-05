@@ -16,13 +16,13 @@ The project’s own work is [MIT-licensed](../LICENSE). Each binary archive carr
 
 ## 1.0 Linux
 
-- Download `mml-pc-1.0-linux-x86_64.tar.gz` (and its `.sha256`), unpack it anywhere and run `./pc_game`. The archive holds `pc_game`, `LICENSE`, `THIRD_PARTY_NOTICES.txt` and `README-FIRST.txt`, nothing else.
+- Download `mml-pc-1.0-linux-x86_64.tar.gz` (and its `.sha256`), unpack it anywhere and run `./"Mega Man Legends"`. The archive holds `Mega Man Legends` (the program), `LICENSE`, `THIRD_PARTY_NOTICES.txt` and `README-FIRST.txt`, nothing else.
 - Needs Linux on x86-64 with a desktop session and the glibc version `README-FIRST.txt` names (a build on the current development machine needs glibc 2.43, which only very recent distributions have: see the [release audit](release-audit-1.0.md#binary-delivery-12-01)).
 - To build it yourself instead, follow the [build guide](building-from-your-disc.md) on the `v1.0-linux` tag.
 
 ## 1.0 Windows
 
-- Download `mml-pc-1.0-windows-x86_64.zip` (and its `.sha256`). Unpack it into a folder you can keep writable and run `pc_game.exe`. Place your CHD at `disks\us\MEGAMAN_LEGENDS.chd` under the folder containing `pc_game.exe`, or select your image in the launcher’s Disc chooser. The notices include the MinGW-w64 runtime. [Windows port](pc-windows.md)
+- Download `mml-pc-1.0-windows-x86_64.zip` (and its `.sha256`). Unpack it into a folder you can keep writable and run `Mega Man Legends.exe` (the blue MML icon). Place your CHD at `disks\us\MEGAMAN_LEGENDS.chd` under the folder containing `Mega Man Legends.exe`, or select your image in the launcher’s Disc chooser. The notices include the MinGW-w64 runtime. [Windows port](pc-windows.md)
 - Needs Windows on x86-64 (tested on Windows 11) and your own disc image. The Windows release may follow the Linux one on a later commit of master (tag `v1.0-windows`).
 
 ## Differences measured against the original in PCSX-Redux

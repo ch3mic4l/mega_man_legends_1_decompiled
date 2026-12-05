@@ -204,7 +204,7 @@ Shifts, asm and compiler settings:
   It may insert standalone `PS1_RESIDUE(lvalue);` statements in a FAKEMATCH or MATCHING body when a normal PS1 link proves
   the function bytes identical to the editing commit's actual parent and all other body tokens are preserved (user 2026-11-28 H-Q1).
 - [P3] Allowed classes (`tools/fakematch.py`): `D7`, `countdown-row`, `frame-pad`, `reload-block`, `carry-temp`, `parked-const`, `F354`,
-  `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`, `narrow-latch`.
+  `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`, `narrow-latch`, `symbol-view` (FP7-Q1, below).
   The 2026-11-29 RB1 ruling admits an s8/u8 register-only latch holding only 0 or 1, with no byte loads or stores in the asm.
   Its retained functest must exercise transitions that set, inherit and clear it. P-Q1 (user 2026-11-29 09:4x) also admits a
   register-only narrow local copy whose source value provably fits its type. The asm must never load or store the local itself at
@@ -225,6 +225,52 @@ Shifts, asm and compiler settings:
 - [P5] Never FAKEMATCH, stay FUNCTIONAL: any of those UB forms written by hand; `scalar-extern`, `bound-overrun`, `overlap`,
   `unprototyped-args`, `narrow-param`, `incompatible-call`, and device-unruled codegen-only tricks.
 - FM8-R R1: asm-label alias extern views remain refused under P5/M27; Pool_flush_pending_frees, Camera_build_orbit_matrix and Actor_test_pool_room stay FUNCTIONAL (user 2026-11-30 FM8-R).
+- FP8-Q1 (user FP8-Q1, 2026-12-02): `PS1_COPY_OVERLAP(dst, src)` (`include/ps1ops.h`, in its `ps1-split macros:` list) is the one
+  registered overlap-safe copy: PS1 arm the plain struct assignment `*(dst) = *(src)` the original compiles, PC arm `memmove`
+  (through `include/psyq/libc.h`, C4), objects of at most eight bytes. Admitted for the two 8-byte point copies of main
+  `func_80049C54` (`game_800485E4.c`), whose functest passes overlapping scratchpad addresses; that function stays FUNCTIONAL
+  unless it is byte-identical with no other device. [P5]'s `overlap` stays refused by hand and everywhere else.
+- FP7FIX-Q1 (user 2026-12-03, option (a)): `PS1_CALL_MATRIX_WORDS(fn, arg, w0, ..., w7)` (`include/ps1ops.h`, in its `ps1-split
+  macros:` list) is the one registered form for a call that hands a library routine a MATRIX the record declares as eight adjacent
+  words (the "incompatible-view" form at a call): PS1 arm the call with the first word's address as the MATRIX pointer, PC arm a
+  MATRIX object filled from the eight words, the call on it and the eight words stored back (typed helpers beside the MATRIX
+  layout, `include/psyq/libgte.h`). The caller proves the eight offsets (STATIC_ASSERTs). Admitted for main `Stage_fade_step`
+  (`game_80043F34.c`), with its three diagonal halfword stores through `PS1_SET_WORD_HALF`; `StgInitRec` keeps
+  its eight words (the retype was option (b), not chosen) and `StgFx_init_effect` is not changed. A hand `(MATRIX *)` cast of a
+  word field or of a byte offset stays refused. The ruling covers these two access forms, not the handler's interface: the
+  function is FUNCTIONAL (m7-fp7fixa1fix1, 2026-12-04; FAKEMATCH(ps1-split) in m7-fp7fixa1's range only). Its dispatcher calls it
+  through `ObjFn`, `void(u8 *)`, so it takes `u8 *rec`; a ps1-split body may not hold the conversion of that parameter to the
+  record (a hand cast, D17), and a `StgInitRec *` parameter is [P5]'s `incompatible-call`. Its guarded body keeps both macros.
+- FP7-Q1 (user 2026-12-02, option (b)): `symbol-view`. One word that the unit also names by its own symbol is reached through the
+  typed view of the neighbouring real symbol whose object holds it (`D_800C1C24[0].round` for the round counter `D_800C1C30`),
+  where cc1 gives the original's code only from the neighbour's address. Conditions: (i) both are real symbols of the unit's
+  link, each at its own address (a symbol row or a default `D_` address name; a second declaration of one symbol bound by an asm
+  label is FM8-R R1's case and stays refused); (ii) the view is the neighbouring object's real layout: its declared record or
+  array type, no cast, an access that lands on the word's address with the word's own declared type, and a comment at the
+  view's declaration that says where the layout is attested (the functions that use its other members). The tool reads the
+  type from the two declarations and their typedef chains, down to the C keywords: the same size and the same sign, however
+  each is spelled (`unsigned int` against `s32` is refused, also through a typedef), and a type it cannot resolve that way
+  is refused (a name with no one typedef in reach, a macro name, plain `char`, whose sign is the compiler's flag). A macro
+  name is any name that the C file or a file under `include/` defines with `#define`, wherever it stands and however the
+  directive is written (the tool's one directive reader takes the lines and the white space the preprocessor takes: a form
+  feed, a vertical tab or a NUL before `#`, after it or after `define`, CR line ends, a splice, a comment): a chain is refused
+  when the declared type, a typedef on its way down or a keyword at its end is one, and every chain when a word of a
+  declaration (`extern`, `const`, `typedef`, `struct`, an integer keyword) is one. A marker is refused as well when one of
+  its own names is a macro name: the word's symbol, the view's symbol or a member of the access (the compiler would read
+  the macro's replacement, a cast or another object, behind the plain spelling). It reads
+  the citation in the marked function's file: a comment directly above the view's declaration, or above the definition of
+  its record type, that names at least one function of the unit other than the marked one (defined in the file, a
+  `type:func` symbol row of the unit's scope, or a default `func_` name). It refuses a missing citation; whether the cited
+  functions do attest the layout is the reviewer's to judge; (iii) inside the
+  function the word is reached only through that view; (iv) the marker names both symbols: `/* FAKEMATCH(symbol-view):
+  D_800C1C30 reached as D_800C1C24[0].round (ruling FP7-Q1 2026-12-02) */` (`read as` when the function only reads it). The
+  functest is kept. The class accepts no devicelint rule (D8 passes the admitted form, so a D8 finding in a marked function is
+  another device) and never stands with an excluded form ([P5]). `tools/fakematch.py --check` holds each marker to (i)-(iv).
+  One exception to (iii), for the ruling's other function alone: main `Map_draw_tiles` (`game_800203A8.c`) reads the yaw
+  `D_800A3A12` three times by its own symbol and once as `D_800A3A10[1]`, because the original forms that address twice in one
+  block and only two expressions for the one halfword give it (all four reads through the view grow the frame by 8 bytes). Its
+  marker says so, `D_800A3A12 read as D_800A3A10[1] beside its own symbol`; on any other function the mix, or those words, is
+  a finding (`SYMBOL_VIEW_BESIDE` in the tool), and a second function needs its own ruling.
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs
   in range mode only.

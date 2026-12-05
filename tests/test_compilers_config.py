@@ -99,7 +99,7 @@ TASKREC = "src/main/game.c"               # D1 amendments 2026-11-04, twenty-fir
 TABLEREC = "src/main/game_80043F34.c"     # D1 amendment 2026-11-10, twenty-second (D_80098844 absolute: Stage_pickup_drop_first, Stage_pickup_drop_row)
 QUEUECNT = "src/main/game_8002D004.c"     # D1 amendment 2026-11-11, twenty-third (D_800988FC absolute: Effect_take_sprite_primitive, Effect_take_line_primitive)
 STREAM = "src/main/game_8001DD88.c"       # D1 amendment, user approval 2026-11-10 Q35 (D_80098B60 absolute: Load_read_stream_halfword)
-TEXTDRAW = "src/main/game_800203A8.c"     # D1 amendment, user approval 2026-11-10 Q35 (debug cursor and queue end)
+TEXTDRAW = "src/main/game_800203A8.c"     # D1 amendment, user approval 2026-11-10 Q35 (debug cursor and queue end); twenty-ninth, user 2026-12-02 FP8-Q2 (b) (Map_tile_queue_count scalar, absolute: Tile_draw_by_depth)
 REQREC = "src/main/game_80063BA8.c"       # D1 amendment 2026-11-19, twenty-seventh (D_800987B0 absolute: func_80063BC8; user 2026-11-19)
 MOJIFLASH = "src/main/game_800485E4.c"    # D1 amendment 2026-11-27, twenty-eighth (D_80098934 scalar, absolute: Moji_sub_0A_frame_flash; user 2026-11-27 mainq1 Q1)
 OLDASPSX = "src/main/model_jointed_unflagged.c"   # D1 amendment 2026-12-03, thirtieth (Model_draw_jointed_pools_unflagged, Model_draw_jointed_unflagged; user TG1-Q1 (b))
@@ -116,7 +116,7 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
                                                   TABLEREC: {"absolute_externs": ["D_80098844"]},
                                                   QUEUECNT: {"absolute_externs": ["D_800988FC"]},
                                                   STREAM: {"absolute_externs": ["D_80098B60"]},
-                                                  TEXTDRAW: {"absolute_externs": ["D_800987DC", "D_8009893C"]},
+                                                  TEXTDRAW: {"absolute_externs": ["D_800987DC", "D_8009893C", "Map_tile_queue_count"]},
                                                   REQREC: {"absolute_externs": ["D_800987B0"]},
                                                   MOJIFLASH: {"absolute_externs": ["D_80098934"]},
                                                   SPAWNBIT: {"absolute_externs": ["D_8009888C"]}, OLDASPSX: {"aspsx": "2.34"}}

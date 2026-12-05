@@ -3,7 +3,7 @@
  * State (+0xA) 0: state 1, fAC = 1, f64/f66 negated when r->f0 & 0x80, r->f4 = 0x78, then state 1's
  * body; any other state: only the tail. State 1: pos -> +0x4A8, +0x1C..0x2B -> +0x4B0; FFC4(+0x4A8,
  * +0x4B0, ((s16)f56 + f42) & 0xFFF, 0x800, 0, 0); turn = BEC(pos, +0x4A8, (s16)f56, 0x20); f56 += turn,
- * f42 -= turn (& 0xFFF); D_80116248 -> +0x4A8, D_80116250 -> +0x4B0; a = f64 + 80031198(D_80116248, pos);
+ * f42 -= turn (& 0xFFF); St0a_woods_boss_orbit_center -> +0x4A8, St0a_woods_boss_orbit_center_fix -> +0x4B0; a = f64 + 80031198(St0a_woods_boss_orbit_center, pos);
  * FFC4(.., a & 0xFFF, 0x5000, 0, 0); fF2 |= 1; f42 = (a + f66 - f56) & 0xFFF; +0x4A8 -> pos, +0x4B0 ->
  * +0x1C. Then f0D: player holding the record (pl+0x76 != 0, pl+0xC0 == the record): f4--, only below 0
  * f0D = St0a_woods_boss_pick_next_attack (4 if +0x442 & 0xF < 6, else 3); else f4--, below 0 the same (threshold 9);
@@ -22,7 +22,7 @@ void st0a__Stg_woods_boss_step_circle(StgRec *);
 #define WIN 0x600u
 #define PL 0xB51B0u
 #define PLWIN 0xD0u
-#define VEC 0x116248u /* D_80116248 (8 B) and D_80116250 (16 B) */
+#define VEC 0x116248u /* St0a_woods_boss_orbit_center (8 B) and St0a_woods_boss_orbit_center_fix (16 B) */
 #define R 0x440u
 static u8 expected[WIN], plimg[PLWIN], vec[24];
 static unsigned phase, rng, sounds;

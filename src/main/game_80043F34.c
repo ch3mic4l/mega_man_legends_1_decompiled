@@ -60,6 +60,10 @@ typedef struct {
     StgFxRate rate; /* +0x44 */
 } StgInitRec; /* PS1-layout: the stage effect record StgFx_init_effect sets up (offsets as the field names) */
 STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
+/* The matrix area +0x18..+0x37 as the eight adjacent words Stage_fade_step hands to PS1_CALL_MATRIX_WORDS. */
+STATIC_ASSERT(STG_OFF(StgInitRec, f18) == 0x18 && STG_OFF(StgInitRec, f1C) == 0x1C && STG_OFF(StgInitRec, f20) == 0x20 &&
+              STG_OFF(StgInitRec, f24) == 0x24 && STG_OFF(StgInitRec, f28) == 0x28 && STG_OFF(StgInitRec, f2C) == 0x2C &&
+              STG_OFF(StgInitRec, f30) == 0x30 && STG_OFF(StgInitRec, f34) == 0x34, stginitrec_matrix_words);
 
 extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
 extern u8 D_8008A13A[];
@@ -232,27 +236,6 @@ extern s16 D_8008A1E8[];  /* kind 2: the bound of f3E */
 extern u8 D_8008A1EA[];   /* kind 2: the step added to f0A */
 
 #ifdef NON_MATCHING
-/* The end every kind shares but the reset: the scale matrix at +0x18 (diagonal f3E, no translation) turned about Y by 128 * the counter f0B. */
-static inline void Stg_fx_matrix(StgInitRec *fx) {
-    u8 turn = fx->f0B;
-    u16 scale;
-
-    fx->f18 = 0x1000;
-    fx->f20 = 0x1000;
-    fx->f28 = 0x1000;
-    scale = (u16)fx->f38.w;
-    fx->f1C = 0;
-    fx->f24 = 0;
-    fx->f2C = 0;
-    fx->f30 = 0;
-    fx->f34 = 0;
-    fx->f0B = turn + 1;
-    *(u16 *)&fx->f28 = scale;
-    *(u16 *)&fx->f20 = scale;
-    *(u16 *)&fx->f18 = scale;
-    RotMatrixY((s32)((u8)(turn + 1) << 7), (MATRIX *)((u8 *)fx + 0x18) /* PS1-layout */);
-}
-
 /* The fade colour word from a level: the grey `level` in all three bytes under the code 2 (a negative level is 0 where the kind clamps it first). */
 static inline u32 Stg_fx_color(s32 level) {
     u32 colour = ((u32)level << 8) | 0x02000000;
@@ -262,17 +245,22 @@ static inline u32 Stg_fx_color(s32 level) {
 
 /* The per-frame step of the stage fade-effect record (kind f03 & 0xF: 0 (3 and 8 up too), 1, 2, 4, 5 or 6): the speed rate.speed grows by rate.accel, the scale f3E by the speed; each
  * kind then derives a grey level from them (the level is the fade, f40 the colour word) or ends the effect (f3E zero, the stage byte f08 up one), and all
- * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
- * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: functest src/pc/functest/Stage_fade_step.c. This body builds
- * byte-identical (linked outside the guard at `5be2e0cd11`, `tools/diff.py Stage_fade_step`: MATCH, m7-fablepass7fix1); it stays behind the guard because
- * Stg_fx_matrix stores the three diagonal halfwords through hand casts into fields declared as words and hands record + 0x18 to RotMatrixY as a
- * byte-offset MATRIX view, neither of which plain C may hold (docs/hard/hard-m7-fablepass7.md, "Fix round"). What matched: the asm's case order (the
- * default first, the end block in kind 2), the rate pair through the one pointer `rate`, the limit and the level in one variable for all kinds (kind 5's is its
- * countdown times 16), each kind's default level in an else branch, the matrix and the colour word inline (m7-lane6big8, m7-fablepass7, m7-fablepass7fix1). */
+ * but the end rebuild the scale matrix at +0x18 (diagonal f3E, no translation) and turn it about Y by 128 * the counter f0B. A zero divisor of the default kind is the
+ * original's `break 7` trap; not run (-1 only traps with the dividend 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). What matched: the asm's
+ * case order (the default first, the end block in kind 2), the rate pair through the one pointer `rate`, the limit and the level in one variable for all kinds (kind 5's is
+ * its countdown times 16), each kind's default level in an else branch, the colour word inline, the matrix end in the body (m7-lane6big8, m7-fablepass7, m7-fablepass7fix1,
+ * m7-fp7fixa1). FUNCTIONAL: functest src/pc/functest/Stage_fade_step.c. It stays behind the guard for its interface, not for its accesses: StgFx_step_effect calls it
+ * through ObjFn, void(u8 *), so it takes the record as `u8 *rec` and converts it, a hand cast that a marked ps1-split body may not hold (devicelint D17), and a
+ * `StgInitRec *` parameter instead is an incompatible call through ObjFn ([P5]; the m7-fp7fixa1 review, m7-fp7fixa1fix1). The accesses are in the forms ruling FP7FIX-Q1 (a)
+ * (user 2026-12-03) names: the matrix area +0x18..+0x37 is declared as eight words (StgFx_init_effect resets them as words); the original stores the scale as three
+ * halfwords on its diagonal (PS1_SET_WORD_HALF) and hands the area to RotMatrixY as a MATRIX (PS1_CALL_MATRIX_WORDS). With the typed parameter in place of the conversion
+ * line these statements linked byte-identical (`aa729b7779`, `tools/diff.py Stage_fade_step`: MATCH). */
 void Stage_fade_step(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     StgFxRate *rate = &fx->rate; /* the asm keeps the pair's address in its own register through every kind */
     s32 level; /* one variable for every kind's level (the asm keeps it in one register throughout) */
+    u32 turn;  /* the counter f0B before this frame's step */
+    u32 scale; /* the scale f3E, for the matrix diagonal */
 
     switch (fx->f03 & 0xF) {
     case 0:
@@ -394,7 +382,22 @@ void Stage_fade_step(u8 *rec) {
         break;
     }
     }
-    Stg_fx_matrix(fx);
+    /* the end every kind shares but the reset: the scale matrix (0x1000 on the diagonal, then the scale over its low halfwords; no translation) turned about Y */
+    turn = fx->f0B;
+    fx->f18 = 0x1000;
+    fx->f20 = 0x1000;
+    fx->f28 = 0x1000;
+    scale = (u16)fx->f38.w; /* read unsigned (the asm's lhu); only its low halfword is stored below */
+    fx->f1C = 0;
+    fx->f24 = 0;
+    fx->f2C = 0;
+    fx->f30 = 0;
+    fx->f34 = 0;
+    fx->f0B = turn + 1;
+    PS1_SET_WORD_HALF(fx->f28, 0, scale); /* m[2][2]; the three diagonal words are stored to here (one sh each) and named again in the call's word list, never read back */
+    PS1_SET_WORD_HALF(fx->f20, 0, scale); /* m[1][1] */
+    PS1_SET_WORD_HALF(fx->f18, 0, scale); /* m[0][0] */
+    PS1_CALL_MATRIX_WORDS(RotMatrixY, (s32)((u8)(turn + 1) << 7), fx->f18, fx->f1C, fx->f20, fx->f24, fx->f28, fx->f2C, fx->f30, fx->f34);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_fade_step);

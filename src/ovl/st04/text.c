@@ -51,14 +51,14 @@ void Stg_install_kind_handlers(void) {
 
 extern u32 St04_entry_backdrop_lists[], St04_entry_spawn_lists[], St04_entry_scratchpad50_words[], St04_entry_environment_indices[];
 extern u8 St04_entry_environment_records[], St04_environment_blocks[];
-extern u8 D_8010AAA2, D_8010AABB;
+extern u8 St04_entry_0_trigger_0_dest_stage, St04_entry_0_trigger_1_dest_entry;
 extern s8 D_800C356D;
 extern s8 D_800C1B62[];
 void St04_setup_area_locks(void);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from St04_entry_backdrop_lists, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, the player's byte f44E cleared; entry 0 also
- * sets D_8010AABB (1 when flag 6 is set and flag 0x2C is clear, else 0) and D_8010AAA2 (3 below scene D_800C1B62 = 7, else 0x1B). Then the spawn list (func_8002EA50), the block and
+ * sets St04_entry_0_trigger_1_dest_entry (1 when flag 6 is set and flag 0x2C is clear, else 0) and St04_entry_0_trigger_0_dest_stage (3 below scene D_800C1B62 = 7, else 0x1B). Then the spawn list (func_8002EA50), the block and
  * record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St04_setup_area_locks. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
@@ -85,14 +85,14 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     if (entry == 0) {
         if (Sce_flag_test(6) != 0 && Sce_flag_test(0x2C) == 0) {
-            D_8010AABB = 1;
+            St04_entry_0_trigger_1_dest_entry = 1;
         } else {
-            D_8010AABB = 0;
+            St04_entry_0_trigger_1_dest_entry = 0;
         }
         if (D_800C1B62[0] < 7) {
-            D_8010AAA2 = 3;
+            St04_entry_0_trigger_0_dest_stage = 3;
         } else {
-            D_8010AAA2 = 0x1B;
+            St04_entry_0_trigger_0_dest_stage = 0x1B;
         }
     }
     pl->f44E = 0;
@@ -1135,7 +1135,7 @@ typedef struct {
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_8010C730[];
+extern u8 St04_near_actor_reach_box[];
 void func_800322A8(u8 *, s32, s32);
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
@@ -1183,7 +1183,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_8010C730);
+    actor->f10 = PS1_A(St04_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
@@ -2771,12 +2771,12 @@ void Stg_talk_npc_step_via_request(StgRec *obj) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_8010C98C[];
+extern u8 St04_talk_npc_reach_box[];
 
 /* Case 0 of Stg_talk_npc_step_via_request: sets up the talking NPC: turn step f64 = 0x80, mask 0x02 of f00, the model
  * (func_8002F9C4 with &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point
- * f20), f10 = D_8010C98C, then animation 0 and f09 = 0. Same family as St04_init_north_gate_actor, which sets f10 =
- * D_8010C9D0 (relocation-masked match). */
+ * f20), f10 = St04_talk_npc_reach_box, then animation 0 and f09 = 0. Same family as St04_init_north_gate_actor, which sets f10 =
+ * St04_north_gate_actor_reach_box (relocation-masked match). */
 void St04_init_talk_npc(StgRec *obj) {
     s32 floor_height;
 
@@ -2793,7 +2793,7 @@ void St04_init_talk_npc(StgRec *obj) {
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
-    obj->f10 = (s32)PS1_A(D_8010C98C);
+    obj->f10 = (s32)PS1_A(St04_talk_npc_reach_box);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f09 = 0;
 }
@@ -2882,10 +2882,10 @@ void St04_dispatch_watcher(ObjHdr *hdr) {
 }
 
 void Stg_watcher_frame_update(StgRec *);
-extern u8 D_8010C9C0[];
+extern u8 St04_watcher_reach_box[];
 
 /* Set-up of the watcher kind (slot 0 of its kind table St04_watcher_handlers): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
- * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = D_8010C9C0, mode 1, the
+ * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = St04_watcher_reach_box, mode 1, the
  * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st10's Stg_watcher_init
  * (relocation-masked match). */
 void Stg_watcher_init(StgRec *obj) {
@@ -2910,7 +2910,7 @@ void Stg_watcher_init(StgRec *obj) {
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
-    obj->f10 = PS1_A(D_8010C9C0);
+    obj->f10 = PS1_A(St04_watcher_reach_box);
     obj->f78 = 0;
     obj->vel_x = 0;
     obj->vel_y = 0;
@@ -3260,9 +3260,9 @@ void Stg_step_north_gate_actor(StgRec *actor) {
     }
 }
 
-extern u8 D_8010C9D0[];
+extern u8 St04_north_gate_actor_reach_box[];
 /* Case 0 of Stg_step_north_gate_actor: the set-up of St04_init_talk_npc (turn step, model, scale and colour, standing on the
- * floor through func_80048E6C, animation 0, f09 = 0) with f10 = D_8010C9D0. Same family as St04_init_talk_npc
+ * floor through func_80048E6C, animation 0, f09 = 0) with f10 = St04_north_gate_actor_reach_box. Same family as St04_init_talk_npc
  * (relocation-masked match). */
 void St04_init_north_gate_actor(StgRec *obj) {
     s32 floor_height;
@@ -3280,7 +3280,7 @@ void St04_init_north_gate_actor(StgRec *obj) {
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
-    obj->f10 = (s32)PS1_A(D_8010C9D0);
+    obj->f10 = (s32)PS1_A(St04_north_gate_actor_reach_box);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f09 = 0;
 }

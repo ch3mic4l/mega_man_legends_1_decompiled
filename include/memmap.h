@@ -128,6 +128,10 @@
  * func_8003AC24 looks a key up in it. */
 #define STAGE_HED 0x8013A000
 
+/* The stage archive's HD2 chunk (include/stagedata.h, HedRecord pairs as in HED) at its fixed load address; Tile_draw_by_depth and
+ * Map_draw_queued_tiles read the node word of its record (tile >> 2) & 0x1F for a tile with bit 7 set. */
+#define STAGE_HD2 0x80139F00
+
 /* The message data in the stage window that the stage overlays' request wrapper func_80053A08 hands to the text starter func_8005382C
  * (contents not identified). Name tentative. */
 #define STAGE_MSG_DATA 0x80153000

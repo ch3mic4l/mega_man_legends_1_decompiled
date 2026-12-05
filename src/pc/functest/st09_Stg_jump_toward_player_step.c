@@ -3,7 +3,7 @@
  * thrown towards a point derived from the player (the same function as st00 Stg_jump_toward_player_step).
  * The asm (Stg_jump_toward_player_step.s of the matching build's split, 0x344 bytes), in order, s0 = the record, pl = Player_work (0x800B51B0), tail = the sub-record at +0xBC:
  *   - state (byte +0xA): 0 runs the first block and falls into the second, 1 runs the second block, 2 runs the third, any other value returns at once;
- *   - first block: byte +0xA = 1; 8 bytes pl+0x14 -> G0 (D_8011E9A0), 16 bytes at D_800B51CC (pl+0x1C) -> G1 (D_8011E9A8); rot = lhu D_800B5206; halfwords +0x54 = 0, +0x58 = 0xC00;
+ *   - first block: byte +0xA = 1; 8 bytes pl+0x14 -> G0 (St09_jump_step_saved_player_position), 16 bytes at D_800B51CC (pl+0x1C) -> G1 (St09_jump_step_saved_player_fixed_position); rot = lhu D_800B5206; halfwords +0x54 = 0, +0x58 = 0xC00;
  *     D_800B5206 = Bearing_between_svec(pl+0x14, rec+0x14); func_8002FEA4(pl, 0, 0, byte +0xE bit 6 ? 0x800 : -0x800); halfword +0x56 = Bearing_between_svec(rec+0x14, pl+0x14);
  *     halfword +0x44 = (pl.x - rec.x) / 32 and +0x48 = (pl.z - rec.z) / 32 (signed, rounded towards zero; the halfwords +0x14, +0x18 of both positions);
  *     then 8 bytes G0 -> pl+0x14, 16 bytes G1 -> pl+0x1C, halfword D_800B5206 = rot; tail: halfword +0xC0 = 0x15, byte +0xC4 = 0, halfword +0xBC = (it & 0xFFEF) | 0x40;
@@ -42,7 +42,7 @@ void st09__Stg_jump_toward_player_step(StgRec *rec);
 #define PLW 0x000B51B0u /* Player_work */
 #define ROT 0x000B5206u /* D_800B5206 = Player_work + 0x56 */
 #define FIX 0x000B51CCu /* D_800B51CC = Player_work + 0x1C */
-#define G0 0x0011E9A0u  /* D_8011E9A0 (8 bytes), D_8011E9A8 follows (16 bytes) */
+#define G0 0x0011E9A0u  /* St09_jump_step_saved_player_position (8 bytes), St09_jump_step_saved_player_fixed_position follows (16 bytes) */
 #define G1 0x0011E9A8u
 #define SZ_R 0x100u
 #define SZ_P 0x60u
