@@ -756,7 +756,7 @@ void St19_step_group_0A_actor(ObjHdr *h) {
 
 extern u32 St19_group_actor_phases[];
 void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
-/* Per-frame step of st19's group actor (an outer ObjCall handler, `D_80116408[7]`): runs its state handler
+/* Per-frame step of st19's group actor (an outer ObjCall handler, `St19_pool_40_kind_0B_handlers[7]`): runs its state handler
  * St19_group_actor_phases[f09] (slot 0 St19_init_group_actor_script_cursors), then snapshots the position, fixed-point position and rotation
  * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw) and its script cursors at +0x4E0 (Stg_step_model_row_halfword_script_pair_2A_40). Same family as St19_early_script_actor_frame_update (relocation-masked match). */

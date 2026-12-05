@@ -397,3 +397,12 @@ def test_the_first_output_line_is_the_advisory(lane, tmp_path, capsys):
     tip = commit(tree, "fix the prose", {"config/leg.press": CLEAN})
     assert mp.main([str(report(tmp_path, earlier, tip)), "--tree", str(tree)]) == 0
     assert capsys.readouterr().out.splitlines()[0] == "mergepreflight: advisory: no finding is not proof; the reviewer and the gate decide"
+
+
+def test_routelint_unchecked_lines_become_notes_once():
+    """m7-toolcarry8: routelint's unchecked host-evidence lines reach the preflight as notes, never findings or a silent drop."""
+    raw = ["routelint: advisory", "routelint: unchecked [V1] docs/a.md:1: evidence /h/p.log is not there; x",
+           "routelint: 0 findings in 0 entries, 1 unchecked (not a pass)"]
+    notes = mp.unchecked_notes(raw, [])
+    assert notes == ["[M2] routelint unchecked [V1] docs/a.md:1: evidence /h/p.log is not there; x"]
+    assert mp.unchecked_notes(raw, notes) == []
