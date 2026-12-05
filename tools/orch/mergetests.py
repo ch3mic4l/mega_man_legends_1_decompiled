@@ -7,8 +7,10 @@ Selection, from the paths the merge changes (base revision -> the index, includi
   (a) a changed tests/test_*.py file itself (when the merged tree still has it), the gate's long suites too;
   (b) a test file that names a changed path: its repo path, or its basename (`libgpu.h`, `Makefile`, `configure.py`); a changed .py
       file also by its module (`import x`, `from x import`, `"x"` for tools/x.py, as tests do with sys.path.insert); a basename that
-      every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only.
-Rule (b) leaves out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
+      every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only;
+  (c) a tree-scanning test (SCANS: it asserts over every tracked file under a prefix and names none of them) when a changed path
+      starts with one of its prefixes, reason `scans PREFIX` (m7-mergesel1).
+Rules (b) and (c) leave out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
 suites and the pc-san cases); rule (a) takes them (m7-mergetests1fix), test_pc_shutdown.py with the gate's filter `-k 'not san'` in a
 pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 1200 s, MERGETESTS_CAP overrides;
 the cap is also the hard timeout of the whole run): each file costs its seconds in TIMES (.team/orch/pytest-times.tsv, `secs<TAB>file`,
@@ -72,6 +74,21 @@ FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run wit
 LONG_SECS = {"tests/test_team_sh.py": 600.0, "tests/test_session_cycle.py": 120.0}   # their cost without a stored time
 GENERIC = {"README.md", "__init__.py", "conftest.py", "Makefile.in", "CMakeLists.txt", "index.md", ".gitignore", "main.c", "main.py"}
 TEST = re.compile(r"tests/test_[^/]*\.py")
+# Tests that assert over the committed tree as a whole (they walk `git ls-files`, a glob of a repo folder) and so never name the files
+# they cover (m7-mergesel1; t788 broke tests/test_branches.py unselected). A test here is selected, reason `scans PREFIX`, when a
+# changed path starts with one of its prefixes. To add one: the test file and the path prefixes its real-tree assertion reads; a test
+# the guard pattern in tests/test_orch_mergetests.py finds that is no such scanner goes in that test's NOT_SCANNERS with a reason.
+SCANS = {
+    "tests/test_branches.py": ("tools/",),                      # no operational "master" literal in tools/**.py, **.sh
+    "tests/test_farm_placement.py": ("tools/",),                # no farm-host selection option in any tools/ file
+    "tests/test_mergetests_range.py": ("tools/orch/pytest_hook/",),   # copies the real hook files into its lane fixture
+    "tests/test_orch_mergetests.py": ("tests/",),               # its guard reads every tests/test_*.py (m7-mergesel1fix1)
+    "tests/test_namingsplit.py": ("docs/naming.md", "docs/naming-log.md", "docs/naming/", "docs/naming-log/"),   # the split, sizes
+    "tests/test_permute.py": ("src/",),                         # a real INCLUDE_ASM function of src/**.c is refused
+    "tests/test_redux_gtemat.py": ("src/pc/psyq/",),            # no *_table.h of library results in src/pc/psyq/
+    "tests/test_release_check.py": ("config/pc_play_",),        # every config/pc_play_seg_*.press file has a milestone
+    "tests/test_rename.py": ("src/",),                          # live src/**.c stems; a rename of the real main file in a tree copy
+}
 DEFAULT_WORKERS = 8   # pytest-xdist workers per call (m7-parpytest1); MERGETESTS_WORKERS overrides, 0 = serial
 DEFAULT_MEMMAX = "16G"   # the cap of a call with workers; MERGETESTS_MEMMAX overrides, 0 or none = no cap
 PAR_SPEEDUP = 5.0     # serial seconds / wall seconds at DEFAULT_WORKERS workers (m7-parpytest1: the 2026-11-24 merge set)
@@ -113,6 +130,11 @@ def select(paths, tests):
         for t, text in tests.items():
             if t not in out and t != p and t not in EXCLUDED and any(r.search(text) for r in pats):
                 out[t] = f"names {p}"
+    for t, prefixes in SCANS.items():
+        if t in tests and t not in out and t not in EXCLUDED:
+            hit = next((q for q in prefixes if any(p.startswith(q) for p in paths)), None)
+            if hit:
+                out[t] = f"scans {hit}"
     return out
 
 
