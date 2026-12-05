@@ -6,8 +6,8 @@
  *     when count <= 0 the loop does not run;
  *   - the pass: s0 = func_80031618() (the 64-record pool of 0x48 bytes at Pool_class80_records, the in-use bits Pool_class80_in_use[0..1]); when it is 0 the pass jumps to the end (the angle step below, no store, no extra rand);
  *     else byte 0 = 1, byte 2 = 0x11, byte 3 = kind, byte 0xC = idx, word 0x18 = 0x2E808080, halfwords 0x1C / 0x1E / 0x20 = pos[0..2];
- *     kind 0: s1 = D_8011BD6C + idx * 0x10, word 0x14 = lw 8(s1), byte 0x22 = lbu 0xC(s1), byte 0x23 = lbu 0xD(s1);
- *     else: s1 = D_8011BE0C + idx * 0x14, words 0x34 / 0x38 / 0x3C = lw 8 / 0xC / 0x10 (s1);
+ *     kind 0: s1 = St0b_spark_burst_kind_0_rows + idx * 0x10, word 0x14 = lw 8(s1), byte 0x22 = lbu 0xC(s1), byte 0x23 = lbu 0xD(s1);
+ *     else: s1 = St0b_spark_burst_rows + idx * 0x14, words 0x34 / 0x38 / 0x3C = lw 8 / 0xC / 0x10 (s1);
  *     then halfword 0x28 = (rsin(angle) * lh 0(s1)) >> 12 (arithmetic, of the low 32 bits), halfword 0x2C = (rcos(angle) * lh 0(s1)) >> 12, halfword 0x2A = lhu 2(s1), 0x2E = lhu 4(s1), 0x24 = lhu 6(s1);
  *   - the end of the pass: s3++, angle += t0 + (rand() & 0x3F); the loop goes on while s3 < count.
  * The allocator (func_80031618, asm read too) takes the first clear bit, bank 0 bit 31 first, sets it and stores 0 at halfword 2, words 4, 8, 0xC and 0x10, then byte 6 = 3.
@@ -35,8 +35,8 @@ void st0b__Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, void *pos);
 
 #define POOL_OFF 0x000A3B40u /* Pool_class80_records: 64 records of 0x48 bytes */
 #define BITS_OFF 0x00098838u /* Pool_class80_in_use: two in-use words */
-#define TA_OFF 0x0011BD6Cu   /* D_8011BD6C: rows of 0x10 */
-#define TB_OFF 0x0011BE0Cu   /* D_8011BE0C: rows of 0x14 */
+#define TA_OFF 0x0011BD6Cu   /* St0b_spark_burst_kind_0_rows: rows of 0x10 */
+#define TB_OFF 0x0011BE0Cu   /* St0b_spark_burst_rows: rows of 0x14 */
 #define POS_OFF 0x001F0000u
 #define REC 0x48u
 #define NREC 64u

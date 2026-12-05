@@ -459,11 +459,11 @@ PS1_LAYOUT(StgTalkSub, 0x58);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Chase_init(u8 *, u8, u32);
 void Table_lookup_entry_alt(u8 *, u8 *);
-extern u8 D_8010D668[];
+extern u8 St0c_turning_actor_collision_bounds[];
 
 /* Init: registers the record (Table_lookup_entry_alt when Game_stage and D_800C1B61, read as one halfword, are stage 0xA entry 0;
  * else func_8002F9C4), sets scale and colour, fills the StgTalkSub at +0x2E8 (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the
- * rest 0), f44 = 0xA0 for kind 1, the height fields f6E/fB0/fB2 from descriptor byte 8 * 16 and f78 = D_8010D668; then
+ * rest 0), f44 = 0xA0 for kind 1, the height fields f6E/fB0/fB2 from descriptor byte 8 * 16 and f78 = St0c_turning_actor_collision_bounds; then
  * Actor_anim_select_no_yaw_pose(rec, fAC, 0) and Actor_pose_build_yaw(rec).
  * Slot 0 of the turning actor's three-entry state table St0c_turning_actor_handlers (slot 1 Stg_turning_actor_update, which runs its seven-entry action table). */
 void Stg_turning_actor_init(u8 *h) {
@@ -512,7 +512,7 @@ void Stg_turning_actor_init(u8 *h) {
     rec->prev_anim_id = 0;
     rec->f09 = 0;
     rec->f74 = 0;
-    rec->f78 = (s32)PS1_A(D_8010D668);
+    rec->f78 = (s32)PS1_A(St0c_turning_actor_collision_bounds);
     height = height * 0x10;
     rec->f6E = height;
     rec->fB0 = height;
@@ -1751,7 +1751,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
 }
 
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): mask 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
- * texture bytes: 0x40 / 0x80, or the first pair of D_8010D6D8 (flag 8 clear) / D_8010D6E4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
+ * texture bytes: 0x40 / 0x80, or the first pair of St0c_sprite_drop_frame_u (flag 8 clear) / St0c_sprite_drop_mask8_frame_u with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) St0c_sprite_drop_states. */
@@ -1773,11 +1773,11 @@ void Stg_sprite_drop_init(StgRec *rec) {
         rec->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)rec + 0x96) = D_8010D6D8[0]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_8010D6D9[0]; /* PS1-layout */
+            *((u8 *)rec + 0x96) = St0c_sprite_drop_frame_u[0]; /* PS1-layout */
+            *((u8 *)rec + 0x97) = St0c_sprite_drop_frame_v[0]; /* PS1-layout */
         } else {
-            *((u8 *)rec + 0x96) = D_8010D6E4[0]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_8010D6E5[0]; /* PS1-layout */
+            *((u8 *)rec + 0x96) = St0c_sprite_drop_mask8_frame_u[0]; /* PS1-layout */
+            *((u8 *)rec + 0x97) = St0c_sprite_drop_mask8_frame_v[0]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
         rec->f88 = 0x3D48000E;
@@ -1813,7 +1813,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     }
 }
 
-/* f0B counts down. When mask 1 of f0F is clear: the halfword at 0x9A = (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6, the bytes at 0x96 and 0x97 = D_8010D6D8/D9[idx * 2] (D_8010D6E4/E5 when mask 8 of f0F is set),
+/* f0B counts down. When mask 1 of f0F is clear: the halfword at 0x9A = (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6, the bytes at 0x96 and 0x97 = St0c_sprite_drop_frame_u/D9[idx * 2] (St0c_sprite_drop_mask8_frame_u/E5 when mask 8 of f0F is set),
  * f8C = 0x2C808080, Shadow_queue_at_ground(&pos, 0x30, 0x200, 0).
  * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; func_80030150(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
  * Otherwise f00 = 0 and func_800318D8(rec).
@@ -1834,11 +1834,11 @@ void Stg_sprite_drop_step(StgRec *rec) {
     } else {
         idx = (0xF0 - (cnt & 0xFF)) % 6;
         if (!(flags & 8)) {
-            *((u8 *)rec + 0x96) = D_8010D6D8[idx * 2]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_8010D6D9[idx * 2]; /* PS1-layout */
+            *((u8 *)rec + 0x96) = St0c_sprite_drop_frame_u[idx * 2]; /* PS1-layout */
+            *((u8 *)rec + 0x97) = St0c_sprite_drop_frame_v[idx * 2]; /* PS1-layout */
         } else {
-            *((u8 *)rec + 0x96) = D_8010D6E4[idx * 2]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_8010D6E5[idx * 2]; /* PS1-layout */
+            *((u8 *)rec + 0x96) = St0c_sprite_drop_mask8_frame_u[idx * 2]; /* PS1-layout */
+            *((u8 *)rec + 0x97) = St0c_sprite_drop_mask8_frame_v[idx * 2]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
         Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);
@@ -1916,15 +1916,15 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *fx) {
     fx->f20 = rec->pos.z;
 }
 
-/* Calls D_8010D6FC[f3](rec). */
+/* Calls St0c_route_and_facing_actor_subtypes[f3](rec). */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *rec = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8010D6FC[rec->f3])(rec);
+    PS1_FN(StgFxFn, St0c_route_and_facing_actor_subtypes[rec->f3])(rec);
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; calls St0c_route_actor_handlers[f08](fx). RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C) and ScaleMatrix by (0x200, 0x200, 0x200); the position at 0xAC = pos.
  * When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x01000008); when mask 2 is set: func_8002C8CC(fx, 0x104, 0x200, 1).
- * Kind 0 of the two-entry kind table D_8010D6FC (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+ * Kind 0 of the two-entry kind table St0c_route_and_facing_actor_subtypes (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
     s32 scale[3];
 
@@ -1947,7 +1947,7 @@ void Stg_route_actor_run(StgFx *fx) {
 }
 
 /* Init: the position at 0xAC = pos; f54 = f56 = f58 = 0; the words at 0x44, 0x48, 0x64 = 0; f70 = 0; the word at 0x74 = 0; f4C = 2; func_8002F9C4(rec, 0); the byte at 0xEC = 1; the halfword at 0xEA = 0x140.
- * RotMatrixYXZ + ScaleMatrix by 0x200 as in Stg_route_actor_run; f6E = 0x400; f78 = the address of D_8010D7AC; f10 = the address of D_8010D7B8; f08 = 1, f09 = 0; fB4 = 0x808080;
+ * RotMatrixYXZ + ScaleMatrix by 0x200 as in Stg_route_actor_run; f6E = 0x400; f78 = the address of St0c_route_and_facing_collision_bounds; f10 = the address of D_8010D7B8; f08 = 1, f09 = 0; fB4 = 0x808080;
  * the byte at 0xEE = 0xF, the bytes at 0xEF..0xF2 = 0; then Stg_route_actor_step(rec).
  * Slot 0 of the route actor's four-entry f08 table St0c_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *rec) {
@@ -1972,7 +1972,7 @@ void Stg_route_actor_init(StgRec *rec) {
     scale[2] = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), (VECTOR *)scale); /* PS1-layout */
     rec->f6E = 0x400;
-    rec->f78 = (s32)PS1_A(D_8010D7AC);
+    rec->f78 = (s32)PS1_A(St0c_route_and_facing_collision_bounds);
     rec->f10 = (s32)PS1_A(D_8010D7B8);
     rec->f08 = 1;
     rec->f09 = 0;
@@ -1986,7 +1986,7 @@ void Stg_route_actor_init(StgRec *rec) {
 }
 
 /* Everything below runs only when f0C is 0: Stg_route_actor_check_links(rec); St0c_route_actor_mode_handlers[f09](rec). When the byte fF0 is 0, the player's halfword at 0x6E is below fB0 / 2 and mask 0x08000000 of D_80098A58 is clear: func_80053A08(0, 0x15), fF0 = 1.
- * With sub = the record at 0xCC: when sub f25 is non-zero and the player's f71 >= 0, sub f25 = 0. When the player's f71 < 0, sub f25 is 0 and the mask is clear: func_80053A08(0, D_8010D7A8[sub f26]), sub f25 = 1, sub f26++ unless it was 2.
+ * With sub = the record at 0xCC: when sub f25 is non-zero and the player's f71 >= 0, sub f25 = 0. When the player's f71 < 0, sub f25 is 0 and the mask is clear: func_80053A08(0, St0c_route_actor_message_ids[sub f26]), sub f25 = 1, sub f26++ unless it was 2.
  * When the player's f184 is this record: f184 = 0; and with the mask clear: the player's fBD |= 0x40, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table St0c_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *rec) {
@@ -2011,7 +2011,7 @@ void Stg_route_actor_step(StgRec *rec) {
         if (pl->f71 < 0) {
             if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
                 /* matching form: `sub->f26` read twice (cached in a local: 57 differing lines, 456 -> 472 B) */
-                func_80053A08(0, D_8010D7A8[sub->f26]);
+                func_80053A08(0, St0c_route_actor_message_ids[sub->f26]);
                 cnt = sub->f26;
                 sub->f25 = 1;
                 if (cnt != 2) {
