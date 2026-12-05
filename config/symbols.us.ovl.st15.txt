@@ -112,3 +112,5 @@ St15_scene_script = 0x80102A78;
 St15_scene_script_stop_word = 0x801027B8;
 St15_scene_spawn_records = 0x80102A00;
 St15_anim_palette_bases = 0x801030E8;
+St15_area11_entry_handlers = 0x80102768;
+St15_idle_area_entry_handlers = 0x80102770;
