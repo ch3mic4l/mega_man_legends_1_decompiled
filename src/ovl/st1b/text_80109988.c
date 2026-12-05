@@ -276,6 +276,7 @@ void Stg_route_aim_point(StgRec *obj) {
  Otherwise f09 = 2; a = Bearing_between_svec(rec+0x14, St1b_route_points + i * 8) & 0xFFF, stored at the halfword +0xE4; h = |f56 - a| & 0xFFF, stored at the halfword +0xE6, and if h >= 0x800 it becomes 0x1000 - h; the halfword at +0xE8 = (the halfword at +0xE6) / 2.
  * Slot 1 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *obj) {
+    St1bRoute *route = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */
     s32 heading;
     /* NEEDED (formlint plain variants): local speed: s16 -> s32: 12 differing lines.
      */
@@ -297,27 +298,27 @@ void Stg_route_walk_to_point(StgRec *obj) {
     Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
-    distance = func_800302E4(pos_bytes, St1b_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
+    distance = func_800302E4(pos_bytes, St1b_route_points + route->point * 8 /* PS1-layout */);
     STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     if (*(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ < distance) {
-        next_point = *((u8 *)obj + 0xEC) /* PS1-layout */ + 1;
-        *((u8 *)obj + 0xEC) /* PS1-layout */ = next_point;
+        next_point = route->point + 1;
+        route->point = next_point;
         if (next_point == 0xD) {
-            *((u8 *)obj + 0x9) /* PS1-layout */ = 3;
+            obj->f09 = 3;
             obj->accel_x = 0x200;
             func_8001A050(0x180, (StgPos *) pos_bytes);
             return;
         }
-        *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
-        heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (St1b_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
-        *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = heading;
+        obj->f09 = 2;
+        heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (St1b_route_points + route->point * 8 /* PS1-layout */)) & 0xFFF;
+        route->heading = heading;
         turn = obj->f56 - heading;
         wrapped_turn = (turn < 0 ? -turn : turn) & 0xFFF;
-        *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = wrapped_turn;
+        route->f1A = wrapped_turn;
         if (wrapped_turn >= 0x800) {
-            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = 0x1000 - wrapped_turn;
+            route->f1A = 0x1000 - wrapped_turn;
         }
-        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
+        route->f1C = (s16) (u16) route->f1A / 2;
     }
 }
 
